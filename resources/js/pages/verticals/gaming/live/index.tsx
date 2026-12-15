@@ -326,8 +326,9 @@ export default function GamingLiveOperations() {
     const tariffGuideStation =
         tariffGuideStationId === null
             ? null
-            : (stations.find((station) => station.id === tariffGuideStationId) ??
-              null);
+            : (stations.find(
+                  (station) => station.id === tariffGuideStationId,
+              ) ?? null);
     const stationDialogMatchResult = stationSessionDialog
         ? (matchResultDrafts[stationSessionDialog.id] ?? {
               winnerName: '',
@@ -631,9 +632,7 @@ export default function GamingLiveOperations() {
                 // transaction commits; avoid a nested Inertia reload here.
                 onSuccess: () => {
                     closeStationSessionDialog();
-                    setNotice(
-                        'نشست با موفقیت پایان یافت و فاکتور آن ثبت شد.',
-                    );
+                    setNotice('نشست با موفقیت پایان یافت و فاکتور آن ثبت شد.');
 
                     window.requestAnimationFrame(() => {
                         document
@@ -647,7 +646,8 @@ export default function GamingLiveOperations() {
                 onError: (validationErrors) => {
                     const firstError = Object.values(validationErrors).find(
                         (error) =>
-                            typeof error === 'string' && error.trim().length > 0,
+                            typeof error === 'string' &&
+                            error.trim().length > 0,
                     );
                     setNotice(
                         firstError ??
@@ -785,12 +785,15 @@ export default function GamingLiveOperations() {
         const accountCount = paymentAccountOptions(session).length;
         const accountMissing = accountCount === 0;
         const requiresSelection =
-            !accountMissing && accountCount > 1 && !selectedPaymentAccountId(session);
+            !accountMissing &&
+            accountCount > 1 &&
+            !selectedPaymentAccountId(session);
         if (!accountMissing && !requiresSelection) return null;
         if (requiresSelection) {
             return {
                 title: 'حساب دریافت وجه را انتخاب کنید',
-                description: 'چند حساب دریافت وجه فعال در دسترس است. حساب مقصد این پرداخت را از فهرست انتخاب کنید.',
+                description:
+                    'چند حساب دریافت وجه فعال در دسترس است. حساب مقصد این پرداخت را از فهرست انتخاب کنید.',
                 accountMissing: false,
                 requiresSelection: true,
             };
@@ -1111,263 +1114,353 @@ export default function GamingLiveOperations() {
                                 ) : (
                                     <div className="grid gap-3 sm:grid-cols-2">
                                         {stations.map((station) => {
-                                            const stationTariffOptions = tariffs.filter(
-                                                (tariff) => tariff.device_type === station.deviceType,
-                                            );
-                                            const storedStationTariffId = stationTariff[station.id] ?? '';
+                                            const stationTariffOptions =
+                                                tariffs.filter(
+                                                    (tariff) =>
+                                                        tariff.device_type ===
+                                                        station.deviceType,
+                                                );
+                                            const storedStationTariffId =
+                                                stationTariff[station.id] ?? '';
                                             const selectedStationTariffId =
-                                                stationTariffOptions.length === 1
-                                                    ? String(stationTariffOptions[0].id)
-                                                    : stationTariffOptions.some(
-                                                          (tariff) => String(tariff.id) === storedStationTariffId,
+                                                stationTariffOptions.length ===
+                                                1
+                                                    ? String(
+                                                          stationTariffOptions[0]
+                                                              .id,
                                                       )
+                                                    : stationTariffOptions.some(
+                                                            (tariff) =>
+                                                                String(
+                                                                    tariff.id,
+                                                                ) ===
+                                                                storedStationTariffId,
+                                                        )
                                                       ? storedStationTariffId
                                                       : '';
                                             return (
-                                            <article
-                                                key={station.id}
-                                                className="rounded-xl border p-4"
-                                            >
-                                                <div className="flex items-start justify-between gap-2">
-                                                    <div className="flex items-center gap-2">
-                                                        <span className="rounded-lg bg-muted p-2">
-                                                            <Monitor className="size-4" />
-                                                        </span>
-                                                        <div>
-                                                            <h3 className="font-semibold">
-                                                                {station.name}
-                                                            </h3>
-                                                            <p
-                                                                dir="ltr"
-                                                                className="text-xs text-muted-foreground"
-                                                            >
-                                                                {station.code} ·{' '}
-                                                                {
-                                                                    station.deviceType
-                                                                }
-                                                            </p>
+                                                <article
+                                                    key={station.id}
+                                                    className="rounded-xl border p-4"
+                                                >
+                                                    <div className="flex items-start justify-between gap-2">
+                                                        <div className="flex items-center gap-2">
+                                                            <span className="rounded-lg bg-muted p-2">
+                                                                <Monitor className="size-4" />
+                                                            </span>
+                                                            <div>
+                                                                <h3 className="font-semibold">
+                                                                    {
+                                                                        station.name
+                                                                    }
+                                                                </h3>
+                                                                <p
+                                                                    dir="ltr"
+                                                                    className="text-xs text-muted-foreground"
+                                                                >
+                                                                    {
+                                                                        station.code
+                                                                    }{' '}
+                                                                    ·{' '}
+                                                                    {
+                                                                        station.deviceType
+                                                                    }
+                                                                </p>
+                                                            </div>
                                                         </div>
+                                                        <Badge variant="outline">
+                                                            {stationStatus[
+                                                                station.status
+                                                            ] ?? station.status}
+                                                        </Badge>
                                                     </div>
-                                                    <Badge variant="outline">
-                                                        {stationStatus[
-                                                            station.status
-                                                        ] ?? station.status}
-                                                    </Badge>
-                                                </div>
-                                                <p className="mt-3 text-xs text-muted-foreground">
-                                                    ظرفیت:{' '}
-                                                    {station.capacity.toLocaleString(
-                                                        'fa-IR',
-                                                    )}{' '}
-                                                    · نسخه: {station.revision}
-                                                </p>
-                                                {station.activeSession ? (
-                                                    <p className="mt-2 text-sm">
-                                                        نشست جاری #
-                                                        {station.activeSession.id.toLocaleString(
+                                                    <p className="mt-3 text-xs text-muted-foreground">
+                                                        ظرفیت:{' '}
+                                                        {station.capacity.toLocaleString(
                                                             'fa-IR',
                                                         )}{' '}
-                                                        ·{' '}
-                                                        <LiveElapsedTime
-                                                            initialSeconds={
-                                                                station
-                                                                    .activeSession
-                                                                    .elapsedSeconds
-                                                            }
-                                                            running
-                                                            render={(
-                                                                elapsedSeconds,
-                                                            ) => {
-                                                                const estimate =
-                                                                    props.canViewFinance
-                                                                        ? estimateLiveGamingCharge(
-                                                                              elapsedSeconds,
-                                                                              station
-                                                                                  .activeSession
-                                                                                  ?.billing ??
-                                                                                  null,
-                                                                              props.billingPrecision ??
-                                                                                  2,
-                                                                              props.billingRoundingMode ??
-                                                                                  'half_up',
-                                                                          )
-                                                                        : null;
+                                                        · نسخه:{' '}
+                                                        {station.revision}
+                                                    </p>
+                                                    {station.activeSession ? (
+                                                        <p className="mt-2 text-sm">
+                                                            نشست جاری #
+                                                            {station.activeSession.id.toLocaleString(
+                                                                'fa-IR',
+                                                            )}{' '}
+                                                            ·{' '}
+                                                            <LiveElapsedTime
+                                                                initialSeconds={
+                                                                    station
+                                                                        .activeSession
+                                                                        .elapsedSeconds
+                                                                }
+                                                                running
+                                                                render={(
+                                                                    elapsedSeconds,
+                                                                ) => {
+                                                                    const estimate =
+                                                                        props.canViewFinance
+                                                                            ? estimateLiveGamingCharge(
+                                                                                  elapsedSeconds,
+                                                                                  station
+                                                                                      .activeSession
+                                                                                      ?.billing ??
+                                                                                      null,
+                                                                                  props.billingPrecision ??
+                                                                                      2,
+                                                                                  props.billingRoundingMode ??
+                                                                                      'half_up',
+                                                                              )
+                                                                            : null;
 
-                                                                return (
-                                                                    <>
-                                                                        {durationLabel(
-                                                                            elapsedSeconds,
-                                                                        )}
-                                                                        {estimate !==
-                                                                            null && (
-                                                                            <span className="ms-2 text-xs font-semibold text-emerald-600 dark:text-emerald-400">
-                                                                                ·
-                                                                                برآورد:{' '}
-                                                                                {formatCurrencyAmount(
-                                                                                    estimate,
-                                                                                    station
-                                                                                        .activeSession
-                                                                                        ?.currency ??
-                                                                                        '',
-                                                                                )}
-                                                                            </span>
-                                                                        )}
-                                                                    </>
-                                                                );
-                                                            }}
-                                                        />
-                                                    </p>
-                                                ) : (
-                                                    <p className="mt-2 text-sm text-muted-foreground">
-                                                        نشست فعالی ندارد.
-                                                    </p>
-                                                )}
-                                                {station.activeSession && (
-                                                    <Button
-                                                        type="button"
-                                                        className="mt-3 w-full"
-                                                        variant="destructive"
-                                                        disabled={
-                                                            submitting ||
-                                                            !props.canManage
-                                                        }
-                                                        onClick={() => {
-                                                            const activeSession =
-                                                                station.activeSession;
-                                                            if (!activeSession)
-                                                                return;
-                                                            setStationSessionDialogSnapshot(
-                                                                activeSession,
-                                                            );
-                                                            setStationSessionDialogId(
-                                                                activeSession.id,
-                                                            );
-                                                        }}
-                                                    >
-                                                        <Square className="size-4" />
-                                                        توقف و پایان نشست
-                                                    </Button>
-                                                )}
-                                                {!station.activeSession && (
-                                                    <div className="mt-3 space-y-2">
-                                                        {stationTariffOptions.length > 1 ? (
-                                                            <select
-                                                                aria-label={'تعرفه ایستگاه ' + station.name}
-                                                                value={selectedStationTariffId}
-                                                                onChange={(event) => {
-                                                                    setStationTariff((current) => ({
-                                                                        ...current,
-                                                                        [station.id]: event.target.value,
-                                                                    }));
-                                                                    setStationPackage((current) => ({
-                                                                        ...current,
-                                                                        [station.id]: '',
-                                                                    }));
+                                                                    return (
+                                                                        <>
+                                                                            {durationLabel(
+                                                                                elapsedSeconds,
+                                                                            )}
+                                                                            {estimate !==
+                                                                                null && (
+                                                                                <span className="ms-2 text-xs font-semibold text-emerald-600 dark:text-emerald-400">
+                                                                                    ·
+                                                                                    برآورد:{' '}
+                                                                                    {formatCurrencyAmount(
+                                                                                        estimate,
+                                                                                        station
+                                                                                            .activeSession
+                                                                                            ?.currency ??
+                                                                                            '',
+                                                                                    )}
+                                                                                </span>
+                                                                            )}
+                                                                        </>
+                                                                    );
                                                                 }}
-                                                                className="h-10 w-full rounded-md border bg-background px-3 text-sm"
-                                                            >
-                                                                <option value="">انتخاب تعرفه</option>
-                                                                {stationTariffOptions.map((tariff) => (
-                                                                    <option key={tariff.id} value={tariff.id}>
-                                                                        {tariff.name} · {financialPriceLabel(
-                                                                            tariff.rate_amount,
-                                                                            tariff.currency,
-                                                                        )} / {tariff.billing_unit_minutes} دقیقه
-                                                                    </option>
-                                                                ))}
-                                                            </select>
-                                                        ) : stationTariffOptions.length === 0 ? (
-                                                            <Button
-                                                                type="button"
-                                                                variant="outline"
-                                                                className="w-full justify-between"
-                                                                onClick={() => setTariffGuideStationId(station.id)}
-                                                            >
-                                                                <span>تعرفه‌ای برای این ایستگاه تعریف نشده است</span>
-                                                                <Info className="size-4" />
-                                                            </Button>
-                                                        ) : null}
-                                                        <select
-                                                            aria-label={
-                                                                'بسته زمانی ایستگاه ' +
-                                                                station.name
-                                                            }
-                                                            value={
-                                                                stationPackage[
-                                                                    station.id
-                                                                ] ?? ''
-                                                            }
-                                                            onChange={(event) =>
-                                                                setStationPackage(
-                                                                    (
-                                                                        current,
-                                                                    ) => ({
-                                                                        ...current,
-                                                                        [station.id]:
-                                                                            event
-                                                                                .target
-                                                                                .value,
-                                                                    }),
-                                                                )
-                                                            }
-                                                            className="h-10 w-full rounded-md border bg-background px-3 text-sm"
-                                                        >
-                                                            <option value="">
-                                                                بدون بسته ثابت
-                                                            </option>
-                                                            {timePackages
-                                                                .filter(
-                                                                    (item) =>
-                                                                        item.tariff_id === Number(selectedStationTariffId) &&
-                                                                        item.device_type ===
-                                                                            station.deviceType,
-                                                                )
-                                                                .map((item) => (
-                                                                    <option
-                                                                        key={
-                                                                            item.id
-                                                                        }
-                                                                        value={
-                                                                            item.id
-                                                                        }
-                                                                    >
-                                                                        {
-                                                                            item.name
-                                                                        }{' '}
-                                                                        ·{' '}
-                                                                        {
-                                                                            item.included_minutes
-                                                                        }{' '}
-                                                                        دقیقه ·{' '}
-                                                                        {financialPriceLabel(
-                                                                            item.package_price,
-                                                                            item.currency,
-                                                                        )}
-                                                                    </option>
-                                                                ))}
-                                                        </select>
+                                                            />
+                                                        </p>
+                                                    ) : (
+                                                        <p className="mt-2 text-sm text-muted-foreground">
+                                                            نشست فعالی ندارد.
+                                                        </p>
+                                                    )}
+                                                    {station.activeSession && (
                                                         <Button
-                                                            className="w-full"
-                                                            size="sm"
+                                                            type="button"
+                                                            className="mt-3 w-full"
+                                                            variant="destructive"
                                                             disabled={
                                                                 submitting ||
-                                                                !props.canManage ||
-                                                                station.status !==
-                                                                    'available' ||
-                                                                !selectedStationTariffId
+                                                                !props.canManage
                                                             }
-                                                            onClick={() =>
-                                                                startSession(
-                                                                    station,
-                                                                    Number(selectedStationTariffId),
+                                                            onClick={() => {
+                                                                const activeSession =
+                                                                    station.activeSession;
+                                                                if (
+                                                                    !activeSession
                                                                 )
-                                                            }
+                                                                    return;
+                                                                setStationSessionDialogSnapshot(
+                                                                    activeSession,
+                                                                );
+                                                                setStationSessionDialogId(
+                                                                    activeSession.id,
+                                                                );
+                                                            }}
                                                         >
-                                                            شروع نشست
+                                                            <Square className="size-4" />
+                                                            توقف و پایان نشست
                                                         </Button>
-                                                    </div>
-                                                )}
-                                            </article>
+                                                    )}
+                                                    {!station.activeSession && (
+                                                        <div className="mt-3 space-y-2">
+                                                            {stationTariffOptions.length >
+                                                            1 ? (
+                                                                <select
+                                                                    aria-label={
+                                                                        'تعرفه ایستگاه ' +
+                                                                        station.name
+                                                                    }
+                                                                    value={
+                                                                        selectedStationTariffId
+                                                                    }
+                                                                    onChange={(
+                                                                        event,
+                                                                    ) => {
+                                                                        setStationTariff(
+                                                                            (
+                                                                                current,
+                                                                            ) => ({
+                                                                                ...current,
+                                                                                [station.id]:
+                                                                                    event
+                                                                                        .target
+                                                                                        .value,
+                                                                            }),
+                                                                        );
+                                                                        setStationPackage(
+                                                                            (
+                                                                                current,
+                                                                            ) => ({
+                                                                                ...current,
+                                                                                [station.id]:
+                                                                                    '',
+                                                                            }),
+                                                                        );
+                                                                    }}
+                                                                    className="h-10 w-full rounded-md border bg-background px-3 text-sm"
+                                                                >
+                                                                    <option value="">
+                                                                        انتخاب
+                                                                        تعرفه
+                                                                    </option>
+                                                                    {stationTariffOptions.map(
+                                                                        (
+                                                                            tariff,
+                                                                        ) => (
+                                                                            <option
+                                                                                key={
+                                                                                    tariff.id
+                                                                                }
+                                                                                value={
+                                                                                    tariff.id
+                                                                                }
+                                                                            >
+                                                                                {
+                                                                                    tariff.name
+                                                                                }{' '}
+                                                                                ·{' '}
+                                                                                {financialPriceLabel(
+                                                                                    tariff.rate_amount,
+                                                                                    tariff.currency,
+                                                                                )}{' '}
+                                                                                /{' '}
+                                                                                {
+                                                                                    tariff.billing_unit_minutes
+                                                                                }{' '}
+                                                                                دقیقه
+                                                                            </option>
+                                                                        ),
+                                                                    )}
+                                                                </select>
+                                                            ) : stationTariffOptions.length ===
+                                                              0 ? (
+                                                                <Button
+                                                                    type="button"
+                                                                    variant="outline"
+                                                                    className="w-full justify-between"
+                                                                    onClick={() =>
+                                                                        setTariffGuideStationId(
+                                                                            station.id,
+                                                                        )
+                                                                    }
+                                                                >
+                                                                    <span>
+                                                                        تعرفه‌ای
+                                                                        برای این
+                                                                        ایستگاه
+                                                                        تعریف
+                                                                        نشده است
+                                                                    </span>
+                                                                    <Info className="size-4" />
+                                                                </Button>
+                                                            ) : null}
+                                                            <select
+                                                                aria-label={
+                                                                    'بسته زمانی ایستگاه ' +
+                                                                    station.name
+                                                                }
+                                                                value={
+                                                                    stationPackage[
+                                                                        station
+                                                                            .id
+                                                                    ] ?? ''
+                                                                }
+                                                                onChange={(
+                                                                    event,
+                                                                ) =>
+                                                                    setStationPackage(
+                                                                        (
+                                                                            current,
+                                                                        ) => ({
+                                                                            ...current,
+                                                                            [station.id]:
+                                                                                event
+                                                                                    .target
+                                                                                    .value,
+                                                                        }),
+                                                                    )
+                                                                }
+                                                                className="h-10 w-full rounded-md border bg-background px-3 text-sm"
+                                                            >
+                                                                <option value="">
+                                                                    بدون بسته
+                                                                    ثابت
+                                                                </option>
+                                                                {timePackages
+                                                                    .filter(
+                                                                        (
+                                                                            item,
+                                                                        ) =>
+                                                                            item.tariff_id ===
+                                                                                Number(
+                                                                                    selectedStationTariffId,
+                                                                                ) &&
+                                                                            item.device_type ===
+                                                                                station.deviceType,
+                                                                    )
+                                                                    .map(
+                                                                        (
+                                                                            item,
+                                                                        ) => (
+                                                                            <option
+                                                                                key={
+                                                                                    item.id
+                                                                                }
+                                                                                value={
+                                                                                    item.id
+                                                                                }
+                                                                            >
+                                                                                {
+                                                                                    item.name
+                                                                                }{' '}
+                                                                                ·{' '}
+                                                                                {
+                                                                                    item.included_minutes
+                                                                                }{' '}
+                                                                                دقیقه
+                                                                                ·{' '}
+                                                                                {financialPriceLabel(
+                                                                                    item.package_price,
+                                                                                    item.currency,
+                                                                                )}
+                                                                            </option>
+                                                                        ),
+                                                                    )}
+                                                            </select>
+                                                            <Button
+                                                                className="w-full"
+                                                                size="sm"
+                                                                disabled={
+                                                                    submitting ||
+                                                                    !props.canManage ||
+                                                                    station.status !==
+                                                                        'available' ||
+                                                                    !selectedStationTariffId
+                                                                }
+                                                                onClick={() =>
+                                                                    startSession(
+                                                                        station,
+                                                                        Number(
+                                                                            selectedStationTariffId,
+                                                                        ),
+                                                                    )
+                                                                }
+                                                            >
+                                                                شروع نشست
+                                                            </Button>
+                                                        </div>
+                                                    )}
+                                                </article>
                                             );
                                         })}
                                     </div>
@@ -3006,7 +3099,7 @@ export default function GamingLiveOperations() {
                                                                                     paymentGuide.description
                                                                                 }
                                                                             </p>
-                                                                            {(paymentGuide.accountMissing) && (
+                                                                            {paymentGuide.accountMissing && (
                                                                                 <p className="pt-1 text-xs font-medium text-foreground/80">
                                                                                     {paymentGuide.accountMissing &&
                                                                                         'حساب فعال با ارز صورتحساب'}
@@ -3014,7 +3107,7 @@ export default function GamingLiveOperations() {
                                                                             )}
                                                                         </div>
                                                                     </div>
-                                                                    {(paymentGuide.accountMissing) && (
+                                                                    {paymentGuide.accountMissing && (
                                                                         <div className="flex shrink-0 flex-col gap-2 sm:flex-row">
                                                                             {paymentGuide.accountMissing && (
                                                                                 <Button
@@ -3107,7 +3200,6 @@ export default function GamingLiveOperations() {
                                                                             ),
                                                                         )}
                                                                 </select>
-
                                                             </>
                                                         )}
                                                         <MoneyInput
@@ -3151,7 +3243,9 @@ export default function GamingLiveOperations() {
                                                             disabled={
                                                                 submitting ||
                                                                 (props.canManageFinance &&
-                                                                    !selectedPaymentAccountId(session))
+                                                                    !selectedPaymentAccountId(
+                                                                        session,
+                                                                    ))
                                                             }
                                                             onClick={() =>
                                                                 payBill(session)
@@ -3822,7 +3916,6 @@ export default function GamingLiveOperations() {
                                                                             ),
                                                                         )}
                                                                     </select>
-
                                                                 </div>
                                                             </div>
                                                         )}
@@ -3869,7 +3962,9 @@ export default function GamingLiveOperations() {
                                                                 disabled={
                                                                     submitting ||
                                                                     (props.canManageFinance &&
-                                                                        !selectedPaymentAccountId(stationSessionDialog))
+                                                                        !selectedPaymentAccountId(
+                                                                            stationSessionDialog,
+                                                                        ))
                                                                 }
                                                                 onClick={() =>
                                                                     payBill(
@@ -3979,7 +4074,9 @@ export default function GamingLiveOperations() {
                                 <Button
                                     type="button"
                                     variant="outline"
-                                    onClick={() => setTariffGuideStationId(null)}
+                                    onClick={() =>
+                                        setTariffGuideStationId(null)
+                                    }
                                 >
                                     بعداً
                                 </Button>

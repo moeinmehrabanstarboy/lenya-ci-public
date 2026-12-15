@@ -245,7 +245,10 @@ void test('gaming station tariff selection follows the compatible tariff count',
     assert.match(page, /setTariffGuideStationId\(station\.id\)/);
     assert.match(page, /router\.visit\(base \+ '\/tariffs'\)/);
     assert.match(page, /Number\(selectedStationTariffId\)/);
-    assert.match(controller, /'tariff_id' => \['nullable', 'integer', 'min:1'\]/);
+    assert.match(
+        controller,
+        /'tariff_id' => \['nullable', 'integer', 'min:1'\]/,
+    );
     assert.match(controller, /isset\(\$data\['tariff_id'\]\)/);
     assert.match(service, /\?int \$tariffId/);
     assert.match(service, /if \(\$tariffId === null\)/);
@@ -1703,7 +1706,9 @@ void test('payables payment form remains inside the shared disclosure-aware Card
 void test('gaming station dialog retains its completed session and records the payment destination method', () => {
     const page = readRaw('resources/js/pages/verticals/gaming/live/index.tsx');
     const service = readRaw('app/Services/Gaming/GamingCenterService.php');
-    const controller = readRaw('app/Http/Controllers/Workspaces/GamingCenterController.php');
+    const controller = readRaw(
+        'app/Http/Controllers/Workspaces/GamingCenterController.php',
+    );
     const endSession = page.slice(
         page.indexOf('function endSession('),
         page.indexOf('function correctSessionResult('),
@@ -1733,10 +1738,7 @@ void test('gaming station dialog retains its completed session and records the p
     assert.doesNotMatch(endSession, /preserveScroll:\s*true/);
     assert.doesNotMatch(endSession, /preserveState:\s*true/);
     assert.match(endSession, /getElementById\('gaming-sessions'\)/);
-    assert.match(
-        controller,
-        /return to_route\('workspaces\.gaming\.sessions'/,
-    );
+    assert.match(controller, /return to_route\('workspaces\.gaming\.sessions'/);
     assert.match(page, /id="gaming-sessions"/);
     assert.match(page, /روش دریافت وجه و حساب مقصد/);
     assert.match(page, /financialAccountTypeLabel\[\s*account\s*\.type\s*\]/);
@@ -1751,18 +1753,14 @@ void test('gaming station dialog retains its completed session and records the p
 });
 
 void test('gaming session payments use a server-fixed rent category from both session entry points', () => {
-    const page = read(
-        'resources/js/pages/verticals/gaming/live/index.tsx',
-    );
+    const page = read('resources/js/pages/verticals/gaming/live/index.tsx');
     const sessionsPage = read(
         'resources/js/pages/verticals/gaming/sessions/index.tsx',
     );
     const controller = read(
         'app/Http/Controllers/Workspaces/GamingCenterController.php',
     );
-    const service = read(
-        'app/Services/Gaming/GamingCenterService.php',
-    );
+    const service = read('app/Services/Gaming/GamingCenterService.php');
     const settlementStart = controller.indexOf(
         'public function settleSession(',
     );
@@ -1770,16 +1768,11 @@ void test('gaming session payments use a server-fixed rent category from both se
         'public function endSession(',
         settlementStart,
     );
-    const paymentStart = controller.indexOf(
-        'public function paySessionBill(',
-    );
+    const paymentStart = controller.indexOf('public function paySessionBill(');
     const settlementAction = controller.slice(settlementStart, settlementEnd);
     const paymentAction = controller.slice(paymentStart);
 
-    assert.match(
-        sessionsPage,
-        /export \{ default \} from '\.\.\/live\/index'/,
-    );
+    assert.match(sessionsPage, /export \{ default \} from '\.\.\/live\/index'/);
     assert.doesNotMatch(
         page,
         /incomeCategories|paymentCategories|selectedPaymentCategoryId|دسته درآمد|دستهٔ درآمد/,
