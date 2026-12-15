@@ -776,11 +776,22 @@ export default function HospitalityLiveOperations() {
             return;
         }
         const hasDeposit = depositComparison > 0;
-        if (hasDeposit && (!props.canSettle || !reservationDepositAccount ||
-            !reservationDepositAccounts.some((account) => String(account.id) === reservationDepositAccount))) {
-            setNotice(reservationDepositAccounts.length === 0
-                ? 'برای دریافت پیش‌پرداخت ابتدا یک حساب مالی فعال و هم‌ارز ایجاد کنید.'
-                : 'برای ثبت پیش‌پرداخت، یک حساب مالی فعال و قابل استفاده در این شعبه انتخاب کنید.');
+        if (hasDeposit && !props.canSettle) {
+            setNotice('برای ثبت پیش‌پرداخت، مجوز انجام عملیات مالی در این فضای کاری لازم است.');
+            return;
+        }
+        if (
+            hasDeposit &&
+            (!reservationDepositAccount ||
+                !reservationDepositAccounts.some(
+                    (account) => String(account.id) === reservationDepositAccount,
+                ))
+        ) {
+            setNotice(
+                reservationDepositAccounts.length === 0
+                    ? 'برای دریافت پیش‌پرداخت ابتدا یک حساب مالی فعال و هم‌ارز ایجاد کنید.'
+                    : 'برای ثبت پیش‌پرداخت، یک حساب مالی فعال و قابل استفاده در این شعبه انتخاب کنید.',
+            );
             if (reservationDepositAccounts.length === 0) setAccountGuideOpen(true);
             return;
         }

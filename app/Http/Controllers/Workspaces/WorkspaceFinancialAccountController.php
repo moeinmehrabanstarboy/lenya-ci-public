@@ -197,11 +197,21 @@ class WorkspaceFinancialAccountController extends Controller
     private function reservationReturnUrl(Request $request, Workspace $workspace): ?string
     {
         $returnTo = $request->query('return_to');
-        if (! is_string($returnTo) || strlen($returnTo) > 512) return null;
+        if (! is_string($returnTo) || strlen($returnTo) > 512) {
+            return null;
+        }
 
         $parts = parse_url($returnTo);
-        if (! is_array($parts) || isset($parts['scheme']) || isset($parts['host']) ||
-            isset($parts['user']) || isset($parts['pass']) || isset($parts['fragment'])) return null;
+        if (
+            ! is_array($parts) ||
+            isset($parts['scheme']) ||
+            isset($parts['host']) ||
+            isset($parts['user']) ||
+            isset($parts['pass']) ||
+            isset($parts['fragment'])
+        ) {
+            return null;
+        }
 
         $path = (string) ($parts['path'] ?? '');
         $workspaceId = preg_quote((string) $workspace->getKey(), '#');
@@ -209,18 +219,27 @@ class WorkspaceFinancialAccountController extends Controller
             '#\\A/workspaces/'.$workspaceId.'/branches/([1-9][0-9]*)/hospitality/reservations\\z#D',
             $path,
             $matches,
-        )) return null;
+        )) {
+            return null;
+        }
 
         parse_str((string) ($parts['query'] ?? ''), $query);
         $draftKey = $query['resume_draft'] ?? null;
-        if (! is_string($draftKey) || preg_match('/\\A[A-Za-z0-9._:-]{16,64}\\z/D', $draftKey) !== 1) return null;
+        if (
+            ! is_string($draftKey) ||
+            preg_match('/\\A[A-Za-z0-9._:-]{16,64}\\z/D', $draftKey) !== 1
+        ) {
+            return null;
+        }
 
         $branchIsActiveInWorkspace = Branch::query()
             ->where('workspace_id', $workspace->getKey())
             ->whereKey((int) $matches[1])
             ->where('status', 'active')
             ->exists();
-        if (! $branchIsActiveInWorkspace) return null;
+        if (! $branchIsActiveInWorkspace) {
+            return null;
+        }
 
         return $path.'?resume_draft='.rawurlencode($draftKey);
     }

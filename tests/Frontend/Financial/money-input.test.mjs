@@ -119,29 +119,49 @@ void test('integrates the shared money field into real business and finance paym
 });
 
 
+
 void test('hospitality reservation deposit is deduplicated and can resume after account creation', async () => {
     const { readFile } = await import('node:fs/promises');
     const path = await import('node:path');
-    const hospitality = await readFile(path.resolve(process.cwd(), 'resources/js/pages/verticals/hospitality/live/index.tsx'), 'utf8');
-    const accountPage = await readFile(path.resolve(process.cwd(), 'resources/js/pages/workspaces/financial-accounts/index.tsx'), 'utf8');
-    const controller = await readFile(path.resolve(process.cwd(), 'app/Http/Controllers/Workspaces/WorkspaceFinancialAccountController.php'), 'utf8');
+    const hospitality = await readFile(
+        path.resolve(process.cwd(), 'resources/js/pages/verticals/hospitality/live/index.tsx'),
+        'utf8',
+    );
+    const accountPage = await readFile(
+        path.resolve(process.cwd(), 'resources/js/pages/workspaces/financial-accounts/index.tsx'),
+        'utf8',
+    );
+    const controller = await readFile(
+        path.resolve(process.cwd(), 'app/Http/Controllers/Workspaces/WorkspaceFinancialAccountController.php'),
+        'utf8',
+    );
 
-    const depositInputs = hospitality.match(/<MoneyInput[\\s\\S]*?value=\\{reservationDepositAmount\\}[\\s\\S]*?\\/>/g) ?? [];
+    const depositInputs = hospitality
+        .split('<MoneyInput')
+        .slice(1)
+        .map((field) => field.split('/>')[0] ?? '')
+        .filter((field) => field.includes('value={reservationDepositAmount}'));
     assert.equal(depositInputs.length, 1, 'exactly one deposit MoneyInput is required');
-    assert.match(depositInputs[0], /currency=\\{workspace\\.currency\\}/);
-    assert.match(depositInputs[0], /showTomanEquivalent/);
-    assert.doesNotMatch(hospitality, /پیش‌پرداخت\\s*\\{reservationDepositAmount/);
-    assert.match(hospitality, /reservationDepositAccounts = useMemo/);
-    assert.match(hospitality, /DialogContent/);
-    assert.match(hospitality, /navigateToFinancialAccountCreation/);
-    assert.match(hospitality, /sessionStorage\\.setItem/);
-    assert.match(hospitality, /sessionStorage\\.getItem/);
-    assert.match(hospitality, /resume_draft/);
-    assert.match(hospitality, /created_account_id/);
-    assert.match(hospitality, /setAvailabilityRooms\\(rooms\\)/);
-    assert.match(accountPage, /reservationReturnUrl: string \\| null/);
-    assert.match(accountPage, /بازگشت به فرم رزرو/);
-    assert.match(accountPage, /return_to/);
-    assert.match(controller, /reservationReturnUrl/);
-    assert.match(controller, /branchIsActiveInWorkspace/);
+    assert.ok(depositInputs[0].includes('currency={workspace.currency}'));
+    assert.ok(depositInputs[0].includes('showTomanEquivalent'));
+    assert.ok(
+        !hospitality.includes(
+            "پیش‌پرداخت{' '}\\n                                        {reservationDepositAmount || '0'}",
+        ),
+        'the reservation deposit must not be repeated in the base preview',
+    );
+    assert.ok(hospitality.includes('reservationDepositAccounts = useMemo'));
+    assert.ok(hospitality.includes('<DialogContent'));
+    assert.ok(hospitality.includes('navigateToFinancialAccountCreation'));
+    assert.ok(hospitality.includes('sessionStorage.setItem'));
+    assert.ok(hospitality.includes('sessionStorage.getItem'));
+    assert.ok(hospitality.includes('resume_draft'));
+    assert.ok(hospitality.includes('created_account_id'));
+    assert.ok(hospitality.includes('setAvailabilityRooms(rooms)'));
+
+    assert.ok(accountPage.includes('reservationReturnUrl: string | null'));
+    assert.ok(accountPage.includes('بازگشت به فرم رزرو'));
+    assert.ok(accountPage.includes('return_to'));
+    assert.ok(controller.includes('reservationReturnUrl'));
+    assert.ok(controller.includes('branchIsActiveInWorkspace'));
 });

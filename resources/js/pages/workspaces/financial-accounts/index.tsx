@@ -174,19 +174,23 @@ export default function WorkspaceFinancialAccounts({
 
     function submit(event: FormEvent<HTMLFormElement>) {
         event.preventDefault();
-        const returnTo = new URLSearchParams(window.location.search).get('return_to');
-        const returnQuery = returnTo ? '?return_to=' + encodeURIComponent(returnTo) : '';
+        const returnTo = new URLSearchParams(window.location.search).get(
+            'return_to',
+        );
+        const returnQuery = returnTo
+            ? '?return_to=' + encodeURIComponent(returnTo)
+            : '';
         form.post(
             '/workspaces/' + workspace.id + '/financial-accounts' + returnQuery,
             {
                 preserveScroll: true,
-            onSuccess: () =>
-                form.reset(
+                onSuccess: () =>
+                    form.reset(
                     'name',
                     'institution_name',
                     'reference_hint',
-                    'branch_id',
-                ),
+                        'branch_id',
+                    ),
             },
         );
     }
