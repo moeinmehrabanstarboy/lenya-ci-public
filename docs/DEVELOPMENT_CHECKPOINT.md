@@ -1686,3 +1686,38 @@ Continue shared component/page-family review. Audit native radio/checkbox hit ar
 - این موفقیت پذیرش دستی مالک در `127.0.0.1:8000`، تست روی دستگاه WAMP، بررسی همه صفحات/تم‌ها، یا پایان مأموریت کل ۱۳۱ صفحه نیست.
 
 **HEAD زمان ثبت این update:** `377e9c40be7c204f78e003f92327b1c1d75b8d20`; **main:** `07fe48ae9e334db1a9d4c89b1adb380a08eaf424` و unchanged.
+
+
+## Dashboard premium iOS-inspired — قالب‌بندی نهایی و CI (2026-12-15)
+
+**HEAD کد/شاخه development هنگام ثبت این بخش:** `2615bab3ec08feaac1a8008b790dc096cf44dbb7`
+**main:** `07fe48ae9e334db1a9d4c89b1adb380a08eaf424` — بدون تغییر.
+**Commit پیاده‌سازی:** `b996706d9983dfe19877ea4298b757e6e87617a6`.
+**Commit workflow formatter:** `a0257fe916a3505570548da09b49880a801c20e9` — فقط workflow را برای فرمت همین دو فایل Dashboard و اجرای CI گسترش داد.
+**Commit Oxfmt:** `2615bab3ec08feaac1a8008b790dc096cf44dbb7` — Oxfmt رسمی پروژه CSS و TSX داشبورد را قالب‌بندی کرد؛ منطق/رفتار تغییر نکرد.
+
+### CI نهایی تا این لحظه
+- Formatter run [49444762950](https://github.com/moeinmehrabanstarboy/lenya-ci-public/actions/runs/49444762950): **completed/success**؛ npm ci، اجرای Oxfmt و commit formatting روی development موفق.
+- Full test run [49444869264](https://github.com/moeinmehrabanstarboy/lenya-ci-public/actions/runs/49444869264) روی exact SHA `2615bab`: **in_progress** در آخرین poll. Setup PHP/Node، Composer، Laravel environment و validation tooling با موفقیت عبور کرده؛ ادامهٔ PHPUnit، static checks، OpenAPI، frontend contracts و build در صف job هستند.
+- MySQL run [49444089606](https://github.com/moeinmehrabanstarboy/lenya-ci-public/actions/runs/49444089606) روی `b996706`: **completed/success**؛ MySQL 8.4 migrations، complete Laravel suite و migration rollback/reapply موفق.
+- Dashboard browser run [49444089645](https://github.com/moeinmehrabanstarboy/lenya-ci-public/actions/runs/49444089645) روی `b996706`: **completed/success**؛ Playwright Dashboard/Pricing و accessibility موفق.
+- Settings browser run [49444089660](https://github.com/moeinmehrabanstarboy/lenya-ci-public/actions/runs/49444089660) روی `b996706`: **completed/success**؛ Settings RTL، responsive و accessibility موفق.
+- Security audit run [49444089683](https://github.com/moeinmehrabanstarboy/lenya-ci-public/actions/runs/49444089683) روی `b996706`: **completed/success**.
+- Test runهای `49444089603` و `49444155821` به علت commitهای formatter لغو شدند و نباید success تلقی شوند؛ اجرای جاری `49444869264` جایگزین آن‌هاست.
+- jobهای مستقل Qwen/Piper/Assistant4 و gated AI load که در اجرای جاری skipped هستند، موفق محسوب نمی‌شوند.
+
+### وضعیت دقیق Dashboard
+- Hero دو ستونهٔ responsive، کارت نمای کلی حساب مبتنی بر دادهٔ واقعی tenancy، چهار Stat tile tone-coded، نوار فیلتر segmented و toolbar مرتب‌تر پیاده شد.
+- منطق و routeها/permissionها/tenant selection/form payloadها/server data untouched ماندند.
+- Liquid Glass/blur به کارت‌های محتوایی اضافه نشد؛ سطوح داده solid/خوانا هستند.
+- Playwright/axe dashboard موفق است؛ Settings browser نیز موفق است.
+- پذیرش دستی مالک در Windows/WAMP و بررسی واقعی در `127.0.0.1:8000/dashboard` هنوز انجام نشده است. من به localhost دستگاه مالک دسترسی ندارم.
+- وضعیت Dashboard همچنان `partial` است تا تأیید مالک و بررسی دستی Light/Dark و اندازه‌های نمایشگر انجام شود؛ این به معنی تکمیل همهٔ ۱۳۱ صفحه نیست.
+
+### اقدام بعدی
+1. اجرای `49444869264` را تا پایان کامل پیگیری کن؛ اگر static quality/OpenAPI/frontend contracts/build شکست خورد، log همان step را بخوان و علت واقعی را روی development اصلاح کن.
+2. مطمئن شو تغییرات formatter روی exact SHA `2615bab` در تست contracts و build تأیید می‌شوند.
+3. مالک روی لپ‌تاپ از `git pull --ff-only origin development` استفاده کند، سپس `npm ci` (در صورت نصب‌نشدن dependencyها)، `npm run build` و صفحهٔ Dashboard را refresh کند.
+4. نتایج بصری/تعامل واقعی مالک را ثبت و ایرادهای باقیمانده را روی همین development رفع کن.
+
+**حاکمیت:** فقط `development`؛ `main` دست‌نخورده؛ هیچ PR یا Merge؛ بدون force push/reset مخرب؛ بدون انتشار production.
