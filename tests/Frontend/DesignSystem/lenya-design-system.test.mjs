@@ -233,6 +233,10 @@ void test('the central dashboard uses semantic surfaces and restrained reveal mo
 });
 
 void test('dashboard filters, personal entry, shared workspaces, quota and archive remain available', () => {
+    assert.match(
+        dashboardPage,
+        /personal:\s*filteredPersonal\.length\s*>\s*0\s*\|\|\s*!hasActiveWorkspaceFilters/,
+    );
     for (const contract of [
         'type WorkspaceFilter',
         "'commercial'",
@@ -245,10 +249,6 @@ void test('dashboard filters, personal entry, shared workspaces, quota and archi
         'WorkspaceEmptyState',
         'archivedWorkspaces',
     ]) {
-        assert.match(
-            dashboardPage,
-            /personal:\s*filteredPersonal\.length\s*>\s*0\s*\|\|\s*!hasActiveWorkspaceFilters/,
-        );
         assert.ok(
             dashboardPage.includes(contract),
             `Missing dashboard contract: ${contract}`,
