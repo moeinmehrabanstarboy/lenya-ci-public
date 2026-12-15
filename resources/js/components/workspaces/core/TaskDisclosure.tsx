@@ -111,7 +111,10 @@ export default function TaskDisclosure({
                         </div>
                     ) : null}
                 </div>
-                <CollapsibleContent className="overflow-hidden border-t border-border/70 bg-muted/10">
+                <CollapsibleContent
+                    forceMount
+                    className="overflow-hidden border-t border-border/70 bg-muted/10"
+                >
                     <div className={cn('p-4 sm:p-5', contentClassName)}>
                         {children}
                     </div>

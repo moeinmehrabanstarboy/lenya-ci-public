@@ -1405,6 +1405,11 @@ void test('the shared Card primitive collapses form-bearing cards across every I
     );
     assert.match(disclosure, /<CollapsibleTrigger asChild>/);
     assert.match(disclosure, /<CollapsibleContent/);
+    assert.match(
+        disclosure,
+        /<CollapsibleContent\s+forceMount/,
+        'Collapsed form content must stay mounted to preserve entered values.',
+    );
     assert.doesNotMatch(disclosure, /from ['"]@\/components\/ui\/card['"]/);
     assert.match(financeKit, /export function SectionCard/);
     assert.match(financeKit, /return <Card/);
