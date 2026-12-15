@@ -1,6 +1,7 @@
 import { Head, Link, router, useForm, usePage } from '@inertiajs/react';
 
 import { Button } from '@/components/ui/button';
+import BusinessTaskSection from '@/components/workspaces/core/BusinessTaskSection';
 import type { FormEvent } from 'react';
 import { PersianDateInput } from '@/components/ui/persian-date-picker';
 import { formatPersianDate } from '@/lib/persian-calendar';
@@ -291,17 +292,12 @@ export default function WorkspaceChequesPage() {
                 </header>
 
                 {props.canManagePrintLayout ? (
-                    <section className="space-y-3 rounded-xl border p-4">
-                        <div>
-                            <h2 className="font-semibold">قالب چاپ چک‌ها</h2>
-                            <p className="mt-1 text-xs leading-5 text-muted-foreground">
-                                تنظیمات زیر برای نسخه چاپی تمام چک‌های این فضای
-                                کاری اعمال می‌شود. اطلاعات حساس یا شماره کامل حساب
-                                بانکی در قالب چاپ قرار نمی‌گیرد.
-                            </p>
-                        </div>
-                        <form
-                            onSubmit={submitPrintLayout}
+                    <BusinessTaskSection
+                        className="min-w-0"
+                        title="قالب چاپ چک‌ها"
+                        description="تنظیمات قالب چاپ برای تمام چک‌های این فضای کاری."
+                    >
+                        onSubmit={submitPrintLayout}
                             className="space-y-4"
                         >
                             <div className="grid gap-3 md:grid-cols-3">
@@ -438,7 +434,7 @@ export default function WorkspaceChequesPage() {
                                     : 'ذخیره قالب چاپ'}
                             </Button>
                         </form>
-                    </section>
+                    </BusinessTaskSection>
                 ) : null}
                 <form
                     onSubmit={(event) => {
@@ -580,10 +576,12 @@ export default function WorkspaceChequesPage() {
                     </p>
                 ))}
                 {props.canManage && (
-                    <section className="space-y-3 rounded-xl border p-4">
-                        <h2 className="font-semibold">ثبت دسته‌چک</h2>
-                        <form
-                            onSubmit={submitBook}
+                    <BusinessTaskSection
+                        className="min-w-0"
+                        title="ثبت دسته‌چک"
+                        description="حساب بانکی، محدوده شماره‌ها و مشخصات دسته‌چک را ثبت کنید."
+                    >
+                        onSubmit={submitBook}
                             className="grid gap-3 md:grid-cols-3"
                         >
                             <label className="space-y-1 text-sm">
@@ -709,13 +707,15 @@ export default function WorkspaceChequesPage() {
                                 {book.processing ? 'در حال ثبت…' : 'ثبت دسته‌چک'}
                             </button>
                         </form>
-                    </section>
+                    </BusinessTaskSection>
                 )}
                 {props.canManage && (
-                    <section className="space-y-3 rounded-xl border p-4">
-                        <h2 className="font-semibold">ثبت چک</h2>
-                        <form
-                            onSubmit={submitCheque}
+                    <BusinessTaskSection
+                        className="min-w-0"
+                        title="ثبت چک"
+                        description="چک دریافتی یا صادره را به دفتر مالی اضافه کنید."
+                    >
+                        onSubmit={submitCheque}
                             className="grid gap-3 md:grid-cols-3"
                         >
                             <label className="space-y-1 text-sm">
@@ -983,7 +983,7 @@ export default function WorkspaceChequesPage() {
                                 {cheque.processing ? 'در حال ثبت…' : 'ثبت چک'}
                             </button>
                         </form>
-                    </section>
+                    </BusinessTaskSection>
                 )}
                 <section className="space-y-3">
                     <h2 className="text-lg font-semibold">دفتر چک‌ها</h2>
