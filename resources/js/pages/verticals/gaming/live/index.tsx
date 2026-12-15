@@ -3405,8 +3405,8 @@ export default function GamingLiveOperations() {
                                     <div className="space-y-4">
                                         {catalogServices.some(
                                             (service) =>
-                                                service.currency ===
-                                                stationSessionDialog.currency,
+                                                stationSessionDialog.currency === null ||
+                                                service.currency === stationSessionDialog.currency,
                                         ) && (
                                             <section className="space-y-2 rounded-2xl border p-4">
                                                 <div>
@@ -3451,8 +3451,8 @@ export default function GamingLiveOperations() {
                                                         {catalogServices
                                                             .filter(
                                                                 (service) =>
-                                                                    service.currency ===
-                                                                    stationSessionDialog.currency,
+                                                                    stationSessionDialog.currency === null ||
+                                                                    service.currency === stationSessionDialog.currency,
                                                             )
                                                             .map((service) => (
                                                                 <option
