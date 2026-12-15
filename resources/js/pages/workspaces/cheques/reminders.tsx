@@ -159,7 +159,6 @@ export default function WorkspaceChequeRemindersPage(props: Props) {
                         onSubmit={createReminder}
                         className="grid gap-4  shadow-sm md:grid-cols-3 dark:border-slate-800 dark:bg-slate-900/70"
                     >
-                        <div className="space-y-2 md:col-span-3"></div>
                         <div className="space-y-2 md:col-span-3">
                             <Label htmlFor="reminder-cheque">چک</Label>
                             <select
