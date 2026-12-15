@@ -189,7 +189,11 @@ void test('gaming session page uses server-timed, revision-aware start and end o
     assert.ok(page.includes('stationSessionDialogId'));
     assert.ok(page.includes('توقف و پایان نشست'));
     assert.ok(page.includes('<DialogContent'));
-    assert.match(page, /payBill\(\s*stationSessionDialog\s*\)/);
+    assert.match(page, /payBill\(\s*stationSessionDialog\s*,?\s*\)/);
+    assert.match(
+        page,
+        /setStationSessionDialogId\([\s\S]{0,120}activeSession[\s\S]{0,120}null/,
+    );
     assert.match(page, /stationSessionDialog\.bill[\s\S]{0,120}remainingAmount/);
     assert.ok(page.includes('preserveState: true'));
     assert.ok(controller.includes('public function startSession('));
