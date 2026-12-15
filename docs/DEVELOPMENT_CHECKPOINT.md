@@ -2886,3 +2886,38 @@ php artisan serve --host=127.0.0.1 --port=8000
 **اقدام بعدی:** اجرای CI روی HEAD جدید؛ بررسی SQLite PHPUnit، تست Feature گیم‌نت، تست‌های قراردادی Frontend، build، formatter، MySQL و Security audit. سپس دریافت fast-forward روی `C:\\wamp64\\www\\lenya` و آزمون سناریوی PC در همان پنجره.
 
 **حاکمیت:** فقط `development`؛ `main` دست‌نخورده؛ بدون PR یا merge.
+
+
+## رفع صفحه سفید پایان نشست و تثبیت مسیر پرداخت در بخش نشست‌ها — 2026-12-15
+
+**شاخه:** `development`  
+**HEAD پایه:** `f4a50823ca42917fbe1b964582b06e82541b5682`  
+**main:** `07fe48ae9e334db1a9d4c89b1adb380a08eaf424` — بدون تغییر.  
+**Merge / PR:** انجام نشده است.
+
+### بررسی و علت‌یابی
+- ذخیره نتیجه برنده/بازنده برای نشست‌های بیلیارد و پلی‌استیشن در Backend با تست Feature موجود موفق است؛ پایان نشست PC نیز فاکتور را ایجاد و ایستگاه را آزاد می‌کند.
+- CI روی commit قالب‌بندی‌شده `f4a50823` فقط به‌دلیل یک assertion حساس به whitespace در تست Frontend شکست خورد؛ formatter عبارت `account.type` را به چند خط شکسته بود. خود تست‌های Backend، تست‌های workflow و MySQL روی برش قبلی موفق بودند.
+- برای حذف ریسک تغییر ناگهانی شاخه رندر پنجره حین refresh Inertia، Snapshot نشست انتخاب‌شده اکنون نسبت به نسخه prop موقت اولویت دارد.
+- بعد از پاسخ موفق پایان نشست، پنجره بسته می‌شود و کاربر مستقیم به صفحه نشست‌ها می‌رود؛ همان‌جا نشست تکمیل‌شده با فاکتور پرداخت‌نشده و کنترل ثبت پرداخت نمایش داده می‌شود. هیچ پرداخت خودکاری انجام نمی‌شود و ثبت وجه همچنان فقط با اقدام صریح کاربر و کنترل‌های مالی فعلی صورت می‌گیرد.
+- صفحه نشست‌ها به شناسه پایدار `gaming-sessions` مجهز شد تا پس از هدایت، به فهرست پرداخت هدایت/اسکرول شود.
+
+### فایل‌های تغییرکرده
+- `resources/js/pages/verticals/gaming/live/index.tsx`
+- `tests/Feature/Gaming/GamingSessionWorkflowTest.php`
+- `tests/Frontend/BusinessVerticals/vertical-contract.test.mjs`
+- همین Checkpoint.
+
+### تست‌های افزوده/اصلاح‌شده
+- تست UI قرارداد: Snapshot اولویت‌دار، بستن Dialog پس از موفقیت، هدایت به صفحه نشست‌ها، ماندگاری بخش پرداخت در نشست‌ها و نوع حساب دریافت.
+- تست Feature PC: پس از پایان و ایجاد فاکتور پرداخت‌نشده، صفحه Inertia عملیات باید بدون خطا render شود.
+- تست Feature بیلیارد و پلی‌استیشن: پس از ثبت برنده/بازنده و پایان نشست، صفحه Inertia باید بدون خطا render شود.
+- assertion مربوط به نوع حساب در تست UI برای line wrapping formatter مقاوم شد.
+
+### اعتبارسنجی
+- CI جدید برای این commit پس از ثبت اجرا می‌شود؛ نتایج SQLite PHPUnit، workflow regression، Frontend contracts، production build، MySQL 8.4، formatter و security audit باید پیش از تحویل محلی ثبت شوند.
+- اجرای واقعی مرورگر و WAMP کاربر از این محیط ممکن نیست؛ پس از دریافت باید مسیر PC و بیلیارد/PlayStation در مرورگر محلی تأیید شود.
+
+**اقدام بعدی:** اجرای CI روی HEAD جدید و اصلاح هر شکست؛ سپس دریافت fast-forward در `C:\\wamp64\\www\\lenya` و آزمون سناریوی stop → ثبت نتیجه (در صورت نیاز) → انتقال به نشست‌ها → پرداخت فاکتور.
+
+**حاکمیت:** فقط `development`؛ `main` دست‌نخورده؛ بدون PR یا merge.

@@ -315,12 +315,11 @@ export default function GamingLiveOperations() {
     const stationSessionDialog =
         stationSessionDialogId === null
             ? null
-            : (sessions.find(
-                  (session) => session.id === stationSessionDialogId,
-              ) ??
-              (stationSessionDialogSnapshot?.id === stationSessionDialogId
+            : (stationSessionDialogSnapshot?.id === stationSessionDialogId
                   ? stationSessionDialogSnapshot
-                  : null));
+                  : (sessions.find(
+                        (session) => session.id === stationSessionDialogId,
+                    ) ?? null));
     const stationSessionDialogStation = stationSessionDialog
         ? stations.find(
               (station) => station.id === stationSessionDialog.stationId,
@@ -627,15 +626,28 @@ export default function GamingLiveOperations() {
                 preserveState: true,
                 onSuccess: (page) => {
                     rememberSessionFromResponse(page, session.id);
+                    closeStationSessionDialog();
                     setNotice(
                         requiresMatchResult
-                            ? 'نشست پایان یافت و نتیجه مسابقه در Backend ثبت شد.'
-                            : 'نشست پایان یافت؛ فاکتور نهایی آماده ثبت پرداخت است.',
+                            ? 'نشست و نتیجه مسابقه ثبت شد؛ فاکتور برای پرداخت در بخش نشست‌ها آماده است.'
+                            : 'نشست پایان یافت؛ فاکتور برای پرداخت در بخش نشست‌ها آماده است.',
                     );
                     setMatchResultDrafts((current) => ({
                         ...current,
                         [session.id]: { winnerName: '', loserName: '' },
                     }));
+                    router.visit(base + '/sessions', {
+                        onSuccess: () => {
+                            window.requestAnimationFrame(() => {
+                                document
+                                    .getElementById('gaming-sessions')
+                                    ?.scrollIntoView({
+                                        behavior: 'smooth',
+                                        block: 'start',
+                                    });
+                            });
+                        },
+                    });
                 },
                 onError: () =>
                     setNotice(
@@ -2126,7 +2138,7 @@ export default function GamingLiveOperations() {
                 )}
 
                 {(pageMode === 'all' || pageMode === 'sessions') && (
-                    <Card>
+                    <Card id="gaming-sessions">
                         <CardHeader>
                             <CardTitle>نشست‌ها</CardTitle>
                             <CardDescription>
