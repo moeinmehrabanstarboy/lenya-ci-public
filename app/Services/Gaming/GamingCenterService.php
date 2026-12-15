@@ -2593,7 +2593,7 @@ class GamingCenterService
         int $workspaceId,
         int $branchId,
         int $stationId,
-        int $tariffId,
+        ?int $tariffId,
         User $actor,
         string $idempotencyKey,
         ?int $reservationId = null,
@@ -2711,18 +2711,40 @@ class GamingCenterService
 
             abort_unless($station, 404);
 
-            $tariff = DB::table('gaming_tariffs')
+            $tariffQuery = DB::table('gaming_tariffs')
                 ->where('tenant_id', $tenant->getKey())
                 ->where('workspace_id', $workspace->getKey())
-                ->where('id', $tariffId)
                 ->where('is_active', true)
+                ->where('device_type', $station->device_type)
                 ->where(function ($query) use ($branch): void {
                     $query->whereNull('branch_id')->orWhere('branch_id', $branch->id);
-                })
-                ->lockForUpdate()
-                ->first();
+                });
 
-            if (! $tariff || $tariff->device_type !== $station->device_type) {
+            if ($tariffId === null) {
+                $matchingTariffs = (clone $tariffQuery)
+                    ->orderBy('id')
+                    ->limit(2)
+                    ->lockForUpdate()
+                    ->get();
+
+                if ($matchingTariffs->count() !== 1) {
+                    throw ValidationException::withMessages([
+                        'tariff_id' => $matchingTariffs->isEmpty()
+                            ? 'برای نوع این ایستگاه تعرفه فعال تعریف نشده است.'
+                            : 'برای این ایستگاه چند تعرفه فعال وجود دارد؛ یکی را انتخاب کنید.',
+                    ]);
+                }
+
+                $tariff = $matchingTariffs->first();
+                $tariffId = (int) $tariff->id;
+            } else {
+                $tariff = $tariffQuery
+                    ->where('id', $tariffId)
+                    ->lockForUpdate()
+                    ->first();
+            }
+
+            if (! $tariff) {
                 throw ValidationException::withMessages([
                     'tariff_id' => 'تعرفه فعال و سازگار با نوع ایستگاه انتخاب کنید.',
                 ]);
