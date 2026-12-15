@@ -40,7 +40,110 @@ Push-Location $ProjectPath
 try {
     $Origin = (git remote get-url origin).Trim()
     if ($LASTEXITCODE -ne 0) { throw 'Could not read the origin remote.' }
-    $NormalizedOrigin = $Origin -replace '\\.git$', ''
+    $NormalizedOrigin = $Origin -replace '\.git
+    if ($NormalizedOrigin -ne $ExpectedOrigin) {
+        throw "Unexpected origin remote: $Origin. Nothing was fetched or changed."
+    }
+
+    $DirtyState = git status --porcelain
+    if ($LASTEXITCODE -ne 0) { throw 'Could not inspect the Git working tree.' }
+    if ($DirtyState) {
+        throw 'Local changes exist. Commit or back them up yourself before updating; this script will not stash or discard them.'
+    }
+
+    git fetch origin development
+    if ($LASTEXITCODE -ne 0) { throw 'Fetching development failed.' }
+
+    $LocalDevelopment = git branch --list development
+    if ($LocalDevelopment) {
+        git switch development
+    } else {
+        git switch --track -c development origin/development
+    }
+    if ($LASTEXITCODE -ne 0) { throw 'Could not switch to development.' }
+
+    git pull --ff-only origin development
+    if ($LASTEXITCODE -ne 0) { throw 'Fast-forward update failed. Local history was not rewritten.' }
+
+    if ((git branch --show-current).Trim() -ne 'development') {
+        throw 'The active branch is not development.'
+    }
+
+    Write-Host "Checked out branch: development" -ForegroundColor Green
+    Write-Host "Commit: $((git rev-parse HEAD).Trim())" -ForegroundColor Green
+    git status --short --branch
+}
+finally {
+    Pop-Location
+}
+```
+
+این روند فقط working tree محلی را روی `development` می‌برد. شاخهٔ `main` در GitHub یا سیستم محلی merge یا بازنویسی نمی‌شود. اگر پوشه مقصد فایل‌های محلی غیر Git دارد، مسیر تازه‌ای مثل `C:\\wamp64\\www\\lenya-development` انتخاب کنید.
+
+## ۲. نصب وابستگی‌ها و تنظیم دیتابیس تست
+
+پیش‌نیازهای پروژه: PHP `^8.3`، Composer و Node.js 22. در WAMP نسخهٔ PHP فعال در CLI را نیز بررسی کنید.
+
+```powershell
+Set-Location 'C:\wamp64\www\lenya'
+php --version
+composer --version
+node --version
+composer install --no-interaction
+npm ci
+
+if (-not (Test-Path '.env')) {
+    Copy-Item '.env.example' '.env'
+}
+```
+
+پیش از اجرای migration، در phpMyAdmin یک دیتابیس محلی جداگانه مثل `lenya_local_test` بسازید و `.env` را طوری تنظیم کنید که فقط به همان دیتابیس محلی وصل شود. مقادیر `DB_HOST`، `DB_PORT`، `DB_DATABASE`، `DB_USERNAME` و `DB_PASSWORD` باید مطابق MySQL همان دستگاه باشند. هیچ اطلاعات production یا رمز واقعی را در Git یا پیام گفتگو قرار ندهید.
+
+اگر `APP_KEY` خالی است، فقط در نصب تازه آن را تولید کنید؛ کلید موجود را بی‌دلیل عوض نکنید:
+
+```powershell
+$AppKeyLine = Get-Content '.env' | Where-Object { $_ -match '^APP_KEY=' } | Select-Object -First 1
+if ($AppKeyLine -match '^APP_KEY=\s*$') {
+    php artisan key:generate
+    if ($LASTEXITCODE -ne 0) { throw 'APP_KEY generation failed.' }
+}
+php artisan config:clear
+```
+
+پس از اینکه مطمئن شدید `DB_DATABASE` به دیتابیس تست محلی اشاره می‌کند:
+
+```powershell
+php artisan migrate --force
+npm run build
+php artisan route:list
+```
+
+از `migrate:fresh`، `db:wipe`، حذف دیتابیس یا پاک‌کردن جدول‌ها استفاده نکنید. اگر migration خطا داد، توقف کنید و علت را بررسی کنید؛ برای عبور از خطا دیتابیس را reset نکنید.
+
+## ۳. اجرای برنامه
+
+```powershell
+php artisan serve --host=127.0.0.1 --port=8000
+```
+
+مرورگر را روی [http://127.0.0.1:8000](http://127.0.0.1:8000) باز کنید. اگر از Apache VirtualHost در WAMP استفاده می‌کنید، DocumentRoot باید به پوشهٔ `public` پروژه اشاره کند، نه ریشهٔ مخزن.
+
+## ۴. تست AI محلی (اختیاری)
+
+برای تست رابط کاربری اصلی، AI را می‌توان فعلاً نادیده گرفت. برای آماده‌سازی فقط چت محلی، پس از تنظیم `.env`:
+
+```powershell
+.\scripts\setup-wamp-ai.ps1 -SkipVoice
+```
+
+این گزینه نصب سنگین Voice را رد می‌کند. برای چت متن، Ollama باید روی `127.0.0.1:11434` در دسترس باشد و حداقل یک مدل محلی نصب شده باشد. مسیر کامل نصب Voice و تست ASR/TTS در [راهنمای WAMP AI](ai-execution/WAMP-LOCAL-AI-SETUP.md) آمده است. سرویس‌های محلی AI و Voice را روی `0.0.0.0` منتشر نکنید.
+
+## ۵. دامنهٔ تست محلی
+
+در بازبینی محلی، ابتدا Dashboard، Workspace و مسیرهای ورود/ثبت‌نام و Settings را در عرض‌های دسکتاپ و موبایل بررسی کنید؛ Light/Dark، RTL، focus و پیمایش با صفحه‌کلید را هم کنترل کنید. فرم‌ها، مجوزها، routeها و عملیات حساس را با دیتابیس تست جداگانه بیازمایید.
+
+**محدودیت پذیرش:** Checkpoint فعلی هنوز پذیرش بصری و دسترس‌پذیری تمام ۱۳۱ صفحه و ۸۶ کامپوننت را تأیید نمی‌کند. این checkout برای تست محلی برش فعلی آماده است، اما بازبینی سراسری صفحه‌به‌صفحه و تأیید نهایی مالک همچنان جداگانه باقی می‌ماند.
+, ''
     if ($NormalizedOrigin -ne $ExpectedOrigin) {
         throw "Unexpected origin remote: $Origin. Nothing was fetched or changed."
     }
