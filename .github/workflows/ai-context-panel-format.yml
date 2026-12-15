@@ -15,6 +15,7 @@ on:
       - tests/Frontend/Assistant4/vertical-ux-contract.test.mjs
       - tests/Frontend/WorkstreamThree/ux-contract.test.mjs
       - tests/Frontend/DesignSystem/lenya-design-system.test.mjs
+      - tests/Frontend/CoreWorkspace/core-workspace.test.mjs
       - resources/css/app-ui-system.css
       - tests/Browser/Assistant4/assistant4.browser.test.mjs
       - tests/Load/Ai/load.js
@@ -62,6 +63,7 @@ jobs:
             "tests/Frontend/Assistant4/vertical-ux-contract.test.mjs"
             "tests/Frontend/WorkstreamThree/ux-contract.test.mjs"
             "tests/Frontend/DesignSystem/lenya-design-system.test.mjs"
+            "tests/Frontend/CoreWorkspace/core-workspace.test.mjs"
             "resources/css/app-ui-system.css"
             "tests/Browser/Assistant4/assistant4.browser.test.mjs"
             "tests/Load/Ai/load.js"
@@ -91,6 +93,7 @@ jobs:
             "tests/Frontend/Assistant4/vertical-ux-contract.test.mjs"
             "tests/Frontend/WorkstreamThree/ux-contract.test.mjs"
             "tests/Frontend/DesignSystem/lenya-design-system.test.mjs"
+            "tests/Frontend/CoreWorkspace/core-workspace.test.mjs"
             "resources/css/app-ui-system.css"
             "tests/Browser/Assistant4/assistant4.browser.test.mjs"
             "tests/Load/Ai/load.js"

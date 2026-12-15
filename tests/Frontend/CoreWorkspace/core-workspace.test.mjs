@@ -914,16 +914,30 @@ await test('finance and subscription pages share the responsive visual shell', (
             path + ' must use the shared finance design',
         );
         assert.match(source, /p-4 sm:p-6 lg:p-8/, path + ' must be responsive');
-        assert.match(
-            source,
-            /rounded-3xl border border-slate-200/,
-            path + ' must use the shared page header',
-        );
-        assert.match(
-            source,
-            /dark:border-slate-800/,
-            path + ' must support dark mode',
-        );
+        if (path === 'resources/js/pages/workspaces/create.tsx') {
+            assert.match(
+                source,
+                /className="workspace-onboarding-hero"/,
+                path + ' must use its dedicated onboarding header',
+            );
+            const commandPageStyles = read('resources/css/workspace-command-page.css');
+            assert.match(commandPageStyles, /\.workspace-command-page > :is\([\s\S]*?\.workspace-onboarding-hero/);
+            assert.match(
+                commandPageStyles,
+                /\.workspace-onboarding-hero[\s\S]*?background:\s*var\(--lenya-color-surface\)/,
+            );
+        } else {
+            assert.match(
+                source,
+                /rounded-3xl border border-slate-200/,
+                path + ' must use the shared page header',
+            );
+            assert.match(
+                source,
+                /dark:border-slate-800/,
+                path + ' must support dark mode',
+            );
+        }
     }
 });
 
@@ -953,7 +967,10 @@ await test('dashboard workspace family filters keep the personal entry pinned an
         /onClick=\{\(\)\s*=>\s*setWorkspaceFilter\(option\.value\)\s*\}/,
         'every filter option must remain interactive',
     );
-    assert.match(dashboard, /personal: true/);
+    assert.match(
+        dashboard,
+        /personal:\s*filteredPersonal\.length\s*>\s*0\s*\|\|\s*!hasActiveWorkspaceFilters/,
+    );
     for (const family of [
         'commercial',
         'industrial',
