@@ -3,6 +3,8 @@ import type { FormEvent } from 'react';
 import { PersianDateInput } from '@/components/ui/persian-date-picker';
 import { formatPersianDate } from '@/lib/persian-calendar';
 
+import BusinessTaskSection from '@/components/workspaces/core/BusinessTaskSection';
+
 type AgingBucket = {
     direction: 'incoming' | 'outgoing';
     currency: string;
@@ -232,18 +234,14 @@ export default function ChequeAgingPage() {
                         شده‌اند.
                     </p>
                 </header>
-                <section className="space-y-4 rounded-xl border p-4">
+                <BusinessTaskSection
+                    className="cheque-working-calendar-card"
+                    title="تقویم کاری و تعطیلات فضای کاری"
+                    description="روزهای کاری و استثناهای تقویم را برای محاسبه سررسید چک‌ها تعیین کنید."
+                >
                     <div className="space-y-1">
-                        <h2 className="text-lg font-semibold">
-                            تقویم کاری و تعطیلات فضای کاری
-                        </h2>
-                        <p className="text-sm leading-6 text-muted-foreground">
-                            تقویم به‌صورت مشترک برای کل فضای کاری تنظیم می‌شود.
-                            هیچ تعطیلی رسمی از روی کشور یا منطقه حدس زده نمی‌شود؛
-                            روزهای کاری و استثناها را بر اساس سیاست سازمان
-                            خودتان ثبت کنید. سررسید واقع‌شده در روز غیرکاری به
-                            اولین روز کاری بعد منتقل می‌شود.
-                        </p>
+                        
+                        
                         {!props.workingCalendar.configured ? (
                             <p className="rounded-lg bg-muted/40 p-3 text-xs leading-5">
                                 هنوز تقویم ثبت نشده است؛ فعلاً همه روزهای هفته روز
@@ -589,7 +587,7 @@ export default function ChequeAgingPage() {
                             </ol>
                         )}
                     </details>
-                </section>
+                </BusinessTaskSection>
 
                 <section className="space-y-3 rounded-xl border p-4">
                     <div className="space-y-1">
