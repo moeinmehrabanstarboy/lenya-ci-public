@@ -1092,26 +1092,40 @@ export default function GamingLiveOperations() {
                                                                     .elapsedSeconds
                                                             }
                                                             running
-                                                            render={(elapsedSeconds) => {
+                                                            render={(
+                                                                elapsedSeconds,
+                                                            ) => {
                                                                 const estimate =
                                                                     props.canViewFinance
                                                                         ? estimateLiveGamingCharge(
                                                                               elapsedSeconds,
-                                                                              station.activeSession?.billing ?? null,
-                                                                              props.billingPrecision ?? 2,
-                                                                              props.billingRoundingMode ?? 'half_up',
+                                                                              station
+                                                                                  .activeSession
+                                                                                  ?.billing ??
+                                                                                  null,
+                                                                              props.billingPrecision ??
+                                                                                  2,
+                                                                              props.billingRoundingMode ??
+                                                                                  'half_up',
                                                                           )
                                                                         : null;
 
                                                                 return (
                                                                     <>
-                                                                        {durationLabel(elapsedSeconds)}
-                                                                        {estimate !== null && (
+                                                                        {durationLabel(
+                                                                            elapsedSeconds,
+                                                                        )}
+                                                                        {estimate !==
+                                                                            null && (
                                                                             <span className="ms-2 text-xs font-semibold text-emerald-600 dark:text-emerald-400">
-                                                                                · برآورد:{' '}
+                                                                                ·
+                                                                                برآورد:{' '}
                                                                                 {formatCurrencyAmount(
                                                                                     estimate,
-                                                                                    station.activeSession?.currency ?? '',
+                                                                                    station
+                                                                                        .activeSession
+                                                                                        ?.currency ??
+                                                                                        '',
                                                                                 )}
                                                                             </span>
                                                                         )}
