@@ -370,7 +370,8 @@ class GamingCenterController extends Controller
             $matchResult,
         );
 
-        return back()->with('status', 'gaming-session-ended');
+        return to_route('workspaces.gaming.sessions', [$workspace, $branch])
+            ->with('status', 'gaming-session-ended');
     }
 
     public function reservationsPage(

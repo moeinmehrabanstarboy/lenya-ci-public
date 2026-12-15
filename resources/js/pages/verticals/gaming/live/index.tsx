@@ -619,29 +619,14 @@ export default function GamingLiveOperations() {
             {
                 preserveScroll: true,
                 preserveState: true,
-                onSuccess: (page) => {
-                    rememberSessionFromResponse(page, session.id);
-                    closeStationSessionDialog();
-                    setNotice(
-                        requiresMatchResult
-                            ? 'نشست و نتیجه مسابقه ثبت شد؛ فاکتور برای پرداخت در بخش نشست‌ها آماده است.'
-                            : 'نشست پایان یافت؛ فاکتور برای پرداخت در بخش نشست‌ها آماده است.',
-                    );
-                    setMatchResultDrafts((current) => ({
-                        ...current,
-                        [session.id]: { winnerName: '', loserName: '' },
-                    }));
-                    router.visit(base + '/sessions', {
-                        onSuccess: () => {
-                            window.requestAnimationFrame(() => {
-                                document
-                                    .getElementById('gaming-sessions')
-                                    ?.scrollIntoView({
-                                        behavior: 'smooth',
-                                        block: 'start',
-                                    });
+                onSuccess: () => {
+                    window.requestAnimationFrame(() => {
+                        document
+                            .getElementById('gaming-sessions')
+                            ?.scrollIntoView({
+                                behavior: 'smooth',
+                                block: 'start',
                             });
-                        },
                     });
                 },
                 onError: () =>

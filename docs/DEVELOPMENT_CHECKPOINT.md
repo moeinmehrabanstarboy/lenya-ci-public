@@ -3049,3 +3049,16 @@ php artisan serve --host=127.0.0.1 --port=8000
 1. اجرای مجدد CI پس از push این اصلاحات و بررسی jobهای formatter، frontend contracts، TypeScript، production build، MySQL و security.
 2. در صورت باقی‌ماندن شکست Oxfmt، log همان job را بررسی و فقط فایل‌های اعلام‌شده را اصلاح کن.
 3. ثبت SHA نهایی و نتایج واقعی workflowها در همین Checkpoint؛ سپس تحویل شاخه برای آزمایش WAMP. آزمون دستی مرورگر همچنان باید در لپ‌تاپ کاربر انجام شود.
+
+
+### همگام‌سازی مسیر پایان نشست با آخرین development — 2026-12-15
+
+- HEAD شاخه feature پیش از اصلاح: `61af09a6bd5fafb8e7e81c9022cfd5e59a714f08`.
+- آخرین توسعه بررسی‌شده: `d91a725da1ce414c55aa36c10d0cbec068dca4fd`.
+- مسیر پایان نشست مطابق نسخه فعلی پروژه همگام شد: Controller با `to_route('workspaces.gaming.sessions', ...)` به صفحه مستقل نشست‌ها هدایت می‌کند و فرانت‌اند پس از پاسخ موفق فقط به کارت `#gaming-sessions` اسکرول می‌کند.
+- هدایت دومرحله‌ای `router.visit` حذف شد تا درخواست پایان نشست، وضعیت صفحه را با یک redirect معتبر سرور تثبیت کند.
+- قرارداد فرانت‌اند اکنون عدم استفاده از `router.visit` و `preserveState` در پایان نشست، وجود اسکرول کارت نشست‌ها، و redirect در Controller را بررسی می‌کند.
+- اصلاح فقط روی شاخه feature انجام شده است؛ `development` و `main` تغییر نکرده‌اند.
+
+**CI:** آخرین CI قابل مشاهده برای HEAD قبلی `e6bb8e48d89f931b200c671d11a9f30ef836bd55` بود؛ گزارش آن در بخش قبل آمده است. برای HEAD جدید هنوز Workflow run یا Combined Status گزارش نشده؛ بنابراین Formatter، Frontend contracts، TypeScript و Build هنوز تأییدشده نیستند.
+**اقدام بعدی:** دریافت وضعیت runهای PR روی HEAD تازه؛ تکمیل Formatter/Frontend tests و اطمینان از تست PHP/MySQL/Security پس از آخرین تغییرات.

@@ -1665,6 +1665,11 @@ void test('payables payment form remains inside the shared disclosure-aware Card
 void test('gaming station dialog retains its completed session and records the payment destination method', () => {
     const page = readRaw('resources/js/pages/verticals/gaming/live/index.tsx');
     const service = readRaw('app/Services/Gaming/GamingCenterService.php');
+    const controller = readRaw('app/Http/Controllers/Workspaces/GamingCenterController.php');
+    const endSession = page.slice(
+        page.indexOf('function endSession('),
+        page.indexOf('function correctSessionResult('),
+    );
 
     assert.match(page, /stationSessionDialogSnapshot/);
     assert.match(
@@ -1673,7 +1678,13 @@ void test('gaming station dialog retains its completed session and records the p
     );
     assert.match(page, /rememberSessionFromResponse\(page, session\.id\)/);
     assert.match(page, /closeStationSessionDialog\(\)/);
-    assert.match(page, /router\.visit\(base \+ '\/sessions'/);
+    assert.doesNotMatch(endSession, /router\.visit\(/);
+    assert.doesNotMatch(endSession, /preserveState:\s*true/);
+    assert.match(endSession, /getElementById\('gaming-sessions'\)/);
+    assert.match(
+        controller,
+        /return to_route\('workspaces\.gaming\.sessions'/,
+    );
     assert.match(page, /id="gaming-sessions"/);
     assert.match(page, /روش دریافت وجه و حساب مقصد/);
     assert.match(page, /financialAccountTypeLabel\[\s*account\s*\.type\s*\]/);
