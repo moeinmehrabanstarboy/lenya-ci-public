@@ -3167,3 +3167,17 @@ php artisan serve --host=127.0.0.1 --port=8000
 - آخرین resolver ابتدا بررسی می‌کند دسته «اجاره دریافتی» با template_key برابر income-rent موجود، فعال و system است یا خیر.
 - فقط در صورت نبودن، غیرفعال بودن یا ناسالم بودن دسته، EnsureDefaultFinancialCategories اجرا می‌شود؛ پرداخت‌های بعدی در حالت سالم دیگر همهٔ دسته‌های پیش‌فرض را بی‌دلیل به‌روزرسانی نمی‌کنند.
 - تست Feature علاوه بر system/active بودن، template_key دقیق income-rent را نیز بررسی می‌کند.
+
+
+### آخرین ثبت نهایی پیش از تحویل — 2026-12-15
+
+- آخرین commit کد/تست/بهینه‌سازی قبل از این checkpoint: af4cd64da061eb8d705d619eb15ffa61ec309294.
+- HEAD شاخه feature قبل از این ثبت: af4cd64da061eb8d705d619eb15ffa61ec309294.
+- HEAD شاخه development: 9647091e156d59da7d51e0b32135f7e3bc7ea4dd; HEAD شاخه main: 07fe48ae9e334db1a9d4c89b1adb380a08eaf424.
+- مقایسه: feature 31 commit جلو و 23 commit عقب؛ merge-base f4a50823ca42917fbe1b964582b06e82541b5682. هیچ merge یا rebase انجام نشده است.
+- PR #155 بسته و ادغام‌نشده است؛ PR #156 Draft و باز است، head af4cd64da061eb8d705d619eb15ffa61ec309294، base 9647091e156d59da7d51e0b32135f7e3bc7ea4dd؛ ادغام نشده.
+- در resolver نهایی، EnsureDefaultFinancialCategories تنها وقتی اجرا می‌شود که دسته دقیق «اجاره دریافتی» موجود/فعال/system با template_key=income-rent نباشد. مسیر operator نیز فقط account_id را برمی‌گرداند تا resolver دسته در هر پرداخت فقط یک بار انجام شود.
+- روی SHA جدید feature از طریق GitHub Actions run یا combined status در دسترس نبود؛ نتیجه‌ی CI دقیق این SHA تأییدشده نیست. نتایج قبلی SQLite/MySQL و شکست Oxfmt روی SHA قدیمی در بخش پیشین ثبت شده است.
+- main بدون تغییر است. تست دستی WAMP/مرورگر انجام نشده است.
+
+**اقدام باز:** گرفتن اجرای CI واقعی روی HEAD جاری و تکمیل Build/TypeScript/Frontend contract/Formatter/Security؛ پس از موفقیت، تحویل برای تست محلی. هیچ Merge یا rebase بدون اجازه صریح انجام نشود.
