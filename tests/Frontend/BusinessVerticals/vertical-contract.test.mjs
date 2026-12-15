@@ -1143,7 +1143,7 @@ void test('gaming dashboard supplies the branch collection expected by the branc
     assert.ok(switcher.includes('branches.map('));
 });
 
-void test('gaming bill payments default only unambiguous destinations and explain missing finance setup', () => {
+void test('gaming bill payments retain account selection and do not expose income category selection', () => {
     const page = read('resources/js/pages/verticals/gaming/live/index.tsx');
 
     const contracts = [
@@ -1151,34 +1151,29 @@ void test('gaming bill payments default only unambiguous destinations and explai
         'account.currency === session.bill?.currency',
         'account.branch_id === null || account.branch_id === branch.id',
         "return accounts.length === 1 ? String(accounts[0].id) : '';",
-        'props.incomeCategories.length === 1',
         'function paymentConfigurationNotice(',
         '): PaymentConfigurationGuide | null',
         'const paymentGuide = paymentConfigurationNotice(session);',
         "title: 'حساب دریافت وجه برای این صورتحساب آماده نیست'",
-        "title: 'دسته درآمد برای ثبت پرداخت آماده نیست'",
-        "title: 'پیش‌نیازهای ثبت پرداخت کامل نیست'",
-        'یک حساب فعال با ارز «',
-        'دسته درآمد فعال در فضای کاری ایجاد کنید.',
-        'col-span-full overflow-hidden rounded-2xl',
-        '/financial-accounts',
-        '/ledger',
-        'مدیریت حساب‌های مالی',
-        'مدیریت دسته‌های مالی',
+        "title: 'حساب دریافت وجه را انتخاب کنید'",
         'paymentGuide.requiresSelection',
         '!selectedPaymentAccountId(session)',
-        '!selectedPaymentCategoryId(session)',
         "paymentAmounts[session.id] ?? bill?.remainingAmount ?? ''",
         'value={selectedPaymentAccountId( session, )}',
-        'value={selectedPaymentCategoryId( session, )}',
+        'financial_account_id: Number(accountId)',
     ];
 
     for (const contract of contracts) {
         assert.ok(
             page.includes(contract),
-            'Missing gaming payment contract: ' + contract,
+            'Missing gaming payment account contract: ' + contract,
         );
     }
+
+    assert.doesNotMatch(
+        page,
+        /incomeCategories|paymentCategories|selectedPaymentCategoryId|دسته درآمد|دستهٔ درآمد/,
+    );
 });
 
 void test('gaming result correction fields stay collapsed until requested and after a successful save', () => {
@@ -1681,14 +1676,30 @@ void test('gaming station dialog retains its completed session and records the p
     assert.match(service, /'financialAccountName' => \$paymentAccount\?->name/);
 });
 
-void test('gaming session payments use the fixed rent-received category and never ask users to select an income category', () => {
+void test('gaming session payments use a server-fixed rent category from both session entry points', () => {
     const page = read('resources/js/pages/verticals/gaming/live/index.tsx');
+    const sessionsPage = read('resources/js/pages/verticals/gaming/sessions/index.tsx');
     const controller = read('app/Http/Controllers/Workspaces/GamingCenterController.php');
     const service = read('app/Services/Gaming/GamingCenterService.php');
-    const paymentAction = controller.slice(controller.indexOf('public function paySessionBill'));
-    assert.doesNotMatch(page, /incomeCategories|paymentCategories|selectedPaymentCategoryId|دسته درآمد/);
+    const settlementStart = controller.indexOf('public function settleSession(');
+    const settlementEnd = controller.indexOf('public function endSession(', settlementStart);
+    const paymentStart = controller.indexOf('public function paySessionBill(');
+    const settlementAction = controller.slice(settlementStart, settlementEnd);
+    const paymentAction = controller.slice(paymentStart);
+
+    assert.match(
+        sessionsPage,
+        /export \{ default \} from '\.\.\/live\/index'/,
+    );
+    assert.doesNotMatch(
+        page,
+        /incomeCategories|paymentCategories|selectedPaymentCategoryId|دسته درآمد|دستهٔ درآمد/,
+    );
     assert.match(page, /financial_account_id: Number\(accountId\)/);
+    assert.doesNotMatch(settlementAction, /category_id/);
     assert.doesNotMatch(paymentAction, /category_id/);
+    assert.match(service, /public function settleSession\([\s\S]*?int \$financialAccountId,\s*string \$idempotencyKey/);
+    assert.match(service, /public function paySessionBill\([\s\S]*?\?int \$financialAccountId,\s*string \$amount/);
     assert.match(service, /resolveRentIncomeCategoryId/);
     assert.match(service, /'name', 'اجاره دریافتی'/);
     assert.match(service, /\$incomeCategoryId = \$this->resolveRentIncomeCategoryId/);
