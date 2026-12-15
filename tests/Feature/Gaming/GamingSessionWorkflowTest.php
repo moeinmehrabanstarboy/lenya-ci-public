@@ -96,10 +96,20 @@ class GamingSessionWorkflowTest extends TestCase
         ]), [
             'expected_revision' => 1,
             'idempotency_key' => 'gaming-end-request-0001',
-        ])->assertRedirect()->assertSessionHasNoErrors();
+        ])->assertRedirect(route('workspaces.gaming.sessions', [
+            $workspace->getKey(),
+            $branch->id,
+        ]))->assertSessionHasNoErrors();
 
         $completed = DB::table('gaming_sessions')->where('id', $session->id)->firstOrFail();
         $this->assertSame('completed', $completed->status);
+        $this->assertDatabaseHas('gaming_session_bills', [
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $workspace->getKey(),
+            'branch_id' => $branch->id,
+            'session_id' => $session->id,
+            'status' => 'open',
+        ]);
         $this->assertSame(2, (int) $completed->revision);
         $this->assertNotNull($completed->ended_at);
         $this->assertNotNull($completed->duration_seconds);
@@ -130,7 +140,10 @@ class GamingSessionWorkflowTest extends TestCase
         ]), [
             'expected_revision' => 1,
             'idempotency_key' => 'gaming-end-request-0001',
-        ])->assertRedirect()->assertSessionHasNoErrors();
+        ])->assertRedirect(route('workspaces.gaming.sessions', [
+            $workspace->getKey(),
+            $branch->id,
+        ]))->assertSessionHasNoErrors();
 
         $this->assertDatabaseCount('gaming_sessions', 1);
         $this->assertDatabaseCount('gaming_session_events', 2);
@@ -1337,7 +1350,10 @@ class GamingSessionWorkflowTest extends TestCase
                 'winner_name' => $case['winner'],
                 'loser_name' => $case['loser'],
                 'idempotency_key' => 'gaming-result-end-'.$case['type'].'-01',
-            ])->assertRedirect()->assertSessionHasNoErrors();
+            ])->assertRedirect(route('workspaces.gaming.sessions', [
+            $workspace->getKey(),
+            $branch->id,
+        ]))->assertSessionHasNoErrors();
 
             $this->assertDatabaseHas('gaming_session_results', [
                 'tenant_id' => $tenant->getKey(),
@@ -1351,6 +1367,13 @@ class GamingSessionWorkflowTest extends TestCase
             $this->assertDatabaseHas('gaming_sessions', [
                 'id' => $session->id,
                 'status' => 'completed',
+            ]);
+            $this->assertDatabaseHas('gaming_session_bills', [
+                'tenant_id' => $tenant->getKey(),
+                'workspace_id' => $workspace->getKey(),
+                'branch_id' => $branch->id,
+                'session_id' => $session->id,
+                'status' => 'open',
             ]);
             $this->assertDatabaseHas('audit_events', [
                 'tenant_id' => $tenant->getKey(),

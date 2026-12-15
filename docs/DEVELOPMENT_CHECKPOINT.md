@@ -2923,3 +2923,34 @@ php artisan serve --host=127.0.0.1 --port=8000
 **حاکمیت:** فقط `development`؛ `main` دست‌نخورده؛ بدون PR یا merge.
 
 - پوشش تست مسیر دقیق هدایت پس از پایان نیز افزوده شد: route `workspaces.gaming.sessions` پس از پایان PC و پس از ثبت نتیجه بیلیارد/پلی‌استیشن باید با موفقیت render شود.
+
+
+## رفع صفحه سفید پایان نشست با هدایت اتمیک به فهرست پرداخت — 2026-12-15
+
+**شاخه:** `development`  
+**HEAD پایه:** `d91a725da1ce414c55aa36c10d0cbec068dca4fd`  
+**main:** `07fe48ae9e334db1a9d4c89b1adb380a08eaf424` — بدون تغییر.  
+**Merge / PR:** انجام نشده است.
+
+### اصلاح
+- علت ناپایداری مسیر رابط کاربری، ترکیب `preserveState: true` با شروع یک `router.visit` دوم داخل callback موفق درخواست پایان بود؛ این کار می‌توانست Dialog و صفحهٔ قبلی را در طول دو انتقال Inertia نگه دارد.
+- Backend اکنون پاسخ پایان نشست را مستقیماً به Route رسمی `workspaces.gaming.sessions` هدایت می‌کند؛ بنابراین فقط یک انتقال Inertia رخ می‌دهد و state صفحهٔ عملیات به صفحهٔ نشست‌ها نشت نمی‌کند.
+- فرانت‌اند دیگر درخواست navigation دوم ایجاد نمی‌کند؛ بعد از بارگذاری موفق صفحهٔ نشست‌ها فقط ناحیهٔ `gaming-sessions` را به دید می‌آورد.
+- منطق ثبت برنده/بازنده، افزودن خدمات جانبی، محاسبه سمت سرور و ثبت وجه تغییر نکرده است.
+- فاکتور بعد از اتمام همچنان عمداً `open` و پرداخت‌نشده می‌ماند؛ این وضعیت خطا نیست. صفحهٔ نشست‌ها باید فاکتور را برای ثبت پرداخت صریح نشان دهد.
+- تست‌های Feature اکنون مقصد Redirect PC و بیلیارد/PlayStation و وجود فاکتور `open` را بررسی می‌کنند. تست قراردادی فرانت‌اند نیز نبود navigation دوم و preserveState در handler پایان را الزام می‌کند.
+
+### فایل‌های تغییرکرده
+- `app/Http/Controllers/Workspaces/GamingCenterController.php`
+- `resources/js/pages/verticals/gaming/live/index.tsx`
+- `tests/Feature/Gaming/GamingSessionWorkflowTest.php`
+- `tests/Frontend/BusinessVerticals/vertical-contract.test.mjs`
+- `docs/DEVELOPMENT_CHECKPOINT.md`
+
+### اعتبارسنجی
+- اجرای CI برای commit اصلاحی پس از ثبت تغییرات در حال انتظار است.
+- آزمون تعاملی روی مرورگر/WAMP محلی کاربر از این محیط قابل اجرا نیست؛ باید پس از دریافت نسخهٔ جدید در سیستم محلی تأیید شود.
+
+**اقدام بعدی:** اجرای کامل workflowهای tests، MySQL 8.4، formatter و security audit؛ سپس pull کردن fast-forward شاخهٔ development و آزمون PC، بیلیارد و پلی‌استیشن از پنجرهٔ پایان تا صفحهٔ پرداخت.
+
+**حاکمیت:** فقط `development`؛ `main` دست‌نخورده؛ بدون PR یا merge.
