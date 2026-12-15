@@ -17,6 +17,8 @@ import { Input } from '@/components/ui/input';
 import { PersianDateInput } from '@/components/ui/persian-date-picker';
 import { Label } from '@/components/ui/label';
 
+import BusinessTaskSection from '@/components/workspaces/core/BusinessTaskSection';
+
 type CurrencyTotal = {
     currency: string;
     count?: number;
@@ -224,13 +226,17 @@ export default function OrganizationBranchReport({
                     </div>
                 </header>
 
-                <section className="workspace-branch-reports-filters rounded-xl border bg-card p-4 sm:p-5">
+                <BusinessTaskSection
+                    className="branch-report-filters-card"
+                    title="فیلتر و مقایسه گزارش شعب"
+                    description="بازه زمانی، شعب مورد مقایسه و محدوده نتایج را انتخاب کنید."
+                >
                     <div className="mb-4 flex items-center gap-2">
                         <Filter
                             aria-hidden="true"
                             className="size-4 text-muted-foreground"
                         />
-                        <h2 className="font-semibold">فیلتر و مقایسه</h2>
+                        
                     </div>
                     <form
                         onSubmit={submit}
@@ -357,7 +363,7 @@ export default function OrganizationBranchReport({
                             </Button>
                         </div>
                     </form>
-                </section>
+                </BusinessTaskSection>
 
                 <section className="workspace-branch-reports-section space-y-3">
                     <h2 className="font-semibold">
