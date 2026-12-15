@@ -764,7 +764,7 @@ class GamingSessionWorkflowTest extends TestCase
             $workspace,
             $owner,
             'income',
-            'درآمد گیم‌نت',
+            'اجاره دریافتی',
         );
 
         $paymentRoute = route('workspaces.gaming.sessions.bills.payments.store', [
@@ -1066,7 +1066,7 @@ class GamingSessionWorkflowTest extends TestCase
             $workspace,
             $owner,
             'income',
-            'درآمد نشست گیم‌نت',
+            'اجاره دریافتی',
         );
         app(CreateFinancialAccount::class)->execute($workspace, $owner, [
             'name' => 'صندوق دوم شعبه اصلی',
