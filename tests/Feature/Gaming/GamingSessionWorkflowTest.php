@@ -158,6 +158,7 @@ class GamingSessionWorkflowTest extends TestCase
 
         $this->assertDatabaseCount('gaming_sessions', 1);
         $this->assertDatabaseCount('gaming_session_events', 2);
+        $this->assertDatabaseCount('gaming_session_bills', 1);
         $this->assertDatabaseHas('audit_events', [
             'tenant_id' => $tenant->getKey(),
             'workspace_id' => $workspace->getKey(),
@@ -1246,7 +1247,7 @@ class GamingSessionWorkflowTest extends TestCase
             ->assertJsonPath('sessions.0.payments', [])
             ->assertJsonPath('sessions.0.bill', null)
             ->assertJsonPath('financialAccounts', [])
-            ->assertJsonPath('incomeCategories', []);
+            ->assertJsonMissingPath('incomeCategories');
 
         $this->get(route('workspaces.gaming.reports.data', [
             $workspace->getKey(),
@@ -1381,7 +1382,7 @@ class GamingSessionWorkflowTest extends TestCase
             ->assertJsonPath('sessions.0.payment', null)
             ->assertJsonPath('sessions.0.payments', [])
             ->assertJsonPath('financialAccounts', [])
-            ->assertJsonPath('incomeCategories', []);
+            ->assertJsonMissingPath('incomeCategories');
 
         $this->post(route('workspaces.gaming.tariffs.store', [
             $workspace->getKey(),

@@ -1714,7 +1714,20 @@ void test('gaming station dialog retains its completed session and records the p
         page,
         /stationSessionDialogSnapshot\?\.id === stationSessionDialogId/,
     );
-    assert.match(page, /rememberSessionFromResponse\(page, session\.id\)/);
+    assert.doesNotMatch(endSession, /rememberSessionFromResponse/);
+    assert.match(
+        endSession,
+        /if \(!props\.canManage \|\| submitting\) return;/,
+    );
+    assert.match(
+        endSession,
+        /onSuccess: \(\) => \{\s*closeStationSessionDialog\(\);[\s\S]*?نشست با موفقیت پایان یافت و فاکتور آن ثبت شد/,
+    );
+    assert.match(endSession, /onError: \(validationErrors\) =>/);
+    assert.match(endSession, /onHttpException: \(response\) =>/);
+    assert.match(endSession, /onNetworkError: \(\) =>/);
+    assert.equal((endSession.match(/return false;/g) ?? []).length, 2);
+    assert.doesNotMatch(endSession, /router\.reload\(/);
     assert.match(page, /closeStationSessionDialog\(\)/);
     assert.doesNotMatch(endSession, /router\.visit\(/);
     assert.doesNotMatch(endSession, /preserveScroll:\s*true/);

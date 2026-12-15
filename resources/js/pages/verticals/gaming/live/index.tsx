@@ -581,7 +581,7 @@ export default function GamingLiveOperations() {
         session: GamingSession,
         matchResult?: { winnerName: string; loserName: string },
     ) {
-        if (!props.canManage) return;
+        if (!props.canManage || submitting) return;
 
         const station = stations.find((item) => item.id === session.stationId);
         const requiresMatchResult = ['billiard', 'playstation'].includes(
@@ -627,42 +627,13 @@ export default function GamingLiveOperations() {
                     : {}),
             },
             {
-                // The end endpoint redirects to the sessions page with a fresh
-                // session snapshot, including the final bill created by the server.
-                onSuccess: (page) => {
-                    const refreshedSession = rememberSessionFromResponse(
-                        page,
-                        session.id,
+                // The controller performs the only navigation after the
+                // transaction commits; avoid a nested Inertia reload here.
+                onSuccess: () => {
+                    closeStationSessionDialog();
+                    setNotice(
+                        'نشست با موفقیت پایان یافت و فاکتور آن ثبت شد.',
                     );
-
-                    if (
-                        refreshedSession?.status === 'completed' &&
-                        refreshedSession.bill
-                    ) {
-                        setNotice(
-                            'نشست با موفقیت پایان یافت. صورتحساب نهایی آماده پرداخت است.',
-                        );
-                    } else {
-                        setNotice(
-                            'نشست پایان یافت؛ اطلاعات صورتحساب در حال تازه‌سازی است.',
-                        );
-                        router.reload({
-                            only: ['sessions'],
-                            preserveScroll: true,
-                            onSuccess: (refreshedPage) => {
-                                const latestSession = rememberSessionFromResponse(
-                                    refreshedPage,
-                                    session.id,
-                                );
-                                setNotice(
-                                    latestSession?.status === 'completed' &&
-                                        latestSession.bill
-                                        ? 'نشست با موفقیت پایان یافت. صورتحساب نهایی آماده پرداخت است.'
-                                        : 'نشست پایان یافت، اما صورتحساب از سرور دریافت نشد؛ اطلاعات را دوباره تازه‌سازی کنید.',
-                                );
-                            },
-                        });
-                    }
 
                     window.requestAnimationFrame(() => {
                         document
@@ -673,10 +644,34 @@ export default function GamingLiveOperations() {
                             });
                     });
                 },
-                onError: () =>
+                onError: (validationErrors) => {
+                    const firstError = Object.values(validationErrors).find(
+                        (error) =>
+                            typeof error === 'string' && error.trim().length > 0,
+                    );
                     setNotice(
-                        'پایان نشست یا ثبت نتیجه رد شد؛ خطاهای سرور و نسخه نشست را بررسی کنید.',
-                    ),
+                        firstError ??
+                            'پایان نشست انجام نشد؛ اطلاعات واردشده حفظ شده است. خطاها را بررسی کنید و دوباره تلاش کنید.',
+                    );
+                },
+                onHttpException: (response) => {
+                    const message =
+                        response.status === 419
+                            ? 'اعتبار فرم امنیتی منقضی شده است. صفحه را تازه‌سازی کنید و دوباره وارد شوید.'
+                            : response.status === 409
+                              ? 'وضعیت نشست هم‌زمان تغییر کرده است. اطلاعات را تازه‌سازی و دوباره بررسی کنید.'
+                              : 'خطای سرور هنگام پایان نشست (کد ' +
+                                response.status +
+                                '). پنجره باز می‌ماند و اطلاعات حفظ شده‌اند.';
+                    setNotice(message);
+                    return false;
+                },
+                onNetworkError: () => {
+                    setNotice(
+                        'ارتباط با سرور برقرار نشد. پنجره باز می‌ماند؛ وضعیت نشست را تازه‌سازی کنید و سپس دوباره تلاش کنید.',
+                    );
+                    return false;
+                },
                 onFinish: () => setSubmitting(false),
             },
         );
