@@ -3,7 +3,8 @@ import { compareDecimalAmounts } from '@/lib/finance';
 import type { FormDataConvertible } from '@inertiajs/core';
 import { useMemo, useState, type FormEvent } from 'react';
 
-import LiveElapsedTime from '@/components/workspaces/core/LiveElapsedTime';import {
+import LiveElapsedTime from '@/components/workspaces/core/LiveElapsedTime';
+import {
     BedDouble,
     CalendarDays,
     CheckCircle2,
@@ -2480,8 +2481,13 @@ export default function HospitalityLiveOperations() {
                                                 <p className="mt-1 flex flex-wrap items-center gap-1 text-xs text-muted-foreground">
                                                     مدت اقامت:{' '}
                                                     <LiveElapsedTime
-                                                        initialSeconds={stay.elapsed_seconds}
-                                                        running={stay.status === 'active'}
+                                                        initialSeconds={
+                                                            stay.elapsed_seconds
+                                                        }
+                                                        running={
+                                                            stay.status ===
+                                                            'active'
+                                                        }
                                                     />
                                                 </p>
                                             </div>

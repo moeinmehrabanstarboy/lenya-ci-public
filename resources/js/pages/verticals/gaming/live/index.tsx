@@ -1086,7 +1086,11 @@ export default function GamingLiveOperations() {
                                                         )}{' '}
                                                         ·{' '}
                                                         <LiveElapsedTime
-                                                            initialSeconds={station.activeSession.elapsedSeconds}
+                                                            initialSeconds={
+                                                                station
+                                                                    .activeSession
+                                                                    .elapsedSeconds
+                                                            }
                                                             running
                                                         />
                                                     </p>
@@ -2124,26 +2128,46 @@ export default function GamingLiveOperations() {
                                                         <span>
                                                             <Clock3 className="inline size-3.5" />{' '}
                                                             <LiveElapsedTime
-                                                                initialSeconds={session.elapsedSeconds}
-                                                                running={session.status === 'active'}
-                                                                render={(elapsedSeconds) => {
+                                                                initialSeconds={
+                                                                    session.elapsedSeconds
+                                                                }
+                                                                running={
+                                                                    session.status ===
+                                                                    'active'
+                                                                }
+                                                                render={(
+                                                                    elapsedSeconds,
+                                                                ) => {
                                                                     const estimate =
-                                                                        props.canViewFinance && session.status === 'active'
+                                                                        props.canViewFinance &&
+                                                                        session.status ===
+                                                                            'active'
                                                                             ? estimateLiveGamingCharge(
                                                                                   elapsedSeconds,
                                                                                   session.billing,
-                                                                                  props.billingPrecision ?? 2,
-                                                                                  props.billingRoundingMode ?? 'half_up',
+                                                                                  props.billingPrecision ??
+                                                                                      2,
+                                                                                  props.billingRoundingMode ??
+                                                                                      'half_up',
                                                                               )
                                                                             : null;
 
                                                                     return (
                                                                         <>
-                                                                            {durationLabel(elapsedSeconds)}
-                                                                            {estimate !== null && (
+                                                                            {durationLabel(
+                                                                                elapsedSeconds,
+                                                                            )}
+                                                                            {estimate !==
+                                                                                null && (
                                                                                 <span className="ms-2 font-sans text-xs font-semibold text-emerald-600 dark:text-emerald-400">
-                                                                                    · برآورد لحظه‌ای:{' '}
-                                                                                    {formatCurrencyAmount(estimate, session.currency ?? '')}
+                                                                                    ·
+                                                                                    برآورد
+                                                                                    لحظه‌ای:{' '}
+                                                                                    {formatCurrencyAmount(
+                                                                                        estimate,
+                                                                                        session.currency ??
+                                                                                            '',
+                                                                                    )}
                                                                                 </span>
                                                                             )}
                                                                         </>
