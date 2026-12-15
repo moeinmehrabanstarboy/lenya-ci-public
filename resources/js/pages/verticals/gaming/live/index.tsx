@@ -2992,7 +2992,6 @@ export default function GamingLiveOperations() {
                                                                                 <p className="pt-1 text-xs font-medium text-foreground/80">
                                                                                     {paymentGuide.accountMissing &&
                                                                                         'حساب فعال با ارز صورتحساب'}
-                                                                                    {
                                                                                 </p>
                                                                             )}
                                                                         </div>
@@ -3134,10 +3133,7 @@ export default function GamingLiveOperations() {
                                                             disabled={
                                                                 submitting ||
                                                                 (props.canManageFinance &&
-                                                                    (!selectedPaymentAccountId(
-                                                                        session,
-                                                                    ) ||
-                                                                        ))
+                                                                    !selectedPaymentAccountId(session))
                                                             }
                                                             onClick={() =>
                                                                 payBill(session)
@@ -3855,10 +3851,7 @@ export default function GamingLiveOperations() {
                                                                 disabled={
                                                                     submitting ||
                                                                     (props.canManageFinance &&
-                                                                        (!selectedPaymentAccountId(
-                                                                            stationSessionDialog,
-                                                                        ) ||
-                                                                            ))
+                                                                        !selectedPaymentAccountId(stationSessionDialog))
                                                                 }
                                                                 onClick={() =>
                                                                     payBill(
