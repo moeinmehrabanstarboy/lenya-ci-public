@@ -306,6 +306,9 @@ export default function GamingLiveOperations() {
     >(null);
     const [stationSessionDialogSnapshot, setStationSessionDialogSnapshot] =
         useState<GamingSession | null>(null);
+    const [tariffGuideStationId, setTariffGuideStationId] = useState<
+        number | null
+    >(null);
     const errors = Object.values(props.errors ?? {}).filter(Boolean);
     const stationSessionDialog =
         stationSessionDialogId === null
@@ -320,6 +323,11 @@ export default function GamingLiveOperations() {
               (station) => station.id === stationSessionDialog.stationId,
           )
         : null;
+    const tariffGuideStation =
+        tariffGuideStationId === null
+            ? null
+            : (stations.find((station) => station.id === tariffGuideStationId) ??
+              null);
     const stationDialogMatchResult = stationSessionDialog
         ? (matchResultDrafts[stationSessionDialog.id] ?? {
               winnerName: '',
@@ -1052,7 +1060,20 @@ export default function GamingLiveOperations() {
                                     </div>
                                 ) : (
                                     <div className="grid gap-3 sm:grid-cols-2">
-                                        {stations.map((station) => (
+                                        {stations.map((station) => {
+                                            const stationTariffOptions = tariffs.filter(
+                                                (tariff) => tariff.device_type === station.deviceType,
+                                            );
+                                            const storedStationTariffId = stationTariff[station.id] ?? '';
+                                            const selectedStationTariffId =
+                                                stationTariffOptions.length === 1
+                                                    ? String(stationTariffOptions[0].id)
+                                                    : stationTariffOptions.some(
+                                                          (tariff) => String(tariff.id) === storedStationTariffId,
+                                                      )
+                                                      ? storedStationTariffId
+                                                      : '';
+                                            return (
                                             <article
                                                 key={station.id}
                                                 className="rounded-xl border p-4"
@@ -1179,80 +1200,43 @@ export default function GamingLiveOperations() {
                                                 )}
                                                 {!station.activeSession && (
                                                     <div className="mt-3 space-y-2">
-                                                        <select
-                                                            aria-label={
-                                                                'تعرفه ایستگاه ' +
-                                                                station.name
-                                                            }
-                                                            value={
-                                                                stationTariff[
-                                                                    station.id
-                                                                ] ?? ''
-                                                            }
-                                                            onChange={(
-                                                                event,
-                                                            ) => {
-                                                                setStationTariff(
-                                                                    (
-                                                                        current,
-                                                                    ) => ({
+                                                        {stationTariffOptions.length > 1 ? (
+                                                            <select
+                                                                aria-label={'تعرفه ایستگاه ' + station.name}
+                                                                value={selectedStationTariffId}
+                                                                onChange={(event) => {
+                                                                    setStationTariff((current) => ({
                                                                         ...current,
-                                                                        [station.id]:
-                                                                            event
-                                                                                .target
-                                                                                .value,
-                                                                    }),
-                                                                );
-                                                                setStationPackage(
-                                                                    (
-                                                                        current,
-                                                                    ) => ({
+                                                                        [station.id]: event.target.value,
+                                                                    }));
+                                                                    setStationPackage((current) => ({
                                                                         ...current,
-                                                                        [station.id]:
-                                                                            '',
-                                                                    }),
-                                                                );
-                                                            }}
-                                                            className="h-10 w-full rounded-md border bg-background px-3 text-sm"
-                                                        >
-                                                            <option value="">
-                                                                انتخاب تعرفه
-                                                            </option>
-                                                            {tariffs
-                                                                .filter(
-                                                                    (tariff) =>
-                                                                        tariff.device_type ===
-                                                                        station.deviceType,
-                                                                )
-                                                                .map(
-                                                                    (
-                                                                        tariff,
-                                                                    ) => (
-                                                                        <option
-                                                                            key={
-                                                                                tariff.id
-                                                                            }
-                                                                            value={
-                                                                                tariff.id
-                                                                            }
-                                                                        >
-                                                                            {
-                                                                                tariff.name
-                                                                            }{' '}
-                                                                            ·{' '}
-                                                                            {financialPriceLabel(
-                                                                                tariff.rate_amount,
-                                                                                tariff.currency,
-                                                                            )}{' '}
-                                                                            /{' '}
-                                                                            {
-                                                                                tariff.billing_unit_minutes
-                                                                            }{' '}
-                                                                            دقیقه
-                                                                        </option>
-                                                                    ),
-                                                                )}
-                                                        </select>
+                                                                        [station.id]: '',
+                                                                    }));
+                                                                }}
+                                                                className="h-10 w-full rounded-md border bg-background px-3 text-sm"
+                                                            >
+                                                                <option value="">انتخاب تعرفه</option>
+                                                                {stationTariffOptions.map((tariff) => (
+                                                                    <option key={tariff.id} value={tariff.id}>
+                                                                        {tariff.name} · {financialPriceLabel(
+                                                                            tariff.rate_amount,
+                                                                            tariff.currency,
+                                                                        )} / {tariff.billing_unit_minutes} دقیقه
+                                                                    </option>
+                                                                ))}
+                                                            </select>
+                                                        ) : stationTariffOptions.length === 0 ? (
+                                                            <Button
+                                                                type="button"
+                                                                variant="outline"
+                                                                className="w-full justify-between"
+                                                                onClick={() => setTariffGuideStationId(station.id)}
+                                                            >
+                                                                <span>تعرفه‌ای برای این ایستگاه تعریف نشده است</span>
+                                                                <Info className="size-4" />
+                                                            </Button>
+                                                        ) : null}
                                                         <select
                                                             aria-label={
                                                                 'بسته زمانی ایستگاه ' +
@@ -1284,13 +1268,7 @@ export default function GamingLiveOperations() {
                                                             {timePackages
                                                                 .filter(
                                                                     (item) =>
-                                                                        item.tariff_id ===
-                                                                            Number(
-                                                                                stationTariff[
-                                                                                    station
-                                                                                        .id
-                                                                                ],
-                                                                            ) &&
+                                                                        item.tariff_id === Number(selectedStationTariffId) &&
                                                                         item.device_type ===
                                                                             station.deviceType,
                                                                 )
@@ -1326,19 +1304,12 @@ export default function GamingLiveOperations() {
                                                                 !props.canManage ||
                                                                 station.status !==
                                                                     'available' ||
-                                                                !stationTariff[
-                                                                    station.id
-                                                                ]
+                                                                !selectedStationTariffId
                                                             }
                                                             onClick={() =>
                                                                 startSession(
                                                                     station,
-                                                                    Number(
-                                                                        stationTariff[
-                                                                            station
-                                                                                .id
-                                                                        ],
-                                                                    ),
+                                                                    Number(selectedStationTariffId),
                                                                 )
                                                             }
                                                         >
@@ -1347,7 +1318,8 @@ export default function GamingLiveOperations() {
                                                     </div>
                                                 )}
                                             </article>
-                                        ))}
+                                            );
+                                        })}
                                     </div>
                                 )}
                             </CardContent>
@@ -3926,6 +3898,53 @@ export default function GamingLiveOperations() {
                                 </DialogFooter>
                             </div>
                         )}
+                    </DialogContent>
+                </Dialog>
+                <Dialog
+                    open={tariffGuideStationId !== null}
+                    onOpenChange={(open) => {
+                        if (!open) setTariffGuideStationId(null);
+                    }}
+                >
+                    <DialogContent className="sm:max-w-md" dir="rtl">
+                        <div className="space-y-5">
+                            <DialogHeader className="text-right">
+                                <div className="mb-1 flex size-12 items-center justify-center rounded-2xl bg-primary/10 text-primary">
+                                    <Info className="size-6" />
+                                </div>
+                                <DialogTitle className="text-right text-lg">
+                                    برای شروع نشست، ابتدا تعرفه ایجاد کنید
+                                </DialogTitle>
+                                <DialogDescription className="text-right leading-6">
+                                    {tariffGuideStation
+                                        ? 'برای ایستگاه «' +
+                                          tariffGuideStation.name +
+                                          '» در شعبه «' +
+                                          branch.name +
+                                          '» هنوز تعرفه فعال و سازگار تعریف نشده است. ابتدا تعرفه این نوع ایستگاه را ایجاد کنید؛ سپس به همین بخش برگردید و نشست را آغاز کنید.'
+                                        : 'برای شروع نشست، ابتدا یک تعرفه فعال و سازگار در شعبه جاری ایجاد کنید.'}
+                                </DialogDescription>
+                            </DialogHeader>
+                            <DialogFooter className="gap-2">
+                                <Button
+                                    type="button"
+                                    variant="outline"
+                                    onClick={() => setTariffGuideStationId(null)}
+                                >
+                                    بعداً
+                                </Button>
+                                <Button
+                                    type="button"
+                                    onClick={() => {
+                                        setTariffGuideStationId(null);
+                                        router.visit(base + '/tariffs');
+                                    }}
+                                >
+                                    <Plus className="size-4" />
+                                    ایجاد تعرفه
+                                </Button>
+                            </DialogFooter>
+                        </div>
                     </DialogContent>
                 </Dialog>
             </div>
