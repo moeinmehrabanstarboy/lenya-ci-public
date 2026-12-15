@@ -8,6 +8,8 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { formatPersianDateTime } from '@/lib/persian-calendar';
 
+import BusinessTaskSection from '@/components/workspaces/core/BusinessTaskSection';
+
 type ProfileOption = { id: number; label: string };
 
 type FiscalMemory = {
@@ -213,10 +215,12 @@ export default function FiscalMemoriesPage(props: Props) {
                 </section>
 
                 {props.canManage && (
-                    <section className="rounded-2xl border border-slate-200/80 bg-white/85 p-4 shadow-sm md:p-6 dark:border-slate-800 dark:bg-slate-900/70">
-                        <h2 className="mb-4 text-lg font-semibold">
-                            ثبت حافظه مالیاتی
-                        </h2>
+                    <BusinessTaskSection
+                    className="tax-fiscal-memory-create-card"
+                    title="ثبت حافظه مالیاتی"
+                    description="حافظه مالیاتی را به پروفایل مؤدی متصل کنید؛ شناسه‌ها رمزنگاری‌شده نگهداری می‌شوند."
+                >
+                        
                         {props.profiles.length === 0 ? (
                             <p className="text-sm text-muted-foreground">
                                 ابتدا یک پروفایل مؤدی برای این فضای کاری یا یکی
@@ -327,7 +331,7 @@ export default function FiscalMemoriesPage(props: Props) {
                                 </div>
                             </form>
                         )}
-                    </section>
+                    </BusinessTaskSection>
                 )}
 
                 <section className="space-y-4">
@@ -582,7 +586,12 @@ export default function FiscalMemoriesPage(props: Props) {
                                             memory.status === 'verified' && (
                                                 <div className="border-t pt-4">
                                                     {showCredentialForm ? (
-                                                        <form
+                                                        <BusinessTaskSection
+                    className="tax-fiscal-credential-create-card"
+                    title="ثبت نسخه جدید اعتبارنامه"
+                    description="ارجاع کلید HSM/KMS و گواهی عمومی را برای این حافظه مالیاتی ثبت کنید."
+                >
+                    <form
                                                             onSubmit={(event) =>
                                                                 registerCredential(
                                                                     event,
@@ -590,12 +599,7 @@ export default function FiscalMemoriesPage(props: Props) {
                                                                 )
                                                             }
                                                             className="space-y-3"
-                                                        >
-                                                            <h4 className="font-medium">
-                                                                ثبت نسخه جدید
-                                                                اعتبارنامه
-                                                            </h4>
-                                                            <div className="space-y-2">
+                                                        ><div className="space-y-2">
                                                                 <Label
                                                                     htmlFor={
                                                                         'key_reference_' +
@@ -723,6 +727,7 @@ export default function FiscalMemoriesPage(props: Props) {
                                                                 </Button>
                                                             </div>
                                                         </form>
+                </BusinessTaskSection>
                                                     ) : (
                                                         <Button
                                                             type="button"
