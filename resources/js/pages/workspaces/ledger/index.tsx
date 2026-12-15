@@ -555,7 +555,8 @@ export default function WorkspaceLedger({
                                 title="ثبت تراکنش جدید"
                                 description="نوع تراکنش، حساب، مبلغ و اطلاعات لازم را وارد کنید."
                             >
-                                onSubmit={submitTransaction}
+                                <form
+                            onSubmit={submitTransaction}
                                 className="grid gap-4 md:grid-cols-2"
                             >
                                 <div className="space-y-2">
@@ -949,7 +950,8 @@ export default function WorkspaceLedger({
                                 title="مدیریت دسته‌بندی‌ها"
                                 description="دسته‌بندی‌های مالی فضای کاری را ایجاد یا مدیریت کنید."
                             >
-                                onSubmit={submitCategory}
+                                <form
+                            onSubmit={submitCategory}
                                         className="grid gap-3 sm:grid-cols-[1fr_1fr_auto]"
                                     >
                                         <div className="space-y-2">
@@ -1069,7 +1071,8 @@ export default function WorkspaceLedger({
                                 title="مراکز هزینه"
                                 description="مرکز هزینه جدید ایجاد کنید؛ شناسه به‌صورت خودکار تولید می‌شود."
                             >
-                                onSubmit={submitCostCenter}
+                                <form
+                            onSubmit={submitCostCenter}
                                     className="grid gap-3 sm:grid-cols-2"
                                 >
                                     <p className="text-sm text-muted-foreground">
