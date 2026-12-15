@@ -30,6 +30,7 @@ on:
       - resources/js/pages/workspaces/projects/show.tsx
       - tests/Frontend/Workspaces/automatic-resource-codes.test.mjs
       - package.json
+      - .github/workflows/ai-context-panel-format.yml
       - resources/js/components/workspaces/core/LiveElapsedTime.tsx
       - resources/js/lib/gaming-billing-preview.ts
       - resources/js/pages/verticals/restaurant/orders/index.tsx
