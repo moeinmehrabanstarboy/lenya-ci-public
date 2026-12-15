@@ -1634,3 +1634,47 @@ Continue shared component/page-family review. Audit native radio/checkbox hit ar
 - `main` بدون تغییر؛ هیچ Merge یا PR انجام نشده؛ هیچ Force Push، reset مخرب، حذف branch یا انتشار production انجام نشده است.
 
 **اقدام بعدی:** مالک، نسخهٔ `development` را طبق `docs/LOCAL-DEVELOPMENT-HANDOFF.md` روی WAMP دریافت و روی دیتابیس محلی جداگانه اجرا کند؛ سپس یافته‌های بازبینی را ثبت کند تا توسعهٔ UI از همان نقطه ادامه یابد.
+
+
+## Dashboard premium iOS-inspired — پیاده‌سازی و اعتبارسنجی (2026-12-15)
+
+**شاخه:** `development`
+**آخرین HEAD هنگام ثبت checkpoint:** `601f055e0997125d01ca33677d5da96918f5037e`
+**آخرین commit پیاده‌سازی:** `b996706d9983dfe19877ea4298b757e6e87617a6`
+**Commit بعدی formatter:** `601f055e0997125d01ca33677d5da96918f5037e` — فقط قالب‌بندی `tests/Frontend/DesignSystem/lenya-design-system.test.mjs` را تغییر داده است (۸ اضافه / ۳ حذف)؛ کد Dashboard و CSS را تغییر نداده است.
+**main:** `07fe48ae9e334db1a9d4c89b1adb380a08eaf424` — بدون تغییر.
+
+### تغییرات Dashboard
+- Hero به ترکیب responsive دو ستونه تبدیل شد: پیام/اقدام اصلی و کارت «نمای کلی حساب».
+- کارت خلاصه، تعداد فضای کاری، تعداد کسب‌وکارها، مجموع شعب، فضای انتخاب‌شده و نام پلن را از props واقعی tenancy می‌خواند؛ نمودار یا دادهٔ ساختگی اضافه نشده است.
+- چهار Stat tile با toneهای معنایی، radius/spacing هماهنگ و الگوی iOS-inspired ارتقا یافت.
+- toolbar جست‌وجو، فیلترهای segmented و کارت‌های فضاها بازپیرایی شدند.
+- در عرض‌های کوچک Hero تک‌ستونه می‌شود؛ reduced motion حفظ شده است.
+- هیچ route، endpoint، role/capability، tenant/workspace switching، دادهٔ سرور، فرم یا mutation تغییر نکرده است.
+- Liquid Glass یا blur به محتوای آماری اضافه نشده؛ Hero و کارت حساب سطوح solid/خوانا دارند. مرجع رسمی: Apple HIG Materials و Layout.
+
+### فایل‌های تغییرکرده
+- `resources/js/pages/dashboard.tsx`
+- `resources/css/dashboard-experience.css`
+- `tests/Frontend/DesignSystem/lenya-design-system.test.mjs`
+- `docs/design-system/apple-hig/TASKS.md`
+- `docs/design-system/apple-hig/STATUS.md`
+
+### شواهد CI روی تغییر Dashboard
+- Formatter run `49444089665`: success. Commit خودکار formatter فقط فایل تست Design System را در `601f055` مرتب کرد.
+- Security audit run `49444089683` روی `b996706`: success.
+- Full tests run `49444089603` روی `b996706`: هنگام commit formatter اجرای قدیمی در وضعیت cancelled/in-progress بود؛ job quality هنوز نتیجهٔ نهایی نداشت.
+- Full tests جدید `49444155821` روی `601f055`: در آخرین بررسی pending و هنوز jobها شروع نشده بودند.
+- MySQL run `49444089606`: نصب و migrations در MySQL 8.4 موفق؛ complete Laravel suite در حال اجرا بود و نتیجهٔ نهایی هنوز ثبت نشده بود.
+- Dashboard Playwright run `49444089645`: آماده‌سازی SQLite، Wayfinder، نصب Node/browser dependencies و start prerequisites موفق؛ Vite fixture server آماده شد؛ تست Playwright dashboard/pricing/axe در حال اجرا بود.
+- Settings browser run `49444089660`: setup و format fixture موفق؛ نصب browser dependencies موفق؛ Vite fixture server در حال آماده‌سازی بود. این QA مکمل است، نه پذیرش Dashboard.
+- تست‌های CI، screenshots، responsive RTL/LTR، Light/Dark، keyboard و screen-reader هنوز نهایی/تأیید نشده‌اند.
+
+### ادامه دقیق کار
+1. وضعیت runهای `49444155821`، `49444089606`، `49444089645` و `49444089660` را روی exact SHA بررسی کن.
+2. در صورت شکست frontend contract، type-check یا build، log همان job را بخوان و فقط علت واقعی را در `development` اصلاح کن.
+3. اگر Playwright dashboard موفق شد screenshots و axe نتیجه را بررسی و در STATUS ثبت کن؛ در صورت شکست viewport/layout/contrast، علت را اصلاح و دوباره اجرا کن.
+4. روی لپ‌تاپ مالک: `git pull --ff-only origin development`، سپس `npm run build` و refresh صفحهٔ `/dashboard`. این محیط به localhost لپ‌تاپ دسترسی ندارد.
+5. Dashboard تا دریافت شواهد مرورگر واقعی و تأیید مالک، `partial` باقی بماند.
+
+**حاکمیت:** فقط `development`؛ `main` دست‌نخورده؛ بدون Merge/PR؛ بدون force push/reset مخرب؛ هیچ commit روی شاخهٔ main انجام نشود.
