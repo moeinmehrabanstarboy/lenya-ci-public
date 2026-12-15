@@ -20,7 +20,10 @@ export default function OrganizationSection({
     children,
 }: Props) {
     return (
-        <Card forceCollapsible className="workspace-onboarding-section space-y-5 rounded-xl border bg-card p-4 sm:p-6">
+        <Card
+            forceCollapsible
+            className="workspace-onboarding-section space-y-5 rounded-xl border bg-card p-4 sm:p-6"
+        >
             <CardHeader className="p-0">
                 <CardTitle className="font-semibold">{title}</CardTitle>
                 {description && (
