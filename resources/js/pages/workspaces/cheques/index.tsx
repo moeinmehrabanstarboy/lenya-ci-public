@@ -297,7 +297,8 @@ export default function WorkspaceChequesPage() {
                         title="قالب چاپ چک‌ها"
                         description="تنظیمات قالب چاپ برای تمام چک‌های این فضای کاری."
                     >
-                        onSubmit={submitPrintLayout}
+                        <form
+                            onSubmit={submitPrintLayout}
                             className="space-y-4"
                         >
                             <div className="grid gap-3 md:grid-cols-3">
@@ -581,7 +582,8 @@ export default function WorkspaceChequesPage() {
                         title="ثبت دسته‌چک"
                         description="حساب بانکی، محدوده شماره‌ها و مشخصات دسته‌چک را ثبت کنید."
                     >
-                        onSubmit={submitBook}
+                        <form
+                            onSubmit={submitBook}
                             className="grid gap-3 md:grid-cols-3"
                         >
                             <label className="space-y-1 text-sm">
@@ -715,7 +717,8 @@ export default function WorkspaceChequesPage() {
                         title="ثبت چک"
                         description="چک دریافتی یا صادره را به دفتر مالی اضافه کنید."
                     >
-                        onSubmit={submitCheque}
+                        <form
+                            onSubmit={submitCheque}
                             className="grid gap-3 md:grid-cols-3"
                         >
                             <label className="space-y-1 text-sm">
