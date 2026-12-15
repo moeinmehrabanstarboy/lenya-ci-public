@@ -2798,3 +2798,61 @@ php artisan serve --host=127.0.0.1 --port=8000
 **اقدام بعدی:** دریافت fast-forward شاخهٔ development در `C:\\wamp64\\www\\lenya`، نصب dependencyهای frontend از lockfile، اجرای `npm run build` و بررسی دستی کارت‌ها.
 
 **حاکمیت:** فقط development؛ main دست‌نخورده؛ بدون PR یا merge.
+
+## مأموریت انتخاب هوشمند تعرفه ایستگاه‌ها — 2026-12-15
+
+**مخزن:** `moeinmehrabanstarboy/lenya-ci-public`  
+**شاخه اختصاصی:** `feat/stations-tariff-selection`  
+**شاخه پایه هنگام ایجاد:** `development`  
+**SHA پایه هنگام ایجاد شاخه:** `6faa8c58270ce71efe25248e5a5e338f31c0b919`  
+**آخرین commit پیاده‌سازی/تست در زمان ثبت این بخش:** `8429b42933151c47d54b45479dcf88abf41cf022`  
+**SHA مشاهده‌شده main:** `07fe48ae9e334db1a9d4c89b1adb380a08eaf424` — بدون تغییر.
+
+### وضعیت شاخه و هماهنگی
+- شاخه اختصاصی از آخرین SHA مشاهده‌شده `origin/development` در زمان شروع ساخته شد.
+- پس از ایجاد شاخه، development یک commit جلو رفت: `6a29bd5425e359779ed3a7ffa70d7e1e6fc138f7` با پیام format کردن صفحه Live Voice و تست قراردادها. این commit فقط دو فایل UI گیمینگ و تست Frontend را از نظر قالب‌بندی تغییر داده است.
+- در مقایسه فعلی، شاخه مأموریت نسبت به development یک commit عقب و چند commit اختصاصی جلو است؛ Merge یا Rebase انجام نشده است. تغییرات اختصاصی حفظ شده‌اند.
+- هیچ تغییری روی main یا development انجام نشده است. هیچ PR یا Merge ایجاد نشده است.
+
+### کارهای تکمیل‌شده
+- مسیر واقعی انتخاب تعرفه در کارت هر ایستگاه در صفحه Live گیمینگ شناسایی شد؛ ورودی از `resources/js/pages/verticals/gaming/live/index.tsx` می‌آید.
+- وقتی تعرفه فعال و سازگار برای نوع ایستگاه وجود ندارد، ورودی Select حذف و CTA راهنمای ایجاد تعرفه نمایش داده می‌شود. Popup با Dialog مشترک Lenya ساخته شده و کاربر را با حفظ Workspace و Branch جاری به `/tariffs` هدایت می‌کند.
+- با دقیقاً یک تعرفه فعال و سازگار، منوی انتخاب تعرفه نمایش داده نمی‌شود؛ همان تعرفه برای شروع نشست و فیلتر بسته‌های زمانی به‌صورت خودکار استفاده می‌شود.
+- با بیش از یک تعرفه فعال و سازگار، Select نمایش داده می‌شود و فقط گزینه‌های مجاز مربوط به نوع دستگاه و محدوده شعبه‌ای که سرور ارسال کرده است در فهرست قرار می‌گیرند.
+- در Controller، `tariff_id` برای درخواست شروع نشست اختیاری شد.
+- در Service، انتخاب خودکار فقط وقتی مجاز است که دقیقاً یک تعرفه فعال با همان `tenant_id`، `workspace_id`، شعبه جاری یا تعرفه سراسری مجاز، و `device_type` ایستگاه وجود داشته باشد. صفر یا چند تعرفه باعث ValidationException می‌شود.
+- شناسه تعرفه صریح نیز در سمت سرور با همان محدوده و نوع دستگاه اعتبارسنجی می‌شود؛ تعرفه شعبه دیگر یا نوع دستگاه دیگر پذیرفته نمی‌شود.
+- تست Feature برای صفر تعرفه سازگار، یک تعرفه و انتخاب خودکار، چند تعرفه و الزام انتخاب صریح، و جلوگیری از استفاده تعرفه شعبه دیگر اضافه شد.
+- تست قرارداد Frontend برای سه وضعیت UI، راهنمای ایجاد تعرفه و اعتبارسنجی سرور اضافه شد.
+
+### فایل‌های تغییرکرده
+- `resources/js/pages/verticals/gaming/live/index.tsx`
+- `app/Http/Controllers/Workspaces/GamingCenterController.php`
+- `app/Services/Gaming/GamingCenterService.php`
+- `tests/Feature/Gaming/GamingSessionWorkflowTest.php`
+- `tests/Frontend/BusinessVerticals/vertical-contract.test.mjs`
+- `docs/DEVELOPMENT_CHECKPOINT.md`
+
+### تست‌ها و نتایج
+- تست‌های محلی PHP/Node از این محیط اجرا نشده‌اند؛ تغییرات روی GitHub ثبت شده‌اند تا CI مخزن آن‌ها را اجرا کند.
+- اجرای workflow روی commitهای میانی با pushهای بعدی Cancel شده‌اند؛ این وضعیت به‌معنی موفقیت نیست.
+- آخرین اجرای مشاهده‌شده برای commit تست `b74282ef15a0376a6c28176b1ebedb43c1016710` در حالت Pending بود. پس از اصلاح تست شناسه ایستگاه، commit `8429b42933151c47d54b45479dcf88abf41cf022` ایجاد شد و باید workflow دقیقاً روی این commit بررسی شود.
+- هیچ نتیجه تستی تا پیش از دریافت وضعیت نهایی Actions، موفق اعلام نمی‌شود.
+- تست تعاملی مرورگر و RTL در WAMP محلی کاربر از این محیط انجام نشده است.
+
+### مشکلات و موارد باز
+- نتیجه نهایی CI روی آخرین commit باید بررسی شود.
+- در صورت شکست تست، لاگ همان job و علت واقعی بررسی و اصلاح شود.
+- باید بررسی شود formatter اختصاصی پروژه نیاز به تغییرات خودکار دارد یا خیر؛ هر تغییر formatter فقط روی همین شاخه ثبت شود.
+- پس از تکمیل CI، Checkpoint با نتیجه دقیق و HEAD نهایی به‌روزرسانی شود.
+
+### اقدام دقیق بعدی هنگام شروع مجدد
+1. ref شاخه `feat/stations-tariff-selection` و شاخه‌های `development` و `main` را دوباره بخوان.
+2. Checkpoint را با وضعیت واقعی refها تطبیق بده.
+3. workflowهای Actions مربوط به آخرین commit این شاخه را بررسی کن؛ jobهای مربوط به commitهای قدیمی یا Cancelled را نتیجه نهایی تلقی نکن.
+4. لاگ هر job ناموفق را بخوان، علت را اصلاح و فقط روی همین شاخه commit کن.
+5. Frontend contract، Feature tests، TypeScript/build، formatter و Security را روی آخرین کد تأیید کن.
+6. نتیجه واقعی را در همین بخش Checkpoint ثبت کن.
+7. شاخه را آماده بررسی نگه دار؛ PR، Merge، rebase یا تغییر main/development انجام نده.
+
+**حاکمیت:** فقط `feat/stations-tariff-selection`؛ main و development دست‌نخورده؛ بدون PR یا Merge.
