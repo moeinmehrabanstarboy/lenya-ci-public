@@ -2274,3 +2274,52 @@ php artisan serve --host=127.0.0.1 --port=8000
 3. ثبت نتایج قطعی CI در همین Checkpoint.
 
 **حاکمیت:** فقط `development`؛ بدون commit/push/merge/rebase روی `main`؛ بدون PR یا ادغام؛ بدون تغییر داده عملیاتی.
+
+
+## تأیید نهایی انتقال تاریخچه گیم‌نت و آزمون‌های نسخهٔ قالب‌بندی‌شده — 2026-12-15
+
+**شاخه:** `development`  
+**آخرین commit کد و رابط کاربری:** `f06e375df7b65fcbab0e5a138af7425eaff2c56e`  
+**commit والدِ اصلاح قالب‌بندی:** `69d910c524a8798542544965b2b7edbd5623737f`  
+**main:** `07fe48ae9e334db1a9d4c89b1adb380a08eaf424` — بدون تغییر.
+
+### نتیجهٔ نهایی روی HEAD دقیق `f06e375`
+- workflow تست `49590083171`: **success**.
+- PHPUnit کامل روی SQLite: **success**.
+- SQLite purchase receipt integrity: **success**.
+- SQLite workflow regression: **success**.
+- migration rollback/reapply روی SQLite: **success**.
+- static quality شامل Pint و بررسی TypeScript/فرانت‌اند: **success**.
+- lint قرارداد عمومی OpenAPI: **success**.
+- frontend contract tests: **success**.
+- production frontend build: **success**.
+- SQLite loyalty regression: **success**.
+- workflow قالب‌بندی توسعه `49589821075`: **success**؛ Oxfmt فایل گزارش مشترک را قالب‌بندی کرد و commit قالب‌بندی فقط روی `development` ثبت شد.
+- security audit `49588854176`: **success** روی commit `69d910c`؛ تغییرات بعدی صرفاً formatter/workflow بوده و dependencyها یا منطق PHP را تغییر نداده‌اند.
+- MySQL 8.4 workflow `49588854075`: **success** روی commit `69d910c`؛ migration، suite کامل Laravel و rollback/reapply موفق.
+- در workflow پیشین `49588854124`، آزمون مرورگر Assistant4 و axe، آزمون زندهٔ Persian Piper/Faster-Whisper و Qwen3.5 همگی **success** بودند؛ تنها failure آن اجرا عدم تطبیق Oxfmt فایل گزارش مشترک بود که با افزودن آن فایل به workflow formatter و اجرای مجدد formatter برطرف شد.
+
+### وضعیت قابلیت
+- تاریخچه نشست‌ها و ایستگاه‌ها از صفحه عملیات زنده خارج شده و به گزارش گیم‌نت منتقل شده‌اند.
+- نشست‌های تکمیل‌شده با زمان پایان نزولی مرتب می‌شوند؛ جدیدترین نشست در ردیف اول و با برچسب «آخرین نشست» مشخص است.
+- بارگذاری اولیه ۵ مورد است؛ «۱۰ نشست قبلی» تعداد را ده مورد افزایش می‌دهد و «تمام نشست‌ها» همه نشست‌های تکمیل‌شده در بازهٔ گزارش را می‌آورد. امکان بازگشت به ۵ نشست اخیر نیز وجود دارد.
+- تاریخچه رویدادهای تغییر وضعیت نشست در بخش بازشونده قرار دارد و فهرست رویدادهای ایستگاه ارتفاع مستقل/اسکرول داخلی دارد.
+- تمام queryها branch/tenant/workspace-scoped هستند و مقادیر مالی فقط با مجوز مالی در payload قرار می‌گیرند.
+- صفحه عملیات زنده دیگر query یا payload رویدادهای تاریخچه را دریافت نمی‌کند.
+
+### فایل‌های اصلی این تغییر
+- `resources/js/pages/verticals/gaming/live/index.tsx`
+- `app/Services/Gaming/GamingCenterService.php`
+- `app/Services/Workspaces/BuildVerticalOperationalReport.php`
+- `app/Http/Controllers/Workspaces/VerticalOperationalReportController.php`
+- `resources/js/components/verticals/reports/operational-reports-page.tsx`
+- `tests/Feature/VerticalReports/OperationalReportsTest.php`
+- `tests/Frontend/BusinessVerticals/vertical-contract.test.mjs`
+- `.github/workflows/ai-context-panel-format.yml`
+
+### باقی‌مانده
+1. بازبینی بصری روی WAMP محلی کاربر، به‌ویژه در مسیرهای Gaming Sessions و Gaming Reports.
+2. کنترل تعاملی تعداد ۵، افزایش ۱۰تایی، «تمام نشست‌ها»، بازگشت به ۵ مورد، فیلتر بازه تاریخ و حالت کاربر بدون مجوز مالی.
+3. در صورت مشاهده ایراد بصری یا کاربردی، ثبت مراحل بازتولید و ادامهٔ اصلاح روی `development`.
+
+**حاکمیت:** فقط `development`؛ `main` دست‌نخورده؛ بدون PR یا merge؛ بدون تغییر داده عملیاتی.
