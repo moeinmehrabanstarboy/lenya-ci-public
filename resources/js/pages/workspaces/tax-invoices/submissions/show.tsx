@@ -2,6 +2,8 @@ import { Head, Link, router, useForm, usePage } from '@inertiajs/react';
 import type { FormEvent } from 'react';
 import { formatPersianDateTime } from '@/lib/persian-calendar';
 
+import BusinessTaskSection from '@/components/workspaces/core/BusinessTaskSection';
+
 type Event = {
     id: number;
     eventKey: string;
@@ -466,11 +468,13 @@ export default function TaxInvoiceSubmissionHistoryPage() {
                     </section>
                 ) : null}
 
-                <section className="space-y-3 rounded-xl border p-4">
+                <BusinessTaskSection
+                    className="tax-fiscal-assignment-card"
+                    title="تخصیص حافظه مالیاتی و اعتبارنامه"
+                    description="حافظه مالیاتی و نسخه گواهی استفاده‌شده برای Snapshot را به هم متصل کنید؛ این عملیات ارسال صورتحساب نیست."
+                >
                     <div className="space-y-1">
-                        <h2 className="font-semibold">
-                            تخصیص حافظه مالیاتی و اعتبارنامه
-                        </h2>
+                        
                         <p className="text-sm text-muted-foreground">
                             اتصال داخلی، حافظه مالیاتی و نسخه گواهی استفاده‌شده
                             برای این Snapshot را ثبت می‌کند؛ این کار ارسال
@@ -630,7 +634,7 @@ export default function TaxInvoiceSubmissionHistoryPage() {
                             ارائه‌دهنده امن کلید پیکربندی نشده باشد.
                         </p>
                     )}
-                </section>
+                </BusinessTaskSection>
 
                 <section className="rounded-xl border p-4 text-sm leading-7">
                     <h2 className="font-semibold">محدودیت فعلی اتصال</h2>
@@ -777,10 +781,12 @@ export default function TaxInvoiceSubmissionHistoryPage() {
 
                 {item.status === 'accepted' &&
                 item.lifecycleKind !== 'cancellation' ? (
-                    <section className="space-y-3 rounded-xl border p-4">
-                        <h2 className="font-semibold">
-                            صورتحساب اصلاحی، ابطالی یا برگشت
-                        </h2>
+                    <BusinessTaskSection
+                    className="tax-lifecycle-revision-card"
+                    title="صورتحساب اصلاحی، ابطالی یا برگشت"
+                    description="مشخصات سند جدید را وارد کنید؛ این عملیات فقط پیش‌نویس می‌سازد و ارسال خارجی انجام نمی‌دهد."
+                >
+                        
                         <p className="text-sm text-muted-foreground">
                             برای اصلاحی و برگشت، ردیف‌های سند جدید را وارد کنید؛
                             برای ابطالی، ردیف‌ها به‌صورت امن از Snapshot سند اصلی
@@ -896,7 +902,7 @@ export default function TaxInvoiceSubmissionHistoryPage() {
                                     : 'ایجاد پیش‌نویس وابسته'}
                             </button>
                         </form>
-                    </section>
+                    </BusinessTaskSection>
                 ) : null}
 
                 <section className="space-y-3">
