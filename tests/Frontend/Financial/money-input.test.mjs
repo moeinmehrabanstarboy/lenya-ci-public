@@ -144,11 +144,18 @@ void test('hospitality reservation deposit is deduplicated and can resume after 
     assert.equal(depositInputs.length, 1, 'exactly one deposit MoneyInput is required');
     assert.ok(depositInputs[0].includes('currency={workspace.currency}'));
     assert.ok(depositInputs[0].includes('showTomanEquivalent'));
+    const previewStart = hospitality.indexOf('پیش‌نمایش پایه:');
+    const previewEnd = hospitality.indexOf('</p>', previewStart);
+    assert.ok(previewStart >= 0 && previewEnd > previewStart);
     assert.ok(
-        !hospitality.includes(
-            "پیش‌پرداخت{' '}\\n                                        {reservationDepositAmount || '0'}",
-        ),
+        !hospitality
+            .slice(previewStart, previewEnd)
+            .includes('reservationDepositAmount'),
         'the reservation deposit must not be repeated in the base preview',
+    );
+    assert.ok(
+        hospitality.includes("deposit_amount: reservationDepositAmount || '0'"),
+        'the entered amount must remain the raw workspace-currency payload',
     );
     assert.ok(hospitality.includes('reservationDepositAccounts = useMemo'));
     assert.ok(hospitality.includes('<DialogContent'));

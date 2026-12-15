@@ -7,6 +7,7 @@ on:
     branches:
       - main
       - development
+      - 'feature/**'
       - feature/faki-dynamic-react-interface
       - assistant-3-customer-data-integrations
       - assistant-1-compliance-operations

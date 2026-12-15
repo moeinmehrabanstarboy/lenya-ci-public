@@ -253,13 +253,44 @@ type Props = {
     pageMode?: 'all' | 'reservations' | 'folio' | 'housekeeping';
 };
 
-function isReservationFormDraft(value: unknown): value is ReservationFormDraft {
-    if (!value || typeof value !== 'object') return false;
+function clearReservationDraftQuery(): void {
+    const url = new URL(window.location.href);
+    url.searchParams.delete('resume_draft');
+    url.searchParams.delete('created_account_id');
+    window.history.replaceState(
+        window.history.state,
+        '',
+        url.pathname + url.search + url.hash,
+    );
+}
+
+function isReservationFormDraft(
+    value: unknown,
+): value is ReservationFormDraft {
+    if (!value || typeof value !== 'object') {
+        return false;
+    }
+
     const draft = value as Record<string, unknown>;
-    return typeof draft.savedAt === 'number' && Number.isFinite(draft.savedAt) &&
-        ['reservationRoom','reservationRate','guestName','guestEmail','guestPhone',
-         'taxRate','depositAmount','depositAccount','guestCount','arrivalDate','departureDate']
-            .every((key) => typeof draft[key] === 'string');
+    const stringFields = [
+        'reservationRoom',
+        'reservationRate',
+        'guestName',
+        'guestEmail',
+        'guestPhone',
+        'taxRate',
+        'depositAmount',
+        'depositAccount',
+        'guestCount',
+        'arrivalDate',
+        'departureDate',
+    ];
+
+    return (
+        typeof draft.savedAt === 'number' &&
+        Number.isFinite(draft.savedAt) &&
+        stringFields.every((key) => typeof draft[key] === 'string')
+    );
 }
 
 const requestKey = () =>
@@ -443,59 +474,109 @@ export default function HospitalityLiveOperations() {
         (rate) => String(rate.id) === reservationRate,
     );
     const reservationDepositAccounts = useMemo(
-        () => props.financialAccounts.filter((account) =>
-            account.currency === workspace.currency &&
-            (account.branch_id === null || account.branch_id === branch.id)),
+        () =>
+            props.financialAccounts.filter(
+                (account) =>
+                    account.currency === workspace.currency &&
+                    (account.branch_id === null ||
+                        account.branch_id === branch.id),
+            ),
         [props.financialAccounts, workspace.currency, branch.id],
     );
     const depositAmountIsPositive =
         compareDecimalAmounts(reservationDepositAmount || '0', '0') === 1;
 
     useEffect(() => {
-        if (reservationDepositAccount && !reservationDepositAccounts.some(
-            (account) => String(account.id) === reservationDepositAccount,
-        )) {
+        if (
+            reservationDepositAccount &&
+            !reservationDepositAccounts.some(
+                (account) => String(account.id) === reservationDepositAccount,
+            )
+        ) {
             setReservationDepositAccount('');
-            setNotice('حساب انتخاب‌شده دیگر فعال یا در دسترس این شعبه نیست. حساب معتبر دیگری انتخاب کنید.');
+            setNotice(
+                'حساب انتخاب‌شده دیگر فعال یا در دسترس این شعبه نیست. حساب معتبر دیگری انتخاب کنید.',
+            );
         }
     }, [reservationDepositAccount, reservationDepositAccounts]);
 
     useEffect(() => {
-        if (restoredReservationDraft.current) return;
-        const params = new URLSearchParams(window.location.search);
-        const token = params.get('resume_draft');
-        if (!token || !/^[A-Za-z0-9._:-]{16,64}$/.test(token)) return;
-        const key = 'lenya:hospitality:reservation-draft:' + workspace.id + ':' + branch.id + ':' + token;
-        let serialized: string | null = null;
-        try { serialized = window.sessionStorage.getItem(key); }
-        catch {
-            setNotice('مرورگر اجازه بازیابی اطلاعات موقت رزرو را نداد. لطفاً اطلاعات را دوباره بررسی کنید.');
+        if (restoredReservationDraft.current) {
             return;
         }
-        if (!serialized) {
-            setNotice('پیش‌نویس رزرو در این نشست پیدا نشد؛ برای جلوگیری از ارسال اطلاعات ناقص، فرم را بررسی کنید.');
+
+        const parameters = new URLSearchParams(window.location.search);
+        const token = parameters.get('resume_draft');
+        if (!token || !/^[A-Za-z0-9._:-]{16,64}$/.test(token)) {
             return;
         }
+
+        const storageKey =
+            'lenya:hospitality:reservation-draft:' +
+            workspace.id +
+            ':' +
+            branch.id +
+            ':' +
+            token;
+        let serializedDraft: string | null = null;
+
+        try {
+            serializedDraft = window.sessionStorage.getItem(storageKey);
+        } catch {
+            setNotice(
+                'مرورگر اجازه بازیابی اطلاعات موقت رزرو را نداد. لطفاً اطلاعات را دوباره بررسی کنید.',
+            );
+            return;
+        }
+
+        if (!serializedDraft) {
+            clearReservationDraftQuery();
+            setNotice(
+                'پیش‌نویس رزرو در این نشست پیدا نشد؛ برای جلوگیری از ارسال اطلاعات ناقص، فرم را بررسی کنید.',
+            );
+            return;
+        }
+
         let draft: unknown;
-        try { draft = JSON.parse(serialized); }
-        catch {
-            try { window.sessionStorage.removeItem(key); } catch { /* Storage may be disabled. */ }
+        try {
+            draft = JSON.parse(serializedDraft);
+        } catch {
+            try {
+                window.sessionStorage.removeItem(storageKey);
+            } catch {
+                // Storage may be disabled.
+            }
+            clearReservationDraftQuery();
             setNotice('پیش‌نویس رزرو قابل خواندن نبود؛ فرم را بررسی کنید.');
             return;
         }
+
         if (!isReservationFormDraft(draft)) {
-            try { window.sessionStorage.removeItem(key); } catch { /* Storage may be disabled. */ }
+            try {
+                window.sessionStorage.removeItem(storageKey);
+            } catch {
+                // Storage may be disabled.
+            }
+            clearReservationDraftQuery();
             setNotice('ساختار پیش‌نویس رزرو معتبر نیست؛ فرم را بررسی کنید.');
             return;
         }
-        if (draft.savedAt > Date.now() || Date.now() - draft.savedAt > 30 * 60 * 1000) {
-            try { window.sessionStorage.removeItem(key); } catch { /* Storage may be disabled. */ }
+
+        if (
+            draft.savedAt > Date.now() ||
+            Date.now() - draft.savedAt > 30 * 60 * 1000
+        ) {
+            try {
+                window.sessionStorage.removeItem(storageKey);
+            } catch {
+                // Storage may be disabled.
+            }
+            clearReservationDraftQuery();
             setNotice('مهلت نگهداری پیش‌نویس رزرو پایان یافته است؛ فرم را بررسی کنید.');
             return;
         }
 
         restoredReservationDraft.current = true;
-        try { window.sessionStorage.removeItem(key); } catch { /* Draft is in memory. */ }
         setArrivalDate(draft.arrivalDate);
         setDepartureDate(draft.departureDate);
         setGuestCount(draft.guestCount);
@@ -504,58 +585,118 @@ export default function HospitalityLiveOperations() {
         setGuestPhone(draft.guestPhone);
         setReservationTaxRate(draft.taxRate);
         setReservationDepositAmount(draft.depositAmount);
+        setReservationRoom(draft.reservationRoom);
+        setReservationRate(draft.reservationRate);
 
-        const createdId = params.get('created_account_id');
+        const createdAccountId = parameters.get('created_account_id');
         const createdAccount = reservationDepositAccounts.find(
-            (account) => createdId !== null && String(account.id) === createdId,
+            (account) =>
+                createdAccountId !== null &&
+                String(account.id) === createdAccountId,
         );
-        const oldAccount = reservationDepositAccounts.find(
+        const previousAccount = reservationDepositAccounts.find(
             (account) => String(account.id) === draft.depositAccount,
         );
-        setReservationDepositAccount(createdAccount
-            ? String(createdAccount.id)
-            : oldAccount ? String(oldAccount.id) : '');
+        setReservationDepositAccount(
+            createdAccount
+                ? String(createdAccount.id)
+                : previousAccount
+                  ? String(previousAccount.id)
+                  : '',
+        );
 
-        if (draft.arrivalDate && draft.departureDate && draft.departureDate > draft.arrivalDate) {
+        if (
+            draft.arrivalDate &&
+            draft.departureDate &&
+            draft.departureDate > draft.arrivalDate
+        ) {
             setCheckingAvailability(true);
-            const query = new URLSearchParams({
+            const availabilityParameters = new URLSearchParams({
                 arrival_date: draft.arrivalDate,
                 departure_date: draft.departureDate,
                 guest_count: draft.guestCount,
             });
-            void fetch(base + '/availability?' + query.toString(), {
-                method: 'GET',
-                credentials: 'same-origin',
-                headers: { Accept: 'application/json', 'X-Requested-With': 'XMLHttpRequest' },
-            })
+
+            void fetch(
+                base + '/availability?' + availabilityParameters.toString(),
+                {
+                    method: 'GET',
+                    credentials: 'same-origin',
+                    headers: {
+                        Accept: 'application/json',
+                        'X-Requested-With': 'XMLHttpRequest',
+                    },
+                },
+            )
                 .then(async (response) => {
-                    const payload = await response.json() as { rooms?: AvailabilityRoom[]; message?: string };
-                    if (!response.ok) throw new Error(payload.message ?? 'بررسی دوباره ظرفیت انجام نشد.');
+                    const payload = (await response.json()) as {
+                        rooms?: AvailabilityRoom[];
+                        message?: string;
+                    };
+                    if (!response.ok) {
+                        throw new Error(
+                            payload.message ?? 'بررسی دوباره ظرفیت انجام نشد.',
+                        );
+                    }
+
                     const rooms = payload.rooms ?? [];
-                    const room = rooms.find((item) => String(item.id) === draft.reservationRoom);
-                    const rate = room?.rates.find((item) => String(item.id) === draft.reservationRate);
+                    const restoredRoom = rooms.find(
+                        (room) => String(room.id) === draft.reservationRoom,
+                    );
+                    const restoredRate = restoredRoom?.rates.find(
+                        (rate) => String(rate.id) === draft.reservationRate,
+                    );
+
                     setAvailabilityRooms(rooms);
-                    setReservationRoom(room ? draft.reservationRoom : '');
-                    setReservationRate(rate ? draft.reservationRate : '');
-                    if (createdId && !createdAccount) {
-                        setNotice('اطلاعات رزرو بازیابی شد؛ حساب ایجادشده با ارز یا محدوده این شعبه سازگار نیست و باید حساب دیگری انتخاب کنید.');
-                    } else if (draft.reservationRoom && !room) {
-                        setNotice('اطلاعات رزرو بازیابی شد، اما اتاق قبلی دیگر در این بازه در دسترس نیست؛ اتاق و تعرفه را دوباره انتخاب کنید.');
+                    setReservationRoom(
+                        restoredRoom ? draft.reservationRoom : '',
+                    );
+                    setReservationRate(
+                        restoredRate ? draft.reservationRate : '',
+                    );
+
+                    try {
+                        window.sessionStorage.removeItem(storageKey);
+                    } catch {
+                        // The form state has already been restored.
+                    }
+                    clearReservationDraftQuery();
+
+                    if (createdAccountId && !createdAccount) {
+                        setNotice(
+                            'اطلاعات رزرو بازیابی شد؛ حساب ایجادشده با ارز یا محدوده این شعبه سازگار نیست و باید حساب دیگری انتخاب کنید.',
+                        );
+                    } else if (draft.reservationRoom && !restoredRoom) {
+                        setNotice(
+                            'اطلاعات رزرو بازیابی شد، اما اتاق قبلی دیگر در این بازه در دسترس نیست؛ اتاق و تعرفه را دوباره انتخاب کنید.',
+                        );
                     } else {
-                        setNotice(createdAccount
-                            ? 'اطلاعات رزرو بازیابی شد و حساب تازه‌ساخته‌شده انتخاب شد.'
-                            : 'اطلاعات رزرو بازیابی شد؛ ظرفیت و تعرفه‌ها دوباره بررسی شدند.');
+                        setNotice(
+                            createdAccount
+                                ? 'اطلاعات رزرو بازیابی شد و حساب تازه‌ساخته‌شده انتخاب شد.'
+                                : 'اطلاعات رزرو بازیابی شد؛ ظرفیت و تعرفه‌ها دوباره بررسی شدند.',
+                        );
                     }
                 })
                 .catch((error: unknown) => {
                     setAvailabilityRooms(null);
-                    setReservationRoom('');
-                    setReservationRate('');
-                    setNotice(error instanceof Error ? error.message : 'بازیابی ظرفیت رزرو انجام نشد؛ اطلاعات فرم حفظ شده‌اند.');
+                    setNotice(
+                        error instanceof Error
+                            ? error.message
+                            : 'بازیابی ظرفیت رزرو انجام نشد؛ اطلاعات فرم حفظ شده‌اند. صفحه را دوباره بارگذاری کنید تا بررسی مجدد انجام شود.',
+                    );
                 })
                 .finally(() => setCheckingAvailability(false));
         } else {
-            setNotice('اطلاعات رزرو بازیابی شد؛ تاریخ‌ها را برای بررسی ظرفیت کامل کنید.');
+            try {
+                window.sessionStorage.removeItem(storageKey);
+            } catch {
+                // The form state has already been restored.
+            }
+            clearReservationDraftQuery();
+            setNotice(
+                'اطلاعات رزرو بازیابی شد؛ تاریخ‌ها را برای بررسی ظرفیت کامل کنید.',
+            );
         }
     }, [base, workspace.id, branch.id, reservationDepositAccounts]);
 
