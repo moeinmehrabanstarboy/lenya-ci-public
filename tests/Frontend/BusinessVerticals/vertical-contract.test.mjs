@@ -1409,3 +1409,49 @@ void test('the shared Card primitive collapses form-bearing cards across every I
     assert.match(taskSection, /CardTitle/);
     assert.match(taskSection, /CardDescription/);
 });
+
+
+void test('workspace task cards collapse all major form-bearing configuration sections', () => {
+    const sections = [
+        ['resources/js/pages/workspaces/branches/index.tsx', 'workspace-branches-form'],
+        ['resources/js/pages/workspaces/branches/members/index.tsx', 'workspace-branch-members-panel'],
+        ['resources/js/pages/workspaces/branches/transfers/index.tsx', 'workspace-branch-transfers-panel'],
+        ['resources/js/pages/workspaces/branches/reports/index.tsx', 'branch-report-filters-card'],
+        ['resources/js/pages/workspaces/budgets/index.tsx', 'budget-creation-panel'],
+        ['resources/js/pages/workspaces/cheques/index.tsx', 'ثبت چک'],
+        ['resources/js/pages/workspaces/cheques/aging.tsx', 'cheque-working-calendar-card'],
+        ['resources/js/pages/workspaces/cheques/reminders.tsx', 'cheque-reminder-create-card'],
+        ['resources/js/pages/workspaces/api-tokens/index.tsx', 'api-token-create-card'],
+        ['resources/js/pages/workspaces/bank-reconciliation/index.tsx', 'bank-reconciliation-import-card'],
+        ['resources/js/pages/workspaces/data-exchange/index.tsx', 'شروع Import'],
+        ['resources/js/pages/workspaces/data-exchange/import.tsx', 'data-import-mapping-card'],
+        ['resources/js/pages/workspaces/financial-accounts/index.tsx', 'financial-account-create-card'],
+        ['resources/js/pages/workspaces/financial-analytics/index.tsx', 'financial-analytics-filter-card'],
+        ['resources/js/pages/workspaces/financial-balances/index.tsx', 'financial-opening-balance-card'],
+        ['resources/js/pages/workspaces/financial-reports/index.tsx', 'financial-report-filters-card'],
+        ['resources/js/pages/workspaces/ledger/index.tsx', 'ledger-transaction-create-card'],
+        ['resources/js/pages/workspaces/loyalty/index.tsx', 'loyalty-program-card'],
+        ['resources/js/pages/workspaces/members/index.tsx', 'workspace-member-invite-card'],
+        ['resources/js/pages/workspaces/payroll/components.tsx', 'payroll-component-create-card'],
+        ['resources/js/pages/workspaces/payroll/contract-revisions.tsx', 'payroll-contract-revision-card'],
+        ['resources/js/pages/workspaces/payroll/index.tsx', 'payroll-employee-create-card'],
+        ['resources/js/pages/workspaces/sms/index.tsx', 'sms-settings-card'],
+        ['resources/js/pages/workspaces/tax-invoices/index.tsx', 'tax-profile-create-card'],
+        ['resources/js/pages/workspaces/tax-invoices/fiscal-memories/index.tsx', 'tax-fiscal-memory-create-card'],
+        ['resources/js/pages/workspaces/tax-invoices/submissions/show.tsx', 'tax-fiscal-assignment-card'],
+        ['resources/js/pages/workspaces/webhooks/index.tsx', 'webhook-endpoint-create-card'],
+    ];
+
+    for (const [path, marker] of sections) {
+        const page = readRaw(path);
+        assert.ok(
+            page.includes('BusinessTaskSection') || page.includes('TaskDisclosure'),
+            'Missing shared task disclosure component: ' + path,
+        );
+        assert.ok(
+            page.includes(marker),
+            'Missing compact task card marker: ' + marker + ' in ' + path,
+        );
+        assert.match(page, /<form\b/, 'Expected at least one native form in ' + path);
+    }
+});
