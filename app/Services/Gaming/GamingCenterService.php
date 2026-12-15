@@ -623,7 +623,7 @@ class GamingCenterService
      * Operators may use only the single configured branch cash account.
      * Session income is always classified as rent received on the server.
      *
-     * @return array{account_id: int, category_id: int}
+     * @return array{account_id: int}
      */
     private function resolveOperatorPaymentDestination(
         Workspace $workspace,
@@ -649,7 +649,6 @@ class GamingCenterService
 
         return [
             'account_id' => (int) $accounts->first(),
-            'category_id' => $this->resolveRentIncomeCategoryId($workspace),
         ];
     }
 
@@ -3697,7 +3696,6 @@ class GamingCenterService
                     (string) $bill->currency,
                 );
                 $financialAccountId = $destination['account_id'];
-                $incomeCategoryId = $destination['category_id'];
             }
 
             if (! $financialAccountId || ! $incomeCategoryId) {
