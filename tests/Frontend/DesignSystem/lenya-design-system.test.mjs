@@ -369,7 +369,7 @@ void test('dashboard hero uses an editorial iOS-inspired layout with real accoun
         ".dashboard-filter-button[aria-pressed='true'] {",
     );
     const selectedFilterStyles =
-        dashboardCss.slice(selectedFilterStart).split("}")[0] ?? "";
+        dashboardCss.slice(selectedFilterStart).split('}')[0] ?? '';
     assert.match(
         selectedFilterStyles,
         /background-color:\s*var\(--lenya-color-interactive-soft\)/,
