@@ -2999,3 +2999,13 @@ php artisan serve --host=127.0.0.1 --port=8000
 3. پس از تأیید CI، کاربر می‌تواند HEAD فعلی development را با fast-forward دریافت و سناریوهای PC، بیلیارد و پلی‌استیشن را در مرورگر WAMP آزمایش کند.
 
 **حاکمیت:** فقط `development`؛ `main` دست‌نخورده؛ بدون PR یا merge.
+
+
+### تکمیل وضعیت اجرای CI — 2026-12-15 22:10 UTC
+- اجرای `development-frontend-format` با شناسه `49658876298` روی commit `23607e1c`: موفق؛ Oxfmt و commit قالب‌بندی به `b77b8827` هر دو موفق.
+- اجرای `security-audit` با شناسه `49658876243` روی `23607e1c`: موفق.
+- اجرای `tests` با شناسه `49658642038` روی `73020131`: مراحل full SQLite PHPUnit، purchase-receipt integrity، workflow regression، rollback/reapply migration، static quality، OpenAPI lint، Frontend contracts، frontend build و loyalty regression همگی موفق شدند. اجرای workflow پس از پایان این مراحل در cleanup متوقف و به‌عنوان cancelled ثبت شد؛ هیچ گام تستی شکست نخورده بود.
+- اجرای `operations-mysql` با شناسه `49658642056` روی `73020131`: migrationهای MySQL 8.4 موفق؛ full Laravel suite هنوز در حال اجرا بود.
+- اجرای مجدد `tests` با شناسه `49659255288` روی commit `b77b8827`: از صف خارج شد؛ full SQLite PHPUnit در آخرین بررسی در حال اجرا بود.
+- آخرین HEAD قبل از این ثبت: `534f85f3b4c8bd12140250d26821327794360c3d`. این به‌روزرسانی فقط مستندات Checkpoint را تغییر می‌دهد.
+- `main` همچنان روی `07fe48ae9e334db1a9d4c89b1adb380a08eaf424` بدون تغییر؛ هیچ PR یا merge انجام نشده است.
