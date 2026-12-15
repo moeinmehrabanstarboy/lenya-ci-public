@@ -655,23 +655,36 @@ class GamingCenterService
 
     private function resolveRentIncomeCategoryId(Workspace $workspace): int
     {
-        $this->defaultFinancialCategories->execute($workspace);
-
-        $categoryId = DB::table('financial_categories')
+        $findCategory = static fn (): ?object => DB::table('financial_categories')
             ->where('tenant_id', $workspace->tenant_id)
             ->where('workspace_id', $workspace->getKey())
             ->where('type', 'income')
             ->where('name', 'اجاره دریافتی')
-            ->where('is_active', true)
-            ->value('id');
+            ->first(['id', 'is_active', 'is_system', 'template_key']);
 
-        if (! $categoryId) {
+        $category = $findCategory();
+        if (
+            ! $category
+            || ! (bool) $category->is_active
+            || ! (bool) $category->is_system
+            || $category->template_key !== 'income-rent'
+        ) {
+            $this->defaultFinancialCategories->execute($workspace);
+            $category = $findCategory();
+        }
+
+        if (
+            ! $category
+            || ! (bool) $category->is_active
+            || ! (bool) $category->is_system
+            || $category->template_key !== 'income-rent'
+        ) {
             throw ValidationException::withMessages([
-                'payment_configuration' => 'دسته درآمد فعال «اجاره دریافتی» در تنظیمات مالی این فضای کاری موجود نیست.',
+                'payment_configuration' => 'دسته درآمد سیستمی فعال «اجاره دریافتی» در تنظیمات مالی این فضای کاری موجود نیست.',
             ]);
         }
 
-        return (int) $categoryId;
+        return (int) $category->id;
     }
 
     private function accessibleBranches(int $workspaceId, User $actor)

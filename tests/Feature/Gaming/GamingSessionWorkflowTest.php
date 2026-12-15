@@ -824,9 +824,10 @@ class GamingSessionWorkflowTest extends TestCase
             ->where('workspace_id', $workspace->getKey())
             ->where('type', 'income')
             ->where('name', 'اجاره دریافتی')
-            ->where('is_active', true)
             ->firstOrFail();
+        $this->assertSame(1, (int) $category->is_active);
         $this->assertSame(1, (int) $category->is_system);
+        $this->assertSame('income-rent', (string) $category->template_key);
         $this->assertDatabaseHas('gaming_session_payments', [
             'bill_id' => $bill->id,
             'category_id' => $category->id,
