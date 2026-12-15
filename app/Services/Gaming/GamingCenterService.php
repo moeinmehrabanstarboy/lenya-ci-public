@@ -747,6 +747,9 @@ class GamingCenterService
         $canManageFinance = $this->permissions->allows($workspaceRole, 'finance.manage', (int) $workspace->getKey());
         $canViewFinance = $canManageFinance
             || $this->permissions->allows($workspaceRole, 'finance.view', (int) $workspace->getKey());
+        $billingCurrencySettings = $canViewFinance
+            ? $this->currencySettings($tenant, $workspace, $currency)
+            : null;
         $canReceivePayments = $canManage
             && $this->permissions->allows($workspaceRole, 'gaming.payments.receive', (int) $workspace->getKey());
         $hasScopedBranchConfigurationAccess = DB::table('branch_memberships')
@@ -790,7 +793,15 @@ class GamingCenterService
             'ended_at',
             'duration_seconds',
             'tariff_id',
-            ...($canViewFinance ? ['charge_amount', 'currency_snapshot'] : []),
+            ...($canViewFinance ? [
+                'charge_amount',
+                'currency_snapshot',
+                'rate_snapshot',
+                'billing_unit_minutes_snapshot',
+                'minimum_units_snapshot',
+                'time_package_minutes_snapshot',
+                'time_package_price_snapshot',
+            ] : []),
             'created_at',
             'updated_at',
         ];
@@ -1057,6 +1068,8 @@ class GamingCenterService
             'canManageConfiguration' => $canManageConfiguration,
             'canViewReports' => $canViewReports,
             'canSettle' => $canSettle,
+            'billingPrecision' => $billingCurrencySettings['precision'] ?? null,
+            'billingRoundingMode' => $billingCurrencySettings['rounding_mode'] ?? null,
             'financialAccounts' => $accounts,
             'incomeCategories' => $incomeCategories,
             'branch' => ['id' => $branch->id, 'name' => $branch->name],
@@ -3740,6 +3753,13 @@ class GamingCenterService
             'tariffId' => $session->tariff_id === null ? null : (int) $session->tariff_id,
             'chargeAmount' => ! $canViewFinance || $session->charge_amount === null ? null : (string) $session->charge_amount,
             'currency' => $canViewFinance ? $session->currency_snapshot : null,
+            'billing' => ! $canViewFinance ? null : [
+                'rateAmount' => $session->rate_snapshot === null ? null : (string) $session->rate_snapshot,
+                'billingUnitMinutes' => $session->billing_unit_minutes_snapshot === null ? null : (int) $session->billing_unit_minutes_snapshot,
+                'minimumUnits' => $session->minimum_units_snapshot === null ? null : (int) $session->minimum_units_snapshot,
+                'packageMinutes' => $session->time_package_minutes_snapshot === null ? null : (int) $session->time_package_minutes_snapshot,
+                'packagePrice' => $session->time_package_price_snapshot === null ? null : (string) $session->time_package_price_snapshot,
+            ],
         ];
     }
 

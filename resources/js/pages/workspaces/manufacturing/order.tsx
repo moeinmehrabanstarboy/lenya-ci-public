@@ -8,7 +8,8 @@ import {
     ReceiptText,
 } from 'lucide-react';
 import { useState } from 'react';
-import type { FormEvent } from 'react';
+
+import LiveElapsedTime from '@/components/workspaces/core/LiveElapsedTime';import type { FormEvent } from 'react';
 
 import InputError from '@/components/input-error';
 import { Badge } from '@/components/ui/badge';
@@ -104,6 +105,9 @@ type Operation = {
     status: string;
     planned_minutes: string;
     actual_minutes: string;
+    elapsed_seconds: number | null;
+    started_at: string | null;
+    completed_at: string | null;
     work_station_id: number | null;
 };
 type EventRow = {
@@ -1539,6 +1543,15 @@ export default function ManufacturingOrderPage() {
                                                 دقیقه · واقعی{' '}
                                                 {operation.actual_minutes} دقیقه
                                             </p>
+                                            {operation.elapsed_seconds !== null && (
+                                                <p className="mt-1 text-xs text-muted-foreground">
+                                                    زمان سپری‌شده:{' '}
+                                                    <LiveElapsedTime
+                                                        initialSeconds={operation.elapsed_seconds}
+                                                        running={operation.status === 'in_progress'}
+                                                    />
+                                                </p>
+                                            )}
                                         </div>
                                         <Badge
                                             variant={

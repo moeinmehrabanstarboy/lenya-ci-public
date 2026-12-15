@@ -1952,3 +1952,52 @@ main: 07fe48ae9e334db1a9d4c89b1adb380a08eaf424 — بدون تغییر و خار
 3. بازبینی واقعی در مرورگر WAMP مالک هنوز انجام نشده است؛ نتیجهٔ مورد انتظار: ابتدا فقط دکمه دیده شود، فرم با کلیک باز و پس از اصلاح موفق دوباره مخفی شود.
 
 **حاکمیت:** فقط `development`؛ `main` دست‌نخورده؛ بدون PR یا merge؛ بدون force-push/reset مخرب یا انتشار production.
+
+
+## تایمر زنده و محاسبهٔ لحظه‌ای عملیات زمان‌محور — 2026-12-15
+
+**شاخه:** `development`  
+**HEAD والد:** `8c01607f34666e919dfd7aab66ae6a4328288bda`  
+**main:** `07fe48ae9e334db1a9d4c89b1adb380a08eaf424` — بدون تغییر.  
+**هدف:** نمایش بی‌نیاز از Refresh برای مدت سپری‌شدهٔ فرایندهای زمان‌محور؛ محاسبه بر مبنای timestamp ثبت‌شدهٔ سرور، نه زمان بازشدن صفحه.
+
+### پیاده‌سازی
+- کامپوننت مشترک `LiveElapsedTime` هر ثانیه فقط نمایش را تازه می‌کند؛ مقدار مبنا از snapshot مدت سرور می‌آید و هیچ درخواست شبکه‌ای در هر ثانیه ارسال نمی‌شود.
+- گیم‌نت: تایمر نشست روی کارت ایستگاه و فهرست نشست‌ها زنده است. برآورد مبلغ از snapshot تعرفه/بسته همان نشست، حداقل واحد، واحد صورتحساب، precision و rounding policy ارز استفاده می‌کند. فقط کاربران دارای مجوز مشاهده مالی این برآورد را می‌بینند.
+- هتلداری: مدت اقامت از `checked_in_at` تا اکنون زنده است و پس از `checked_out_at` ثابت می‌ماند. مبلغ folio/نرخ شبانه تغییر خودکار نمی‌کند.
+- تولید: مدت اجرای هر عملیات از `started_at` محاسبه و با `completed_at` متوقف می‌شود. ثبت هزینه و دفتر مالی خودکار یا تغییری نکرده‌اند.
+- رستوران: زمان سپری‌شده در وضعیت فعلی صف آشپزخانه از آخرین رویداد وضعیت معتبر محاسبه می‌شود؛ قیمت آیتم‌ها ثابت می‌ماند.
+- حقوق و دستمزد و ثبت‌های تاریخی با مدت دستی، تایمر باز ندارند و به‌زور به تایمر زنده تبدیل نشده‌اند.
+
+### محافظت‌های صحت و مالی
+- تایمر مرورگر صرفاً presentation است؛ مرجع شروع/پایان و محاسبه نهایی نشست گیم‌نت همچنان backend است.
+- پیش‌نمایش هزینه هیچ پرداخت، صورتحساب، ledger entry یا mutation سروری ایجاد نمی‌کند.
+- دادهٔ snapshot تعرفه/قیمت فقط تحت `canViewFinance` از backend ارسال می‌شود.
+- هزینه‌های هتلداری/رستوران/تولید به‌صورت مصنوعی ثانیه‌ای افزایش داده نمی‌شوند.
+
+### فایل‌های تغییرکرده
+- `resources/js/components/workspaces/core/LiveElapsedTime.tsx` (جدید)
+- `resources/js/lib/gaming-billing-preview.ts` (جدید)
+- `app/Services/Gaming/GamingCenterService.php`
+- `resources/js/pages/verticals/gaming/live/index.tsx`
+- `app/Services/Hospitality/HospitalityService.php`
+- `resources/js/pages/verticals/hospitality/live/index.tsx`
+- `app/Services/Manufacturing/ManufacturingService.php`
+- `resources/js/pages/workspaces/manufacturing/order.tsx`
+- `app/Services/Restaurant/RestaurantService.php`
+- `resources/js/pages/verticals/restaurant/orders/index.tsx`
+- `tests/Frontend/Workspaces/live-elapsed-time.test.mjs` (جدید)
+- `package.json`
+- `docs/DEVELOPMENT_CHECKPOINT.md`
+
+### اعتبارسنجی
+- تست قراردادی جدید به `npm run test:frontend:contracts` متصل شده است.
+- CI، formatter، production build و تست‌های PHP برای این برش هنوز در انتظار اجرای commit هستند؛ نتیجه‌ای به‌عنوان موفق اعلام نشده است.
+- بررسی بصری روی مرورگر WAMP مالک نیز هنوز انجام نشده است.
+
+### اقدام بعدی
+1. اجرای full CI روی commit این برش را تا پایان بررسی کن؛ به‌خصوص frontend contracts، TypeScript، production build، PHPUnit و MySQL.
+2. هر خطا را از log همان step اصلاح کن و checkpoint را با SHA/نتیجهٔ واقعی به‌روز کن.
+3. پس از تأیید CI، مالک نسخه را روی WAMP به‌روزرسانی و تایمرها/برآورد گیم‌نت را در صفحات مربوط بررسی کند.
+
+**حاکمیت:** فقط `development`؛ `main` دست‌نخورده؛ بدون PR یا merge؛ بدون force-push/reset مخرب یا انتشار production.

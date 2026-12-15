@@ -5346,7 +5346,17 @@ final class ManufacturingService
             ->orderBy('order_operations.sequence')
             ->get($operationColumns);
 
-        $operations->transform(static function (object $operation): object {
+        $nowTimestamp = now()->getTimestamp();
+        $operations->transform(static function (object $operation) use ($nowTimestamp): object {
+            $operation->elapsed_seconds = null;
+            if ($operation->started_at !== null) {
+                $startedAt = strtotime((string) $operation->started_at);
+                $endedAt = $operation->status === 'completed' && $operation->completed_at !== null
+                    ? strtotime((string) $operation->completed_at)
+                    : $nowTimestamp;
+                $operation->elapsed_seconds = max(0, $endedAt - $startedAt);
+            }
+
             $operation->planned_minutes = Decimal::add('0.0000', (string) $operation->planned_minutes);
 
             if ($operation->actual_minutes !== null) {

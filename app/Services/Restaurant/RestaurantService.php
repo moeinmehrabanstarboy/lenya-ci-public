@@ -448,6 +448,20 @@ class RestaurantService
             ])
             ->groupBy('order_id');
 
+        $nowTimestamp = now()->getTimestamp();
+        $orders->transform(static function (object $order) use ($orderEvents, $nowTimestamp): object {
+            $latestEvent = $orderEvents->get($order->id, collect())->last();
+            $statusStartedAt = $latestEvent !== null && $latestEvent->to_status === $order->status
+                ? $latestEvent->occurred_at
+                : $order->created_at;
+            $order->statusElapsedSeconds = max(
+                0,
+                $nowTimestamp - strtotime((string) $statusStartedAt),
+            );
+
+            return $order;
+        });
+
         return [
             'workspace' => [
                 'id' => $workspace->getKey(),

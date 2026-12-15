@@ -1,6 +1,7 @@
 import { Head, Link, router, usePage } from '@inertiajs/react';
 import { useEffect, useRef, useState } from 'react';
-import {
+
+import LiveElapsedTime from '@/components/workspaces/core/LiveElapsedTime';import {
     ChefHat,
     CheckCheck,
     CircleCheck,
@@ -42,6 +43,7 @@ type Order = {
     notes: string | null;
     createdAt: string;
     updatedAt: string;
+    statusElapsedSeconds: number;
     items: OrderItem[];
 };
 type Props = {
@@ -342,6 +344,13 @@ export default function RestaurantOrders() {
                                                     {new Date(
                                                         order.createdAt,
                                                     ).toLocaleString('fa-IR')}
+                                                </p>
+                                                <p className="mt-1 flex flex-wrap items-center gap-1 text-xs text-muted-foreground">
+                                                    مدت وضعیت فعلی:{' '}
+                                                    <LiveElapsedTime
+                                                        initialSeconds={order.statusElapsedSeconds}
+                                                        running
+                                                    />
                                                 </p>
                                             </div>
                                             <Badge

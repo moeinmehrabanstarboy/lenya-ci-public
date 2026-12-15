@@ -2,7 +2,8 @@ import { Head, Link, router, usePage } from '@inertiajs/react';
 import { compareDecimalAmounts } from '@/lib/finance';
 import type { FormDataConvertible } from '@inertiajs/core';
 import { useMemo, useState, type FormEvent } from 'react';
-import {
+
+import LiveElapsedTime from '@/components/workspaces/core/LiveElapsedTime';import {
     BedDouble,
     CalendarDays,
     CheckCircle2,
@@ -154,6 +155,7 @@ type Stay = {
     revision: number;
     checked_in_at: string;
     checked_out_at: string | null;
+    elapsed_seconds: number;
     arrival_date: string;
     departure_date: string;
     room_number: string;
@@ -2474,6 +2476,13 @@ export default function HospitalityLiveOperations() {
                                                               stay.checked_out_at,
                                                           )
                                                         : ''}
+                                                </p>
+                                                <p className="mt-1 flex flex-wrap items-center gap-1 text-xs text-muted-foreground">
+                                                    مدت اقامت:{' '}
+                                                    <LiveElapsedTime
+                                                        initialSeconds={stay.elapsed_seconds}
+                                                        running={stay.status === 'active'}
+                                                    />
                                                 </p>
                                             </div>
                                             <div className="text-left">

@@ -12,7 +12,9 @@ import {
     Wallet,
 } from 'lucide-react';
 
-import { compareDecimalAmounts } from '@/lib/finance';
+import { compareDecimalAmounts, formatCurrencyAmount } from '@/lib/finance';
+import { estimateLiveGamingCharge } from '@/lib/gaming-billing-preview';
+import LiveElapsedTime from '@/components/workspaces/core/LiveElapsedTime';
 
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -94,6 +96,13 @@ type GamingSession = {
     tariffId: number | null;
     chargeAmount: string | null;
     currency: string | null;
+    billing: {
+        rateAmount: string | null;
+        billingUnitMinutes: number | null;
+        minimumUnits: number | null;
+        packageMinutes: number | null;
+        packagePrice: string | null;
+    } | null;
     payment: GamingPayment | null;
     payments?: GamingPayment[];
     bill?: GamingBill | null;
@@ -168,6 +177,8 @@ type PageProps = {
     canManageConfiguration?: boolean;
     canViewReports?: boolean;
     canViewFinance?: boolean;
+    billingPrecision?: number | null;
+    billingRoundingMode?: 'half_up' | 'half_even' | 'down' | 'up' | null;
     canManageFinance?: boolean;
     canReceivePayments?: boolean;
     canSettle: boolean;
@@ -1074,11 +1085,10 @@ export default function GamingLiveOperations() {
                                                             'fa-IR',
                                                         )}{' '}
                                                         ·{' '}
-                                                        {durationLabel(
-                                                            station
-                                                                .activeSession
-                                                                .elapsedSeconds,
-                                                        )}
+                                                        <LiveElapsedTime
+                                                            initialSeconds={station.activeSession.elapsedSeconds}
+                                                            running
+                                                        />
                                                     </p>
                                                 ) : (
                                                     <p className="mt-2 text-sm text-muted-foreground">
@@ -2113,9 +2123,33 @@ export default function GamingLiveOperations() {
                                                     <p className="mt-1 flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
                                                         <span>
                                                             <Clock3 className="inline size-3.5" />{' '}
-                                                            {durationLabel(
-                                                                session.elapsedSeconds,
-                                                            )}
+                                                            <LiveElapsedTime
+                                                                initialSeconds={session.elapsedSeconds}
+                                                                running={session.status === 'active'}
+                                                                render={(elapsedSeconds) => {
+                                                                    const estimate =
+                                                                        props.canViewFinance && session.status === 'active'
+                                                                            ? estimateLiveGamingCharge(
+                                                                                  elapsedSeconds,
+                                                                                  session.billing,
+                                                                                  props.billingPrecision ?? 2,
+                                                                                  props.billingRoundingMode ?? 'half_up',
+                                                                              )
+                                                                            : null;
+
+                                                                    return (
+                                                                        <>
+                                                                            {durationLabel(elapsedSeconds)}
+                                                                            {estimate !== null && (
+                                                                                <span className="ms-2 font-sans text-xs font-semibold text-emerald-600 dark:text-emerald-400">
+                                                                                    · برآورد لحظه‌ای:{' '}
+                                                                                    {formatCurrencyAmount(estimate, session.currency ?? '')}
+                                                                                </span>
+                                                                            )}
+                                                                        </>
+                                                                    );
+                                                                }}
+                                                            />
                                                         </span>
                                                         <span>
                                                             {new Date(

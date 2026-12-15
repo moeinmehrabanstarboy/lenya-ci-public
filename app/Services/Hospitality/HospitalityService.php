@@ -621,6 +621,7 @@ class HospitalityService
             ->values();
 
         $today = CarbonImmutable::now((string) $organization->timezone)->toDateString();
+        $nowTimestamp = now()->getTimestamp();
         $scope = fn ($query) => $query
             ->where('tenant_id', $tenant->getKey())
             ->where('workspace_id', $workspace->getKey());
@@ -946,6 +947,15 @@ class HospitalityService
             ])->values(),
             'stays' => $stays->map(fn (object $stay): array => [
                 ...(array) $stay,
+                'elapsed_seconds' => max(
+                    0,
+                    ($stay->checked_out_at !== null
+                        ? strtotime((string) $stay->checked_out_at)
+                        : ($stay->status === 'active'
+                            ? $nowTimestamp
+                            : strtotime((string) $stay->checked_in_at)))
+                        - strtotime((string) $stay->checked_in_at),
+                ),
                 'folio_total' => $canViewFinance ? $formatAmount($stay->folio_total) : null,
                 'folio_subtotal' => $canViewFinance ? $formatAmount($stay->folio_subtotal) : null,
                 'folio_tax' => $canViewFinance ? $formatAmount($stay->folio_tax) : null,
