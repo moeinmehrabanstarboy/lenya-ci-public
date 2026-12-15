@@ -198,7 +198,7 @@ void test('restaurant waitlist timer runs while waiting or ready and freezes aft
     assert.match(page, /entry\.elapsed_seconds/);
     assert.match(
         page,
-        /entry\.status === 'waiting' \|\| entry\.status === 'ready'/,
+        /entry\.status\s*===\s*'waiting'\s*\|\|\s*entry\.status\s*===\s*'ready'/,
     );
     assert.match(
         service,
