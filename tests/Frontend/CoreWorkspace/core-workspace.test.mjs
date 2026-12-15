@@ -920,8 +920,13 @@ await test('finance and subscription pages share the responsive visual shell', (
                 /className="workspace-onboarding-hero"/,
                 path + ' must use its dedicated onboarding header',
             );
-            const commandPageStyles = read('resources/css/workspace-command-page.css');
-            assert.match(commandPageStyles, /\.workspace-command-page > :is\([\s\S]*?\.workspace-onboarding-hero/);
+            const commandPageStyles = read(
+                'resources/css/workspace-command-page.css',
+            );
+            assert.match(
+                commandPageStyles,
+                /\.workspace-command-page > :is\([\s\S]*?\.workspace-onboarding-hero/,
+            );
             assert.match(
                 commandPageStyles,
                 /\.workspace-onboarding-hero[\s\S]*?background:\s*var\(--lenya-color-surface\)/,
