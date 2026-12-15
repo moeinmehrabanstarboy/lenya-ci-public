@@ -1679,6 +1679,7 @@ void test('gaming station dialog retains its completed session and records the p
     assert.match(page, /rememberSessionFromResponse\(page, session\.id\)/);
     assert.match(page, /closeStationSessionDialog\(\)/);
     assert.doesNotMatch(endSession, /router\.visit\(/);
+    assert.doesNotMatch(endSession, /preserveScroll:\s*true/);
     assert.doesNotMatch(endSession, /preserveState:\s*true/);
     assert.match(endSession, /getElementById\('gaming-sessions'\)/);
     assert.match(

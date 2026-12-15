@@ -3079,3 +3079,14 @@ php artisan serve --host=127.0.0.1 --port=8000
 - آخرین SHA کد بعد از این تغییر باید در Checkpoint commit نهایی ثبت شود.
 
 **اقدام بعدی:** اجرای تست‌های Frontend/TypeScript/Build و Formatter روی HEAD نهایی، یا فعال‌کردن PR CI با یک synchronize/reopen در صورت نیاز؛ سپس بررسی نتیجه واقعی و آماده‌سازی دریافت محلی.
+
+
+### ثبت نهایی وضعیت بازبینی‌شده — 2026-12-15
+
+- HEAD feature پیش از این commit: `d462008e3e1baf4abb261ce5b1f6e4f78985031d`.
+- HEAD توسعه در آخرین بررسی: `23607e1c76370ebe87bb85356983bb8b78f9e3f1`; آخرین HEAD main: `07fe48ae9e334db1a9d4c89b1adb380a08eaf424`.
+- مقایسه feature با development: 24 commit جلو و 5 commit عقب؛ merge-base `f4a50823ca42917fbe1b964582b06e82541b5682`. این اختلاف ناشی از ادامه توسعه موازی روی development است. هیچ merge یا rebase انجام نشده و انجام نشود؛ فقط اصلاحات مربوط به مسیر نشست به‌صورت مستقل روی feature اعمال شده‌اند.
+- کامنت مسیر Inertia و قرارداد نبودن هر دو گزینه `preserveScroll` و `preserveState` در handler پایان نشست همسو شد.
+- SHA جاری feature بعد از این commit باید به‌عنوان HEAD تحویل ثبت شود.
+- Draft PR #155 همچنان صرفاً برای CI است؛ merge نشده است.
+- main بدون تغییر است. تست دستی WAMP/مرورگر از این محیط اجرا نشده است.

@@ -617,6 +617,7 @@ export default function GamingLiveOperations() {
                     : {}),
             },
             {
+                // The controller redirects here; keep this as the only Inertia navigation.
                 onSuccess: () => {
                     window.requestAnimationFrame(() => {
                         document
