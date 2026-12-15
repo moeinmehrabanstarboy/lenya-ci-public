@@ -466,7 +466,8 @@ await test('Gaming operators receive only scoped invoice payment capability', ()
         ),
     );
     assert.ok(!controller.includes("with('ledger_entry_id'"));
-    assert.ok(
+    assert.match(
+        page,
         /function paymentConfigurationNotice\([\s\S]*?if \(!props\.canManageFinance\) return null;/,
     );
     assert.match(page, /billStatusLabel\[\s*session\.bill\s*\.status\s*\]/);
