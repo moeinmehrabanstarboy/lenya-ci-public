@@ -639,24 +639,35 @@ class GamingCenterService
             ->orderBy('id')
             ->pluck('id');
 
-        $categories = DB::table('financial_categories')
-            ->where('tenant_id', $tenantId)
-            ->where('workspace_id', $workspaceId)
-            ->where('type', 'income')
-            ->where('is_active', true)
-            ->orderBy('id')
-            ->pluck('id');
-
-        if ($accounts->count() !== 1 || $categories->count() !== 1) {
+        if ($accounts->count() !== 1) {
             throw ValidationException::withMessages([
-                'payment_configuration' => 'برای دریافت وجه اپراتور، مالک باید دقیقاً یک حساب فعال مختص این شعبه و یک دسته درآمد فعال در تنظیمات مالی موجود داشته باشد.',
+                'payment_configuration' => 'برای دریافت وجه اپراتور، مالک باید دقیقاً یک حساب فعال مختص این شعبه و ارز صورتحساب تنظیم کند.',
             ]);
         }
 
         return [
             'account_id' => (int) $accounts->first(),
-            'category_id' => (int) $categories->first(),
+            'category_id' => $this->resolveRentIncomeCategoryId($tenantId, $workspaceId),
         ];
+    }
+
+    private function resolveRentIncomeCategoryId(int $tenantId, int $workspaceId): int
+    {
+        $categoryId = DB::table('financial_categories')
+            ->where('tenant_id', $tenantId)
+            ->where('workspace_id', $workspaceId)
+            ->where('type', 'income')
+            ->where('name', 'اجاره دریافتی')
+            ->where('is_active', true)
+            ->value('id');
+
+        if (! $categoryId) {
+            throw ValidationException::withMessages([
+                'payment_configuration' => 'دسته درآمد فعال «اجاره دریافتی» در تنظیمات مالی این فضای کاری موجود نیست.',
+            ]);
+        }
+
+        return (int) $categoryId;
     }
 
     private function accessibleBranches(int $workspaceId, User $actor)
@@ -3494,6 +3505,7 @@ class GamingCenterService
                 true,
             );
             $this->assertFinancePermission($workspace->getKey(), $tenant->getKey(), $actor);
+            $incomeCategoryId = $this->resolveRentIncomeCategoryId((int) $tenant->getKey(), (int) $workspace->getKey());
             $this->assertIdempotencyKey($idempotencyKey);
 
             // Give the full-settlement operation its own stable idempotency namespace.
@@ -3599,6 +3611,7 @@ class GamingCenterService
             [$tenant, $workspace, $branch] = $this->context($workspaceId, $branchId, $actor, true);
             $role = $this->assertGamingPaymentPermission($workspace->getKey(), $tenant->getKey(), $actor);
             $canManageFinance = $this->permissions->allows($role, 'finance.manage', (int) $workspace->getKey());
+            $incomeCategoryId = $this->resolveRentIncomeCategoryId((int) $tenant->getKey(), (int) $workspace->getKey());
             $this->assertIdempotencyKey($idempotencyKey);
 
             if (! preg_match('/^(?:0|[1-9][0-9]{0,15})(?:\\.[0-9]{1,4})?$/', $amount)) {
