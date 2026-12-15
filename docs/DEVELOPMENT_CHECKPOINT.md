@@ -2954,3 +2954,48 @@ php artisan serve --host=127.0.0.1 --port=8000
 **اقدام بعدی:** اجرای کامل workflowهای tests، MySQL 8.4، formatter و security audit؛ سپس pull کردن fast-forward شاخهٔ development و آزمون PC، بیلیارد و پلی‌استیشن از پنجرهٔ پایان تا صفحهٔ پرداخت.
 
 **حاکمیت:** فقط `development`؛ `main` دست‌نخورده؛ بدون PR یا merge.
+
+
+## آخرین نقطه ادامه — پایان نشست گیم‌نت — 2026-12-15 22:08 UTC
+
+**شاخه:** `development`  
+**آخرین HEAD بررسی‌شده:** `b77b882752bc7fedc98791e6011ed043537c7249`  
+**زنجیره اصلاح:** `d91a725` → `50402774` → `73020131` → `23607e1c` → `b77b8827`  
+**main:** `07fe48ae9e334db1a9d4c89b1adb380a08eaf424` — تأییدشده بدون تغییر.  
+**Merge / PR:** هیچ‌کدام ایجاد یا ادغام نشده‌اند.
+
+### وضعیت دقیق کار
+- پایان نشست اکنون از Backend مستقیماً به route نام‌گذاری‌شده `workspaces.gaming.sessions` Redirect می‌کند.
+- handler فرانت‌اند پایان نشست دیگر `preserveState` و navigation دوم `router.visit` ندارد؛ بعد از بارگذاری موفق صفحه نشست‌ها صرفاً روی `#gaming-sessions` اسکرول می‌کند.
+- پایان نشست، ثبت برنده/بازنده (برای بیلیارد و پلی‌استیشن)، ایجاد فاکتور، و ثبت پرداخت همچنان عملیات تفکیک‌شده‌اند.
+- فاکتور دارای مبلغ مثبت پس از پایان باید `open` باشد؛ پرداخت فقط با اقدام صریح اپراتور ثبت می‌شود.
+- آخرین commit قالب‌بندی `b77b8827` فقط import مربوط به Controller را در تست قرارداد به شکل چندخطی تغییر داد؛ Oxfmt و مرحله ثبت commit موفق شدند.
+
+### تست‌ها و CI
+- `tests` روی commit `7302013178a8968616e685a7fbd4932822210eb2`:
+  - Full SQLite PHPUnit: موفق.
+  - SQLite purchase-receipt integrity: موفق.
+  - SQLite workflow regression: موفق.
+  - SQLite migration rollback/reapply: موفق.
+  - Static quality checks و Frontend build: در آخرین بررسی در حال اجرا.
+- `operations-mysql` روی همان commit:
+  - اجرای migrationهای MySQL 8.4: موفق.
+  - Full Laravel suite روی MySQL 8.4: در آخرین بررسی در حال اجرا.
+- `security-audit` روی `73020131` و `23607e1c`: موفق.
+- Formatter روی `23607e1c`: موفق؛ commit قالب‌بندی روی development با موفقیت ثبت شد.
+- اجرای مجدد `tests` روی HEAD نهایی `b77b8827`: ایجاد شده و در آخرین بررسی pending بود؛ باید نتیجهٔ آن بازبینی شود.
+- اجرای Browser/WAMP واقعی در سیستم محلی کاربر از این محیط انجام نشده است.
+
+### فایل‌های این اصلاح
+- `app/Http/Controllers/Workspaces/GamingCenterController.php`
+- `resources/js/pages/verticals/gaming/live/index.tsx`
+- `tests/Feature/Gaming/GamingSessionWorkflowTest.php`
+- `tests/Frontend/BusinessVerticals/vertical-contract.test.mjs`
+- `docs/DEVELOPMENT_CHECKPOINT.md`
+
+### اقدام بعدی
+1. وضعیت نهایی runهای `49658642038` (SQLite/static/build)، `49658642056` (MySQL 8.4) و `49659255288` (tests روی HEAD قالب‌بندی‌شده) را بررسی و نتیجه را همین‌جا ثبت کن.
+2. اگر تستی شکست خورد، job log و گام شکست را بررسی و فقط همان مشکل را روی `development` رفع کن.
+3. پس از تأیید CI، کاربر می‌تواند HEAD فعلی development را با fast-forward دریافت و سناریوهای PC، بیلیارد و پلی‌استیشن را در مرورگر WAMP آزمایش کند.
+
+**حاکمیت:** فقط `development`؛ `main` دست‌نخورده؛ بدون PR یا merge.
