@@ -3,6 +3,8 @@ import { useState } from 'react';
 import type { FormEvent } from 'react';
 import { formatPersianDate } from '@/lib/persian-calendar';
 
+import BusinessTaskSection from '@/components/workspaces/core/BusinessTaskSection';
+
 type Account = {
     id: number;
     name: string;
@@ -238,9 +240,14 @@ export default function BankReconciliationPage() {
                         </p>
                     ))}
                 {props.canManage && (
+                    <BusinessTaskSection
+                    className="bank-reconciliation-import-card"
+                    title="ورود تراکنش بانکی"
+                    description="فایل صورت‌حساب را بارگذاری کنید تا تراکنش‌ها برای تطبیق آماده شوند."
+                >
                     <form
                         onSubmit={importFile}
-                        className="grid gap-3 rounded-xl border p-4 md:grid-cols-3"
+                        className="grid gap-3  md:grid-cols-3"
                     >
                         <label className="space-y-1 text-sm">
                             حساب بانکی
@@ -293,6 +300,7 @@ export default function BankReconciliationPage() {
                                 : 'ورود تراکنش‌ها'}
                         </button>
                     </form>
+                </BusinessTaskSection>
                 )}
                 <form
                     onSubmit={(e) => {
