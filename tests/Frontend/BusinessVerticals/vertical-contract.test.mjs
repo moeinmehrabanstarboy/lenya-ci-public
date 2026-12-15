@@ -1407,8 +1407,13 @@ void test('the shared Card primitive collapses form-bearing cards across every I
     assert.match(disclosure, /<CollapsibleContent/);
     assert.match(
         disclosure,
-        /<CollapsibleContent\s+forceMount/,
-        'Collapsed form content must stay mounted to preserve entered values.',
+        /<CollapsibleContent\s+forceMount\s+hidden=\{!isOpen\}/,
+        'Collapsed form content must stay mounted but hidden while preserving entered values.',
+    );
+    assert.match(
+        disclosure,
+        /aria-hidden=\{!isOpen\}/,
+        'Collapsed form content must be removed from the accessibility tree.',
     );
     assert.doesNotMatch(disclosure, /from ['"]@\/components\/ui\/card['"]/);
     assert.match(financeKit, /export function SectionCard/);
