@@ -534,7 +534,6 @@ class GamingCenterController extends Controller
     {
         $data = $request->validate([
             'financial_account_id' => ['sometimes', 'nullable', 'integer', 'min:1'],
-            'category_id' => ['sometimes', 'nullable', 'integer', 'min:1'],
             'amount' => ['required', 'numeric', 'gt:0', 'decimal:0,4'],
             'idempotency_key' => ['required', 'string', 'min:16', 'max:64', 'regex:/^[A-Za-z0-9._:-]+$/'],
         ]);
@@ -545,7 +544,7 @@ class GamingCenterController extends Controller
             $bill,
             $request->user(),
             isset($data['financial_account_id']) ? (int) $data['financial_account_id'] : null,
-            isset($data['category_id']) ? (int) $data['category_id'] : null,
+            null,
             (string) $data['amount'],
             $data['idempotency_key'],
         );
