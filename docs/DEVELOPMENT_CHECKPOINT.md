@@ -2323,3 +2323,42 @@ php artisan serve --host=127.0.0.1 --port=8000
 3. در صورت مشاهده ایراد بصری یا کاربردی، ثبت مراحل بازتولید و ادامهٔ اصلاح روی `development`.
 
 **حاکمیت:** فقط `development`؛ `main` دست‌نخورده؛ بدون PR یا merge؛ بدون تغییر داده عملیاتی.
+
+
+## تکمیل مسیر بازگشت به صفحه اصلی دسته‌بندی‌های اقامت‌داری و گیم‌نت — 2026-12-15
+
+**شاخه:** `development`  
+**HEAD ورودی:** `023f58b904e6bedc5ad262c814d816bb38bc20cb`  
+**Commitهای این برش:** `a2cd8faeed59661e2c383b37be7f5851159f2f6d` و `8aaa6613c74be52759f7d59ad28ead4023384377`  
+**main هنگام شروع:** `07fe48ae9e334db1a9d4c89b1adb380a08eaf424` — بدون تغییر.
+
+### تغییرات
+- کامپوننت مشترک `VerticalHomeLink` برای نمایش لینک واضح و یکپارچه به صفحه اصلی هر دسته‌بندی اضافه شد.
+- در منوی صفحات عملیاتی اقامت‌داری، لینک «صفحه اصلی اقامت‌داری» به مسیر اصلی همان workspace و branch اضافه شد.
+- در منوی صفحات عملیاتی گیم‌نت، لینک «داشبورد گیم‌نت» به مسیر اصلی همان workspace و branch اضافه شد.
+- لینک بازگشت رزروها و صف انتظار گیم‌نت با همان کامپوننت مشترک یکدست شد.
+- صفحه گزارش گیم‌نت و اقامت‌داری نیز مقصد بازگشت صحیح را از route نام‌گذاری‌شده سمت سرور دریافت می‌کند؛ لینک عمومی «خانه Lenya» حفظ شده است.
+- مسیرهای GET، کنترل دسترسی، داده‌های عملیاتی و منطق مالی تغییر نکردند.
+
+### فایل‌های تغییرکرده
+- `resources/js/components/verticals/vertical-home-link.tsx` (جدید)
+- `resources/js/pages/verticals/hospitality/live/index.tsx`
+- `resources/js/pages/verticals/gaming/live/index.tsx`
+- `resources/js/pages/verticals/gaming/reservations/index.tsx`
+- `resources/js/pages/verticals/gaming/waitlist/index.tsx`
+- `resources/js/components/verticals/reports/operational-reports-page.tsx`
+- `app/Http/Controllers/Workspaces/VerticalOperationalReportController.php`
+- `tests/Frontend/BusinessVerticals/vertical-contract.test.mjs`
+- `docs/DEVELOPMENT_CHECKPOINT.md`
+
+### اعتبارسنجی
+- آزمون قراردادی فرانت‌اند برای لینک بازگشت صفحات تو‌در‌تو اضافه شد.
+- اجرای محلی تست/formatter در این محیط انجام نشد؛ دسترسی شبکه برای clone مخزن برقرار نبود. نتیجه CI پس از ثبت commit باید از اجرای واقعی بررسی شود.
+- بازبینی تعاملی نهایی مسیرهای اقامت‌داری، گیم‌نت و گزارش‌ها در WAMP کاربر همچنان باقی است.
+
+### اقدام بعدی
+1. اجرای frontend contract tests، formatter، TypeScript/build و آزمون‌های مرتبط CI روی HEAD جدید.
+2. بازبینی مسیرهای رزرو، صورتحساب، خانه‌داری و گزارش‌های اقامت‌داری و صفحات نشست‌ها، ایستگاه‌ها، رزروها، صف انتظار و گزارش‌های گیم‌نت.
+3. بررسی چیدمان لینک در اندازه کوچک و RTL در WAMP.
+
+**حاکمیت:** فقط `development`؛ `main` دست‌نخورده؛ بدون PR یا merge؛ هیچ تغییر برگشت‌ناپذیر یا داده عملیاتی انجام نشد.

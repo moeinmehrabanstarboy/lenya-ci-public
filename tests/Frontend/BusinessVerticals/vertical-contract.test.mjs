@@ -1203,3 +1203,25 @@ void test('gaming reports move histories off the active operations page and pagi
     assert.match(reportService, /sessionHistoryCount/);
     assert.match(controller, /session_limit/);
 });
+
+
+void test('hospitality and gaming subpages expose a consistent link to their branch vertical home', () => {
+    const homeLink = read('resources/js/components/verticals/vertical-home-link.tsx');
+    const hospitality = read('resources/js/pages/verticals/hospitality/live/index.tsx');
+    const gaming = read('resources/js/pages/verticals/gaming/live/index.tsx');
+    const gamingReservations = read('resources/js/pages/verticals/gaming/reservations/index.tsx');
+    const gamingWaitlist = read('resources/js/pages/verticals/gaming/waitlist/index.tsx');
+    const reports = read('resources/js/components/verticals/reports/operational-reports-page.tsx');
+    const reportController = readRaw('app/Http/Controllers/Workspaces/VerticalOperationalReportController.php');
+
+    assert.match(homeLink, /<Link href=\{href\}/);
+    assert.match(homeLink, /<LayoutDashboard/);
+    assert.match(hospitality, /<VerticalHomeLink href=\{base\} label="صفحه اصلی اقامت‌داری"/);
+    assert.match(gaming, /<VerticalHomeLink href=\{base\} label="داشبورد گیم‌نت"/);
+    assert.match(gamingReservations, /<VerticalHomeLink href=\{base\} label="داشبورد گیم‌نت"/);
+    assert.match(gamingWaitlist, /<VerticalHomeLink href=\{base\} label="داشبورد گیم‌نت"/);
+    assert.match(reports, /verticalHomeUrl\?: string/);
+    assert.match(reports, /props\.verticalHomeUrl && props\.verticalHomeLabel/);
+    assert.match(reportController, /verticalHomeUrl.*workspaces\.gaming\.show/s);
+    assert.match(reportController, /verticalHomeUrl.*workspaces\.hospitality\.show/s);
+});
