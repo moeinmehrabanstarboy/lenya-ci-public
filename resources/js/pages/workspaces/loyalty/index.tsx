@@ -533,7 +533,8 @@ export default function LoyaltyIndex({
                         title="قوانین امتیازدهی"
                         description="امتیاز فقط پس از قطعی‌شدن فروش ثبت می‌شود."
                     >
-                        onSubmit={submitProgram}
+                        <form
+                            onSubmit={submitProgram}
                             className="mt-4 grid gap-3 sm:grid-cols-2"
                         >
                             <div className="sm:col-span-2">
@@ -674,7 +675,8 @@ export default function LoyaltyIndex({
                         title="تعریف سطح مشتری"
                         description="سطح با امتیاز و سابقه خرید تعیین می‌شود."
                     >
-                        onSubmit={submitTier}
+                        <form
+                            onSubmit={submitTier}
                             className="mt-4 grid gap-3 sm:grid-cols-2"
                         >
                             <div>
@@ -749,7 +751,8 @@ export default function LoyaltyIndex({
                         title="تعریف پاداش"
                         description="مشتری هنگام ثبت سفارش می‌تواند امتیاز را برای تخفیف پاداش مصرف کند."
                     >
-                        onSubmit={submitReward}
+                        <form
+                            onSubmit={submitReward}
                             className="mt-4 grid gap-3 sm:grid-cols-2"
                         >
                             <div>
@@ -923,7 +926,8 @@ export default function LoyaltyIndex({
                         title="کمپین امتیازی"
                         description="با فعال‌سازی، امتیاز کمپین برای اعضای فعال در صف صادر می‌شود."
                     >
-                        onSubmit={submitCampaign}
+                        <form
+                            onSubmit={submitCampaign}
                             className="mt-4 space-y-3"
                         >
                             <div>
@@ -1204,7 +1208,8 @@ export default function LoyaltyIndex({
                         title="عضویت مشتری"
                         description="مشتری را در برنامه وفاداری فضای کاری عضو کنید."
                     >
-                        onSubmit={enrollMember}
+                        <form
+                            onSubmit={enrollMember}
                         className="mt-4 flex flex-col gap-3 sm:flex-row"
                     >
                         <div className="min-w-0 flex-1">
