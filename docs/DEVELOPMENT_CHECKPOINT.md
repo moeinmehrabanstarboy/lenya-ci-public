@@ -2218,3 +2218,11 @@ php artisan serve --host=127.0.0.1 --port=8000
 3. پس از تأیید CI، به‌روزرسانی WAMP و مقایسه مبلغ لایو/نهایی در تست کنترل‌شده.
 
 **حاکمیت:** فقط `development`؛ بدون تغییر `main`؛ بدون merge یا PR؛ بدون migration تغییردهنده داده در این برش.
+
+
+## اصلاح escape خطای نحوی در آزمون محاسبه تناسبی — 2026-12-15
+
+- CI روی commit قالب‌بندی‌شده `d0c44bc` شروع PHPUnit را با `syntax error, unexpected token \\\ ` در خط ۱۵۱ فایل `GamingSessionWorkflowTest.php` متوقف کرد؛ همین syntax error باعث توقف suite MySQL نیز شد.
+- علت: نام کلاس `Schema` در تست با دو جداکنندهٔ namespace ثبت شده بود. دو نام `InvalidArgumentException` در helper جدید backend هم به یک جداکننده اصلاح شدند.
+- الگوی regex مبلغ در TypeScript نیز از دو backslash به escape صحیح نقطهٔ اعشار تغییر کرد؛ assertion تست متناظر اصلاح شد.
+- نتیجهٔ قبلی formatter موفق بود؛ تست‌های PHP در آن run هنوز اجرا نشده بودند. پس از این اصلاح commit، PHPUnit، frontend contracts/build، MySQL و security audit دوباره بررسی می‌شوند.

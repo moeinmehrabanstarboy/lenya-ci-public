@@ -39,7 +39,7 @@ void test('gaming live billing preview follows stored tariff and time-package sn
     );
     assert.match(preview, /prorateCurrencyAmount/);
     assert.match(preview, /BigInt/);
-    assert.doesNotMatch(preview, /Math\\.ceil/);
+    assert.doesNotMatch(preview, /Math\.ceil/);
     assert.match(preview, /half_even/);
     assert.match(preview, /half_up/);
 });

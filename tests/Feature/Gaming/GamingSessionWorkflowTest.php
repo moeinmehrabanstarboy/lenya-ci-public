@@ -148,10 +148,10 @@ class GamingSessionWorkflowTest extends TestCase
             ->where('tenant_id', $tenant->getKey())
             ->where('workspace_id', $workspace->getKey());
         $organizationUpdates = ['currency' => 'IRR'];
-        if (\\Illuminate\\Support\\Facades\\Schema::hasColumn('organizations', 'currency_precision')) {
+        if (\Illuminate\Support\Facades\Schema::hasColumn('organizations', 'currency_precision')) {
             $organizationUpdates['currency_precision'] = 0;
         }
-        if (\\Illuminate\\Support\\Facades\\Schema::hasColumn('organizations', 'rounding_mode')) {
+        if (\Illuminate\Support\Facades\Schema::hasColumn('organizations', 'rounding_mode')) {
             $organizationUpdates['rounding_mode'] = 'half_up';
         }
         $organization->update($organizationUpdates);

@@ -12,7 +12,7 @@ export type GamingBillingSnapshot = {
 const SCALE = 10_000n;
 
 function parseAmountUnits(value: string): bigint | null {
-    const match = /^(0|[1-9][0-9]{0,15})(?:\\.([0-9]{1,4}))?$/.exec(
+    const match = /^(0|[1-9][0-9]{0,15})(?:\.([0-9]{1,4}))?$/.exec(
         value.trim(),
     );
     if (!match) return null;
