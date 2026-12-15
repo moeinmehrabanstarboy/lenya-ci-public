@@ -18,6 +18,7 @@ import {
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import WorkspaceBranchSwitcher from '@/components/workspaces/core/WorkspaceBranchSwitcher';
+import { VerticalHomeLink } from '@/components/verticals/vertical-home-link';
 import { Input } from '@/components/ui/input';
 import { MoneyInput } from '@/components/ui/money-input';
 import {
@@ -955,6 +956,10 @@ export default function HospitalityLiveOperations() {
                         >
                             <Link href="/dashboard">خانه Lenya</Link>
                         </Button>
+                        <VerticalHomeLink
+                            href={base}
+                            label="صفحه اصلی اقامت‌داری"
+                        />
                         <WorkspaceBranchSwitcher
                             workspaceId={workspace.id}
                             currentBranchId={branch.id}

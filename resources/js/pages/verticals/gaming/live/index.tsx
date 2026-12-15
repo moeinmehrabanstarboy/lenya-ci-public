@@ -19,6 +19,7 @@ import LiveElapsedTime from '@/components/workspaces/core/LiveElapsedTime';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import WorkspaceBranchSwitcher from '@/components/workspaces/core/WorkspaceBranchSwitcher';
+import { VerticalHomeLink } from '@/components/verticals/vertical-home-link';
 import { MoneyInput } from '@/components/ui/money-input';
 import {
     Card,
@@ -872,6 +873,10 @@ export default function GamingLiveOperations() {
                         >
                             <Link href="/dashboard">خانه Lenya</Link>
                         </Button>
+                        <VerticalHomeLink
+                            href={base}
+                            label="داشبورد گیم‌نت"
+                        />
                         <WorkspaceBranchSwitcher
                             workspaceId={workspace.id}
                             currentBranchId={branch.id}
