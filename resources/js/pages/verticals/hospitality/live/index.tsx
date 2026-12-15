@@ -24,8 +24,13 @@ import { VerticalHomeLink } from '@/components/verticals/vertical-home-link';
 import { Input } from '@/components/ui/input';
 import { MoneyInput } from '@/components/ui/money-input';
 import {
-    Dialog, DialogClose, DialogContent, DialogDescription,
-    DialogFooter, DialogHeader, DialogTitle,
+    Dialog,
+    DialogClose,
+    DialogContent,
+    DialogDescription,
+    DialogFooter,
+    DialogHeader,
+    DialogTitle,
 } from '@/components/ui/dialog';
 import {
     formatPersianDate,
@@ -264,9 +269,7 @@ function clearReservationDraftQuery(): void {
     );
 }
 
-function isReservationFormDraft(
-    value: unknown,
-): value is ReservationFormDraft {
+function isReservationFormDraft(value: unknown): value is ReservationFormDraft {
     if (!value || typeof value !== 'object') {
         return false;
     }
@@ -572,7 +575,9 @@ export default function HospitalityLiveOperations() {
                 // Storage may be disabled.
             }
             clearReservationDraftQuery();
-            setNotice('مهلت نگهداری پیش‌نویس رزرو پایان یافته است؛ فرم را بررسی کنید.');
+            setNotice(
+                'مهلت نگهداری پیش‌نویس رزرو پایان یافته است؛ فرم را بررسی کنید.',
+            );
             return;
         }
 
@@ -884,19 +889,42 @@ export default function HospitalityLiveOperations() {
     function navigateToFinancialAccountCreation() {
         const token = requestKey();
         const draft: ReservationFormDraft = {
-            savedAt: Date.now(), reservationRoom, reservationRate, guestName,
-            guestEmail, guestPhone, taxRate: reservationTaxRate,
-            depositAmount: reservationDepositAmount, depositAccount: reservationDepositAccount,
-            guestCount, arrivalDate, departureDate,
+            savedAt: Date.now(),
+            reservationRoom,
+            reservationRate,
+            guestName,
+            guestEmail,
+            guestPhone,
+            taxRate: reservationTaxRate,
+            depositAmount: reservationDepositAmount,
+            depositAccount: reservationDepositAccount,
+            guestCount,
+            arrivalDate,
+            departureDate,
         };
-        const key = 'lenya:hospitality:reservation-draft:' + workspace.id + ':' + branch.id + ':' + token;
-        try { window.sessionStorage.setItem(key, JSON.stringify(draft)); }
-        catch {
-            setNotice('اطلاعات رزرو در مرورگر ذخیره نشد؛ برای جلوگیری از ازدست‌رفتن فرم، دسترسی ذخیره‌سازی موقت را فعال کنید.');
+        const key =
+            'lenya:hospitality:reservation-draft:' +
+            workspace.id +
+            ':' +
+            branch.id +
+            ':' +
+            token;
+        try {
+            window.sessionStorage.setItem(key, JSON.stringify(draft));
+        } catch {
+            setNotice(
+                'اطلاعات رزرو در مرورگر ذخیره نشد؛ برای جلوگیری از ازدست‌رفتن فرم، دسترسی ذخیره‌سازی موقت را فعال کنید.',
+            );
             return;
         }
-        const returnUrl = base + '/reservations?resume_draft=' + encodeURIComponent(token);
-        router.visit('/workspaces/' + workspace.id + '/financial-accounts?return_to=' + encodeURIComponent(returnUrl));
+        const returnUrl =
+            base + '/reservations?resume_draft=' + encodeURIComponent(token);
+        router.visit(
+            '/workspaces/' +
+                workspace.id +
+                '/financial-accounts?return_to=' +
+                encodeURIComponent(returnUrl),
+        );
     }
 
     function createReservation(event: FormEvent<HTMLFormElement>) {
@@ -911,21 +939,27 @@ export default function HospitalityLiveOperations() {
             );
             return;
         }
-        const depositComparison = compareDecimalAmounts(reservationDepositAmount || '0', '0');
+        const depositComparison = compareDecimalAmounts(
+            reservationDepositAmount || '0',
+            '0',
+        );
         if (depositComparison === null) {
             setNotice('مبلغ پیش‌پرداخت معتبر نیست؛ مبلغ را بررسی کنید.');
             return;
         }
         const hasDeposit = depositComparison > 0;
         if (hasDeposit && !props.canSettle) {
-            setNotice('برای ثبت پیش‌پرداخت، مجوز انجام عملیات مالی در این فضای کاری لازم است.');
+            setNotice(
+                'برای ثبت پیش‌پرداخت، مجوز انجام عملیات مالی در این فضای کاری لازم است.',
+            );
             return;
         }
         if (
             hasDeposit &&
             (!reservationDepositAccount ||
                 !reservationDepositAccounts.some(
-                    (account) => String(account.id) === reservationDepositAccount,
+                    (account) =>
+                        String(account.id) === reservationDepositAccount,
                 ))
         ) {
             setNotice(
@@ -933,7 +967,8 @@ export default function HospitalityLiveOperations() {
                     ? 'برای دریافت پیش‌پرداخت ابتدا یک حساب مالی فعال و هم‌ارز ایجاد کنید.'
                     : 'برای ثبت پیش‌پرداخت، یک حساب مالی فعال و قابل استفاده در این شعبه انتخاب کنید.',
             );
-            if (reservationDepositAccounts.length === 0) setAccountGuideOpen(true);
+            if (reservationDepositAccounts.length === 0)
+                setAccountGuideOpen(true);
             return;
         }
 
@@ -2151,7 +2186,9 @@ export default function HospitalityLiveOperations() {
                                     پیش‌پرداخت ({workspace.currency})
                                     <MoneyInput
                                         value={reservationDepositAmount}
-                                        onValueChange={setReservationDepositAmount}
+                                        onValueChange={
+                                            setReservationDepositAmount
+                                        }
                                         currency={workspace.currency}
                                         min="0"
                                         showTomanEquivalent
@@ -2159,32 +2196,68 @@ export default function HospitalityLiveOperations() {
                                 </label>
                                 {props.canSettle && depositAmountIsPositive && (
                                     <div className="grid gap-2 sm:col-span-2">
-                                        {reservationDepositAccounts.length > 0 ? (
+                                        {reservationDepositAccounts.length >
+                                        0 ? (
                                             <label className="grid gap-1 text-sm">
                                                 حساب دریافت پیش‌پرداخت
                                                 <select
                                                     required
-                                                    value={reservationDepositAccount}
-                                                    onChange={(event) => setReservationDepositAccount(event.target.value)}
+                                                    value={
+                                                        reservationDepositAccount
+                                                    }
+                                                    onChange={(event) =>
+                                                        setReservationDepositAccount(
+                                                            event.target.value,
+                                                        )
+                                                    }
                                                     className="h-10 rounded-md border bg-background px-3"
                                                 >
-                                                    <option value="">انتخاب حساب مالی</option>
-                                                    {reservationDepositAccounts.map((account) => (
-                                                        <option key={account.id} value={account.id}>
-                                                            {account.name}
-                                                        </option>
-                                                    ))}
+                                                    <option value="">
+                                                        انتخاب حساب مالی
+                                                    </option>
+                                                    {reservationDepositAccounts.map(
+                                                        (account) => (
+                                                            <option
+                                                                key={account.id}
+                                                                value={
+                                                                    account.id
+                                                                }
+                                                            >
+                                                                {account.name}
+                                                            </option>
+                                                        ),
+                                                    )}
                                                 </select>
                                             </label>
                                         ) : (
-                                            <div role="status" className="flex flex-col gap-3 rounded-2xl border border-dashed border-amber-500/40 bg-amber-500/5 p-4 sm:flex-row sm:items-center sm:justify-between">
+                                            <div
+                                                role="status"
+                                                className="flex flex-col gap-3 rounded-2xl border border-dashed border-amber-500/40 bg-amber-500/5 p-4 sm:flex-row sm:items-center sm:justify-between"
+                                            >
                                                 <div className="space-y-1">
-                                                    <p className="text-sm font-semibold">هنوز حسابی برای دریافت پیش‌پرداخت در دسترس نیست</p>
+                                                    <p className="text-sm font-semibold">
+                                                        هنوز حسابی برای دریافت
+                                                        پیش‌پرداخت در دسترس نیست
+                                                    </p>
                                                     <p className="text-xs leading-6 text-muted-foreground">
-                                                        برای ثبت مبلغ پیش‌پرداخت، یک حساب مالی فعال با واحد پول {workspace.currency} برای این شعبه یا کل فضای کاری بسازید.
+                                                        برای ثبت مبلغ پیش‌پرداخت،
+                                                        یک حساب مالی فعال با
+                                                        واحد پول{' '}
+                                                        {workspace.currency}{' '}
+                                                        برای این شعبه یا کل فضای
+                                                        کاری بسازید.
                                                     </p>
                                                 </div>
-                                                <Button type="button" variant="outline" onClick={() => setAccountGuideOpen(true)} className="shrink-0">
+                                                <Button
+                                                    type="button"
+                                                    variant="outline"
+                                                    onClick={() =>
+                                                        setAccountGuideOpen(
+                                                            true,
+                                                        )
+                                                    }
+                                                    className="shrink-0"
+                                                >
                                                     راهنمای ساخت حساب
                                                 </Button>
                                             </div>
@@ -2206,8 +2279,9 @@ export default function HospitalityLiveOperations() {
                                             arrivalDate,
                                             departureDate,
                                         )}{' '}
-                                        شب · مالیات {reservationTaxRate}%. محاسبه قطعی و
-                                        کنترل مبلغ در سرور انجام می‌شود.
+                                        شب · مالیات {reservationTaxRate}%.
+                                        محاسبه قطعی و کنترل مبلغ در سرور انجام
+                                        می‌شود.
                                     </p>
                                 )}
                                 <Button
@@ -3660,29 +3734,55 @@ export default function HospitalityLiveOperations() {
                     <div className="space-y-5 p-5 sm:p-7">
                         <DialogHeader className="space-y-3 text-right">
                             <div className="flex size-14 items-center justify-center rounded-2xl bg-primary/10 text-primary">
-                                <CreditCard className="size-7" aria-hidden="true" />
+                                <CreditCard
+                                    className="size-7"
+                                    aria-hidden="true"
+                                />
                             </div>
-                            <DialogTitle className="text-xl font-bold leading-8">
+                            <DialogTitle className="text-xl leading-8 font-bold">
                                 برای دریافت پیش‌پرداخت، یک حساب مالی بسازید
                             </DialogTitle>
                             <DialogDescription className="text-sm leading-7">
-                                مبلغ پیش‌پرداخت در واحد اصلی فضای کاری ({workspace.currency}) ثبت می‌شود و معادل تومان فقط برای نمایش است. برای ثبت دریافت، باید یک حساب مالی فعال با همین واحد پول و دسترسی شعبه‌ای مناسب داشته باشید.
+                                مبلغ پیش‌پرداخت در واحد اصلی فضای کاری (
+                                {workspace.currency}) ثبت می‌شود و معادل تومان
+                                فقط برای نمایش است. برای ثبت دریافت، باید یک
+                                حساب مالی فعال با همین واحد پول و دسترسی شعبه‌ای
+                                مناسب داشته باشید.
                             </DialogDescription>
                         </DialogHeader>
                         <div className="grid gap-3 rounded-2xl border bg-muted/35 p-4 text-sm leading-6">
                             <p className="font-semibold">مراحل بعدی</p>
                             <ol className="list-inside list-decimal space-y-2 text-muted-foreground">
                                 <li>صفحه حساب‌های مالی را باز کنید.</li>
-                                <li>یک صندوق، حساب بانکی یا کیف پول با واحد پول {workspace.currency} بسازید.</li>
-                                <li>به همین فرم رزرو برگردید؛ اطلاعات واردشده بازیابی و ظرفیت دوباره بررسی می‌شود.</li>
+                                <li>
+                                    یک صندوق، حساب بانکی یا کیف پول با واحد پول{' '}
+                                    {workspace.currency} بسازید.
+                                </li>
+                                <li>
+                                    به همین فرم رزرو برگردید؛ اطلاعات واردشده
+                                    بازیابی و ظرفیت دوباره بررسی می‌شود.
+                                </li>
                             </ol>
                         </div>
                         <DialogFooter className="flex-col-reverse gap-2 sm:flex-row">
                             <DialogClose asChild>
-                                <Button type="button" variant="outline" className="w-full sm:w-auto">فعلاً بازگشت به رزرو</Button>
+                                <Button
+                                    type="button"
+                                    variant="outline"
+                                    className="w-full sm:w-auto"
+                                >
+                                    فعلاً بازگشت به رزرو
+                                </Button>
                             </DialogClose>
-                            <Button type="button" onClick={navigateToFinancialAccountCreation} className="w-full gap-2 sm:w-auto">
-                                <CreditCard className="size-4" aria-hidden="true" />
+                            <Button
+                                type="button"
+                                onClick={navigateToFinancialAccountCreation}
+                                className="w-full gap-2 sm:w-auto"
+                            >
+                                <CreditCard
+                                    className="size-4"
+                                    aria-hidden="true"
+                                />
                                 رفتن به ساخت حساب مالی
                             </Button>
                         </DialogFooter>

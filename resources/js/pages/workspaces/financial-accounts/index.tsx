@@ -66,9 +66,12 @@ export default function WorkspaceFinancialAccounts({
     reservationReturnUrl,
     createdAccountId,
 }: Props) {
-    const createdAccount = accounts.find((account) => account.id === createdAccountId);
+    const createdAccount = accounts.find(
+        (account) => account.id === createdAccountId,
+    );
     const reservationReturnHref = reservationReturnUrl
-        ? reservationReturnUrl + (createdAccount ? '&created_account_id=' + createdAccount.id : '')
+        ? reservationReturnUrl +
+          (createdAccount ? '&created_account_id=' + createdAccount.id : '')
         : null;
     const [editingAccountId, setEditingAccountId] = useState<number | null>(
         null,
@@ -245,7 +248,8 @@ export default function WorkspaceFinancialAccounts({
                             <div className="space-y-1">
                                 {!canManage && (
                                     <p className="text-sm leading-6 text-muted-foreground">
-                                        برای ساخت حساب مالی، از مالک فضای کاری درخواست دسترسی مدیریت حساب‌ها کنید.
+                                        برای ساخت حساب مالی، از مالک فضای کاری
+                                        درخواست دسترسی مدیریت حساب‌ها کنید.
                                     </p>
                                 )}
                                 <p className="text-base font-semibold">
@@ -255,11 +259,16 @@ export default function WorkspaceFinancialAccounts({
                                 </p>
                                 <p className="text-sm leading-6 text-muted-foreground">
                                     {createdAccount
-                                        ? 'حساب «' + createdAccount.name + '» آماده انتخاب است. با بازگشت، پیش‌نویس رزرو بازیابی می‌شود.'
+                                        ? 'حساب «' +
+                                          createdAccount.name +
+                                          '» آماده انتخاب است. با بازگشت، پیش‌نویس رزرو بازیابی می‌شود.'
                                         : 'پیش‌نویس رزرو در همین نشست نگهداری شده است؛ بعد از ساخت حساب به فرم رزرو برگردید.'}
                                 </p>
                             </div>
-                            <Link href={reservationReturnHref} className="inline-flex min-h-11 shrink-0 items-center justify-center gap-2 rounded-xl bg-primary px-5 py-2.5 text-sm font-semibold text-primary-foreground shadow-sm transition hover:opacity-90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2">
+                            <Link
+                                href={reservationReturnHref}
+                                className="inline-flex min-h-11 shrink-0 items-center justify-center gap-2 rounded-xl bg-primary px-5 py-2.5 text-sm font-semibold text-primary-foreground shadow-sm transition hover:opacity-90 focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:outline-none"
+                            >
                                 <ArrowRight className="size-4" />
                                 بازگشت به فرم رزرو
                             </Link>

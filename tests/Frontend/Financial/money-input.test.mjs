@@ -118,21 +118,28 @@ void test('integrates the shared money field into real business and finance paym
     assert.match(growth, /maximumFractionDigits=\{0\}/);
 });
 
-
-
 void test('hospitality reservation deposit is deduplicated and can resume after account creation', async () => {
     const { readFile } = await import('node:fs/promises');
     const path = await import('node:path');
     const hospitality = await readFile(
-        path.resolve(process.cwd(), 'resources/js/pages/verticals/hospitality/live/index.tsx'),
+        path.resolve(
+            process.cwd(),
+            'resources/js/pages/verticals/hospitality/live/index.tsx',
+        ),
         'utf8',
     );
     const accountPage = await readFile(
-        path.resolve(process.cwd(), 'resources/js/pages/workspaces/financial-accounts/index.tsx'),
+        path.resolve(
+            process.cwd(),
+            'resources/js/pages/workspaces/financial-accounts/index.tsx',
+        ),
         'utf8',
     );
     const controller = await readFile(
-        path.resolve(process.cwd(), 'app/Http/Controllers/Workspaces/WorkspaceFinancialAccountController.php'),
+        path.resolve(
+            process.cwd(),
+            'app/Http/Controllers/Workspaces/WorkspaceFinancialAccountController.php',
+        ),
         'utf8',
     );
 
@@ -141,7 +148,11 @@ void test('hospitality reservation deposit is deduplicated and can resume after 
         .slice(1)
         .map((field) => field.split('/>')[0] ?? '')
         .filter((field) => field.includes('value={reservationDepositAmount}'));
-    assert.equal(depositInputs.length, 1, 'exactly one deposit MoneyInput is required');
+    assert.equal(
+        depositInputs.length,
+        1,
+        'exactly one deposit MoneyInput is required',
+    );
     assert.ok(depositInputs[0].includes('currency={workspace.currency}'));
     assert.ok(depositInputs[0].includes('showTomanEquivalent'));
     const previewStart = hospitality.indexOf('پیش‌نمایش پایه:');
