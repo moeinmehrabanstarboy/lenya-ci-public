@@ -802,7 +802,7 @@ export default function ManufacturingIndex() {
                     id: 'work-station',
                     title: 'ایستگاه کاری',
                     description:
-                        'بعد از ایجاد خط، از کارت همان خط یک ایستگاه جدید بسازید. کد ایستگاه به‌صورت خودکار در محدوده همان خط تولید می‌شود.',
+                        'بعد از ایجاد خط، از کارت همان خط یک ایستگاه جدید بسازید.',
                     status: props.workStations.some(
                         (station) =>
                             guideWorkCenterId === null ||
@@ -3206,10 +3206,7 @@ export default function ManufacturingIndex() {
                                         onSubmit={submitCenter}
                                         className="grid gap-4 sm:grid-cols-2 lg:grid-cols-6"
                                     >
-                                        <p className="text-xs text-muted-foreground">
-                                            شناسه خط تولید پس از ثبت به‌صورت
-                                            خودکار تولید می‌شود.
-                                        </p>
+                                        
                                         <Field
                                             label="عنوان خط"
                                             value={centerForm.data.name}
@@ -4437,11 +4434,7 @@ export default function ManufacturingIndex() {
                                                     }}
                                                     className="grid gap-3 sm:grid-cols-[1fr_1fr_auto]"
                                                 >
-                                                    <p className="text-xs text-muted-foreground">
-                                                        شناسه ایستگاه کاری تولید
-                                                        به‌صورت خودکار تولید
-                                                        می‌شود.
-                                                    </p>
+                                                    
                                                     <Field
                                                         label="عنوان ایستگاه جدید"
                                                         value={

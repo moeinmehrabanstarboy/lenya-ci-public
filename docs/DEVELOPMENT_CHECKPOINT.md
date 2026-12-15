@@ -1841,3 +1841,43 @@ Full tests [49445514031](https://github.com/moeinmehrabanstarboy/lenya-ci-public
 - آخرین توسعه در `development` و Checkpoint ادامه دارد؛ `main` همچنان `07fe48ae9e334db1a9d4c89b1adb380a08eaf424` و دست‌نخورده است.
 - **Remaining:** کاربر باید `git pull --ff-only origin development` و `npm run build` را در WAMP اجرا کند و Dashboard را شخصاً در viewportهای mobile/tablet/desktop، RTL، Light/Dark، keyboard و reduced motion ببیند. هیچ دسترسی به localhost دستگاه مالک وجود ندارد.
 - Dashboard تنها پس از بازبینی و تأیید مالک می‌تواند Completed شود؛ این نتیجه، پذیرش ۱۳۱ صفحه/۸۶ کامپوننت یا کل مأموریت HIG نیست.
+
+
+## حذف راهنماهای شناسه‌های خودکار — 2026-12-15
+
+شاخه: development  
+HEAD مبنا: 290079bd8699e42a104bb121ab164e830eff0260  
+main: 07fe48ae9e334db1a9d4c89b1adb380a08eaf424 — بدون تغییر و خارج از دامنه این اصلاح.  
+هدف: حذف توضیحاتی که صرفاً به کاربر می‌گویند شناسه/کد یک منبع به‌صورت خودکار ساخته می‌شود؛ نمایش خود شناسه‌های ایجادشده و راهنمایی‌های عملیاتیِ واقعاً لازم حفظ می‌شوند.
+
+### اصلاحات رابط کاربری
+- گیم‌نت: توضیحات تولید خودکار کد/شناسه ایستگاه، تعرفه، بسته زمانی و خدمت جانبی حذف شدند.
+- عملیات مشترک: توضیحات تولید خودکار شناسه طرف تجاری، واحد اندازه‌گیری، SKU کالا/خدمت و انبار حذف شدند.
+- هتلداری: توضیح تولید خودکار شناسه نوع اتاق حذف شد.
+- تولید: توضیحات شناسه خط تولید و ایستگاه کاری حذف شد؛ در راهنمای ساخت ایستگاه کاری نیز فقط دستور عملی ساخت از کارت همان خط باقی ماند.
+- پروژه‌ها و مالی: توضیحات شناسه پروژه و مرحله حذف شد؛ راهنمای مرکز هزینه فقط اقدام لازم برای انتخاب/ثبت مرکز هزینه را نگه می‌دارد.
+- توضیحات مستقل از شناسه‌سازی خودکار، مثل انتخاب شعبه، مجوزها و هشدارهای مربوط به داده/عملیات، حفظ شدند.
+
+### صحت تولید کد و آزمون نگهبان
+- منطق سرور دست‌نخورده است: مولد شناسه در تراکنش اجرا می‌شود و کد ایستگاه با پیشوند نوع دستگاه و scope همان شعبه ساخته می‌شود.
+- تست Feature موجود test_station_and_tariff_codes_are_generated_per_device_type_and_branch همچنان قرارداد تولید کد انواع ایستگاه و جداسازی شعبه‌ها را پوشش می‌دهد.
+- تست Frontend جدید tests/Frontend/Workspaces/automatic-resource-codes.test.mjs اضافه و به npm run test:frontend:contracts متصل شد تا این متن‌های راهنما دوباره وارد UI نشوند و قرارداد تولید کد شعبه‌ای حفظ شود.
+- اجرای تست‌های CI روی Commit این برش پس از ثبت تغییرات باید بررسی و نتیجه در checkpoint بعدی ثبت شود؛ در این نقطه نتیجه‌ای ادعا نشده است.
+
+### فایل‌های تغییرکرده
+- resources/js/pages/verticals/gaming/live/index.tsx
+- resources/js/components/workspaces/operations/operations-live-page.tsx
+- resources/js/pages/verticals/hospitality/live/index.tsx
+- resources/js/pages/workspaces/manufacturing/index.tsx
+- resources/js/pages/workspaces/projects/index.tsx
+- resources/js/pages/workspaces/projects/show.tsx
+- tests/Frontend/Workspaces/automatic-resource-codes.test.mjs
+- package.json
+- docs/DEVELOPMENT_CHECKPOINT.md
+
+### اقدام بعدی
+1. اجرای npm run test:frontend:contracts و php artisan test tests/Feature/Gaming/GamingSessionWorkflowTest.php --filter=test_station_and_tariff_codes_are_generated_per_device_type_and_branch روی همین SHA.
+2. اجرای formatter و npm run build؛ سپس نتیجهٔ CI کامل را بررسی کن.
+3. اگر تستی شکست خورد، فقط علت واقعی را در همین شاخه اصلاح و این checkpoint را به‌روز کن.
+
+حاکمیت: فقط development؛ بدون commit/push/merge روی main؛ بدون PR یا Merge؛ بدون force push/reset مخرب.

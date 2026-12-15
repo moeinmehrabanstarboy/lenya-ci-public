@@ -291,7 +291,7 @@ export default function ProjectsIndex() {
                   href: '/workspaces/' + workspace.id + '/ledger#cost-centers',
                   action: 'رفتن به بخش مراکز هزینه',
                   intro: 'مرکز هزینه باید در همین فضای کاری فعال باشد و با شعبه انتخاب‌شده در پروژه سازگار باشد.',
-                  create: 'نام مرکز هزینه را ثبت کنید و در صورت شعبه‌ای بودن، همان شعبه پروژه را انتخاب کنید. کد مرکز هزینه به‌صورت خودکار ساخته می‌شود.',
+                  create: 'نام مرکز هزینه را ثبت کنید و در صورت شعبه‌ای بودن، همان شعبه پروژه را انتخاب کنید. ',
                   permission:
                       !props.canManageFinance || !props.canViewFinance
                           ? 'برای ورود به دفترکل و ثبت مرکز هزینه، مجوز مشاهده و مدیریت مالی لازم است. از مالک یا مدیر مالی فضای کاری بخواهید این مرکز را ثبت کند یا مجوزهای لازم را بدهد.'
@@ -400,10 +400,7 @@ export default function ProjectsIndex() {
                                 onSubmit={submit}
                                 className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3"
                             >
-                                <p className="text-xs text-muted-foreground">
-                                    شناسه پروژه پس از ثبت به‌صورت خودکار تولید
-                                    می‌شود.
-                                </p>
+                                
                                 <Field
                                     label="عنوان پروژه"
                                     value={form.data.title}

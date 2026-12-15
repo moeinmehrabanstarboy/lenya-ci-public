@@ -2616,10 +2616,7 @@ export default function ProjectShow() {
                                         onSubmit={submitStage}
                                         className="grid gap-3 sm:grid-cols-2"
                                     >
-                                        <p className="text-xs text-muted-foreground">
-                                            شناسه مرحله پس از ثبت به‌صورت خودکار
-                                            تولید می‌شود.
-                                        </p>
+                                        
                                         <Field
                                             label="عنوان مرحله"
                                             required

@@ -1445,10 +1445,7 @@ export default function OperationsLivePage({
                                 onChange={(v) => set('name', v)}
                                 required
                             />
-                            <p className="text-xs text-muted-foreground">
-                                شناسه طرف تجاری پس از ثبت به‌صورت خودکار تولید
-                                می‌شود.
-                            </p>
+                            
                             <SelectField
                                 label="نوع"
                                 value={val('type', defaultPartyType)}
@@ -1840,10 +1837,7 @@ export default function OperationsLivePage({
                                 }}
                                 className="grid gap-3 md:grid-cols-3"
                             >
-                                <p className="text-xs text-muted-foreground">
-                                    شناسه واحد اندازه‌گیری به‌صورت خودکار تولید
-                                    می‌شود.
-                                </p>
+                                
                                 <Field
                                     label="نام واحد"
                                     value={val('unit_name')}
@@ -2090,10 +2084,7 @@ export default function OperationsLivePage({
                             }}
                             className="grid gap-3 md:grid-cols-3"
                         >
-                            <p className="text-xs text-muted-foreground">
-                                SKU به‌صورت خودکار هنگام ثبت کالا یا خدمت تولید
-                                می‌شود.
-                            </p>
+                            
                             <Field
                                 label="بارکد"
                                 value={val('barcode')}
@@ -2478,9 +2469,7 @@ export default function OperationsLivePage({
                             }}
                             className="grid gap-3 md:grid-cols-3"
                         >
-                            <p className="text-xs text-muted-foreground">
-                                شناسه انبار به‌صورت خودکار تولید می‌شود.
-                            </p>
+                            
                             <Field
                                 label="نام انبار"
                                 value={val('warehouse_name')}

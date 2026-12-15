@@ -1238,10 +1238,7 @@ export default function GamingLiveOperations() {
                         <Card>
                             <CardHeader>
                                 <CardTitle>ثبت ایستگاه جدید</CardTitle>
-                                <CardDescription>
-                                    کد هر نوع ایستگاه به‌صورت خودکار و یکتا در
-                                    همین شعبه تولید می‌شود.
-                                </CardDescription>
+                                
                             </CardHeader>
                             <CardContent>
                                 {props.canManageConfiguration && (
@@ -1249,10 +1246,7 @@ export default function GamingLiveOperations() {
                                         onSubmit={createStation}
                                         className="space-y-3"
                                     >
-                                        <p className="text-xs text-muted-foreground">
-                                            شناسه ایستگاه پس از ثبت به‌صورت
-                                            خودکار تولید می‌شود.
-                                        </p>
+                                        
                                         <label className="grid gap-1 text-sm">
                                             نام ایستگاه
                                             <input
@@ -1343,10 +1337,7 @@ export default function GamingLiveOperations() {
                                     onSubmit={createTariff}
                                     className="space-y-3"
                                 >
-                                    <p className="text-xs text-muted-foreground">
-                                        شناسه تعرفه متناسب با نوع دستگاه به‌صورت
-                                        خودکار تولید می‌شود.
-                                    </p>
+                                    
                                     <label className="grid gap-1 text-sm">
                                         نام تعرفه
                                         <input
@@ -1530,10 +1521,7 @@ export default function GamingLiveOperations() {
                                                 ))}
                                             </select>
                                         </label>
-                                        <p className="text-xs text-muted-foreground">
-                                            شناسه بسته زمانی به‌صورت خودکار تولید
-                                            می‌شود.
-                                        </p>
+                                        
                                         <label className="grid gap-1 text-sm">
                                             نام بسته
                                             <input
@@ -1641,10 +1629,7 @@ export default function GamingLiveOperations() {
                                         onSubmit={createCatalogService}
                                         className="space-y-3"
                                     >
-                                        <p className="text-xs text-muted-foreground">
-                                            شناسه خدمت جانبی به‌صورت خودکار تولید
-                                            می‌شود.
-                                        </p>
+                                        
                                         <label className="grid gap-1 text-sm">
                                             نام خدمت
                                             <input
