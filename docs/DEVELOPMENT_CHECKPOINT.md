@@ -1617,7 +1617,7 @@ Continue shared component/page-family review. Audit native radio/checkbox hit ar
 
 این بخش، وضعیت «در حال اجرا»ی مندرج در بخش پیشین را به‌روزرسانی می‌کند. هیچ تغییری روی `main` انجام نشده است.
 
-- **HEAD شاخه development هنگام ثبت این اصلاحیهٔ مستندات:** `db1fce414fa5c05a56786f966d8310e09f849f3a`؛ این commit فقط فایل‌های مستندات تحویل را تغییر می‌دهد.
+- **HEAD شاخه development هنگام ثبت این اصلاحیهٔ مستندات:** `792e5bfad84513b227955a7d648a15be10f0548a`؛ commitهای بعدی این اصلاحیه نیز فقط مستندات را تغییر می‌دهند.
 - **آخرین کد منبع تأییدشده با مجموعهٔ کامل تست‌های اصلی:** `09880de0e560eaefda0967db51b84a195b82a3df`.
 - **تست اصلی:** [run 49437965790](https://github.com/moeinmehrabanstarboy/lenya-ci-public/actions/runs/49437965790) روی SHA بالا، completed/success. همهٔ مراحل job کیفیت موفق شدند: full SQLite PHPUnit، purchase receipt integrity، workflow regression، migration rollback/reapply، Wayfinder، static quality، OpenAPI contract lint، frontend contract tests، frontend production build و SQLite loyalty regression.
 - jobهای مستقل format/format-commit، live voice، live Qwen، Assistant4 browser و gated staging load در همین run به‌صورت skipped بودند و success محسوب نشده‌اند.
