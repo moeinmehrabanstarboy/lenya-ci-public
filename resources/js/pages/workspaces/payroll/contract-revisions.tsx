@@ -9,6 +9,8 @@ import { PersianDateInput } from '@/components/ui/persian-date-picker';
 import { formatPersianDate } from '@/lib/persian-calendar';
 import { Label } from '@/components/ui/label';
 
+import BusinessTaskSection from '@/components/workspaces/core/BusinessTaskSection';
+
 type Contract = {
     id: number;
     employeeId: number;
@@ -246,9 +248,14 @@ export default function PayrollContractRevisionsPage(props: Props) {
                         </p>
                     </div>
                 ) : (
+                    <BusinessTaskSection
+                    className="payroll-contract-revision-card"
+                    title="ثبت اصلاحیه قرارداد"
+                    description="اصلاحیه فقط از تاریخ آینده اعمال می‌شود و نسخه قبلی قرارداد حفظ خواهد شد."
+                >
                     <form
                         onSubmit={submit}
-                        className="space-y-5 rounded-xl border p-5"
+                        className="space-y-5 "
                     >
                         <div className="space-y-2">
                             <Label htmlFor="previous-contract">
@@ -583,19 +590,17 @@ export default function PayrollContractRevisionsPage(props: Props) {
                                 : 'ثبت و فعال‌سازی قرارداد جدید'}
                         </Button>
                     </form>
+                </BusinessTaskSection>
                 )}
 
-                <section className="space-y-4 rounded-xl border p-5">
+                <BusinessTaskSection
+                    className="payroll-contract-termination-card"
+                    title="خاتمه همکاری و قرارداد"
+                    description="آخرین روز همکاری را ثبت کنید؛ سوابق قبلی و دوره‌های حقوق نهایی‌شده حفظ می‌شوند."
+                >
                     <div className="space-y-1">
-                        <h2 className="text-lg font-semibold">
-                            خاتمه همکاری و قرارداد
-                        </h2>
-                        <p className="text-sm leading-6 text-muted-foreground">
-                            آخرین روز همکاری را ثبت کنید. قرارداد تا پایان همان
-                            روز معتبر می‌ماند و سابقه قبل و بعد به‌صورت
-                            تغییرناپذیر نگهداری می‌شود. دوره حقوقی که قبلاً محاسبه
-                            یا نهایی شده باشد از این عملیات تغییر نمی‌کند.
-                        </p>
+                        
+                        
                     </div>
                     {props.contracts.length === 0 ? (
                         <p className="rounded-lg bg-muted/40 p-4 text-sm text-muted-foreground">
@@ -702,7 +707,7 @@ export default function PayrollContractRevisionsPage(props: Props) {
                             </div>
                         </form>
                     )}
-                </section>
+                </BusinessTaskSection>
 
                 <section className="space-y-3">
                     <h2 className="text-lg font-semibold">
