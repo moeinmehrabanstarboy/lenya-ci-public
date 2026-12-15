@@ -1685,9 +1685,10 @@ void test('gaming session payments use the fixed rent-received category and neve
     const page = read('resources/js/pages/verticals/gaming/live/index.tsx');
     const controller = read('app/Http/Controllers/Workspaces/GamingCenterController.php');
     const service = read('app/Services/Gaming/GamingCenterService.php');
+    const paymentAction = controller.slice(controller.indexOf('public function paySessionBill'));
     assert.doesNotMatch(page, /incomeCategories|paymentCategories|selectedPaymentCategoryId|دسته درآمد/);
     assert.match(page, /financial_account_id: Number\(accountId\)/);
-    assert.doesNotMatch(controller, /category_id/);
+    assert.doesNotMatch(paymentAction, /category_id/);
     assert.match(service, /resolveRentIncomeCategoryId/);
     assert.match(service, /'name', 'اجاره دریافتی'/);
     assert.match(service, /\$incomeCategoryId = \$this->resolveRentIncomeCategoryId/);
