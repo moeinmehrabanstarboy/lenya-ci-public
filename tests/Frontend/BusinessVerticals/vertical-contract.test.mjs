@@ -1413,7 +1413,11 @@ void test('the shared Card primitive collapses form-bearing cards across every I
     assert.doesNotMatch(disclosure, /from ['"]@\/components\/ui\/card['"]/);
     assert.match(financeKit, /export function SectionCard/);
     assert.match(financeKit, /return <Card/);
-    assert.match(organizationSection, /<Card forceCollapsible/);
+    assert.match(
+        organizationSection,
+        /<Card\s+forceCollapsible/,
+        'Organization cards must remain collapsible when their form is owned by a parent.',
+    );
     assert.match(card, /forceCollapsible=\{forceCollapsible\}/);
     assert.match(taskCard, /forceCollapsible/);
 
