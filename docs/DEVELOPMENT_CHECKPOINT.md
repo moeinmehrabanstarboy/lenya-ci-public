@@ -1665,9 +1665,9 @@ Continue shared component/page-family review. Audit native radio/checkbox hit ar
 - Security audit run `49444089683` روی `b996706`: success.
 - Full tests run `49444089603` روی `b996706`: هنگام commit formatter اجرای قدیمی در وضعیت cancelled/in-progress بود؛ job quality هنوز نتیجهٔ نهایی نداشت.
 - Full tests جدید `49444155821` روی `601f055`: در آخرین بررسی pending و هنوز jobها شروع نشده بودند.
-- MySQL run `49444089606`: نصب و migrations در MySQL 8.4 موفق؛ complete Laravel suite در حال اجرا بود و نتیجهٔ نهایی هنوز ثبت نشده بود.
-- Dashboard Playwright run `49444089645`: آماده‌سازی SQLite، Wayfinder، نصب Node/browser dependencies و start prerequisites موفق؛ Vite fixture server آماده شد؛ تست Playwright dashboard/pricing/axe در حال اجرا بود.
-- Settings browser run `49444089660`: setup و format fixture موفق؛ نصب browser dependencies موفق؛ Vite fixture server در حال آماده‌سازی بود. این QA مکمل است، نه پذیرش Dashboard.
+- MySQL run [49444089606](https://github.com/moeinmehrabanstarboy/lenya-ci-public/actions/runs/49444089606) روی `b996706`: migration در MySQL 8.4 موفق؛ complete Laravel suite در آخرین poll هنوز `in_progress` بود.
+- Dashboard Playwright run [49444089645](https://github.com/moeinmehrabanstarboy/lenya-ci-public/actions/runs/49444089645) روی `b996706`: **completed/success**؛ setup، migration SQLite، Wayfinder، Vite fixture server و Playwright dashboard/pricing/accessibility همگی موفق.
+- Settings browser run [49444089660](https://github.com/moeinmehrabanstarboy/lenya-ci-public/actions/runs/49444089660): setup و format fixture و آماده‌سازی Vite موفق؛ Playwright responsive/RTL/accessibility هنوز `in_progress` و QA مکمل است.
 - تست‌های CI، screenshots، responsive RTL/LTR، Light/Dark، keyboard و screen-reader هنوز نهایی/تأیید نشده‌اند.
 
 ### ادامه دقیق کار
@@ -1678,3 +1678,11 @@ Continue shared component/page-family review. Audit native radio/checkbox hit ar
 5. Dashboard تا دریافت شواهد مرورگر واقعی و تأیید مالک، `partial` باقی بماند.
 
 **حاکمیت:** فقط `development`؛ `main` دست‌نخورده؛ بدون Merge/PR؛ بدون force push/reset مخرب؛ هیچ commit روی شاخهٔ main انجام نشود.
+
+
+### تکمیل QA مرورگر Dashboard
+- در آخرین بازبینی، job `Workspace dashboard and pricing Playwright QA` در run `49444089645` با وضعیت `completed/success` تمام شد.
+- این نتیجه تأیید می‌کند fixture با Laravel/SQLite و Vite ساخته شد و تست‌های مرورگر Dashboard/Pricing/Accessibility موفق بوده‌اند.
+- این موفقیت پذیرش دستی مالک در `127.0.0.1:8000`، تست روی دستگاه WAMP، بررسی همه صفحات/تم‌ها، یا پایان مأموریت کل ۱۳۱ صفحه نیست.
+
+**HEAD زمان ثبت این update:** `377e9c40be7c204f78e003f92327b1c1d75b8d20`; **main:** `07fe48ae9e334db1a9d4c89b1adb380a08eaf424` و unchanged.
