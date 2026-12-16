@@ -121,3 +121,79 @@ Integrate the owner-approved transparent Glyph Flame into Lenya's global AI laun
 4. Update this checkpoint with actual results and prepare the feature branch for owner-side local testing.
 
 **Governance:** no PR has been merged. Do not merge this branch or change `main` without explicit owner approval.
+
+
+## Verification and handoff update — 2026-12-16
+
+**Validated implementation HEAD:** `532f6f24b9c3b99238301a253583ad1ac6101b3b`  
+**Feature base:** `development` at `f09302e96c3c4c9c4998e4ff9d6117b58664fc75`  
+**Latest GitHub compare at this validation point:** 49 commits ahead, 0 behind.  
+**PR:** #159, draft, open, not merged.
+
+### Full implementation scope confirmed
+
+- Reusable canvas flame copied from the supplied final HTML behavior, preserving the glyph fire, blue/violet/magenta/red/orange color cycle, sleeping eyes, the gentle 2.38 s wake/blink sequence, 1.15 s travelling orbit, delayed halo, rotating energy rings, particles and microphone waves.
+- Transparent background is preserved. The glow remains in the flame itself; the orbit's colored halo starts only after the orbit reaches its resting position.
+- Reduced-motion handling now skips the animated wake/orbit, freezes rotating nodes, softens flame motion and disables CSS voice waves; renderer pauses offscreen tabs and releases its animation frame, observer and event listeners.
+- Only the global AI launcher is replaced. Other chat/message icons are untouched. The full `/ai` page does not display a duplicate global launcher and begins in the sleeping state.
+- Floating panel is RTL, responsive and glass-styled; retains the existing AI chat, text / voice-message / live-voice selectors, history and existing routes.
+- Flame microphone pointer/keyboard hold and release are bridged into the established `usePushToTalk` hook. The composer selects voice-message mode before recording starts, and the actual permission/error path remains with the existing hook.
+- Real runtime readiness, initial loading, chat sending, voice capture/transcription, live thinking/speaking and error states propagate to the visual flame.
+- No second AI runtime, new API or new permission path was introduced.
+
+### Changed application and test files
+
+- `resources/js/components/ai/flame-assistant-visual.tsx` (new)
+- `resources/js/components/ai/flame-assistant-visual.css` (new)
+- `resources/js/components/ai/assistant-host.tsx`
+- `resources/js/components/ai/assistant-floating-panel.tsx`
+- `resources/js/components/ai/assistant-floating-panel.css` (new)
+- `resources/js/components/ai/assistant-chat.tsx`
+- `resources/js/components/ai/assistant-composer.tsx`
+- `resources/js/components/ai/lenya-ai-experience.tsx`
+- `tests/Frontend/AI/flame-assistant-contract.test.mjs` (new, six contracts)
+- `package.json`
+- root and detailed checkpoints
+
+### Actual CI results at validated implementation HEAD
+
+**Passed**
+- `assistant-4-validation`: owned frontend formatter and remaining scoped checks — success.
+- `assistant1-core-validation`: AI Core static/frontend checks — success.
+- `assistant1-core-validation`: AI Core SQLite regression tests — success.
+- Security audit (push and PR) — success.
+- `assistant1-non-moadian-review`: non-Moadian feature suites on SQLite — success.
+- `wamp-ai-setup-validation`: PowerShell and WAMP setup/contracts — success.
+- `assistant-2-validation`: static quality (PHP, ESLint, TypeScript, Oxfmt) and security jobs — success.
+
+**Still running / not yet confirmed**
+- `ai-browser-validation`: real Laravel AI browser and approval lifecycle; currently reached Assistant 4 browser/accessibility tests, no final conclusion captured yet.
+- `ai-persian-voice-validation`: live Piper + Faster-Whisper round trip; dependency setup has not completed in the last poll.
+- Full `tests` push/PR quality workflow; current PR quality job has started, no final conclusion captured yet.
+
+**Infrastructure failures, not application test failures**
+- MySQL and payment workflow jobs fail during container initialization, before checkout or test execution. The CI log identifies Docker image/container pull authentication/rate-limit setup as the blocker. Their dependent migrations/payment tests therefore did not execute.
+- Do not record those jobs as application tests passing.
+
+### Design references consulted
+
+- Apple HIG — Motion: https://developer.apple.com/design/human-interface-guidelines/motion
+- Apple HIG — Accessibility: https://developer.apple.com/design/human-interface-guidelines/accessibility
+- OpenAI Voice experience: https://help.openai.com/en/articles/20001274-chatgpt-voice
+- Raycast settings / keyboard-first quick access: https://manual.raycast.com/settings
+
+Applied decisions: keep custom motion purposeful and gesture-consistent; let users cancel; communicate runtime state through more than motion alone; honor reduced-motion settings; keep text and voice modes inside the same conversation experience.
+
+### Remaining work / owner acceptance
+
+1. Poll the current browser, live Persian voice and PR quality checks; address any concrete new failure.
+2. Run the final tests again if code changes are required and refresh this checkpoint with their exact results.
+3. Manual acceptance on the owner's local WAMP machine remains necessary for visual fit, real microphone permissions, local Qwen/Ollama availability, conversation continuity and small-screen layout. CI's WAMP setup contract passing does not substitute for this local acceptance.
+4. Once the branch is ready, owner may pull `feature/flame-ai-assistant` for local testing. Do not merge this PR unless explicitly requested.
+
+### Governance confirmation
+
+- Implementation stayed on `feature/flame-ai-assistant`.
+- Its base remains the latest recorded `development` commit `f09302e96c3c4c9c4998e4ff9d6117b58664fc75`; no commits were made to `main`.
+- PR #159 is draft/open and unmerged.
+- No branch was merged, rebased, force-pushed, deleted or history-rewritten.
