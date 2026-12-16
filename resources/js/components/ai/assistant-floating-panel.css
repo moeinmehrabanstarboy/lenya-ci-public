@@ -526,3 +526,28 @@
     background: rgba(124, 92, 220, 0.22) !important;
     color: #d9ccff !important;
 }
+
+
+.flame-assistant-panel__chat
+    > section[data-experience-mode='voice-message']
+    [data-chat-messages] {
+    background:
+        radial-gradient(
+            ellipse at 80% 0%,
+            rgba(33, 99, 166, 0.13),
+            transparent 58%
+        ),
+        rgba(5, 16, 32, 0.36);
+}
+
+.flame-assistant-panel__chat
+    > section[data-experience-mode='live-voice']
+    [data-chat-messages] {
+    background: rgba(5, 16, 32, 0.28);
+}
+
+.flame-assistant-panel__chat
+    form[data-experience-mode='live-voice'] {
+    background:
+        linear-gradient(180deg, rgba(8, 24, 46, 0.98), rgba(5, 15, 30, 0.99));
+}
