@@ -462,152 +462,152 @@ export default function AssistantChat({
                 data-chat-active="true"
             >
 {!hideHeader ? (
-                <header className="flex shrink-0 items-center justify-between gap-3 border-b bg-card px-4 py-3">
-                    <div className="flex min-w-0 items-center gap-3">
-                        <div className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-primary/10 text-primary">
-                            <Sparkles aria-hidden="true" className="size-5" />
-                        </div>
-                        <div className="min-w-0">
-                            <h1 className="truncate font-bold">فاکی</h1>
-                            <p className="text-xs text-muted-foreground">
-                                {currentWorkspace?.name || 'فضای شخصی'}
-                            </p>
-                            <p
-                                className="mt-1 flex items-center gap-1.5 text-[10px] text-muted-foreground"
-                                role="status"
-                            >
-                                <span
-                                    className={[
-                                        'size-1.5 rounded-full',
-                                        runtimeStatus === 'ready'
-                                            ? 'bg-emerald-500'
+                    <header className="flex shrink-0 items-center justify-between gap-3 border-b bg-card px-4 py-3">
+                        <div className="flex min-w-0 items-center gap-3">
+                            <div className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-primary/10 text-primary">
+                                <Sparkles aria-hidden="true" className="size-5" />
+                            </div>
+                            <div className="min-w-0">
+                                <h1 className="truncate font-bold">فاکی</h1>
+                                <p className="text-xs text-muted-foreground">
+                                    {currentWorkspace?.name || 'فضای شخصی'}
+                                </p>
+                                <p
+                                    className="mt-1 flex items-center gap-1.5 text-[10px] text-muted-foreground"
+                                    role="status"
+                                >
+                                    <span
+                                        className={[
+                                            'size-1.5 rounded-full',
+                                            runtimeStatus === 'ready'
+                                                ? 'bg-emerald-500'
+                                                : runtimeStatus === 'loading'
+                                                  ? 'animate-pulse bg-amber-500'
+                                                  : 'bg-destructive',
+                                        ].join(' ')}
+                                    />
+                                    {runtimeStatus === 'ready' &&
+                                    runtimeDriver === 'free-api-failover' &&
+                                    externalProcessingApproved
+                                        ? 'سرویس ابری رایگان فعال · پردازش گفتگو بیرون از دستگاه انجام می‌شود'
+                                        : runtimeStatus === 'ready' &&
+                                            ['ollama-router', 'ollama'].includes(
+                                                runtimeDriver,
+                                            )
+                                          ? 'مدل محلی آماده' +
+                                            (runtimeModel
+                                                ? ' · ' + runtimeModel
+                                                : '')
+                                          : runtimeStatus === 'ready'
+                                            ? 'سرویس هوش مصنوعی آماده'
                                             : runtimeStatus === 'loading'
-                                              ? 'animate-pulse bg-amber-500'
-                                              : 'bg-destructive',
-                                    ].join(' ')}
-                                />
+                                              ? 'در حال بررسی سرویس هوش مصنوعی…'
+                                              : runtimeStatus === 'unavailable'
+                                                ? 'سرویس هوش مصنوعی در دسترس نیست'
+                                                : 'وضعیت سرویس هوش مصنوعی نامشخص است'}
+                                </p>
                                 {runtimeStatus === 'ready' &&
                                 runtimeDriver === 'free-api-failover' &&
-                                externalProcessingApproved
-                                    ? 'سرویس ابری رایگان فعال · پردازش گفتگو بیرون از دستگاه انجام می‌شود'
-                                    : runtimeStatus === 'ready' &&
-                                        ['ollama-router', 'ollama'].includes(
-                                            runtimeDriver,
-                                        )
-                                      ? 'مدل محلی آماده' +
-                                        (runtimeModel
-                                            ? ' · ' + runtimeModel
-                                            : '')
-                                      : runtimeStatus === 'ready'
-                                        ? 'سرویس هوش مصنوعی آماده'
-                                        : runtimeStatus === 'loading'
-                                          ? 'در حال بررسی سرویس هوش مصنوعی…'
-                                          : runtimeStatus === 'unavailable'
-                                            ? 'سرویس هوش مصنوعی در دسترس نیست'
-                                            : 'وضعیت سرویس هوش مصنوعی نامشخص است'}
-                            </p>
-                            {runtimeStatus === 'ready' &&
-                            runtimeDriver === 'free-api-failover' &&
-                            externalProcessingApproved ? (
-                                <p className="mt-1 max-w-72 text-[10px] leading-4 text-amber-700 dark:text-amber-300">
-                                    طبق تنظیم مدیر، متن گفتگو برای پاسخ‌گویی به
-                                    ارائه‌دهنده بیرونی ارسال می‌شود.
-                                </p>
-                            ) : null}
+                                externalProcessingApproved ? (
+                                    <p className="mt-1 max-w-72 text-[10px] leading-4 text-amber-700 dark:text-amber-300">
+                                        طبق تنظیم مدیر، متن گفتگو برای پاسخ‌گویی به
+                                        ارائه‌دهنده بیرونی ارسال می‌شود.
+                                    </p>
+                                ) : null}
+                            </div>
                         </div>
-                    </div>
-                    <div className="flex shrink-0 items-center gap-2">
-                        <button
-                            type="button"
-                            onClick={() => void refreshRuntimeStatus()}
-                            disabled={runtimeStatus === 'loading'}
-                            aria-label="بررسی دوباره وضعیت سرویس هوش مصنوعی"
-                            title="بررسی وضعیت اتصال مدل محلی"
-                            className="flex size-9 items-center justify-center rounded-lg border hover:bg-muted disabled:opacity-50"
-                        >
-                            <RefreshCw
-                                aria-hidden="true"
-                                className={[
-                                    'size-4',
-                                    runtimeStatus === 'loading'
-                                        ? 'animate-spin'
-                                        : '',
-                                ].join(' ')}
-                            />
-                        </button>
-                        <select
-                            aria-label="محدوده گفتگو"
-                            value={chat.scope}
-                            onChange={(event) =>
-                                changeScope(event.target.value as AiScope)
-                            }
-                            className="max-w-36 rounded-lg border bg-slate-950 px-2 py-2 text-xs text-slate-100"
-                        >
-                            <option value="private">گفتگوی خصوصی</option>
-                            <option
-                                value="workspace"
-                                disabled={!currentWorkspace}
+                        <div className="flex shrink-0 items-center gap-2">
+                            <button
+                                type="button"
+                                onClick={() => void refreshRuntimeStatus()}
+                                disabled={runtimeStatus === 'loading'}
+                                aria-label="بررسی دوباره وضعیت سرویس هوش مصنوعی"
+                                title="بررسی وضعیت اتصال مدل محلی"
+                                className="flex size-9 items-center justify-center rounded-lg border hover:bg-muted disabled:opacity-50"
                             >
-                                فضای کاری جاری
-                            </option>
-                        </select>
-                        <button
-                            type="button"
-                            onClick={() => {
-                                setContextOpen((open) => {
-                                    if (!open) {
-                                        setFormsOpen(false);
-                                        setHistoryOpen(false);
-                                    }
-
-                                    return !open;
-                                });
-                            }}
-                            aria-expanded={contextOpen}
-                            aria-label="مدیریت حافظه و منابع دانش"
-                            title="حافظه و دانش"
-                            className="flex size-9 items-center justify-center rounded-lg border hover:bg-muted"
-                        >
-                            <BrainCircuit
-                                aria-hidden="true"
-                                className="size-4"
-                            />
-                        </button>
-                        <button
-                            type="button"
-                            onClick={toggleForms}
-                            aria-expanded={formsOpen}
-                            aria-label="نمایش فرم‌های قابل استفاده"
-                            title="فرم‌ها"
-                            className="flex size-9 items-center justify-center rounded-lg border hover:bg-muted"
-                        >
-                            <FilePlus2 aria-hidden="true" className="size-4" />
-                        </button>
-                        <button
-                            type="button"
-                            onClick={() => {
-                                setHistoryOpen((open) => !open);
-                                setFormsOpen(false);
-                                setContextOpen(false);
-                            }}
-                            aria-expanded={historyOpen}
-                            aria-label="نمایش گفتگوهای قبلی"
-                            title="گفتگوهای قبلی"
-                            className={`flex size-9 items-center justify-center rounded-lg border hover:bg-muted ${variant === 'page' ? 'xl:hidden' : ''}`}
-                        >
-                            <History aria-hidden="true" className="size-4" />
-                        </button>
-                        <button
-                            type="button"
-                            onClick={chat.newConversation}
-                            className="inline-flex size-9 items-center justify-center rounded-lg border hover:bg-muted"
-                            aria-label="گفتگوی جدید"
-                            title="گفتگوی جدید"
-                        >
-                            <Plus aria-hidden="true" className="size-4" />
-                        </button>
-                    </div>
-                </header>
+                                <RefreshCw
+                                    aria-hidden="true"
+                                    className={[
+                                        'size-4',
+                                        runtimeStatus === 'loading'
+                                            ? 'animate-spin'
+                                            : '',
+                                    ].join(' ')}
+                                />
+                            </button>
+                            <select
+                                aria-label="محدوده گفتگو"
+                                value={chat.scope}
+                                onChange={(event) =>
+                                    changeScope(event.target.value as AiScope)
+                                }
+                                className="max-w-36 rounded-lg border bg-slate-950 px-2 py-2 text-xs text-slate-100"
+                            >
+                                <option value="private">گفتگوی خصوصی</option>
+                                <option
+                                    value="workspace"
+                                    disabled={!currentWorkspace}
+                                >
+                                    فضای کاری جاری
+                                </option>
+                            </select>
+                            <button
+                                type="button"
+                                onClick={() => {
+                                    setContextOpen((open) => {
+                                        if (!open) {
+                                            setFormsOpen(false);
+                                            setHistoryOpen(false);
+                                        }
+    
+                                        return !open;
+                                    });
+                                }}
+                                aria-expanded={contextOpen}
+                                aria-label="مدیریت حافظه و منابع دانش"
+                                title="حافظه و دانش"
+                                className="flex size-9 items-center justify-center rounded-lg border hover:bg-muted"
+                            >
+                                <BrainCircuit
+                                    aria-hidden="true"
+                                    className="size-4"
+                                />
+                            </button>
+                            <button
+                                type="button"
+                                onClick={toggleForms}
+                                aria-expanded={formsOpen}
+                                aria-label="نمایش فرم‌های قابل استفاده"
+                                title="فرم‌ها"
+                                className="flex size-9 items-center justify-center rounded-lg border hover:bg-muted"
+                            >
+                                <FilePlus2 aria-hidden="true" className="size-4" />
+                            </button>
+                            <button
+                                type="button"
+                                onClick={() => {
+                                    setHistoryOpen((open) => !open);
+                                    setFormsOpen(false);
+                                    setContextOpen(false);
+                                }}
+                                aria-expanded={historyOpen}
+                                aria-label="نمایش گفتگوهای قبلی"
+                                title="گفتگوهای قبلی"
+                                className={`flex size-9 items-center justify-center rounded-lg border hover:bg-muted ${variant === 'page' ? 'xl:hidden' : ''}`}
+                            >
+                                <History aria-hidden="true" className="size-4" />
+                            </button>
+                            <button
+                                type="button"
+                                onClick={chat.newConversation}
+                                className="inline-flex size-9 items-center justify-center rounded-lg border hover:bg-muted"
+                                aria-label="گفتگوی جدید"
+                                title="گفتگوی جدید"
+                            >
+                                <Plus aria-hidden="true" className="size-4" />
+                            </button>
+                        </div>
+                    </header>
                 ) : null}
 
                 {formsOpen ? (
