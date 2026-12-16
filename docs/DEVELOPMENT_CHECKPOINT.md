@@ -3401,3 +3401,15 @@ php artisan serve --host=127.0.0.1 --port=8000
 - Current-head CI at last poll: `tests` run `49912909516` pending; `operations-mysql` run `49912909557` queued; `security-audit` run `49912909694` pending. An intermediate Oxfmt failure was corrected after the failed run; current-head validation remains pending.
 - No local WAMP browser/microphone acceptance is claimed. Next: poll final-head CI, fix/retest any failure, then hand the feature branch to the owner for local validation.
 - Governance: `development` and `main` were not changed; PR #159 was not merged.
+
+
+## FAKI audio/live voice color contrast refinement — 2026-12-16
+
+- Feature branch: `feature/flame-ai-assistant`; code HEAD at this update: `b8fc38b3c8ab7b29f351a71be2c824ec55eff8f9`; base development SHA: `f09302e96c3c4c9c4998e4ff9d6117b58664fc75`.
+- PR #159 remains Draft/open/unmerged. The branch was 101 commits ahead and 0 behind development at the last compare before this documentation update.
+- Fixed portal theme inheritance by adding the dark theme root class to the body-level floating dialog.
+- Added distinct audio message bubble surfaces and dark native audio controls. Voice-message control colors separate ready/listening (cyan), recording (rose) and transcription (violet). Live-voice surfaces, labels, transcript editing and actions now use the same accessible high-contrast state palette.
+- Added frontend regression contracts for audio bubbles, native media controls and recording/live voice state colors.
+- Detailed implementation/checkpoint: `docs/ai-execution/flame-assistant/DEVELOPMENT_CHECKPOINT.md`; local Windows handoff: `docs/ai-execution/flame-assistant/LOCAL-TESTING-HANDOFF.md`.
+- At last poll: tests run `49913667007` pending, operations-MySQL run `49913666832` queued, security run `49913666914` in progress; PR browser/voice/FAKI visual and formatter runs queued or in progress. No success is claimed before final results.
+- Local WAMP acceptance remains outstanding. `development` and `main` were not changed and PR #159 remains unmerged.
