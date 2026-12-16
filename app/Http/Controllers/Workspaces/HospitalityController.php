@@ -141,6 +141,8 @@ class HospitalityController extends Controller
         $data = $request->validate([
             'arrival_date' => ['required', 'date_format:Y-m-d'],
             'departure_date' => ['required', 'date_format:Y-m-d', 'after:arrival_date'],
+            'arrival_time' => ['nullable', 'date_format:H:i'],
+            'departure_time' => ['nullable', 'date_format:H:i'],
             'guest_count' => ['required', 'integer', 'min:1', 'max:300'],
             'room_id' => ['required', 'integer', 'min:1'],
             'rate_id' => ['required', 'integer', 'min:1'],
@@ -166,6 +168,9 @@ class HospitalityController extends Controller
             'expected_revision' => ['required', 'integer', 'min:1'],
             'arrival_date' => ['required', 'date_format:Y-m-d'],
             'departure_date' => ['required', 'date_format:Y-m-d', 'after:arrival_date'],
+            'arrival_time' => ['nullable', 'date_format:H:i'],
+            'departure_time' => ['nullable', 'date_format:H:i'],
+            'reason' => ['nullable', 'string', 'max:500'],
             'idempotency_key' => ['required', 'string', 'min:16', 'max:64', 'regex:/^[A-Za-z0-9._:-]+$/'],
         ]);
 
@@ -178,6 +183,9 @@ class HospitalityController extends Controller
             $data['arrival_date'],
             $data['departure_date'],
             $data['idempotency_key'],
+            $data['arrival_time'] ?? null,
+            $data['departure_time'] ?? null,
+            $data['reason'] ?? null,
         );
 
         return back()->with('status', 'hospitality-reservation-dates-updated');
