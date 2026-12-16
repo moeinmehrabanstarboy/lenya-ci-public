@@ -337,12 +337,19 @@ Artisan::command('hospitality:advance-stay-statuses {--limit=250}', function ():
                 'sha256',
                 'hospitality.reservation.expired:'.$candidate->tenant_id.':'.$candidate->workspace_id.':'.$candidate->branch_id.':'.$reservation->id.':'.$reservation->departure_date.':'.$departureTime,
             );
+            // The collected deposit is fully refundable when the guest was never checked in.
+            // Only make it refundable when its original receipt exists in the ledger.
+            $refundableAmount = $reservation->deposit_ledger_entry_id !== null
+                ? (string) $reservation->deposit_amount
+                : '0.0000';
+
             $payloadHash = hash('sha256', json_encode([
                 'reservation_id' => (int) $reservation->id,
                 'departure_date' => (string) $reservation->departure_date,
                 'departure_time' => $departureTime,
                 'from_status' => 'confirmed',
                 'to_status' => 'expired',
+                'deposit_refundable_amount' => $refundableAmount,
             ], JSON_THROW_ON_ERROR));
 
             DB::table('hospitality_reservations')
@@ -353,6 +360,7 @@ Artisan::command('hospitality:advance-stay-statuses {--limit=250}', function ():
                 ->where('status', 'confirmed')
                 ->update([
                     'status' => 'expired',
+                    'deposit_refundable_amount' => $refundableAmount,
                     'revision' => DB::raw('revision + 1'),
                     'updated_at' => $occurredAt,
                 ]);
