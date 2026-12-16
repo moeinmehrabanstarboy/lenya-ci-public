@@ -2398,9 +2398,9 @@ class HospitalityService
                 return (int) $existing->ledger_entry_id;
             }
 
-            if ($reservation->status !== 'cancelled') {
+            if (! in_array($reservation->status, ['cancelled', 'expired'], true)) {
                 throw ValidationException::withMessages([
-                    'reservation' => 'بازپرداخت پیش‌پرداخت فقط پس از لغو رزرو مجاز است.',
+                    'reservation' => 'بازپرداخت پیش‌پرداخت فقط پس از لغو یا انقضای رزرو مجاز است.',
                 ]);
             }
 

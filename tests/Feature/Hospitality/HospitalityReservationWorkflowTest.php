@@ -356,7 +356,7 @@ class HospitalityReservationWorkflowTest extends TestCase
             ->firstOrFail();
 
         $this->assertSame('partial', $folio->status);
-        $this->assertSame('100.0000', $folio->paid_amount);
+        $this->assertDecimalSame('100.0000', $folio->paid_amount);
         $this->assertNotNull($folio->recognized_at);
 
         $this->actingAs($owner)
@@ -937,6 +937,16 @@ class HospitalityReservationWorkflowTest extends TestCase
         $room = $fixture['rooms']['101'];
         $base = $fixture['base'];
         $session = $fixture['session'];
+        app(CurrentTenant::class)->set($tenant);
+        $currency = (string) DB::table('organizations')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->value('currency');
+        $cashAccount = app(CreateFinancialAccount::class)->execute($workspace, $owner, [
+            'name' => 'صندوق بازپرداخت رزرو منقضی',
+            'type' => 'cash',
+            'currency' => $currency,
+        ]);
 
         $this->actingAs($owner)->withSession($session)
             ->post(route('workspaces.hospitality.reservations.store', $base), [
@@ -946,6 +956,8 @@ class HospitalityReservationWorkflowTest extends TestCase
                 'room_id' => $room->id,
                 'rate_id' => $fixture['rateId'],
                 'guest_name' => 'مهمان پذیرش‌نشده',
+                'deposit_amount' => '50.0000',
+                'deposit_financial_account_id' => $cashAccount->getKey(),
                 'idempotency_key' => 'hotel-unaccepted-reservation-0001',
             ])->assertRedirect()->assertSessionHasNoErrors();
 
@@ -997,6 +1009,34 @@ class HospitalityReservationWorkflowTest extends TestCase
             ]))
             ->assertOk()
             ->assertJsonPath('rooms.0.roomNumber', '101');
+
+        // The entire refundable deposit remains available after automatic expiry.
+        $this->assertDatabaseHas('hospitality_reservations', [
+            'id' => $reservation->id,
+            'deposit_refundable_amount' => '50.0000',
+        ]);
+
+        $this->actingAs($owner)->withSession($session)
+            ->post(route('workspaces.hospitality.reservations.deposit-refunds', [
+                ...$base,
+                $reservation->id,
+            ]), [
+                'financial_account_id' => $cashAccount->getKey(),
+                'idempotency_key' => 'hotel-expired-reservation-refund-0001',
+            ])
+            ->assertRedirect()
+            ->assertSessionHasNoErrors();
+
+        $this->assertDatabaseHas('hospitality_reservations', [
+            'id' => $reservation->id,
+            'deposit_refundable_amount' => '0.0000',
+            'status' => 'expired',
+        ]);
+        $this->assertDatabaseHas('hospitality_reservation_deposit_refunds', [
+            'reservation_id' => $reservation->id,
+            'amount' => '50.0000',
+            'financial_account_id' => $cashAccount->getKey(),
+        ]);
 
         // Re-running the scheduler cannot create another expiry event or revision.
         $this->artisan('hospitality:advance-stay-statuses --limit=250')

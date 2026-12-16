@@ -2717,8 +2717,7 @@ export default function HospitalityLiveOperations() {
                                                     </div>
                                                 )}
                                             {props.canSettle &&
-                                                reservation.status ===
-                                                    'cancelled' &&
+                                                ['cancelled', 'expired'].includes(reservation.status) &&
                                                 compareDecimalAmounts(
                                                     reservation.deposit_refundable_amount ??
                                                         '0',
