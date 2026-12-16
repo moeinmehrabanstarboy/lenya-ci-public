@@ -212,7 +212,7 @@ class HospitalityReservationWorkflowTest extends TestCase
         ]);
     }
 
-    public function test_extending_a_checked_in_stay_updates_the_open_folio_and_reservation_revision(): void
+    public function test_extending_a_checked_in_stay_updates_open_and_recognized_folios_without_rewriting_payments(): void
     {
         $fixture = $this->hospitalityFixture('هتل آزمون تمدید اقامت');
         $owner = $fixture['owner'];
@@ -396,7 +396,7 @@ class HospitalityReservationWorkflowTest extends TestCase
             'tax_amount' => '0.0000',
             'total_amount' => '400.0000',
             'paid_amount' => '100.0000',
-            'revision' => 4,
+            'revision' => 5,
         ]);
 
         $this->assertDatabaseHas('hospitality_stay_extensions', [
