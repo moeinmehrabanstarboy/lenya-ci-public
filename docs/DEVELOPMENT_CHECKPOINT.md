@@ -3242,3 +3242,17 @@ php artisan serve --host=127.0.0.1 --port=8000
 - **محدودیت باقیمانده:** اجرای تعاملی روی مرورگر/WAMP سیستم کاربر از محیط CI ممکن نبود؛ تست build و قرارداد خودکار جای تست دستی در مرورگر را نمی‌گیرد.
 
 **اقدام بعدی برای تست محلی:** در پوشهٔ پروژهٔ WAMP، شاخهٔ `development` را با `origin/development` همگام کن؛ سپس وابستگی‌ها/assetها را طبق اسکریپت‌های همین مخزن به‌روز و صفحهٔ مدیریت نشست‌ها را آزمایش کن. سناریوهای لازم: پایان بدون خدمت، یک و چند خدمت جانبی، مدت کوتاه و طولانی، خطای HTTP/شبکه، دوبارکلیک/درخواست تکراری، صحت مبلغ فاکتور و آزادشدن ایستگاه. هر خطای واقعی مرورگر یا پاسخ Network را در Checkpoint بعدی ثبت کن.
+
+
+## تلاش ادغام development به main و مانع امنیتی — 2026-12-16
+
+- **PR:** #158 — مبدأ `development`، مقصد `main`؛ در وضعیت Draft نگه داشته شد.
+- **HEAD شاخه‌ها پیش از ثبت این یادداشت:** development=`efb9614738c36977e0ec22363a4ae7f9c5839963`؛ main=`07fe48ae9e334db1a9d4c89b1adb380a08eaf424`.
+- **مقایسه:** 666 commit در development و 1 commit یکتا در main نسبت به merge-base=`9a2d5dfe78c617566c88bd812be6adb8f7cadc10`. GitHub برای PR وضعیت `mergeable=true` گزارش کرد؛ تعارض ادغامی گزارش نشد.
+- **وضعیت ادغام:** انجام نشده؛ main بدون تغییر است.
+- **مانع CI روی HEAD قبلی PR:** run `49889605226`، job `Dependency vulnerability audit`، step `Audit Composer dependencies` با شکست پایان یافت. Composer audit تعداد 34 advisory در 7 بستهٔ `symfony/error-handler`، `symfony/http-foundation`، `symfony/http-kernel`، `symfony/mailer`، `symfony/mime`، `symfony/routing` و `symfony/serializer` گزارش کرد: 12 high، 17 medium و 5 low. مرحلهٔ npm به‌دلیل شکست Composer اجرا نشد.
+- **وابستگی‌ها:** نسخهٔ ثبت‌شده در `composer.lock` برای بسته‌های Symfony برابر `v8.2.1` است. Symfony نسخهٔ اصلاحی `8.2.2` را در 2026-12-16 منتشر کرده است: https://symfony.com/blog/symfony-8-2-2-released
+- **آخرین کد/تست تأییدشده پیش از این audit:** `8717a3474a7e62734d275a365f67234d8c93168b`؛ workflowهای tests، MySQL 8.4، formatter و security-audit در آن اجرا موفق بودند. HEAD فعلی پیش از این یادداشت فقط تغییر مستنداتی `efb9614738c36977e0ec22363a4ae7f9c5839963` را افزوده بود؛ این HEAD جدید با audit شکست‌خورده بررسی شد.
+- **محدودیت محیط:** clone محلی برای اجرای Composer به‌علت عدم دسترسی DNS به `github.com` انجام نشد؛ بنابراین هیچ به‌روزرسانی dependency یا تست محلی ادعا نمی‌شود.
+- **اقدام بعدی:** روی `development`، `composer.lock` را به نسخه‌های اصلاح‌شدهٔ سازگار Symfony به‌روزرسانی کن؛ سپس composer audit، تست‌های کامل، MySQL 8.4، formatter و سایر checkهای لازم را روی HEAD نهایی اجرا کن. فقط پس از موفقیت checkها، PR #158 را با merge commit ادغام کن.
+- **حاکمیت:** هیچ تغییر مستقیمی روی `main`، هیچ force-push/rebase و هیچ merge انجام نشده است.
