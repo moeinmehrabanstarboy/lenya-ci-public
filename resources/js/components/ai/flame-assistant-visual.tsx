@@ -214,9 +214,13 @@ export default function FlameAssistantVisual({
                         const [toTime, toValue] = wakeFrames[frame + 1];
                         const progress = Math.max(
                             0,
-                            Math.min(1, (eyeTime - fromTime) / (toTime - fromTime)),
+                            Math.min(
+                                1,
+                                (eyeTime - fromTime) / (toTime - fromTime),
+                            ),
                         );
-                        eyeOpen = fromValue + (toValue - fromValue) * ease(progress);
+                        eyeOpen =
+                            fromValue + (toValue - fromValue) * ease(progress);
                     }
                 }
             } else if (eyeMode === 'sleeping' && eyeOpen > 0) {
@@ -338,7 +342,10 @@ export default function FlameAssistantVisual({
             } else if (orbitMode === 'exiting') {
                 orbitProgress = reducedMotion
                     ? 0
-                    : Math.max(0, orbitProgress - delta / (orbitDuration * 0.82));
+                    : Math.max(
+                          0,
+                          orbitProgress - delta / (orbitDuration * 0.82),
+                      );
                 haloProgress = 0;
                 if (orbitProgress <= 0) orbitMode = 'hidden';
             } else if (orbitMode === 'visible') {
