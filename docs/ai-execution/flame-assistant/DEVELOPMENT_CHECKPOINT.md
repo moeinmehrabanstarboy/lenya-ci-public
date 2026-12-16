@@ -71,3 +71,53 @@ Integrate the owner-approved transparent Glyph Flame into Lenya's global AI laun
 - Keep `main` untouched.
 
 **Exact next action:** implement the reusable React flame component from the final HTML reference, then wire it into the existing launcher and chat status callbacks.
+
+
+## Implementation progress — 2026-12-16
+
+**Last functional implementation commit:** `9554ff86166b694d24fd9f4316c72e9663cd0709`.
+
+### Implemented on this branch
+
+- [x] New reusable, transparent React canvas flame visual derived from the final owner-provided HTML.
+- [x] Preserved the glyph fire, live color cycle, sleeping eyes, soft wake/blinks, travelling energy orbit, delayed halo and animated microphone waves.
+- [x] Added animation cleanup, ResizeObserver cleanup, page-visibility pause/resume and reduced-motion behavior.
+- [x] Replaced only the global AI launcher icon; unrelated MessageCircle icons are unchanged.
+- [x] Floating flame opens the existing chat panel; clicking it again closes the panel and returns the flame to sleep.
+- [x] Floating panel uses the existing AssistantChat and offers text, voice-message and live-voice modes.
+- [x] Microphone under the flame now sends hold/release/cancel events to the existing usePushToTalk hook. Recording starts only from the user's press gesture; release finishes capture and uses the existing local transcription/submission path.
+- [x] Runtime availability, chat sending, voice recording, transcription, live thinking/speaking and errors are forwarded to the flame's visual status.
+- [x] Replaced the previous illustrated character in `/ai` with the same flame component; preserved the existing navigation and AssistantChat implementation.
+- [x] Added six frontend integration contract tests and included them in `test:frontend:contracts`.
+
+### Changed files
+
+- `resources/js/components/ai/flame-assistant-visual.tsx` (new)
+- `resources/js/components/ai/flame-assistant-visual.css` (new)
+- `resources/js/components/ai/assistant-host.tsx`
+- `resources/js/components/ai/assistant-floating-panel.tsx`
+- `resources/js/components/ai/assistant-floating-panel.css` (new)
+- `resources/js/components/ai/assistant-chat.tsx`
+- `resources/js/components/ai/assistant-composer.tsx`
+- `resources/js/components/ai/lenya-ai-experience.tsx`
+- `tests/Frontend/AI/flame-assistant-contract.test.mjs` (new)
+- `package.json`
+- `docs/DEVELOPMENT_CHECKPOINT.md`
+- `docs/ai-execution/flame-assistant/DEVELOPMENT_CHECKPOINT.md`
+
+### Actual validation state
+
+- GitHub compare: feature branch is 16 commits ahead of its recorded `development` base and 0 commits behind at the last comparison before the microphone refinements. Re-check after checkpoint updates.
+- Initial push-triggered `tests` / `security-audit` runs were cancelled by later pushes while implementation was still changing; they are not passing results.
+- The latest microphone and contract-test commits have not yet been validated by a completed CI run.
+- Browser/WAMP interaction, microphone permissions and laptop-local model behavior have not been manually verified.
+- No tests are claimed as passed.
+
+### Next actions
+
+1. Re-check exact feature HEAD and compare against `development`.
+2. Run the full push/PR checks on a stable head, including the dedicated AI browser/accessibility workflow.
+3. Fix any concrete failures and rerun checks on the final exact head.
+4. Update this checkpoint with actual results and prepare the feature branch for owner-side local testing.
+
+**Governance:** no PR has been merged. Do not merge this branch or change `main` without explicit owner approval.
