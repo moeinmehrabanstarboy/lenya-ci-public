@@ -234,14 +234,38 @@ export default function FlameAssistantVisual({
                 if (progress >= 1) eyeOpen = 0;
             }
 
-            if (eyeOpen <= 0.012 && eyeMode !== 'waking') return;
-
-            // Both eyes share one mirrored shape, so the expression stays balanced
-            // at launcher and hero sizes instead of turning into two mismatched marks.
+            // Both eyes share one mirrored layout so the expression remains
+            // balanced at launcher and hero sizes.
             const eyeY = base - flameHeight * 0.405;
-            const eyeSpread = Math.min(width * 0.12, scale * 0.15);
-            const eyeWidth = Math.max(8, Math.min(36, scale * 0.18));
-            const eyeHeight = Math.max(4, eyeWidth * 0.43);
+            const eyeSpread = Math.min(width * 0.075, scale * 0.12);
+            const eyeWidth = Math.max(7, Math.min(34, scale * 0.13));
+            const eyeHeight = Math.max(3.5, eyeWidth * 0.43);
+
+            if (eyeOpen <= 0.012 && eyeMode !== 'waking') {
+                // A gentle curved lid keeps the sleeping flame expressive.
+                for (const side of [-1, 1]) {
+                    context.save();
+                    context.globalAlpha *= 0.68;
+                    context.translate(cx + side * eyeSpread, eyeY);
+                    context.rotate(-side * 0.045);
+                    context.strokeStyle = `hsla(${hue},100%,91%,.92)`;
+                    context.lineWidth = Math.max(1.15, scale * 0.005);
+                    context.lineCap = 'round';
+                    context.shadowColor = `hsl(${hue},100%,72%)`;
+                    context.shadowBlur = 7;
+                    context.beginPath();
+                    context.moveTo(-eyeWidth, 0);
+                    context.quadraticCurveTo(
+                        0,
+                        eyeHeight * 1.25,
+                        eyeWidth,
+                        0,
+                    );
+                    context.stroke();
+                    context.restore();
+                }
+                return;
+            }
             const eyeAlpha = Math.min(1, eyeOpen * 1.12);
             const glowStrength = Math.pow(eyeOpen, 1.55);
             const lidAlpha = Math.max(0.08, (1 - eyeOpen) * 0.76);
