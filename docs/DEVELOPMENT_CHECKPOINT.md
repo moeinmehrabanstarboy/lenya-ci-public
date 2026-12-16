@@ -3510,3 +3510,18 @@ php artisan serve --host=127.0.0.1 --port=8000
 - Source parent: e93d94d71abb7e89aea3a3304fc02fbc8a8ce944.
 - Exact-head formatting, frontend contracts, build, MySQL and security validation remain pending on the resulting commit. Earlier exact-head CI from 540fcf7 is green but does not validate these changes.
 - Manual WAMP visual acceptance remains open. PR #159 remains Draft/open/unmerged; no changes to development or main.
+
+
+## Latest recorded state — 2026-12-16
+
+- Feature branch: feature/flame-ai-assistant.
+- Latest application/test code commit: 1fcb3cbfed62b4ea5d535e696538e20ed281a354.
+- Changes since 39b73b49: persistent flame launcher in the floating modal, accessible dialog/focus scope including the launcher, blur pseudo-layer, angular cyan visor eyes, launcher microphone rail collapsed while open to preserve exact flame position, normalized JSX formatting and expanded regression assertions.
+- Exact-head CI snapshot for code commit 1fcb3cbfed62b4ea5d535e696538e20ed281a354:
+  - tests run 49936204764: pending (the prior run on e93d94d is still executing quality/SQLite PHPUnit; this latest run has not started its quality job yet).
+  - operations-mysql run 49936204730: in progress.
+  - security-audit run 49936204766: success.
+  - AI browser validation remains skipped by the branch filter; do not treat as passed.
+- Manual Windows/WAMP visual and interaction acceptance is still outstanding. Required acceptance: flame remains at bottom-right at the same position while FAKI is open; clicking it closes the panel; X/Escape/backdrop remain available; the visor eyes read clearly at launcher size.
+- Governance: PR #159 remains Draft/open/unmerged and targets development. development SHA e83adac55c9f29788949b6dc11d39f3e59a690e9 and main SHA 6f878f5185a94fc7e0757593202f8948fccdd7bd were unchanged in this review. No merge or main/development write was performed.
+- Next: wait for exact-head tests and MySQL run conclusions; repair only concrete failures on feature/flame-ai-assistant; then pull the latest feature branch into the owner's local checkout for WAMP confirmation. Never merge PR #159 without explicit permission.
