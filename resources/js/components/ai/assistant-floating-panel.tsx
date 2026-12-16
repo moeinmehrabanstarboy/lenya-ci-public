@@ -55,7 +55,10 @@ export default function AssistantFloatingPanel({
         >
             <header className="flame-assistant-panel__header">
                 <div className="flame-assistant-panel__identity">
-                    <span className="flame-assistant-panel__mark" aria-hidden="true">
+                    <span
+                        className="flame-assistant-panel__mark"
+                        aria-hidden="true"
+                    >
                         <span />
                     </span>
                     <span className="flame-assistant-panel__title">
