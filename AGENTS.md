@@ -102,3 +102,17 @@ All new work must stay on `feature/lenya-pricing-dashboard-fakap-2026-12-13`, ba
 ## Owner-directed Apple HIG redesign continuation on development (2026-12-14)
 
 The project owner explicitly directs the product-wide Lenya Apple HIG redesign to continue directly on the `development` branch, as documented in `docs/DEVELOPMENT_CHECKPOINT.md`. This is a narrow superseding instruction for this mission only; it does not reassign any other assistant workstream or authorize use of another branch. All further Apple HIG implementation and recovery updates belong on `development`. Keep `main` untouched, do not merge any branch or pull request, and preserve the historical source branch `feature/lenya-apple-hig-design-system-2026-12-13`. Update the root checkpoint and design-system status after each logical slice.
+
+
+## Owner-assigned Flame AI Assistant workstream (2026-12-16)
+
+The project owner explicitly assigned the Flame AI visual assistant workstream to `feature/flame-ai-assistant`, based on the latest `development` branch. This is a narrow exception to the general frozen-`feature/*` rule and applies only to the new Flame visual identity, global floating launcher, and its presentation on `/ai`.
+
+Scope:
+- Use the owner-provided `glyph_flame_energy_orbit_gentle_wakeup.html` as the visual source of truth; preserve the transparent glyph flame, gentle sleeping/waking eyes, travelling energy orbit, delayed halo, and voice-wave microphone.
+- Integrate the flame with the existing authenticated Lenya AI interfaces and existing chat, history, tools, memory, voice and workspace authorization; do not create a parallel AI runtime.
+- Keep microphone activation explicitly user-initiated and preserve existing local-first voice and audio privacy behavior.
+- Keep the work visually scoped to the AI launcher and AI experience. Do not modify unrelated application icons or other assistant workstreams.
+- Maintain `docs/ai-execution/flame-assistant/DEVELOPMENT_CHECKPOINT.md` and the root `docs/DEVELOPMENT_CHECKPOINT.md` on this workstream branch.
+
+Keep all new work on `feature/flame-ai-assistant`. Do not push commits directly to `development` or `main` for feature implementation. Do not open or merge a PR unless the owner explicitly requests the next integration step. Preserve all existing branch histories, including `feature/lenya-ai-experience-faki`. Never force-push, rewrite history, delete branches, commit secrets, or change unrelated workstreams.
