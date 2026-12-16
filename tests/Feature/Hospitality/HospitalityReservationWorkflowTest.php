@@ -13,8 +13,8 @@ use App\Services\Workspaces\ManageBranchMembers;
 use App\Support\Operations\Decimal;
 use App\Support\Tenancy\CurrentTenant;
 use Carbon\Carbon;
-use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Console\Scheduling\Schedule;
+use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 use Tests\TestCase;
@@ -829,7 +829,6 @@ class HospitalityReservationWorkflowTest extends TestCase
         $this->assertSame($branchId, (int) ($metadata['branch_id'] ?? 0));
     }
 
-
     public function test_due_stay_is_marked_for_settlement_without_automatic_checkout_or_room_release(): void
     {
         $fixture = $this->hospitalityFixture('هتل آزمون پایان زمان اقامت');
@@ -962,7 +961,6 @@ class HospitalityReservationWorkflowTest extends TestCase
                 ->count(),
         );
     }
-
 
     public function test_unaccepted_reservation_expires_after_departure_and_cannot_be_checked_in(): void
     {
