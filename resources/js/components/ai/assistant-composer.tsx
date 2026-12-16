@@ -59,6 +59,8 @@ export default function AssistantComposer({
 }) {
     const [draft, setDraft] = useState('');
     const textareaRef = useRef<HTMLTextAreaElement>(null);
+    const experienceModeRef = useRef(experienceMode);
+    experienceModeRef.current = experienceMode;
     const [voiceMessageStatus, setVoiceMessageStatus] = useState<
         'idle' | 'sending' | 'synthesizing' | 'saving' | 'complete' | 'error'
     >('idle');
@@ -124,14 +126,14 @@ export default function AssistantComposer({
 
     const handleTranscript = useCallback(
         (transcript: string) => {
-            if (experienceMode === 'voice-message') {
+            if (experienceModeRef.current === 'voice-message') {
                 void submitRecordedVoiceMessage(transcript);
                 return;
             }
 
             addTranscript(transcript);
         },
-        [addTranscript, experienceMode, submitRecordedVoiceMessage],
+        [addTranscript, submitRecordedVoiceMessage],
     );
 
     const voice = usePushToTalk(handleTranscript);
@@ -140,6 +142,31 @@ export default function AssistantComposer({
         onStop,
         experienceMode === 'live-voice',
     );
+
+    useEffect(() => {
+        const startFromFlame = () => {
+            if (disabled || sending) return;
+            void voice.startRecording();
+        };
+        const stopFromFlame = () => voice.stopRecording();
+        const cancelFromFlame = () => voice.cancelRecording();
+
+        window.addEventListener('lenya-ai:flame-voice-start', startFromFlame);
+        window.addEventListener('lenya-ai:flame-voice-stop', stopFromFlame);
+        window.addEventListener('lenya-ai:flame-voice-cancel', cancelFromFlame);
+
+        return () => {
+            window.removeEventListener('lenya-ai:flame-voice-start', startFromFlame);
+            window.removeEventListener('lenya-ai:flame-voice-stop', stopFromFlame);
+            window.removeEventListener('lenya-ai:flame-voice-cancel', cancelFromFlame);
+        };
+    }, [
+        disabled,
+        sending,
+        voice.cancelRecording,
+        voice.startRecording,
+        voice.stopRecording,
+    ]);
 
     useEffect(() => {
         onAudioLevel?.(liveVoice.audioLevel);
