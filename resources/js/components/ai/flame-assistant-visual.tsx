@@ -643,9 +643,38 @@ export default function FlameAssistantVisual({
                     type="button"
                     className="flame-assistant-visual__voice-button"
                     onClick={onMicrophoneClick}
+                    onPointerDown={(event) => {
+                        if (!active || !onMicrophoneClick) return;
+                        event.preventDefault();
+                        event.currentTarget.setPointerCapture(event.pointerId);
+                        window.dispatchEvent(new Event('lenya-ai:flame-voice-start'));
+                    }}
+                    onPointerUp={() => {
+                        window.dispatchEvent(new Event('lenya-ai:flame-voice-stop'));
+                    }}
+                    onPointerCancel={() => {
+                        window.dispatchEvent(new Event('lenya-ai:flame-voice-cancel'));
+                    }}
+                    onKeyDown={(event) => {
+                        if (
+                            (event.key === ' ' || event.key === 'Enter') &&
+                            !event.repeat &&
+                            active &&
+                            onMicrophoneClick
+                        ) {
+                            event.preventDefault();
+                            window.dispatchEvent(new Event('lenya-ai:flame-voice-start'));
+                        }
+                    }}
+                    onKeyUp={(event) => {
+                        if (event.key === ' ' || event.key === 'Enter') {
+                            event.preventDefault();
+                            window.dispatchEvent(new Event('lenya-ai:flame-voice-stop'));
+                        }
+                    }}
                     disabled={!active || !onMicrophoneClick}
-                    aria-label="باز کردن ورودی پیام صوتی"
-                    title="پیام صوتی"
+                    aria-label="برای ضبط نگه دارید و برای پایان رها کنید"
+                    title="برای ضبط نگه دارید؛ برای پایان رها کنید"
                     tabIndex={active ? 0 : -1}
                 >
                     <svg className="flame-assistant-visual__voice-icon" viewBox="0 0 120 68" aria-hidden="true">
