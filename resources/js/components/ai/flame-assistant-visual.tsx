@@ -266,14 +266,8 @@ export default function FlameAssistantVisual({
                         eyeHeight,
                     );
                     eyeFill.addColorStop(0, '#ffffff');
-                    eyeFill.addColorStop(
-                        0.62,
-                        `hsla(${(hue + 150) % 360},100%,94%,.98)`,
-                    );
-                    eyeFill.addColorStop(
-                        1,
-                        `hsla(${(hue + 178) % 360},92%,76%,.94)`,
-                    );
+                    eyeFill.addColorStop(0.62, '#e8fbff');
+                    eyeFill.addColorStop(1, '#aeeaff');
 
                     context.beginPath();
                     context.moveTo(-eyeWidth, 0);
@@ -303,7 +297,7 @@ export default function FlameAssistantVisual({
                     // friendly gaze without the former detached white specks.
                     const irisRadius = eyeHeight * 0.76;
                     context.shadowBlur = 5 * glowStrength;
-                    context.fillStyle = `hsl(${(hue + 8) % 360},92%,52%)`;
+                    context.fillStyle = '#35bfff';
                     context.beginPath();
                     context.arc(0, 0, irisRadius, 0, Math.PI * 2);
                     context.fill();
