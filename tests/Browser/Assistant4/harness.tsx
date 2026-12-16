@@ -12,14 +12,14 @@ if (!element) {
 
 const page = JSON.parse(element.dataset.page ?? 'null');
 
-if (new URLSearchParams(window.location.search).get('launcher') === 'true') {
-    page.url = '/dashboard';
-}
-
 if (!page || page.component !== 'ai/index') {
     throw new Error(
         'The Assistant 4 browser fixture has an invalid Inertia page.',
     );
+}
+
+if (new URLSearchParams(window.location.search).get('launcher') === 'true') {
+    page.url = '/dashboard';
 }
 
 void createInertiaApp({
