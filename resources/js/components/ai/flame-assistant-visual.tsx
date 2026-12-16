@@ -235,94 +235,123 @@ export default function FlameAssistantVisual({
             }
 
             if (eyeOpen <= 0.012 && eyeMode !== 'waking') return;
-            const eyeY = base - flameHeight * 0.37;
-            const eyeSpread = Math.min(width * 0.075, scale * 0.12);
+
+            // Both eyes share one mirrored shape, so the expression stays balanced
+            // at launcher and hero sizes instead of turning into two mismatched marks.
+            const eyeY = base - flameHeight * 0.405;
+            const eyeSpread = Math.min(width * 0.12, scale * 0.15);
+            const eyeWidth = Math.max(8, Math.min(36, scale * 0.18));
+            const eyeHeight = Math.max(4, eyeWidth * 0.43);
             const eyeAlpha = Math.min(1, eyeOpen * 1.12);
             const glowStrength = Math.pow(eyeOpen, 1.55);
+            const lidAlpha = Math.max(0.08, (1 - eyeOpen) * 0.76);
 
-            if (eyeOpen > 0.025) {
-                const eyeGlow = context.createRadialGradient(
-                    cx,
-                    eyeY,
-                    1,
-                    cx,
-                    eyeY,
-                    scale * (0.085 + eyeOpen * 0.105),
-                );
-                eyeGlow.addColorStop(
-                    0,
-                    `hsla(${hue},100%,77%,${0.22 * glowStrength})`,
-                );
-                eyeGlow.addColorStop(1, 'rgba(0,0,0,0)');
-                context.fillStyle = eyeGlow;
-                context.fillRect(
-                    cx - scale * 0.22,
-                    eyeY - scale * 0.16,
-                    scale * 0.44,
-                    scale * 0.32,
-                );
-            }
-
-            const lidAlpha =
-                eyeMode === 'waking'
-                    ? Math.max(0, 0.34 * (1 - Math.min(1, eyeOpen * 2.8)))
-                    : Math.max(
-                          0,
-                          0.28 * (1 - eyeOpen) * Math.min(1, eyeOpen * 5),
-                      );
-
-            if (lidAlpha > 0.015) {
-                for (const side of [-1, 1]) {
-                    context.save();
-                    context.globalAlpha *= lidAlpha;
-                    context.translate(cx + side * eyeSpread, eyeY);
-                    context.rotate(side * 0.18);
-                    context.strokeStyle = `hsla(${hue},100%,88%,.9)`;
-                    context.lineWidth = 1.25;
-                    context.lineCap = 'round';
-                    context.shadowColor = `hsl(${hue},100%,70%)`;
-                    context.shadowBlur = 7;
-                    context.beginPath();
-                    context.moveTo(-12, 0);
-                    context.quadraticCurveTo(0, -3.2, 13, -1);
-                    context.stroke();
-                    context.restore();
-                }
-            }
-
-            if (eyeOpen <= 0.018) return;
             for (const side of [-1, 1]) {
                 context.save();
                 context.globalAlpha *= eyeAlpha;
-                context.translate(cx + side * eyeSpread, eyeY);
-                context.rotate(side * 0.18);
-                context.scale(1, Math.max(0.035, eyeOpen));
-                context.fillStyle = `hsla(${hue},100%,91%,.96)`;
-                context.shadowColor = `hsl(${hue},100%,68%)`;
-                context.shadowBlur = 8 + 14 * glowStrength;
-                context.beginPath();
-                if (side < 0) {
-                    context.moveTo(-13, 0);
-                    context.quadraticCurveTo(0, -7, 14, -1);
-                    context.quadraticCurveTo(2, 8, -13, 0);
-                } else {
-                    context.moveTo(-14, -1);
-                    context.quadraticCurveTo(0, -7, 13, 0);
-                    context.quadraticCurveTo(-2, 8, -14, -1);
-                }
-                context.fill();
-                context.globalAlpha *= 0.7;
-                context.fillStyle = '#ffffff';
-                context.shadowBlur = 5;
-                context.beginPath();
-                context.arc(
-                    0,
-                    0.2,
-                    1.35 * Math.min(1, eyeOpen * 1.4),
-                    0,
-                    Math.PI * 2,
+                context.translate(
+                    cx + side * eyeSpread,
+                    eyeY + scale * 0.004,
                 );
-                context.fill();
+                context.rotate(-side * 0.045);
+
+                if (eyeOpen > 0.018) {
+                    context.save();
+                    context.scale(1, Math.max(0.055, eyeOpen));
+
+                    const eyeFill = context.createLinearGradient(
+                        0,
+                        -eyeHeight,
+                        0,
+                        eyeHeight,
+                    );
+                    eyeFill.addColorStop(0, '#ffffff');
+                    eyeFill.addColorStop(
+                        0.62,
+                        `hsla(${(hue + 150) % 360},100%,94%,.98)`,
+                    );
+                    eyeFill.addColorStop(
+                        1,
+                        `hsla(${(hue + 178) % 360},92%,76%,.94)`,
+                    );
+
+                    context.beginPath();
+                    context.moveTo(-eyeWidth, 0);
+                    context.bezierCurveTo(
+                        -eyeWidth * 0.48,
+                        -eyeHeight * 1.26,
+                        eyeWidth * 0.44,
+                        -eyeHeight * 1.2,
+                        eyeWidth,
+                        0,
+                    );
+                    context.bezierCurveTo(
+                        eyeWidth * 0.44,
+                        eyeHeight * 1.14,
+                        -eyeWidth * 0.48,
+                        eyeHeight * 1.18,
+                        -eyeWidth,
+                        0,
+                    );
+                    context.closePath();
+                    context.fillStyle = eyeFill;
+                    context.shadowColor = `hsla(${hue},100%,70%,.95)`;
+                    context.shadowBlur = 7 + 13 * glowStrength;
+                    context.fill();
+
+                    // A distinct iris and pupil give the character a readable,
+                    // friendly gaze without the former detached white specks.
+                    const irisRadius = eyeHeight * 0.76;
+                    context.shadowBlur = 5 * glowStrength;
+                    context.fillStyle = `hsl(${(hue + 8) % 360},92%,52%)`;
+                    context.beginPath();
+                    context.arc(0, 0, irisRadius, 0, Math.PI * 2);
+                    context.fill();
+
+                    context.fillStyle = '#07152b';
+                    context.shadowBlur = 2;
+                    context.beginPath();
+                    context.ellipse(
+                        0,
+                        0,
+                        irisRadius * 0.48,
+                        irisRadius * 0.72,
+                        0,
+                        0,
+                        Math.PI * 2,
+                    );
+                    context.fill();
+
+                    context.globalAlpha *= 0.94;
+                    context.fillStyle = '#ffffff';
+                    context.beginPath();
+                    context.arc(
+                        -irisRadius * 0.28,
+                        -irisRadius * 0.34,
+                        Math.max(1, irisRadius * 0.2),
+                        0,
+                        Math.PI * 2,
+                    );
+                    context.fill();
+                    context.restore();
+                }
+
+                // The upper lid remains visible during the sleep/blink transition.
+                context.globalAlpha *= lidAlpha;
+                context.strokeStyle = `hsla(${hue},100%,91%,.96)`;
+                context.lineWidth = Math.max(1, scale * 0.0038);
+                context.lineCap = 'round';
+                context.shadowColor = `hsl(${hue},100%,72%)`;
+                context.shadowBlur = 5 + 6 * glowStrength;
+                context.beginPath();
+                context.moveTo(-eyeWidth * 0.96, 0);
+                context.quadraticCurveTo(
+                    0,
+                    -eyeHeight * 1.32,
+                    eyeWidth * 0.96,
+                    0,
+                );
+                context.stroke();
                 context.restore();
             }
         };
@@ -638,9 +667,9 @@ export default function FlameAssistantVisual({
             );
 
             const cx = width * 0.5;
-            const base = height * 0.81;
-            const scale = Math.min(width, height) * 0.78;
-            const flameHeight = scale * 0.72;
+            const base = height * 0.78;
+            const scale = Math.min(width, height) * 0.82;
+            const flameHeight = scale * 0.73;
             const flameTime = reducedMotion ? elapsed * 0.14 : elapsed;
 
             const ambientGlow = context.createRadialGradient(
