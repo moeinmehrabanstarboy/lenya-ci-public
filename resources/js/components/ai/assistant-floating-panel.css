@@ -199,7 +199,7 @@
     background: rgba(5, 14, 32, 0.96);
 }
 
-.flame-assistant-panel__chat select {
+.flame-assistant-panel .flame-assistant-panel__chat select {
     color: #94a3b8;
 }
 
