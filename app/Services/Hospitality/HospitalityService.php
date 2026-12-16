@@ -1920,8 +1920,8 @@ class HospitalityService
                     ->lockForUpdate()
                     ->first();
 
-                if (! $folio || $folio->status !== 'open' || $folio->recognized_at !== null) {
-                    throw ValidationException::withMessages(['departure_date' => 'تمدید فقط تا زمانی که پرونده مالی باز باشد ممکن است.']);
+                if (! $folio || ! in_array($folio->status, ['open', 'partial', 'settled'], true)) {
+                    throw ValidationException::withMessages(['departure_date' => 'پرونده مالی اقامت در وضعیت قابل تمدید نیست.']);
                 }
 
                 $lodgingItem = DB::table('hospitality_folio_items')
@@ -1972,6 +1972,46 @@ class HospitalityService
                     $folioTax = Decimal::add($folioTax, (string) $folioItem->tax_amount);
                 }
 
+                $extensionLedgerEntryId = null;
+                $nextFolioStatus = (string) $folio->status;
+                $nextSettledAt = $folio->settled_at;
+                $nextSettlementKey = $folio->settlement_idempotency_key;
+                $nextSettlementHash = $folio->settlement_payload_hash;
+
+                if ($folio->recognized_at !== null) {
+                    $incrementSubtotal = Decimal::subtract($folioSubtotal, (string) $folio->subtotal_amount);
+                    $incrementTax = Decimal::subtract($folioTax, (string) $folio->tax_amount);
+                    $incrementTotal = Decimal::subtract($folioTotal, (string) $folio->total_amount);
+
+                    if (Decimal::compare($incrementTotal, '0') <= 0) {
+                        throw ValidationException::withMessages([
+                            'departure_date' => 'تمدید باید مبلغ مثبت و قابل محاسبه به پرونده اضافه کند.',
+                        ]);
+                    }
+
+                    $extensionLedgerEntryId = $this->recognizeFolioIncrement(
+                        $tenant,
+                        $workspace,
+                        $branch,
+                        $actor,
+                        $folio,
+                        $incrementSubtotal,
+                        $incrementTax,
+                        $incrementTotal,
+                        'شناسایی هزینه تمدید اقامت #'.$folio->id,
+                        $idempotencyKey,
+                    );
+
+                    $paidAmount = (string) $folio->paid_amount;
+                    $isSettled = Decimal::compare($paidAmount, $folioTotal) >= 0;
+                    $nextFolioStatus = $isSettled
+                        ? 'settled'
+                        : (Decimal::compare($paidAmount, '0') > 0 ? 'partial' : 'open');
+                    $nextSettledAt = $isSettled ? ($folio->settled_at ?? now()) : null;
+                    $nextSettlementKey = $isSettled ? $folio->settlement_idempotency_key : null;
+                    $nextSettlementHash = $isSettled ? $folio->settlement_payload_hash : null;
+                }
+
                 DB::table('hospitality_folios')
                     ->where('tenant_id', $tenant->getKey())
                     ->where('workspace_id', $workspace->getKey())
@@ -1981,9 +2021,32 @@ class HospitalityService
                         'subtotal_amount' => $folioSubtotal,
                         'tax_amount' => $folioTax,
                         'total_amount' => $folioTotal,
+                        'status' => $nextFolioStatus,
+                        'settled_at' => $nextSettledAt,
+                        'settlement_idempotency_key' => $nextSettlementKey,
+                        'settlement_payload_hash' => $nextSettlementHash,
                         'revision' => DB::raw('revision + 1'),
                         'updated_at' => now(),
                     ]);
+
+                if ($extensionLedgerEntryId !== null) {
+                    $this->recordAudit(
+                        $tenant->getKey(),
+                        $workspace->getKey(),
+                        $actor,
+                        'hospitality.folio.extension_recognized',
+                        'hospitality_folio',
+                        (int) $folio->id,
+                        [
+                            'branch_id' => (int) $branch->id,
+                            'stay_id' => (int) $stay->id,
+                            'ledger_entry_id' => $extensionLedgerEntryId,
+                            'increment_amount' => Decimal::subtract($folioTotal, (string) $folio->total_amount),
+                            'remaining_amount' => Decimal::subtract($folioTotal, (string) $folio->paid_amount),
+                            'currency' => (string) $folio->currency,
+                        ],
+                    );
+                }
             }
 
             DB::table('hospitality_reservations')
@@ -2837,6 +2900,72 @@ class HospitalityService
             ->firstOrFail();
     }
 
+    /**
+     * Recognize only the newly added folio value after the initial folio has already
+     * been recognized. Existing payments and journal entries are never rewritten.
+     */
+    private function recognizeFolioIncrement(
+        Tenant $tenant,
+        Workspace $workspace,
+        object $branch,
+        User $actor,
+        object $folio,
+        string $subtotalAmount,
+        string $taxAmount,
+        string $totalAmount,
+        string $description,
+        string $idempotencyKey,
+    ): int {
+        if (Decimal::compare($totalAmount, '0') <= 0
+            || Decimal::compare(Decimal::add($subtotalAmount, $taxAmount), $totalAmount) !== 0) {
+            throw ValidationException::withMessages([
+                'folio' => 'افزایش مبلغ پرونده برای شناسایی مالی معتبر نیست.',
+            ]);
+        }
+
+        $this->assertFinancePermission($workspace->getKey(), $tenant->getKey(), $actor);
+
+        $receivableAccountId = $this->chartAccountId($tenant, $workspace, $actor, '1100');
+        $revenueAccountId = $this->chartAccountId($tenant, $workspace, $actor, '4000');
+        $taxAccountId = $this->chartAccountId($tenant, $workspace, $actor, '2300');
+
+        $lines = [[
+            'chart_account_id' => $receivableAccountId,
+            'side' => 'debit',
+            'amount' => $totalAmount,
+        ]];
+
+        if (Decimal::compare($subtotalAmount, '0') > 0) {
+            $lines[] = [
+                'chart_account_id' => $revenueAccountId,
+                'side' => 'credit',
+                'amount' => $subtotalAmount,
+            ];
+        }
+
+        if (Decimal::compare($taxAmount, '0') > 0) {
+            $lines[] = [
+                'chart_account_id' => $taxAccountId,
+                'side' => 'credit',
+                'amount' => $taxAmount,
+            ];
+        }
+
+        return $this->postJournal(
+            $workspace,
+            $actor,
+            (int) $branch->id,
+            (string) $folio->currency,
+            $description,
+            hash(
+                'sha256',
+                'hospitality.folio.increment:'.$tenant->getKey().':'.$workspace->getKey().':'.$folio->id.':'.$idempotencyKey,
+            ),
+            (int) $folio->id,
+            $lines,
+        );
+    }
+
     public function checkOut(
         int $workspaceId,
         int $branchId,
@@ -3055,6 +3184,29 @@ class HospitalityService
         return DB::transaction(function () use ($workspaceId, $branchId, $stayId, $actor, $data): int {
             [$tenant, $workspace, , $branch] = $this->context($workspaceId, $branchId, $actor, true);
 
+            $staySnapshot = DB::table('hospitality_stays')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->where('branch_id', $branch->id)
+                ->where('id', $stayId)
+                ->first();
+
+            abort_unless($staySnapshot, 404);
+
+            // Match extension/payment/checkout: reservation -> stay -> room -> folio.
+            $reservation = DB::table('hospitality_reservations')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->where('branch_id', $branch->id)
+                ->where('id', $staySnapshot->reservation_id)
+                ->lockForUpdate()
+                ->first();
+
+            abort_unless($reservation, 404);
+            if ($reservation->status !== 'checked_in') {
+                throw ValidationException::withMessages(['reservation' => 'افزودن خدمت فقط برای رزرو پذیرش‌شده ممکن است.']);
+            }
+
             $stay = DB::table('hospitality_stays')
                 ->where('tenant_id', $tenant->getKey())
                 ->where('workspace_id', $workspace->getKey())
@@ -3068,6 +3220,19 @@ class HospitalityService
                 throw ValidationException::withMessages(['stay' => 'افزودن خدمت فقط برای اقامت باز ممکن است.']);
             }
 
+            $room = DB::table('hospitality_rooms')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->where('branch_id', $branch->id)
+                ->where('id', $stay->room_id)
+                ->lockForUpdate()
+                ->first();
+
+            abort_unless($room, 404);
+            if ($room->operational_status !== 'occupied') {
+                throw ValidationException::withMessages(['room' => 'وضعیت اتاق با اقامت باز سازگار نیست.']);
+            }
+
             $folio = DB::table('hospitality_folios')
                 ->where('tenant_id', $tenant->getKey())
                 ->where('workspace_id', $workspace->getKey())
@@ -3077,9 +3242,6 @@ class HospitalityService
                 ->first();
 
             abort_unless($folio, 404);
-            if ($folio->status !== 'open') {
-                throw ValidationException::withMessages(['folio' => 'پرونده مالی بسته است و قابل تغییر نیست.']);
-            }
 
             $idempotencyKey = trim((string) $data['idempotency_key']);
             $this->assertIdempotencyKey($idempotencyKey);
@@ -3109,11 +3271,16 @@ class HospitalityService
                 ->first();
 
             if ($existingItem) {
-                if (! hash_equals((string) $existingItem->payload_hash, $payloadHash)) {
+                if (! hash_equals((string) $existingItem->payload_hash, $payloadHash)
+                    || (int) $existingItem->folio_id !== (int) $folio->id) {
                     throw ValidationException::withMessages(['idempotency_key' => 'این کلید برای قلم مالی دیگری استفاده شده است.']);
                 }
 
                 return (int) $existingItem->id;
+            }
+
+            if (! in_array($folio->status, ['open', 'partial', 'settled'], true)) {
+                throw ValidationException::withMessages(['folio' => 'پرونده مالی در وضعیت قابل افزودن خدمت نیست.']);
             }
 
             if ($description === ''
@@ -3154,15 +3321,45 @@ class HospitalityService
                 'updated_at' => now(),
             ]);
 
+            $newSubtotal = Decimal::add((string) $folio->subtotal_amount, $subtotalAmount);
+            $newTax = Decimal::add((string) $folio->tax_amount, $taxAmount);
+            $newTotal = Decimal::add((string) $folio->total_amount, $totalAmount);
+            $incrementLedgerEntryId = null;
+
+            if ($folio->recognized_at !== null) {
+                $incrementLedgerEntryId = $this->recognizeFolioIncrement(
+                    $tenant,
+                    $workspace,
+                    $branch,
+                    $actor,
+                    $folio,
+                    $subtotalAmount,
+                    $taxAmount,
+                    $totalAmount,
+                    'شناسایی هزینه خدمت «'.$description.'» در فاکتور اقامت #'.$folio->id,
+                    $idempotencyKey,
+                );
+            }
+
+            $paidAmount = (string) $folio->paid_amount;
+            $settled = $folio->recognized_at !== null && Decimal::compare($paidAmount, $newTotal) >= 0;
+            $nextStatus = $folio->recognized_at === null
+                ? 'open'
+                : ($settled ? 'settled' : (Decimal::compare($paidAmount, '0') > 0 ? 'partial' : 'open'));
+
             DB::table('hospitality_folios')
                 ->where('tenant_id', $tenant->getKey())
                 ->where('workspace_id', $workspace->getKey())
                 ->where('branch_id', $branch->id)
                 ->where('id', $folio->id)
                 ->update([
-                    'subtotal_amount' => Decimal::add((string) $folio->subtotal_amount, $subtotalAmount),
-                    'tax_amount' => Decimal::add((string) $folio->tax_amount, $taxAmount),
-                    'total_amount' => Decimal::add((string) $folio->total_amount, $totalAmount),
+                    'subtotal_amount' => $newSubtotal,
+                    'tax_amount' => $newTax,
+                    'total_amount' => $newTotal,
+                    'status' => $nextStatus,
+                    'settled_at' => $settled ? ($folio->settled_at ?? now()) : null,
+                    'settlement_idempotency_key' => $settled ? $folio->settlement_idempotency_key : null,
+                    'settlement_payload_hash' => $settled ? $folio->settlement_payload_hash : null,
                     'revision' => DB::raw('revision + 1'),
                     'updated_at' => now(),
                 ]);
@@ -3171,6 +3368,8 @@ class HospitalityService
                 'branch_id' => (int) $branch->id,
                 'folio_id' => (int) $folio->id,
                 'kind' => 'service',
+                'increment_ledger_entry_id' => $incrementLedgerEntryId,
+                'recognized' => $folio->recognized_at !== null,
                 'currency' => $folio->currency,
             ]);
 
