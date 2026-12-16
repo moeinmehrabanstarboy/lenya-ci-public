@@ -116,3 +116,18 @@ Scope:
 - Maintain `docs/ai-execution/flame-assistant/DEVELOPMENT_CHECKPOINT.md` and the root `docs/DEVELOPMENT_CHECKPOINT.md` on this workstream branch.
 
 Keep all new work on `feature/flame-ai-assistant`. Do not push commits directly to `development` or `main` for feature implementation. Do not open or merge a PR unless the owner explicitly requests the next integration step. Preserve all existing branch histories, including `feature/lenya-ai-experience-faki`. Never force-push, rewrite history, delete branches, commit secrets, or change unrelated workstreams.
+
+
+## Owner-assigned Reservation, Check-in and Guest Lifecycle workstream (2026-12-16)
+
+The project owner explicitly assigned the guest lifecycle mission to `feature/reservation-checkin-checkout-lifecycle`, created from the verified `development` HEAD `f09302e96c3c4c9c4998e4ff9d6117b58664fc75`. This is a narrow owner-authorized exception to the general frozen-`feature/*` rule and applies only to the hospitality reservation, check-in, stay extension, folio settlement and check-out lifecycle.
+
+Scope:
+- Use the existing Hospitality domain services, reservation/stay/folio tables, accounting ledger, permissions and UI contracts; do not create a parallel booking or payment ledger.
+- Enforce date/time eligibility, one-time check-in, room availability, auditable stay ownership, and safe stay-extension history.
+- Keep scheduled due-for-checkout processing independent of an open browser; never treat time expiry as actual guest departure.
+- Require the real folio balance to be settled before actual checkout unless a separately authorized and audited exception is implemented.
+- Preserve all historical guest, reservation, folio, payment, refund and ledger records.
+- Maintain `docs/reservation-checkin-checkout-lifecycle/DEVELOPMENT_CHECKPOINT.md` and the root `docs/DEVELOPMENT_CHECKPOINT.md` after every logical implementation slice.
+
+Keep all new work on `feature/reservation-checkin-checkout-lifecycle`. Do not commit or push mission changes to `development` or `main`. Do not create or merge a PR unless the owner explicitly requests the integration step. Preserve all branch histories; never force-push, rewrite history, delete branches, commit secrets or change unrelated workstreams.
