@@ -130,7 +130,7 @@ void test('the launcher flame, orbital ring and microphone have separate breathi
 
 void test('text composer starts on one line and expands as the user types', () => {
     assert.match(composer, /rows=\{1\}/);
-    assert.match(composer, /Math\.min\([\s\S]*?currentTarget\.scrollHeight/);
+    assert.match(composer, /Math\.min\([\s\S]*?textarea\.scrollHeight/);
     assert.match(composer, /max-h-44/);
     assert.match(composer, /overflowY =\s*textarea\.scrollHeight > 176 \? 'auto' : 'hidden'/);
     assert.match(composer, /aria-label="نوشتن پیام برای فاکی"/);
