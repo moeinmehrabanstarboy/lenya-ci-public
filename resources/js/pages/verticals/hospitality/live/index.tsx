@@ -412,7 +412,6 @@ export default function HospitalityLiveOperations() {
         const refreshInterval = window.setInterval(() => {
             router.reload({
                 only: ['reservations', 'stays'],
-                preserveState: true,
                 preserveScroll: true,
             });
         }, 60_000);
