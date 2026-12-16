@@ -291,7 +291,9 @@ export default function AssistantComposer({
             : 'bg-violet-500/80';
 
     const assistantVisualStatus: FlameAssistantStatus =
-        liveVoice.status === 'error' || voiceMessageStatus === 'error'
+        liveVoice.status === 'error' ||
+        voice.status === 'error' ||
+        voiceMessageStatus === 'error'
             ? 'error'
             : liveVoice.status === 'speaking'
               ? 'speaking'
