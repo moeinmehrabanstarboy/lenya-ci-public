@@ -18,7 +18,7 @@ Only the following branches may receive new assistant development work:
 | 3 — Growth | Platform acquisition, campaigns, CRM, analytics, experiments, demos and content | `feature/lenya-growth-platform` | Not opened; owner approval required |
 | 4 | Shared operations, Store, Restaurant, Gaming, Hospitality and UX | `assistant-4-operations-vertical-ux-2026-12-10` | Merged PR #105 (2026-12-10) |
 | Jack | Lenya Home, specialized business dashboards, owner/operator experiences, and scoped Gaming customer payments | `feature/lenya-business-dashboards-jack` | Not opened; owner approval required |
-| FAKI | Lenya AI assistant identity and `/ai` experience continuation, three-mode interaction, reference regression and recovery records | `feature/lenya-ai-experience-faki` | Not opened; owner-assigned 2026-12-13 |
+| FAKI | Lenya AI assistant identity and `/ai` experience continuation, three-mode interaction, reference regression and recovery records | `feature/lenya-ai-experience-faki` | Not opened; owner-assigned 2026-12-13 |\n| Flame AI Assistant | Transparent glyph flame, global AI launcher and flame-aligned `/ai` presentation using existing AI contracts | `feature/flame-ai-assistant` | Owner-assigned 2026-12-16; no PR requested |
 | Fakap | Workspace families, shared pricing/subscriptions, entitlements, billing lifecycle and unified workspace dashboard | `feature/lenya-pricing-dashboard-fakap-2026-12-13` | Not opened; owner approval required |
 
 The four workstream branches are distinct and must not be used by another assistant.
@@ -199,3 +199,17 @@ Keep all work on the exact branch above. Do not commit directly to `development`
 ## 18. Owner-directed Apple HIG redesign continuation directly on development (2026-12-14)
 
 The project owner explicitly directed that the product-wide Lenya Apple HIG redesign continue directly on `development`, and the attached execution mandate confirms this target. This is a narrow owner-authorized supersession of the prior branch/PR route for this workstream only. Keep all further Apple HIG UI, design-system, inventory, test and checkpoint changes on `development`; do not commit additional mission work to the historical source branch `feature/lenya-apple-hig-design-system-2026-12-13`. Preserve that source branch and its commit history as audit/recovery material. Do not merge any branch or PR. Never modify `main`. Maintain `docs/DEVELOPMENT_CHECKPOINT.md` as the root recovery source and keep the design-system mission records under `docs/design-system/apple-hig/` synchronized.
+
+
+## Owner-assigned Flame AI Assistant workstream (2026-12-16)
+
+The project owner explicitly assigned the Flame AI visual assistant workstream to `feature/flame-ai-assistant`, based on the latest `development` branch. This is a narrow exception to the general frozen-`feature/*` rule and applies only to the new Flame visual identity, global floating launcher, and its presentation on `/ai`.
+
+Scope:
+- Use the owner-provided `glyph_flame_energy_orbit_gentle_wakeup.html` as the visual source of truth; preserve the transparent glyph flame, gentle sleeping/waking eyes, travelling energy orbit, delayed halo, and voice-wave microphone.
+- Integrate the flame with the existing authenticated Lenya AI interfaces and existing chat, history, tools, memory, voice and workspace authorization; do not create a parallel AI runtime.
+- Keep microphone activation explicitly user-initiated and preserve existing local-first voice and audio privacy behavior.
+- Keep the work visually scoped to the AI launcher and AI experience. Do not modify unrelated application icons or other assistant workstreams.
+- Maintain `docs/ai-execution/flame-assistant/DEVELOPMENT_CHECKPOINT.md` and the root `docs/DEVELOPMENT_CHECKPOINT.md` on this workstream branch.
+
+Keep all new work on `feature/flame-ai-assistant`. Do not push commits directly to `development` or `main` for feature implementation. Do not open or merge a PR unless the owner explicitly requests the next integration step. Preserve all existing branch histories, including `feature/lenya-ai-experience-faki`. Never force-push, rewrite history, delete branches, commit secrets, or change unrelated workstreams.
