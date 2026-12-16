@@ -65,7 +65,6 @@ const wakeFrames: Array<[number, number]> = [
     [2140, 0.16],
     [2380, 1],
 ];
-const wakeDuration = 2380;
 const sleepDuration = 720;
 const orbitDuration = 1150;
 
@@ -784,17 +783,6 @@ export default function FlameAssistantVisual({
         document.addEventListener('visibilitychange', handleVisibilityChange);
         animationFrame = window.requestAnimationFrame(draw);
 
-        return () => {
-            window.cancelAnimationFrame(animationFrame);
-            observer?.disconnect();
-            if (!observer) window.removeEventListener('resize', resize);
-            motionPreference.removeEventListener('change', handleMotionChange);
-            document.removeEventListener(
-                'visibilitychange',
-                handleVisibilityChange,
-            );
-            particles.length = 0;
-        };
         return () => {
             window.cancelAnimationFrame(animationFrame);
             observer?.disconnect();
