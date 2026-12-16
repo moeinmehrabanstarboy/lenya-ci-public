@@ -259,8 +259,6 @@ Schedule::command('tax-invoices:recover-dispatch-leases')
     ->everyMinute()
     ->withoutOverlapping(2);
 
-
-
 Artisan::command('hospitality:advance-stay-statuses {--limit=250}', function (): void {
     $limit = max(1, min(1000, (int) $this->option('limit')));
     $expiredReservations = 0;
