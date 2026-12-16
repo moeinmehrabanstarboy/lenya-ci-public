@@ -1,4 +1,5 @@
 import { useEffect, useRef } from 'react';
+import { createPortal } from 'react-dom';
 import { Link } from '@inertiajs/react';
 import { X } from 'lucide-react';
 
@@ -28,31 +29,76 @@ export default function AssistantFloatingPanel({
     const panelRef = useRef<HTMLElement>(null);
 
     useEffect(() => {
-        panelRef.current
-            ?.querySelector<HTMLTextAreaElement>('textarea')
+        const panel = panelRef.current;
+        const previousOverflow = document.body.style.overflow;
+        document.body.style.overflow = 'hidden';
+
+        panel
+            ?.querySelector<HTMLTextAreaElement>(
+                '#ai-message-composer, textarea',
+            )
             ?.focus({ preventScroll: true });
 
-        const closeOnEscape = (event: KeyboardEvent) => {
+        const handleKeyDown = (event: KeyboardEvent) => {
             if (event.key === 'Escape') {
                 event.preventDefault();
                 onClose();
+                return;
+            }
+
+            if (event.key !== 'Tab' || !panel) return;
+
+            const focusable = Array.from(
+                panel.querySelectorAll<HTMLElement>(
+                    'a[href], button:not(:disabled), textarea:not(:disabled), input:not(:disabled), select:not(:disabled), [tabindex]:not([tabindex="-1"])',
+                ),
+            ).filter((element) => element.offsetParent !== null);
+
+            if (focusable.length === 0) {
+                event.preventDefault();
+                panel.focus();
+                return;
+            }
+
+            const first = focusable[0];
+            const last = focusable[focusable.length - 1];
+
+            if (event.shiftKey && document.activeElement === first) {
+                event.preventDefault();
+                last.focus();
+            } else if (
+                !event.shiftKey &&
+                document.activeElement === last
+            ) {
+                event.preventDefault();
+                first.focus();
             }
         };
 
-        window.addEventListener('keydown', closeOnEscape);
-        return () => window.removeEventListener('keydown', closeOnEscape);
+        window.addEventListener('keydown', handleKeyDown);
+        return () => {
+            window.removeEventListener('keydown', handleKeyDown);
+            document.body.style.overflow = previousOverflow;
+        };
     }, [onClose]);
 
-    return (
-        <section
-            ref={panelRef}
-            id="lenya-ai-floating-panel"
-            role="dialog"
-            aria-modal="false"
-            aria-label="پنل شناور Lenya AI"
-            className="flame-assistant-panel fixed right-3 bottom-[12rem] z-[70] flex h-[min(70dvh,44rem)] w-[calc(100vw-1.5rem)] max-w-[440px] flex-col overflow-hidden rounded-[1.65rem] border shadow-2xl sm:right-6"
-            dir="rtl"
+    return createPortal(
+        <div
+            className="flame-assistant-overlay"
+            onClick={(event) => {
+                if (event.target === event.currentTarget) onClose();
+            }}
         >
+            <section
+                ref={panelRef}
+                id="lenya-ai-floating-panel"
+                role="dialog"
+                aria-modal="true"
+                aria-label="پنل شناور Lenya AI"
+                tabIndex={-1}
+                className="flame-assistant-panel flex min-h-0 w-full max-w-[680px] flex-col overflow-hidden rounded-[1.65rem] border shadow-2xl"
+                dir="rtl"
+            >
             <header className="flame-assistant-panel__header">
                 <div className="flame-assistant-panel__identity">
                     <span
@@ -105,10 +151,13 @@ export default function AssistantFloatingPanel({
             <div className="flame-assistant-panel__chat">
                 <AssistantChat
                     variant="panel"
+                    hideHeader
                     experienceMode={experienceMode}
                     onAssistantStatusChange={onStatusChange}
                 />
             </div>
-        </section>
+            </section>
+        </div>,
+        document.body,
     );
 }
