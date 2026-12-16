@@ -219,7 +219,8 @@ void test('text and voice-message push-to-talk survive their active mode lifecyc
         /\['requesting', 'recording', 'transcribing'\]\.includes\(voice\.status\)/,
     );
     assert.match(composer, /voice\.cancelRecording\(\)/);
-    assert.match(composer, /if \(experienceMode === 'voice-message'\)/);
+    assert.match(composer, /if \(experienceModeRef\.current === 'voice-message'\)/);
+    assert.match(composer, /experienceModeRef\.current = experienceMode/);
 });
 
 void test('the empty conversation keeps message and live status regions visible in the React layout', () => {
