@@ -10,6 +10,9 @@ const visualStyles = read(
 );
 const host = read('resources/js/components/ai/assistant-host.tsx');
 const panel = read('resources/js/components/ai/assistant-floating-panel.tsx');
+const panelStyles = read(
+    'resources/js/components/ai/assistant-floating-panel.css',
+);
 const chat = read('resources/js/components/ai/assistant-chat.tsx');
 const composer = read('resources/js/components/ai/assistant-composer.tsx');
 const experience = read('resources/js/components/ai/lenya-ai-experience.tsx');
@@ -100,7 +103,7 @@ void test('floating assistant is a centered body-level modal above the applicati
     );
     assert.match(
         panelStyles,
-        /\.flame-assistant-overlay\s*\{[\s\S]*?position:\s*fixed;[\s\S]*?z-index:\s*9999;[\s\S]*?align-items:\s*center;[\s\S]*?justify-content:\s*center/,
+        /\.flame-assistant-overlay\s*\{[\s\S]*?position:\s*fixed;[\s\S]*?z-index:\s*2147483000;[\s\S]*?align-items:\s*center;[\s\S]*?justify-content:\s*center/,
     );
     assert.match(
         panelStyles,
@@ -129,6 +132,7 @@ void test('text composer starts on one line and expands as the user types', () =
     assert.match(composer, /rows=\{1\}/);
     assert.match(composer, /Math\.min\([\s\S]*?currentTarget\.scrollHeight/);
     assert.match(composer, /max-h-44/);
+    assert.match(composer, /overflowY =\s*textarea\.scrollHeight > 176 \? 'auto' : 'hidden'/);
     assert.match(composer, /aria-label="نوشتن پیام برای فاکی"/);
     assert.match(
         panelStyles,
