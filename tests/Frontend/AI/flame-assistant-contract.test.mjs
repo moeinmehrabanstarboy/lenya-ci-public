@@ -93,7 +93,6 @@ void test('full AI page uses the flame and retains text, voice-message and live-
     assert.match(experience, /navigationSection=\{navigationSection\}/);
 });
 
-
 void test('floating modal covers and centers over the application', () => {
     assert.ok(panel.includes('createPortal('));
     assert.ok(panel.includes('document.body'));
@@ -132,7 +131,9 @@ void test('flame eyes use a mirrored shape and a visible sleeping expression', (
     assert.ok(visual.includes('context.bezierCurveTo('));
     assert.ok(visual.includes("eyeFill.addColorStop(0.62, '#e8fbff')"));
     assert.ok(
-        visual.includes('A gentle curved lid keeps the sleeping flame expressive'),
+        visual.includes(
+            'A gentle curved lid keeps the sleeping flame expressive',
+        ),
     );
 });
 
