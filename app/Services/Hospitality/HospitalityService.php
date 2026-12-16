@@ -1814,7 +1814,8 @@ class HospitalityService
                 abort_unless($stay, 404);
             }
 
-            if (Decimal::compare((string) $reservation->tax_rate, '0') > 0
+            if ($reservation->status === 'checked_in'
+                || Decimal::compare((string) $reservation->tax_rate, '0') > 0
                 || Decimal::compare((string) $reservation->deposit_amount, '0') > 0) {
                 $this->assertFinancePermission($workspace->getKey(), $tenant->getKey(), $actor);
             }

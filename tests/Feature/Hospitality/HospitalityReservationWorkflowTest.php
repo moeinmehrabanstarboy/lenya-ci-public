@@ -925,6 +925,107 @@ class HospitalityReservationWorkflowTest extends TestCase
         );
     }
 
+
+    public function test_unaccepted_reservation_expires_after_departure_and_cannot_be_checked_in(): void
+    {
+        $fixture = $this->hospitalityFixture('هتل آزمون انقضای رزرو');
+        $owner = $fixture['owner'];
+        $tenant = $fixture['tenant'];
+        $workspace = $fixture['workspace'];
+        $branch = $fixture['branch'];
+        $room = $fixture['rooms']['101'];
+        $base = $fixture['base'];
+        $session = $fixture['session'];
+
+        $this->actingAs($owner)->withSession($session)
+            ->post(route('workspaces.hospitality.reservations.store', $base), [
+                'arrival_date' => '2026-12-03',
+                'departure_date' => '2026-12-04',
+                'guest_count' => 1,
+                'room_id' => $room->id,
+                'rate_id' => $fixture['rateId'],
+                'guest_name' => 'مهمان پذیرش‌نشده',
+                'idempotency_key' => 'hotel-unaccepted-reservation-0001',
+            ])->assertRedirect()->assertSessionHasNoErrors();
+
+        $reservation = DB::table('hospitality_reservations')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('branch_id', $branch->getKey())
+            ->where('idempotency_key', 'hotel-unaccepted-reservation-0001')
+            ->firstOrFail();
+
+        $timezone = (string) DB::table('organizations')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->value('timezone');
+        Carbon::setTestNow(Carbon::parse('2026-12-04 01:00:00', $timezone));
+
+        $this->artisan('hospitality:advance-stay-statuses --limit=250')
+            ->assertExitCode(0);
+
+        $this->assertDatabaseHas('hospitality_reservations', [
+            'id' => $reservation->id,
+            'status' => 'expired',
+            'revision' => 2,
+        ]);
+        $this->assertDatabaseHas('hospitality_reservation_events', [
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $workspace->getKey(),
+            'branch_id' => $branch->getKey(),
+            'reservation_id' => $reservation->id,
+            'from_status' => 'confirmed',
+            'to_status' => 'expired',
+            'actor_user_id' => null,
+        ]);
+        $this->assertDatabaseHas('hospitality_rooms', [
+            'id' => $room->id,
+            'operational_status' => 'ready',
+        ]);
+        $this->assertDatabaseMissing('hospitality_stays', [
+            'reservation_id' => $reservation->id,
+        ]);
+
+        // The expired reservation no longer occupies the room's availability window.
+        $this->actingAs($owner)->withSession($session)
+            ->get(route('workspaces.hospitality.availability', [
+                ...$base,
+                'arrival_date' => '2026-12-04',
+                'departure_date' => '2026-12-05',
+                'guest_count' => 1,
+            ]))
+            ->assertOk()
+            ->assertJsonPath('rooms.0.roomNumber', '101');
+
+        // Re-running the scheduler cannot create another expiry event or revision.
+        $this->artisan('hospitality:advance-stay-statuses --limit=250')
+            ->assertExitCode(0);
+        $this->assertSame(
+            1,
+            DB::table('hospitality_reservation_events')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->where('branch_id', $branch->getKey())
+                ->where('reservation_id', $reservation->id)
+                ->where('to_status', 'expired')
+                ->count(),
+        );
+
+        $this->actingAs($owner)->withSession($session)
+            ->post(route('workspaces.hospitality.reservations.check-in', [
+                ...$base,
+                $reservation->id,
+            ]), [
+                'expected_revision' => 2,
+                'idempotency_key' => 'hotel-expired-reservation-checkin-0001',
+            ])
+            ->assertStatus(409);
+
+        $this->assertDatabaseMissing('hospitality_stays', [
+            'reservation_id' => $reservation->id,
+        ]);
+    }
+
     public function test_hospitality_due_stay_command_runs_every_minute(): void
     {
         $events = app(Schedule::class)->events();

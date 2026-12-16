@@ -352,6 +352,7 @@ const reservationStatus: Record<string, string> = {
     checked_in: 'پذیرش‌شده',
     completed: 'خروج تکمیل‌شده',
     cancelled: 'لغوشده',
+    expired: 'منقضی‌شده',
 };
 const taskStatus: Record<string, string> = {
     pending: 'در انتظار',
@@ -2407,7 +2408,8 @@ export default function HospitalityLiveOperations() {
                                     const canEdit = [
                                         'confirmed',
                                         'checked_in',
-                                    ].includes(reservation.status);
+                                    ].includes(reservation.status) &&
+                                        (reservation.status !== 'checked_in' || props.canSettle);
                                     return (
                                         <article
                                             key={reservation.id}
@@ -3046,7 +3048,8 @@ export default function HospitalityLiveOperations() {
                                             </div>
                                         )}
                                         {['active', 'checkout_due', 'awaiting_settlement'].includes(stay.status) &&
-                                            props.canManage && (
+                                            props.canManage &&
+                                            (stay.folio_recognized_at === null || props.canSettle) && (
                                                 <div className="space-y-3">
                                                     <form
                                                         onSubmit={(event) =>

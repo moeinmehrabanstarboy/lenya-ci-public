@@ -263,6 +263,124 @@ Schedule::command('tax-invoices:recover-dispatch-leases')
 
 Artisan::command('hospitality:advance-stay-statuses {--limit=250}', function (): void {
     $limit = max(1, min(1000, (int) $this->option('limit')));
+    $expiredReservations = 0;
+    $unacceptedReservations = DB::table('hospitality_reservations as reservations')
+        ->join('branches as branches', function ($join): void {
+            $join->on('branches.id', '=', 'reservations.branch_id')
+                ->on('branches.tenant_id', '=', 'reservations.tenant_id')
+                ->on('branches.workspace_id', '=', 'reservations.workspace_id');
+        })
+        ->join('organizations as organizations', function ($join): void {
+            $join->on('organizations.id', '=', 'branches.organization_id')
+                ->on('organizations.tenant_id', '=', 'reservations.tenant_id')
+                ->on('organizations.workspace_id', '=', 'reservations.workspace_id');
+        })
+        ->where('reservations.status', 'confirmed')
+        ->whereDate('reservations.departure_date', '<=', CarbonImmutable::now('UTC')->addDay()->toDateString())
+        ->whereNotExists(function ($query): void {
+            $query->selectRaw('1')
+                ->from('hospitality_stays as stays')
+                ->whereColumn('stays.reservation_id', 'reservations.id')
+                ->whereColumn('stays.tenant_id', 'reservations.tenant_id')
+                ->whereColumn('stays.workspace_id', 'reservations.workspace_id')
+                ->whereColumn('stays.branch_id', 'reservations.branch_id');
+        })
+        ->orderBy('reservations.departure_date')
+        ->orderBy('reservations.id')
+        ->limit($limit)
+        ->get([
+            'reservations.id as reservation_id',
+            'reservations.tenant_id',
+            'reservations.workspace_id',
+            'reservations.branch_id',
+            'organizations.timezone',
+        ]);
+
+    foreach ($unacceptedReservations as $candidate) {
+        $expired = DB::transaction(function () use ($candidate): bool {
+            $reservation = DB::table('hospitality_reservations')
+                ->where('tenant_id', $candidate->tenant_id)
+                ->where('workspace_id', $candidate->workspace_id)
+                ->where('branch_id', $candidate->branch_id)
+                ->where('id', $candidate->reservation_id)
+                ->lockForUpdate()
+                ->first();
+
+            if (! $reservation || $reservation->status !== 'confirmed') {
+                return false;
+            }
+
+            // Check again under the reservation lock; a successful check-in wins the race.
+            if (DB::table('hospitality_stays')
+                ->where('tenant_id', $candidate->tenant_id)
+                ->where('workspace_id', $candidate->workspace_id)
+                ->where('branch_id', $candidate->branch_id)
+                ->where('reservation_id', $reservation->id)
+                ->exists()) {
+                return false;
+            }
+
+            $timezone = filled($candidate->timezone) ? (string) $candidate->timezone : 'UTC';
+            $localNow = CarbonImmutable::now($timezone);
+            $departureTime = ($reservation->departure_time ?? null) ?: '00:00:00';
+            $departureAt = CarbonImmutable::parse(
+                (string) $reservation->departure_date.' '.$departureTime,
+                $timezone,
+            );
+
+            if ($localNow->lessThan($departureAt)) {
+                return false;
+            }
+
+            $occurredAt = now();
+            $idempotencyKey = hash(
+                'sha256',
+                'hospitality.reservation.expired:'.$candidate->tenant_id.':'.$candidate->workspace_id.':'.$candidate->branch_id.':'.$reservation->id.':'.$reservation->departure_date.':'.$departureTime,
+            );
+            $payloadHash = hash('sha256', json_encode([
+                'reservation_id' => (int) $reservation->id,
+                'departure_date' => (string) $reservation->departure_date,
+                'departure_time' => $departureTime,
+                'from_status' => 'confirmed',
+                'to_status' => 'expired',
+            ], JSON_THROW_ON_ERROR));
+
+            DB::table('hospitality_reservations')
+                ->where('tenant_id', $candidate->tenant_id)
+                ->where('workspace_id', $candidate->workspace_id)
+                ->where('branch_id', $candidate->branch_id)
+                ->where('id', $reservation->id)
+                ->where('status', 'confirmed')
+                ->update([
+                    'status' => 'expired',
+                    'revision' => DB::raw('revision + 1'),
+                    'updated_at' => $occurredAt,
+                ]);
+
+            DB::table('hospitality_reservation_events')->insert([
+                'tenant_id' => $candidate->tenant_id,
+                'workspace_id' => $candidate->workspace_id,
+                'branch_id' => $candidate->branch_id,
+                'reservation_id' => $reservation->id,
+                'from_status' => 'confirmed',
+                'to_status' => 'expired',
+                'reason' => 'بازه رزرو پایان یافت و پذیرش مهمان تا زمان خروج برنامه‌ریزی‌شده ثبت نشد.',
+                'actor_user_id' => null,
+                'idempotency_key' => $idempotencyKey,
+                'payload_hash' => $payloadHash,
+                'occurred_at' => $occurredAt,
+                'created_at' => $occurredAt,
+                'updated_at' => $occurredAt,
+            ]);
+
+            return true;
+        }, 3);
+
+        if ($expired) {
+            $expiredReservations++;
+        }
+    }
+
     $candidates = DB::table('hospitality_stays as stays')
         ->join('hospitality_reservations as reservations', function ($join): void {
             $join->on('reservations.id', '=', 'stays.reservation_id')
@@ -431,7 +549,7 @@ Artisan::command('hospitality:advance-stay-statuses {--limit=250}', function ():
         }
     }
 
-    $this->info("Advanced {$updated} due hospitality stay(s); no guest checkout was completed automatically.");
+    $this->info("Expired {$expiredReservations} unaccepted reservation(s) and advanced {$updated} due stay(s); no guest checkout was completed automatically.");
 })->purpose('Advance due hospitality stays to checkout or settlement states without registering actual departure');
 
 Schedule::command('hospitality:advance-stay-statuses --limit=250')
