@@ -299,7 +299,6 @@
     }
 }
 
-
 /* Audio modes use a dedicated high-contrast palette inside the portal.
    The portal lives under document.body, outside the app's .dark wrapper. */
 .flame-assistant-panel.dark {
@@ -459,25 +458,17 @@
     color: #83d7ff !important;
 }
 
-.flame-assistant-panel__chat
-    #lenya-live-voice-stage
-    [class*='bg-background'] {
+.flame-assistant-panel__chat #lenya-live-voice-stage [class*='bg-background'] {
     background-color: rgba(7, 22, 43, 0.88) !important;
 }
 
-.flame-assistant-panel__chat
-    #lenya-live-voice-stage
-    [class*='bg-muted'] {
+.flame-assistant-panel__chat #lenya-live-voice-stage [class*='bg-muted'] {
     background-color: rgba(35, 57, 88, 0.82) !important;
     color: #d7e5f7 !important;
 }
 
-.flame-assistant-panel__chat
-    #lenya-live-voice-stage
-    [class*='text-rose-700'],
-.flame-assistant-panel__chat
-    #lenya-live-voice-stage
-    [class*='text-rose-600'] {
+.flame-assistant-panel__chat #lenya-live-voice-stage [class*='text-rose-700'],
+.flame-assistant-panel__chat #lenya-live-voice-stage [class*='text-rose-600'] {
     color: #ffb7c4 !important;
 }
 
@@ -487,9 +478,7 @@
     color: #d1c2ff !important;
 }
 
-.flame-assistant-panel__chat
-    #lenya-live-voice-stage
-    textarea {
+.flame-assistant-panel__chat #lenya-live-voice-stage textarea {
     min-height: 7rem;
     border-color: rgba(132, 178, 232, 0.36);
     background: #07172d !important;
@@ -497,9 +486,7 @@
     caret-color: #83d7ff;
 }
 
-.flame-assistant-panel__chat
-    #lenya-live-voice-stage
-    textarea::placeholder {
+.flame-assistant-panel__chat #lenya-live-voice-stage textarea::placeholder {
     color: #9eb4d4;
 }
 
@@ -527,7 +514,6 @@
     color: #d9ccff !important;
 }
 
-
 .flame-assistant-panel__chat
     > section[data-experience-mode='voice-message']
     [data-chat-messages] {
@@ -546,8 +532,10 @@
     background: rgba(5, 16, 32, 0.28);
 }
 
-.flame-assistant-panel__chat
-    form[data-experience-mode='live-voice'] {
-    background:
-        linear-gradient(180deg, rgba(8, 24, 46, 0.98), rgba(5, 15, 30, 0.99));
+.flame-assistant-panel__chat form[data-experience-mode='live-voice'] {
+    background: linear-gradient(
+        180deg,
+        rgba(8, 24, 46, 0.98),
+        rgba(5, 15, 30, 0.99)
+    );
 }
