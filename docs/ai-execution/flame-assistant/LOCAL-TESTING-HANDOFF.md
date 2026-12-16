@@ -5,10 +5,10 @@ Date: 2026-12-16
 ## Source revision
 
 - Branch: `feature/flame-ai-assistant`
-- Code HEAD: `f7da6c89209de9df0199fb38cb858c061cdafecf`
-- Base: `development` at `f09302e96c3c4c9c4998e4ff9d6117b58664fc75`
+- Latest code candidate: `2ca0c47a6018fbdccbdaa070c6d49757996c3def` (UI commit `3682f99`, test correction `b340c07`, Oxfmt correction `2ca0c47`).
+- Base: `development` at `f09302e96c3c4c9c4998e4ff9d6117b58664fc75`.
 - PR: #159, Draft, open, not merged.
-- No feature changes were made directly to `development` or `main`.
+- `development` currently `e83adac55c9f29788949b6dc11d39f3e59a690e9`; `main` remains `6f878f5185a94fc7e0757593202f8948fccdd7bd`. Neither was modified by this UI change.
 
 ## Latest UI refinements — 2026-12-16
 
@@ -16,8 +16,9 @@ Date: 2026-12-16
 - Flame eyes redrawn as a balanced mirrored pair with a more natural position, consistent highlights and visible sleepy lids.
 - Floating FAKI window now portals to `document.body` above the application chrome, dims/blurs the background and stays centered on phones.
 - Dialog locks page scroll, closes with Escape/backdrop click and traps keyboard focus.
-- Duplicate chat header removed only from the floating window; the full `/ai` page keeps its toolbar.
-- Chat history area receives the available height; the composer starts as one line and grows to 176px before scrolling.
+- The repeated inner `AssistantChat` toolbar is hidden in both the floating window and full `/ai` page; outer floating-panel identity, close and mode controls remain.
+- Message viewport gains the freed toolbar height. Full-page welcome spacing is responsive instead of a fixed 96px.
+- The text composer is compact: 40px initial textarea, auto-grows to 144px then scrolls internally, with 36px microphone/send controls.
 
 
 
@@ -66,35 +67,45 @@ Infrastructure / external caveats:
 - FAKI responsive visual validation was still running at the last poll.
 - Owner-side manual WAMP acceptance remains required, especially browser microphone permissions and the local Qwen/Ollama runtime.
 
-## Get the branch on Windows WAMP
+## Get an isolated preview on Windows WAMP
+
+Keep the existing `C:\\wamp64\\www\\lenya` working tree on `development`. Use a separate Git worktree so testing the feature does not switch or overwrite the user's current branch.
 
 Run in PowerShell:
 
 ```powershell
-Set-Location C:\\wamp64\\www\\lenya
+$source = "C:\\wamp64\\www\\lenya"
+$preview = "C:\\wamp64\\www\\lenya-flame-preview"
+
+Set-Location $source
 git status --short
 git fetch origin
 
-$localBranch = git branch --list feature/flame-ai-assistant
-if ($localBranch) {
-    git switch feature/flame-ai-assistant
-} else {
-    git switch --track -c feature/flame-ai-assistant origin/feature/flame-ai-assistant
+if (Test-Path $preview) {
+    throw "Preview folder already exists. Inspect it manually; do not overwrite it."
 }
 
-git pull --ff-only origin feature/flame-ai-assistant
-git rev-parse HEAD
+git worktree add --detach $preview origin/feature/flame-ai-assistant
 
+if (Test-Path "$source\\.env") {
+    Copy-Item "$source\\.env" "$preview\\.env"
+}
+
+Set-Location $preview
+git rev-parse HEAD
 composer install --no-interaction
 npm ci
 npm run build
+php artisan serve --host=127.0.0.1 --port=8001
 ```
 
-Only switch branches when `git status --short` is empty. Do not stash, reset or overwrite uncommitted local work as part of this handoff. No new database migration was introduced by this Flame UI work.
+After copying `.env`, set `APP_URL=http://127.0.0.1:8001`. Point `DB_DATABASE` to a separate preview database (create/import a safe copy first); do not let preview writes or test migrations touch the main local database. No migration was added by this UI refinement, but the wider feature branch may contain other changes based on its development base.
 
-Start the application using the existing WAMP configuration (or `php artisan serve --host=127.0.0.1 --port=8000` when appropriate), then verify:
-- `http://127.0.0.1:8000/dashboard` — floating Flame launcher.
-- `http://127.0.0.1:8000/ai` — full AI experience.
+Verify:
+- `http://127.0.0.1:8001/dashboard` — global floating Flame launcher.
+- `http://127.0.0.1:8001/ai` — full AI experience with the repeated toolbar hidden and compact composer.
+
+Do not switch the existing development working tree, stash, reset, clean or overwrite any local modifications.
 
 ## Current changed files
 
@@ -110,3 +121,13 @@ Start the application using the existing WAMP configuration (or `php artisan ser
 ## Next action
 
 Owner performs manual WAMP/browser acceptance with the actual local model and grants microphone permission. Keep PR #159 Draft and do not merge to `development` or `main` without explicit owner approval.
+
+
+## Latest toolbar/composer refinement — 2026-12-16
+
+- UI commit: `3682f996911a0467840608110302c83a12edec6d`; test fix: `b340c078da6abb249717b91a5fa07d4e9b564185`; formatting fix: `2ca0c47a6018fbdccbdaa070c6d49757996c3def`.
+- Removed the inner header from the full `/ai` page as well as the floating panel; outer floating panel controls are retained.
+- Welcome spacing is adaptive; composer starts at 40px and grows to 144px; mic/send controls are 36px.
+- Current exact-head GitHub Actions: tests `49922741119`, operations-MySQL `49922741106`, security audit `49922741048`. At handoff edit these were still in progress; check the final status before treating the code as CI-green.
+- Previous AI browser fixture failure remains unverified on this branch head. Owner-side local WAMP visual acceptance, microphone permissions and Qwen/Ollama runtime are outstanding.
+- Current branch head before this documentation commit: `2ca0c47a6018fbdccbdaa070c6d49757996c3def`. PR #159 remains Draft/open/unmerged; never merge without explicit owner approval.

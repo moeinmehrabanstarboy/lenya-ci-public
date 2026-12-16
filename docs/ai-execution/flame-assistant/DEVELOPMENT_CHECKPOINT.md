@@ -278,3 +278,31 @@ Applied decisions: keep custom motion purposeful and gesture-consistent; let use
 3. Keep PR #159 Draft and unmerged until the owner explicitly directs otherwise.
 
 **Governance:** this work remains on `feature/flame-ai-assistant`; `development` and `main` were not changed.
+
+
+## Inner toolbar removal and compact composer — 2026-12-16
+
+**Latest code candidate:** `2ca0c47a6018fbdccbdaa070c6d49757996c3def` on `feature/flame-ai-assistant`.
+
+### Completed
+- Set `hideHeader` on the full `/ai` page AssistantChat, matching the floating-panel implementation. The repeated model-status toolbar, scope selector, refresh, memory, forms, history and new-conversation controls are no longer rendered inside this chat surface.
+- Preserved the outer floating panel identity/mode/close header; this is a separate header and was not in the supplied redundant toolbar.
+- Reduced welcome top offset from a fixed 96px to a responsive clamp to use the message viewport more effectively.
+- Refined composer with a smaller translucent surface, 40px initial textarea, 144px auto-grow cap, internal textarea scrolling, 36px mic/send buttons and smaller helper text.
+- Existing text send, keyboard shortcuts, microphone hold/release, audio-message and live-voice state paths were retained.
+- Updated `tests/Frontend/AI/flame-assistant-contract.test.mjs` to cover both header suppression paths and the responsive composer.
+
+### Commits and files
+- UI commit: `3682f996911a0467840608110302c83a12edec6d`.
+- Test-regex correction: `b340c078da6abb249717b91a5fa07d4e9b564185`.
+- Oxfmt correction: `2ca0c47a6018fbdccbdaa070c6d49757996c3def`.
+- Files: `resources/js/components/ai/lenya-ai-experience.tsx`, `resources/js/components/ai/assistant-composer.tsx`, `resources/js/components/ai/assistant-floating-panel.css`, `resources/js/components/ai/lenya-ai-experience.css`, `tests/Frontend/AI/flame-assistant-contract.test.mjs`.
+
+### Validation status
+- Fifteen focused static source assertions passed when reviewing the changed contract/source.
+- Current exact-head jobs at time of this update: `tests` run `49922741119`, `operations-mysql` run `49922741106`, `security-audit` run `49922741048` — still running; check final outcomes before calling this slice CI-complete.
+- Earlier candidate `3682f99` had a malformed regex in its new test; fixed in `b340c07`. The b340 candidate exposed one Oxfmt formatting issue in the test file; fixed in `2ca0c47`.
+- Older AI browser run `49916609888` failed on fixture composer mounting and has not been rerun against this code. Current `tests` push workflow skips its Assistant4 browser job because the branch is not in that workflow's allowlist.
+- Manual WAMP, microphone permission and local Qwen/Ollama tests are still pending.
+
+**Governance:** feature work only on `feature/flame-ai-assistant`; latest verified `development` SHA `e83adac55c9f29788949b6dc11d39f3e59a690e9`; `main` SHA `6f878f5185a94fc7e0757593202f8948fccdd7bd`. Neither branch was changed; PR #159 remains Draft/open/unmerged.

@@ -3413,3 +3413,19 @@ php artisan serve --host=127.0.0.1 --port=8000
 - Detailed implementation/checkpoint: `docs/ai-execution/flame-assistant/DEVELOPMENT_CHECKPOINT.md`; local Windows handoff: `docs/ai-execution/flame-assistant/LOCAL-TESTING-HANDOFF.md`.
 - At last poll: tests run `49913667007` pending, operations-MySQL run `49913666832` queued, security run `49913666914` in progress; PR browser/voice/FAKI visual and formatter runs queued or in progress. No success is claimed before final results.
 - Local WAMP acceptance remains outstanding. `development` and `main` were not changed and PR #159 remains unmerged.
+
+
+## FAKI inner-toolbar removal and compact composer — 2026-12-16
+
+- **Branch:** `feature/flame-ai-assistant`; **tested code candidate:** `2ca0c47a6018fbdccbdaa070c6d49757996c3def`.
+- **UI commit:** `3682f996911a0467840608110302c83a12edec6d`; test-contract correction: `b340c078da6abb249717b91a5fa07d4e9b564185`; Oxfmt follow-up: `2ca0c47a6018fbdccbdaa070c6d49757996c3def`.
+- Removed the redundant inner `AssistantChat` toolbar from both the floating chat and the full `/ai` page using the existing `hideHeader` contract. The outer floating-panel header and its close/mode controls remain.
+- Freed message-view height; changed the full-page welcome top spacing from a fixed 96px to responsive `clamp(1.5rem, 5vh, 3.25rem)`.
+- Redesigned the text composer as a compact translucent, rounded input surface; textarea starts at 40px, grows to 144px then scrolls internally. Mic/send buttons are 36px. Existing Enter/Shift+Enter, push-to-talk, voice-message and live-voice behavior remain.
+- Changed files: `resources/js/components/ai/lenya-ai-experience.tsx`, `resources/js/components/ai/assistant-composer.tsx`, `resources/js/components/ai/assistant-floating-panel.css`, `resources/js/components/ai/lenya-ai-experience.css`, `tests/Frontend/AI/flame-assistant-contract.test.mjs`.
+- Added/updated contracts for toolbar visibility, responsive welcome spacing and the compact composer. Direct static source review passed 15 focused assertions; this is not a substitute for the repository CI suite.
+- Exact-head CI for code candidate `2ca0c47`: tests run `49922741119`, operations-MySQL run `49922741106`, security run `49922741048`. Their results were still running at this checkpoint update; no final green status is claimed here.
+- Earlier candidate `3682f99` failed static quality due a malformed test regex; fixed in `b340c07`. Candidate `b340c07` then failed Oxfmt on the new contract test only; corrected in `2ca0c47`. The current exact-head workflow is responsible for validating those fixes.
+- Prior AI browser run `49916609888` on an older head failed while waiting for the fixture composer to mount; it has not been revalidated on this UI candidate and remains a separate outstanding browser risk. Current push workflow's Assistant4 browser job is skipped by its branch condition.
+- Local Windows/WAMP visual, microphone and local Qwen/Ollama acceptance have not been performed. Follow the isolated preview worktree instructions in `docs/ai-execution/flame-assistant/LOCAL-TESTING-HANDOFF.md`.
+- PR #159 remains Draft/open/unmerged. `development` was at `e83adac55c9f29788949b6dc11d39f3e59a690e9` and `main` at `6f878f5185a94fc7e0757593202f8948fccdd7bd` when checked; neither was modified. Do not merge without explicit owner approval.
