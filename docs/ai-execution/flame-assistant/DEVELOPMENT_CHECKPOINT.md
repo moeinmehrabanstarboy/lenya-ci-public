@@ -239,3 +239,42 @@ Applied decisions: keep custom motion purposeful and gesture-consistent; let use
 4. Owner can then pull `feature/flame-ai-assistant` for WAMP testing. Do not merge PR #159 without explicit permission.
 
 **Governance:** edits remained on `feature/flame-ai-assistant`; `development` and `main` were not changed. PR #159 remains Draft/open/unmerged.
+
+
+## Audio and live-voice contrast refinement — 2026-12-16
+
+### Source state
+- **Branch:** `feature/flame-ai-assistant`
+- **Application/test code HEAD:** `b8fc38b3c8ab7b29f351a71be2c824ec55eff8f9`
+- **Base:** `development` at `f09302e96c3c4c9c4998e4ff9d6117b58664fc75`
+- **PR:** #159, Draft, open, not merged.
+- **Compare before this checkpoint:** 101 commits ahead, 0 behind.
+
+### Work completed
+- The floating dialog now carries its own `.dark` root class. This matters because the dialog is rendered in a portal under `document.body`, outside the application's normal dark-theme wrapper; Tailwind dark variants now apply inside the portal.
+- Audio-message bubbles have separate, high-contrast user/assistant surfaces, readable status text and native audio controls configured for dark color-scheme.
+- Voice-message mode has a distinct blue/cyan identity; recording switches to a clear rose/red state, and transcription/requesting gets a violet state.
+- Live-voice stage has a dedicated dark-blue surface and readable foregrounds, with cyan for ready/listening, rose for user recording and violet for FAKI speaking/thinking. Transcript editor, stage labels and action buttons have explicit high-contrast colors.
+- Added stable data attributes for experience mode, recorder status, live-voice status and audio message role so styles target the actual interaction state.
+- Added regression contracts for audio message surfaces, native player scheme and live/recording state colors.
+
+### Files changed in this refinement
+- `resources/js/components/ai/assistant-floating-panel.tsx`
+- `resources/js/components/ai/assistant-floating-panel.css`
+- `resources/js/components/ai/assistant-composer.tsx`
+- `resources/js/components/ai/assistant-message.tsx`
+- `tests/Frontend/AI/flame-assistant-contract.test.mjs`
+
+### Validation state at last poll for exact code HEAD
+- `tests` push run `49913667007`: pending.
+- `operations-mysql` push run `49913666832`: queued.
+- `security-audit` push run `49913666914`: in progress.
+- PR validation: browser run `49913680170` in progress; AI Persian voice run `49913680248` queued; FAKI frontend and responsive/MySQL jobs in run `49913680255` queued; Assistant 4 formatter run `49913681668` queued; payment run `49913680323` in progress.
+- These results are not passes yet. No local browser/WAMP or actual-screen color acceptance is claimed.
+
+### Next action
+1. Poll the current code SHA workflows and address any formatter, frontend-contract, TypeScript, build, browser or visual failure.
+2. Update this checkpoint and local handoff with results from the final tested head.
+3. Keep PR #159 Draft and unmerged until the owner explicitly directs otherwise.
+
+**Governance:** this work remains on `feature/flame-ai-assistant`; `development` and `main` were not changed.
