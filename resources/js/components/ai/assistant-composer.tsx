@@ -830,6 +830,7 @@ export default function AssistantComposer({
                         }}
                         rows={1}
                         maxLength={12000}
+                        aria-label="نوشتن پیام برای فاکی"
                         placeholder="پیام خود را بنویسید…"
                         disabled={disabled || liveVoice.active}
                         className="max-h-44 min-h-11 flex-1 resize-none bg-transparent px-2 py-2 text-sm leading-6 outline-none placeholder:text-muted-foreground disabled:opacity-60"
