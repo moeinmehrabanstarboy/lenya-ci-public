@@ -15,6 +15,7 @@ const panelStyles = read(
 );
 const chat = read('resources/js/components/ai/assistant-chat.tsx');
 const composer = read('resources/js/components/ai/assistant-composer.tsx');
+const messages = read('resources/js/components/ai/assistant-message.tsx');
 const experience = read('resources/js/components/ai/lenya-ai-experience.tsx');
 
 void test('flame visual keeps the transparent canvas and the original wake/orbit states', () => {
@@ -146,4 +147,40 @@ void test('flame eyes use one mirrored, aligned shape with a stable cool-white f
     assert.match(visual, /eyeFill\.addColorStop\(0\.62, '#e8fbff'\)/);
     assert.doesNotMatch(visual, /if \(side < 0\)/);
     assert.match(visual, /A gentle curved lid keeps the sleeping flame expressive/);
+});
+
+void test('audio message bubbles and media controls have distinct dark-mode contrast', () => {
+    assert.match(panel, /flame-assistant-panel dark/);
+    assert.match(messages, /data-display-mode=\{displayMode\}/);
+    assert.match(messages, /data-message-role=\{isUser \? 'user' : 'assistant'\}/);
+    assert.match(
+        panelStyles,
+        /article\[data-display-mode='audio'\]\[data-message-role='user'\][\s\S]*?color: #f0f7ff !important/,
+    );
+    assert.match(
+        panelStyles,
+        /article\[data-display-mode='audio'\]\[data-message-role='assistant'\][\s\S]*?color: #edf5ff !important/,
+    );
+    assert.match(
+        panelStyles,
+        /article\[data-display-mode='audio'\] audio[\s\S]*?color-scheme: dark/,
+    );
+});
+
+void test('voice-message and live-voice controls use readable state colors in the portal', () => {
+    assert.match(composer, /data-experience-mode=\{experienceMode\}/);
+    assert.match(composer, /data-voice-control="message"/);
+    assert.match(composer, /data-live-voice-status=\{liveVoice\.status\}/);
+    assert.match(
+        panelStyles,
+        /\[data-voice-control='message'\]\[data-voice-status='recording'\][\s\S]*?color: #ffb7c4/,
+    );
+    assert.match(
+        panelStyles,
+        /#lenya-live-voice-stage\[data-live-voice-status='speaking'\][\s\S]*?border-color: rgba\(167, 139, 250/,
+    );
+    assert.match(
+        panelStyles,
+        /#lenya-live-voice-stage[\s\S]*?textarea[\s\S]*?background: #07172d !important;[\s\S]*?color: #f4f8ff !important/,
+    );
 });
