@@ -1,4 +1,10 @@
-import { useEffect, useId, useRef, type CSSProperties } from 'react';
+import {
+    useEffect,
+    useId,
+    useRef,
+    type CSSProperties,
+    type Ref,
+} from 'react';
 
 import './flame-assistant-visual.css';
 
@@ -21,6 +27,7 @@ type FlameAssistantVisualProps = {
     audioLevel?: number;
     onFlameClick?: () => void;
     onMicrophoneClick?: () => void;
+    stageButtonRef?: Ref<HTMLButtonElement>;
 };
 
 const statusLabels: Record<FlameAssistantStatus, string> = {
@@ -85,6 +92,7 @@ export default function FlameAssistantVisual({
     audioLevel = 0,
     onFlameClick,
     onMicrophoneClick,
+    stageButtonRef,
 }: FlameAssistantVisualProps) {
     const canvasRef = useRef<HTMLCanvasElement>(null);
     const rootRef = useRef<HTMLDivElement>(null);
@@ -820,6 +828,7 @@ export default function FlameAssistantVisual({
             }
         >
             <button
+                ref={stageButtonRef}
                 type="button"
                 className="flame-assistant-visual__stage"
                 onClick={onFlameClick}
