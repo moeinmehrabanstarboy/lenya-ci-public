@@ -621,7 +621,7 @@ class HospitalityService
             ->values();
 
         $today = CarbonImmutable::now((string) $organization->timezone)->toDateString();
-        $nowTimestamp = now()->getTimestamp();
+        $nowTimestamp = CarbonImmutable::now((string) $organization->timezone)->getTimestamp();
         $scope = fn ($query) => $query
             ->where('tenant_id', $tenant->getKey())
             ->where('workspace_id', $workspace->getKey());
@@ -696,6 +696,8 @@ class HospitalityService
                 'hospitality_reservations.guest_count',
                 'hospitality_reservations.arrival_date',
                 'hospitality_reservations.departure_date',
+                'hospitality_reservations.arrival_time',
+                'hospitality_reservations.departure_time',
                 'hospitality_reservations.status',
                 'hospitality_reservations.revision',
                 ...($canViewFinance ? [
@@ -790,9 +792,13 @@ class HospitalityService
                 'hospitality_stays.status',
                 'hospitality_stays.revision',
                 'hospitality_stays.checked_in_at',
+                'hospitality_stays.checked_in_by',
                 'hospitality_stays.checked_out_at',
+                'hospitality_stays.checked_out_by',
                 'hospitality_reservations.arrival_date',
                 'hospitality_reservations.departure_date',
+                'hospitality_reservations.arrival_time',
+                'hospitality_reservations.departure_time',
                 'hospitality_rooms.room_number',
                 'hospitality_folios.id as folio_id',
                 'hospitality_folios.status as folio_status',
@@ -946,17 +952,25 @@ class HospitalityService
                     ])->values()
                     : collect(),
             ])->values(),
-            'stays' => $stays->map(fn (object $stay): array => [
-                ...(array) $stay,
-                'elapsed_seconds' => max(
-                    0,
-                    ($stay->checked_out_at !== null
-                        ? strtotime((string) $stay->checked_out_at)
-                        : ($stay->status === 'active'
-                            ? $nowTimestamp
-                            : strtotime((string) $stay->checked_in_at)))
-                        - strtotime((string) $stay->checked_in_at),
-                ),
+            'stays' => $stays->map(function (object $stay) use ($organization, $nowTimestamp): array {
+                $departureAt = CarbonImmutable::parse(
+                    (string) $stay->departure_date.' '.(($stay->departure_time ?? null) ?: '00:00:00'),
+                    (string) $organization->timezone,
+                );
+
+                return [
+                    ...(array) $stay,
+                    'departure_at' => $departureAt->toIso8601String(),
+                    'remaining_seconds' => $stay->checked_out_at === null
+                        ? max(0, $departureAt->getTimestamp() - $nowTimestamp)
+                        : 0,
+                    'elapsed_seconds' => max(
+                        0,
+                        ($stay->checked_out_at !== null
+                            ? strtotime((string) $stay->checked_out_at)
+                            : $nowTimestamp)
+                            - strtotime((string) $stay->checked_in_at),
+                    ),
                 'folio_total' => $canViewFinance ? $formatAmount($stay->folio_total) : null,
                 'folio_subtotal' => $canViewFinance ? $formatAmount($stay->folio_subtotal) : null,
                 'folio_tax' => $canViewFinance ? $formatAmount($stay->folio_tax) : null,
@@ -988,7 +1002,8 @@ class HospitalityService
                         return $formatted;
                     })->values()
                     : collect(),
-            ])->values(),
+                ];
+            })->values(),
             'tasks' => $tasks->map(function (object $task) use ($taskEvents, $nowTimestamp): array {
                 $events = $taskEvents->get($task->id, collect());
                 $startedEvent = $events->first(static fn (object $event): bool => $event->to_status === 'in_progress');
@@ -1385,6 +1400,8 @@ class HospitalityService
             $this->assertIdempotencyKey($idempotencyKey);
             $arrival = (string) $data['arrival_date'];
             $departure = (string) $data['departure_date'];
+            $arrivalTime = isset($data['arrival_time']) && $data['arrival_time'] !== '' ? (string) $data['arrival_time'] : null;
+            $departureTime = isset($data['departure_time']) && $data['departure_time'] !== '' ? (string) $data['departure_time'] : null;
             $guestCount = (int) $data['guest_count'];
             $roomId = (int) $data['room_id'];
             $rateId = (int) $data['rate_id'];
@@ -1439,6 +1456,8 @@ class HospitalityService
                 'guest_count' => $guestCount,
                 'arrival_date' => $arrival,
                 'departure_date' => $departure,
+                'arrival_time' => $arrivalTime,
+                'departure_time' => $departureTime,
                 'tax_rate' => $taxRate,
                 'deposit_amount' => $depositAmount,
                 'deposit_financial_account_id' => $depositFinancialAccountId,
@@ -1531,6 +1550,8 @@ class HospitalityService
                 'guest_count' => $guestCount,
                 'arrival_date' => $arrival,
                 'departure_date' => $departure,
+                'arrival_time' => $arrivalTime,
+                'departure_time' => $departureTime,
                 'status' => 'confirmed',
                 'revision' => 1,
                 'nightly_rate_snapshot' => $nightlyRate,
@@ -1638,6 +1659,9 @@ class HospitalityService
         string $arrival,
         string $departure,
         string $idempotencyKey,
+        ?string $arrivalTime = null,
+        ?string $departureTime = null,
+        ?string $reason = null,
     ): void {
         DB::transaction(function () use (
             $workspaceId,
@@ -1648,6 +1672,9 @@ class HospitalityService
             $arrival,
             $departure,
             $idempotencyKey,
+            $arrivalTime,
+            $departureTime,
+            $reason,
         ): void {
             [$tenant, $workspace, $organization, $branch] = $this->context($workspaceId, $branchId, $actor, true);
             $currencySettings = $this->currencySettings($tenant, $workspace);
@@ -1661,6 +1688,9 @@ class HospitalityService
                 'expected_revision' => $expectedRevision,
                 'arrival_date' => $arrival,
                 'departure_date' => $departure,
+                'arrival_time' => $arrivalTime,
+                'departure_time' => $departureTime,
+                'reason' => $reason,
             ], JSON_THROW_ON_ERROR));
 
             $existingEvent = DB::table('hospitality_reservation_events')
@@ -1701,12 +1731,32 @@ class HospitalityService
                 throw ValidationException::withMessages(['arrival_date' => 'تاریخ ورود نمی‌تواند در گذشته باشد.']);
             }
 
+            $effectiveArrivalTime = $arrivalTime ?? ($reservation->arrival_time !== null ? (string) $reservation->arrival_time : null);
+            $effectiveDepartureTime = $departureTime ?? ($reservation->departure_time !== null ? (string) $reservation->departure_time : null);
+            $timezone = (string) $organization->timezone;
+            $newArrivalAt = CarbonImmutable::parse($arrival.' '.($effectiveArrivalTime ?? '00:00:00'), $timezone);
+            $newDepartureAt = CarbonImmutable::parse($departure.' '.($effectiveDepartureTime ?? '00:00:00'), $timezone);
+            if ($newDepartureAt->lessThanOrEqualTo($newArrivalAt)) {
+                throw ValidationException::withMessages(['departure_time' => 'زمان خروج باید پس از زمان ورود باشد.']);
+            }
+
             if ($reservation->status === 'checked_in' && $arrival !== (string) $reservation->arrival_date) {
                 throw ValidationException::withMessages(['arrival_date' => 'پس از پذیرش، تاریخ ورود قابل تغییر نیست.']);
             }
 
-            if ($reservation->status === 'checked_in' && $departure <= (string) $reservation->departure_date) {
-                throw ValidationException::withMessages(['departure_date' => 'تمدید اقامت باید تاریخ خروج را افزایش دهد.']);
+            if ($reservation->status === 'checked_in') {
+                $currentDepartureAt = CarbonImmutable::parse(
+                    (string) $reservation->departure_date.' '.(($reservation->departure_time ?? null) ?: '00:00:00'),
+                    $timezone,
+                );
+                if ($newDepartureAt->lessThanOrEqualTo($currentDepartureAt)) {
+                    throw ValidationException::withMessages(['departure_date' => 'تمدید اقامت باید زمان خروج را افزایش دهد.']);
+                }
+                if ($nights <= $this->assertDateRange($arrival, (string) $reservation->departure_date)) {
+                    throw ValidationException::withMessages([
+                        'departure_time' => 'تعرفه ساعتی خروج دیرهنگام در این شعبه تعریف نشده است؛ تمدید قابل محاسبه باید حداقل یک شب کامل اضافه کند.',
+                    ]);
+                }
             }
 
             $room = DB::table('hospitality_rooms')
@@ -1779,14 +1829,23 @@ class HospitalityService
                         ->where('workspace_id', $workspace->getKey())
                         ->where('branch_id', $branch->id)
                         ->where('reservation_id', $reservationId)
-                        ->where('status', 'active')
+                        ->whereIn('status', ['active', 'checkout_due', 'awaiting_settlement'])
                         ->value('id'))
                     ->lockForUpdate()
                     ->first();
 
-                if (! $folio || $folio->status !== 'open') {
+                if (! $folio || $folio->status !== 'open' || $folio->recognized_at !== null) {
                     throw ValidationException::withMessages(['departure_date' => 'تمدید فقط تا زمانی که پرونده مالی باز باشد ممکن است.']);
                 }
+
+                $stay = DB::table('hospitality_stays')
+                    ->where('tenant_id', $tenant->getKey())
+                    ->where('workspace_id', $workspace->getKey())
+                    ->where('branch_id', $branch->id)
+                    ->where('reservation_id', $reservationId)
+                    ->whereIn('status', ['active', 'checkout_due', 'awaiting_settlement'])
+                    ->first();
+                abort_unless($stay, 404);
 
                 $lodgingItem = DB::table('hospitality_folio_items')
                     ->where('tenant_id', $tenant->getKey())
@@ -1800,6 +1859,11 @@ class HospitalityService
                 if (! $lodgingItem) {
                     throw ValidationException::withMessages(['folio' => 'قلم اقامت پرونده پیدا نشد؛ تمدید انجام نشد.']);
                 }
+
+                $previousAccommodationTotal = (string) $lodgingItem->total_amount;
+                $previousDepartureDate = (string) $reservation->departure_date;
+                $previousDepartureTime = $reservation->departure_time !== null ? (string) $reservation->departure_time : null;
+                $previousNights = $this->assertDateRange($arrival, $previousDepartureDate);
 
                 DB::table('hospitality_folio_items')
                     ->where('tenant_id', $tenant->getKey())
@@ -1853,6 +1917,8 @@ class HospitalityService
                 ->update([
                     'arrival_date' => $arrival,
                     'departure_date' => $departure,
+                    'arrival_time' => $effectiveArrivalTime,
+                    'departure_time' => $effectiveDepartureTime,
                     'nightly_rate_snapshot' => $nightlyRate,
                     'subtotal_amount' => $subtotalAmount,
                     'tax_rate' => $taxRate,
@@ -1861,6 +1927,48 @@ class HospitalityService
                     'revision' => DB::raw('revision + 1'),
                     'updated_at' => now(),
                 ]);
+
+            if ($reservation->status === 'checked_in') {
+                $extensionAmount = Decimal::subtract((string) $totalAmount, $previousAccommodationTotal);
+                DB::table('hospitality_stay_extensions')->insert([
+                    'tenant_id' => $tenant->getKey(),
+                    'workspace_id' => $workspace->getKey(),
+                    'branch_id' => $branch->id,
+                    'stay_id' => $stay->id,
+                    'reservation_id' => $reservationId,
+                    'previous_departure_date' => $previousDepartureDate,
+                    'previous_departure_time' => $previousDepartureTime,
+                    'new_departure_date' => $departure,
+                    'new_departure_time' => $effectiveDepartureTime,
+                    'previous_nights' => $previousNights,
+                    'new_nights' => $nights,
+                    'nightly_rate_snapshot' => $nightlyRate,
+                    'previous_accommodation_total' => $previousAccommodationTotal,
+                    'new_accommodation_total' => $totalAmount,
+                    'extension_amount' => $extensionAmount,
+                    'currency' => $currencySettings['currency'] ?? $currency ?? (string) $reservation->currency,
+                    'reason' => $reason !== null && trim($reason) !== '' ? trim($reason) : null,
+                    'idempotency_key' => $idempotencyKey,
+                    'payload_hash' => $payloadHash,
+                    'created_by' => $actor->getKey(),
+                    'extended_at' => now(),
+                    'created_at' => now(),
+                    'updated_at' => now(),
+                ]);
+
+                if (in_array($stay->status, ['checkout_due', 'awaiting_settlement'], true)) {
+                    DB::table('hospitality_stays')
+                        ->where('tenant_id', $tenant->getKey())
+                        ->where('workspace_id', $workspace->getKey())
+                        ->where('branch_id', $branch->id)
+                        ->where('id', $stay->id)
+                        ->update([
+                            'status' => 'active',
+                            'revision' => DB::raw('revision + 1'),
+                            'updated_at' => now(),
+                        ]);
+                }
+            }
 
             $reservationEventId = $this->recordReservationEvent(
                 $tenant->getKey(),
@@ -1893,6 +2001,8 @@ class HospitalityService
                     'reservation_id' => $reservationId,
                     'arrival_date' => $arrival,
                     'departure_date' => $departure,
+                    'arrival_time' => $effectiveArrivalTime,
+                    'departure_time' => $effectiveDepartureTime,
                     'revision' => $expectedRevision + 1,
                 ],
                 (string) ($reservation->guest_phone ?? ''),
@@ -2287,9 +2397,17 @@ class HospitalityService
                 abort(409, 'رزرو تغییر کرده یا آماده پذیرش نیست.');
             }
 
-            $today = CarbonImmutable::now((string) $organization->timezone)->toDateString();
-            if ($today < (string) $reservation->arrival_date || $today >= (string) $reservation->departure_date) {
-                throw ValidationException::withMessages(['reservation' => 'پذیرش فقط در بازه رزرو ممکن است.']);
+            $localNow = CarbonImmutable::now((string) $organization->timezone);
+            $arrivalAt = CarbonImmutable::parse(
+                (string) $reservation->arrival_date.' '.(($reservation->arrival_time ?? null) ?: '00:00:00'),
+                (string) $organization->timezone,
+            );
+            $departureAt = CarbonImmutable::parse(
+                (string) $reservation->departure_date.' '.(($reservation->departure_time ?? null) ?: '00:00:00'),
+                (string) $organization->timezone,
+            );
+            if ($localNow->lessThan($arrivalAt) || $localNow->greaterThanOrEqualTo($departureAt)) {
+                throw ValidationException::withMessages(['reservation' => 'پذیرش فقط در بازه زمانی رزرو ممکن است.']);
             }
 
             $room = DB::table('hospitality_rooms')
@@ -2327,7 +2445,9 @@ class HospitalityService
                 'status' => 'active',
                 'revision' => 1,
                 'checked_in_at' => now(),
+                'checked_in_by' => $actor->getKey(),
                 'checked_out_at' => null,
+                'checked_out_by' => null,
                 'check_in_idempotency_key' => $idempotencyKey,
                 'check_out_idempotency_key' => null,
                 'created_at' => now(),
