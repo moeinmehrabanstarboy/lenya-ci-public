@@ -6,6 +6,8 @@ import {
     type ReactNode,
 } from 'react';
 
+import { usePage } from '@inertiajs/react';
+
 import AssistantFloatingPanel from '@/components/ai/assistant-floating-panel';
 import FlameAssistantVisual, {
     type FlameAssistantStatus,
@@ -22,6 +24,7 @@ export function AssistantShell({ children }: { children: ReactNode }) {
 }
 
 function AssistantLauncher() {
+    const { url } = usePage();
     const [open, setOpen] = useState(false);
     const [awake, setAwake] = useState(false);
     const [experienceMode, setExperienceMode] =
@@ -70,6 +73,10 @@ function AssistantLauncher() {
     const handleStatusChange = useCallback((status: FlameAssistantStatus) => {
         setAssistantStatus(status);
     }, []);
+
+    if (url.split('?')[0] === '/ai') {
+        return null;
+    }
 
     return (
         <>
