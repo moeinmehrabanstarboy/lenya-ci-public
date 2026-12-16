@@ -186,7 +186,9 @@ export default function LenyaAiExperience() {
                             status={flameAwake ? assistantStatus : 'sleeping'}
                             variant="hero"
                             audioLevel={audioLevel}
-                            onFlameClick={() => setFlameAwake((value) => !value)}
+                            onFlameClick={() =>
+                                setFlameAwake((value) => !value)
+                            }
                             onMicrophoneClick={() => {
                                 setFlameAwake(true);
                                 setMode('voice-message');
