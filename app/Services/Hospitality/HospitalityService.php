@@ -2268,19 +2268,10 @@ class HospitalityService
                 ]);
             }
 
-            $currencySettings = $this->currencySettings($tenant, $workspace);
-            $remainingRefundable = (string) $reservation->deposit_refundable_amount;
-            $amount = $this->normalizeCurrencyAmount($remainingRefundable, $currencySettings);
-
+            $amount = (string) $reservation->deposit_refundable_amount;
             if (Decimal::compare($amount, '0') <= 0) {
                 throw ValidationException::withMessages([
                     'reservation' => 'مانده قابل‌استردادی برای این رزرو باقی نمانده است.',
-                ]);
-            }
-
-            if (Decimal::compare($amount, $remainingRefundable) !== 0) {
-                throw ValidationException::withMessages([
-                    'reservation' => 'مانده قابل‌استرداد با دقت ارز حساب سازگار نیست؛ بازپرداخت انجام نشد.',
                 ]);
             }
 
