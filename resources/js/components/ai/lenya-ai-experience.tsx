@@ -49,7 +49,7 @@ const navigationItems: Array<{
 
 export default function LenyaAiExperience() {
     const [mode, setMode] = useState<AiExperienceMode>('text');
-    const [flameAwake, setFlameAwake] = useState(true);
+    const [flameAwake, setFlameAwake] = useState(false);
     const [assistantStatus, setAssistantStatus] =
         useState<FlameAssistantStatus>('ready');
     const [navigationSection, setNavigationSection] =
