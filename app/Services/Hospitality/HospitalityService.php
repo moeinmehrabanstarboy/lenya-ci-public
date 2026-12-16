@@ -850,7 +850,7 @@ class HospitalityService
                     'extensions.previous_departure_time',
                     'extensions.new_departure_date',
                     'extensions.new_departure_time',
-                    'extensions.extension_amount',
+                    ...($canViewFinance ? ['extensions.extension_amount'] : []),
                     'extensions.currency',
                     'extensions.reason',
                     'extensions.extended_at',
@@ -1004,9 +1004,11 @@ class HospitalityService
                 $effectiveRemaining = $folioTotal !== null
                     ? Decimal::subtract($folioTotal, (string) $effectivePaid)
                     : null;
-                $effectiveDepositApplied = $stay->folio_recognized_at === null
-                    ? $prepaymentToApply
-                    : (string) ($stay->folio_deposit_applied ?? '0.0000');
+                $effectiveDepositApplied = $canViewFinance
+                    ? ($stay->folio_recognized_at === null
+                        ? $prepaymentToApply
+                        : (string) ($stay->folio_deposit_applied ?? '0.0000'))
+                    : null;
 
                 return [
                     ...(array) $stay,
