@@ -10,7 +10,6 @@ on:
       - main
       - feature/lenya-pricing-dashboard-fakap-2026-12-13
       - feature/hotel-reservation-payment-account-guide
-      - feature/reservation-checkin-checkout-lifecycle
     paths:
       - 'resources/js/**'
       - 'resources/css/**'
@@ -42,7 +41,7 @@ concurrency:
 
 jobs:
   format:
-    if: ${{ !contains(github.event.head_commit.message || '', '[assistant2-frontend-format]') && ((github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository && github.event.pull_request.head.ref == 'feature/lenya-pricing-dashboard-fakap-2026-12-13') || (github.event_name == 'push' && (github.ref_name == 'main' || github.ref_name == 'assistant-2-manufacturing-project-accounting' || github.ref_name == 'assistant-2-manufacturing-costing' || github.ref_name == 'feature/lenya-pricing-dashboard-fakap-2026-12-13' || github.ref_name == 'feature/hotel-reservation-payment-account-guide' || github.ref_name == 'feature/reservation-checkin-checkout-lifecycle'))) }}
+    if: ${{ !contains(github.event.head_commit.message || '', '[assistant2-frontend-format]') && ((github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository && github.event.pull_request.head.ref == 'feature/lenya-pricing-dashboard-fakap-2026-12-13') || (github.event_name == 'push' && (github.ref_name == 'main' || github.ref_name == 'assistant-2-manufacturing-project-accounting' || github.ref_name == 'assistant-2-manufacturing-costing' || github.ref_name == 'feature/lenya-pricing-dashboard-fakap-2026-12-13' || github.ref_name == 'feature/hotel-reservation-payment-account-guide'))) }}
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
