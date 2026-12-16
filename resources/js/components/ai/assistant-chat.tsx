@@ -28,6 +28,7 @@ import type {
     AiNavigationTarget,
     AiScope,
 } from '@/lib/ai/types';
+import type { FlameAssistantStatus } from '@/components/ai/flame-assistant-visual';
 
 function isRecord(value: unknown): value is Record<string, unknown> {
     return typeof value === 'object' && value !== null && !Array.isArray(value);
@@ -53,6 +54,7 @@ export default function AssistantChat({
     experienceMode = 'text',
     onAudioLevel,
     onAssistantTextChange,
+    onAssistantStatusChange,
     navigationSection = 'assistant',
 }: {
     variant?: 'page' | 'panel';
@@ -65,6 +67,7 @@ export default function AssistantChat({
         | 'settings';
     onAudioLevel?: (level: number) => void;
     onAssistantTextChange?: (text: string) => void;
+    onAssistantStatusChange?: (status: FlameAssistantStatus) => void;
 }) {
     const chat = useAiChat();
     const { tenancy } = usePage<SharedProps>().props;
@@ -100,6 +103,8 @@ export default function AssistantChat({
     const [runtimeStatus, setRuntimeStatus] = useState<
         'loading' | 'ready' | 'unavailable' | 'error'
     >('loading');
+    const [composerStatus, setComposerStatus] =
+        useState<FlameAssistantStatus>('ready');
     const [runtimeModel, setRuntimeModel] = useState('');
     const [runtimeDriver, setRuntimeDriver] = useState('');
     const [externalProcessingApproved, setExternalProcessingApproved] =
@@ -302,6 +307,18 @@ export default function AssistantChat({
     useEffect(() => {
         void refreshRuntimeStatus();
     }, [refreshRuntimeStatus]);
+
+    useEffect(() => {
+        const status: FlameAssistantStatus =
+            runtimeStatus === 'error' || runtimeStatus === 'unavailable'
+                ? 'error'
+                : runtimeStatus === 'loading'
+                  ? 'processing'
+                  : chat.sending
+                    ? 'responding'
+                    : composerStatus;
+        onAssistantStatusChange?.(status);
+    }, [chat.sending, composerStatus, onAssistantStatusChange, runtimeStatus]);
 
     useEffect(() => {
         let active = true;
@@ -1063,6 +1080,7 @@ export default function AssistantChat({
                             onVoiceAudioReady={saveVoiceReplyAudio}
                             onAudioLevel={onAudioLevel}
                             onLiveVoiceActiveChange={setLiveVoiceActive}
+                            onAssistantStatusChange={setComposerStatus}
                             experienceMode={experienceMode}
                             onStop={chat.stop}
                         />
