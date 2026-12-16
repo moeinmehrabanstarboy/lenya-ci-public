@@ -208,6 +208,10 @@
     height: clamp(300px, 42vw, 450px);
 }
 
+.flame-assistant-visual--hero .flame-assistant-visual__voice-area[data-visible='true'] {
+    height: 66px;
+}
+
 @keyframes flame-voice-wave {
     0%,
     100% {
@@ -234,7 +238,21 @@
 
 @media (max-width: 760px) {
     .flame-assistant-visual--hero .flame-assistant-visual__stage {
-        height: clamp(245px, 34dvh, 330px);
+        height: clamp(160px, 20dvh, 210px);
+    }
+
+    .flame-assistant-visual--hero .flame-assistant-visual__voice-area[data-visible='true'] {
+        height: 46px;
+    }
+
+    .flame-assistant-visual--hero .flame-assistant-visual__voice-button {
+        width: 92px;
+        height: 46px;
+    }
+
+    .flame-assistant-visual--hero .flame-assistant-visual__voice-icon {
+        width: 80px;
+        height: 44px;
     }
 
     .flame-assistant-visual--launcher {
