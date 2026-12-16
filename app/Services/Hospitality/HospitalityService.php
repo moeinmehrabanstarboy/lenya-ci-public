@@ -809,6 +809,7 @@ class HospitalityService
                     'hospitality_folios.tax_amount as folio_tax',
                     'hospitality_folios.paid_amount as folio_paid',
                     'hospitality_folios.deposit_applied as folio_deposit_applied',
+                    'hospitality_reservations.deposit_amount as reservation_deposit_amount',
                     'hospitality_folios.recognized_at as folio_recognized_at',
                 ] : []),
                 'hospitality_folios.revision as folio_revision',
@@ -831,6 +832,31 @@ class HospitalityService
                 ->orderBy('id')
                 ->get()
                 ->groupBy('folio_id')
+            : collect();
+
+        $stayIds = $stays->pluck('id');
+        $stayExtensions = $canViewFinance
+            ? DB::table('hospitality_stay_extensions as extensions')
+                ->leftJoin('users as actors', 'actors.id', '=', 'extensions.created_by')
+                ->where('extensions.tenant_id', $tenant->getKey())
+                ->where('extensions.workspace_id', $workspace->getKey())
+                ->where('extensions.branch_id', $branch->id)
+                ->whereIn('extensions.stay_id', $stayIds)
+                ->orderBy('extensions.extended_at')
+                ->get([
+                    'extensions.id',
+                    'extensions.stay_id',
+                    'extensions.previous_departure_date',
+                    'extensions.previous_departure_time',
+                    'extensions.new_departure_date',
+                    'extensions.new_departure_time',
+                    'extensions.extension_amount',
+                    'extensions.currency',
+                    'extensions.reason',
+                    'extensions.extended_at',
+                    'actors.name as actor_name',
+                ])
+                ->groupBy('stay_id')
             : collect();
 
         $tasks = DB::table('hospitality_housekeeping_tasks')
@@ -952,11 +978,35 @@ class HospitalityService
                     ])->values()
                     : collect(),
             ])->values(),
-            'stays' => $stays->map(function (object $stay) use ($organization, $nowTimestamp): array {
+            'stays' => $stays->map(function (object $stay) use ($organization, $nowTimestamp, $canViewFinance, $formatAmount, $folioItems, $folioPayments, $stayExtensions): array {
                 $departureAt = CarbonImmutable::parse(
                     (string) $stay->departure_date.' '.(($stay->departure_time ?? null) ?: '00:00:00'),
                     (string) $organization->timezone,
                 );
+
+                $folioTotal = $canViewFinance && $stay->folio_total !== null
+                    ? (string) $stay->folio_total
+                    : null;
+                $storedPaid = $canViewFinance && $stay->folio_paid !== null
+                    ? (string) $stay->folio_paid
+                    : '0.0000';
+                $prepaymentToApply = $canViewFinance && $folioTotal !== null && $stay->folio_recognized_at === null
+                    ? (Decimal::compare((string) $stay->reservation_deposit_amount, $folioTotal) > 0
+                        ? $folioTotal
+                        : (string) $stay->reservation_deposit_amount)
+                    : '0.0000';
+                $effectivePaid = $folioTotal !== null
+                    ? Decimal::add($storedPaid, $prepaymentToApply)
+                    : null;
+                if ($folioTotal !== null && Decimal::compare((string) $effectivePaid, $folioTotal) > 0) {
+                    $effectivePaid = $folioTotal;
+                }
+                $effectiveRemaining = $folioTotal !== null
+                    ? Decimal::subtract($folioTotal, (string) $effectivePaid)
+                    : null;
+                $effectiveDepositApplied = $stay->folio_recognized_at === null
+                    ? $prepaymentToApply
+                    : (string) ($stay->folio_deposit_applied ?? '0.0000');
 
                 return [
                     ...(array) $stay,
@@ -974,11 +1024,9 @@ class HospitalityService
                 'folio_total' => $canViewFinance ? $formatAmount($stay->folio_total) : null,
                 'folio_subtotal' => $canViewFinance ? $formatAmount($stay->folio_subtotal) : null,
                 'folio_tax' => $canViewFinance ? $formatAmount($stay->folio_tax) : null,
-                'folio_paid' => $canViewFinance ? $formatAmount($stay->folio_paid) : null,
-                'folio_deposit_applied' => $canViewFinance ? $formatAmount($stay->folio_deposit_applied) : null,
-                'folio_remaining' => $canViewFinance && $stay->folio_total !== null
-                    ? Decimal::subtract((string) $stay->folio_total, (string) $stay->folio_paid)
-                    : null,
+                'folio_paid' => $canViewFinance ? $formatAmount($effectivePaid) : null,
+                'folio_deposit_applied' => $canViewFinance ? $formatAmount($effectiveDepositApplied) : null,
+                'folio_remaining' => $canViewFinance ? $formatAmount($effectiveRemaining) : null,
                 'folio_recognized_at' => $canViewFinance ? $stay->folio_recognized_at : null,
                 'folioItems' => $canViewFinance
                     ? $folioItems->get($stay->folio_id, collect())->map(function (object $item) use ($formatAmount): array {
@@ -1002,6 +1050,18 @@ class HospitalityService
                         return $formatted;
                     })->values()
                     : collect(),
+                'extensions' => $stayExtensions->get($stay->id, collect())->map(fn (object $extension): array => [
+                    'id' => (int) $extension->id,
+                    'previousDepartureDate' => (string) $extension->previous_departure_date,
+                    'previousDepartureTime' => $extension->previous_departure_time,
+                    'newDepartureDate' => (string) $extension->new_departure_date,
+                    'newDepartureTime' => $extension->new_departure_time,
+                    'extensionAmount' => $canViewFinance ? $formatAmount($extension->extension_amount) : null,
+                    'currency' => (string) $extension->currency,
+                    'reason' => $extension->reason,
+                    'extendedAt' => $extension->extended_at,
+                    'actorName' => $extension->actor_name,
+                ])->values(),
                 ];
             })->values(),
             'tasks' => $tasks->map(function (object $task) use ($taskEvents, $nowTimestamp): array {
