@@ -210,7 +210,7 @@
 @media (max-width: 520px) {
     .flame-assistant-panel {
         right: 8px;
-        bottom: 152px;
+        bottom: 176px;
         width: calc(100vw - 16px);
         height: min(68dvh, 42rem);
     }
