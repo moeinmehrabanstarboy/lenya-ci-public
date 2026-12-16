@@ -3,11 +3,27 @@ import { Link } from '@inertiajs/react';
 import { X } from 'lucide-react';
 
 import AssistantChat from '@/components/ai/assistant-chat';
+import type { FlameAssistantStatus } from '@/components/ai/flame-assistant-visual';
+import type { AiExperienceMode } from '@/lib/ai/types';
+
+import './assistant-floating-panel.css';
+
+const modes: Array<{ value: AiExperienceMode; label: string }> = [
+    { value: 'text', label: 'متن' },
+    { value: 'voice-message', label: 'صوتی' },
+    { value: 'live-voice', label: 'زنده' },
+];
 
 export default function AssistantFloatingPanel({
     onClose,
+    experienceMode,
+    onModeChange,
+    onStatusChange,
 }: {
     onClose: () => void;
+    experienceMode: AiExperienceMode;
+    onModeChange: (mode: AiExperienceMode) => void;
+    onStatusChange: (status: FlameAssistantStatus) => void;
 }) {
     const panelRef = useRef<HTMLElement>(null);
 
@@ -33,30 +49,62 @@ export default function AssistantFloatingPanel({
             id="lenya-ai-floating-panel"
             role="dialog"
             aria-modal="false"
-            aria-label="پنل شناور Lenya AI"
-            className="fixed right-4 bottom-20 z-[70] flex h-[min(72dvh,42rem)] w-[calc(100vw-2rem)] max-w-md flex-col overflow-hidden rounded-2xl border bg-background shadow-2xl sm:right-6 sm:bottom-24"
+            aria-label="گفتگوی شناور فاکی"
+            className="flame-assistant-panel fixed right-3 bottom-36 z-[70] flex h-[min(70dvh,44rem)] w-[calc(100vw-1.5rem)] max-w-[440px] flex-col overflow-hidden rounded-[1.65rem] border shadow-2xl sm:right-6 sm:bottom-36"
+            dir="rtl"
         >
-            <div className="flex shrink-0 items-center justify-between border-b px-3 py-2">
-                <div className="flex items-center gap-3">
-                    <p className="text-sm font-semibold">دستیار شناور</p>
+            <header className="flame-assistant-panel__header">
+                <div className="flame-assistant-panel__identity">
+                    <span className="flame-assistant-panel__mark" aria-hidden="true">
+                        <span />
+                    </span>
+                    <span className="flame-assistant-panel__title">
+                        <strong>فاکی</strong>
+                        <small>دستیار هوشمند Lenya</small>
+                    </span>
+                </div>
+
+                <div className="flame-assistant-panel__header-actions">
                     <Link
                         href="/ai"
-                        className="text-xs text-primary underline-offset-2 hover:underline"
+                        className="flame-assistant-panel__full-page"
                     >
                         صفحه کامل
                     </Link>
+                    <button
+                        type="button"
+                        onClick={onClose}
+                        aria-label="بستن پنجره گفتگو"
+                        className="flame-assistant-panel__close"
+                    >
+                        <X aria-hidden="true" className="size-4" />
+                    </button>
                 </div>
-                <button
-                    type="button"
-                    onClick={onClose}
-                    aria-label="بستن پنل دستیار"
-                    className="flex size-9 items-center justify-center rounded-lg hover:bg-muted focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
+
+                <nav
+                    className="flame-assistant-panel__modes"
+                    aria-label="روش گفتگو"
                 >
-                    <X aria-hidden="true" className="size-4" />
-                </button>
-            </div>
-            <div className="min-h-0 flex-1">
-                <AssistantChat variant="panel" />
+                    {modes.map((mode) => (
+                        <button
+                            key={mode.value}
+                            type="button"
+                            onClick={() => onModeChange(mode.value)}
+                            aria-pressed={experienceMode === mode.value}
+                            className="flame-assistant-panel__mode"
+                        >
+                            {mode.label}
+                        </button>
+                    ))}
+                </nav>
+            </header>
+
+            <div className="flame-assistant-panel__chat">
+                <AssistantChat
+                    variant="panel"
+                    experienceMode={experienceMode}
+                    onAssistantStatusChange={onStatusChange}
+                />
             </div>
         </section>
     );
