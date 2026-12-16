@@ -100,7 +100,7 @@ void test('floating assistant is a centered body-level modal above the applicati
     assert.match(panel, /hideHeader/);
     assert.match(
         panel,
-        /onClick=\{\(event\) => \{[\s\S]*event\.target === event\.textarea/,
+        /onClick=\{\(event\) => \{[\s\S]*event\.target === event\.currentTarget/,
     );
     assert.match(
         panelStyles,
@@ -114,7 +114,10 @@ void test('floating assistant is a centered body-level modal above the applicati
 
 void test('the floating chat removes the duplicate toolbar but keeps the full-page toolbar', () => {
     assert.match(chat, /hideHeader = false/);
-    assert.match(chat, /\{!hideHeader \? \([\s\S]*?<header className="flex shrink-0 items-center justify-between/);
+    assert.match(
+        chat,
+        /\{!hideHeader \? \([\s\S]*?<header className="flex shrink-0 items-center justify-between/,
+    );
     assert.match(panel, /<AssistantChat[\s\S]*?hideHeader/);
     assert.match(panel, /<header className="flame-assistant-panel__header">/);
 });
