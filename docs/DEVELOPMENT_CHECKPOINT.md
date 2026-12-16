@@ -3429,3 +3429,16 @@ php artisan serve --host=127.0.0.1 --port=8000
 - Prior AI browser run `49916609888` on an older head failed while waiting for the fixture composer to mount; it has not been revalidated on this UI candidate and remains a separate outstanding browser risk. Current push workflow's Assistant4 browser job is skipped by its branch condition.
 - Local Windows/WAMP visual, microphone and local Qwen/Ollama acceptance have not been performed. Follow the isolated preview worktree instructions in `docs/ai-execution/flame-assistant/LOCAL-TESTING-HANDOFF.md`.
 - PR #159 remains Draft/open/unmerged. `development` was at `e83adac55c9f29788949b6dc11d39f3e59a690e9` and `main` at `6f878f5185a94fc7e0757593202f8948fccdd7bd` when checked; neither was modified. Do not merge without explicit owner approval.
+
+
+## Focus contract correction and exact-head validation — 2026-12-16
+
+- **Feature branch:** `feature/flame-ai-assistant`; **application/test code commit:** `540fcf7db37f47558c0f137af5233439434e289d`.
+- Updated `tests/Frontend/Assistant4/vertical-ux-contract.test.mjs`: the focus contract now checks the actual panel's `handleKeyDown` listener, not the obsolete `closeOnEscape` callback name. The actual component still implements initial composer focus, Escape close, visible focusable filtering, Tab/Shift+Tab wrapping, and listener cleanup.
+- The preceding exact-head test on `ca2c9d4` failed only at this listener-name assertion. It was corrected in `540fcf7`; no production focus implementation was weakened or bypassed.
+- Exact-head push checks for `540fcf7`: security audit run `49925016145` — success; full tests run `49925016077` — still running in full SQLite PHPUnit stage at checkpoint time; MySQL 8.4 run `49925016084` — still running the complete Laravel suite. Do not mark the branch fully CI-green until these latest runs conclude. Previous candidate runs were cancelled by newer pushes and do not count as final failures/passes.
+- Repository-pinned Oxfmt verified both affected contract files in run `49924375772` before the final one-line listener-name correction. The current full CI includes the exact new content and reruns static formatting.
+- Current `tests.yml` workflow skips its `assistant4-browser` job on this branch due to its branch allowlist. Older AI browser run `49916609888` failed waiting for the fixture composer to mount and has not been revalidated after the current changes. This remains an open browser-validation item, separate from the toolbar/composer static contracts.
+- Preview handoff is documented below. Manual WAMP visual acceptance, microphone permissions and local Qwen/Ollama availability remain unverified.
+- PR #159 remains Draft/open/unmerged. Latest verified `development`: `e83adac55c9f29788949b6dc11d39f3e59a690e9`; `main`: `6f878f5185a94fc7e0757593202f8948fccdd7bd`. Neither branch was changed; no merge was performed.
+- **Next action:** poll exact-head runs `49925016077` and `49925016084`; repair any concrete failure on `feature/flame-ai-assistant`, refresh this checkpoint, then perform isolated local WAMP acceptance before asking for merge permission.

@@ -306,3 +306,17 @@ Applied decisions: keep custom motion purposeful and gesture-consistent; let use
 - Manual WAMP, microphone permission and local Qwen/Ollama tests are still pending.
 
 **Governance:** feature work only on `feature/flame-ai-assistant`; latest verified `development` SHA `e83adac55c9f29788949b6dc11d39f3e59a690e9`; `main` SHA `6f878f5185a94fc7e0757593202f8948fccdd7bd`. Neither branch was changed; PR #159 remains Draft/open/unmerged.
+
+
+## Focus keyboard contract correction and validation — 2026-12-16
+
+**Application/test code commit:** `540fcf7db37f47558c0f137af5233439434e289d` on `feature/flame-ai-assistant`.
+
+- Updated the old Assistant4 frontend contract to assert the real `handleKeyDown` keyboard listener in the floating modal. The prior assertion referenced `closeOnEscape`, which is not the callback name used by the current panel.
+- The contract verifies initial composer focus, focusable controls and disabled-state filtering, Escape handling, focus wrapping at first/last item, cleanup listener registration, and focus restoration to the launcher.
+- Exact-head CI: security run `49925016145` passed. Tests run `49925016077` was still in full SQLite PHPUnit stage; MySQL run `49925016084` was still in the complete Laravel/MySQL suite. Await final outcomes.
+- The earlier `ca2c9d4` frontend contract run exposed the stale listener-name assertion; corrected on `540fcf7`. The current tests workflow skips AI browser validation for this branch; previous browser fixture failure `49916609888` is still not revalidated.
+- Toolbar removal and compact composer changes remain as recorded above; application code was not changed in this focus-test correction.
+- PR #159 remains Draft/open/unmerged. `development` and `main` were not changed.
+
+**Next:** finish exact-head CI, then owner-side isolated WAMP/browser acceptance before merge review.

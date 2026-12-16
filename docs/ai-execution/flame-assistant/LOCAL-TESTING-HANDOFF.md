@@ -5,7 +5,7 @@ Date: 2026-12-16
 ## Source revision
 
 - Branch: `feature/flame-ai-assistant`
-- Latest code candidate: `2ca0c47a6018fbdccbdaa070c6d49757996c3def` (UI commit `3682f99`, test correction `b340c07`, Oxfmt correction `2ca0c47`).
+- Latest application/test code commit: `540fcf7db37f47558c0f137af5233439434e289d` (UI refinement `3682f99`; focused keyboard-contract correction `540fcf7`).
 - Base: `development` at `f09302e96c3c4c9c4998e4ff9d6117b58664fc75`.
 - PR: #159, Draft, open, not merged.
 - `development` currently `e83adac55c9f29788949b6dc11d39f3e59a690e9`; `main` remains `6f878f5185a94fc7e0757593202f8948fccdd7bd`. Neither was modified by this UI change.
@@ -131,3 +131,15 @@ Owner performs manual WAMP/browser acceptance with the actual local model and gr
 - Current exact-head GitHub Actions: tests `49922741119`, operations-MySQL `49922741106`, security audit `49922741048`. At handoff edit these were still in progress; check the final status before treating the code as CI-green.
 - Previous AI browser fixture failure remains unverified on this branch head. Owner-side local WAMP visual acceptance, microphone permissions and Qwen/Ollama runtime are outstanding.
 - Current branch head before this documentation commit: `2ca0c47a6018fbdccbdaa070c6d49757996c3def`. PR #159 remains Draft/open/unmerged; never merge without explicit owner approval.
+
+
+## Final toolbar/composer + keyboard focus correction — 2026-12-16
+
+- UI commit: `3682f996911a0467840608110302c83a12edec6d`; related contract correction `b340c078da6abb249717b91a5fa07d4e9b564185`; Oxfmt follow-up `2ca0c47a6018fbdccbdaa070c6d49757996c3def`; focus contract update `ca2c9d47d2f3b89bc6db228a931cc7878ec78b6c`; current application/test code commit `540fcf7db37f47558c0f137af5233439434e289d`.
+- The repeated inner toolbar has been hidden in both the floating chat and full `/ai` page. The outer floating panel header remains.
+- Welcome area uses responsive spacing. Composer starts at 40px and grows to 144px, then scrolls internally. Microphone and send buttons are 36px.
+- Old Assistant4 contract used the obsolete `closeOnEscape` symbol; updated to the actual `handleKeyDown` listener and focus-wrap behavior.
+- Exact-head CI: security audit `49925016145` passed; tests `49925016077` still running at the full SQLite PHPUnit stage; MySQL 8.4 `49925016084` still running the full Laravel suite at this note's time. Recheck outcomes before calling it green.
+- The current tests workflow skips `assistant4-browser` for this branch. Older AI browser run `49916609888` failed to find the fixture composer and remains unverified on this branch head.
+- The isolated preview worktree recipe above remains the recommended WAMP path; use a separate preview database, do not switch or overwrite the user's `development` checkout.
+- PR #159 remains Draft/open/unmerged. No change was made to `development` or `main`.
