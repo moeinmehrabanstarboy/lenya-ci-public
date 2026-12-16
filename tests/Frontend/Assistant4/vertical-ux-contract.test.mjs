@@ -2260,7 +2260,7 @@ void test('Tool timeline completes with the final assistant response and floatin
     assert.ok(panel.includes('element.offsetParent !== null'));
     assert.ok(panel.includes("event.key === 'Escape'"));
     assert.ok(
-        panel.includes("window.addEventListener('keydown', closeOnEscape)"),
+        panel.includes("window.addEventListener('keydown', handleKeyDown)"),
     );
     assert.ok(
         host.includes('triggerRef.current?.focus({ preventScroll: true })'),
