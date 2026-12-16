@@ -1445,7 +1445,7 @@ class HospitalityService
                 throw ValidationException::withMessages(['deposit_financial_account_id' => 'انتخاب حساب فقط همراه با مبلغ پیش‌پرداخت مجاز است.']);
             }
 
-            $payloadHash = hash('sha256', json_encode([
+            $payload = [
                 'actor_id' => $actor->getKey(),
                 'branch_id' => $branch->id,
                 'room_id' => $roomId,
@@ -1456,12 +1456,17 @@ class HospitalityService
                 'guest_count' => $guestCount,
                 'arrival_date' => $arrival,
                 'departure_date' => $departure,
-                'arrival_time' => $arrivalTime,
-                'departure_time' => $departureTime,
                 'tax_rate' => $taxRate,
                 'deposit_amount' => $depositAmount,
                 'deposit_financial_account_id' => $depositFinancialAccountId,
-            ], JSON_THROW_ON_ERROR | JSON_UNESCAPED_UNICODE));
+            ];
+            if ($arrivalTime !== null) {
+                $payload['arrival_time'] = $arrivalTime;
+            }
+            if ($departureTime !== null) {
+                $payload['departure_time'] = $departureTime;
+            }
+            $payloadHash = hash('sha256', json_encode($payload, JSON_THROW_ON_ERROR | JSON_UNESCAPED_UNICODE));
 
             $existing = DB::table('hospitality_reservations')
                 ->where('tenant_id', $tenant->getKey())
@@ -1682,16 +1687,23 @@ class HospitalityService
             $this->assertIdempotencyKey($idempotencyKey);
             $nights = $this->assertDateRange($arrival, $departure);
 
-            $payloadHash = hash('sha256', json_encode([
+            $payload = [
                 'actor_id' => $actor->getKey(),
                 'reservation_id' => $reservationId,
                 'expected_revision' => $expectedRevision,
                 'arrival_date' => $arrival,
                 'departure_date' => $departure,
-                'arrival_time' => $arrivalTime,
-                'departure_time' => $departureTime,
-                'reason' => $reason,
-            ], JSON_THROW_ON_ERROR));
+            ];
+            if ($arrivalTime !== null) {
+                $payload['arrival_time'] = $arrivalTime;
+            }
+            if ($departureTime !== null) {
+                $payload['departure_time'] = $departureTime;
+            }
+            if ($reason !== null && trim($reason) !== '') {
+                $payload['reason'] = trim($reason);
+            }
+            $payloadHash = hash('sha256', json_encode($payload, JSON_THROW_ON_ERROR));
 
             $existingEvent = DB::table('hospitality_reservation_events')
                 ->where('tenant_id', $tenant->getKey())
@@ -1946,7 +1958,7 @@ class HospitalityService
                     'previous_accommodation_total' => $previousAccommodationTotal,
                     'new_accommodation_total' => $totalAmount,
                     'extension_amount' => $extensionAmount,
-                    'currency' => $currencySettings['currency'] ?? $currency ?? (string) $reservation->currency,
+                    'currency' => (string) $reservation->currency,
                     'reason' => $reason !== null && trim($reason) !== '' ? trim($reason) : null,
                     'idempotency_key' => $idempotencyKey,
                     'payload_hash' => $payloadHash,
