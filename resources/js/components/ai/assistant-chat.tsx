@@ -460,6 +460,7 @@ export default function AssistantChat({
                 dir="rtl"
                 aria-label="گفتگوی فاکی، دستیار هوشمند Lenya"
                 data-chat-active="true"
+                data-experience-mode={experienceMode}
             >
                 {!hideHeader ? (
                     <header className="flex shrink-0 items-center justify-between gap-3 border-b bg-card px-4 py-3">
