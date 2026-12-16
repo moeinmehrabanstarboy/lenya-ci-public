@@ -1253,7 +1253,7 @@ void test('Hospitality omits reservation and Folio financial columns from querie
             "'folio_remaining' => $canViewFinance ? $formatAmount($effectiveRemaining) : null",
         ),
     );
-    assert.ok(pageData.includes("$prepaymentToApply"));
+    assert.ok(pageData.includes('$prepaymentToApply'));
     assert.ok(
         pageData.includes(
             "'folio_deposit_applied' => $canViewFinance ? $formatAmount($effectiveDepositApplied) : null",
