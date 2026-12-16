@@ -400,6 +400,26 @@ function StayCountdown({
 export default function HospitalityLiveOperations() {
     const props = usePage().props as unknown as Props;
     const { workspace, branch } = props;
+
+    useEffect(() => {
+        const hasOpenReservations = props.reservations.some(
+            (reservation) => reservation.status === 'confirmed',
+        );
+        const hasOpenStays = props.stays.some((stay) => stay.status !== 'completed');
+
+        if (!hasOpenReservations && !hasOpenStays) return;
+
+        const refreshInterval = window.setInterval(() => {
+            router.reload({
+                only: ['reservations', 'stays'],
+                preserveState: true,
+                preserveScroll: true,
+            });
+        }, 60_000);
+
+        return () => window.clearInterval(refreshInterval);
+    }, [props.reservations, props.stays]);
+
     const pageMode = props.pageMode ?? 'all';
     const pageTitle =
         pageMode === 'reservations'
@@ -1431,6 +1451,33 @@ export default function HospitalityLiveOperations() {
                     </div>
                 </header>
 
+                {props.stays.some((stay) =>
+                    ['checkout_due', 'awaiting_settlement'].includes(stay.status),
+                ) && (
+                    <div
+                        role="status"
+                        aria-live="polite"
+                        className="space-y-2 rounded-xl border border-amber-500/40 bg-amber-500/5 p-3 text-sm"
+                    >
+                        <p className="font-semibold">
+                            زمان خروج تعدادی از مهمانان فرارسیده است.
+                        </p>
+                        <ul className="space-y-1">
+                            {props.stays
+                                .filter((stay) =>
+                                    ['checkout_due', 'awaiting_settlement'].includes(stay.status),
+                                )
+                                .map((stay) => (
+                                    <li key={stay.id}>
+                                        {stay.guest_name} · اتاق {stay.room_number} ·{' '}
+                                        {stay.status === 'awaiting_settlement'
+                                            ? 'در انتظار تسویه'
+                                            : 'آماده ثبت خروج'}
+                                    </li>
+                                ))}
+                        </ul>
+                    </div>
+                )}
                 {notice && (
                     <p
                         role="status"

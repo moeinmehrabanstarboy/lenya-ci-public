@@ -4,6 +4,7 @@ namespace Tests\Feature\Hospitality;
 
 use App\Models\Plan;
 use App\Models\User;
+use App\Notifications\HospitalityCheckoutDueNotification;
 use App\Services\Financial\CreateFinancialAccount;
 use App\Services\Tenancy\ProvisionPersonalTenant;
 use App\Services\Workspaces\CreateBranch;
@@ -840,6 +841,20 @@ class HospitalityReservationWorkflowTest extends TestCase
         $base = $fixture['base'];
         $session = $fixture['session'];
 
+        $receptionist = User::factory()->create();
+        $tenant->users()->attach($receptionist->getKey(), ['role' => 'member']);
+        $workspace->users()->attach($receptionist->getKey(), [
+            'tenant_id' => $tenant->getKey(),
+            'role' => 'member',
+            'status' => 'active',
+        ]);
+        app(ManageBranchMembers::class)->add(
+            $branch,
+            $owner,
+            (int) $receptionist->getKey(),
+            'employee',
+        );
+
         $this->actingAs($owner)->withSession($session)
             ->post(route('workspaces.hospitality.reservations.store', $base), [
                 'arrival_date' => '2026-12-03',
@@ -911,6 +926,19 @@ class HospitalityReservationWorkflowTest extends TestCase
             'actor_user_id' => null,
         ]);
 
+        $notification = DB::table('notifications')
+            ->where('type', HospitalityCheckoutDueNotification::class)
+            ->where('notifiable_type', User::class)
+            ->where('notifiable_id', $receptionist->getKey())
+            ->first();
+
+        $this->assertNotNull($notification);
+        $notificationData = json_decode((string) $notification->data, true, 512, JSON_THROW_ON_ERROR);
+        $this->assertSame('hospitality_checkout_due', $notificationData['kind']);
+        $this->assertSame((int) $stay->id, (int) $notificationData['stay_id']);
+        $this->assertSame((int) $branch->getKey(), (int) $notificationData['branch_id']);
+        $this->assertSame('awaiting_settlement', $notificationData['status']);
+
         $this->artisan('hospitality:advance-stay-statuses --limit=250')
             ->assertExitCode(0);
 
@@ -922,6 +950,14 @@ class HospitalityReservationWorkflowTest extends TestCase
                 ->where('branch_id', $branch->getKey())
                 ->where('stay_id', $stay->id)
                 ->where('event_key', 'departure_due')
+                ->count(),
+        );
+        $this->assertSame(
+            1,
+            DB::table('notifications')
+                ->where('type', HospitalityCheckoutDueNotification::class)
+                ->where('notifiable_type', User::class)
+                ->where('notifiable_id', $receptionist->getKey())
                 ->count(),
         );
     }

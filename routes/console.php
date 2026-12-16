@@ -2,11 +2,14 @@
 
 use App\Jobs\Tax\DispatchTaxInvoiceSubmission;
 use App\Jobs\Tax\ReconcileTaxInvoiceSubmission;
+use App\Models\User;
+use App\Notifications\HospitalityCheckoutDueNotification;
 use App\Support\Operations\Decimal;
 use Carbon\CarbonImmutable;
 use Illuminate\Foundation\Inspiring;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Notification;
 use Illuminate\Support\Facades\Schedule;
 
 Artisan::command('inspire', function () {
@@ -546,6 +549,45 @@ Artisan::command('hospitality:advance-stay-statuses {--limit=250}', function ():
                 'created_at' => $occurredAt,
                 'updated_at' => $occurredAt,
             ]);
+
+            // Notify active branch reception/operations staff and workspace administrators.
+            // These notifications are committed with the one-time status transition.
+            $branchStaffIds = DB::table('branch_memberships as memberships')
+                ->join('workspace_user as workspace_memberships', function ($join): void {
+                    $join->on('workspace_memberships.user_id', '=', 'memberships.user_id')
+                        ->on('workspace_memberships.tenant_id', '=', 'memberships.tenant_id')
+                        ->on('workspace_memberships.workspace_id', '=', 'memberships.workspace_id');
+                })
+                ->where('memberships.tenant_id', $candidate->tenant_id)
+                ->where('memberships.workspace_id', $candidate->workspace_id)
+                ->where('memberships.branch_id', $candidate->branch_id)
+                ->where('memberships.status', 'active')
+                ->whereIn('memberships.role', ['organization_manager', 'branch_manager', 'supervisor', 'employee'])
+                ->where('workspace_memberships.status', 'active')
+                ->pluck('memberships.user_id');
+
+            $workspaceManagerIds = DB::table('workspace_user')
+                ->where('tenant_id', $candidate->tenant_id)
+                ->where('workspace_id', $candidate->workspace_id)
+                ->where('status', 'active')
+                ->whereIn('role', ['owner', 'admin', 'manager'])
+                ->pluck('user_id');
+
+            $recipientIds = $branchStaffIds->merge($workspaceManagerIds)->unique()->values();
+            $recipients = User::query()->whereIn('id', $recipientIds)->get();
+
+            if ($recipients->isNotEmpty()) {
+                Notification::send($recipients, new HospitalityCheckoutDueNotification(
+                    (int) $candidate->workspace_id,
+                    (int) $candidate->branch_id,
+                    (int) $stay->id,
+                    (int) $reservation->id,
+                    (string) $stay->guest_name,
+                    (string) $room->room_number,
+                    $departureAt->toIso8601String(),
+                    $targetStatus,
+                ));
+            }
 
             return true;
         }, 3);
