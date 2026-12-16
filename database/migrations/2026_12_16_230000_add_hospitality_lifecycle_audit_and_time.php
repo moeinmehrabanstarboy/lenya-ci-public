@@ -147,10 +147,16 @@ return new class extends Migration
         Schema::dropIfExists('hospitality_stay_extensions');
         Schema::dropIfExists('hospitality_stay_events');
 
-        Schema::table('hospitality_stays', function (Blueprint $table): void {
+        $driver = DB::getDriverName();
+        Schema::table('hospitality_stays', function (Blueprint $table) use ($driver): void {
             $table->dropIndex('hosp_stays_checkout_queue_index');
-            $table->dropForeign(['checked_in_by']);
-            $table->dropForeign(['checked_out_by']);
+            if ($driver === 'sqlite') {
+                $table->dropForeign(['checked_in_by']);
+                $table->dropForeign(['checked_out_by']);
+            } else {
+                $table->dropForeign('hosp_stays_checked_in_by_fk');
+                $table->dropForeign('hosp_stays_checked_out_by_fk');
+            }
             $table->dropColumn(['checked_in_by', 'checked_out_by']);
         });
 
