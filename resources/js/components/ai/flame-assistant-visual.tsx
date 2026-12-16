@@ -194,28 +194,30 @@ export default function FlameAssistantVisual({
             delta: number,
         ) => {
             if (eyeMode === 'waking') {
-                eyeTime += delta;
-                let frame = 0;
-                while (
-                    frame < wakeFrames.length - 1 &&
-                    eyeTime > wakeFrames[frame + 1][0]
-                ) {
-                    frame += 1;
-                }
-                if (frame >= wakeFrames.length - 1) {
+                if (reducedMotion) {
                     eyeOpen = 1;
                     eyeMode = 'awake';
                 } else {
-                    const [fromTime, fromValue] = wakeFrames[frame];
-                    const [toTime, toValue] = wakeFrames[frame + 1];
-                    const progress = Math.max(
-                        0,
-                        Math.min(1, (eyeTime - fromTime) / (toTime - fromTime)),
-                    );
-                    const transition = reducedMotion
-                        ? progress
-                        : ease(progress);
-                    eyeOpen = fromValue + (toValue - fromValue) * transition;
+                    eyeTime += delta;
+                    let frame = 0;
+                    while (
+                        frame < wakeFrames.length - 1 &&
+                        eyeTime > wakeFrames[frame + 1][0]
+                    ) {
+                        frame += 1;
+                    }
+                    if (frame >= wakeFrames.length - 1) {
+                        eyeOpen = 1;
+                        eyeMode = 'awake';
+                    } else {
+                        const [fromTime, fromValue] = wakeFrames[frame];
+                        const [toTime, toValue] = wakeFrames[frame + 1];
+                        const progress = Math.max(
+                            0,
+                            Math.min(1, (eyeTime - fromTime) / (toTime - fromTime)),
+                        );
+                        eyeOpen = fromValue + (toValue - fromValue) * ease(progress);
+                    }
                 }
             } else if (eyeMode === 'sleeping' && eyeOpen > 0) {
                 eyeTime += delta;
@@ -329,22 +331,20 @@ export default function FlameAssistantVisual({
             delta: number,
         ) => {
             if (orbitMode === 'entering') {
-                orbitProgress = Math.min(
-                    1,
-                    orbitProgress +
-                        delta / (reducedMotion ? 350 : orbitDuration),
-                );
+                orbitProgress = reducedMotion
+                    ? 1
+                    : Math.min(1, orbitProgress + delta / orbitDuration);
                 if (orbitProgress >= 1) orbitMode = 'visible';
             } else if (orbitMode === 'exiting') {
-                orbitProgress = Math.max(
-                    0,
-                    orbitProgress -
-                        delta / (reducedMotion ? 260 : orbitDuration * 0.82),
-                );
+                orbitProgress = reducedMotion
+                    ? 0
+                    : Math.max(0, orbitProgress - delta / (orbitDuration * 0.82));
                 haloProgress = 0;
                 if (orbitProgress <= 0) orbitMode = 'hidden';
-            } else if (orbitMode === 'visible' && !reducedMotion) {
-                haloProgress = Math.min(1, haloProgress + delta / 460);
+            } else if (orbitMode === 'visible') {
+                haloProgress = reducedMotion
+                    ? 1
+                    : Math.min(1, haloProgress + delta / 460);
             }
 
             if (orbitProgress <= 0) return;
