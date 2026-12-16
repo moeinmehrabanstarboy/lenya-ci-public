@@ -255,6 +255,7 @@ export default function LenyaAiExperience() {
                     >
                         <AssistantChat
                             variant="panel"
+                            hideHeader
                             experienceMode={mode}
                             navigationSection={navigationSection}
                             onAudioLevel={setAudioLevel}

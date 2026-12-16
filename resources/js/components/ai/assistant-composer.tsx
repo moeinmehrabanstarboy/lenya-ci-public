@@ -335,7 +335,7 @@ export default function AssistantComposer({
                 event.preventDefault();
                 void submit();
             }}
-            className="border-t bg-background p-3 sm:p-4"
+            className="border-t border-white/[0.06] bg-[#050d20]/90 px-2.5 py-2 sm:px-3 sm:py-2"
             dir="rtl"
         >
             {liveVoice.active ? (
@@ -793,7 +793,7 @@ export default function AssistantComposer({
                     پیام خود را بنویسید
                 </label>
             ) : null}
-            <div className="flex items-end gap-2 rounded-2xl border bg-card p-2 shadow-sm focus-within:ring-2 focus-within:ring-ring/50">
+            <div className="flex items-end gap-1.5 rounded-[1.25rem] border border-white/10 bg-white/[0.035] p-1.5 shadow-[0_8px_24px_rgba(0,0,0,0.18)] backdrop-blur-xl transition-colors focus-within:border-sky-400/45 focus-within:ring-2 focus-within:ring-sky-400/15">
                 {isTextMode ? (
                     <textarea
                         ref={textareaRef}
@@ -805,11 +805,11 @@ export default function AssistantComposer({
                             textarea.style.height = 'auto';
                             const nextHeight = Math.min(
                                 textarea.scrollHeight,
-                                176,
+                                144,
                             );
                             textarea.style.height = `${nextHeight}px`;
                             textarea.style.overflowY =
-                                textarea.scrollHeight > 176 ? 'auto' : 'hidden';
+                                textarea.scrollHeight > 144 ? 'auto' : 'hidden';
                         }}
                         onKeyDown={(event) => {
                             if (
@@ -839,7 +839,7 @@ export default function AssistantComposer({
                         aria-label="نوشتن پیام برای فاکی"
                         placeholder="پیام خود را بنویسید…"
                         disabled={disabled || liveVoice.active}
-                        className="max-h-44 min-h-11 flex-1 resize-none bg-transparent px-2 py-2 text-sm leading-6 outline-none placeholder:text-muted-foreground disabled:opacity-60"
+                        className="max-h-36 min-h-10 flex-1 resize-none bg-transparent px-3 py-2 text-[13px] leading-5 text-slate-100 outline-none placeholder:text-slate-400 disabled:opacity-60"
                     />
                 ) : null}
 
@@ -884,7 +884,7 @@ export default function AssistantComposer({
                                   : 'برای گفتار متنی، دکمه را نگه دارید و با رهاکردن آن ضبط تمام می‌شود.'
                         }
                         className={
-                            'flex size-10 shrink-0 touch-none items-center justify-center rounded-xl border transition-colors disabled:cursor-not-allowed disabled:opacity-40 ' +
+                            'flex size-9 shrink-0 touch-none items-center justify-center rounded-xl border transition-colors disabled:cursor-not-allowed disabled:opacity-40 ' +
                             (voice.status === 'recording'
                                 ? 'border-red-500 bg-red-500/10 text-red-600'
                                 : 'hover:bg-muted')
@@ -944,7 +944,7 @@ export default function AssistantComposer({
                             (disabled || liveVoice.active || !draft.trim())
                         }
                         aria-label={sending ? 'توقف پاسخ' : 'ارسال پیام'}
-                        className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-primary text-primary-foreground transition-opacity disabled:cursor-not-allowed disabled:opacity-40"
+                        className="flex size-9 shrink-0 items-center justify-center rounded-xl bg-sky-400 text-slate-950 shadow-[0_4px_14px_rgba(56,189,248,0.22)] transition-opacity disabled:cursor-not-allowed disabled:opacity-40"
                     >
                         {sending ? (
                             <Square
@@ -959,7 +959,7 @@ export default function AssistantComposer({
             </div>
 
             <div
-                className="mt-2 flex flex-wrap items-center justify-between gap-2 px-1 text-[11px] text-muted-foreground"
+                className="mt-1.5 flex flex-wrap items-center justify-between gap-1.5 px-1 text-[10px] leading-4 text-slate-400"
                 data-voice-status-active={
                     voice.status !== 'idle' || voiceMessageStatus !== 'idle'
                         ? 'true'

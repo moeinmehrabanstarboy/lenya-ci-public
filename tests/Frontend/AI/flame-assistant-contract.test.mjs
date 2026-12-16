@@ -17,6 +17,9 @@ const panelStyles = read(
 const composer = read('resources/js/components/ai/assistant-composer.tsx');
 const messages = read('resources/js/components/ai/assistant-message.tsx');
 const experience = read('resources/js/components/ai/lenya-ai-experience.tsx');
+const experienceStyles = read(
+    'resources/js/components/ai/lenya-ai-experience.css',
+);
 
 void test('flame visual keeps the transparent canvas and the original wake/orbit states', () => {
     assert.match(visual, /getContext\('2d', \{ alpha: true \}\)/);
@@ -105,10 +108,11 @@ void test('floating modal covers and centers over the application', () => {
     assert.ok(panelStyles.includes('height: min(92dvh, 52rem);'));
 });
 
-void test('only the floating chat hides its duplicate toolbar', () => {
+void test('AI chat surfaces hide the redundant inner toolbar', () => {
     assert.ok(chat.includes('hideHeader = false'));
     assert.ok(chat.includes('{!hideHeader ? ('));
-    assert.ok(panel.includes('hideHeader'));
+    assert.match(panel, /<AssistantChat[\\s\\S]*?hideHeader/);
+    assert.match(experience, /<AssistantChat[\\s\\S]*?hideHeader/);
     assert.ok(panel.includes('flame-assistant-panel__header'));
 });
 
@@ -119,12 +123,21 @@ void test('launcher flame and microphone have separate spacing', () => {
     assert.ok(visualStyles.includes('margin-top: 8px;'));
 });
 
-void test('text composer starts with one line and expands while typing', () => {
+void test('text composer stays compact and expands without growing past its limit', () => {
     assert.ok(composer.includes('rows={1}'));
     assert.ok(composer.includes('textarea.scrollHeight'));
-    assert.ok(composer.includes('max-h-44'));
-    assert.ok(panelStyles.includes('height: 44px;'));
-    assert.ok(panelStyles.includes('max-height: 176px;'));
+    assert.ok(composer.includes('min-h-10'));
+    assert.ok(composer.includes('max-h-36'));
+    assert.match(composer, /Math\\.min\\(\\s*textarea\\.scrollHeight,\\s*144,/);
+    assert.ok(panelStyles.includes('height: 40px;'));
+    assert.ok(panelStyles.includes('max-height: 144px;'));
+    assert.ok(composer.includes('rounded-[1.25rem]'));
+    assert.ok(composer.includes('text-[13px]'));
+    assert.ok(composer.includes('size-9'));
+});
+
+void test('welcome content uses the extra vertical room left by the removed toolbar', () => {
+    assert.ok(experienceStyles.includes('padding-top: clamp(1.5rem, 5vh, 3.25rem);'));
 });
 
 void test('flame eyes use a mirrored shape and a visible sleeping expression', () => {
