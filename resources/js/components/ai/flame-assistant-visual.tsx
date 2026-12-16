@@ -77,12 +77,14 @@ export default function FlameAssistantVisual({
     const rootRef = useRef<HTMLDivElement>(null);
     const activeRef = useRef(false);
     const statusRef = useRef<FlameAssistantStatus>(status);
+    const audioLevelRef = useRef(audioLevel);
     const voiceId = useId().replace(/:/g, '');
 
     useEffect(() => {
         statusRef.current = status;
+        audioLevelRef.current = audioLevel;
         rootRef.current?.setAttribute('data-status', status);
-    }, [status]);
+    }, [status, audioLevel]);
 
     useEffect(() => {
         const canvas = canvasRef.current;
@@ -153,6 +155,11 @@ export default function FlameAssistantVisual({
                 eyeMode = 'sleeping';
             }
         };
+
+        const handleActiveChange = (event: Event) => {
+            setActive((event as CustomEvent<boolean>).detail);
+        };
+        canvas.addEventListener('flame-active-change', handleActiveChange);
 
         const drawEyes = (
             cx: number,
@@ -456,7 +463,7 @@ export default function FlameAssistantVisual({
 
             hue = hueAt(elapsed);
             root.style.setProperty('--flame-hue', String(hue));
-            root.style.setProperty('--flame-audio-level', String(Math.max(0, Math.min(1, audioLevel))));
+            root.style.setProperty('--flame-audio-level', String(Math.max(0, Math.min(1, audioLevelRef.current))));
 
             const cx = width * 0.5;
             const base = height * 0.81;
@@ -587,30 +594,23 @@ export default function FlameAssistantVisual({
             document.removeEventListener('visibilitychange', handleVisibilityChange);
             particles.length = 0;
         };
-    }, [audioLevel]);
+        return () => {
+            window.cancelAnimationFrame(animationFrame);
+            observer?.disconnect();
+            canvas.removeEventListener('flame-active-change', handleActiveChange);
+            if (!observer) window.removeEventListener('resize', resize);
+            motionPreference.removeEventListener('change', handleMotionChange);
+            document.removeEventListener('visibilitychange', handleVisibilityChange);
+            particles.length = 0;
+        };
+    }, []);
 
     useEffect(() => {
         // The visual starts asleep; this transition runs after mount as well as on user changes.
-        const canvas = canvasRef.current;
-        if (!canvas) return;
-        canvas.dataset.requestedActive = String(active);
-        // The drawing loop reads a private state; changing this marker is handled by the
-        // small synchronization event below without recreating the canvas renderer.
-        canvas.dispatchEvent(new CustomEvent('flame-active-change', { detail: active }));
+        canvasRef.current?.dispatchEvent(
+            new CustomEvent('flame-active-change', { detail: active }),
+        );
     }, [active]);
-
-    useEffect(() => {
-        const canvas = canvasRef.current;
-        if (!canvas) return;
-        const handleActiveChange = (event: Event) => {
-            const next = (event as CustomEvent<boolean>).detail;
-            // Keep the visual state transition in the same animation lifecycle.
-            canvas.dataset.visualActive = String(next);
-            canvas.dispatchEvent(new CustomEvent('flame-apply-active', { detail: next }));
-        };
-        canvas.addEventListener('flame-active-change', handleActiveChange);
-        return () => canvas.removeEventListener('flame-active-change', handleActiveChange);
-    }, []);
 
     return (
         <div
