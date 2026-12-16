@@ -36,6 +36,14 @@ test('only the AI launcher uses the flame; the launcher retains voice and keyboa
     assert.doesNotMatch(host, /MessageCircle/);
     assert.match(host, /onFlameClick=\{toggleAssistant\}/);
     assert.match(host, /onMicrophoneClick=\{openVoiceComposer\}/);
+    assert.match(visual, /lenya-ai:flame-voice-start/);
+    assert.match(visual, /lenya-ai:flame-voice-stop/);
+    assert.match(visual, /onPointerDown=/);
+    assert.match(visual, /onPointerUp=/);
+    assert.match(composer, /lenya-ai:flame-voice-start/);
+    assert.match(composer, /lenya-ai:flame-voice-stop/);
+    assert.match(composer, /voice\.startRecording\(\)/);
+    assert.match(composer, /voice\.stopRecording\(\)/);
     assert.match(host, /focus\(\{ preventScroll: true \}\)/);
 });
 
