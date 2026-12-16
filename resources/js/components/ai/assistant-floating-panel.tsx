@@ -99,63 +99,63 @@ export default function AssistantFloatingPanel({
                 className="flame-assistant-panel flex min-h-0 w-full max-w-[680px] flex-col overflow-hidden rounded-[1.65rem] border shadow-2xl"
                 dir="rtl"
             >
-            <header className="flame-assistant-panel__header">
-                <div className="flame-assistant-panel__identity">
-                    <span
-                        className="flame-assistant-panel__mark"
-                        aria-hidden="true"
-                    >
-                        <span />
-                    </span>
-                    <span className="flame-assistant-panel__title">
-                        <strong>فاکی</strong>
-                        <small>دستیار هوشمند Lenya</small>
-                    </span>
-                </div>
-
-                <div className="flame-assistant-panel__header-actions">
-                    <Link
-                        href="/ai"
-                        className="flame-assistant-panel__full-page"
-                    >
-                        صفحه کامل
-                    </Link>
-                    <button
-                        type="button"
-                        onClick={onClose}
-                        aria-label="بستن پنجره گفتگو"
-                        className="flame-assistant-panel__close"
-                    >
-                        <X aria-hidden="true" className="size-4" />
-                    </button>
-                </div>
-
-                <nav
-                    className="flame-assistant-panel__modes"
-                    aria-label="روش گفتگو"
-                >
-                    {modes.map((mode) => (
-                        <button
-                            key={mode.value}
-                            type="button"
-                            onClick={() => onModeChange(mode.value)}
-                            aria-pressed={experienceMode === mode.value}
-                            className="flame-assistant-panel__mode"
+                <header className="flame-assistant-panel__header">
+                    <div className="flame-assistant-panel__identity">
+                        <span
+                            className="flame-assistant-panel__mark"
+                            aria-hidden="true"
                         >
-                            {mode.label}
-                        </button>
-                    ))}
-                </nav>
-            </header>
+                            <span />
+                        </span>
+                        <span className="flame-assistant-panel__title">
+                            <strong>فاکی</strong>
+                            <small>دستیار هوشمند Lenya</small>
+                        </span>
+                    </div>
 
-            <div className="flame-assistant-panel__chat">
-                <AssistantChat
-                    variant="panel"
-                    hideHeader
-                    experienceMode={experienceMode}
-                    onAssistantStatusChange={onStatusChange}
-                />
-            </div>
+                    <div className="flame-assistant-panel__header-actions">
+                        <Link
+                            href="/ai"
+                            className="flame-assistant-panel__full-page"
+                        >
+                            صفحه کامل
+                        </Link>
+                        <button
+                            type="button"
+                            onClick={onClose}
+                            aria-label="بستن پنجره گفتگو"
+                            className="flame-assistant-panel__close"
+                        >
+                            <X aria-hidden="true" className="size-4" />
+                        </button>
+                    </div>
+
+                    <nav
+                        className="flame-assistant-panel__modes"
+                        aria-label="روش گفتگو"
+                    >
+                        {modes.map((mode) => (
+                            <button
+                                key={mode.value}
+                                type="button"
+                                onClick={() => onModeChange(mode.value)}
+                                aria-pressed={experienceMode === mode.value}
+                                className="flame-assistant-panel__mode"
+                            >
+                                {mode.label}
+                            </button>
+                        ))}
+                    </nav>
+                </header>
+
+                <div className="flame-assistant-panel__chat">
+                    <AssistantChat
+                        variant="panel"
+                        hideHeader
+                        experienceMode={experienceMode}
+                        onAssistantStatusChange={onStatusChange}
+                    />
+                </div>
             </section>
         </div>,
         document.body,
