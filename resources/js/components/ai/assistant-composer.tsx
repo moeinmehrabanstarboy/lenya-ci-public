@@ -246,6 +246,7 @@ export default function AssistantComposer({
             setDraft('');
             if (textareaRef.current) {
                 textareaRef.current.style.height = 'auto';
+                textareaRef.current.style.overflowY = 'hidden';
             }
         }
     }
@@ -797,13 +798,16 @@ export default function AssistantComposer({
                         id="ai-message-composer"
                         value={draft}
                         onChange={(event) => {
-                            setDraft(event.target.value);
-                            event.currentTarget.style.height = 'auto';
-                            event.currentTarget.style.height =
-                                Math.min(
-                                    event.currentTarget.scrollHeight,
-                                    180,
-                                ) + 'px';
+                            const textarea = event.currentTarget;
+                            setDraft(textarea.value);
+                            textarea.style.height = 'auto';
+                            const nextHeight = Math.min(
+                                textarea.scrollHeight,
+                                176,
+                            );
+                            textarea.style.height = `${nextHeight}px`;
+                            textarea.style.overflowY =
+                                textarea.scrollHeight > 176 ? 'auto' : 'hidden';
                         }}
                         onKeyDown={(event) => {
                             if (
