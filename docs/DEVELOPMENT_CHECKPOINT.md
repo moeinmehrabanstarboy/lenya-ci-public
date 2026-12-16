@@ -3442,3 +3442,15 @@ php artisan serve --host=127.0.0.1 --port=8000
 - Preview handoff is documented below. Manual WAMP visual acceptance, microphone permissions and local Qwen/Ollama availability remain unverified.
 - PR #159 remains Draft/open/unmerged. Latest verified `development`: `e83adac55c9f29788949b6dc11d39f3e59a690e9`; `main`: `6f878f5185a94fc7e0757593202f8948fccdd7bd`. Neither branch was changed; no merge was performed.
 - **Next action:** poll exact-head runs `49925016077` and `49925016084`; repair any concrete failure on `feature/flame-ai-assistant`, refresh this checkpoint, then perform isolated local WAMP acceptance before asking for merge permission.
+
+
+## Exact-head CI completed — 2026-12-16
+
+- Validated application/test code commit: `540fcf7db37f47558c0f137af5233439434e289d`.
+- `tests` run `49925016077` — **success**. Passed: AI load-test tooling validation, full SQLite PHPUnit, purchase receipt integrity, workflow regression tests, migration rollback/reapply, static quality (including changed-file formatting), OpenAPI lint, frontend contract suite, frontend build, and separate SQLite loyalty regression.
+- `operations-mysql` run `49925016084` — **success**. Passed MySQL 8.4 migrations, full Laravel test suite and migration rollback/reapply.
+- `security-audit` run `49925016145` — **success**.
+- Browser caveat: `assistant4-browser` was skipped by the branch condition; older AI browser fixture run `49916609888` did not find the fixture composer. Do not infer browser acceptance from green static/frontend contracts.
+- Local WAMP visual acceptance, mic permissions and Qwen/Ollama availability remain pending. The separate worktree preview procedure in `LOCAL-TESTING-HANDOFF.md` is ready; use a separate preview database.
+- Current documentation-only commit will follow this code commit; it does not change application/test content. PR #159 remains Draft/open/unmerged. Latest `development` SHA: `e83adac55c9f29788949b6dc11d39f3e59a690e9`; latest `main` SHA: `6f878f5185a94fc7e0757593202f8948fccdd7bd`. Neither changed.
+- Next: owner pulls the isolated preview, visually checks dashboard `/dashboard` and `/ai`, confirms microphone and local model behavior, then decides whether to authorize PR merge. No merge is performed by this checkpoint.

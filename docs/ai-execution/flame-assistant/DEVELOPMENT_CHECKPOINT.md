@@ -320,3 +320,16 @@ Applied decisions: keep custom motion purposeful and gesture-consistent; let use
 - PR #159 remains Draft/open/unmerged. `development` and `main` were not changed.
 
 **Next:** finish exact-head CI, then owner-side isolated WAMP/browser acceptance before merge review.
+
+
+## Exact-head CI results — 2026-12-16
+
+**Application/test code:** `540fcf7db37f47558c0f137af5233439434e289d`.
+
+- Tests run `49925016077`: **success** — full SQLite PHPUnit, receipt integrity, workflow regression, migration rollback/reapply, static quality/format check, OpenAPI lint, frontend contracts, build, and SQLite loyalty regression.
+- MySQL run `49925016084`: **success** — MySQL 8.4 migrations, full Laravel suite and rollback/reapply.
+- Security audit `49925016145`: **success**.
+- AI browser validation remains open: the Assistant4 browser job was skipped on this feature branch; older run `49916609888` failed to find the fixture composer. Local browser/WAMP acceptance is required.
+- PR #159 remains Draft/open/unmerged; `development` and `main` are unchanged. No merge authorized or performed.
+
+**Next:** user-side isolated preview and manual visual/mic/local-model acceptance.

@@ -116,6 +116,7 @@ Do not switch the existing development working tree, stash, reset, clean or over
 - `resources/js/components/ai/assistant-chat.tsx`
 - `resources/js/components/ai/assistant-composer.tsx`
 - `tests/Frontend/AI/flame-assistant-contract.test.mjs`
+- `tests/Frontend/Assistant4/vertical-ux-contract.test.mjs`
 - Root and detailed checkpoints.
 
 ## Next action
@@ -143,3 +144,15 @@ Owner performs manual WAMP/browser acceptance with the actual local model and gr
 - The current tests workflow skips `assistant4-browser` for this branch. Older AI browser run `49916609888` failed to find the fixture composer and remains unverified on this branch head.
 - The isolated preview worktree recipe above remains the recommended WAMP path; use a separate preview database, do not switch or overwrite the user's `development` checkout.
 - PR #159 remains Draft/open/unmerged. No change was made to `development` or `main`.
+
+
+## Exact-head CI results and preview readiness — 2026-12-16
+
+- Application/test code commit: `540fcf7db37f47558c0f137af5233439434e289d`.
+- Tests run `49925016077`: success (SQLite suite, receipts, workflow regression, migration rollback/reapply, static quality/format, OpenAPI, frontend contracts, build and SQLite loyalty regression).
+- MySQL 8.4 run `49925016084`: success (migrations, complete Laravel suite, rollback/reapply).
+- Security audit run `49925016145`: success.
+- The dedicated AI browser job was skipped by the workflow branch filter. Older browser fixture run `49916609888` failed to mount the composer; this remains a manual/browser QA item, not an asserted pass.
+- The separate worktree procedure above can now be used to preview this branch without switching the main `development` checkout. Confirm the preview database is separate before starting the application.
+- Additions in this task include `tests/Frontend/Assistant4/vertical-ux-contract.test.mjs` as well as `tests/Frontend/AI/flame-assistant-contract.test.mjs`; previous changed application files remain listed above.
+- Current code is validated by CI, but no WAMP manual acceptance has been performed by the assistant. PR #159 is still Draft/open/unmerged; do not merge until the owner reviews the local preview and explicitly authorizes it.
