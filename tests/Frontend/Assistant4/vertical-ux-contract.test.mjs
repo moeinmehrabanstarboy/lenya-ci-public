@@ -1323,7 +1323,8 @@ void test('Hospitality lifecycle cards refresh current reservation and stay stat
     assert.ok(refresh.includes('window.setInterval('));
     assert.ok(refresh.includes('router.reload({'));
     assert.ok(refresh.includes("only: ['reservations', 'stays']"));
-    assert.ok(refresh.includes('preserveScroll: true'));
+    assert.ok(!refresh.includes('preserveScroll'));
+    assert.ok(!refresh.includes('preserveState'));
     assert.ok(refresh.includes('60_000'));
     assert.ok(
         refresh.includes('if (!hasOpenReservations && !hasOpenStays) return;'),
