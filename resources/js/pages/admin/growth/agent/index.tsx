@@ -29,11 +29,11 @@ export default function GrowthAgent({
             ]}
         >
             <Head title="دستیار هوشمند رشد | Lenya Growth" />
-            <main
+            <div
                 dir="rtl"
-                className="mx-auto max-w-5xl space-y-6 p-4 sm:p-6 lg:p-8"
+                className="admin-growth-page admin-growth-page--agent mx-auto max-w-5xl space-y-6 p-4 sm:p-6 lg:p-8"
             >
-                <header className="flex flex-wrap items-end justify-between gap-4">
+                <header className="admin-growth-page-header flex flex-wrap items-end justify-between gap-4">
                     <div>
                         <p className="text-sm font-bold text-emerald-600">
                             LENYA GROWTH / AI STUDIO
@@ -156,7 +156,7 @@ export default function GrowthAgent({
                         سرویس AI و مجوز پردازش داده، Agent فعال می‌شود.
                     </section>
                 )}
-            </main>
+            </div>
         </AppLayout>
     );
 }

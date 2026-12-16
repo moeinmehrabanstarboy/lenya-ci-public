@@ -1,7 +1,7 @@
 import { Head, Link, useForm, usePage } from '@inertiajs/react';
 import { useState } from 'react';
 import type { FormEvent, ReactNode } from 'react';
-import { ArrowRight, Check, ChevronLeft, Save } from 'lucide-react';
+import { ArrowRight, Building2, Check, ChevronLeft, Save } from 'lucide-react';
 
 import InputError from '@/components/input-error';
 import { Button } from '@/components/ui/button';
@@ -273,12 +273,12 @@ export default function CreateBusinessWorkspace() {
     return (
         <>
             <Head title="ایجاد فضای کسب‌وکار" />
-            <main
+            <div
                 dir="rtl"
-                className="workspace-command-page workspace-command-page--finance mx-auto flex w-full max-w-5xl flex-col gap-6 p-4 sm:p-6 lg:p-8"
+                className="workspace-command-page workspace-command-page--finance workspace-onboarding-page mx-auto flex w-full max-w-5xl flex-col gap-6 p-4 sm:p-6 lg:p-8"
             >
-                <header className="relative isolate overflow-hidden rounded-3xl border border-slate-200/80 bg-gradient-to-br from-white via-white to-slate-50/90 p-5 shadow-sm sm:p-7 dark:border-slate-800 dark:from-slate-900 dark:via-slate-900 dark:to-slate-950">
-                    <Button variant="ghost" asChild className="mb-3">
+                <header className="workspace-onboarding-hero">
+                    <Button variant="ghost" asChild className="workspace-onboarding-back mb-3">
                         <Link href={dashboard()}>
                             <ArrowRight
                                 aria-hidden="true"
@@ -287,10 +287,11 @@ export default function CreateBusinessWorkspace() {
                             بازگشت به داشبورد
                         </Link>
                     </Button>
-                    <h1 className="text-2xl font-bold tracking-tight text-slate-950 sm:text-3xl dark:text-white">
+                    <span className="workspace-onboarding-eyebrow"><Building2 aria-hidden="true" className="size-4" /> راه‌اندازی مرحله‌به‌مرحله</span>
+                    <h1 className="workspace-onboarding-title">
                         راه‌اندازی فضای کسب‌وکار
                     </h1>
-                    <p className="mt-2 max-w-2xl text-sm leading-7 text-muted-foreground">
+                    <p className="workspace-onboarding-description mt-2 max-w-2xl text-sm leading-7 text-muted-foreground">
                         اطلاعات را در چند مرحله وارد کنید. تا پیش از ثبت نهایی
                         می‌توانید بین مراحل جابه‌جا شوید و اطلاعات واردشده حفظ
                         می‌شود.
@@ -307,7 +308,7 @@ export default function CreateBusinessWorkspace() {
 
                 {!canCreate ? (
                     <section
-                        className="rounded-2xl border border-slate-200/80 bg-white/85 p-6 shadow-sm dark:border-slate-800 dark:bg-slate-900/70"
+                        className="workspace-onboarding-blocked rounded-2xl border p-6"
                         role="alert"
                     >
                         <h2 className="font-semibold">
@@ -326,7 +327,7 @@ export default function CreateBusinessWorkspace() {
                         </Button>
                     </section>
                 ) : (
-                    <form onSubmit={submit} className="space-y-6">
+                    <form onSubmit={submit} className="workspace-onboarding-form space-y-6">
                         <WorkspaceOnboardingStepper
                             steps={steps}
                             activeStep={activeStep}
@@ -365,7 +366,7 @@ export default function CreateBusinessWorkspace() {
                                             onChange={(event) =>
                                                 selectFamily(event.target.value)
                                             }
-                                            className="h-10 w-full rounded-md border border-input bg-background px-3 text-sm"
+                                            className="workspace-onboarding-select h-11 w-full rounded-lg border bg-background px-3 text-sm"
                                         >
                                             {workspaceFamilies.map((family) => (
                                                 <option
@@ -417,7 +418,7 @@ export default function CreateBusinessWorkspace() {
                                     </div>
                                 </div>
                                 {selectedProfile && (
-                                    <p className="rounded-lg border border-dashed bg-muted/40 px-3 py-3 text-sm leading-6 text-muted-foreground">
+                                    <p className="workspace-onboarding-profile-note rounded-lg border border-dashed px-3 py-3 text-sm leading-7 text-muted-foreground">
                                         {selectedProfile.description}
                                     </p>
                                 )}
@@ -690,7 +691,7 @@ export default function CreateBusinessWorkspace() {
                                 title="بازبینی نهایی"
                                 description="پیش از ثبت، خلاصه اطلاعات را بررسی کنید. با انتخاب بازگشت می‌توانید هر بخش را اصلاح کنید."
                             >
-                                <dl className="grid gap-4 sm:grid-cols-2">
+                                <dl className="workspace-onboarding-review grid gap-3 sm:grid-cols-2">
                                     {[
                                         ['نام فضای کاری', data.name],
                                         ['نام سازمان', data.organization.name],
@@ -747,7 +748,7 @@ export default function CreateBusinessWorkspace() {
                                     ].map(([label, value]) => (
                                         <div
                                             key={label}
-                                            className="min-w-0 rounded-lg bg-muted/50 p-3"
+                                            className="workspace-onboarding-review-item min-w-0 rounded-lg p-3"
                                         >
                                             <dt className="text-xs text-muted-foreground">
                                                 {label}
@@ -770,7 +771,7 @@ export default function CreateBusinessWorkspace() {
                             </OrganizationSection>
                         )}
 
-                        <div className="flex flex-col-reverse justify-between gap-3 sm:flex-row">
+                        <div className="workspace-onboarding-actions flex flex-col-reverse justify-between gap-3 sm:flex-row">
                             <Button
                                 type="button"
                                 variant="outline"
@@ -821,13 +822,13 @@ export default function CreateBusinessWorkspace() {
                                 </Button>
                             )}
                         </div>
-                        <div className="text-center text-xs text-muted-foreground">
+                        <div className="workspace-onboarding-progress text-center text-xs text-muted-foreground">
                             مرحله {(activeStep + 1).toLocaleString('fa-IR')} از{' '}
                             {steps.length.toLocaleString('fa-IR')}
                         </div>
                     </form>
                 )}
-            </main>
+            </div>
         </>
     );
 }

@@ -1,4 +1,4 @@
-<section class="bg-[#fbfcf9] px-4 pb-20 sm:px-6 sm:pb-28 dark:bg-[#111a16]">
+<section class="landing-public-cta bg-[#fbfcf9] px-4 pb-20 sm:px-6 sm:pb-28 dark:bg-[#111a16]">
     <div class="relative mx-auto max-w-7xl overflow-hidden rounded-[2.1rem] bg-[#dff0e2] px-6 py-14 text-center sm:px-12 sm:py-20 dark:bg-[#1a3426]">
         <div aria-hidden="true" class="absolute -right-24 -top-40 size-96 rounded-full border-[55px] border-white/30"></div>
         <div aria-hidden="true" class="absolute -bottom-56 -left-20 size-[26rem] rounded-full bg-[#83c997]/35 blur-3xl"></div>

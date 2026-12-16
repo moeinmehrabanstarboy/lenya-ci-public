@@ -1018,8 +1018,8 @@ void test('Restaurant and Gaming payment guards compare exact decimal strings', 
     );
 
     assert.ok(
-        gaming.includes(
-            "import { compareDecimalAmounts } from '@/lib/finance';",
+        /import \{[^}]*compareDecimalAmounts[^}]*\} from '@\/lib\/finance';/.test(
+            gaming,
         ),
     );
     assert.ok(gaming.includes("compareDecimalAmounts(amount, '0')"));
@@ -1350,14 +1350,51 @@ void test('Gaming omits actual session charge and currency snapshot from queries
 
     const pageData = service.slice(pageDataStart, sessionPayloadStart);
     const sessionColumnsStart = pageData.indexOf('$sessionColumns = [');
-    const financeGuard = pageData.indexOf(
-        "...($canViewFinance ? ['charge_amount', 'currency_snapshot'] : [])",
+    const sessionColumnsEnd = pageData.indexOf('];', sessionColumnsStart);
+    const sessionColumns = pageData.slice(
         sessionColumnsStart,
+        sessionColumnsEnd,
     );
-    const sessionColumns = pageData.slice(sessionColumnsStart, financeGuard);
-    assert.ok(sessionColumnsStart >= 0 && financeGuard > sessionColumnsStart);
-    assert.ok(!sessionColumns.includes("'charge_amount'"));
-    assert.ok(!sessionColumns.includes("'currency_snapshot'"));
+    const financeGuardMatch =
+        /\.\.\.\(\$canViewFinance \? \[([\s\S]*?)\] : \[\]\)/.exec(
+            sessionColumns,
+        );
+    assert.ok(
+        sessionColumnsStart >= 0 && sessionColumnsEnd > sessionColumnsStart,
+    );
+    assert.ok(
+        financeGuardMatch,
+        'financial snapshots must stay behind canViewFinance',
+    );
+    const guardedFinanceColumns = financeGuardMatch[1];
+    for (const column of [
+        'charge_amount',
+        'currency_snapshot',
+        'rate_snapshot',
+        'billing_unit_minutes_snapshot',
+        'minimum_units_snapshot',
+        'time_package_minutes_snapshot',
+        'time_package_price_snapshot',
+    ]) {
+        assert.ok(guardedFinanceColumns.includes("'" + column + "'"), column);
+    }
+    const unguardedColumns = sessionColumns.replace(financeGuardMatch[0], '');
+    for (const column of [
+        'charge_amount',
+        'currency_snapshot',
+        'rate_snapshot',
+        'billing_unit_minutes_snapshot',
+        'minimum_units_snapshot',
+        'time_package_minutes_snapshot',
+        'time_package_price_snapshot',
+    ]) {
+        assert.ok(!unguardedColumns.includes("'" + column + "'"), column);
+    }
+    const financeGuard = sessionColumnsStart + financeGuardMatch.index;
+    assert.match(
+        service.slice(sessionPayloadStart),
+        /'billing'\s*=>\s*!\s*\$canViewFinance\s*\?\s*null\s*:/,
+    );
 
     const recentQueryStart = pageData.indexOf(
         "$recentSessions = DB::table('gaming_sessions')",

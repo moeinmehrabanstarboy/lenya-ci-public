@@ -17,6 +17,8 @@ import {
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 
+import BusinessTaskSection from '@/components/workspaces/core/BusinessTaskSection';
+
 type Member = {
     id: number;
     name: string;
@@ -439,9 +441,9 @@ export default function WorkspaceMembers({
             <Head title={'اعضای ' + workspace.name} />
             <div
                 dir="rtl"
-                className="workspace-command-page workspace-command-page--members mx-auto max-w-5xl space-y-6 p-4 sm:p-6"
+                className="workspace-command-page workspace-command-page--members workspace-members-page mx-auto max-w-5xl space-y-6 p-4 sm:p-6"
             >
-                <div>
+                <header className="workspace-members-header">
                     <Link
                         href="/dashboard"
                         className="mb-3 flex items-center gap-2 text-sm text-muted-foreground"
@@ -467,7 +469,7 @@ export default function WorkspaceMembers({
                     </p>
                     {isReadOnly && (
                         <p
-                            className="mt-2 rounded-lg border bg-muted/40 px-3 py-2 text-sm text-muted-foreground"
+                            className="workspace-members-readonly mt-2 rounded-lg border px-3 py-2 text-sm text-muted-foreground"
                             role="status"
                         >
                             این فضای کاری به‌دلیل سهمیه پلن فقط‌خواندنی است؛
@@ -475,7 +477,7 @@ export default function WorkspaceMembers({
                             لغو کنید، اما افزودن عضو و افزایش دسترسی ممکن نیست.
                         </p>
                     )}
-                </div>
+                </header>
                 {feedback && (
                     <p
                         role={feedback.type}
@@ -483,15 +485,18 @@ export default function WorkspaceMembers({
                             feedback.type === 'alert' ? 'assertive' : 'polite'
                         }
                         aria-atomic="true"
-                        className="rounded-lg border bg-muted/40 px-4 py-3 text-sm"
+                        className="workspace-members-feedback rounded-lg border px-4 py-3 text-sm"
                     >
                         {feedback.message}
                     </p>
                 )}
 
                 {canInviteMembers && (
-                    <section className="space-y-4 rounded-xl border p-5">
-                        <h2 className="font-semibold">دعوت عضو جدید</h2>
+                    <BusinessTaskSection
+                        className="workspace-member-invite-card"
+                        title="دعوت عضو جدید"
+                        description="دعوت‌نامه با ایمیل کاربر و محدودیت سهمیه Workspace ایجاد می‌شود."
+                    >
                         <p className="text-sm text-muted-foreground">
                             با ثبت این فرم، دعوت‌نامه در سامانه ایجاد می‌شود.
                             ارسال و تحویل ایمیل به تنظیمات کانال ایمیل وابسته
@@ -570,11 +575,11 @@ export default function WorkspaceMembers({
                                     : 'ارسال دعوت‌نامه'}
                             </Button>
                         </form>
-                    </section>
+                    </BusinessTaskSection>
                 )}
 
                 {canManageRoles && (
-                    <section className="space-y-4 rounded-xl border p-5">
+                    <section className="workspace-members-panel space-y-4 rounded-xl border p-5">
                         <div>
                             <h2 className="font-semibold">نقش‌های سفارشی</h2>
                             <p className="mt-1 text-sm text-muted-foreground">
@@ -691,7 +696,7 @@ export default function WorkspaceMembers({
                                 ))}
                             </div>
                         ) : (
-                            <p className="rounded-lg border border-dashed p-4 text-sm text-muted-foreground">
+                            <p className="workspace-members-empty rounded-lg border border-dashed p-4 text-sm text-muted-foreground">
                                 هنوز نقش سفارشی تعریف نشده است.
                             </p>
                         )}
@@ -710,7 +715,7 @@ export default function WorkspaceMembers({
                     {invitations.map((invitation) => (
                         <div
                             key={invitation.id}
-                            className="flex flex-col gap-3 rounded-xl border p-4 sm:flex-row sm:items-center sm:justify-between"
+                            className="workspace-members-row flex flex-col gap-3 rounded-xl border p-4 sm:flex-row sm:items-center sm:justify-between"
                         >
                             <div>
                                 <p dir="ltr" className="text-left font-medium">
@@ -765,14 +770,14 @@ export default function WorkspaceMembers({
 
                 {canCancelOwnershipTransfers &&
                     ownershipTransfers.length > 0 && (
-                        <section className="space-y-3 rounded-xl border p-5">
+                        <section className="workspace-members-panel space-y-3 rounded-xl border p-5">
                             <h2 className="font-semibold">
                                 درخواست‌های انتقال مالکیت در انتظار پاسخ
                             </h2>
                             {ownershipTransfers.map((transfer) => (
                                 <div
                                     key={transfer.id}
-                                    className="flex flex-col gap-3 rounded-lg border p-4 sm:flex-row sm:items-center sm:justify-between"
+                                    className="workspace-members-row flex flex-col gap-3 rounded-lg border p-4 sm:flex-row sm:items-center sm:justify-between"
                                 >
                                     <div>
                                         <p className="font-medium">
@@ -813,14 +818,14 @@ export default function WorkspaceMembers({
                         اعضای فضای کاری ({members.length})
                     </h2>
                     {members.length === 0 && (
-                        <p className="rounded-xl border p-6 text-center text-sm text-muted-foreground">
+                        <p className="workspace-members-empty rounded-xl border p-6 text-center text-sm text-muted-foreground">
                             هنوز عضوی ثبت نشده است.
                         </p>
                     )}
                     {members.map((member) => (
                         <div
                             key={member.id}
-                            className="flex flex-col gap-4 rounded-xl border p-4 md:flex-row md:items-center md:justify-between"
+                            className="workspace-members-row flex flex-col gap-4 rounded-xl border p-4 md:flex-row md:items-center md:justify-between"
                         >
                             <div>
                                 <p className="font-medium">{member.name}</p>
@@ -979,7 +984,7 @@ export default function WorkspaceMembers({
                     ))}
                 </section>
 
-                <section className="space-y-3 rounded-xl border p-5">
+                <section className="workspace-members-panel space-y-3 rounded-xl border p-5">
                     <div className="flex items-center justify-between gap-3">
                         <div>
                             <h2 className="font-semibold">تاریخچه فعالیت‌ها</h2>
@@ -994,7 +999,7 @@ export default function WorkspaceMembers({
                     </div>
 
                     {auditEvents.length === 0 ? (
-                        <p className="rounded-lg border border-dashed p-4 text-sm text-muted-foreground">
+                        <p className="workspace-members-empty rounded-lg border border-dashed p-4 text-sm text-muted-foreground">
                             هنوز فعالیتی برای نمایش ثبت نشده است.
                         </p>
                     ) : (

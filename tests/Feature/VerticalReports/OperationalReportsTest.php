@@ -133,7 +133,7 @@ class OperationalReportsTest extends TestCase
             'created_at' => $now,
             'updated_at' => $now,
         ]);
-        DB::table('gaming_sessions')->insert([
+        $latestGamingSessionId = (int) DB::table('gaming_sessions')->insertGetId([
             'tenant_id' => $tenantId,
             'workspace_id' => $gamingWorkspaceId,
             'branch_id' => $gamingBranchId,
@@ -149,6 +149,60 @@ class OperationalReportsTest extends TestCase
             'ended_at' => $now,
             'duration_seconds' => 3600,
             'created_at' => $now->copy()->subHour(),
+            'updated_at' => $now,
+        ]);
+
+        for ($index = 1; $index <= 5; $index++) {
+            $key = 'report-gaming-session-extra-'.$index;
+            DB::table('gaming_sessions')->insert([
+                'tenant_id' => $tenantId,
+                'workspace_id' => $gamingWorkspaceId,
+                'branch_id' => $gamingBranchId,
+                'station_id' => $stationId,
+                'created_by' => $actorId,
+                'status' => 'completed',
+                'revision' => 2,
+                'start_idempotency_key' => $key.'-start',
+                'start_payload_hash' => hash('sha256', $key.'-start'),
+                'end_idempotency_key' => $key.'-end',
+                'end_payload_hash' => hash('sha256', $key.'-end'),
+                'started_at' => $now->copy()->subHours($index + 1),
+                'ended_at' => $now->copy()->subMinutes($index),
+                'duration_seconds' => 600,
+                'created_at' => $now->copy()->subHours($index + 1),
+                'updated_at' => $now->copy()->subMinutes($index),
+            ]);
+        }
+
+        DB::table('gaming_station_events')->insert([
+            'tenant_id' => $tenantId,
+            'workspace_id' => $gamingWorkspaceId,
+            'branch_id' => $gamingBranchId,
+            'station_id' => $stationId,
+            'actor_user_id' => $actorId,
+            'from_status' => 'available',
+            'to_status' => 'needs_review',
+            'idempotency_key' => 'report-gaming-station-event-0001',
+            'payload_hash' => hash('sha256', 'report-gaming-station-event-0001'),
+            'reason' => 'بررسی دوره‌ای',
+            'occurred_at' => $now,
+            'created_at' => $now,
+            'updated_at' => $now,
+        ]);
+
+        DB::table('gaming_session_events')->insert([
+            'tenant_id' => $tenantId,
+            'workspace_id' => $gamingWorkspaceId,
+            'branch_id' => $gamingBranchId,
+            'session_id' => $latestGamingSessionId,
+            'actor_user_id' => $actorId,
+            'from_status' => 'active',
+            'to_status' => 'completed',
+            'idempotency_key' => 'report-gaming-session-event-0001',
+            'payload_hash' => hash('sha256', 'report-gaming-session-event-0001'),
+            'reason' => 'اتمام نشست',
+            'occurred_at' => $now,
+            'created_at' => $now,
             'updated_at' => $now,
         ]);
 
@@ -238,12 +292,35 @@ class OperationalReportsTest extends TestCase
                 ->component('verticals/gaming/reports/index')
                 ->where('workspace.id', $gamingWorkspaceId)
                 ->where('branch.id', $gamingBranchId)
-                ->where('metrics.0.value', '1')
+                ->where('metrics.0.value', '6')
                 ->where('metrics.2.value', '1')
                 ->where('metrics.3.value', '1 ساعت')
                 ->where('financialTotals', [])
                 ->where('canViewFinancials', true)
+                ->where('filters.session_limit', '5')
+                ->where('sessionHistoryCount', 6)
+                ->has('gamingSessionHistory', 5)
+                ->where('gamingSessionHistory.0.id', $latestGamingSessionId)
+                ->where('gamingSessionHistory.0.stationName', 'ایستگاه گزارش')
+                ->where('stationEvents.0.stationName', 'ایستگاه گزارش')
+                ->where('sessionEvents.0.sessionId', $latestGamingSessionId)
             );
+
+        $session->get(route('workspaces.gaming.reports', [
+            'workspace' => $gamingWorkspaceId,
+            'branch' => $gamingBranchId,
+        ]).'?session_limit=all')->assertOk()
+            ->assertInertia(fn (Assert $page) => $page
+                ->where('filters.session_limit', 'all')
+                ->where('sessionHistoryCount', 6)
+                ->has('gamingSessionHistory', 6)
+                ->where('gamingSessionHistory.0.id', $latestGamingSessionId)
+            );
+
+        $session->get(route('workspaces.gaming.reports', [
+            'workspace' => $gamingWorkspaceId,
+            'branch' => $gamingBranchId,
+        ]).'?session_limit=2')->assertSessionHasErrors(['session_limit']);
 
         $session->get(route('workspaces.hospitality.reports', [
             'workspace' => $hospitalityWorkspaceId,

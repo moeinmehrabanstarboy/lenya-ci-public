@@ -8,6 +8,8 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { formatPersianDateTime } from '@/lib/persian-calendar';
 
+import BusinessTaskSection from '@/components/workspaces/core/BusinessTaskSection';
+
 type ProfileOption = { id: number; label: string };
 
 type FiscalMemory = {
@@ -154,9 +156,9 @@ export default function FiscalMemoriesPage(props: Props) {
     return (
         <>
             <Head title={'حافظه‌های مالیاتی ـ ' + props.workspace.name} />
-            <main
+            <div
                 dir="rtl"
-                className="workspace-command-page workspace-command-page--finance mx-auto w-full max-w-7xl space-y-6 p-4 sm:p-6 lg:p-8"
+                className="workspace-command-page workspace-command-page--finance financial-command-page financial-command-page--fiscal-memories mx-auto w-full max-w-7xl space-y-6 p-4 sm:p-6 lg:p-8"
             >
                 <header className="relative isolate overflow-hidden rounded-3xl border border-slate-200/80 bg-gradient-to-br from-white via-white to-slate-50/90 p-5 shadow-sm sm:p-7 dark:border-slate-800 dark:from-slate-900 dark:via-slate-900 dark:to-slate-950">
                     <Link
@@ -213,10 +215,11 @@ export default function FiscalMemoriesPage(props: Props) {
                 </section>
 
                 {props.canManage && (
-                    <section className="rounded-2xl border border-slate-200/80 bg-white/85 p-4 shadow-sm md:p-6 dark:border-slate-800 dark:bg-slate-900/70">
-                        <h2 className="mb-4 text-lg font-semibold">
-                            ثبت حافظه مالیاتی
-                        </h2>
+                    <BusinessTaskSection
+                        className="tax-fiscal-memory-create-card"
+                        title="ثبت حافظه مالیاتی"
+                        description="حافظه مالیاتی را به پروفایل مؤدی متصل کنید؛ شناسه‌ها رمزنگاری‌شده نگهداری می‌شوند."
+                    >
                         {props.profiles.length === 0 ? (
                             <p className="text-sm text-muted-foreground">
                                 ابتدا یک پروفایل مؤدی برای این فضای کاری یا یکی
@@ -327,7 +330,7 @@ export default function FiscalMemoriesPage(props: Props) {
                                 </div>
                             </form>
                         )}
-                    </section>
+                    </BusinessTaskSection>
                 )}
 
                 <section className="space-y-4">
@@ -582,147 +585,157 @@ export default function FiscalMemoriesPage(props: Props) {
                                             memory.status === 'verified' && (
                                                 <div className="border-t pt-4">
                                                     {showCredentialForm ? (
-                                                        <form
-                                                            onSubmit={(event) =>
-                                                                registerCredential(
-                                                                    event,
-                                                                    memory.id,
-                                                                )
-                                                            }
-                                                            className="space-y-3"
+                                                        <BusinessTaskSection
+                                                            className="tax-fiscal-credential-create-card"
+                                                            title="ثبت نسخه جدید اعتبارنامه"
+                                                            description="ارجاع کلید HSM/KMS و گواهی عمومی را برای این حافظه مالیاتی ثبت کنید."
                                                         >
-                                                            <h4 className="font-medium">
-                                                                ثبت نسخه جدید
-                                                                اعتبارنامه
-                                                            </h4>
-                                                            <div className="space-y-2">
-                                                                <Label
-                                                                    htmlFor={
-                                                                        'key_reference_' +
-                                                                        memory.id
-                                                                    }
-                                                                >
-                                                                    ارجاع کلید
-                                                                    در HSM/KMS
-                                                                </Label>
-                                                                <Input
-                                                                    id={
-                                                                        'key_reference_' +
-                                                                        memory.id
-                                                                    }
-                                                                    value={
-                                                                        credentialForm
-                                                                            .data
-                                                                            .key_reference
-                                                                    }
-                                                                    onChange={(
+                                                            <form
+                                                                onSubmit={(
+                                                                    event,
+                                                                ) =>
+                                                                    registerCredential(
                                                                         event,
-                                                                    ) =>
-                                                                        credentialForm.setData(
-                                                                            'key_reference',
-                                                                            event
-                                                                                .target
-                                                                                .value,
-                                                                        )
-                                                                    }
-                                                                    maxLength={
-                                                                        2048
-                                                                    }
-                                                                    placeholder="kms://..."
-                                                                    required
-                                                                />
-                                                                <InputError
-                                                                    message={
-                                                                        credentialForm
-                                                                            .errors
-                                                                            .key_reference
-                                                                    }
-                                                                />
-                                                            </div>
-                                                            <div className="space-y-2">
-                                                                <Label
-                                                                    htmlFor={
-                                                                        'certificate_pem_' +
-                                                                        memory.id
-                                                                    }
-                                                                >
-                                                                    گواهی عمومی
-                                                                    PEM
-                                                                </Label>
-                                                                <textarea
-                                                                    id={
-                                                                        'certificate_pem_' +
-                                                                        memory.id
-                                                                    }
-                                                                    value={
-                                                                        credentialForm
-                                                                            .data
-                                                                            .certificate_pem
-                                                                    }
-                                                                    onChange={(
-                                                                        event,
-                                                                    ) =>
-                                                                        credentialForm.setData(
-                                                                            'certificate_pem',
-                                                                            event
-                                                                                .target
-                                                                                .value,
-                                                                        )
-                                                                    }
-                                                                    rows={6}
-                                                                    maxLength={
-                                                                        1000000
-                                                                    }
-                                                                    autoComplete="off"
-                                                                    spellCheck={
-                                                                        false
-                                                                    }
-                                                                    className="w-full rounded-md border border-input bg-background p-3 font-mono text-xs"
-                                                                    required
-                                                                />
-                                                                <InputError
-                                                                    message={
-                                                                        credentialForm
-                                                                            .errors
-                                                                            .certificate_pem
-                                                                    }
-                                                                />
-                                                                <p className="text-xs text-muted-foreground">
-                                                                    فقط گواهی
-                                                                    عمومی را
-                                                                    وارد کنید.
-                                                                    کلید خصوصی
-                                                                    را هرگز در
-                                                                    این فرم یا
-                                                                    Lenya قرار
-                                                                    ندهید.
-                                                                </p>
-                                                            </div>
-                                                            <div className="flex gap-2">
-                                                                <Button
-                                                                    type="submit"
-                                                                    disabled={
-                                                                        credentialForm.processing
-                                                                    }
-                                                                >
-                                                                    {credentialForm.processing
-                                                                        ? 'در حال بررسی…'
-                                                                        : 'بررسی و ثبت نسخه'}
-                                                                </Button>
-                                                                <Button
-                                                                    type="button"
-                                                                    variant="outline"
-                                                                    onClick={() => {
-                                                                        credentialForm.reset();
-                                                                        setCredentialMemoryId(
-                                                                            null,
-                                                                        );
-                                                                    }}
-                                                                >
-                                                                    انصراف
-                                                                </Button>
-                                                            </div>
-                                                        </form>
+                                                                        memory.id,
+                                                                    )
+                                                                }
+                                                                className="space-y-3"
+                                                            >
+                                                                <div className="space-y-2">
+                                                                    <Label
+                                                                        htmlFor={
+                                                                            'key_reference_' +
+                                                                            memory.id
+                                                                        }
+                                                                    >
+                                                                        ارجاع
+                                                                        کلید در
+                                                                        HSM/KMS
+                                                                    </Label>
+                                                                    <Input
+                                                                        id={
+                                                                            'key_reference_' +
+                                                                            memory.id
+                                                                        }
+                                                                        value={
+                                                                            credentialForm
+                                                                                .data
+                                                                                .key_reference
+                                                                        }
+                                                                        onChange={(
+                                                                            event,
+                                                                        ) =>
+                                                                            credentialForm.setData(
+                                                                                'key_reference',
+                                                                                event
+                                                                                    .target
+                                                                                    .value,
+                                                                            )
+                                                                        }
+                                                                        maxLength={
+                                                                            2048
+                                                                        }
+                                                                        placeholder="kms://..."
+                                                                        required
+                                                                    />
+                                                                    <InputError
+                                                                        message={
+                                                                            credentialForm
+                                                                                .errors
+                                                                                .key_reference
+                                                                        }
+                                                                    />
+                                                                </div>
+                                                                <div className="space-y-2">
+                                                                    <Label
+                                                                        htmlFor={
+                                                                            'certificate_pem_' +
+                                                                            memory.id
+                                                                        }
+                                                                    >
+                                                                        گواهی
+                                                                        عمومی
+                                                                        PEM
+                                                                    </Label>
+                                                                    <textarea
+                                                                        id={
+                                                                            'certificate_pem_' +
+                                                                            memory.id
+                                                                        }
+                                                                        value={
+                                                                            credentialForm
+                                                                                .data
+                                                                                .certificate_pem
+                                                                        }
+                                                                        onChange={(
+                                                                            event,
+                                                                        ) =>
+                                                                            credentialForm.setData(
+                                                                                'certificate_pem',
+                                                                                event
+                                                                                    .target
+                                                                                    .value,
+                                                                            )
+                                                                        }
+                                                                        rows={6}
+                                                                        maxLength={
+                                                                            1000000
+                                                                        }
+                                                                        autoComplete="off"
+                                                                        spellCheck={
+                                                                            false
+                                                                        }
+                                                                        className="w-full rounded-md border border-input bg-background p-3 font-mono text-xs"
+                                                                        required
+                                                                    />
+                                                                    <InputError
+                                                                        message={
+                                                                            credentialForm
+                                                                                .errors
+                                                                                .certificate_pem
+                                                                        }
+                                                                    />
+                                                                    <p className="text-xs text-muted-foreground">
+                                                                        فقط
+                                                                        گواهی
+                                                                        عمومی را
+                                                                        وارد
+                                                                        کنید.
+                                                                        کلید
+                                                                        خصوصی را
+                                                                        هرگز در
+                                                                        این فرم
+                                                                        یا Lenya
+                                                                        قرار
+                                                                        ندهید.
+                                                                    </p>
+                                                                </div>
+                                                                <div className="flex gap-2">
+                                                                    <Button
+                                                                        type="submit"
+                                                                        disabled={
+                                                                            credentialForm.processing
+                                                                        }
+                                                                    >
+                                                                        {credentialForm.processing
+                                                                            ? 'در حال بررسی…'
+                                                                            : 'بررسی و ثبت نسخه'}
+                                                                    </Button>
+                                                                    <Button
+                                                                        type="button"
+                                                                        variant="outline"
+                                                                        onClick={() => {
+                                                                            credentialForm.reset();
+                                                                            setCredentialMemoryId(
+                                                                                null,
+                                                                            );
+                                                                        }}
+                                                                    >
+                                                                        انصراف
+                                                                    </Button>
+                                                                </div>
+                                                            </form>
+                                                        </BusinessTaskSection>
                                                     ) : (
                                                         <Button
                                                             type="button"
@@ -752,7 +765,7 @@ export default function FiscalMemoriesPage(props: Props) {
                         </div>
                     )}
                 </section>
-            </main>
+            </div>
         </>
     );
 }

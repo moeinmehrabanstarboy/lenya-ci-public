@@ -258,7 +258,7 @@ export default function FinancialPayablesPage() {
     return (
         <>
             <Head title={'حساب‌های پرداختنی | ' + props.workspace.name} />
-            <main
+            <div
                 dir="rtl"
                 className="financial-command-page financial-command-page--payables mx-auto max-w-7xl space-y-6 p-4 md:p-8"
             >
@@ -773,7 +773,7 @@ export default function FinancialPayablesPage() {
                         );
                     })
                 )}
-            </main>
+            </div>
         </>
     );
 }

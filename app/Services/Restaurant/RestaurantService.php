@@ -437,6 +437,7 @@ class RestaurantService
             ->where('events.workspace_id', $workspace->getKey())
             ->whereIn('events.order_id', $orders->pluck('id'))
             ->orderBy('events.occurred_at')
+            ->orderBy('events.id')
             ->get([
                 'events.id',
                 'events.order_id',
@@ -447,6 +448,20 @@ class RestaurantService
                 'actors.name as actor_name',
             ])
             ->groupBy('order_id');
+
+        $nowTimestamp = now()->getTimestamp();
+        $orders->transform(static function (object $order) use ($orderEvents, $nowTimestamp): object {
+            $latestEvent = $orderEvents->get($order->id, collect())->last();
+            $statusStartedAt = $latestEvent !== null && $latestEvent->to_status === $order->status
+                ? $latestEvent->occurred_at
+                : $order->created_at;
+            $order->statusElapsedSeconds = max(
+                0,
+                $nowTimestamp - strtotime((string) $statusStartedAt),
+            );
+
+            return $order;
+        });
 
         return [
             'workspace' => [
@@ -4241,6 +4256,8 @@ class RestaurantService
             ])
             ->groupBy('entry_id');
 
+        $nowTimestamp = now()->getTimestamp();
+
         return [
             'workspace' => ['id' => $workspace->getKey(), 'name' => $workspace->name, 'currency' => $currency],
             'branch' => ['id' => (int) $branch->id, 'name' => $branch->name],
@@ -4271,17 +4288,31 @@ class RestaurantService
                     'occurredAt' => $event->occurred_at,
                 ])->values(),
             ])->values(),
-            'waitlistEntries' => $waitlistEntries->map(fn (object $entry): array => [
-                ...(array) $entry,
-                'events' => $waitlistEvents->get($entry->id, collect())->map(fn (object $event): array => [
-                    'id' => (int) $event->id,
-                    'fromStatus' => $event->from_status,
-                    'toStatus' => $event->to_status,
-                    'reason' => $event->reason,
-                    'actorName' => $event->actor_name,
-                    'occurredAt' => $event->occurred_at,
-                ])->values(),
-            ])->values(),
+            'waitlistEntries' => $waitlistEntries->map(function (object $entry) use ($waitlistEvents, $nowTimestamp): array {
+                $entryEvents = $waitlistEvents->get($entry->id, collect());
+                $queueIsActive = in_array($entry->status, ['waiting', 'ready'], true);
+                $stoppedEvent = $queueIsActive
+                    ? null
+                    : $entryEvents->last(static fn (object $event): bool => $event->to_status === $entry->status);
+                $endedAt = $queueIsActive
+                    ? $nowTimestamp
+                    : ($stoppedEvent === null
+                        ? strtotime((string) $entry->joined_at)
+                        : strtotime((string) $stoppedEvent->occurred_at));
+
+                return [
+                    ...(array) $entry,
+                    'elapsed_seconds' => max(0, $endedAt - strtotime((string) $entry->joined_at)),
+                    'events' => $entryEvents->map(fn (object $event): array => [
+                        'id' => (int) $event->id,
+                        'fromStatus' => $event->from_status,
+                        'toStatus' => $event->to_status,
+                        'reason' => $event->reason,
+                        'actorName' => $event->actor_name,
+                        'occurredAt' => $event->occurred_at,
+                    ])->values(),
+                ];
+            })->values(),
         ];
     }
 

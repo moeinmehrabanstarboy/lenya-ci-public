@@ -1,4 +1,4 @@
-<header data-landing-header class="relative sticky top-0 z-50 border-b border-[#e6e9e2]/80 bg-[#f7f8f4]/90 backdrop-blur-2xl dark:border-white/10 dark:bg-[#111a16]/90">
+<header data-landing-header class="landing-public-header relative sticky top-0 z-50 border-b border-[#e6e9e2]/80 bg-[#f7f8f4]/90 backdrop-blur-2xl dark:border-white/10 dark:bg-[#111a16]/90">
     <div class="mx-auto flex h-[4.75rem] max-w-7xl items-center justify-between gap-4 px-4 sm:px-6 lg:h-20">
         <a href="{{ route('home') }}" class="group inline-flex shrink-0 items-center gap-3" aria-label="لنیا، صفحه اصلی">
             <span class="relative flex size-10 items-center justify-center overflow-hidden rounded-[1.1rem] bg-[#15372c] text-xl font-black text-white shadow-lg shadow-emerald-950/15 transition-transform duration-300 group-hover:-rotate-6 group-hover:scale-105">
@@ -67,11 +67,11 @@
 
         <div class="flex shrink-0 items-center gap-2 sm:gap-3">
             @auth
-                <x-landing.button :href="route('dashboard')" size="sm" class="!h-10 !rounded-xl !bg-[#173b2e] !px-4 !text-white !shadow-md !shadow-emerald-950/10 hover:!bg-[#205541]">ورود به داشبورد <span aria-hidden="true">←</span></x-landing.button>
+                <x-landing.button :href="route('dashboard')" size="sm" class="!h-11 !rounded-xl !bg-[#173b2e] !px-4 !text-white !shadow-md !shadow-emerald-950/10 hover:!bg-[#205541]">ورود به داشبورد <span aria-hidden="true">←</span></x-landing.button>
             @else
-                <x-landing.button :href="route('login')" variant="ghost" size="sm" class="!h-10 !rounded-xl !px-3 !text-[#47564d] dark:!text-[#d4ded7]">ورود</x-landing.button>
+                <x-landing.button :href="route('login')" variant="ghost" size="sm" class="!h-11 !rounded-xl !px-3 !text-[#47564d] dark:!text-[#d4ded7]">ورود</x-landing.button>
                 @if ($canRegister)
-                    <x-landing.button :href="route('register')" size="sm" class="!h-10 !rounded-xl !bg-[#173b2e] !px-4 !text-white !shadow-md !shadow-emerald-950/10 hover:!bg-[#205541]">ساخت حساب <span aria-hidden="true">←</span></x-landing.button>
+                    <x-landing.button :href="route('register')" size="sm" class="!h-11 !rounded-xl !bg-[#173b2e] !px-4 !text-white !shadow-md !shadow-emerald-950/10 hover:!bg-[#205541]">ساخت حساب <span aria-hidden="true">←</span></x-landing.button>
                 @endif
             @endauth
         </div>

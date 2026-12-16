@@ -1,4 +1,4 @@
-<section id="structure" class="landing-experience-section scroll-mt-28 bg-[#f3f7f1] py-20 sm:py-28 dark:bg-[#142019]">
+<section id="structure" class="landing-public-architecture landing-experience-section scroll-mt-28 bg-[#f3f7f1] py-20 sm:py-28 dark:bg-[#142019]">
     <div class="mx-auto max-w-7xl px-4 sm:px-6">
         <div class="grid gap-8 lg:grid-cols-[.9fr_1.1fr] lg:items-end">
             <div data-experience-reveal>

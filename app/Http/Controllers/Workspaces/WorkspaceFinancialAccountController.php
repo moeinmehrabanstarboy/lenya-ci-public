@@ -58,6 +58,10 @@ class WorkspaceFinancialAccountController extends Controller
 
         return Inertia::render('workspaces/financial-accounts/index', [
             'canManage' => $authorization->canManage($workspace, $tenant, $request->user()),
+            'reservationReturnUrl' => $this->reservationReturnUrl($request, $workspace),
+            'createdAccountId' => $request->integer('created_account_id') > 0
+                ? $request->integer('created_account_id')
+                : null,
             'workspace' => [
                 'id' => $workspace->getKey(),
                 'name' => $workspace->name,
@@ -170,8 +174,73 @@ class WorkspaceFinancialAccountController extends Controller
             'branch_id' => ['nullable', 'integer', 'min:1'],
         ]);
 
-        $createAccount->execute($workspace, $request->user(), $validated);
+        $returnTo = $this->reservationReturnUrl($request, $workspace);
+        $account = $createAccount->execute($workspace, $request->user(), $validated);
 
-        return back()->with('status', 'financial-account-created');
+        if ($returnTo === null) {
+            return back()->with('status', 'financial-account-created');
+        }
+
+        return redirect()
+            ->route('workspaces.financial-accounts.index', [
+                'workspace' => $workspace->getKey(),
+                'return_to' => $returnTo,
+                'created_account_id' => $account->getKey(),
+            ])
+            ->with('status', 'financial-account-created');
+    }
+
+    /**
+     * Accept only a local reservation form belonging to this workspace.
+     * The opaque draft key is validated before it is returned to the browser.
+     */
+    private function reservationReturnUrl(Request $request, Workspace $workspace): ?string
+    {
+        $returnTo = $request->query('return_to');
+        if (! is_string($returnTo) || strlen($returnTo) > 512) {
+            return null;
+        }
+
+        $parts = parse_url($returnTo);
+        if (
+            ! is_array($parts) ||
+            isset($parts['scheme']) ||
+            isset($parts['host']) ||
+            isset($parts['user']) ||
+            isset($parts['pass']) ||
+            isset($parts['fragment'])
+        ) {
+            return null;
+        }
+
+        $path = (string) ($parts['path'] ?? '');
+        $workspaceId = preg_quote((string) $workspace->getKey(), '#');
+        if (! preg_match(
+            '#\\A/workspaces/'.$workspaceId.'/branches/([1-9][0-9]*)/hospitality/reservations\\z#D',
+            $path,
+            $matches,
+        )) {
+            return null;
+        }
+
+        parse_str((string) ($parts['query'] ?? ''), $query);
+        $draftKey = $query['resume_draft'] ?? null;
+        if (
+            ! is_string($draftKey) ||
+            preg_match('/\\A[A-Za-z0-9._:-]{16,64}\\z/D', $draftKey) !== 1
+        ) {
+            return null;
+        }
+
+        $branchIsActiveInWorkspace = Branch::query()
+            ->where('workspace_id', $workspace->getKey())
+            ->whereKey((int) $matches[1])
+            ->where('status', 'active')
+            ->exists();
+        if (! $branchIsActiveInWorkspace) {
+            return null;
+        }
+
+        return $path.'?resume_draft='.rawurlencode($draftKey);
     }
 }

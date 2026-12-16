@@ -54,7 +54,7 @@ function PlanQuotaCard({
 
     return (
         <article className="space-y-5 rounded-2xl border bg-card p-5 shadow-sm sm:p-6">
-            <header className="flex flex-wrap items-start justify-between gap-3">
+            <header className="admin-growth-page-header flex flex-wrap items-start justify-between gap-3">
                 <div>
                     <p className="text-xs font-semibold tracking-wider text-muted-foreground">
                         {plan.code}
@@ -252,10 +252,10 @@ export default function GrowthPlans({ plans, availableModules }: Props) {
             ]}
         >
             <Head title="مدیریت ظرفیت پلن‌ها | Lenya" />
-            <main dir="rtl" className="space-y-6 p-4 sm:p-6 lg:p-8">
+            <div dir="rtl" className="admin-growth-page admin-growth-page--plans space-y-6 p-4 sm:p-6 lg:p-8">
                 <header className="flex flex-wrap items-end justify-between gap-4">
                     <div>
-                        <p className="text-sm font-bold tracking-widest text-emerald-600">
+                        <p className="text-sm font-bold tracking-widest text-[var(--lenya-color-success)]">
                             LENYA BILLING / PLAN CONTROL
                         </p>
                         <h1 className="mt-2 text-3xl font-black">
@@ -292,7 +292,7 @@ export default function GrowthPlans({ plans, availableModules }: Props) {
                         />
                     ))}
                 </section>
-            </main>
+            </div>
         </AppLayout>
     );
 }

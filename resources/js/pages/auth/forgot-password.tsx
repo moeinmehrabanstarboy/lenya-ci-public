@@ -12,10 +12,14 @@ import { email } from '@/routes/password';
 export default function ForgotPassword({ status }: { status?: string }) {
     return (
         <>
-            <Head title="Forgot password" />
+            <Head title="بازیابی رمز عبور" />
 
             {status && (
-                <div className="mb-4 text-center text-sm font-medium text-green-600">
+                <div
+                    role="status"
+                    aria-live="polite"
+                    className="lenya-auth-status mb-4 text-center text-sm font-medium"
+                >
                     {status}
                 </div>
             )}
@@ -25,14 +29,15 @@ export default function ForgotPassword({ status }: { status?: string }) {
                     {({ processing, errors }) => (
                         <>
                             <div className="grid gap-2">
-                                <Label htmlFor="email">Email address</Label>
+                                <Label htmlFor="email">ایمیل</Label>
                                 <Input
                                     id="email"
                                     type="email"
+                                    dir="ltr"
                                     name="email"
-                                    autoComplete="off"
+                                    autoComplete="email"
                                     autoFocus
-                                    placeholder="email@example.com"
+                                    placeholder="name@example.com"
                                 />
 
                                 <InputError message={errors.email} />
@@ -47,16 +52,16 @@ export default function ForgotPassword({ status }: { status?: string }) {
                                     {processing && (
                                         <LoaderCircle className="h-4 w-4 animate-spin" />
                                     )}
-                                    Email password reset link
+                                    ارسال پیوند بازنشانی رمز عبور
                                 </Button>
                             </div>
                         </>
                     )}
                 </Form>
 
-                <div className="space-x-1 text-center text-sm text-muted-foreground">
-                    <span>Or, return to</span>
-                    <TextLink href={login()}>log in</TextLink>
+                <div className="flex items-center justify-center gap-1 text-center text-sm text-muted-foreground">
+                    <span>برای ورود،</span>
+                    <TextLink href={login()}>وارد شوید</TextLink>
                 </div>
             </div>
         </>
@@ -64,6 +69,7 @@ export default function ForgotPassword({ status }: { status?: string }) {
 }
 
 ForgotPassword.layout = {
-    title: 'Forgot password',
-    description: 'Enter your email to receive a password reset link',
+    title: 'بازیابی رمز عبور',
+    description:
+        'ایمیل حساب خود را وارد کنید تا پیوند بازنشانی برایتان ارسال شود.',
 };

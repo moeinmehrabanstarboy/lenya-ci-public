@@ -3,6 +3,7 @@ import type { FormEvent } from 'react';
 
 import InputError from '@/components/input-error';
 import { Button } from '@/components/ui/button';
+import BusinessTaskSection from '@/components/workspaces/core/BusinessTaskSection';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 
@@ -339,7 +340,10 @@ export default function LoyaltyIndex({
     return (
         <>
             <Head title={'باشگاه مشتریان ـ ' + workspace.name} />
-            <main dir="rtl" className="mx-auto max-w-7xl space-y-6 p-4 md:p-8">
+            <div
+                dir="rtl"
+                className="workspace-command-page workspace-command-page--loyalty mx-auto max-w-7xl space-y-6 p-4 md:p-8"
+            >
                 <header>
                     <h1 className="text-2xl font-bold">
                         باشگاه مشتریان و وفاداری
@@ -527,11 +531,11 @@ export default function LoyaltyIndex({
                 </section>
 
                 <div className="grid gap-5 xl:grid-cols-2">
-                    <section className="rounded-xl border p-5">
-                        <h2 className="font-semibold">قوانین امتیازدهی</h2>
-                        <p className="mt-1 text-sm text-muted-foreground">
-                            امتیاز فقط پس از قطعی‌شدن فروش ثبت می‌شود.
-                        </p>
+                    <BusinessTaskSection
+                        className="loyalty-program-card"
+                        title="قوانین امتیازدهی"
+                        description="امتیاز فقط پس از قطعی‌شدن فروش ثبت می‌شود."
+                    >
                         <form
                             onSubmit={submitProgram}
                             className="mt-4 grid gap-3 sm:grid-cols-2"
@@ -667,13 +671,13 @@ export default function LoyaltyIndex({
                                 </Button>
                             </div>
                         </form>
-                    </section>
+                    </BusinessTaskSection>
 
-                    <section className="rounded-xl border p-5">
-                        <h2 className="font-semibold">تعریف سطح مشتری</h2>
-                        <p className="mt-1 text-sm text-muted-foreground">
-                            سطح با امتیاز و سابقه خرید تعیین می‌شود.
-                        </p>
+                    <BusinessTaskSection
+                        className="loyalty-tier-card"
+                        title="تعریف سطح مشتری"
+                        description="سطح با امتیاز و سابقه خرید تعیین می‌شود."
+                    >
                         <form
                             onSubmit={submitTier}
                             className="mt-4 grid gap-3 sm:grid-cols-2"
@@ -741,16 +745,15 @@ export default function LoyaltyIndex({
                                 </p>
                             )}
                         </div>
-                    </section>
+                    </BusinessTaskSection>
                 </div>
 
                 <div className="grid gap-5 xl:grid-cols-2">
-                    <section className="rounded-xl border p-5">
-                        <h2 className="font-semibold">تعریف پاداش</h2>
-                        <p className="mt-1 text-sm text-muted-foreground">
-                            مشتری هنگام ثبت سفارش می‌تواند امتیاز را برای تخفیف
-                            پاداش مصرف کند.
-                        </p>
+                    <BusinessTaskSection
+                        className="loyalty-reward-card"
+                        title="تعریف پاداش"
+                        description="مشتری هنگام ثبت سفارش می‌تواند امتیاز را برای تخفیف پاداش مصرف کند."
+                    >
                         <form
                             onSubmit={submitReward}
                             className="mt-4 grid gap-3 sm:grid-cols-2"
@@ -920,13 +923,12 @@ export default function LoyaltyIndex({
                                 </p>
                             ) : null}
                         </div>
-                    </section>
-                    <section className="rounded-xl border p-5">
-                        <h2 className="font-semibold">کمپین امتیازی</h2>
-                        <p className="mt-1 text-sm text-muted-foreground">
-                            با فعال‌سازی، امتیاز کمپین برای اعضای فعال در صف صادر
-                            می‌شود.
-                        </p>
+                    </BusinessTaskSection>
+                    <BusinessTaskSection
+                        className="loyalty-campaign-card"
+                        title="کمپین امتیازی"
+                        description="با فعال‌سازی، امتیاز کمپین برای اعضای فعال در صف صادر می‌شود."
+                    >
                         <form
                             onSubmit={submitCampaign}
                             className="mt-4 space-y-3"
@@ -1201,15 +1203,14 @@ export default function LoyaltyIndex({
                                 </p>
                             ) : null}
                         </div>
-                    </section>
+                    </BusinessTaskSection>
                 </div>
 
-                <section className="rounded-xl border p-5">
-                    <h2 className="font-semibold">عضویت مشتری</h2>
-                    <p className="mt-1 text-sm text-muted-foreground">
-                        شناسه مشتری را از دفتر طرف‌حساب‌های همین فضای کاری وارد
-                        کنید.
-                    </p>
+                <BusinessTaskSection
+                    className="loyalty-enroll-card"
+                    title="عضویت مشتری"
+                    description="مشتری را در برنامه وفاداری فضای کاری عضو کنید."
+                >
                     <form
                         onSubmit={enrollMember}
                         className="mt-4 flex flex-col gap-3 sm:flex-row"
@@ -1228,7 +1229,7 @@ export default function LoyaltyIndex({
                             عضویت در باشگاه
                         </Button>
                     </form>
-                </section>
+                </BusinessTaskSection>
 
                 <section className="overflow-hidden rounded-xl border">
                     <div className="border-b p-5">
@@ -1385,7 +1386,7 @@ export default function LoyaltyIndex({
                         )}
                     </nav>
                 </section>
-            </main>
+            </div>
         </>
     );
 }

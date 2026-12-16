@@ -9,6 +9,8 @@ import { PersianDateInput } from '@/components/ui/persian-date-picker';
 import { formatPersianDate } from '@/lib/persian-calendar';
 import { Label } from '@/components/ui/label';
 
+import BusinessTaskSection from '@/components/workspaces/core/BusinessTaskSection';
+
 type Contract = {
     id: number;
     employeeId: number;
@@ -208,7 +210,10 @@ export default function PayrollContractRevisionsPage(props: Props) {
     return (
         <>
             <Head title={'اصلاح قراردادها ـ ' + props.workspace.name} />
-            <main dir="rtl" className="mx-auto max-w-6xl space-y-6 p-4 md:p-8">
+            <div
+                dir="rtl"
+                className="workspace-command-page workspace-command-page--payroll mx-auto max-w-6xl space-y-6 p-4 md:p-8"
+            >
                 <header className="space-y-2">
                     <Link
                         href={'/workspaces/' + props.workspace.id + '/payroll'}
@@ -246,357 +251,381 @@ export default function PayrollContractRevisionsPage(props: Props) {
                         </p>
                     </div>
                 ) : (
-                    <form
-                        onSubmit={submit}
-                        className="space-y-5 rounded-xl border p-5"
+                    <BusinessTaskSection
+                        className="payroll-contract-revision-card"
+                        title="ثبت اصلاحیه قرارداد"
+                        description="اصلاحیه فقط از تاریخ آینده اعمال می‌شود و نسخه قبلی قرارداد حفظ خواهد شد."
                     >
-                        <div className="space-y-2">
-                            <Label htmlFor="previous-contract">
-                                قرارداد مبنا
-                            </Label>
-                            <select
-                                id="previous-contract"
-                                value={selectedContractId}
-                                onChange={(event) => {
-                                    setSelectedContractId(event.target.value);
-                                    form.clearErrors();
-                                }}
-                                className="h-10 w-full rounded-md border bg-background px-3 text-sm"
-                            >
-                                {props.contracts.map((contract) => (
-                                    <option
-                                        key={contract.id}
-                                        value={contract.id}
+                        <form onSubmit={submit} className="space-y-5">
+                            <div className="space-y-2">
+                                <Label htmlFor="previous-contract">
+                                    قرارداد مبنا
+                                </Label>
+                                <select
+                                    id="previous-contract"
+                                    value={selectedContractId}
+                                    onChange={(event) => {
+                                        setSelectedContractId(
+                                            event.target.value,
+                                        );
+                                        form.clearErrors();
+                                    }}
+                                    className="h-10 w-full rounded-md border bg-background px-3 text-sm"
+                                >
+                                    {props.contracts.map((contract) => (
+                                        <option
+                                            key={contract.id}
+                                            value={contract.id}
+                                        >
+                                            {contract.employeeName} ·{' '}
+                                            {contract.employeeCode} ·{' '}
+                                            {contract.number}
+                                        </option>
+                                    ))}
+                                </select>
+                            </div>
+
+                            {selectedContract ? (
+                                <div className="grid gap-3 rounded-lg bg-muted/40 p-3 text-sm sm:grid-cols-3">
+                                    <p>
+                                        شروع فعلی:{' '}
+                                        <strong>
+                                            {formatPersianDate(
+                                                selectedContract.startsOn,
+                                            )}
+                                        </strong>
+                                    </p>
+                                    <p>
+                                        پایان فعلی:{' '}
+                                        <strong>
+                                            {selectedContract.endsOn
+                                                ? formatPersianDate(
+                                                      selectedContract.endsOn,
+                                                  )
+                                                : 'بدون پایان'}
+                                        </strong>
+                                    </p>
+                                    <p>
+                                        حقوق فعلی:{' '}
+                                        <strong>
+                                            {selectedContract.baseSalary}{' '}
+                                            {selectedContract.currency}
+                                        </strong>
+                                    </p>
+                                </div>
+                            ) : null}
+
+                            <div className="grid gap-4 md:grid-cols-2">
+                                <div className="space-y-2">
+                                    <Label htmlFor="effective_on">
+                                        تاریخ اثر اصلاحیه
+                                    </Label>
+                                    <PersianDateInput
+                                        id="effective_on"
+                                        type="date"
+                                        min={tomorrow}
+                                        required
+                                        value={form.data.effective_on}
+                                        onChange={(event) =>
+                                            form.setData(
+                                                'effective_on',
+                                                event.target.value,
+                                            )
+                                        }
+                                    />
+                                    <InputError
+                                        message={form.errors.effective_on}
+                                    />
+                                </div>
+                                <div className="space-y-2">
+                                    <Label htmlFor="contract_number">
+                                        شماره قرارداد جدید
+                                    </Label>
+                                    <Input
+                                        id="contract_number"
+                                        required
+                                        maxLength={64}
+                                        value={form.data.contract_number}
+                                        onChange={(event) =>
+                                            form.setData(
+                                                'contract_number',
+                                                event.target.value,
+                                            )
+                                        }
+                                        placeholder="مثلاً HR-1406-002"
+                                    />
+                                    <InputError
+                                        message={form.errors.contract_number}
+                                    />
+                                </div>
+                                <div className="space-y-2">
+                                    <Label htmlFor="employment_type">
+                                        نوع استخدام
+                                    </Label>
+                                    <select
+                                        id="employment_type"
+                                        value={form.data.employment_type}
+                                        onChange={(event) =>
+                                            form.setData(
+                                                'employment_type',
+                                                event.target.value,
+                                            )
+                                        }
+                                        className="h-10 w-full rounded-md border bg-background px-3 text-sm"
                                     >
-                                        {contract.employeeName} ·{' '}
-                                        {contract.employeeCode} ·{' '}
-                                        {contract.number}
-                                    </option>
-                                ))}
-                            </select>
-                        </div>
-
-                        {selectedContract ? (
-                            <div className="grid gap-3 rounded-lg bg-muted/40 p-3 text-sm sm:grid-cols-3">
-                                <p>
-                                    شروع فعلی:{' '}
-                                    <strong>
-                                        {formatPersianDate(
-                                            selectedContract.startsOn,
+                                        {employmentTypes.map(
+                                            ([value, label]) => (
+                                                <option
+                                                    key={value}
+                                                    value={value}
+                                                >
+                                                    {label}
+                                                </option>
+                                            ),
                                         )}
-                                    </strong>
-                                </p>
-                                <p>
-                                    پایان فعلی:{' '}
-                                    <strong>
-                                        {selectedContract.endsOn
-                                            ? formatPersianDate(
-                                                  selectedContract.endsOn,
-                                              )
-                                            : 'بدون پایان'}
-                                    </strong>
-                                </p>
-                                <p>
-                                    حقوق فعلی:{' '}
-                                    <strong>
-                                        {selectedContract.baseSalary}{' '}
-                                        {selectedContract.currency}
-                                    </strong>
-                                </p>
-                            </div>
-                        ) : null}
-
-                        <div className="grid gap-4 md:grid-cols-2">
-                            <div className="space-y-2">
-                                <Label htmlFor="effective_on">
-                                    تاریخ اثر اصلاحیه
-                                </Label>
-                                <PersianDateInput
-                                    id="effective_on"
-                                    type="date"
-                                    min={tomorrow}
-                                    required
-                                    value={form.data.effective_on}
-                                    onChange={(event) =>
-                                        form.setData(
-                                            'effective_on',
-                                            event.target.value,
-                                        )
-                                    }
-                                />
-                                <InputError
-                                    message={form.errors.effective_on}
-                                />
-                            </div>
-                            <div className="space-y-2">
-                                <Label htmlFor="contract_number">
-                                    شماره قرارداد جدید
-                                </Label>
-                                <Input
-                                    id="contract_number"
-                                    required
-                                    maxLength={64}
-                                    value={form.data.contract_number}
-                                    onChange={(event) =>
-                                        form.setData(
-                                            'contract_number',
-                                            event.target.value,
-                                        )
-                                    }
-                                    placeholder="مثلاً HR-1406-002"
-                                />
-                                <InputError
-                                    message={form.errors.contract_number}
-                                />
-                            </div>
-                            <div className="space-y-2">
-                                <Label htmlFor="employment_type">
-                                    نوع استخدام
-                                </Label>
-                                <select
-                                    id="employment_type"
-                                    value={form.data.employment_type}
-                                    onChange={(event) =>
-                                        form.setData(
-                                            'employment_type',
-                                            event.target.value,
-                                        )
-                                    }
-                                    className="h-10 w-full rounded-md border bg-background px-3 text-sm"
-                                >
-                                    {employmentTypes.map(([value, label]) => (
-                                        <option key={value} value={value}>
-                                            {label}
+                                    </select>
+                                    <InputError
+                                        message={form.errors.employment_type}
+                                    />
+                                </div>
+                                <div className="space-y-2">
+                                    <Label htmlFor="job_title">
+                                        عنوان شغلی
+                                    </Label>
+                                    <Input
+                                        id="job_title"
+                                        required
+                                        maxLength={140}
+                                        value={form.data.job_title}
+                                        onChange={(event) =>
+                                            form.setData(
+                                                'job_title',
+                                                event.target.value,
+                                            )
+                                        }
+                                    />
+                                    <InputError
+                                        message={form.errors.job_title}
+                                    />
+                                </div>
+                                <div className="space-y-2">
+                                    <Label htmlFor="department_name">
+                                        واحد سازمانی
+                                    </Label>
+                                    <Input
+                                        id="department_name"
+                                        maxLength={140}
+                                        value={form.data.department_name}
+                                        onChange={(event) =>
+                                            form.setData(
+                                                'department_name',
+                                                event.target.value,
+                                            )
+                                        }
+                                    />
+                                    <InputError
+                                        message={form.errors.department_name}
+                                    />
+                                </div>
+                                <div className="space-y-2">
+                                    <Label htmlFor="ends_on">
+                                        پایان قرارداد جدید
+                                    </Label>
+                                    <PersianDateInput
+                                        id="ends_on"
+                                        type="date"
+                                        min={form.data.effective_on}
+                                        value={form.data.ends_on}
+                                        onChange={(event) =>
+                                            form.setData(
+                                                'ends_on',
+                                                event.target.value,
+                                            )
+                                        }
+                                    />
+                                    <InputError message={form.errors.ends_on} />
+                                </div>
+                                <div className="space-y-2">
+                                    <Label htmlFor="pay_frequency">
+                                        دوره پرداخت
+                                    </Label>
+                                    <select
+                                        id="pay_frequency"
+                                        value={form.data.pay_frequency}
+                                        onChange={(event) =>
+                                            form.setData(
+                                                'pay_frequency',
+                                                event.target.value,
+                                            )
+                                        }
+                                        className="h-10 w-full rounded-md border bg-background px-3 text-sm"
+                                    >
+                                        {payFrequencies.map(
+                                            ([value, label]) => (
+                                                <option
+                                                    key={value}
+                                                    value={value}
+                                                >
+                                                    {label}
+                                                </option>
+                                            ),
+                                        )}
+                                    </select>
+                                    <InputError
+                                        message={form.errors.pay_frequency}
+                                    />
+                                </div>
+                                <div className="space-y-2">
+                                    <Label htmlFor="base_salary">
+                                        حقوق پایه جدید
+                                    </Label>
+                                    <Input
+                                        id="base_salary"
+                                        inputMode="decimal"
+                                        required
+                                        value={form.data.base_salary}
+                                        onChange={(event) =>
+                                            form.setData(
+                                                'base_salary',
+                                                event.target.value,
+                                            )
+                                        }
+                                    />
+                                    <InputError
+                                        message={form.errors.base_salary}
+                                    />
+                                </div>
+                                <div className="space-y-2">
+                                    <Label htmlFor="currency">
+                                        ارز قرارداد
+                                    </Label>
+                                    <Input
+                                        id="currency"
+                                        required
+                                        minLength={3}
+                                        maxLength={3}
+                                        value={form.data.currency}
+                                        onChange={(event) =>
+                                            form.setData(
+                                                'currency',
+                                                event.target.value.toUpperCase(),
+                                            )
+                                        }
+                                    />
+                                    <InputError
+                                        message={form.errors.currency}
+                                    />
+                                </div>
+                                <div className="space-y-2">
+                                    <Label htmlFor="weekly_working_hours">
+                                        ساعات کار هفتگی
+                                    </Label>
+                                    <Input
+                                        id="weekly_working_hours"
+                                        type="number"
+                                        min="0.01"
+                                        max="168"
+                                        step="0.01"
+                                        value={form.data.weekly_working_hours}
+                                        onChange={(event) =>
+                                            form.setData(
+                                                'weekly_working_hours',
+                                                event.target.value,
+                                            )
+                                        }
+                                    />
+                                    <InputError
+                                        message={
+                                            form.errors.weekly_working_hours
+                                        }
+                                    />
+                                </div>
+                                <div className="space-y-2">
+                                    <Label htmlFor="cost_center_id">
+                                        مرکز هزینه قرارداد جدید
+                                    </Label>
+                                    <select
+                                        id="cost_center_id"
+                                        value={form.data.cost_center_id}
+                                        onChange={(event) =>
+                                            form.setData(
+                                                'cost_center_id',
+                                                event.target.value,
+                                            )
+                                        }
+                                        className="h-10 w-full rounded-md border bg-background px-3 text-sm"
+                                    >
+                                        <option value="">
+                                            استفاده از مرکز هزینه پرسنل
                                         </option>
-                                    ))}
-                                </select>
-                                <InputError
-                                    message={form.errors.employment_type}
-                                />
+                                        {props.costCenters
+                                            .filter(
+                                                (center) =>
+                                                    center.branchId === null ||
+                                                    center.branchId ===
+                                                        selectedContract?.branchId,
+                                            )
+                                            .map((center) => (
+                                                <option
+                                                    key={center.id}
+                                                    value={center.id}
+                                                >
+                                                    {center.name}
+                                                    {center.branchId === null
+                                                        ? ' · عمومی'
+                                                        : ''}
+                                                </option>
+                                            ))}
+                                    </select>
+                                    <InputError
+                                        message={form.errors.cost_center_id}
+                                    />
+                                    <p className="text-xs text-muted-foreground">
+                                        انتخاب مرکز هزینه باید با شعبه قرارداد
+                                        مبنا سازگار باشد.
+                                    </p>
+                                </div>
                             </div>
-                            <div className="space-y-2">
-                                <Label htmlFor="job_title">عنوان شغلی</Label>
-                                <Input
-                                    id="job_title"
-                                    required
-                                    maxLength={140}
-                                    value={form.data.job_title}
-                                    onChange={(event) =>
-                                        form.setData(
-                                            'job_title',
-                                            event.target.value,
-                                        )
-                                    }
-                                />
-                                <InputError message={form.errors.job_title} />
-                            </div>
-                            <div className="space-y-2">
-                                <Label htmlFor="department_name">
-                                    واحد سازمانی
-                                </Label>
-                                <Input
-                                    id="department_name"
-                                    maxLength={140}
-                                    value={form.data.department_name}
-                                    onChange={(event) =>
-                                        form.setData(
-                                            'department_name',
-                                            event.target.value,
-                                        )
-                                    }
-                                />
-                                <InputError
-                                    message={form.errors.department_name}
-                                />
-                            </div>
-                            <div className="space-y-2">
-                                <Label htmlFor="ends_on">
-                                    پایان قرارداد جدید
-                                </Label>
-                                <PersianDateInput
-                                    id="ends_on"
-                                    type="date"
-                                    min={form.data.effective_on}
-                                    value={form.data.ends_on}
-                                    onChange={(event) =>
-                                        form.setData(
-                                            'ends_on',
-                                            event.target.value,
-                                        )
-                                    }
-                                />
-                                <InputError message={form.errors.ends_on} />
-                            </div>
-                            <div className="space-y-2">
-                                <Label htmlFor="pay_frequency">
-                                    دوره پرداخت
-                                </Label>
-                                <select
-                                    id="pay_frequency"
-                                    value={form.data.pay_frequency}
-                                    onChange={(event) =>
-                                        form.setData(
-                                            'pay_frequency',
-                                            event.target.value,
-                                        )
-                                    }
-                                    className="h-10 w-full rounded-md border bg-background px-3 text-sm"
-                                >
-                                    {payFrequencies.map(([value, label]) => (
-                                        <option key={value} value={value}>
-                                            {label}
-                                        </option>
-                                    ))}
-                                </select>
-                                <InputError
-                                    message={form.errors.pay_frequency}
-                                />
-                            </div>
-                            <div className="space-y-2">
-                                <Label htmlFor="base_salary">
-                                    حقوق پایه جدید
-                                </Label>
-                                <Input
-                                    id="base_salary"
-                                    inputMode="decimal"
-                                    required
-                                    value={form.data.base_salary}
-                                    onChange={(event) =>
-                                        form.setData(
-                                            'base_salary',
-                                            event.target.value,
-                                        )
-                                    }
-                                />
-                                <InputError message={form.errors.base_salary} />
-                            </div>
-                            <div className="space-y-2">
-                                <Label htmlFor="currency">ارز قرارداد</Label>
-                                <Input
-                                    id="currency"
-                                    required
-                                    minLength={3}
-                                    maxLength={3}
-                                    value={form.data.currency}
-                                    onChange={(event) =>
-                                        form.setData(
-                                            'currency',
-                                            event.target.value.toUpperCase(),
-                                        )
-                                    }
-                                />
-                                <InputError message={form.errors.currency} />
-                            </div>
-                            <div className="space-y-2">
-                                <Label htmlFor="weekly_working_hours">
-                                    ساعات کار هفتگی
-                                </Label>
-                                <Input
-                                    id="weekly_working_hours"
-                                    type="number"
-                                    min="0.01"
-                                    max="168"
-                                    step="0.01"
-                                    value={form.data.weekly_working_hours}
-                                    onChange={(event) =>
-                                        form.setData(
-                                            'weekly_working_hours',
-                                            event.target.value,
-                                        )
-                                    }
-                                />
-                                <InputError
-                                    message={form.errors.weekly_working_hours}
-                                />
-                            </div>
-                            <div className="space-y-2">
-                                <Label htmlFor="cost_center_id">
-                                    مرکز هزینه قرارداد جدید
-                                </Label>
-                                <select
-                                    id="cost_center_id"
-                                    value={form.data.cost_center_id}
-                                    onChange={(event) =>
-                                        form.setData(
-                                            'cost_center_id',
-                                            event.target.value,
-                                        )
-                                    }
-                                    className="h-10 w-full rounded-md border bg-background px-3 text-sm"
-                                >
-                                    <option value="">
-                                        استفاده از مرکز هزینه پرسنل
-                                    </option>
-                                    {props.costCenters
-                                        .filter(
-                                            (center) =>
-                                                center.branchId === null ||
-                                                center.branchId ===
-                                                    selectedContract?.branchId,
-                                        )
-                                        .map((center) => (
-                                            <option
-                                                key={center.id}
-                                                value={center.id}
-                                            >
-                                                {center.name}
-                                                {center.branchId === null
-                                                    ? ' · عمومی'
-                                                    : ''}
-                                            </option>
-                                        ))}
-                                </select>
-                                <InputError
-                                    message={form.errors.cost_center_id}
-                                />
-                                <p className="text-xs text-muted-foreground">
-                                    انتخاب مرکز هزینه باید با شعبه قرارداد مبنا
-                                    سازگار باشد.
-                                </p>
-                            </div>
-                        </div>
 
-                        <div className="space-y-2">
-                            <Label htmlFor="reason">دلیل اصلاحیه</Label>
-                            <textarea
-                                id="reason"
-                                required
-                                maxLength={500}
-                                rows={3}
-                                value={form.data.reason}
-                                onChange={(event) =>
-                                    form.setData('reason', event.target.value)
-                                }
-                                placeholder="علت تغییر شرایط، حقوق یا سمت را ثبت کنید."
-                                className="w-full rounded-md border bg-background px-3 py-2 text-sm"
-                            />
-                            <InputError message={form.errors.reason} />
-                        </div>
+                            <div className="space-y-2">
+                                <Label htmlFor="reason">دلیل اصلاحیه</Label>
+                                <textarea
+                                    id="reason"
+                                    required
+                                    maxLength={500}
+                                    rows={3}
+                                    value={form.data.reason}
+                                    onChange={(event) =>
+                                        form.setData(
+                                            'reason',
+                                            event.target.value,
+                                        )
+                                    }
+                                    placeholder="علت تغییر شرایط، حقوق یا سمت را ثبت کنید."
+                                    className="w-full rounded-md border bg-background px-3 py-2 text-sm"
+                                />
+                                <InputError message={form.errors.reason} />
+                            </div>
 
-                        <InputError message={form.errors.contract} />
-                        <Button
-                            type="submit"
-                            disabled={form.processing || !selectedContract}
-                        >
-                            {form.processing
-                                ? 'در حال ثبت اصلاحیه…'
-                                : 'ثبت و فعال‌سازی قرارداد جدید'}
-                        </Button>
-                    </form>
+                            <InputError message={form.errors.contract} />
+                            <Button
+                                type="submit"
+                                disabled={form.processing || !selectedContract}
+                            >
+                                {form.processing
+                                    ? 'در حال ثبت اصلاحیه…'
+                                    : 'ثبت و فعال‌سازی قرارداد جدید'}
+                            </Button>
+                        </form>
+                    </BusinessTaskSection>
                 )}
 
-                <section className="space-y-4 rounded-xl border p-5">
-                    <div className="space-y-1">
-                        <h2 className="text-lg font-semibold">
-                            خاتمه همکاری و قرارداد
-                        </h2>
-                        <p className="text-sm leading-6 text-muted-foreground">
-                            آخرین روز همکاری را ثبت کنید. قرارداد تا پایان همان
-                            روز معتبر می‌ماند و سابقه قبل و بعد به‌صورت
-                            تغییرناپذیر نگهداری می‌شود. دوره حقوقی که قبلاً محاسبه
-                            یا نهایی شده باشد از این عملیات تغییر نمی‌کند.
-                        </p>
-                    </div>
+                <BusinessTaskSection
+                    className="payroll-contract-termination-card"
+                    title="خاتمه همکاری و قرارداد"
+                    description="آخرین روز همکاری را ثبت کنید؛ سوابق قبلی و دوره‌های حقوق نهایی‌شده حفظ می‌شوند."
+                >
+                    <div className="space-y-1"></div>
                     {props.contracts.length === 0 ? (
                         <p className="rounded-lg bg-muted/40 p-4 text-sm text-muted-foreground">
                             قرارداد فعال و خاتمه‌نیافته‌ای برای انتخاب وجود ندارد.
@@ -702,7 +731,7 @@ export default function PayrollContractRevisionsPage(props: Props) {
                             </div>
                         </form>
                     )}
-                </section>
+                </BusinessTaskSection>
 
                 <section className="space-y-3">
                     <h2 className="text-lg font-semibold">
@@ -829,7 +858,7 @@ export default function PayrollContractRevisionsPage(props: Props) {
                         </div>
                     )}
                 </section>
-            </main>
+            </div>
         </>
     );
 }

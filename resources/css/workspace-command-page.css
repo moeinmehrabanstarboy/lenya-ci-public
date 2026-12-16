@@ -225,7 +225,7 @@
 }
 
 .workspace-command-page--members > div:first-child > p[aria-live='polite'] {
-    color: rgb(232 246 235 / 76%);
+    color: var(--lenya-color-content-secondary);
 }
 
 .workspace-command-page--manufacturing > section[class*='grid'] {
@@ -257,7 +257,7 @@
     }
 
     .workspace-command-page :where(button, [data-slot='button']) {
-        min-height: 2.65rem;
+        min-height: 2.75rem;
     }
 
     .workspace-command-page :where(.overflow-x-auto) {
@@ -278,4 +278,153 @@
         animation-duration: 0.01ms !important;
         animation-iteration-count: 1 !important;
     }
+}
+
+
+/* Final Lenya surface layer overrides the legacy command-page treatment. */
+.workspace-command-page > :is(
+    .workspace-onboarding-hero,
+    .workspace-branches-header,
+    .workspace-organization-header,
+    .workspace-settings-header,
+    .workspace-members-header
+) {
+    border-color: var(--lenya-color-border);
+    border-radius: var(--lenya-radius-panel);
+    background: var(--lenya-color-surface);
+    color: var(--lenya-color-content);
+    box-shadow: none;
+}
+
+.workspace-command-page > :is(
+    .workspace-onboarding-hero,
+    .workspace-branches-header,
+    .workspace-organization-header,
+    .workspace-settings-header,
+    .workspace-members-header
+)::after {
+    display: none;
+}
+
+.workspace-command-page > :is(
+    .workspace-onboarding-hero,
+    .workspace-branches-header,
+    .workspace-organization-header,
+    .workspace-settings-header,
+    .workspace-members-header
+) :where(h1, h2) {
+    color: var(--lenya-color-content);
+    font-weight: 750;
+    letter-spacing: normal;
+}
+
+.workspace-command-page > :is(
+    .workspace-onboarding-hero,
+    .workspace-branches-header,
+    .workspace-organization-header,
+    .workspace-settings-header,
+    .workspace-members-header
+) :where(p) {
+    color: var(--lenya-color-content-secondary);
+}
+
+.workspace-command-page > :is(
+    .workspace-onboarding-hero,
+    .workspace-branches-header,
+    .workspace-organization-header,
+    .workspace-settings-header,
+    .workspace-members-header
+) :where(a) {
+    color: var(--lenya-color-interactive);
+}
+
+.workspace-command-page :where(
+    [data-slot='card'],
+    article.rounded-xl,
+    section.rounded-xl,
+    form.rounded-xl
+) {
+    border-color: var(--lenya-color-border);
+    border-radius: var(--lenya-radius-card);
+    background: var(--lenya-color-surface);
+    box-shadow: none;
+}
+
+.workspace-command-page :where(
+    [data-slot='card'],
+    article.rounded-xl,
+    section.rounded-xl,
+    form.rounded-xl
+):has(a:hover, button:hover) {
+    border-color: color-mix(in srgb, var(--lenya-color-interactive) 34%, var(--lenya-color-border));
+    background: var(--lenya-color-surface);
+    box-shadow: none;
+}
+
+.workspace-command-page :where(input, select, textarea) {
+    border-color: var(--lenya-color-border);
+    border-radius: var(--lenya-radius-control);
+    background: var(--lenya-color-surface);
+    color: var(--lenya-color-content);
+}
+
+.workspace-command-page :where(label, [data-slot='label']) {
+    color: var(--lenya-color-content);
+    font-weight: 600;
+}
+
+.workspace-command-page :where(button, [data-slot='button']) {
+    transition:
+        color var(--lenya-duration-fast) var(--lenya-easing-standard),
+        background-color var(--lenya-duration-fast) var(--lenya-easing-standard),
+        border-color var(--lenya-duration-fast) var(--lenya-easing-standard);
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .workspace-command-page *,
+    .workspace-command-page *::before,
+    .workspace-command-page *::after {
+        transition: none !important;
+        animation: none !important;
+    }
+}
+
+
+/* All remaining command-page headers inherit the same neutral Lenya shell. */
+.workspace-command-page > header,
+.workspace-command-page > div:first-child {
+    border-color: var(--lenya-color-border);
+    border-radius: var(--lenya-radius-panel);
+    background: var(--lenya-color-surface);
+    color: var(--lenya-color-content);
+    box-shadow: none;
+}
+
+.workspace-command-page > header::after,
+.workspace-command-page > div:first-child::after {
+    display: none;
+}
+
+.workspace-command-page > header :where(h1, h2),
+.workspace-command-page > div:first-child :where(h1, h2) {
+    color: var(--lenya-color-content);
+    font-weight: 750;
+    letter-spacing: normal;
+}
+
+.workspace-command-page > header :where(p),
+.workspace-command-page > div:first-child :where(p) {
+    color: var(--lenya-color-content-secondary);
+}
+
+.workspace-command-page > header :where(a),
+.workspace-command-page > div:first-child :where(a) {
+    color: var(--lenya-color-interactive);
+}
+
+.workspace-command-page > header [data-slot='button'][data-variant='outline'],
+.workspace-command-page > div:first-child [data-slot='button'][data-variant='outline'] {
+    border-color: var(--lenya-color-border);
+    background: var(--lenya-color-surface);
+    color: var(--lenya-color-content);
 }

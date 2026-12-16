@@ -1,5 +1,5 @@
 import { Head, Link, router, useForm } from '@inertiajs/react';
-import { ArrowRight, Filter, Wallet } from 'lucide-react';
+import { ArrowRight, Wallet } from 'lucide-react';
 import type { FormEvent } from 'react';
 
 import InputError from '@/components/input-error';
@@ -7,6 +7,8 @@ import { Button } from '@/components/ui/button';
 import { PersianDateInput } from '@/components/ui/persian-date-picker';
 import { Label } from '@/components/ui/label';
 import { formatCurrencyAmount } from '@/lib/finance';
+
+import BusinessTaskSection from '@/components/workspaces/core/BusinessTaskSection';
 
 type Branch = { id: number; name: string };
 
@@ -76,9 +78,9 @@ export default function WorkspaceFinancialReport({
     return (
         <>
             <Head title={'گزارش مالی ـ ' + workspace.name} />
-            <main
+            <div
                 dir="rtl"
-                className="workspace-command-page workspace-command-page--reports mx-auto max-w-6xl space-y-6 p-4 md:p-8"
+                className="workspace-command-page workspace-command-page--reports financial-command-page financial-command-page--reports mx-auto max-w-6xl space-y-6 p-4 md:p-8"
             >
                 <header>
                     <Link
@@ -101,11 +103,11 @@ export default function WorkspaceFinancialReport({
                     </Link>
                 </header>
 
-                <section className="rounded-xl border p-5">
-                    <div className="mb-4 flex items-center gap-2">
-                        <Filter className="size-4 text-muted-foreground" />
-                        <h2 className="font-semibold">فیلتر گزارش</h2>
-                    </div>
+                <BusinessTaskSection
+                    className="financial-report-filters-card"
+                    title="فیلتر گزارش"
+                    description="بازه زمانی و شعبه موردنظر را برای تهیه گزارش انتخاب کنید."
+                >
                     <form
                         onSubmit={submit}
                         className="grid gap-4 md:grid-cols-4"
@@ -198,7 +200,7 @@ export default function WorkspaceFinancialReport({
                             </a>
                         </div>
                     </form>
-                </section>
+                </BusinessTaskSection>
 
                 <section className="space-y-3">
                     <h2 className="font-semibold">خلاصه بر اساس ارز</h2>
@@ -375,7 +377,7 @@ export default function WorkspaceFinancialReport({
                     و خلاصه‌ی درآمد/هزینه کسر می‌شوند؛ ارزهای متفاوت جداگانه نمایش
                     داده می‌شوند.
                 </p>
-            </main>
+            </div>
         </>
     );
 }

@@ -37,7 +37,7 @@ export default function WorkspaceOwnershipRequests({ transfers, currentTenantId 
                 {
                     preserveScroll: true,
                     onSuccess: () => {
-                        setFeedback(accept ? 'مالکیت Workspace به شما منتقل شد.' : 'درخواست انتقال مالکیت رد شد.');
+                        setFeedback(accept ? 'مالکیت فضای کاری به شما منتقل شد.' : 'درخواست انتقال مالکیت رد شد.');
                         setResponseTarget(null);
                         setCurrentPassword('');
                         setPasswordError(null);
@@ -107,8 +107,8 @@ export default function WorkspaceOwnershipRequests({ transfers, currentTenantId 
     }
 
     return (
-        <section aria-labelledby="ownership-requests-title" className="space-y-3 rounded-xl border p-5">
-            <div className="flex items-center gap-2">
+        <section aria-labelledby="ownership-requests-title" className="dashboard-ownership-panel space-y-4 rounded-xl border p-5">
+            <div className="flex flex-wrap items-center gap-2">
                 <Crown aria-hidden="true" className="size-5 text-primary" />
                 <h2 id="ownership-requests-title" className="font-semibold">درخواست‌های انتقال مالکیت</h2>
                 <span className="rounded-full bg-muted px-2 py-0.5 text-xs">{transfers.length}</span>
@@ -118,7 +118,7 @@ export default function WorkspaceOwnershipRequests({ transfers, currentTenantId 
             </p>
             {feedback && <p role="status" aria-live="polite" className="text-sm text-muted-foreground">{feedback}</p>}
             {transfers.map((transfer) => (
-                <div key={transfer.id} className="flex flex-col gap-3 rounded-lg border bg-muted/20 p-4 sm:flex-row sm:items-center sm:justify-between">
+                <div key={transfer.id} className="dashboard-ownership-request flex flex-col gap-3 rounded-xl border bg-muted/20 p-4 sm:flex-row sm:items-center sm:justify-between">
                     <div className="min-w-0">
                         <p className="font-medium">{transfer.workspaceName ?? 'فضای کاری'}</p>
                         <p className="mt-1 text-sm text-muted-foreground">
@@ -132,7 +132,7 @@ export default function WorkspaceOwnershipRequests({ transfers, currentTenantId 
                             مهلت پاسخ: {formatPersianDateTime(transfer.expiresAt)}
                         </p>
                     </div>
-                    <div className="flex shrink-0 gap-2">
+                    <div className="flex shrink-0 flex-wrap gap-2">
                         <Button type="button" disabled={pendingId !== null} onClick={() => respond(transfer, true)}>
                             {pendingId === transfer.id ? 'در حال ثبت...' : 'پذیرش مالکیت'}
                         </Button>

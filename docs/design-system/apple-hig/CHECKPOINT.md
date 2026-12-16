@@ -1,0 +1,107 @@
+# Checkpoint توسعه Lenya — Apple HIG Redesign
+
+**به‌روزرسانی:** 2026-12-14  
+**مخزن:** `moeinmehrabanstarboy/lenya-ci-public`  
+**شاخه مجاز این مأموریت:** `development`  
+**HEAD قبل از برش اصلاحی:** `a43ea791f923cad4b279a3b8bc074ce7a3bcf9a0`  
+**HEAD اولیه مأموریت:** `9a2d5dfe78c617566c88bd812be6adb8f7cadc10`  
+**SHA شاخه main در آخرین بررسی:** `07fe48ae9e334db1a9d4c89b1adb380a08eaf424` — بدون تغییر.
+
+## وضعیت Git و حاکمیت
+- همه Commitهای مأموریت فقط روی `development` ثبت شده‌اند.
+- Commitهای توسعه: `c8ff2c011d27f29ffab6a8b9bc4d11413d8d8275` (پایه Design System/Inventory)، `b3b0362812775b17fdfe58d2b5afc8e140e96794` (Auth/Settings)، `a43ea791f923cad4b279a3b8bc074ce7a3bcf9a0` (پروب تشخیصی Oxfmt).
+- Commit `a43ea79` به‌صورت موقت یک گام تشخیصی در `.github/workflows/tests.yml` داشت تا خروجی canonical Oxfmt از CI دریافت شود. در برش اصلاحی، workflow به نسخه قبل از پروب بازگردانده می‌شود؛ نباید تغییری دائمی در CI باقی بماند.
+- شاخه منبع `feature/lenya-apple-hig-design-system-2026-12-13` با HEAD `ec0ab875e4715debe273510175b2ede66912d49f` برای ممیزی/بازیابی حفظ شده و Merge یا بازنویسی نشده است.
+- هیچ Merge یا Pull Requestی انجام نشده است. هیچ Force Push/Reset مخرب انجام نشده است.
+- دستور حاکمیتی موجود در `AGENTS.md` و `docs/coordination/branch-governance.md` برای همین مأموریت، ادامه مستقیم روی `development` را به‌عنوان دستور خاص مالک ثبت می‌کند. این استثنا مربوط به Apple HIG redesign است و دامنه شاخه‌های سایر دستیاران را تغییر نمی‌دهد.
+
+## موجودی تأییدشده
+- درخت Git هنگام ممیزی اولیه: 1,960 ورودی.
+- صفحات React/TypeScript: 131.
+- فایل‌های کامپوننت: 86.
+- فایل‌های Route: 29.
+- اعلان‌های مستقیم `Route::...` در اسکن static: 545.
+- 545 تعداد اعلان‌های static است، نه تعداد Routeهای نهایی Laravel؛ اجرای runtime `php artisan route:list` هنوز باید در CI/محیط Laravel استخراج و با Inventory تطبیق داده شود.
+- پشته حفظ‌شده: Laravel 13، Inertia 3، React 19، TypeScript، Tailwind CSS 4، Radix UI/shadcn، Lucide و Vite Plus. فونت فارسی Yekan حفظ می‌شود.
+
+## پیاده‌سازی انجام‌شده
+- توکن‌های semantic افزایشی برای Light/Dark، رنگ، typography، spacing، radius، elevation، blur، icon size، breakpoint و motion.
+- CSS پایه مشترک برای سطح‌ها، کنترل‌ها، focus، disabled، reduced motion و Skeleton.
+- Navigation مشترک با active state، surface و transitionهای سبک‌تر.
+- Breadcrumb RTL، جهت separator و aria-current page.
+- Skeletonهای شکل‌محور text/avatar/card/row.
+- برش اولیه Dashboard؛ نوار حساب به سازوکار reveal بازگردانده می‌شود تا Regression مرورگر رفع شود.
+- پوسته Auth مشترک با عنوان صفحه labelشده و ظاهر هماهنگ؛ فرم‌ها و منطق ورود/ثبت‌نام تغییر داده نشده‌اند.
+- Layout تنظیمات حساب با navigation فارسی و `aria-current`؛ Routeها و فرم‌های profile/security/appearance حفظ شده‌اند.
+- متن kicker در صفحه مدیریت پلن‌های Growth به توکن semantic success تغییر کرده تا کنتراست WCAG بهبود یابد؛ منطق Growth تغییر نکرده است.
+- تست‌های قرارداد Design System، Core Workspace و Auth/Settings.
+
+## وضعیت پذیرش صفحات و کامپوننت‌ها
+- صفحات کامل و پذیرش‌شده: **0 از 131**.
+- Dashboard: برش بصری اولیه و اصلاح reveal؛ پذیرش responsive/RTL/Light-Dark/keyboard/visual regression هنوز باز است.
+- Auth: فقط پوسته مشترک؛ هر صفحه و فرم به‌صورت مستقل باید بررسی و آزمون شود.
+- Settings: فقط Layout و navigation مشترک؛ فرم‌های پروفایل، امنیت، passkey، 2FA و ظاهر هنوز نیازمند مهاجرت/آزمون هستند.
+- Growth plans: فقط اصلاح کنتراست یک متن؛ صفحه تکمیل‌شده محسوب نمی‌شود.
+- Breadcrumb/Skeleton: foundation partial؛ هیچ‌کدام پذیرش کامل component-level نگرفته‌اند.
+- کامپوننت‌های کاملاً مهاجرت‌یافته و پذیرفته‌شده: 0 از 86.
+
+## نتایج CI واقعی
+
+### Commit `c8ff2c0`
+- Quality run `49379045688`: شکست فقط در format check؛ چهار فایل نیازمند Oxfmt بودند.
+- Dependency audit run `49379045552`: success.
+- این run را green حساب نکن.
+
+### Commit `b3b0362`
+- Quality run `49379500333`: شکست در format check سه فایل تازه Auth/Settings و Design System.
+- MySQL/Growth run `49379500350`: backend tests، frontend build/types و dependency audit موفق.
+- MySQL workflow run `49379500605`: success.
+- PowerShell/frontend contract run `49379500427`: success.
+- Assistant4 browser، Live Qwen و Live Piper در همان اجرای بررسی‌شده success.
+- Workspace dashboard/pricing Playwright run `49379500431`: شکست در دو مورد؛ timeout به‌علت حذف شدن `data-dashboard-reveal` از نوار حساب (Regression این مأموریت) و کنتراست ناکافی `#009966` در kicker صفحه Growth plans. هر دو در برش اصلاحی اصلاح شده‌اند؛ نتیجه بازآزمایی هنوز وجود ندارد.
+- برخی jobهای جداگانه AI staging و format در آن run skipped بودند؛ موفق محسوب نمی‌شوند.
+
+### Commit تشخیصی `a43ea79`
+- PHPUnit کامل، purchase receipt integrity، workflow regression و rollback/reapply migrations موفق.
+- Wayfinder generation، lint/static quality و OpenAPI contract lint موفق؛ پروب Oxfmt نسخه canonical سه فایل CSS/TSX را تولید کرد.
+- Frontend contract tests: 322 passed / 1 failed. شکست فقط assertion تست Auth/Settings بود که JSX را به‌صورت تک‌خطی فرض کرده بود؛ assertion اصلاح شده است.
+- Build پس از failure تست Frontend skipped شد؛ success محسوب نمی‌شود.
+- Assistant4 browser، Live Qwen و Live Piper موفق؛ format/format-commit و AI staging load در این run skipped.
+- این run به‌علت workflow probe و تست شکست‌خورده، پذیرش نهایی نیست.
+
+## فایل‌های اصلی این برش
+- `docs/DEVELOPMENT_CHECKPOINT.md`
+- `docs/UI_PAGE_INVENTORY.md`
+- `docs/HIG-APPLICATION-MATRIX.md`
+- `docs/design-system/apple-hig/*`
+- `resources/css/lenya-design-system.css`
+- `resources/css/app-ui-system.css`
+- `resources/css/app-navigation.css`
+- `resources/css/dashboard-experience.css`
+- `resources/js/layouts/auth/auth-simple-layout.tsx`
+- `resources/js/layouts/settings/layout.tsx`
+- `resources/js/pages/dashboard.tsx`
+- `resources/js/pages/admin/growth/plans/index.tsx`
+- `resources/js/components/breadcrumbs.tsx`
+- `resources/js/components/ui/breadcrumb.tsx`
+- `resources/js/components/ui/skeleton.tsx`
+- `tests/Frontend/DesignSystem/*`
+- `tests/Frontend/CoreWorkspace/core-workspace.test.mjs`
+
+## موانع و موارد باز
+- Route runtime export با `php artisan route:list` هنوز ایجاد/مقایسه نشده است.
+- مرورگر واقعی و screenshot regression برای همه 131 صفحه انجام نشده است.
+- Responsive/RTL و Light/Dark بصری، contrast audit سراسری، screen reader، keyboard traversal و test cross-tenant/workspace/branch کامل نشده‌اند.
+- TypeScript/build روی Commit نهایی برش اصلاحی باید دوباره سبز شود.
+- هیچ صفحه‌ای پیش از شواهد تست و بازبینی واقعی Completed اعلام نشود.
+
+## اقدام دقیق بعدی
+1. ref جاری development و main را دوباره بخوان.
+2. CI را روی Commit اصلاحی exact-head بررسی کن؛ به‌خصوص quality/frontend contracts/build و Fakap dashboard Playwright.
+3. اگر تستی شکست خورد، log دقیق را بررسی و فقط علت واقعی را اصلاح کن.
+4. Route runtime list را در CI/محیطی با Composer dependencies استخراج و به `docs/design-system/apple-hig/ROUTE-INVENTORY.md` اضافه کن.
+5. مرورگر RTL/Responsive/Light-Dark Dashboard و Auth/Settings را اجرا کن.
+6. سپس صفحه‌ها را با اولویت Auth/Settings، Workspace/Home و صفحات مالی، عمودی و اداری مرحله‌ای مهاجرت بده.
+7. این Checkpoint، STATUS، TASKS، TEST-REPORT و CHANGELOG پس از هر برش به‌روز شوند.
+
+**قواعد:** فقط `development`؛ `main` کاملاً دست‌نخورده؛ هیچ Merge یا PR بدون اجازه مالک؛ حفظ تمام شاخه‌های تاریخی؛ عدم force push، reset مخرب و حذف تغییرات ناشناخته.

@@ -5,6 +5,7 @@ import type { FormEvent } from 'react';
 
 import InputError from '@/components/input-error';
 import { Button } from '@/components/ui/button';
+import BusinessTaskSection from '@/components/workspaces/core/BusinessTaskSection';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { formatCurrencyAmount } from '@/lib/finance';
@@ -37,6 +38,8 @@ type Props = {
     accounts: Account[];
     branches: Branch[];
     canManage: boolean;
+    reservationReturnUrl: string | null;
+    createdAccountId: number | null;
 };
 
 type AccountForm = {
@@ -60,7 +63,16 @@ export default function WorkspaceFinancialAccounts({
     accounts,
     branches,
     canManage,
+    reservationReturnUrl,
+    createdAccountId,
 }: Props) {
+    const createdAccount = accounts.find(
+        (account) => account.id === createdAccountId,
+    );
+    const reservationReturnHref = reservationReturnUrl
+        ? reservationReturnUrl +
+          (createdAccount ? '&created_account_id=' + createdAccount.id : '')
+        : null;
     const [editingAccountId, setEditingAccountId] = useState<number | null>(
         null,
     );
@@ -165,25 +177,34 @@ export default function WorkspaceFinancialAccounts({
 
     function submit(event: FormEvent<HTMLFormElement>) {
         event.preventDefault();
-        form.post('/workspaces/' + workspace.id + '/financial-accounts', {
-            preserveScroll: true,
-            onSuccess: () =>
-                form.reset(
-                    'name',
-                    'institution_name',
-                    'reference_hint',
-                    'branch_id',
-                ),
-        });
+        const returnTo = new URLSearchParams(window.location.search).get(
+            'return_to',
+        );
+        const returnQuery = returnTo
+            ? '?return_to=' + encodeURIComponent(returnTo)
+            : '';
+        form.post(
+            '/workspaces/' + workspace.id + '/financial-accounts' + returnQuery,
+            {
+                preserveScroll: true,
+                onSuccess: () =>
+                    form.reset(
+                        'name',
+                        'institution_name',
+                        'reference_hint',
+                        'branch_id',
+                    ),
+            },
+        );
     }
 
     return (
         <>
             <Head title={'حساب‌های مالی ـ ' + workspace.name} />
 
-            <main
+            <div
                 dir="rtl"
-                className="workspace-command-page workspace-command-page--finance mx-auto w-full max-w-7xl space-y-6 p-4 sm:p-6 lg:p-8"
+                className="workspace-command-page workspace-command-page--finance financial-command-page financial-command-page--accounts mx-auto w-full max-w-7xl space-y-6 p-4 sm:p-6 lg:p-8"
             >
                 <header className="relative isolate overflow-hidden rounded-3xl border border-slate-200/80 bg-gradient-to-br from-white via-white to-slate-50/90 p-5 shadow-sm sm:p-7 dark:border-slate-800 dark:from-slate-900 dark:via-slate-900 dark:to-slate-950">
                     <Link
@@ -221,9 +242,46 @@ export default function WorkspaceFinancialAccounts({
                     </p>
                 )}
 
+                {reservationReturnHref && (
+                    <section className="relative isolate overflow-hidden rounded-3xl border border-primary/20 bg-gradient-to-br from-primary/10 via-background to-background p-5 shadow-sm sm:p-6">
+                        <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+                            <div className="space-y-1">
+                                {!canManage && (
+                                    <p className="text-sm leading-6 text-muted-foreground">
+                                        برای ساخت حساب مالی، از مالک فضای کاری
+                                        درخواست دسترسی مدیریت حساب‌ها کنید.
+                                    </p>
+                                )}
+                                <p className="text-base font-semibold">
+                                    {createdAccount
+                                        ? 'حساب مالی با موفقیت ایجاد شد'
+                                        : 'بازگشت به ثبت رزرو هتل'}
+                                </p>
+                                <p className="text-sm leading-6 text-muted-foreground">
+                                    {createdAccount
+                                        ? 'حساب «' +
+                                          createdAccount.name +
+                                          '» آماده انتخاب است. با بازگشت، پیش‌نویس رزرو بازیابی می‌شود.'
+                                        : 'پیش‌نویس رزرو در همین نشست نگهداری شده است؛ بعد از ساخت حساب به فرم رزرو برگردید.'}
+                                </p>
+                            </div>
+                            <Link
+                                href={reservationReturnHref}
+                                className="inline-flex min-h-11 shrink-0 items-center justify-center gap-2 rounded-xl bg-primary px-5 py-2.5 text-sm font-semibold text-primary-foreground shadow-sm transition hover:opacity-90 focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:outline-none"
+                            >
+                                <ArrowRight className="size-4" />
+                                بازگشت به فرم رزرو
+                            </Link>
+                        </div>
+                    </section>
+                )}
+
                 {canManage && (
-                    <section className="rounded-2xl border border-slate-200/80 bg-white/85 p-5 shadow-sm dark:border-slate-800 dark:bg-slate-900/70">
-                        <h2 className="mb-4 font-semibold">تعریف حساب جدید</h2>
+                    <BusinessTaskSection
+                        className="financial-account-create-card"
+                        title="تعریف حساب جدید"
+                        description="حساب مالی جدید را با نوع، ارز و اطلاعات بانکی ثبت کنید."
+                    >
                         <form
                             onSubmit={submit}
                             className="grid gap-4 md:grid-cols-2"
@@ -367,7 +425,7 @@ export default function WorkspaceFinancialAccounts({
                                 </Button>
                             </div>
                         </form>
-                    </section>
+                    </BusinessTaskSection>
                 )}
 
                 <section className="space-y-3">
@@ -769,7 +827,7 @@ export default function WorkspaceFinancialAccounts({
                     در این مرحله فقط مشخصات حساب ثبت می‌شود؛ موجودی و گردش مالی
                     پس از راه‌اندازی دفترکل محاسبه خواهد شد.
                 </p>
-            </main>
+            </div>
         </>
     );
 }

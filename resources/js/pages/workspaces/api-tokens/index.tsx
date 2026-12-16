@@ -2,6 +2,7 @@ import { Head, router, useForm } from '@inertiajs/react';
 import { useState, type FormEvent } from 'react';
 
 import { Button } from '@/components/ui/button';
+import BusinessTaskSection from '@/components/workspaces/core/BusinessTaskSection';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 
@@ -65,7 +66,10 @@ export default function ApiTokensIndex({
     return (
         <>
             <Head title="توکن‌های API" />
-            <main dir="rtl" className="mx-auto max-w-5xl space-y-6 p-4 md:p-8">
+            <div
+                dir="rtl"
+                className="workspace-command-page workspace-command-page--api-tokens mx-auto max-w-5xl space-y-6 p-4 md:p-8"
+            >
                 <header>
                     <h1 className="text-2xl font-bold">مدیریت API Token</h1>
                     <p className="mt-1 text-sm text-muted-foreground">
@@ -108,8 +112,11 @@ export default function ApiTokensIndex({
                     </section>
                 ) : null}
                 {canManage ? (
-                    <section className="rounded-xl border p-5">
-                        <h2 className="font-semibold">ایجاد توکن</h2>
+                    <BusinessTaskSection
+                        className="api-token-create-card"
+                        title="ایجاد توکن"
+                        description="توکن دسترسی محدود برای اتصال نرم‌افزار بیرونی ایجاد کنید."
+                    >
                         <form onSubmit={submit} className="mt-4 space-y-4">
                             <div>
                                 <Label htmlFor="token-name">نام اتصال</Label>
@@ -200,7 +207,7 @@ export default function ApiTokensIndex({
                                 ایجاد توکن
                             </Button>
                         </form>
-                    </section>
+                    </BusinessTaskSection>
                 ) : (
                     <p
                         role="status"
@@ -283,7 +290,7 @@ export default function ApiTokensIndex({
                         ) : null}
                     </div>
                 </section>
-            </main>
+            </div>
         </>
     );
 }

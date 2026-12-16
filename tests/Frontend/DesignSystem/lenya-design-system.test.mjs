@@ -1,0 +1,391 @@
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import test from 'node:test';
+import { fileURLToPath } from 'node:url';
+
+const fromRoot = (path) => fileURLToPath(new URL(path, import.meta.url));
+const appCss = readFileSync(fromRoot('../../../resources/css/app.css'), 'utf8');
+const designSystem = readFileSync(
+    fromRoot('../../../resources/css/lenya-design-system.css'),
+    'utf8',
+);
+const appUiSystem = readFileSync(
+    fromRoot('../../../resources/css/app-ui-system.css'),
+    'utf8',
+);
+const navigationCss = readFileSync(
+    fromRoot('../../../resources/css/app-navigation.css'),
+    'utf8',
+);
+const navigationComponent = readFileSync(
+    fromRoot('../../../resources/js/components/app-top-navigation.tsx'),
+    'utf8',
+);
+const dashboardCss = readFileSync(
+    fromRoot('../../../resources/css/dashboard-experience.css'),
+    'utf8',
+);
+const dashboardPage = readFileSync(
+    fromRoot('../../../resources/js/pages/dashboard.tsx'),
+    'utf8',
+);
+const growthPlans = readFileSync(
+    fromRoot('../../../resources/js/pages/admin/growth/plans/index.tsx'),
+    'utf8',
+);
+const workspaceCard = readFileSync(
+    fromRoot(
+        '../../../resources/js/components/workspaces/core/WorkspaceCard.tsx',
+    ),
+    'utf8',
+);
+const skeletonComponent = readFileSync(
+    fromRoot('../../../resources/js/components/ui/skeleton.tsx'),
+    'utf8',
+);
+const appSidebar = readFileSync(
+    fromRoot('../../../resources/js/components/app-sidebar.tsx'),
+    'utf8',
+);
+const appHeader = readFileSync(
+    fromRoot('../../../resources/js/components/app-header.tsx'),
+    'utf8',
+);
+const breadcrumbsComponent = readFileSync(
+    fromRoot('../../../resources/js/components/breadcrumbs.tsx'),
+    'utf8',
+);
+const breadcrumbPrimitive = readFileSync(
+    fromRoot('../../../resources/js/components/ui/breadcrumb.tsx'),
+    'utf8',
+);
+
+void test('the Lenya design-system foundation is loaded by the primary stylesheet', () => {
+    assert.match(appCss, /@import\s+['"]\.\/lenya-design-system\.css['"]/);
+});
+
+void test('semantic tokens cover surfaces, content, status, typography and layout', () => {
+    for (const token of [
+        '--lenya-color-canvas',
+        '--lenya-color-surface',
+        '--lenya-color-content',
+        '--lenya-color-interactive',
+        '--lenya-color-success',
+        '--lenya-color-warning',
+        '--lenya-color-danger',
+        '--lenya-font-family',
+        '--lenya-line-height-body',
+        '--lenya-letter-spacing-tight',
+        '--lenya-opacity-muted',
+        '--lenya-opacity-disabled',
+        '--lenya-blur-overlay',
+        '--lenya-icon-size-sm',
+        '--lenya-icon-size-md',
+        '--lenya-icon-size-lg',
+        '--lenya-icon-size-xl',
+        '--lenya-space-4',
+        '--lenya-radius-card',
+        '--lenya-shadow-raised',
+        '--lenya-duration-standard',
+        '--lenya-breakpoint-tablet',
+    ]) {
+        assert.ok(designSystem.includes(token), `Missing token: ${token}`);
+    }
+});
+
+void test('light and dark themes define their own interactive and semantic surfaces', () => {
+    assert.match(designSystem, /:root\s*\{[^}]*color-scheme:\s*light/s);
+    assert.match(designSystem, /\.dark\s*\{[^}]*color-scheme:\s*dark/s);
+    assert.match(designSystem, /--lenya-color-interactive-hover:/);
+    assert.match(designSystem, /--lenya-color-danger:\s*var\(--destructive\)/);
+});
+
+void test('motion and skeleton styles respect reduced-motion preferences', () => {
+    assert.match(designSystem, /prefers-reduced-motion:\s*no-preference/);
+    assert.match(designSystem, /prefers-reduced-motion:\s*reduce/);
+    assert.match(designSystem, /\.lenya-skeleton--text/);
+    assert.match(designSystem, /\.lenya-skeleton--avatar/);
+    assert.match(designSystem, /\.lenya-skeleton--card/);
+    assert.match(designSystem, /\.lenya-skeleton--row/);
+    assert.doesNotMatch(
+        designSystem,
+        /animation:\s*[^;]*infinite[^;]*;[^}]*prefers-reduced-motion/s,
+    );
+});
+
+void test('motion utilities are opt-in and avoid global page-wide animation rules', () => {
+    assert.match(designSystem, /\.lenya-motion-enter/);
+    assert.match(designSystem, /\.lenya-motion-fade/);
+    assert.doesNotMatch(designSystem, /(^|\n)\s*\*\s*\{[^}]*animation\s*:/s);
+});
+
+void test('the shared Skeleton primitive exposes semantic shapes and reduced-motion-safe styling', () => {
+    for (const variant of ['text', 'avatar', 'card', 'row']) {
+        assert.ok(
+            skeletonComponent.includes(
+                `${variant}: "lenya-skeleton--${variant}"`,
+            ),
+        );
+        assert.ok(designSystem.includes(`.lenya-skeleton--${variant}`));
+    }
+    assert.match(skeletonComponent, /aria-hidden="true"/);
+    assert.doesNotMatch(skeletonComponent, /animate-pulse/);
+});
+
+void test('legacy navigation repository links point to the canonical public Lenya repository', () => {
+    const canonicalRepository =
+        'https://github.com/moeinmehrabanstarboy/lenya-ci-public';
+    assert.ok(appSidebar.includes(canonicalRepository));
+    assert.ok(appHeader.includes(canonicalRepository));
+    assert.doesNotMatch(appSidebar, /moeinmehrabanstarboy\/lenya-project/);
+    assert.doesNotMatch(appHeader, /laravel\/react-starter-kit/);
+});
+
+void test('the current breadcrumb is announced as a page, not a disabled link', () => {
+    const currentPage =
+        breadcrumbPrimitive
+            .split('function BreadcrumbPage')[1]
+            ?.split('function BreadcrumbSeparator')[0] ?? '';
+
+    assert.match(currentPage, /aria-current="page"/);
+    assert.doesNotMatch(currentPage, /role="link"|aria-disabled/);
+});
+
+void test('breadcrumbs expose a localized RTL trail and direction-aware separators', () => {
+    assert.match(
+        breadcrumbsComponent,
+        /<Breadcrumb dir="rtl" aria-label="مسیر صفحه">/,
+    );
+    assert.match(
+        breadcrumbsComponent,
+        /import \{ ChevronLeft \} from 'lucide-react'/,
+    );
+    assert.match(
+        breadcrumbsComponent,
+        /<BreadcrumbSeparator>\s*<ChevronLeft aria-hidden="true" \/>\s*<\/BreadcrumbSeparator>/,
+    );
+});
+
+void test('the application navigation uses restrained semantic surfaces and motion', () => {
+    assert.match(navigationCss, /\.lenya-app-nav\s*\{/);
+    assert.match(
+        navigationCss,
+        /background-color:\s*var\(--lenya-color-canvas\)/,
+    );
+    assert.match(navigationCss, /\.lenya-app-nav-link\.is-active/);
+    assert.match(navigationCss, /\.lenya-command-card:hover/);
+    assert.match(navigationCss, /prefers-reduced-motion:\s*reduce/);
+    assert.doesNotMatch(
+        navigationCss,
+        /backdrop-filter|linear-gradient|radial-gradient/,
+    );
+    const nonSkipNavigationCss = navigationCss
+        .replace(/\.lenya-app-skip-link\s*\{[^}]*\}/s, '')
+        .replace(/\.lenya-app-skip-link:focus\s*\{[^}]*\}/s, '');
+    assert.doesNotMatch(
+        nonSkipNavigationCss,
+        /backdrop-filter|linear-gradient|radial-gradient|transform:\s*translate/,
+    );
+    assert.match(
+        navigationCss,
+        /\.lenya-app-skip-link\s*\{[^}]*transform:\s*translateY\(-160%\)/s,
+    );
+    assert.match(
+        navigationCss,
+        /\.lenya-app-skip-link:focus\s*\{[^}]*transform:\s*translateY\(0\)/s,
+    );
+});
+
+void test('navigation retains permission-aware shortcuts and branch setup', () => {
+    assert.match(
+        navigationComponent,
+        /buildShortcutGroups\(activeWorkspace, canCreateWorkspace\)/,
+    );
+    assert.match(navigationComponent, /workspace\.canViewFinancialAccounts/);
+    assert.match(navigationComponent, /workspace\.canViewReports/);
+    assert.match(navigationComponent, /requiresActiveBranch/);
+    assert.match(navigationComponent, /WorkspaceBranchSetupDialog/);
+    assert.match(navigationComponent, /router\.post\('\/tenant\/switch'/);
+});
+
+void test('the central dashboard uses semantic surfaces and restrained reveal motion', () => {
+    assert.match(dashboardCss, /\.dashboard-hero\s*\{/);
+    assert.match(
+        dashboardCss,
+        /background-color:\s*var\(--lenya-color-surface\)/,
+    );
+    assert.match(dashboardCss, /--lenya-color-interactive/);
+    assert.match(dashboardCss, /prefers-reduced-motion:\s*reduce/);
+    assert.match(dashboardCss, /animation:\s*none\s*!important/);
+    assert.doesNotMatch(
+        dashboardCss,
+        /backdrop-filter|filter:\s*blur|@keyframes/,
+    );
+    assert.match(dashboardPage, /IntersectionObserver/);
+    assert.match(dashboardPage, /data-dashboard-reveal/);
+    assert.match(dashboardPage, /is-dashboard-visible/);
+    const accountBar =
+        dashboardPage
+            .split('className="dashboard-account-bar"')[1]
+            ?.slice(0, 180) ?? '';
+    assert.ok(accountBar.includes('data-dashboard-reveal'));
+    assert.match(dashboardCss, /opacity 180ms/);
+});
+
+void test('dashboard filters, personal entry, shared workspaces, quota and archive remain available', () => {
+    assert.match(
+        dashboardPage,
+        /personal:\s*filteredPersonal\.length\s*>\s*0\s*\|\|\s*!hasActiveWorkspaceFilters/,
+    );
+    for (const contract of [
+        'type WorkspaceFilter',
+        "'commercial'",
+        "'industrial'",
+        "'contracting'",
+        "'shared'",
+        "workspaceSort === 'branches'",
+        'WorkspaceQuotaNotice',
+        'WorkspaceOwnershipRequests',
+        'WorkspaceEmptyState',
+        'archivedWorkspaces',
+    ]) {
+        assert.ok(
+            dashboardPage.includes(contract),
+            `Missing dashboard contract: ${contract}`,
+        );
+    }
+});
+
+void test('workspace cards preserve financial, branch, vertical and read-only access gates', () => {
+    for (const contract of [
+        'workspace.canViewFinancialAccounts',
+        'workspace.canManageBranches',
+        'workspace.canReadOperations',
+        'workspace.canReadStore',
+        'workspace.canReadRestaurant',
+        'workspace.canReadGaming',
+        'workspace.canReadHospitality',
+        'workspace.isReadOnly',
+        'WorkspaceBranchSetupDialog',
+        '/restore',
+    ]) {
+        assert.ok(
+            workspaceCard.includes(contract),
+            `Missing workspace-card contract: ${contract}`,
+        );
+    }
+});
+
+void test('shared application surfaces and controls follow semantic HIG tokens', () => {
+    for (const token of [
+        '--lenya-color-canvas',
+        '--lenya-color-surface',
+        '--lenya-color-content',
+        '--lenya-color-interactive',
+        '--lenya-color-danger',
+        '--lenya-radius-control',
+        '--lenya-radius-card',
+        '--lenya-duration-fast',
+        '--lenya-easing-standard',
+    ]) {
+        assert.ok(
+            appUiSystem.includes(token),
+            `Missing shared UI token: ${token}`,
+        );
+    }
+
+    for (const slot of [
+        'card',
+        'input',
+        'button',
+        'select-trigger',
+        'select-content',
+        'dropdown-menu-content',
+        'checkbox',
+        'toggle',
+        'toggle-group-item',
+        'dialog-content',
+        'sheet-content',
+        'tooltip-content',
+        'alert',
+        'badge',
+    ]) {
+        assert.match(
+            appUiSystem,
+            new RegExp('data-slot=[\'"]' + slot + '[\'"]'),
+            `Missing shared slot: ${slot}`,
+        );
+    }
+
+    assert.match(appUiSystem, /:focus-visible/);
+    assert.match(appUiSystem, /aria-invalid/);
+    assert.match(appUiSystem, /prefers-reduced-motion:\s*reduce/);
+    assert.doesNotMatch(
+        appUiSystem,
+        /radial-gradient|linear-gradient|translateY\(|letter-spacing:\s*-/,
+    );
+});
+
+void test('shared utility classes keep their existing application contracts', () => {
+    for (const utility of [
+        'lenya-page-heading',
+        'lenya-page-actions',
+        'lenya-form-actions',
+        'lenya-toolbar-actions',
+        'lenya-form-grid',
+        'lenya-form-field',
+        'lenya-form-field--full',
+        'lenya-form-section',
+        'lenya-filter-bar',
+        'lenya-table-shell',
+        'lenya-empty-state',
+        'lenya-metric-grid',
+        'lenya-interactive-card',
+    ]) {
+        assert.ok(
+            appUiSystem.includes(`.${utility}`),
+            `Missing shared utility: ${utility}`,
+        );
+    }
+});
+
+void test('dashboard hero uses an editorial iOS-inspired layout with real account metrics', () => {
+    assert.match(dashboardPage, /dashboard-hero-showcase/);
+    assert.match(dashboardPage, /dashboard-hero-footer/);
+    assert.match(dashboardPage, /activeTenant\?\.name \?\? 'انتخاب نشده'/);
+    assert.match(dashboardPage, /activeWorkspace\?\.name \?\? 'انتخاب نشده'/);
+    assert.match(dashboardCss, /\.dashboard-hero-footer/);
+    assert.match(dashboardPage, /workspaceCount\.toLocaleString\('fa-IR'\)/);
+    assert.match(dashboardPage, /businessCount\.toLocaleString\('fa-IR'\)/);
+    assert.match(dashboardPage, /branchCount\.toLocaleString\('fa-IR'\)/);
+    assert.match(dashboardPage, /dashboard-stat-card--/);
+    assert.match(dashboardCss, /dashboard-overview-card/);
+    assert.match(
+        dashboardCss,
+        /grid-template-columns:\s*minmax\(0, 1\.08fr\) minmax\(17rem, 0\.92fr\)/,
+    );
+    assert.match(dashboardCss, /@media \(max-width: 860px\)/);
+    assert.match(
+        dashboardCss,
+        /\.dashboard-filter-button\[aria-pressed='true'\]/,
+    );
+    const selectedFilterStart = dashboardCss.lastIndexOf(
+        ".dashboard-filter-button[aria-pressed='true'] {",
+    );
+    const selectedFilterStyles =
+        dashboardCss.slice(selectedFilterStart).split('}')[0] ?? '';
+    assert.match(
+        selectedFilterStyles,
+        /background-color:\s*var\(--lenya-color-interactive-soft\)/,
+    );
+    assert.match(
+        selectedFilterStyles,
+        /color:\s*var\(--lenya-color-interactive\)/,
+    );
+    assert.doesNotMatch(selectedFilterStyles, /color:\s*white/);
+    assert.doesNotMatch(dashboardCss, /backdrop-filter|filter:\s*blur/);
+});
+
+void test('growth plan status labels use the semantic success token', () => {
+    assert.ok(growthPlans.includes('text-[var(--lenya-color-success)]'));
+});

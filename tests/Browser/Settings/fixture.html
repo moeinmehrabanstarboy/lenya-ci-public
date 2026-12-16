@@ -1,0 +1,22 @@
+<!doctype html>
+<html lang="fa" dir="rtl">
+    <head>
+        <meta charset="UTF-8" />
+        <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+        <meta name="color-scheme" content="light dark" />
+        <title>Lenya Settings Browser QA</title>
+        <script type="module" src="http://127.0.0.1:4174/@vite/client"></script>
+        <script type="module">
+            import RefreshRuntime from 'http://127.0.0.1:4174/@react-refresh';
+
+            RefreshRuntime.injectIntoGlobalHook(window);
+            window.$RefreshReg$ = () => {};
+            window.$RefreshSig$ = () => (type) => type;
+            window.__vite_plugin_react_preamble_installed__ = true;
+        </script>
+    </head>
+    <body class="font-sans antialiased">
+        <div id="app"></div>
+        <script type="module" src="http://127.0.0.1:4174/tests/Browser/Settings/harness.tsx"></script>
+    </body>
+</html>

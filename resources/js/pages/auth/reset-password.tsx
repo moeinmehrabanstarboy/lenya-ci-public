@@ -16,7 +16,7 @@ type Props = {
 export default function ResetPassword({ token, email, passwordRules }: Props) {
     return (
         <>
-            <Head title="Reset password" />
+            <Head title="تعیین رمز عبور جدید" />
 
             <Form
                 {...update.form()}
@@ -26,10 +26,11 @@ export default function ResetPassword({ token, email, passwordRules }: Props) {
                 {({ processing, errors }) => (
                     <div className="grid gap-6">
                         <div className="grid gap-2">
-                            <Label htmlFor="email">Email</Label>
+                            <Label htmlFor="email">ایمیل</Label>
                             <Input
                                 id="email"
                                 type="email"
+                                dir="ltr"
                                 name="email"
                                 autoComplete="email"
                                 value={email}
@@ -43,14 +44,15 @@ export default function ResetPassword({ token, email, passwordRules }: Props) {
                         </div>
 
                         <div className="grid gap-2">
-                            <Label htmlFor="password">Password</Label>
+                            <Label htmlFor="password">رمز عبور جدید</Label>
                             <PasswordInput
                                 id="password"
                                 name="password"
+                                dir="ltr"
                                 autoComplete="new-password"
                                 className="mt-1 block w-full"
                                 autoFocus
-                                placeholder="Password"
+                                placeholder="رمز عبور جدید"
                                 passwordrules={passwordRules}
                             />
                             <InputError message={errors.password} />
@@ -58,14 +60,15 @@ export default function ResetPassword({ token, email, passwordRules }: Props) {
 
                         <div className="grid gap-2">
                             <Label htmlFor="password_confirmation">
-                                Confirm password
+                                تکرار رمز عبور
                             </Label>
                             <PasswordInput
                                 id="password_confirmation"
                                 name="password_confirmation"
+                                dir="ltr"
                                 autoComplete="new-password"
                                 className="mt-1 block w-full"
-                                placeholder="Confirm password"
+                                placeholder="تکرار رمز عبور"
                                 passwordrules={passwordRules}
                             />
                             <InputError
@@ -81,7 +84,7 @@ export default function ResetPassword({ token, email, passwordRules }: Props) {
                             data-test="reset-password-button"
                         >
                             {processing && <Spinner />}
-                            Reset password
+                            ذخیره رمز عبور جدید
                         </Button>
                     </div>
                 )}
@@ -91,6 +94,6 @@ export default function ResetPassword({ token, email, passwordRules }: Props) {
 }
 
 ResetPassword.layout = {
-    title: 'Reset password',
-    description: 'Please enter your new password below',
+    title: 'تعیین رمز عبور جدید',
+    description: 'رمز عبور جدید خود را وارد و تأیید کنید.',
 };

@@ -1,4 +1,4 @@
-<section class="relative z-10 border-y border-[#244334] bg-[#173529] text-white">
+<section class="landing-public-stats relative z-10 border-y border-[#244334] bg-[#173529] text-white">
     <div class="mx-auto grid max-w-7xl divide-y divide-white/10 px-4 sm:px-6 sm:grid-cols-3 sm:divide-x sm:divide-y-0 sm:divide-x-reverse">
         @foreach ($stats as $stat)
             <div class="flex items-center justify-center gap-4 py-6 text-center sm:justify-start sm:px-8 sm:py-7 lg:px-12">

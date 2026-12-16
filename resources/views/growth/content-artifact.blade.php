@@ -9,11 +9,11 @@
     <style>
         :root { color-scheme: light; font-family: Tahoma, Arial, sans-serif; }
         * { box-sizing: border-box; }
-        body { margin: 0; background: #e8edf0; color: #14232b; font-family: Tahoma, Arial, sans-serif; }
-        .screen-actions { position: sticky; top: 0; z-index: 20; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; padding: 14px 20px; background: #101f29; color: #fff; box-shadow: 0 8px 24px rgba(0,0,0,.12); }
+        body { margin: 0; background: #f1f4f1; color: #172820; font-family: Tahoma, Arial, sans-serif; }
+        .screen-actions { position: sticky; top: 0; z-index: 20; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; padding: 14px 20px; border-bottom: 1px solid #dfe7df; background: #fff; color: #172820; box-shadow: 0 8px 24px rgba(15,35,23,.08); }
         .screen-actions p { margin: 0; font-size: 13px; line-height: 1.8; }
-        .screen-actions button, .screen-actions a { display: inline-flex; align-items: center; justify-content: center; min-height: 42px; border: 0; border-radius: 999px; padding: 10px 18px; background: #7de2bb; color: #10232b; font-weight: 800; text-decoration: none; cursor: pointer; }
-        .artifact { width: min(100% - 32px, 980px); margin: 28px auto; background: #fff; box-shadow: 0 18px 55px rgba(18,44,55,.12); overflow: hidden; }
+        .screen-actions button, .screen-actions a { display: inline-flex; align-items: center; justify-content: center; min-height: 44px; border: 1px solid #dce7dc; border-radius: 12px; padding: 10px 18px; background: #edf5ee; color: #1d603d; font-weight: 800; text-decoration: none; cursor: pointer; }
+        .artifact { width: min(100% - 32px, 980px); margin: 28px auto; border: 1px solid #dfe7df; background: #fff; box-shadow: 0 18px 55px rgba(18,44,55,.12); overflow: hidden; }
         .brand { display: inline-flex; align-items: center; gap: 7px; color: inherit; font-size: 18px; font-weight: 900; letter-spacing: -.04em; }
         .brand-dot { width: 8px; height: 8px; border-radius: 50%; background: #21b581; }
         .poster { min-height: 265mm; padding: 34px; background: radial-gradient(circle at 90% 8%, #d5f7ea, transparent 26%), linear-gradient(145deg,#102c37 0%,#174b54 56%,#102b38 100%); color: #fff; }
@@ -23,7 +23,10 @@
         .poster-hero { padding: 52px 0 32px; }
         .poster-hero h1 { max-width: 760px; margin: 0; font-size: clamp(32px,5vw,58px); line-height: 1.35; letter-spacing: -.045em; }
         .poster-hero p { max-width: 700px; margin: 22px 0 0; color: #d3e2e4; font-size: 17px; line-height: 2.1; }
-        .poster-feature-image { margin: 0 0 26px; overflow: hidden; border: 1px solid rgba(255,255,255,.2); border-radius: 18px; background: rgba(255,255,255,.07); }\n        .poster-feature-image img { display: block; width: 100%; max-height: 66mm; object-fit: cover; }\n        .poster-feature-image figcaption { padding: 8px 14px; color: #c3d6d9; font-size: 11px; }\n        .poster-highlight-label { margin: 12px 0 16px; color: #9deacb; font-size: 12px; font-weight: 900; letter-spacing: .08em; }
+        .poster-feature-image { margin: 0 0 26px; overflow: hidden; border: 1px solid rgba(255,255,255,.2); border-radius: 18px; background: rgba(255,255,255,.07); }
+        .poster-feature-image img { display: block; width: 100%; max-height: 66mm; object-fit: cover; }
+        .poster-feature-image figcaption { padding: 8px 14px; color: #c3d6d9; font-size: 11px; }
+        .poster-highlight-label { margin: 12px 0 16px; color: #9deacb; font-size: 12px; font-weight: 900; letter-spacing: .08em; }
         .poster-highlights { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 13px; }
         .poster-highlight { min-height: 104px; border: 1px solid rgba(255,255,255,.18); border-radius: 17px; padding: 18px; background: rgba(255,255,255,.07); break-inside: avoid; }
         .poster-highlight h2 { margin: 0; color: #fff; font-size: 15px; line-height: 1.8; }
@@ -70,6 +73,8 @@
             .catalog-section { break-inside: avoid; }
             .catalog-footer { padding: 8mm 16mm; }
         }
+        .screen-actions :where(button, a):focus-visible { outline: 2px solid #28774b; outline-offset: 3px; }
+        @media (prefers-reduced-motion: reduce) { .screen-actions :where(button, a) { transition: none !important; } }
     </style>
 </head>
 <body>

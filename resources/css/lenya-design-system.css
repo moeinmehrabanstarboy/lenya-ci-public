@@ -1,0 +1,500 @@
+/* Lenya Design System — Apple HIG-inspired foundations.
+ * Opt-in utilities: existing pages do not change until migrated deliberately.
+ * Keep product semantics in the existing application tokens; this file adds
+ * a stable cross-page vocabulary without redefining --primary or --background.
+ */
+:root {
+    color-scheme: light;
+
+    --lenya-color-canvas: var(--background);
+    --lenya-color-surface: var(--card);
+    --lenya-color-surface-secondary: var(--muted);
+    --lenya-color-content: var(--foreground);
+    --lenya-color-content-secondary: var(--muted-foreground);
+    --lenya-color-border: var(--border);
+    --lenya-color-interactive: oklch(0.54 0.18 255);
+    --lenya-color-interactive-hover: oklch(0.47 0.18 255);
+    --lenya-color-interactive-soft: oklch(0.96 0.025 255);
+    --lenya-color-success: oklch(0.53 0.14 151);
+    --lenya-color-warning: oklch(0.68 0.14 77);
+    --lenya-color-danger: var(--destructive);
+
+    --lenya-font-family: 'yekan', ui-sans-serif, system-ui, sans-serif;
+    --lenya-font-size-caption: 0.75rem;
+    --lenya-font-size-label: 0.8125rem;
+    --lenya-font-size-body: 0.9375rem;
+    --lenya-font-size-title: 1.25rem;
+    --lenya-line-height-body: 1.85;
+    --lenya-line-height-heading: 1.5;
+    --lenya-letter-spacing-tight: -0.01em;
+    --lenya-opacity-muted: 0.72;
+    --lenya-opacity-disabled: 0.48;
+    --lenya-blur-overlay: 10px;
+    --lenya-icon-size-sm: 1rem;
+    --lenya-icon-size-md: 1.25rem;
+    --lenya-icon-size-lg: 1.5rem;
+    --lenya-icon-size-xl: 2rem;
+
+    --lenya-space-1: 0.25rem;
+    --lenya-space-2: 0.5rem;
+    --lenya-space-3: 0.75rem;
+    --lenya-space-4: 1rem;
+    --lenya-space-5: 1.25rem;
+    --lenya-space-6: 1.5rem;
+    --lenya-space-8: 2rem;
+    --lenya-space-10: 2.5rem;
+    --lenya-space-12: 3rem;
+    --lenya-space-16: 4rem;
+
+    --lenya-radius-control: 0.625rem;
+    --lenya-radius-card: 0.875rem;
+    --lenya-radius-panel: 1rem;
+    --lenya-radius-sheet: 1.25rem;
+    --lenya-border-width: 1px;
+    --lenya-border-subtle: color-mix(in srgb, var(--border) 82%, transparent);
+    --lenya-shadow-raised: 0 8px 26px -20px rgb(15 23 42 / 28%);
+
+    --lenya-duration-instant: 90ms;
+    --lenya-duration-fast: 140ms;
+    --lenya-duration-standard: 180ms;
+    --lenya-duration-enter: 220ms;
+    --lenya-easing-standard: cubic-bezier(0.2, 0.8, 0.2, 1);
+    --lenya-easing-enter: cubic-bezier(0.16, 1, 0.3, 1);
+
+    --lenya-breakpoint-mobile: 40rem;
+    --lenya-breakpoint-tablet: 48rem;
+    --lenya-breakpoint-desktop: 64rem;
+    --lenya-breakpoint-wide: 80rem;
+}
+
+.dark {
+    color-scheme: dark;
+    --lenya-color-interactive: oklch(0.72 0.14 255);
+    --lenya-color-interactive-hover: oklch(0.79 0.12 255);
+    --lenya-color-interactive-soft: oklch(0.27 0.035 255);
+    --lenya-color-success: oklch(0.72 0.13 151);
+    --lenya-color-warning: oklch(0.8 0.13 77);
+    --lenya-border-subtle: color-mix(in srgb, var(--border) 88%, transparent);
+    --lenya-shadow-raised: 0 10px 28px -22px rgb(0 0 0 / 60%);
+}
+
+/* Focus is visible for keyboard navigation and never depends on color alone. */
+.lenya-focus-ring:focus-visible {
+    outline: 2px solid var(--lenya-color-interactive);
+    outline-offset: 3px;
+}
+
+/* Motion utilities are opt-in. Prefer opacity/transform and short durations. */
+@media (prefers-reduced-motion: no-preference) {
+    .lenya-motion-enter {
+        animation: lenya-motion-enter var(--lenya-duration-enter)
+            var(--lenya-easing-enter) both;
+    }
+
+    .lenya-motion-fade {
+        animation: lenya-motion-fade var(--lenya-duration-standard)
+            var(--lenya-easing-standard) both;
+    }
+
+    .lenya-motion-stagger > * {
+        animation: lenya-motion-enter var(--lenya-duration-enter)
+            var(--lenya-easing-enter) both;
+        animation-delay: calc(var(--lenya-motion-index, 0) * 40ms);
+    }
+
+    .lenya-skeleton {
+        background-image: linear-gradient(
+            100deg,
+            color-mix(in srgb, var(--muted) 86%, transparent) 20%,
+            color-mix(in srgb, var(--muted-foreground) 12%, var(--muted)) 48%,
+            color-mix(in srgb, var(--muted) 86%, transparent) 76%
+        );
+        background-size: 220% 100%;
+        animation: lenya-skeleton-shimmer 1.35s linear infinite;
+    }
+
+    @keyframes lenya-motion-enter {
+        from {
+            opacity: 0;
+            transform: translateY(6px);
+        }
+
+        to {
+            opacity: 1;
+            transform: translateY(0);
+        }
+    }
+
+    @keyframes lenya-motion-fade {
+        from {
+            opacity: 0;
+        }
+
+        to {
+            opacity: 1;
+        }
+    }
+
+    @keyframes lenya-skeleton-shimmer {
+        to {
+            background-position: -220% 0;
+        }
+    }
+}
+
+/* Static fallback also keeps the skeleton legible when motion is reduced. */
+.lenya-skeleton {
+    background-color: var(--muted);
+}
+
+/* Shape-aware skeleton primitives; consumers provide semantic dimensions. */
+.lenya-skeleton--text {
+    min-height: 0.8em;
+    border-radius: 0.35em;
+}
+
+.lenya-skeleton--avatar {
+    aspect-ratio: 1;
+    border-radius: 999px;
+}
+
+.lenya-skeleton--card {
+    min-height: 7rem;
+    border-radius: var(--lenya-radius-card);
+}
+
+.lenya-skeleton--row {
+    min-height: 2.75rem;
+    border-radius: var(--lenya-radius-control);
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .lenya-motion-enter,
+    .lenya-motion-fade,
+    .lenya-motion-stagger > *,
+    .lenya-skeleton {
+        animation: none !important;
+    }
+}
+
+/* Authentication surfaces: focused, quiet and responsive. */
+.lenya-auth-shell {
+    position: relative;
+    isolation: isolate;
+    width: 100%;
+    padding: clamp(1.25rem, 4vw, 2.5rem);
+    background-color: var(--lenya-color-canvas);
+}
+
+.lenya-auth-frame {
+    position: relative;
+    display: grid;
+    width: min(100%, 28rem);
+    gap: 1.5rem;
+}
+
+.lenya-auth-brand {
+    display: inline-flex;
+    min-height: 2.75rem;
+    align-items: center;
+    justify-content: center;
+    gap: 0.75rem;
+    color: var(--lenya-color-content);
+    text-decoration: none;
+}
+
+.lenya-auth-brand:focus-visible {
+    outline: 2px solid var(--lenya-color-interactive);
+    outline-offset: 4px;
+    border-radius: var(--lenya-radius-control);
+}
+
+.lenya-auth-brand-mark {
+    display: grid;
+    width: 2.75rem;
+    height: 2.75rem;
+    place-items: center;
+    border: 1px solid var(--lenya-border-subtle);
+    border-radius: var(--lenya-radius-card);
+    background-color: var(--lenya-color-interactive-soft);
+    color: var(--lenya-color-interactive);
+}
+
+.lenya-auth-panel {
+    min-width: 0;
+    border: 1px solid var(--lenya-border-subtle);
+    border-radius: var(--lenya-radius-sheet);
+    padding: clamp(1.25rem, 4vw, 2rem);
+    background-color: var(--lenya-color-surface);
+    box-shadow: var(--lenya-shadow-raised);
+}
+
+.lenya-auth-heading {
+    display: grid;
+    gap: 0.5rem;
+    margin-bottom: 1.5rem;
+    text-align: center;
+}
+
+.lenya-auth-heading h1 {
+    color: var(--lenya-color-content);
+    font-size: clamp(1.25rem, 2vw, 1.5rem);
+    font-weight: 750;
+    line-height: var(--lenya-line-height-heading);
+}
+
+.lenya-auth-heading p {
+    color: var(--lenya-color-content-secondary);
+    font-size: var(--lenya-font-size-body);
+    line-height: var(--lenya-line-height-body);
+}
+
+/* Settings navigation follows the same semantic surface vocabulary. */
+.lenya-settings-shell {
+    min-width: 0;
+}
+
+.lenya-settings-heading {
+    margin-bottom: 1.5rem;
+}
+
+.lenya-settings-layout {
+    gap: 1.5rem;
+}
+
+.lenya-settings-nav {
+    gap: 0.3rem;
+}
+
+.lenya-settings-link {
+    min-height: 2.75rem;
+    border: 1px solid transparent;
+    border-radius: var(--lenya-radius-control);
+    color: var(--lenya-color-content-secondary);
+    transition:
+        color var(--lenya-duration-fast) var(--lenya-easing-standard),
+        border-color var(--lenya-duration-fast) var(--lenya-easing-standard),
+        background-color var(--lenya-duration-fast) var(--lenya-easing-standard);
+}
+
+.lenya-settings-link:hover {
+    border-color: var(--lenya-border-subtle);
+    background-color: var(--lenya-color-surface-secondary);
+    color: var(--lenya-color-content);
+}
+
+.lenya-settings-link[aria-current='page'],
+.lenya-settings-link.is-active {
+    border-color: color-mix(
+        in srgb,
+        var(--lenya-color-interactive) 20%,
+        var(--lenya-color-border)
+    );
+    background-color: var(--lenya-color-interactive-soft);
+    color: var(--lenya-color-interactive);
+}
+
+@media (min-width: 64rem) {
+    .lenya-settings-layout {
+        align-items: flex-start;
+        gap: 3rem;
+    }
+
+    .lenya-settings-sidebar {
+        position: sticky;
+        top: 1.5rem;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .lenya-settings-link {
+        transition: none;
+    }
+}
+
+/* Consistent auth controls and feedback across all authentication pages. */
+.lenya-auth-panel [data-slot='input'] {
+    min-height: 2.75rem;
+    border-radius: var(--lenya-radius-control);
+    border-color: var(--lenya-border-subtle);
+    background-color: var(--lenya-color-surface);
+}
+
+.lenya-auth-panel [data-slot='input']:focus-visible {
+    border-color: var(--lenya-color-interactive);
+    box-shadow: 0 0 0 3px
+        color-mix(in srgb, var(--lenya-color-interactive) 18%, transparent);
+}
+
+.lenya-auth-panel [data-slot='input'][aria-invalid='true'] {
+    border-color: var(--lenya-color-danger);
+}
+
+.lenya-auth-panel [data-slot='button'] {
+    min-height: 2.75rem;
+    border-radius: var(--lenya-radius-control);
+}
+
+.lenya-auth-status {
+    color: var(--lenya-color-success);
+}
+
+
+/* Native controls used by authentication flows share the same control shape. */
+.lenya-auth-panel :where(
+    input:not([type='checkbox']):not([type='radio']),
+    select,
+    textarea
+) {
+    min-height: 2.75rem;
+    max-width: 100%;
+    border: 1px solid var(--lenya-border-subtle);
+    border-radius: var(--lenya-radius-control);
+    background-color: var(--lenya-color-surface);
+    color: var(--lenya-color-content);
+}
+
+.lenya-auth-panel :where(textarea) {
+    min-height: 6rem;
+}
+
+.lenya-auth-panel :where(a:not([data-slot='button'])) {
+    color: var(--lenya-color-interactive);
+    text-underline-offset: 3px;
+}
+
+.lenya-auth-panel :where(button, a, input, select, textarea):focus-visible {
+    outline: 2px solid var(--lenya-color-interactive);
+    outline-offset: 3px;
+}
+
+.lenya-auth-panel [role='alert'] {
+    color: var(--lenya-color-danger);
+    line-height: var(--lenya-line-height-body);
+}
+
+@media (max-width: 420px) {
+    .lenya-auth-shell {
+        align-items: flex-start;
+        padding: 1rem;
+    }
+
+    .lenya-auth-frame {
+        gap: 1rem;
+    }
+
+    .lenya-auth-panel {
+        border-radius: var(--lenya-radius-card);
+        padding: 1.15rem;
+    }
+}
+
+
+/* Alternate authentication layouts inherit the same Lenya brand and form surfaces. */
+.lenya-auth-card-shell {
+    color: var(--lenya-color-content);
+}
+
+.lenya-auth-card-shell [data-slot='card-title'] {
+    color: var(--lenya-color-content);
+}
+
+.lenya-auth-card-shell [data-slot='card-description'] {
+    color: var(--lenya-color-content-secondary);
+    line-height: var(--lenya-line-height-body);
+}
+
+.lenya-auth-split-shell {
+    overflow: hidden;
+    background: var(--lenya-color-canvas);
+    color: var(--lenya-color-content);
+}
+
+.lenya-auth-split-aside {
+    position: relative;
+    isolation: isolate;
+    overflow: hidden;
+    justify-content: space-between;
+    background:
+        radial-gradient(ellipse at 18% 18%, color-mix(in srgb, var(--lenya-color-interactive) 28%, transparent), transparent 38%),
+        linear-gradient(145deg, var(--lenya-color-surface-secondary), var(--lenya-color-surface));
+    color: var(--lenya-color-content);
+}
+
+.lenya-auth-split-orbit {
+    z-index: -1;
+    pointer-events: none;
+    opacity: 0.6;
+    background:
+        radial-gradient(circle at 20% 75%, color-mix(in srgb, var(--lenya-color-interactive) 16%, transparent), transparent 28%),
+        radial-gradient(circle at 82% 22%, color-mix(in srgb, var(--lenya-color-interactive) 12%, transparent), transparent 24%);
+}
+
+.lenya-auth-split-aside .lenya-auth-brand {
+    justify-content: flex-start;
+}
+
+.lenya-auth-split-content {
+    display: flex;
+    min-width: 0;
+    align-items: center;
+    justify-content: center;
+    background: var(--lenya-color-canvas);
+}
+
+.lenya-auth-split-panel {
+    min-width: 0;
+    border: 1px solid var(--lenya-border-subtle);
+    border-radius: var(--lenya-radius-sheet);
+    padding: clamp(1.25rem, 3vw, 2rem);
+    background: var(--lenya-color-surface);
+    box-shadow: var(--lenya-shadow-raised);
+}
+
+.lenya-auth-split-heading {
+    margin-bottom: 0;
+}
+
+.lenya-auth-split-heading h1 {
+    color: var(--lenya-color-content);
+}
+
+.lenya-auth-split-heading p {
+    color: var(--lenya-color-content-secondary);
+}
+
+@media (max-width: 639px) {
+    .lenya-auth-card-shell {
+        align-items: stretch;
+        padding: 1rem;
+    }
+
+    .lenya-auth-split-shell {
+        display: block;
+        padding: 1rem;
+    }
+
+    .lenya-auth-split-content {
+        min-height: calc(100svh - 2rem);
+        padding: 0;
+    }
+
+    .lenya-auth-split-panel {
+        width: 100%;
+        border-radius: var(--lenya-radius-card);
+        padding: 1.15rem;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .lenya-auth-split-shell *,
+    .lenya-auth-card-shell * {
+        transition: none !important;
+        animation: none !important;
+    }
+}
+
+
+.lenya-auth-split-logo {
+    color: var(--lenya-color-interactive);
+}

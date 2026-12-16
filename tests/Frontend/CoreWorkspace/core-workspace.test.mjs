@@ -406,7 +406,16 @@ await test('multi-branch vertical dashboards expose only authorized branch choic
                     : 'branches={props.availableBranches}',
             ),
         );
-        assert.ok(page.includes('</Button> <WorkspaceBranchSwitcher'));
+        const branchSwitcherAt = page.indexOf('<WorkspaceBranchSwitcher');
+        assert.ok(branchSwitcherAt >= 0);
+
+        if (vertical === 'restaurant') {
+            assert.ok(page.includes('</Button> <WorkspaceBranchSwitcher'));
+        } else {
+            const verticalHomeAt = page.indexOf('<VerticalHomeLink');
+            assert.ok(page.includes('</Button> <VerticalHomeLink'));
+            assert.ok(verticalHomeAt >= 0 && verticalHomeAt < branchSwitcherAt);
+        }
     }
 });
 
@@ -444,10 +453,9 @@ await test('Gaming operators receive only scoped invoice payment capability', ()
     assert.ok(gaming.includes("'canViewReports' => $canViewReports"));
     assert.ok(gaming.includes('resolveOperatorPaymentDestination'));
     assert.ok(
-        gaming.includes(
-            '$accounts->count() !== 1 || $categories->count() !== 1',
-        ),
+        gaming.includes('$this->resolveRentIncomeCategoryId($workspace)'),
     );
+    assert.ok(gaming.includes('$accounts->count() !== 1'));
     assert.ok(finance.includes('executeForGamingPayment'));
     assert.ok(authorization.includes('assertCanReceiveGamingPayment'));
     assert.ok(reportBuilder.includes("$vertical === 'gaming'"));
@@ -458,8 +466,9 @@ await test('Gaming operators receive only scoped invoice payment capability', ()
         ),
     );
     assert.ok(!controller.includes("with('ledger_entry_id'"));
-    assert.ok(
-        page.includes('props.canManageFinance && (!accountId || !categoryId)'),
+    assert.match(
+        page,
+        /function paymentConfigurationNotice\([\s\S]*?if \(!props\.canManageFinance\) return null;/,
     );
     assert.match(page, /billStatusLabel\[\s*session\.bill\s*\.status\s*\]/);
     assert.ok(page.includes('props.canViewFinance && ('));
@@ -715,7 +724,7 @@ await test('dashboard presents the immersive control center without replacing li
 
     for (const token of [
         'DashboardHero',
-        'dashboard-network-scene',
+        'dashboard-hero-copy',
         'dashboard-hero-footer',
         'WorkspaceTenantSwitcher',
         'WorkspaceQuotaNotice',
@@ -843,12 +852,15 @@ await test('product-wide UI system styles all shared operational primitives', ()
 
     assert.match(appStyles, /@import '\.\/app-ui-system\.css';/);
     assert.match(content, /lenya-app-content/);
+    for (const slot of ['card', 'input', 'select-trigger', 'button', 'badge']) {
+        assert.match(
+            styles,
+            new RegExp('\\[data-slot=[\'"]' + slot + '[\'"]\\]'),
+            'Missing UI system contract: ' + slot,
+        );
+    }
+
     for (const token of [
-        '[data-slot="card"]',
-        '[data-slot="input"]',
-        '[data-slot="select-trigger"]',
-        '[data-slot="button"]',
-        '[data-slot="badge"]',
         'table thead th',
         'table tbody tr:hover',
         '.lenya-form-grid',
@@ -911,16 +923,35 @@ await test('finance and subscription pages share the responsive visual shell', (
             path + ' must use the shared finance design',
         );
         assert.match(source, /p-4 sm:p-6 lg:p-8/, path + ' must be responsive');
-        assert.match(
-            source,
-            /rounded-3xl border border-slate-200/,
-            path + ' must use the shared page header',
-        );
-        assert.match(
-            source,
-            /dark:border-slate-800/,
-            path + ' must support dark mode',
-        );
+        if (path === 'resources/js/pages/workspaces/create.tsx') {
+            assert.match(
+                source,
+                /className="workspace-onboarding-hero"/,
+                path + ' must use its dedicated onboarding header',
+            );
+            const commandPageStyles = read(
+                'resources/css/workspace-command-page.css',
+            );
+            assert.match(
+                commandPageStyles,
+                /\.workspace-command-page > :is\([\s\S]*?\.workspace-onboarding-hero/,
+            );
+            assert.match(
+                commandPageStyles,
+                /\.workspace-onboarding-hero[\s\S]*?background:\s*var\(--lenya-color-surface\)/,
+            );
+        } else {
+            assert.match(
+                source,
+                /rounded-3xl border border-slate-200/,
+                path + ' must use the shared page header',
+            );
+            assert.match(
+                source,
+                /dark:border-slate-800/,
+                path + ' must support dark mode',
+            );
+        }
     }
 });
 
@@ -950,20 +981,22 @@ await test('dashboard workspace family filters keep the personal entry pinned an
         /onClick=\{\(\)\s*=>\s*setWorkspaceFilter\(option\.value\)\s*\}/,
         'every filter option must remain interactive',
     );
-    assert.match(dashboard, /personal: true/);
-    for (const family of [
-        'commercial',
-        'industrial',
-        'contracting',
-        'shared',
-    ]) {
-        assert.match(
-            dashboard,
-            new RegExp(
-                family +
-                    ": workspaceFilter === 'all' \\|\\| workspaceFilter === '" +
-                    family +
-                    "'",
+    assert.match(
+        dashboard,
+        /personal:\s*filteredPersonal\.length\s*>\s*0\s*\|\|\s*!hasActiveWorkspaceFilters/,
+    );
+    const visibleGroupCollections = {
+        commercial: 'familyWorkspaces.commercial.length',
+        industrial: 'familyWorkspaces.industrial.length',
+        contracting: 'familyWorkspaces.contracting.length',
+        shared: 'filteredSharedBusiness.length',
+    };
+    for (const [family, collection] of Object.entries(
+        visibleGroupCollections,
+    )) {
+        assert.ok(
+            dashboard.includes(
+                `${family}: (workspaceFilter === 'all' || workspaceFilter === '${family}') && (${collection} > 0 || !normalizedWorkspaceSearch)`,
             ),
             'filter must retain the ' +
                 family +

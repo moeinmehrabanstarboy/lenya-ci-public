@@ -562,3 +562,522 @@
         opacity: 1;
     }
 }
+
+
+/* Public home page: neutral Lenya surfaces and a consistent hierarchy. */
+.lenya-public-site {
+    --landing-brand: #28774b;
+    --landing-brand-strong: #1d603d;
+    --landing-brand-soft: #e8f3e9;
+    background-color: var(--lenya-color-canvas);
+    color: var(--lenya-color-content);
+    font-family: var(--lenya-font-family);
+}
+
+.dark .lenya-public-site {
+    --landing-brand: #a8dfb5;
+    --landing-brand-strong: #b9e8c3;
+    --landing-brand-soft: color-mix(in srgb, var(--lenya-color-interactive) 18%, var(--lenya-color-surface));
+}
+
+.lenya-public-site #main-content {
+    min-width: 0;
+    overflow: clip;
+}
+
+.lenya-public-site :where(a, button, summary, [role='button']):focus-visible {
+    outline: 2px solid var(--lenya-color-interactive);
+    outline-offset: 3px;
+}
+
+.landing-public-header {
+    border-color: var(--lenya-color-border);
+    background-color: color-mix(in srgb, var(--lenya-color-surface) 94%, transparent);
+    color: var(--lenya-color-content);
+    -webkit-backdrop-filter: blur(18px);
+    backdrop-filter: blur(18px);
+}
+
+.landing-public-header.is-scrolled {
+    box-shadow: var(--lenya-shadow-raised);
+}
+
+.landing-public-header > div:first-child {
+    min-height: 4.5rem;
+}
+
+.landing-public-header nav :where(a, summary) {
+    min-height: 2.75rem;
+    color: var(--lenya-color-content-secondary);
+    text-decoration: none;
+}
+
+.landing-public-header nav :where(a:hover, a.is-active, summary:hover) {
+    color: var(--landing-brand);
+}
+
+.landing-public-header [data-landing-header] :focus-visible {
+    outline-color: var(--lenya-color-interactive);
+}
+
+.landing-public-header .solution-menu__trigger {
+    min-height: 2.75rem;
+    border-radius: var(--lenya-radius-control);
+}
+
+.landing-public-header body.lenya-public-site .solution-menu__panel {
+    border-color: var(--lenya-color-border);
+    border-radius: var(--lenya-radius-panel);
+    background: var(--lenya-color-surface);
+    color: var(--lenya-color-content);
+    box-shadow: var(--lenya-shadow-raised);
+    -webkit-backdrop-filter: blur(20px);
+    backdrop-filter: blur(20px);
+}
+
+.landing-public-header body.lenya-public-site .solution-menu__panel-head {
+    border-color: var(--lenya-color-border);
+}
+
+.landing-public-header body.lenya-public-site .solution-menu__headline,
+.landing-public-header body.lenya-public-site .solution-menu__item-title {
+    color: var(--lenya-color-content);
+}
+
+.landing-public-header body.lenya-public-site .solution-menu__subline,
+.landing-public-header body.lenya-public-site .solution-menu__item-industry,
+.landing-public-header body.lenya-public-site .solution-menu__panel-foot {
+    color: var(--lenya-color-content-secondary);
+}
+
+.landing-public-header body.lenya-public-site .solution-menu__item {
+    min-height: 3.25rem;
+    border-color: var(--lenya-color-border);
+    border-radius: var(--lenya-radius-card);
+    background: var(--lenya-color-surface-secondary);
+    color: var(--lenya-color-content);
+}
+
+.landing-public-header body.lenya-public-site .solution-menu__item:hover,
+.landing-public-header body.lenya-public-site .solution-menu__item:focus-visible {
+    border-color: var(--lenya-color-interactive);
+    background: var(--lenya-color-interactive-soft);
+    color: var(--lenya-color-interactive);
+    transform: none;
+}
+
+.landing-public-header body.lenya-public-site .solution-menu__item-index,
+.landing-public-header body.lenya-public-site .solution-menu__item-arrow,
+.landing-public-header body.lenya-public-site .solution-menu__all-link {
+    color: var(--lenya-color-interactive);
+}
+
+.landing-public-header body.lenya-public-site .solution-menu__close {
+    min-width: 2.75rem;
+    min-height: 2.75rem;
+    border-radius: var(--lenya-radius-control);
+    border-color: var(--lenya-color-border);
+    color: var(--lenya-color-content);
+}
+
+.landing-public-hero {
+    background-color: var(--lenya-color-canvas);
+    color: var(--lenya-color-content);
+}
+
+.landing-public-hero h1 {
+    color: var(--lenya-color-content);
+    font-size: clamp(2.2rem, 5vw, 3.65rem);
+    font-weight: 760;
+    letter-spacing: -0.035em;
+    line-height: 1.42;
+    text-wrap: balance;
+}
+
+.landing-public-hero h1 span {
+    color: var(--landing-brand);
+}
+
+.landing-public-hero p {
+    color: var(--lenya-color-content-secondary);
+}
+
+.landing-public-hero [data-preview-panel] {
+    border-color: var(--lenya-color-border);
+    border-radius: var(--lenya-radius-panel);
+    background: var(--lenya-color-surface);
+    box-shadow: var(--lenya-shadow-raised);
+}
+
+.landing-hero-preview-frame {
+    background: var(--lenya-color-surface-secondary);
+}
+
+.landing-hero-preview-toolbar,
+.landing-hero-preview-sidebar {
+    border-color: var(--lenya-color-border);
+    background: var(--lenya-color-surface);
+    color: var(--lenya-color-content-secondary);
+}
+
+.landing-hero-preview-content {
+    background: var(--lenya-color-surface-secondary);
+}
+
+.landing-hero-preview-metric {
+    border-color: var(--lenya-color-border);
+    background: var(--lenya-color-surface);
+}
+
+.landing-hero-preview-chart {
+    background: var(--lenya-color-surface-secondary);
+}
+
+.landing-hero-floating-note {
+    border-color: var(--lenya-color-border);
+    border-radius: var(--lenya-radius-card);
+    background: var(--lenya-color-surface);
+    color: var(--lenya-color-content);
+    box-shadow: var(--lenya-shadow-raised);
+}
+
+.landing-public-stats {
+    border-color: var(--lenya-color-border);
+    background: var(--lenya-color-surface-secondary);
+    color: var(--lenya-color-content);
+}
+
+.landing-public-stats > div > div > div:last-child {
+    color: var(--lenya-color-content-secondary);
+}
+
+.landing-public-stats > div > div > span {
+    border-color: var(--lenya-color-border);
+    background: var(--lenya-color-surface);
+    color: var(--landing-brand);
+}
+
+.landing-public-ecosystem,
+.landing-public-solutions {
+    background-color: var(--lenya-color-surface-secondary);
+    color: var(--lenya-color-content);
+}
+
+.landing-public-features,
+.landing-public-flow,
+.landing-public-architecture,
+.landing-public-faq {
+    background-color: var(--lenya-color-canvas);
+    color: var(--lenya-color-content);
+}
+
+.landing-public-ecosystem :where(h2, h3),
+.landing-public-features :where(h2, h3),
+.landing-public-solutions :where(h2, h3),
+.landing-public-flow :where(h2, h3, h4),
+.landing-public-architecture :where(h2, h3),
+.landing-public-faq :where(h2, h3) {
+    color: var(--lenya-color-content);
+    text-wrap: balance;
+}
+
+.landing-public-ecosystem :where(p),
+.landing-public-features :where(p),
+.landing-public-solutions :where(p),
+.landing-public-flow :where(p),
+.landing-public-architecture :where(p),
+.landing-public-faq :where(p) {
+    color: var(--lenya-color-content-secondary);
+}
+
+.landing-public-features #features .grid > article,
+.landing-public-features .grid > article {
+    border-color: var(--lenya-color-border);
+    border-radius: var(--lenya-radius-panel);
+    background: var(--lenya-color-surface);
+    box-shadow: none;
+    transition:
+        border-color var(--lenya-duration-fast) var(--lenya-easing-standard),
+        background-color var(--lenya-duration-fast) var(--lenya-easing-standard),
+        transform var(--lenya-duration-fast) var(--lenya-easing-standard);
+}
+
+.landing-public-features .grid > article:hover {
+    border-color: color-mix(in srgb, var(--lenya-color-interactive) 38%, var(--lenya-color-border));
+    background: var(--lenya-color-surface);
+    box-shadow: var(--lenya-shadow-raised);
+    transform: translateY(-2px);
+}
+
+.landing-public-industries > div {
+    border-color: var(--lenya-color-border);
+    border-radius: var(--lenya-radius-panel);
+    background: var(--lenya-color-surface-secondary);
+}
+
+.landing-public-industries [data-industry-choice] {
+    min-height: 6rem;
+    border-color: var(--lenya-color-border);
+    border-radius: var(--lenya-radius-card);
+    background: var(--lenya-color-surface);
+}
+
+.landing-public-industries [data-industry-choice][aria-pressed='true'] {
+    border-color: var(--lenya-color-interactive);
+    background: var(--lenya-color-interactive-soft);
+    box-shadow: none;
+}
+
+.landing-public-solutions .grid > a {
+    min-height: 14rem;
+    border-color: var(--lenya-color-border);
+    border-radius: var(--lenya-radius-panel);
+    background: var(--lenya-color-surface);
+    color: var(--lenya-color-content);
+    box-shadow: none;
+    transition:
+        border-color var(--lenya-duration-fast) var(--lenya-easing-standard),
+        transform var(--lenya-duration-fast) var(--lenya-easing-standard);
+}
+
+.landing-public-solutions .grid > a:hover {
+    border-color: var(--lenya-color-interactive);
+    background: var(--lenya-color-surface);
+    box-shadow: var(--lenya-shadow-raised);
+    transform: translateY(-2px);
+}
+
+.landing-public-flow .flow-demo-panel {
+    border-color: var(--lenya-color-border);
+    border-radius: var(--lenya-radius-panel);
+    background: var(--lenya-color-surface-secondary);
+    box-shadow: none;
+}
+
+.landing-public-flow .flow-step-button {
+    min-height: 2.75rem;
+    border-radius: var(--lenya-radius-control);
+}
+
+.landing-public-flow .flow-step-button:focus-visible {
+    outline: 2px solid var(--lenya-color-interactive);
+    outline-offset: 3px;
+}
+
+.landing-public-architecture .architecture-card {
+    border-color: var(--lenya-color-border);
+    border-radius: var(--lenya-radius-panel);
+    background: var(--lenya-color-surface);
+    box-shadow: none;
+}
+
+.landing-public-architecture .architecture-card:hover {
+    border-color: var(--lenya-color-interactive);
+    box-shadow: var(--lenya-shadow-raised);
+}
+
+.landing-public-faq details {
+    border-color: var(--lenya-color-border);
+}
+
+.landing-public-faq summary {
+    min-height: 2.75rem;
+    color: var(--lenya-color-content);
+}
+
+.landing-public-faq details > p {
+    color: var(--lenya-color-content-secondary);
+}
+
+.landing-public-cta {
+    background-color: var(--lenya-color-canvas);
+}
+
+.landing-public-cta > div {
+    border: 1px solid var(--lenya-color-border);
+    border-radius: var(--lenya-radius-panel);
+    background: var(--lenya-color-interactive-soft);
+}
+
+.landing-public-cta h2 {
+    color: var(--lenya-color-content);
+}
+
+.landing-public-cta p {
+    color: var(--lenya-color-content-secondary);
+}
+
+.landing-public-footer {
+    border-color: var(--lenya-color-border);
+    background: var(--lenya-color-surface-secondary);
+}
+
+.landing-public-footer :where(h2, p, a) {
+    color: var(--lenya-color-content-secondary);
+}
+
+.landing-public-footer a:hover {
+    color: var(--lenya-color-interactive);
+}
+
+.landing-public-footer a:focus-visible,
+.landing-public-header a:focus-visible,
+.landing-public-header button:focus-visible {
+    outline: 2px solid var(--lenya-color-interactive);
+    outline-offset: 3px;
+}
+
+@media (max-width: 639px) {
+    .landing-public-hero h1 {
+        font-size: clamp(2rem, 9.5vw, 2.7rem);
+    }
+
+    .landing-public-hero [data-preview-panel] {
+        border-radius: var(--lenya-radius-card);
+    }
+
+    .landing-public-cta > div {
+        border-radius: var(--lenya-radius-card);
+        padding: 1.25rem;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .landing-public-site *,
+    .lenya-public-site *,
+    .lenya-public-site *::before,
+    .lenya-public-site *::after {
+        transition: none !important;
+        animation: none !important;
+    }
+}
+
+
+/* The solutions mega-menu is portalled to body; scope it from the public root. */
+body.lenya-public-site .solution-menu__panel {
+    border-color: var(--lenya-color-border);
+    border-radius: var(--lenya-radius-panel);
+    background: var(--lenya-color-surface);
+    color: var(--lenya-color-content);
+    box-shadow: var(--lenya-shadow-raised);
+}
+
+body.lenya-public-site .solution-menu__panel-head {
+    border-color: var(--lenya-color-border);
+}
+
+body.lenya-public-site .solution-menu__headline,
+body.lenya-public-site .solution-menu__item-title {
+    color: var(--lenya-color-content);
+}
+
+body.lenya-public-site .solution-menu__subline,
+body.lenya-public-site .solution-menu__item-industry,
+body.lenya-public-site .solution-menu__panel-foot {
+    color: var(--lenya-color-content-secondary);
+}
+
+body.lenya-public-site .solution-menu__item {
+    min-height: 3.25rem;
+    border-color: var(--lenya-color-border);
+    border-radius: var(--lenya-radius-card);
+    background: var(--lenya-color-surface-secondary);
+    color: var(--lenya-color-content);
+}
+
+body.lenya-public-site .solution-menu__item:hover,
+body.lenya-public-site .solution-menu__item:focus-visible {
+    border-color: var(--lenya-color-interactive);
+    background: var(--lenya-color-interactive-soft);
+    color: var(--lenya-color-interactive);
+    transform: none;
+}
+
+body.lenya-public-site .solution-menu__item-index,
+body.lenya-public-site .solution-menu__item-arrow,
+body.lenya-public-site .solution-menu__all-link {
+    color: var(--lenya-color-interactive);
+}
+
+body.lenya-public-site .solution-menu__close {
+    min-width: 2.75rem;
+    min-height: 2.75rem;
+    border-radius: var(--lenya-radius-control);
+    border-color: var(--lenya-color-border);
+    color: var(--lenya-color-content);
+}
+
+.landing-public-steps {
+    background-color: var(--lenya-color-canvas);
+}
+
+@media (prefers-reduced-motion: reduce) {
+    body.lenya-public-site .solution-menu__panel,
+    body.lenya-public-site .solution-menu__item,
+    body.lenya-public-site .solution-menu__close {
+        animation: none !important;
+        transition: none !important;
+    }
+}
+
+
+/* Keyboard users can bypass the multi-section public header. */
+.landing-skip-link {
+    position: fixed;
+    z-index: 120;
+    top: 0.75rem;
+    right: 0.75rem;
+    display: inline-flex;
+    min-height: 2.75rem;
+    align-items: center;
+    justify-content: center;
+    border: 1px solid var(--lenya-color-border);
+    border-radius: var(--lenya-radius-control);
+    padding: 0.55rem 1rem;
+    background: var(--lenya-color-surface);
+    color: var(--lenya-color-content);
+    box-shadow: var(--lenya-shadow-raised);
+    transform: translateY(-160%);
+    transition: transform var(--lenya-duration-fast) var(--lenya-easing-standard);
+}
+
+.landing-skip-link:focus {
+    outline: 2px solid var(--lenya-color-interactive);
+    outline-offset: 3px;
+    transform: translateY(0);
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .landing-skip-link {
+        transition: none !important;
+    }
+}
+
+
+/* Scrollable small-screen section navigation keeps each link a full touch target. */
+.landing-public-header nav[aria-label='پیوندهای صفحه'] {
+    overscroll-behavior-inline: contain;
+    scrollbar-width: thin;
+    scrollbar-color: var(--lenya-color-border) transparent;
+}
+
+.landing-public-header nav[aria-label='پیوندهای صفحه'] a {
+    display: inline-flex;
+    min-height: 2.75rem;
+    flex: 0 0 auto;
+    align-items: center;
+    justify-content: center;
+    border-radius: var(--lenya-radius-control);
+    padding-inline: 0.55rem;
+}
+
+.landing-public-header nav[aria-label='پیوندهای صفحه'] a:focus-visible {
+    outline: 2px solid var(--lenya-color-interactive);
+    outline-offset: -2px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .landing-public-header nav[aria-label='پیوندهای صفحه'] a {
+        transition: none !important;
+    }
+}

@@ -3,6 +3,8 @@ import type { FormEvent } from 'react';
 import { PersianDateInput } from '@/components/ui/persian-date-picker';
 import { formatPersianDate } from '@/lib/persian-calendar';
 
+import BusinessTaskSection from '@/components/workspaces/core/BusinessTaskSection';
+
 type AgingBucket = {
     direction: 'incoming' | 'outgoing';
     currency: string;
@@ -203,9 +205,9 @@ export default function ChequeAgingPage() {
     return (
         <>
             <Head title={'گزارش سررسید چک‌ها ـ ' + props.workspace.name} />
-            <main
+            <div
                 dir="rtl"
-                className="workspace-command-page workspace-command-page--finance mx-auto w-full max-w-7xl space-y-6 p-4 sm:p-6 lg:p-8"
+                className="workspace-command-page workspace-command-page--finance financial-command-page financial-command-page--cheques mx-auto w-full max-w-7xl space-y-6 p-4 sm:p-6 lg:p-8"
             >
                 <header className="relative isolate overflow-hidden rounded-3xl border border-slate-200/80 bg-gradient-to-br from-white via-white to-slate-50/90 p-5 shadow-sm sm:p-7 dark:border-slate-800 dark:from-slate-900 dark:via-slate-900 dark:to-slate-950">
                     <Link
@@ -232,18 +234,12 @@ export default function ChequeAgingPage() {
                         شده‌اند.
                     </p>
                 </header>
-                <section className="space-y-4 rounded-xl border p-4">
+                <BusinessTaskSection
+                    className="cheque-working-calendar-card"
+                    title="تقویم کاری و تعطیلات فضای کاری"
+                    description="روزهای کاری و استثناهای تقویم را برای محاسبه سررسید چک‌ها تعیین کنید."
+                >
                     <div className="space-y-1">
-                        <h2 className="text-lg font-semibold">
-                            تقویم کاری و تعطیلات فضای کاری
-                        </h2>
-                        <p className="text-sm leading-6 text-muted-foreground">
-                            تقویم به‌صورت مشترک برای کل فضای کاری تنظیم می‌شود.
-                            هیچ تعطیلی رسمی از روی کشور یا منطقه حدس زده نمی‌شود؛
-                            روزهای کاری و استثناها را بر اساس سیاست سازمان
-                            خودتان ثبت کنید. سررسید واقع‌شده در روز غیرکاری به
-                            اولین روز کاری بعد منتقل می‌شود.
-                        </p>
                         {!props.workingCalendar.configured ? (
                             <p className="rounded-lg bg-muted/40 p-3 text-xs leading-5">
                                 هنوز تقویم ثبت نشده است؛ فعلاً همه روزهای هفته روز
@@ -589,7 +585,7 @@ export default function ChequeAgingPage() {
                             </ol>
                         )}
                     </details>
-                </section>
+                </BusinessTaskSection>
 
                 <section className="space-y-3 rounded-xl border p-4">
                     <div className="space-y-1">
@@ -812,7 +808,7 @@ export default function ChequeAgingPage() {
                         </section>
                     ))
                 )}
-            </main>
+            </div>
         </>
     );
 }

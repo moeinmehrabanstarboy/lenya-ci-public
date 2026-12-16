@@ -1,4 +1,4 @@
-name: ai-context-panel-format
+name: development-frontend-format
 
 on:
   push:
@@ -6,19 +6,85 @@ on:
       - development
     paths:
       - resources/js/components/ai/assistant-context-panel.tsx
+      - resources/js/components/app-header.tsx
       - resources/js/components/ai/assistant-composer.tsx
       - resources/js/hooks/ai/use-live-voice.ts
       - resources/js/components/ai/assistant-chat.tsx
       - resources/js/hooks/ai/use-ai-chat.ts
       - resources/js/lib/ai/client.ts
       - tests/Frontend/Assistant4/vertical-ux-contract.test.mjs
+      - tests/Frontend/WorkstreamThree/ux-contract.test.mjs
+      - tests/Frontend/DesignSystem/lenya-design-system.test.mjs
+      - tests/Frontend/CoreWorkspace/core-workspace.test.mjs
+      - resources/css/app-ui-system.css
+      - resources/js/pages/dashboard.tsx
+      - resources/css/dashboard-experience.css
       - tests/Browser/Assistant4/assistant4.browser.test.mjs
       - tests/Load/Ai/load.js
       - tests/Load/Ai/load.test.mjs
+      - resources/js/pages/verticals/gaming/live/index.tsx
+      - resources/js/components/verticals/reports/operational-reports-page.tsx
+      - resources/js/pages/verticals/gaming/waitlist/index.tsx
+      - resources/js/components/workspaces/operations/operations-live-page.tsx
+      - resources/js/pages/verticals/hospitality/live/index.tsx
+      - resources/js/components/workspaces/core/TaskDisclosure.tsx
+      - tests/Frontend/BusinessVerticals/vertical-contract.test.mjs
+      - resources/js/pages/verticals/restaurant/reservations/index.tsx
+      - resources/js/pages/workspaces/manufacturing/index.tsx
+      - resources/js/pages/workspaces/projects/index.tsx
+      - resources/js/pages/workspaces/projects/show.tsx
+      - tests/Frontend/Workspaces/automatic-resource-codes.test.mjs
+      - package.json
       - .github/workflows/ai-context-panel-format.yml
+      - resources/js/components/workspaces/core/LiveElapsedTime.tsx
+      - resources/js/lib/gaming-billing-preview.ts
+      - resources/js/pages/verticals/restaurant/orders/index.tsx
+      - resources/js/pages/workspaces/manufacturing/order.tsx
+      - tests/Frontend/Workspaces/live-elapsed-time.test.mjs
+      - .github/workflows/ai-context-panel-format.yml
+      - resources/js/components/workspaces/core/BusinessTaskCard.tsx
+      - resources/js/components/ui/card.tsx
+      - resources/js/components/workspaces/core/OrganizationSection.tsx
+      - resources/js/pages/verticals/gaming/reservations/index.tsx
+      - resources/js/pages/verticals/restaurant/live/index.tsx
+      - resources/js/pages/verticals/store/variants/index.tsx
+      - resources/js/pages/verticals/store/live/purchase-payments/index.tsx
+      - resources/js/components/workspaces/core/BusinessTaskSection.tsx
+      - resources/js/pages/workspaces/branches/index.tsx
+      - resources/js/pages/workspaces/branches/members/index.tsx
+      - resources/js/pages/workspaces/branches/transfers/index.tsx
+      - resources/js/pages/workspaces/budgets/index.tsx
+      - resources/js/pages/workspaces/cheques/index.tsx
+      - resources/js/pages/workspaces/cheques/reminders.tsx
+      - resources/js/pages/workspaces/api-tokens/index.tsx
+      - resources/js/pages/workspaces/bank-reconciliation/index.tsx
+      - resources/js/pages/workspaces/data-exchange/index.tsx
+      - resources/js/pages/workspaces/data-exchange/import.tsx
+      - resources/js/pages/workspaces/financial-accounts/index.tsx
+      - resources/js/pages/workspaces/financial-balances/index.tsx
+      - resources/js/pages/workspaces/financial-reports/index.tsx
+      - resources/js/pages/workspaces/ledger/index.tsx
+      - resources/js/pages/workspaces/loyalty/index.tsx
+      - resources/js/pages/workspaces/payroll/index.tsx
+      - resources/js/pages/workspaces/sms/index.tsx
+      - resources/js/pages/workspaces/tax-invoices/index.tsx
+      - resources/js/pages/workspaces/webhooks/index.tsx
+      - resources/js/pages/workspaces/branches/reports/index.tsx
+      - resources/js/pages/workspaces/cheques/aging.tsx
+      - resources/js/pages/workspaces/financial-analytics/index.tsx
+      - resources/js/pages/workspaces/members/index.tsx
+      - resources/js/pages/workspaces/payroll/components.tsx
+      - resources/js/pages/workspaces/payroll/contract-revisions.tsx
+      - resources/js/pages/workspaces/payroll/corrections/index.tsx
+      - resources/js/pages/workspaces/payroll/reports/index.tsx
+      - resources/js/pages/workspaces/payroll/time-entries/index.tsx
+      - resources/js/pages/workspaces/settings/edit.tsx
+      - resources/js/pages/workspaces/tax-invoices/fiscal-memories/index.tsx
+      - resources/js/pages/workspaces/tax-invoices/submissions/show.tsx
 
 permissions:
   contents: write
+  actions: write
 
 concurrency:
   group: ai-context-panel-format-development
@@ -42,45 +108,175 @@ jobs:
       - name: Install frontend dependencies
         run: npm ci
 
-      - name: Format Assistant UI, Live Voice and AI test contracts
+      - name: Format development frontend surfaces with pinned Oxfmt
         shell: bash
         run: |
           set -euo pipefail
           targets=(
             "resources/js/components/ai/assistant-context-panel.tsx"
+            "resources/js/components/app-header.tsx"
             "resources/js/components/ai/assistant-composer.tsx"
             "resources/js/hooks/ai/use-live-voice.ts"
             "resources/js/components/ai/assistant-chat.tsx"
             "resources/js/hooks/ai/use-ai-chat.ts"
             "resources/js/lib/ai/client.ts"
             "tests/Frontend/Assistant4/vertical-ux-contract.test.mjs"
-            "tests/Browser/Assistant4/assistant4.browser.test.mjs"
+            "tests/Frontend/WorkstreamThree/ux-contract.test.mjs"
+            "tests/Frontend/DesignSystem/lenya-design-system.test.mjs"
+            "tests/Frontend/CoreWorkspace/core-workspace.test.mjs"
+            "resources/css/app-ui-system.css"
+            "resources/js/pages/dashboard.tsx"
+            "resources/css/dashboard-experience.css"
             "tests/Browser/Assistant4/assistant4.browser.test.mjs"
             "tests/Load/Ai/load.js"
             "tests/Load/Ai/load.test.mjs"
+            "resources/js/pages/verticals/gaming/live/index.tsx"
+            "resources/js/components/verticals/reports/operational-reports-page.tsx"
+            "resources/js/pages/verticals/gaming/waitlist/index.tsx"
+            "resources/js/components/workspaces/operations/operations-live-page.tsx"
+            "resources/js/pages/verticals/hospitality/live/index.tsx"
+            "resources/js/components/workspaces/core/TaskDisclosure.tsx"
+            "tests/Frontend/BusinessVerticals/vertical-contract.test.mjs"
+            "resources/js/pages/verticals/restaurant/reservations/index.tsx"
+            "resources/js/pages/workspaces/manufacturing/index.tsx"
+            "resources/js/pages/workspaces/projects/index.tsx"
+            "resources/js/pages/workspaces/projects/show.tsx"
+            "tests/Frontend/Workspaces/automatic-resource-codes.test.mjs"
+            "resources/js/components/workspaces/core/LiveElapsedTime.tsx"
+            "resources/js/lib/gaming-billing-preview.ts"
+            "resources/js/pages/verticals/restaurant/orders/index.tsx"
+            "resources/js/pages/workspaces/manufacturing/order.tsx"
+            "tests/Frontend/Workspaces/live-elapsed-time.test.mjs"
+            "package.json"
+            "resources/js/components/workspaces/core/BusinessTaskCard.tsx"
+            "resources/js/components/workspaces/core/OrganizationSection.tsx"
+            "resources/js/pages/verticals/gaming/reservations/index.tsx"
+            "resources/js/pages/verticals/restaurant/live/index.tsx"
+            "resources/js/pages/verticals/store/variants/index.tsx"
+            "resources/js/pages/verticals/store/live/purchase-payments/index.tsx"
+            "resources/js/components/workspaces/core/BusinessTaskSection.tsx"
+            "resources/js/components/workspaces/core/BusinessTaskSection.tsx"
+            "resources/js/pages/workspaces/branches/index.tsx"
+            "resources/js/pages/workspaces/branches/members/index.tsx"
+            "resources/js/pages/workspaces/branches/transfers/index.tsx"
+            "resources/js/pages/workspaces/budgets/index.tsx"
+            "resources/js/pages/workspaces/cheques/index.tsx"
+            "resources/js/pages/workspaces/cheques/reminders.tsx"
+            "resources/js/pages/workspaces/api-tokens/index.tsx"
+            "resources/js/pages/workspaces/bank-reconciliation/index.tsx"
+            "resources/js/pages/workspaces/data-exchange/index.tsx"
+            "resources/js/pages/workspaces/data-exchange/import.tsx"
+            "resources/js/pages/workspaces/financial-accounts/index.tsx"
+            "resources/js/pages/workspaces/financial-balances/index.tsx"
+            "resources/js/pages/workspaces/financial-reports/index.tsx"
+            "resources/js/pages/workspaces/ledger/index.tsx"
+            "resources/js/pages/workspaces/loyalty/index.tsx"
+            "resources/js/pages/workspaces/payroll/index.tsx"
+            "resources/js/pages/workspaces/sms/index.tsx"
+            "resources/js/pages/workspaces/tax-invoices/index.tsx"
+            "resources/js/pages/workspaces/webhooks/index.tsx"
+            "resources/js/pages/workspaces/branches/reports/index.tsx"
+            "resources/js/pages/workspaces/cheques/aging.tsx"
+            "resources/js/pages/workspaces/financial-analytics/index.tsx"
+            "resources/js/pages/workspaces/members/index.tsx"
+            "resources/js/pages/workspaces/payroll/components.tsx"
+            "resources/js/pages/workspaces/payroll/contract-revisions.tsx"
+            "resources/js/pages/workspaces/settings/edit.tsx"
+            "resources/js/pages/workspaces/payroll/time-entries/index.tsx"
+            "resources/js/pages/workspaces/payroll/reports/index.tsx"
+            "resources/js/pages/workspaces/payroll/corrections/index.tsx"
+            "resources/js/pages/workspaces/tax-invoices/fiscal-memories/index.tsx"
+            "resources/js/pages/workspaces/tax-invoices/submissions/show.tsx"
           )
 
           for target in "${targets[@]}"; do
-            ./node_modules/.bin/vp fmt "$target"
-            ./node_modules/.bin/vp fmt --check "$target"
+            echo "Oxfmt target: ${target}"
+            ./node_modules/.bin/vp fmt "${target}"
+            ./node_modules/.bin/vp fmt --check "${target}"
           done
 
       - name: Commit formatter changes on development only
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GITHUB_REPOSITORY: ${{ github.repository }}
         shell: bash
         run: |
           set -euo pipefail
           targets=(
             "resources/js/components/ai/assistant-context-panel.tsx"
+            "resources/js/components/app-header.tsx"
             "resources/js/components/ai/assistant-composer.tsx"
             "resources/js/hooks/ai/use-live-voice.ts"
             "resources/js/components/ai/assistant-chat.tsx"
             "resources/js/hooks/ai/use-ai-chat.ts"
             "resources/js/lib/ai/client.ts"
             "tests/Frontend/Assistant4/vertical-ux-contract.test.mjs"
-            "tests/Browser/Assistant4/assistant4.browser.test.mjs"
+            "tests/Frontend/WorkstreamThree/ux-contract.test.mjs"
+            "tests/Frontend/DesignSystem/lenya-design-system.test.mjs"
+            "tests/Frontend/CoreWorkspace/core-workspace.test.mjs"
+            "resources/css/app-ui-system.css"
+            "resources/js/pages/dashboard.tsx"
+            "resources/css/dashboard-experience.css"
             "tests/Browser/Assistant4/assistant4.browser.test.mjs"
             "tests/Load/Ai/load.js"
             "tests/Load/Ai/load.test.mjs"
+            "resources/js/pages/verticals/gaming/live/index.tsx"
+            "resources/js/components/verticals/reports/operational-reports-page.tsx"
+            "resources/js/pages/verticals/gaming/waitlist/index.tsx"
+            "resources/js/components/workspaces/operations/operations-live-page.tsx"
+            "resources/js/pages/verticals/hospitality/live/index.tsx"
+            "resources/js/components/workspaces/core/TaskDisclosure.tsx"
+            "tests/Frontend/BusinessVerticals/vertical-contract.test.mjs"
+            "resources/js/pages/verticals/restaurant/reservations/index.tsx"
+            "resources/js/pages/workspaces/manufacturing/index.tsx"
+            "resources/js/pages/workspaces/projects/index.tsx"
+            "resources/js/pages/workspaces/projects/show.tsx"
+            "tests/Frontend/Workspaces/automatic-resource-codes.test.mjs"
+            "resources/js/components/workspaces/core/LiveElapsedTime.tsx"
+            "resources/js/lib/gaming-billing-preview.ts"
+            "resources/js/pages/verticals/restaurant/orders/index.tsx"
+            "resources/js/pages/workspaces/manufacturing/order.tsx"
+            "tests/Frontend/Workspaces/live-elapsed-time.test.mjs"
+            "package.json"
+            "resources/js/components/workspaces/core/BusinessTaskCard.tsx"
+            "resources/js/pages/verticals/gaming/reservations/index.tsx"
+            "resources/js/pages/verticals/restaurant/live/index.tsx"
+            "resources/js/pages/verticals/store/variants/index.tsx"
+            "resources/js/pages/verticals/store/live/purchase-payments/index.tsx"
+            "resources/js/components/workspaces/core/BusinessTaskSection.tsx"
+            "resources/js/components/workspaces/core/BusinessTaskSection.tsx"
+            "resources/js/components/workspaces/core/OrganizationSection.tsx"
+            "resources/js/pages/workspaces/branches/index.tsx"
+            "resources/js/pages/workspaces/branches/members/index.tsx"
+            "resources/js/pages/workspaces/branches/transfers/index.tsx"
+            "resources/js/pages/workspaces/budgets/index.tsx"
+            "resources/js/pages/workspaces/cheques/index.tsx"
+            "resources/js/pages/workspaces/cheques/reminders.tsx"
+            "resources/js/pages/workspaces/api-tokens/index.tsx"
+            "resources/js/pages/workspaces/bank-reconciliation/index.tsx"
+            "resources/js/pages/workspaces/data-exchange/index.tsx"
+            "resources/js/pages/workspaces/data-exchange/import.tsx"
+            "resources/js/pages/workspaces/financial-accounts/index.tsx"
+            "resources/js/pages/workspaces/financial-balances/index.tsx"
+            "resources/js/pages/workspaces/financial-reports/index.tsx"
+            "resources/js/pages/workspaces/ledger/index.tsx"
+            "resources/js/pages/workspaces/loyalty/index.tsx"
+            "resources/js/pages/workspaces/payroll/index.tsx"
+            "resources/js/pages/workspaces/sms/index.tsx"
+            "resources/js/pages/workspaces/tax-invoices/index.tsx"
+            "resources/js/pages/workspaces/webhooks/index.tsx"
+            "resources/js/pages/workspaces/branches/reports/index.tsx"
+            "resources/js/pages/workspaces/cheques/aging.tsx"
+            "resources/js/pages/workspaces/financial-analytics/index.tsx"
+            "resources/js/pages/workspaces/members/index.tsx"
+            "resources/js/pages/workspaces/payroll/components.tsx"
+            "resources/js/pages/workspaces/payroll/contract-revisions.tsx"
+            "resources/js/pages/workspaces/settings/edit.tsx"
+            "resources/js/pages/workspaces/payroll/time-entries/index.tsx"
+            "resources/js/pages/workspaces/payroll/reports/index.tsx"
+            "resources/js/pages/workspaces/payroll/corrections/index.tsx"
+            "resources/js/pages/workspaces/tax-invoices/fiscal-memories/index.tsx"
+            "resources/js/pages/workspaces/tax-invoices/submissions/show.tsx"
           )
 
           changed=false
@@ -91,7 +287,7 @@ jobs:
           done
 
           if [ "$changed" = false ]; then
-            echo "All AI assistant frontend, Live Voice and test contract files already match the repository formatter."
+            echo "All configured development frontend surfaces already match the repository formatter."
             exit 0
           fi
 
@@ -100,3 +296,4 @@ jobs:
           git add -- "${targets[@]}"
           git commit -m "style(ai): format assistant Live Voice and test contracts"
           git push origin HEAD:development
+          gh workflow run tests.yml --ref development --repo "$GITHUB_REPOSITORY"

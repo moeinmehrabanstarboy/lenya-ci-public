@@ -24,7 +24,7 @@ export default function WorkspaceTenantSwitcher({ currentTenant, tenants }: Prop
     }
 
     return (
-        <div className="space-y-2">
+        <div className="dashboard-tenant-switcher space-y-2">
             <label htmlFor="active-tenant" className="block text-xs text-muted-foreground">
                 فضای حساب فعال
             </label>
@@ -35,7 +35,7 @@ export default function WorkspaceTenantSwitcher({ currentTenant, tenants }: Prop
                     disabled={tenants.length === 0 || (Boolean(currentTenant) && tenants.length < 2) || switching}
                     onChange={(event) => switchTenant(event.target.value)}
                     aria-describedby="tenant-switch-help"
-                    className="h-11 w-full appearance-none rounded-lg border bg-background px-3 pl-9 text-sm font-semibold outline-none transition-colors focus-visible:ring-2 focus-visible:ring-ring disabled:cursor-not-allowed disabled:opacity-70"
+                    className="dashboard-tenant-select h-11 w-full appearance-none rounded-lg border bg-background px-3 pl-9 text-sm font-semibold outline-none transition-colors focus-visible:ring-2 focus-visible:ring-ring disabled:cursor-not-allowed disabled:opacity-70"
                 >
                     {currentTenant ? null : <option value="">فضای حسابی انتخاب نشده است</option>}
                     {tenants.map((tenant) => (

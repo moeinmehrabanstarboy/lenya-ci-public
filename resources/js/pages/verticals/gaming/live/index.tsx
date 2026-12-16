@@ -12,14 +12,25 @@ import {
     Wallet,
 } from 'lucide-react';
 
-import { compareDecimalAmounts } from '@/lib/finance';
+import { compareDecimalAmounts, formatCurrencyAmount } from '@/lib/finance';
+import { estimateLiveGamingCharge } from '@/lib/gaming-billing-preview';
+import LiveElapsedTime from '@/components/workspaces/core/LiveElapsedTime';
 
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import WorkspaceBranchSwitcher from '@/components/workspaces/core/WorkspaceBranchSwitcher';
+import { VerticalHomeLink } from '@/components/verticals/vertical-home-link';
 import { MoneyInput } from '@/components/ui/money-input';
 import {
-    Card,
+    Dialog,
+    DialogContent,
+    DialogDescription,
+    DialogFooter,
+    DialogHeader,
+    DialogTitle,
+} from '@/components/ui/dialog';
+import { default as Card } from '@/components/workspaces/core/BusinessTaskCard';
+import {
     CardContent,
     CardDescription,
     CardHeader,
@@ -49,6 +60,8 @@ type GamingPayment = {
     currency: string;
     paidAt: string;
     ledgerEntryId: number;
+    financialAccountName?: string | null;
+    paymentMethod?: string | null;
 };
 type GamingTimePackage = {
     id: number;
@@ -94,6 +107,13 @@ type GamingSession = {
     tariffId: number | null;
     chargeAmount: string | null;
     currency: string | null;
+    billing: {
+        rateAmount: string | null;
+        billingUnitMinutes: number | null;
+        minimumUnits: number | null;
+        packageMinutes: number | null;
+        packagePrice: string | null;
+    } | null;
     payment: GamingPayment | null;
     payments?: GamingPayment[];
     bill?: GamingBill | null;
@@ -108,16 +128,6 @@ type GamingStation = {
     status: string;
     revision: number;
     activeSession: GamingSession | null;
-};
-type GamingEvent = {
-    id: number;
-    stationId?: number;
-    sessionId?: number;
-    fromStatus: string | null;
-    toStatus: string;
-    reason: string | null;
-    actorName: string | null;
-    occurredAt: string;
 };
 type GamingTariff = {
     id: number;
@@ -135,6 +145,7 @@ type GamingTariff = {
 type FinancialAccount = {
     id: number;
     name: string;
+    type: 'cash' | 'bank' | 'wallet' | 'other';
     currency: string;
     branch_id: number | null;
 };
@@ -143,7 +154,6 @@ type PaymentConfigurationGuide = {
     title: string;
     description: string;
     accountMissing: boolean;
-    categoryMissing: boolean;
     requiresSelection: boolean;
 };
 
@@ -159,8 +169,6 @@ type PageProps = {
     }[];
     stations: GamingStation[];
     sessions: GamingSession[];
-    stationEvents: GamingEvent[];
-    sessionEvents: GamingEvent[];
     tariffs: GamingTariff[];
     timePackages: GamingTimePackage[];
     catalogServices: GamingCatalogService[];
@@ -168,15 +176,23 @@ type PageProps = {
     canManageConfiguration?: boolean;
     canViewReports?: boolean;
     canViewFinance?: boolean;
+    billingPrecision?: number | null;
+    billingRoundingMode?: 'half_up' | 'half_even' | 'down' | 'up' | null;
     canManageFinance?: boolean;
     canReceivePayments?: boolean;
     canSettle: boolean;
     matchResultsEnabled?: boolean;
     canCorrectMatchResults?: boolean;
     financialAccounts: FinancialAccount[];
-    incomeCategories: { id: number; name: string }[];
     errors?: Record<string, string>;
     pageMode?: 'all' | 'sessions' | 'stations' | 'tariffs';
+};
+
+const financialAccountTypeLabel: Record<string, string> = {
+    cash: 'نقدی',
+    bank: 'حساب بانکی',
+    wallet: 'کیف پول',
+    other: 'سایر',
 };
 
 const financialPriceLabel = (amount: string | null, currency: string) =>
@@ -216,8 +232,6 @@ export default function GamingLiveOperations() {
         branch,
         stations,
         sessions,
-        stationEvents,
-        sessionEvents,
         tariffs,
         timePackages,
         catalogServices,
@@ -244,7 +258,6 @@ export default function GamingLiveOperations() {
     const [tariffDevice, setTariffDevice] = useState('pc');
     const [tariffRate, setTariffRate] = useState('');
     const [billingUnitMinutes, setBillingUnitMinutes] = useState('60');
-    const [minimumUnits, setMinimumUnits] = useState('1');
     const [stationTariff, setStationTariff] = useState<Record<number, string>>(
         {},
     );
@@ -271,9 +284,6 @@ export default function GamingLiveOperations() {
     const [paymentAccounts, setPaymentAccounts] = useState<
         Record<number, string>
     >({});
-    const [paymentCategories, setPaymentCategories] = useState<
-        Record<number, string>
-    >({});
     const [paymentAmounts, setPaymentAmounts] = useState<
         Record<number, string>
     >({});
@@ -286,9 +296,52 @@ export default function GamingLiveOperations() {
             { winnerName: string; loserName: string; reason: string }
         >
     >({});
+    const [matchResultCorrectionOpen, setMatchResultCorrectionOpen] = useState<
+        Record<number, boolean>
+    >({});
     const [notice, setNotice] = useState('');
     const [submitting, setSubmitting] = useState(false);
+    const [stationSessionDialogId, setStationSessionDialogId] = useState<
+        number | null
+    >(null);
+    const [stationSessionDialogSnapshot, setStationSessionDialogSnapshot] =
+        useState<GamingSession | null>(null);
+    const [tariffGuideStationId, setTariffGuideStationId] = useState<
+        number | null
+    >(null);
     const errors = Object.values(props.errors ?? {}).filter(Boolean);
+    const stationSessionDialog =
+        stationSessionDialogId === null
+            ? null
+            : stationSessionDialogSnapshot?.id === stationSessionDialogId
+              ? stationSessionDialogSnapshot
+              : (sessions.find(
+                    (session) => session.id === stationSessionDialogId,
+                ) ?? null);
+    const stationSessionDialogStation = stationSessionDialog
+        ? stations.find(
+              (station) => station.id === stationSessionDialog.stationId,
+          )
+        : null;
+    const tariffGuideStation =
+        tariffGuideStationId === null
+            ? null
+            : (stations.find(
+                  (station) => station.id === tariffGuideStationId,
+              ) ?? null);
+    const stationDialogMatchResult = stationSessionDialog
+        ? (matchResultDrafts[stationSessionDialog.id] ?? {
+              winnerName: '',
+              loserName: '',
+          })
+        : null;
+    const stationDialogRequiresMatchResult = [
+        'billiard',
+        'playstation',
+    ].includes(stationSessionDialogStation?.deviceType ?? '');
+    const stationDialogPaymentGuide = stationSessionDialog?.bill
+        ? paymentConfigurationNotice(stationSessionDialog)
+        : null;
     const matchResultsEnabled = props.matchResultsEnabled === true;
     const canCorrectMatchResults = props.canCorrectMatchResults === true;
     const selectedStationRecord = stations.find(
@@ -322,6 +375,29 @@ export default function GamingLiveOperations() {
           )[selectedStationRecord.status] ?? [])
         : [];
 
+    function closeStationSessionDialog() {
+        setStationSessionDialogId(null);
+        setStationSessionDialogSnapshot(null);
+    }
+
+    function rememberSessionFromResponse(
+        page: {
+            props: Record<string, unknown>;
+        },
+        sessionId: number,
+    ): GamingSession | null {
+        const responseProps = page.props as unknown as PageProps;
+        const refreshedSession = responseProps.sessions?.find(
+            (session) => session.id === sessionId,
+        );
+
+        if (refreshedSession) {
+            setStationSessionDialogSnapshot(refreshedSession);
+        }
+
+        return refreshedSession ?? null;
+    }
+
     function createTariff(event: FormEvent<HTMLFormElement>) {
         event.preventDefault();
         if (!props.canManageConfiguration) return;
@@ -334,7 +410,7 @@ export default function GamingLiveOperations() {
                 rate_amount: tariffRate,
                 currency: workspace.currency,
                 billing_unit_minutes: Number(billingUnitMinutes),
-                minimum_units: Number(minimumUnits),
+                minimum_units: 1,
                 idempotency_key: requestKey(),
             },
             {
@@ -427,10 +503,21 @@ export default function GamingLiveOperations() {
             },
             {
                 preserveScroll: true,
-                onSuccess: () =>
+                preserveState: true,
+                onSuccess: (page) => {
+                    rememberSessionFromResponse(page, session.id);
                     setNotice(
                         'خدمت جانبی به نشست افزوده شد؛ مبلغ در فاکتور تفصیلی ثبت می‌شود.',
-                    ),
+                    );
+                    setSessionService((current) => ({
+                        ...current,
+                        [session.id]: '',
+                    }));
+                    setSessionServiceQuantity((current) => ({
+                        ...current,
+                        [session.id]: '1',
+                    }));
+                },
                 onError: () =>
                     setNotice(
                         'افزودن خدمت انجام نشد؛ وضعیت نشست و ارز خدمت را بررسی کنید.',
@@ -495,7 +582,7 @@ export default function GamingLiveOperations() {
         session: GamingSession,
         matchResult?: { winnerName: string; loserName: string },
     ) {
-        if (!props.canManage) return;
+        if (!props.canManage || submitting) return;
 
         const station = stations.find((item) => item.id === session.stationId);
         const requiresMatchResult = ['billiard', 'playstation'].includes(
@@ -541,22 +628,50 @@ export default function GamingLiveOperations() {
                     : {}),
             },
             {
-                preserveScroll: true,
+                // The controller performs the only navigation after the
+                // transaction commits; avoid a nested Inertia reload here.
                 onSuccess: () => {
-                    setNotice(
-                        requiresMatchResult
-                            ? 'نشست پایان یافت و نتیجه مسابقه در Backend ثبت شد.'
-                            : 'پایان نشست و مبلغ بر اساس Snapshot تعرفه در سرور محاسبه شد.',
-                    );
-                    setMatchResultDrafts((current) => ({
-                        ...current,
-                        [session.id]: { winnerName: '', loserName: '' },
-                    }));
+                    closeStationSessionDialog();
+                    setNotice('نشست با موفقیت پایان یافت و فاکتور آن ثبت شد.');
+
+                    window.requestAnimationFrame(() => {
+                        document
+                            .getElementById('gaming-sessions')
+                            ?.scrollIntoView({
+                                behavior: 'smooth',
+                                block: 'start',
+                            });
+                    });
                 },
-                onError: () =>
+                onError: (validationErrors) => {
+                    const firstError = Object.values(validationErrors).find(
+                        (error) =>
+                            typeof error === 'string' &&
+                            error.trim().length > 0,
+                    );
                     setNotice(
-                        'پایان نشست یا ثبت نتیجه رد شد؛ خطاهای سرور و نسخه نشست را بررسی کنید.',
-                    ),
+                        firstError ??
+                            'پایان نشست انجام نشد؛ اطلاعات واردشده حفظ شده است. خطاها را بررسی کنید و دوباره تلاش کنید.',
+                    );
+                },
+                onHttpException: (response) => {
+                    const message =
+                        response.status === 419
+                            ? 'اعتبار فرم امنیتی منقضی شده است. صفحه را تازه‌سازی کنید و دوباره وارد شوید.'
+                            : response.status === 409
+                              ? 'وضعیت نشست هم‌زمان تغییر کرده است. اطلاعات را تازه‌سازی و دوباره بررسی کنید.'
+                              : 'خطای سرور هنگام پایان نشست (کد ' +
+                                response.status +
+                                '). پنجره باز می‌ماند و اطلاعات حفظ شده‌اند.';
+                    setNotice(message);
+                    return false;
+                },
+                onNetworkError: () => {
+                    setNotice(
+                        'ارتباط با سرور برقرار نشد. پنجره باز می‌ماند؛ وضعیت نشست را تازه‌سازی کنید و سپس دوباره تلاش کنید.',
+                    );
+                    return false;
+                },
                 onFinish: () => setSubmitting(false),
             },
         );
@@ -628,6 +743,10 @@ export default function GamingLiveOperations() {
                             reason: '',
                         },
                     }));
+                    setMatchResultCorrectionOpen((current) => ({
+                        ...current,
+                        [session.id]: false,
+                    }));
                 },
                 onError: () =>
                     setNotice(
@@ -659,84 +778,35 @@ export default function GamingLiveOperations() {
         return accounts.length === 1 ? String(accounts[0].id) : '';
     }
 
-    function selectedPaymentCategoryId(session: GamingSession): string {
-        const selected = paymentCategories[session.id] ?? '';
-        if (
-            selected &&
-            props.incomeCategories.some(
-                (category) => String(category.id) === selected,
-            )
-        ) {
-            return selected;
-        }
-
-        return props.incomeCategories.length === 1
-            ? String(props.incomeCategories[0].id)
-            : '';
-    }
-
     function paymentConfigurationNotice(
         session: GamingSession,
     ): PaymentConfigurationGuide | null {
         if (!props.canManageFinance) return null;
-
         const accountCount = paymentAccountOptions(session).length;
-        const categoryCount = props.incomeCategories.length;
         const accountMissing = accountCount === 0;
-        const categoryMissing = categoryCount === 0;
         const requiresSelection =
             !accountMissing &&
-            !categoryMissing &&
-            ((accountCount > 1 && !selectedPaymentAccountId(session)) ||
-                (categoryCount > 1 && !selectedPaymentCategoryId(session)));
-
-        if (!accountMissing && !categoryMissing && !requiresSelection) {
-            return null;
-        }
-
+            accountCount > 1 &&
+            !selectedPaymentAccountId(session);
+        if (!accountMissing && !requiresSelection) return null;
         if (requiresSelection) {
             return {
-                title: 'مقصد ثبت پرداخت را انتخاب کنید',
+                title: 'حساب دریافت وجه را انتخاب کنید',
                 description:
-                    'چند حساب یا دسته درآمد فعال در دسترس است. از فهرست‌های همین بخش، حساب دریافت وجه و دسته درآمد موردنظر را انتخاب کنید.',
+                    'چند حساب دریافت وجه فعال در دسترس است. حساب مقصد این پرداخت را از فهرست انتخاب کنید.',
                 accountMissing: false,
-                categoryMissing: false,
                 requiresSelection: true,
             };
         }
-
-        if (accountMissing && categoryMissing) {
-            return {
-                title: 'پیش‌نیازهای ثبت پرداخت کامل نیست',
-                description:
-                    'برای ثبت دریافت این صورتحساب، هم حساب مقصد و هم دسته‌بندی درآمد لازم است. هر دو مورد را از مسیرهای زیر تنظیم کنید و سپس به نشست برگردید.',
-                accountMissing: true,
-                categoryMissing: true,
-                requiresSelection: false,
-            };
-        }
-
-        if (accountMissing) {
-            return {
-                title: 'حساب دریافت وجه برای این صورتحساب آماده نیست',
-                description:
-                    'یک حساب فعال با ارز «' +
-                    (session.bill?.currency ?? 'صورتحساب') +
-                    '» ایجاد کنید. حساب باید به شعبه «' +
-                    branch.name +
-                    '» اختصاص داشته باشد یا به‌صورت مشترک در سطح فضای کاری تعریف شده باشد.',
-                accountMissing: true,
-                categoryMissing: false,
-                requiresSelection: false,
-            };
-        }
-
         return {
-            title: 'دسته درآمد برای ثبت پرداخت آماده نیست',
+            title: 'حساب دریافت وجه برای این صورتحساب آماده نیست',
             description:
-                'برای دسته‌بندی و ثبت صحیح دریافت در دفترکل، یک دسته درآمد فعال در فضای کاری ایجاد کنید.',
-            accountMissing: false,
-            categoryMissing: true,
+                'یک حساب فعال با ارز «' +
+                (session.bill?.currency ?? 'صورتحساب') +
+                '» ایجاد کنید. حساب باید به شعبه «' +
+                branch.name +
+                '» اختصاص داشته باشد یا به‌صورت مشترک در سطح فضای کاری تعریف شده باشد.',
+            accountMissing: true,
             requiresSelection: false,
         };
     }
@@ -744,7 +814,6 @@ export default function GamingLiveOperations() {
     function payBill(session: GamingSession) {
         const bill = session.bill;
         const accountId = selectedPaymentAccountId(session);
-        const categoryId = selectedPaymentCategoryId(session);
         const amount =
             paymentAmounts[session.id] ?? bill?.remainingAmount ?? '';
         const amountComparedToZero = compareDecimalAmounts(amount, '0');
@@ -754,7 +823,7 @@ export default function GamingLiveOperations() {
 
         if (
             !bill ||
-            (props.canManageFinance && (!accountId || !categoryId)) ||
+            (props.canManageFinance && !accountId) ||
             amountComparedToZero === null ||
             amountComparedToZero <= 0 ||
             amountComparedToRemaining === null ||
@@ -762,7 +831,7 @@ export default function GamingLiveOperations() {
             submitting
         ) {
             setNotice(
-                'حساب، دسته درآمد و مبلغ معتبر حداکثر تا مانده فاکتور را انتخاب کنید.',
+                'حساب دریافت وجه و مبلغ معتبر حداکثر تا مانده فاکتور را انتخاب کنید.',
             );
             return;
         }
@@ -778,7 +847,6 @@ export default function GamingLiveOperations() {
                 ...(props.canManageFinance
                     ? {
                           financial_account_id: Number(accountId),
-                          category_id: Number(categoryId),
                       }
                     : {}),
                 amount,
@@ -786,12 +854,34 @@ export default function GamingLiveOperations() {
             },
             {
                 preserveScroll: true,
-                onSuccess: () => {
-                    setNotice('پرداخت جزئی در دفترکل ثبت شد.');
+                preserveState: true,
+                onSuccess: (page) => {
+                    const refreshedSession = rememberSessionFromResponse(
+                        page,
+                        session.id,
+                    );
+                    const fullySettled = refreshedSession?.bill
+                        ? compareDecimalAmounts(
+                              refreshedSession.bill.remainingAmount,
+                              '0',
+                          ) === 0
+                        : amountComparedToRemaining === 0;
+
                     setPaymentAmounts((current) => ({
                         ...current,
                         [session.id]: '',
                     }));
+
+                    if (fullySettled) {
+                        setNotice(
+                            'پرداخت با موفقیت ثبت شد و صورتحساب به‌طور کامل تسویه شد؛ به فهرست نشست‌ها بازگشتید.',
+                        );
+                        closeStationSessionDialog();
+                    } else {
+                        setNotice(
+                            'پرداخت در دفترکل ثبت شد و مانده فاکتور به‌روز شد.',
+                        );
+                    }
                 },
                 onError: () =>
                     setNotice(
@@ -837,7 +927,10 @@ export default function GamingLiveOperations() {
     return (
         <>
             <Head title={pageTitle + ' | ' + workspace.name + ' | لنیا'} />
-            <main dir="rtl" className="mx-auto max-w-7xl space-y-6 p-4 md:p-8">
+            <div
+                dir="rtl"
+                className="workspace-command-page workspace-command-page--gaming mx-auto max-w-7xl space-y-6 p-4 md:p-8"
+            >
                 <header className="flex flex-wrap items-start justify-between gap-3">
                     <div>
                         <div className="flex flex-wrap items-center gap-2">
@@ -866,6 +959,7 @@ export default function GamingLiveOperations() {
                         >
                             <Link href="/dashboard">خانه Lenya</Link>
                         </Button>
+                        <VerticalHomeLink href={base} label="داشبورد گیم‌نت" />
                         <WorkspaceBranchSwitcher
                             workspaceId={workspace.id}
                             currentBranchId={branch.id}
@@ -1019,217 +1113,356 @@ export default function GamingLiveOperations() {
                                     </div>
                                 ) : (
                                     <div className="grid gap-3 sm:grid-cols-2">
-                                        {stations.map((station) => (
-                                            <article
-                                                key={station.id}
-                                                className="rounded-xl border p-4"
-                                            >
-                                                <div className="flex items-start justify-between gap-2">
-                                                    <div className="flex items-center gap-2">
-                                                        <span className="rounded-lg bg-muted p-2">
-                                                            <Monitor className="size-4" />
-                                                        </span>
-                                                        <div>
-                                                            <h3 className="font-semibold">
-                                                                {station.name}
-                                                            </h3>
-                                                            <p
-                                                                dir="ltr"
-                                                                className="text-xs text-muted-foreground"
-                                                            >
-                                                                {station.code} ·{' '}
-                                                                {
-                                                                    station.deviceType
-                                                                }
-                                                            </p>
+                                        {stations.map((station) => {
+                                            const stationTariffOptions =
+                                                tariffs.filter(
+                                                    (tariff) =>
+                                                        tariff.device_type ===
+                                                        station.deviceType,
+                                                );
+                                            const storedStationTariffId =
+                                                stationTariff[station.id] ?? '';
+                                            const selectedStationTariffId =
+                                                stationTariffOptions.length ===
+                                                1
+                                                    ? String(
+                                                          stationTariffOptions[0]
+                                                              .id,
+                                                      )
+                                                    : stationTariffOptions.some(
+                                                            (tariff) =>
+                                                                String(
+                                                                    tariff.id,
+                                                                ) ===
+                                                                storedStationTariffId,
+                                                        )
+                                                      ? storedStationTariffId
+                                                      : '';
+                                            return (
+                                                <article
+                                                    key={station.id}
+                                                    className="rounded-xl border p-4"
+                                                >
+                                                    <div className="flex items-start justify-between gap-2">
+                                                        <div className="flex items-center gap-2">
+                                                            <span className="rounded-lg bg-muted p-2">
+                                                                <Monitor className="size-4" />
+                                                            </span>
+                                                            <div>
+                                                                <h3 className="font-semibold">
+                                                                    {
+                                                                        station.name
+                                                                    }
+                                                                </h3>
+                                                                <p
+                                                                    dir="ltr"
+                                                                    className="text-xs text-muted-foreground"
+                                                                >
+                                                                    {
+                                                                        station.code
+                                                                    }{' '}
+                                                                    ·{' '}
+                                                                    {
+                                                                        station.deviceType
+                                                                    }
+                                                                </p>
+                                                            </div>
                                                         </div>
+                                                        <Badge variant="outline">
+                                                            {stationStatus[
+                                                                station.status
+                                                            ] ?? station.status}
+                                                        </Badge>
                                                     </div>
-                                                    <Badge variant="outline">
-                                                        {stationStatus[
-                                                            station.status
-                                                        ] ?? station.status}
-                                                    </Badge>
-                                                </div>
-                                                <p className="mt-3 text-xs text-muted-foreground">
-                                                    ظرفیت:{' '}
-                                                    {station.capacity.toLocaleString(
-                                                        'fa-IR',
-                                                    )}{' '}
-                                                    · نسخه: {station.revision}
-                                                </p>
-                                                {station.activeSession ? (
-                                                    <p className="mt-2 text-sm">
-                                                        نشست جاری #
-                                                        {station.activeSession.id.toLocaleString(
+                                                    <p className="mt-3 text-xs text-muted-foreground">
+                                                        ظرفیت:{' '}
+                                                        {station.capacity.toLocaleString(
                                                             'fa-IR',
                                                         )}{' '}
-                                                        ·{' '}
-                                                        {durationLabel(
-                                                            station
-                                                                .activeSession
-                                                                .elapsedSeconds,
-                                                        )}
+                                                        · نسخه:{' '}
+                                                        {station.revision}
                                                     </p>
-                                                ) : (
-                                                    <p className="mt-2 text-sm text-muted-foreground">
-                                                        نشست فعالی ندارد.
-                                                    </p>
-                                                )}
-                                                <div className="mt-3 space-y-2">
-                                                    <select
-                                                        aria-label={
-                                                            'تعرفه ایستگاه ' +
-                                                            station.name
-                                                        }
-                                                        value={
-                                                            stationTariff[
-                                                                station.id
-                                                            ] ?? ''
-                                                        }
-                                                        onChange={(event) => {
-                                                            setStationTariff(
-                                                                (current) => ({
-                                                                    ...current,
-                                                                    [station.id]:
-                                                                        event
-                                                                            .target
-                                                                            .value,
-                                                                }),
-                                                            );
-                                                            setStationPackage(
-                                                                (current) => ({
-                                                                    ...current,
-                                                                    [station.id]:
-                                                                        '',
-                                                                }),
-                                                            );
-                                                        }}
-                                                        className="h-10 w-full rounded-md border bg-background px-3 text-sm"
-                                                    >
-                                                        <option value="">
-                                                            انتخاب تعرفه
-                                                        </option>
-                                                        {tariffs
-                                                            .filter(
-                                                                (tariff) =>
-                                                                    tariff.device_type ===
-                                                                    station.deviceType,
-                                                            )
-                                                            .map((tariff) => (
-                                                                <option
-                                                                    key={
-                                                                        tariff.id
+                                                    {station.activeSession ? (
+                                                        <p className="mt-2 text-sm">
+                                                            نشست جاری #
+                                                            {station.activeSession.id.toLocaleString(
+                                                                'fa-IR',
+                                                            )}{' '}
+                                                            ·{' '}
+                                                            <LiveElapsedTime
+                                                                initialSeconds={
+                                                                    station
+                                                                        .activeSession
+                                                                        .elapsedSeconds
+                                                                }
+                                                                running
+                                                                render={(
+                                                                    elapsedSeconds,
+                                                                ) => {
+                                                                    const estimate =
+                                                                        props.canViewFinance
+                                                                            ? estimateLiveGamingCharge(
+                                                                                  elapsedSeconds,
+                                                                                  station
+                                                                                      .activeSession
+                                                                                      ?.billing ??
+                                                                                      null,
+                                                                                  props.billingPrecision ??
+                                                                                      2,
+                                                                                  props.billingRoundingMode ??
+                                                                                      'half_up',
+                                                                              )
+                                                                            : null;
+
+                                                                    return (
+                                                                        <>
+                                                                            {durationLabel(
+                                                                                elapsedSeconds,
+                                                                            )}
+                                                                            {estimate !==
+                                                                                null && (
+                                                                                <span className="ms-2 text-xs font-semibold text-emerald-600 dark:text-emerald-400">
+                                                                                    ·
+                                                                                    برآورد:{' '}
+                                                                                    {formatCurrencyAmount(
+                                                                                        estimate,
+                                                                                        station
+                                                                                            .activeSession
+                                                                                            ?.currency ??
+                                                                                            '',
+                                                                                    )}
+                                                                                </span>
+                                                                            )}
+                                                                        </>
+                                                                    );
+                                                                }}
+                                                            />
+                                                        </p>
+                                                    ) : (
+                                                        <p className="mt-2 text-sm text-muted-foreground">
+                                                            نشست فعالی ندارد.
+                                                        </p>
+                                                    )}
+                                                    {station.activeSession && (
+                                                        <Button
+                                                            type="button"
+                                                            className="mt-3 w-full"
+                                                            variant="destructive"
+                                                            disabled={
+                                                                submitting ||
+                                                                !props.canManage
+                                                            }
+                                                            onClick={() => {
+                                                                const activeSession =
+                                                                    station.activeSession;
+                                                                if (
+                                                                    !activeSession
+                                                                )
+                                                                    return;
+                                                                setStationSessionDialogSnapshot(
+                                                                    activeSession,
+                                                                );
+                                                                setStationSessionDialogId(
+                                                                    activeSession.id,
+                                                                );
+                                                            }}
+                                                        >
+                                                            <Square className="size-4" />
+                                                            توقف و پایان نشست
+                                                        </Button>
+                                                    )}
+                                                    {!station.activeSession && (
+                                                        <div className="mt-3 space-y-2">
+                                                            {stationTariffOptions.length >
+                                                            1 ? (
+                                                                <select
+                                                                    aria-label={
+                                                                        'تعرفه ایستگاه ' +
+                                                                        station.name
                                                                     }
                                                                     value={
-                                                                        tariff.id
+                                                                        selectedStationTariffId
                                                                     }
+                                                                    onChange={(
+                                                                        event,
+                                                                    ) => {
+                                                                        setStationTariff(
+                                                                            (
+                                                                                current,
+                                                                            ) => ({
+                                                                                ...current,
+                                                                                [station.id]:
+                                                                                    event
+                                                                                        .target
+                                                                                        .value,
+                                                                            }),
+                                                                        );
+                                                                        setStationPackage(
+                                                                            (
+                                                                                current,
+                                                                            ) => ({
+                                                                                ...current,
+                                                                                [station.id]:
+                                                                                    '',
+                                                                            }),
+                                                                        );
+                                                                    }}
+                                                                    className="h-10 w-full rounded-md border bg-background px-3 text-sm"
                                                                 >
-                                                                    {
-                                                                        tariff.name
-                                                                    }{' '}
-                                                                    ·{' '}
-                                                                    {financialPriceLabel(
-                                                                        tariff.rate_amount,
-                                                                        tariff.currency,
-                                                                    )}{' '}
-                                                                    /{' '}
-                                                                    {
-                                                                        tariff.billing_unit_minutes
-                                                                    }{' '}
-                                                                    دقیقه
-                                                                </option>
-                                                            ))}
-                                                    </select>
-                                                    <select
-                                                        aria-label={
-                                                            'بسته زمانی ایستگاه ' +
-                                                            station.name
-                                                        }
-                                                        value={
-                                                            stationPackage[
-                                                                station.id
-                                                            ] ?? ''
-                                                        }
-                                                        onChange={(event) =>
-                                                            setStationPackage(
-                                                                (current) => ({
-                                                                    ...current,
-                                                                    [station.id]:
-                                                                        event
-                                                                            .target
-                                                                            .value,
-                                                                }),
-                                                            )
-                                                        }
-                                                        className="h-10 w-full rounded-md border bg-background px-3 text-sm"
-                                                    >
-                                                        <option value="">
-                                                            بدون بسته ثابت
-                                                        </option>
-                                                        {timePackages
-                                                            .filter(
-                                                                (item) =>
-                                                                    item.tariff_id ===
-                                                                        Number(
-                                                                            stationTariff[
-                                                                                station
-                                                                                    .id
-                                                                            ],
-                                                                        ) &&
-                                                                    item.device_type ===
-                                                                        station.deviceType,
-                                                            )
-                                                            .map((item) => (
-                                                                <option
-                                                                    key={
-                                                                        item.id
-                                                                    }
-                                                                    value={
-                                                                        item.id
-                                                                    }
-                                                                >
-                                                                    {item.name}{' '}
-                                                                    ·{' '}
-                                                                    {
-                                                                        item.included_minutes
-                                                                    }{' '}
-                                                                    دقیقه ·{' '}
-                                                                    {financialPriceLabel(
-                                                                        item.package_price,
-                                                                        item.currency,
+                                                                    <option value="">
+                                                                        انتخاب
+                                                                        تعرفه
+                                                                    </option>
+                                                                    {stationTariffOptions.map(
+                                                                        (
+                                                                            tariff,
+                                                                        ) => (
+                                                                            <option
+                                                                                key={
+                                                                                    tariff.id
+                                                                                }
+                                                                                value={
+                                                                                    tariff.id
+                                                                                }
+                                                                            >
+                                                                                {
+                                                                                    tariff.name
+                                                                                }{' '}
+                                                                                ·{' '}
+                                                                                {financialPriceLabel(
+                                                                                    tariff.rate_amount,
+                                                                                    tariff.currency,
+                                                                                )}{' '}
+                                                                                /{' '}
+                                                                                {
+                                                                                    tariff.billing_unit_minutes
+                                                                                }{' '}
+                                                                                دقیقه
+                                                                            </option>
+                                                                        ),
                                                                     )}
-                                                                </option>
-                                                            ))}
-                                                    </select>
-                                                    <Button
-                                                        className="w-full"
-                                                        size="sm"
-                                                        disabled={
-                                                            submitting ||
-                                                            !props.canManage ||
-                                                            station.status !==
-                                                                'available' ||
-                                                            !stationTariff[
-                                                                station.id
-                                                            ]
-                                                        }
-                                                        onClick={() =>
-                                                            startSession(
-                                                                station,
-                                                                Number(
-                                                                    stationTariff[
+                                                                </select>
+                                                            ) : stationTariffOptions.length ===
+                                                              0 ? (
+                                                                <Button
+                                                                    type="button"
+                                                                    variant="outline"
+                                                                    className="w-full justify-between"
+                                                                    onClick={() =>
+                                                                        setTariffGuideStationId(
+                                                                            station.id,
+                                                                        )
+                                                                    }
+                                                                >
+                                                                    <span>
+                                                                        تعرفه‌ای
+                                                                        برای این
+                                                                        ایستگاه
+                                                                        تعریف
+                                                                        نشده است
+                                                                    </span>
+                                                                    <Info className="size-4" />
+                                                                </Button>
+                                                            ) : null}
+                                                            <select
+                                                                aria-label={
+                                                                    'بسته زمانی ایستگاه ' +
+                                                                    station.name
+                                                                }
+                                                                value={
+                                                                    stationPackage[
                                                                         station
                                                                             .id
-                                                                    ],
-                                                                ),
-                                                            )
-                                                        }
-                                                    >
-                                                        شروع نشست
-                                                    </Button>
-                                                </div>
-                                            </article>
-                                        ))}
+                                                                    ] ?? ''
+                                                                }
+                                                                onChange={(
+                                                                    event,
+                                                                ) =>
+                                                                    setStationPackage(
+                                                                        (
+                                                                            current,
+                                                                        ) => ({
+                                                                            ...current,
+                                                                            [station.id]:
+                                                                                event
+                                                                                    .target
+                                                                                    .value,
+                                                                        }),
+                                                                    )
+                                                                }
+                                                                className="h-10 w-full rounded-md border bg-background px-3 text-sm"
+                                                            >
+                                                                <option value="">
+                                                                    بدون بسته
+                                                                    ثابت
+                                                                </option>
+                                                                {timePackages
+                                                                    .filter(
+                                                                        (
+                                                                            item,
+                                                                        ) =>
+                                                                            item.tariff_id ===
+                                                                                Number(
+                                                                                    selectedStationTariffId,
+                                                                                ) &&
+                                                                            item.device_type ===
+                                                                                station.deviceType,
+                                                                    )
+                                                                    .map(
+                                                                        (
+                                                                            item,
+                                                                        ) => (
+                                                                            <option
+                                                                                key={
+                                                                                    item.id
+                                                                                }
+                                                                                value={
+                                                                                    item.id
+                                                                                }
+                                                                            >
+                                                                                {
+                                                                                    item.name
+                                                                                }{' '}
+                                                                                ·{' '}
+                                                                                {
+                                                                                    item.included_minutes
+                                                                                }{' '}
+                                                                                دقیقه
+                                                                                ·{' '}
+                                                                                {financialPriceLabel(
+                                                                                    item.package_price,
+                                                                                    item.currency,
+                                                                                )}
+                                                                            </option>
+                                                                        ),
+                                                                    )}
+                                                            </select>
+                                                            <Button
+                                                                className="w-full"
+                                                                size="sm"
+                                                                disabled={
+                                                                    submitting ||
+                                                                    !props.canManage ||
+                                                                    station.status !==
+                                                                        'available' ||
+                                                                    !selectedStationTariffId
+                                                                }
+                                                                onClick={() =>
+                                                                    startSession(
+                                                                        station,
+                                                                        Number(
+                                                                            selectedStationTariffId,
+                                                                        ),
+                                                                    )
+                                                                }
+                                                            >
+                                                                شروع نشست
+                                                            </Button>
+                                                        </div>
+                                                    )}
+                                                </article>
+                                            );
+                                        })}
                                     </div>
                                 )}
                             </CardContent>
@@ -1238,10 +1471,6 @@ export default function GamingLiveOperations() {
                         <Card>
                             <CardHeader>
                                 <CardTitle>ثبت ایستگاه جدید</CardTitle>
-                                <CardDescription>
-                                    کد هر نوع ایستگاه به‌صورت خودکار و یکتا در
-                                    همین شعبه تولید می‌شود.
-                                </CardDescription>
                             </CardHeader>
                             <CardContent>
                                 {props.canManageConfiguration && (
@@ -1249,10 +1478,6 @@ export default function GamingLiveOperations() {
                                         onSubmit={createStation}
                                         className="space-y-3"
                                     >
-                                        <p className="text-xs text-muted-foreground">
-                                            شناسه ایستگاه پس از ثبت به‌صورت
-                                            خودکار تولید می‌شود.
-                                        </p>
                                         <label className="grid gap-1 text-sm">
                                             نام ایستگاه
                                             <input
@@ -1343,10 +1568,6 @@ export default function GamingLiveOperations() {
                                     onSubmit={createTariff}
                                     className="space-y-3"
                                 >
-                                    <p className="text-xs text-muted-foreground">
-                                        شناسه تعرفه متناسب با نوع دستگاه به‌صورت
-                                        خودکار تولید می‌شود.
-                                    </p>
                                     <label className="grid gap-1 text-sm">
                                         نام تعرفه
                                         <input
@@ -1397,9 +1618,9 @@ export default function GamingLiveOperations() {
                                             required
                                         />
                                     </label>
-                                    <div className="grid grid-cols-2 gap-2">
+                                    <div className="grid gap-2">
                                         <label className="grid gap-1 text-sm">
-                                            دقیقه در هر واحد
+                                            مدت هر واحد تعرفه (دقیقه)
                                             <input
                                                 required
                                                 type="number"
@@ -1414,22 +1635,12 @@ export default function GamingLiveOperations() {
                                                 className="h-10 rounded-md border bg-background px-3"
                                             />
                                         </label>
-                                        <label className="grid gap-1 text-sm">
-                                            حداقل واحد
-                                            <input
-                                                required
-                                                type="number"
-                                                min={1}
-                                                max={1000}
-                                                value={minimumUnits}
-                                                onChange={(event) =>
-                                                    setMinimumUnits(
-                                                        event.target.value,
-                                                    )
-                                                }
-                                                className="h-10 rounded-md border bg-background px-3"
-                                            />
-                                        </label>
+                                        <p className="text-xs leading-5 text-muted-foreground">
+                                            هزینه بر اساس ثانیه‌های واقعی استفاده
+                                            محاسبه می‌شود؛ کمتر از یک واحد کامل
+                                            هم فقط به نسبت زمان مصرف‌شده هزینه
+                                            دارد.
+                                        </p>
                                     </div>
                                     <Button
                                         type="submit"
@@ -1475,8 +1686,8 @@ export default function GamingLiveOperations() {
                                                     {
                                                         tariff.billing_unit_minutes
                                                     }{' '}
-                                                    دقیقه · حداقل{' '}
-                                                    {tariff.minimum_units} واحد
+                                                    دقیقه · محاسبه بر اساس زمان
+                                                    واقعی
                                                 </p>
                                             </div>
                                         </div>
@@ -1530,10 +1741,7 @@ export default function GamingLiveOperations() {
                                                 ))}
                                             </select>
                                         </label>
-                                        <p className="text-xs text-muted-foreground">
-                                            شناسه بسته زمانی به‌صورت خودکار تولید
-                                            می‌شود.
-                                        </p>
+
                                         <label className="grid gap-1 text-sm">
                                             نام بسته
                                             <input
@@ -1641,10 +1849,6 @@ export default function GamingLiveOperations() {
                                         onSubmit={createCatalogService}
                                         className="space-y-3"
                                     >
-                                        <p className="text-xs text-muted-foreground">
-                                            شناسه خدمت جانبی به‌صورت خودکار تولید
-                                            می‌شود.
-                                        </p>
                                         <label className="grid gap-1 text-sm">
                                             نام خدمت
                                             <input
@@ -1973,98 +2177,8 @@ export default function GamingLiveOperations() {
                     </Card>
                 )}
 
-                {(pageMode === 'all' ||
-                    pageMode === 'stations' ||
-                    pageMode === 'sessions') && (
-                    <section className="grid gap-4 xl:grid-cols-2">
-                        <Card>
-                            <CardHeader>
-                                <CardTitle>تاریخچه ایستگاه‌ها</CardTitle>
-                                <CardDescription>
-                                    آخرین تغییر وضعیت‌های ثبت‌شده در همین شعبه
-                                </CardDescription>
-                            </CardHeader>
-                            <CardContent className="space-y-2">
-                                {stationEvents.length === 0 ? (
-                                    <p className="text-sm text-muted-foreground">
-                                        رویدادی ثبت نشده است.
-                                    </p>
-                                ) : (
-                                    stationEvents.map((event) => (
-                                        <div
-                                            key={event.id}
-                                            className="rounded-lg border p-3 text-sm"
-                                        >
-                                            <p className="font-medium">
-                                                ایستگاه #{event.stationId} ·{' '}
-                                                {stationStatus[
-                                                    event.fromStatus ?? ''
-                                                ] ?? 'ایجاد'}{' '}
-                                                ←{' '}
-                                                {stationStatus[
-                                                    event.toStatus
-                                                ] ?? event.toStatus}
-                                            </p>
-                                            <p className="mt-1 text-xs text-muted-foreground">
-                                                {new Date(
-                                                    event.occurredAt,
-                                                ).toLocaleString('fa-IR')}{' '}
-                                                · {event.actorName ?? 'کاربر'}
-                                            </p>
-                                            {event.reason && (
-                                                <p className="mt-1 text-xs text-muted-foreground">
-                                                    دلیل: {event.reason}
-                                                </p>
-                                            )}
-                                        </div>
-                                    ))
-                                )}
-                            </CardContent>
-                        </Card>
-                        <Card>
-                            <CardHeader>
-                                <CardTitle>تاریخچه نشست‌ها</CardTitle>
-                                <CardDescription>
-                                    شروع و پایان نشست‌ها با زمان ثبت سرور
-                                </CardDescription>
-                            </CardHeader>
-                            <CardContent className="space-y-2">
-                                {sessionEvents.length === 0 ? (
-                                    <p className="text-sm text-muted-foreground">
-                                        رویدادی ثبت نشده است.
-                                    </p>
-                                ) : (
-                                    sessionEvents.map((event) => (
-                                        <div
-                                            key={event.id}
-                                            className="rounded-lg border p-3 text-sm"
-                                        >
-                                            <p className="font-medium">
-                                                نشست #{event.sessionId} ·{' '}
-                                                {event.fromStatus ?? '—'} ←{' '}
-                                                {event.toStatus}
-                                            </p>
-                                            <p className="mt-1 text-xs text-muted-foreground">
-                                                {new Date(
-                                                    event.occurredAt,
-                                                ).toLocaleString('fa-IR')}{' '}
-                                                · {event.actorName ?? 'کاربر'}
-                                            </p>
-                                            {event.reason && (
-                                                <p className="mt-1 text-xs text-muted-foreground">
-                                                    دلیل: {event.reason}
-                                                </p>
-                                            )}
-                                        </div>
-                                    ))
-                                )}
-                            </CardContent>
-                        </Card>
-                    </section>
-                )}
-
                 {(pageMode === 'all' || pageMode === 'sessions') && (
-                    <Card>
+                    <Card id="gaming-sessions">
                         <CardHeader>
                             <CardTitle>نشست‌ها</CardTitle>
                             <CardDescription>
@@ -2122,9 +2236,53 @@ export default function GamingLiveOperations() {
                                                     <p className="mt-1 flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
                                                         <span>
                                                             <Clock3 className="inline size-3.5" />{' '}
-                                                            {durationLabel(
-                                                                session.elapsedSeconds,
-                                                            )}
+                                                            <LiveElapsedTime
+                                                                initialSeconds={
+                                                                    session.elapsedSeconds
+                                                                }
+                                                                running={
+                                                                    session.status ===
+                                                                    'active'
+                                                                }
+                                                                render={(
+                                                                    elapsedSeconds,
+                                                                ) => {
+                                                                    const estimate =
+                                                                        props.canViewFinance &&
+                                                                        session.status ===
+                                                                            'active'
+                                                                            ? estimateLiveGamingCharge(
+                                                                                  elapsedSeconds,
+                                                                                  session.billing,
+                                                                                  props.billingPrecision ??
+                                                                                      2,
+                                                                                  props.billingRoundingMode ??
+                                                                                      'half_up',
+                                                                              )
+                                                                            : null;
+
+                                                                    return (
+                                                                        <>
+                                                                            {durationLabel(
+                                                                                elapsedSeconds,
+                                                                            )}
+                                                                            {estimate !==
+                                                                                null && (
+                                                                                <span className="ms-2 font-sans text-xs font-semibold text-emerald-600 dark:text-emerald-400">
+                                                                                    ·
+                                                                                    برآورد
+                                                                                    لحظه‌ای:{' '}
+                                                                                    {formatCurrencyAmount(
+                                                                                        estimate,
+                                                                                        session.currency ??
+                                                                                            '',
+                                                                                    )}
+                                                                                </span>
+                                                                            )}
+                                                                        </>
+                                                                    );
+                                                                }}
+                                                            />
                                                         </span>
                                                         <span>
                                                             {new Date(
@@ -2423,155 +2581,215 @@ export default function GamingLiveOperations() {
                                                     )}
                                                     {canCorrectMatchResults &&
                                                         matchResultsEnabled && (
-                                                            <form
-                                                                onSubmit={(
-                                                                    event,
-                                                                ) => {
-                                                                    event.preventDefault();
-                                                                    correctSessionResult(
-                                                                        session,
-                                                                    );
-                                                                }}
-                                                                className="grid gap-2 border-t pt-3 sm:grid-cols-2"
-                                                            >
-                                                                <label className="grid gap-1 text-xs">
-                                                                    برنده
-                                                                    اصلاح‌شده
-                                                                    <input
-                                                                        required
-                                                                        maxLength={
-                                                                            120
-                                                                        }
-                                                                        value={
-                                                                            correctionDraft.winnerName
-                                                                        }
-                                                                        onChange={(
-                                                                            event,
-                                                                        ) =>
-                                                                            setMatchResultCorrections(
-                                                                                (
-                                                                                    current,
-                                                                                ) => ({
-                                                                                    ...current,
-                                                                                    [session.id]:
-                                                                                        {
-                                                                                            ...correctionDraft,
-                                                                                            winnerName:
-                                                                                                event
-                                                                                                    .target
-                                                                                                    .value,
-                                                                                        },
-                                                                                }),
-                                                                            )
-                                                                        }
-                                                                        disabled={
-                                                                            submitting
-                                                                        }
-                                                                        className="h-9 rounded-md border bg-background px-2 text-sm"
-                                                                    />
-                                                                </label>
-                                                                <label className="grid gap-1 text-xs">
-                                                                    بازنده
-                                                                    اصلاح‌شده
-                                                                    <input
-                                                                        required
-                                                                        maxLength={
-                                                                            120
-                                                                        }
-                                                                        value={
-                                                                            correctionDraft.loserName
-                                                                        }
-                                                                        onChange={(
-                                                                            event,
-                                                                        ) =>
-                                                                            setMatchResultCorrections(
-                                                                                (
-                                                                                    current,
-                                                                                ) => ({
-                                                                                    ...current,
-                                                                                    [session.id]:
-                                                                                        {
-                                                                                            ...correctionDraft,
-                                                                                            loserName:
-                                                                                                event
-                                                                                                    .target
-                                                                                                    .value,
-                                                                                        },
-                                                                                }),
-                                                                            )
-                                                                        }
-                                                                        disabled={
-                                                                            submitting
-                                                                        }
-                                                                        className="h-9 rounded-md border bg-background px-2 text-sm"
-                                                                    />
-                                                                </label>
-                                                                <label className="grid gap-1 text-xs sm:col-span-2">
-                                                                    دلیل اصلاح
-                                                                    (حداقل ۱۰
-                                                                    نویسه)
-                                                                    <textarea
-                                                                        required
-                                                                        minLength={
-                                                                            10
-                                                                        }
-                                                                        maxLength={
-                                                                            500
-                                                                        }
-                                                                        rows={2}
-                                                                        value={
-                                                                            correctionDraft.reason
-                                                                        }
-                                                                        onChange={(
-                                                                            event,
-                                                                        ) =>
-                                                                            setMatchResultCorrections(
-                                                                                (
-                                                                                    current,
-                                                                                ) => ({
-                                                                                    ...current,
-                                                                                    [session.id]:
-                                                                                        {
-                                                                                            ...correctionDraft,
-                                                                                            reason: event
-                                                                                                .target
-                                                                                                .value,
-                                                                                        },
-                                                                                }),
-                                                                            )
-                                                                        }
-                                                                        disabled={
-                                                                            submitting
-                                                                        }
-                                                                        className="rounded-md border bg-background px-3 py-2 text-sm"
-                                                                    />
-                                                                </label>
+                                                            <div className="space-y-2 border-t pt-3">
                                                                 <Button
-                                                                    type="submit"
+                                                                    type="button"
                                                                     size="sm"
                                                                     variant="outline"
-                                                                    className="sm:col-span-2"
                                                                     disabled={
-                                                                        submitting ||
-                                                                        !correctionDraft.winnerName.trim() ||
-                                                                        !correctionDraft.loserName.trim() ||
-                                                                        !correctionDraft.reason.trim() ||
-                                                                        correctionDraft.winnerName
-                                                                            .trim()
-                                                                            .toLocaleLowerCase() ===
-                                                                            correctionDraft.loserName
-                                                                                .trim()
-                                                                                .toLocaleLowerCase() ||
-                                                                        correctionDraft.reason.trim()
-                                                                            .length <
-                                                                            10
+                                                                        submitting
+                                                                    }
+                                                                    aria-expanded={
+                                                                        matchResultCorrectionOpen[
+                                                                            session
+                                                                                .id
+                                                                        ] ===
+                                                                        true
+                                                                    }
+                                                                    aria-controls={
+                                                                        'gaming-result-correction-' +
+                                                                        session.id
+                                                                    }
+                                                                    onClick={() =>
+                                                                        setMatchResultCorrectionOpen(
+                                                                            (
+                                                                                current,
+                                                                            ) => ({
+                                                                                ...current,
+                                                                                [session.id]:
+                                                                                    current[
+                                                                                        session
+                                                                                            .id
+                                                                                    ] !==
+                                                                                    true,
+                                                                            }),
+                                                                        )
                                                                     }
                                                                 >
-                                                                    ثبت اصلاح و
-                                                                    افزودن به
-                                                                    تاریخچه
+                                                                    {matchResultCorrectionOpen[
+                                                                        session
+                                                                            .id
+                                                                    ]
+                                                                        ? 'بستن فرم اصلاح'
+                                                                        : 'اصلاح نتیجه'}
                                                                 </Button>
-                                                            </form>
+                                                                <form
+                                                                    onSubmit={(
+                                                                        event,
+                                                                    ) => {
+                                                                        event.preventDefault();
+                                                                        correctSessionResult(
+                                                                            session,
+                                                                        );
+                                                                    }}
+                                                                    id={
+                                                                        'gaming-result-correction-' +
+                                                                        session.id
+                                                                    }
+                                                                    className="grid gap-2 sm:grid-cols-2"
+                                                                    hidden={
+                                                                        matchResultCorrectionOpen[
+                                                                            session
+                                                                                .id
+                                                                        ] !==
+                                                                        true
+                                                                    }
+                                                                >
+                                                                    <label className="grid gap-1 text-xs">
+                                                                        برنده
+                                                                        اصلاح‌شده
+                                                                        <input
+                                                                            required
+                                                                            maxLength={
+                                                                                120
+                                                                            }
+                                                                            value={
+                                                                                correctionDraft.winnerName
+                                                                            }
+                                                                            onChange={(
+                                                                                event,
+                                                                            ) =>
+                                                                                setMatchResultCorrections(
+                                                                                    (
+                                                                                        current,
+                                                                                    ) => ({
+                                                                                        ...current,
+                                                                                        [session.id]:
+                                                                                            {
+                                                                                                ...correctionDraft,
+                                                                                                winnerName:
+                                                                                                    event
+                                                                                                        .target
+                                                                                                        .value,
+                                                                                            },
+                                                                                    }),
+                                                                                )
+                                                                            }
+                                                                            disabled={
+                                                                                submitting
+                                                                            }
+                                                                            className="h-9 rounded-md border bg-background px-2 text-sm"
+                                                                        />
+                                                                    </label>
+                                                                    <label className="grid gap-1 text-xs">
+                                                                        بازنده
+                                                                        اصلاح‌شده
+                                                                        <input
+                                                                            required
+                                                                            maxLength={
+                                                                                120
+                                                                            }
+                                                                            value={
+                                                                                correctionDraft.loserName
+                                                                            }
+                                                                            onChange={(
+                                                                                event,
+                                                                            ) =>
+                                                                                setMatchResultCorrections(
+                                                                                    (
+                                                                                        current,
+                                                                                    ) => ({
+                                                                                        ...current,
+                                                                                        [session.id]:
+                                                                                            {
+                                                                                                ...correctionDraft,
+                                                                                                loserName:
+                                                                                                    event
+                                                                                                        .target
+                                                                                                        .value,
+                                                                                            },
+                                                                                    }),
+                                                                                )
+                                                                            }
+                                                                            disabled={
+                                                                                submitting
+                                                                            }
+                                                                            className="h-9 rounded-md border bg-background px-2 text-sm"
+                                                                        />
+                                                                    </label>
+                                                                    <label className="grid gap-1 text-xs sm:col-span-2">
+                                                                        دلیل
+                                                                        اصلاح
+                                                                        (حداقل
+                                                                        ۱۰
+                                                                        نویسه)
+                                                                        <textarea
+                                                                            required
+                                                                            minLength={
+                                                                                10
+                                                                            }
+                                                                            maxLength={
+                                                                                500
+                                                                            }
+                                                                            rows={
+                                                                                2
+                                                                            }
+                                                                            value={
+                                                                                correctionDraft.reason
+                                                                            }
+                                                                            onChange={(
+                                                                                event,
+                                                                            ) =>
+                                                                                setMatchResultCorrections(
+                                                                                    (
+                                                                                        current,
+                                                                                    ) => ({
+                                                                                        ...current,
+                                                                                        [session.id]:
+                                                                                            {
+                                                                                                ...correctionDraft,
+                                                                                                reason: event
+                                                                                                    .target
+                                                                                                    .value,
+                                                                                            },
+                                                                                    }),
+                                                                                )
+                                                                            }
+                                                                            disabled={
+                                                                                submitting
+                                                                            }
+                                                                            className="rounded-md border bg-background px-3 py-2 text-sm"
+                                                                        />
+                                                                    </label>
+
+                                                                    <Button
+                                                                        type="submit"
+                                                                        size="sm"
+                                                                        variant="outline"
+                                                                        className="sm:col-span-1"
+                                                                        disabled={
+                                                                            submitting ||
+                                                                            !correctionDraft.winnerName.trim() ||
+                                                                            !correctionDraft.loserName.trim() ||
+                                                                            !correctionDraft.reason.trim() ||
+                                                                            correctionDraft.winnerName
+                                                                                .trim()
+                                                                                .toLocaleLowerCase() ===
+                                                                                correctionDraft.loserName
+                                                                                    .trim()
+                                                                                    .toLocaleLowerCase() ||
+                                                                            correctionDraft.reason.trim()
+                                                                                .length <
+                                                                                10
+                                                                        }
+                                                                    >
+                                                                        ثبت اصلاح
+                                                                        و افزودن
+                                                                        به
+                                                                        تاریخچه
+                                                                    </Button>
+                                                                </form>
+                                                            </div>
                                                         )}
                                                 </div>
                                             )}
@@ -2793,12 +3011,29 @@ export default function GamingLiveOperations() {
                                                         <p key={payment.id}>
                                                             پرداخت{' '}
                                                             {payment.amount}{' '}
-                                                            {payment.currency} ·
-                                                            سند دفترکل #
+                                                            {payment.currency}
+                                                            {payment.paymentMethod && (
+                                                                <>
+                                                                    {' · روش: '}
+                                                                    {financialAccountTypeLabel[
+                                                                        payment
+                                                                            .paymentMethod
+                                                                    ] ?? 'سایر'}
+                                                                </>
+                                                            )}
+                                                            {payment.financialAccountName && (
+                                                                <>
+                                                                    {' · '}
+                                                                    {
+                                                                        payment.financialAccountName
+                                                                    }
+                                                                </>
+                                                            )}
+                                                            {' · سند دفترکل #'}
                                                             {
                                                                 payment.ledgerEntryId
-                                                            }{' '}
-                                                            ·{' '}
+                                                            }
+                                                            {' · '}
                                                             {new Date(
                                                                 payment.paidAt,
                                                             ).toLocaleString(
@@ -2864,22 +3099,15 @@ export default function GamingLiveOperations() {
                                                                                     paymentGuide.description
                                                                                 }
                                                                             </p>
-                                                                            {(paymentGuide.accountMissing ||
-                                                                                paymentGuide.categoryMissing) && (
+                                                                            {paymentGuide.accountMissing && (
                                                                                 <p className="pt-1 text-xs font-medium text-foreground/80">
                                                                                     {paymentGuide.accountMissing &&
                                                                                         'حساب فعال با ارز صورتحساب'}
-                                                                                    {paymentGuide.accountMissing &&
-                                                                                        paymentGuide.categoryMissing &&
-                                                                                        ' · '}
-                                                                                    {paymentGuide.categoryMissing &&
-                                                                                        'دسته درآمد فعال'}
                                                                                 </p>
                                                                             )}
                                                                         </div>
                                                                     </div>
-                                                                    {(paymentGuide.accountMissing ||
-                                                                        paymentGuide.categoryMissing) && (
+                                                                    {paymentGuide.accountMissing && (
                                                                         <div className="flex shrink-0 flex-col gap-2 sm:flex-row">
                                                                             {paymentGuide.accountMissing && (
                                                                                 <Button
@@ -2897,27 +3125,6 @@ export default function GamingLiveOperations() {
                                                                                     >
                                                                                         مدیریت
                                                                                         حساب‌های
-                                                                                        مالی
-                                                                                        <ArrowLeft className="mr-2 size-4" />
-                                                                                    </Link>
-                                                                                </Button>
-                                                                            )}
-                                                                            {paymentGuide.categoryMissing && (
-                                                                                <Button
-                                                                                    asChild
-                                                                                    size="sm"
-                                                                                    variant="outline"
-                                                                                    className="w-full sm:w-auto"
-                                                                                >
-                                                                                    <Link
-                                                                                        href={
-                                                                                            '/workspaces/' +
-                                                                                            workspace.id +
-                                                                                            '/ledger'
-                                                                                        }
-                                                                                    >
-                                                                                        مدیریت
-                                                                                        دسته‌های
                                                                                         مالی
                                                                                         <ArrowLeft className="mr-2 size-4" />
                                                                                     </Link>
@@ -2993,54 +3200,6 @@ export default function GamingLiveOperations() {
                                                                             ),
                                                                         )}
                                                                 </select>
-                                                                <select
-                                                                    aria-label={
-                                                                        'دسته درآمد نشست ' +
-                                                                        session.id
-                                                                    }
-                                                                    value={selectedPaymentCategoryId(
-                                                                        session,
-                                                                    )}
-                                                                    onChange={(
-                                                                        event,
-                                                                    ) =>
-                                                                        setPaymentCategories(
-                                                                            (
-                                                                                current,
-                                                                            ) => ({
-                                                                                ...current,
-                                                                                [session.id]:
-                                                                                    event
-                                                                                        .target
-                                                                                        .value,
-                                                                            }),
-                                                                        )
-                                                                    }
-                                                                    className="h-9 rounded-md border bg-background px-2 text-sm"
-                                                                >
-                                                                    <option value="">
-                                                                        دسته
-                                                                        درآمد
-                                                                    </option>
-                                                                    {props.incomeCategories.map(
-                                                                        (
-                                                                            category,
-                                                                        ) => (
-                                                                            <option
-                                                                                key={
-                                                                                    category.id
-                                                                                }
-                                                                                value={
-                                                                                    category.id
-                                                                                }
-                                                                            >
-                                                                                {
-                                                                                    category.name
-                                                                                }
-                                                                            </option>
-                                                                        ),
-                                                                    )}
-                                                                </select>
                                                             </>
                                                         )}
                                                         <MoneyInput
@@ -3084,12 +3243,9 @@ export default function GamingLiveOperations() {
                                                             disabled={
                                                                 submitting ||
                                                                 (props.canManageFinance &&
-                                                                    (!selectedPaymentAccountId(
+                                                                    !selectedPaymentAccountId(
                                                                         session,
-                                                                    ) ||
-                                                                        !selectedPaymentCategoryId(
-                                                                            session,
-                                                                        )))
+                                                                    ))
                                                             }
                                                             onClick={() =>
                                                                 payBill(session)
@@ -3149,7 +3305,805 @@ export default function GamingLiveOperations() {
                     و پرداخت‌های جزئی در دفترکل مشترک ثبت می‌گردند. اطلاعات این
                     صفحه از Workspace و شعبه فعال محدودسازی شده است.
                 </div>
-            </main>
+
+                <Dialog
+                    open={stationSessionDialogId !== null}
+                    onOpenChange={(open) => {
+                        if (!open) closeStationSessionDialog();
+                    }}
+                >
+                    <DialogContent
+                        dir="rtl"
+                        className="max-h-[90vh] overflow-y-auto rounded-3xl border-border/70 p-5 shadow-2xl sm:max-w-xl sm:p-6"
+                    >
+                        {stationSessionDialog ? (
+                            <>
+                                <DialogHeader className="text-right">
+                                    <div className="flex items-start gap-3">
+                                        <span className="flex size-11 shrink-0 items-center justify-center rounded-2xl bg-primary/10 text-primary">
+                                            <Square className="size-5" />
+                                        </span>
+                                        <div className="min-w-0 space-y-1">
+                                            <DialogTitle className="text-right text-lg">
+                                                {stationSessionDialog.status ===
+                                                'active'
+                                                    ? 'توقف و پایان نشست'
+                                                    : 'تسویه نشست'}
+                                            </DialogTitle>
+                                            <DialogDescription className="text-right leading-6">
+                                                نشست #
+                                                {stationSessionDialog.id.toLocaleString(
+                                                    'fa-IR',
+                                                )}
+                                                {' · '}
+                                                {stationSessionDialogStation?.name ??
+                                                    'ایستگاه'}
+                                                {' · '}
+                                                {stationSessionDialog.status ===
+                                                'active'
+                                                    ? 'در حال اجرا'
+                                                    : 'پایان‌یافته'}
+                                            </DialogDescription>
+                                        </div>
+                                    </div>
+                                </DialogHeader>
+
+                                <div className="grid gap-3 rounded-2xl border bg-muted/35 p-4 sm:grid-cols-2">
+                                    <div className="space-y-1">
+                                        <p className="text-xs text-muted-foreground">
+                                            مدت نشست
+                                        </p>
+                                        <p
+                                            className="text-lg font-semibold tabular-nums"
+                                            dir="ltr"
+                                        >
+                                            <LiveElapsedTime
+                                                initialSeconds={
+                                                    stationSessionDialog.elapsedSeconds
+                                                }
+                                                running={
+                                                    stationSessionDialog.status ===
+                                                    'active'
+                                                }
+                                                render={(elapsedSeconds) =>
+                                                    durationLabel(
+                                                        elapsedSeconds,
+                                                    )
+                                                }
+                                            />
+                                        </p>
+                                        <p className="text-xs text-muted-foreground">
+                                            شروع:{' '}
+                                            {new Date(
+                                                stationSessionDialog.startedAt,
+                                            ).toLocaleString('fa-IR')}
+                                        </p>
+                                    </div>
+                                    <div className="space-y-1">
+                                        <p className="text-xs text-muted-foreground">
+                                            {stationSessionDialog.status ===
+                                            'active'
+                                                ? 'برآورد لحظه‌ای هزینه'
+                                                : 'هزینه ثبت‌شده'}
+                                        </p>
+                                        <p className="text-lg font-semibold tabular-nums">
+                                            {stationSessionDialog.status ===
+                                            'active' ? (
+                                                <LiveElapsedTime
+                                                    initialSeconds={
+                                                        stationSessionDialog.elapsedSeconds
+                                                    }
+                                                    running
+                                                    render={(
+                                                        elapsedSeconds,
+                                                    ) => {
+                                                        const estimate =
+                                                            props.canViewFinance
+                                                                ? estimateLiveGamingCharge(
+                                                                      elapsedSeconds,
+                                                                      stationSessionDialog.billing,
+                                                                      props.billingPrecision ??
+                                                                          2,
+                                                                      props.billingRoundingMode ??
+                                                                          'half_up',
+                                                                  )
+                                                                : null;
+                                                        return estimate === null
+                                                            ? '—'
+                                                            : formatCurrencyAmount(
+                                                                  estimate,
+                                                                  stationSessionDialog.currency ??
+                                                                      workspace.currency,
+                                                              );
+                                                    }}
+                                                />
+                                            ) : stationSessionDialog.chargeAmount !==
+                                                  null &&
+                                              props.canViewFinance ? (
+                                                formatCurrencyAmount(
+                                                    stationSessionDialog.chargeAmount,
+                                                    stationSessionDialog.currency ??
+                                                        workspace.currency,
+                                                )
+                                            ) : (
+                                                'ثبت‌شده در سرور'
+                                            )}
+                                        </p>
+                                        <p className="text-xs text-muted-foreground">
+                                            زمان و مبلغ نهایی در سرور محاسبه
+                                            می‌شوند.
+                                        </p>
+                                    </div>
+                                </div>
+
+                                {stationSessionDialog.status === 'active' ? (
+                                    <div className="space-y-4">
+                                        {catalogServices.some(
+                                            (service) =>
+                                                stationSessionDialog.currency ===
+                                                    null ||
+                                                service.currency ===
+                                                    stationSessionDialog.currency,
+                                        ) && (
+                                            <section className="space-y-2 rounded-2xl border p-4">
+                                                <div>
+                                                    <h3 className="text-sm font-semibold">
+                                                        خدمات جانبی
+                                                    </h3>
+                                                    <p className="mt-1 text-xs leading-5 text-muted-foreground">
+                                                        پیش از پایان نشست، خدمات
+                                                        مصرف‌شده را به فاکتور
+                                                        اضافه کنید.
+                                                    </p>
+                                                </div>
+                                                <div className="grid gap-2 sm:grid-cols-[minmax(0,1fr)_6rem_auto]">
+                                                    <select
+                                                        aria-label="خدمت جانبی نشست"
+                                                        value={
+                                                            sessionService[
+                                                                stationSessionDialog
+                                                                    .id
+                                                            ] ?? ''
+                                                        }
+                                                        onChange={(event) =>
+                                                            setSessionService(
+                                                                (current) => ({
+                                                                    ...current,
+                                                                    [stationSessionDialog.id]:
+                                                                        event
+                                                                            .target
+                                                                            .value,
+                                                                }),
+                                                            )
+                                                        }
+                                                        className="h-10 min-w-0 rounded-xl border bg-background px-3 text-sm"
+                                                        disabled={
+                                                            submitting ||
+                                                            !props.canManage
+                                                        }
+                                                    >
+                                                        <option value="">
+                                                            انتخاب خدمت
+                                                        </option>
+                                                        {catalogServices
+                                                            .filter(
+                                                                (service) =>
+                                                                    stationSessionDialog.currency ===
+                                                                        null ||
+                                                                    service.currency ===
+                                                                        stationSessionDialog.currency,
+                                                            )
+                                                            .map((service) => (
+                                                                <option
+                                                                    key={
+                                                                        service.id
+                                                                    }
+                                                                    value={
+                                                                        service.id
+                                                                    }
+                                                                >
+                                                                    {
+                                                                        service.name
+                                                                    }
+                                                                    {' · '}
+                                                                    {service.unit_price ??
+                                                                        '—'}{' '}
+                                                                    {
+                                                                        service.currency
+                                                                    }
+                                                                    {' / '}
+                                                                    {
+                                                                        service.unit_name
+                                                                    }
+                                                                </option>
+                                                            ))}
+                                                    </select>
+                                                    <input
+                                                        type="number"
+                                                        min="0.0001"
+                                                        step="0.0001"
+                                                        inputMode="decimal"
+                                                        aria-label="تعداد خدمت"
+                                                        value={
+                                                            sessionServiceQuantity[
+                                                                stationSessionDialog
+                                                                    .id
+                                                            ] ?? '1'
+                                                        }
+                                                        onChange={(event) =>
+                                                            setSessionServiceQuantity(
+                                                                (current) => ({
+                                                                    ...current,
+                                                                    [stationSessionDialog.id]:
+                                                                        event
+                                                                            .target
+                                                                            .value,
+                                                                }),
+                                                            )
+                                                        }
+                                                        className="h-10 rounded-xl border bg-background px-3 text-sm"
+                                                        disabled={
+                                                            submitting ||
+                                                            !props.canManage
+                                                        }
+                                                    />
+                                                    <Button
+                                                        type="button"
+                                                        size="sm"
+                                                        variant="outline"
+                                                        disabled={
+                                                            submitting ||
+                                                            !props.canManage ||
+                                                            !sessionService[
+                                                                stationSessionDialog
+                                                                    .id
+                                                            ] ||
+                                                            Number(
+                                                                sessionServiceQuantity[
+                                                                    stationSessionDialog
+                                                                        .id
+                                                                ] ?? '1',
+                                                            ) <= 0
+                                                        }
+                                                        onClick={() =>
+                                                            addSessionService(
+                                                                stationSessionDialog,
+                                                            )
+                                                        }
+                                                    >
+                                                        <Plus className="size-4" />
+                                                        افزودن خدمت
+                                                    </Button>
+                                                </div>
+                                            </section>
+                                        )}
+
+                                        {stationDialogRequiresMatchResult && (
+                                            <section className="space-y-3 rounded-2xl border p-4">
+                                                <div>
+                                                    <h3 className="text-sm font-semibold">
+                                                        نتیجه مسابقه
+                                                    </h3>
+                                                    <p className="mt-1 text-xs leading-5 text-muted-foreground">
+                                                        برای پایان نشست این نوع
+                                                        دستگاه، ثبت نام برنده و
+                                                        بازنده الزامی است.
+                                                    </p>
+                                                </div>
+                                                {matchResultsEnabled &&
+                                                stationDialogMatchResult ? (
+                                                    <div className="grid gap-3 sm:grid-cols-2">
+                                                        <label className="grid gap-1 text-xs">
+                                                            نام برنده
+                                                            <input
+                                                                required
+                                                                maxLength={120}
+                                                                value={
+                                                                    stationDialogMatchResult.winnerName
+                                                                }
+                                                                onChange={(
+                                                                    event,
+                                                                ) =>
+                                                                    setMatchResultDrafts(
+                                                                        (
+                                                                            current,
+                                                                        ) => ({
+                                                                            ...current,
+                                                                            [stationSessionDialog.id]:
+                                                                                {
+                                                                                    ...stationDialogMatchResult,
+                                                                                    winnerName:
+                                                                                        event
+                                                                                            .target
+                                                                                            .value,
+                                                                                },
+                                                                        }),
+                                                                    )
+                                                                }
+                                                                className="h-10 rounded-xl border bg-background px-3 text-sm"
+                                                                disabled={
+                                                                    submitting ||
+                                                                    !props.canManage
+                                                                }
+                                                            />
+                                                        </label>
+                                                        <label className="grid gap-1 text-xs">
+                                                            نام بازنده
+                                                            <input
+                                                                required
+                                                                maxLength={120}
+                                                                value={
+                                                                    stationDialogMatchResult.loserName
+                                                                }
+                                                                onChange={(
+                                                                    event,
+                                                                ) =>
+                                                                    setMatchResultDrafts(
+                                                                        (
+                                                                            current,
+                                                                        ) => ({
+                                                                            ...current,
+                                                                            [stationSessionDialog.id]:
+                                                                                {
+                                                                                    ...stationDialogMatchResult,
+                                                                                    loserName:
+                                                                                        event
+                                                                                            .target
+                                                                                            .value,
+                                                                                },
+                                                                        }),
+                                                                    )
+                                                                }
+                                                                className="h-10 rounded-xl border bg-background px-3 text-sm"
+                                                                disabled={
+                                                                    submitting ||
+                                                                    !props.canManage
+                                                                }
+                                                            />
+                                                        </label>
+                                                    </div>
+                                                ) : (
+                                                    <p
+                                                        role="status"
+                                                        className="text-sm text-destructive"
+                                                    >
+                                                        ثبت نتیجه در Backend
+                                                        هنوز برای این نشست فعال
+                                                        نیست؛ پایان نشست در
+                                                        دسترس نیست.
+                                                    </p>
+                                                )}
+                                            </section>
+                                        )}
+
+                                        <DialogFooter className="gap-2 sm:justify-between">
+                                            <Button
+                                                type="button"
+                                                variant="outline"
+                                                disabled={submitting}
+                                                onClick={() =>
+                                                    closeStationSessionDialog()
+                                                }
+                                            >
+                                                انصراف
+                                            </Button>
+                                            <Button
+                                                type="button"
+                                                variant="destructive"
+                                                disabled={
+                                                    submitting ||
+                                                    !props.canManage ||
+                                                    (stationDialogRequiresMatchResult &&
+                                                        (!matchResultsEnabled ||
+                                                            !stationDialogMatchResult?.winnerName.trim() ||
+                                                            !stationDialogMatchResult?.loserName.trim() ||
+                                                            stationDialogMatchResult.winnerName
+                                                                .trim()
+                                                                .toLocaleLowerCase() ===
+                                                                stationDialogMatchResult.loserName
+                                                                    .trim()
+                                                                    .toLocaleLowerCase()))
+                                                }
+                                                onClick={() =>
+                                                    endSession(
+                                                        stationSessionDialog,
+                                                        stationDialogRequiresMatchResult &&
+                                                            stationDialogMatchResult
+                                                            ? stationDialogMatchResult
+                                                            : undefined,
+                                                    )
+                                                }
+                                            >
+                                                {submitting ? (
+                                                    <>
+                                                        <RefreshCw className="size-4 animate-spin" />
+                                                        در حال پایان نشست…
+                                                    </>
+                                                ) : (
+                                                    <>
+                                                        <Square className="size-4" />
+                                                        توقف و پایان نشست
+                                                    </>
+                                                )}
+                                            </Button>
+                                        </DialogFooter>
+                                    </div>
+                                ) : (
+                                    <div className="space-y-4">
+                                        {stationSessionDialog.bill ? (
+                                            <section className="space-y-3 rounded-2xl border p-4">
+                                                <div className="flex flex-wrap items-center justify-between gap-2">
+                                                    <h3 className="font-semibold">
+                                                        صورتحساب نهایی
+                                                    </h3>
+                                                    <Badge
+                                                        variant={
+                                                            stationSessionDialog
+                                                                .bill.status ===
+                                                            'settled'
+                                                                ? 'default'
+                                                                : 'outline'
+                                                        }
+                                                    >
+                                                        {billStatusLabel[
+                                                            stationSessionDialog
+                                                                .bill.status
+                                                        ] ??
+                                                            stationSessionDialog
+                                                                .bill.status}
+                                                    </Badge>
+                                                </div>
+                                                {props.canViewFinance && (
+                                                    <div className="space-y-2 text-sm">
+                                                        {(
+                                                            stationSessionDialog
+                                                                .bill.items ??
+                                                            []
+                                                        ).map((item) => (
+                                                            <div
+                                                                key={item.id}
+                                                                className="flex items-start justify-between gap-3"
+                                                            >
+                                                                <span>
+                                                                    {
+                                                                        item.description
+                                                                    }
+                                                                    <span className="text-xs text-muted-foreground">
+                                                                        {' '}
+                                                                        ×{' '}
+                                                                        {
+                                                                            item.quantity
+                                                                        }
+                                                                    </span>
+                                                                </span>
+                                                                <span className="shrink-0 tabular-nums">
+                                                                    {
+                                                                        item.totalAmount
+                                                                    }{' '}
+                                                                    {
+                                                                        stationSessionDialog
+                                                                            .bill
+                                                                            ?.currency
+                                                                    }
+                                                                </span>
+                                                            </div>
+                                                        ))}
+                                                    </div>
+                                                )}
+                                                <div className="grid grid-cols-3 gap-2 border-t pt-3 text-sm">
+                                                    <div>
+                                                        <p className="text-xs text-muted-foreground">
+                                                            مجموع
+                                                        </p>
+                                                        <p className="mt-1 font-semibold tabular-nums">
+                                                            {
+                                                                stationSessionDialog
+                                                                    .bill
+                                                                    .totalAmount
+                                                            }
+                                                        </p>
+                                                    </div>
+                                                    <div>
+                                                        <p className="text-xs text-muted-foreground">
+                                                            پرداخت‌شده
+                                                        </p>
+                                                        <p className="mt-1 font-semibold tabular-nums">
+                                                            {
+                                                                stationSessionDialog
+                                                                    .bill
+                                                                    .paidAmount
+                                                            }
+                                                        </p>
+                                                    </div>
+                                                    <div>
+                                                        <p className="text-xs text-muted-foreground">
+                                                            مانده
+                                                        </p>
+                                                        <p className="mt-1 font-semibold tabular-nums">
+                                                            {
+                                                                stationSessionDialog
+                                                                    .bill
+                                                                    .remainingAmount
+                                                            }
+                                                        </p>
+                                                    </div>
+                                                </div>
+                                                {Number(
+                                                    stationSessionDialog.bill
+                                                        .remainingAmount,
+                                                ) <= 0 ? (
+                                                    <p
+                                                        role="status"
+                                                        className="flex items-center gap-2 text-sm font-medium text-emerald-600 dark:text-emerald-400"
+                                                    >
+                                                        صورتحساب این نشست به‌طور
+                                                        کامل تسویه شده است.
+                                                    </p>
+                                                ) : props.canSettle ? (
+                                                    <div className="space-y-3 border-t pt-3">
+                                                        {stationDialogPaymentGuide && (
+                                                            <p
+                                                                role="status"
+                                                                className="text-xs leading-5 text-muted-foreground"
+                                                            >
+                                                                {
+                                                                    stationDialogPaymentGuide.title
+                                                                }
+                                                                {' — '}
+                                                                {
+                                                                    stationDialogPaymentGuide.description
+                                                                }
+                                                            </p>
+                                                        )}
+                                                        {props.canManageFinance && (
+                                                            <div className="space-y-2">
+                                                                <p className="text-xs font-medium text-muted-foreground">
+                                                                    روش دریافت
+                                                                    وجه و حساب
+                                                                    مقصد
+                                                                </p>
+                                                                <div className="grid gap-2 sm:grid-cols-2">
+                                                                    <select
+                                                                        aria-label="روش دریافت وجه و حساب مقصد"
+                                                                        value={selectedPaymentAccountId(
+                                                                            stationSessionDialog,
+                                                                        )}
+                                                                        onChange={(
+                                                                            event,
+                                                                        ) =>
+                                                                            setPaymentAccounts(
+                                                                                (
+                                                                                    current,
+                                                                                ) => ({
+                                                                                    ...current,
+                                                                                    [stationSessionDialog.id]:
+                                                                                        event
+                                                                                            .target
+                                                                                            .value,
+                                                                                }),
+                                                                            )
+                                                                        }
+                                                                        className="h-10 rounded-xl border bg-background px-3 text-sm"
+                                                                    >
+                                                                        <option value="">
+                                                                            انتخاب
+                                                                            روش
+                                                                            دریافت
+                                                                        </option>
+                                                                        {paymentAccountOptions(
+                                                                            stationSessionDialog,
+                                                                        ).map(
+                                                                            (
+                                                                                account,
+                                                                            ) => (
+                                                                                <option
+                                                                                    key={
+                                                                                        account.id
+                                                                                    }
+                                                                                    value={
+                                                                                        account.id
+                                                                                    }
+                                                                                >
+                                                                                    {financialAccountTypeLabel[
+                                                                                        account
+                                                                                            .type
+                                                                                    ] ??
+                                                                                        'سایر'}
+                                                                                    {
+                                                                                        ' · '
+                                                                                    }
+                                                                                    {
+                                                                                        account.name
+                                                                                    }
+                                                                                    {
+                                                                                        ' · '
+                                                                                    }
+                                                                                    {
+                                                                                        account.currency
+                                                                                    }
+                                                                                </option>
+                                                                            ),
+                                                                        )}
+                                                                    </select>
+                                                                </div>
+                                                            </div>
+                                                        )}
+                                                        <div className="grid gap-2 sm:grid-cols-[minmax(0,1fr)_auto] sm:items-end">
+                                                            <MoneyInput
+                                                                aria-label="مبلغ پرداخت نشست"
+                                                                value={
+                                                                    paymentAmounts[
+                                                                        stationSessionDialog
+                                                                            .id
+                                                                    ] ??
+                                                                    stationSessionDialog
+                                                                        .bill
+                                                                        .remainingAmount
+                                                                }
+                                                                onValueChange={(
+                                                                    value,
+                                                                ) =>
+                                                                    setPaymentAmounts(
+                                                                        (
+                                                                            current,
+                                                                        ) => ({
+                                                                            ...current,
+                                                                            [stationSessionDialog.id]:
+                                                                                value,
+                                                                        }),
+                                                                    )
+                                                                }
+                                                                currency={
+                                                                    stationSessionDialog
+                                                                        .bill
+                                                                        .currency
+                                                                }
+                                                                min="0.0001"
+                                                                max={
+                                                                    stationSessionDialog
+                                                                        .bill
+                                                                        .remainingAmount
+                                                                }
+                                                                density="compact"
+                                                            />
+                                                            <Button
+                                                                type="button"
+                                                                disabled={
+                                                                    submitting ||
+                                                                    (props.canManageFinance &&
+                                                                        !selectedPaymentAccountId(
+                                                                            stationSessionDialog,
+                                                                        ))
+                                                                }
+                                                                onClick={() =>
+                                                                    payBill(
+                                                                        stationSessionDialog,
+                                                                    )
+                                                                }
+                                                            >
+                                                                <Wallet className="size-4" />
+                                                                {compareDecimalAmounts(
+                                                                    paymentAmounts[
+                                                                        stationSessionDialog
+                                                                            .id
+                                                                    ] ??
+                                                                        stationSessionDialog
+                                                                            .bill
+                                                                            .remainingAmount,
+                                                                    stationSessionDialog
+                                                                        .bill
+                                                                        .remainingAmount,
+                                                                ) === 0
+                                                                    ? 'تسویه کامل'
+                                                                    : 'ثبت پرداخت'}
+                                                            </Button>
+                                                        </div>
+                                                    </div>
+                                                ) : (
+                                                    <p className="text-sm text-muted-foreground">
+                                                        برای ثبت پرداخت این
+                                                        صورتحساب، مجوز دریافت
+                                                        وجه لازم است.
+                                                    </p>
+                                                )}
+                                            </section>
+                                        ) : (
+                                            <p className="rounded-2xl border border-dashed p-4 text-sm leading-6 text-muted-foreground">
+                                                نشست پایان یافته است. صورتحساب
+                                                هنوز در پاسخ سرور در دسترس نیست؛
+                                                اطلاعات را تازه‌سازی کنید.
+                                            </p>
+                                        )}
+
+                                        <DialogFooter>
+                                            <Button
+                                                type="button"
+                                                variant="outline"
+                                                onClick={() =>
+                                                    closeStationSessionDialog()
+                                                }
+                                            >
+                                                بستن
+                                            </Button>
+                                        </DialogFooter>
+                                    </div>
+                                )}
+                            </>
+                        ) : (
+                            <div className="space-y-3">
+                                <DialogHeader className="text-right">
+                                    <DialogTitle>
+                                        نشست در دسترس نیست
+                                    </DialogTitle>
+                                    <DialogDescription className="text-right">
+                                        اطلاعات نشست تغییر کرده است. صفحه را
+                                        تازه‌سازی کنید.
+                                    </DialogDescription>
+                                </DialogHeader>
+                                <DialogFooter>
+                                    <Button
+                                        type="button"
+                                        onClick={() =>
+                                            closeStationSessionDialog()
+                                        }
+                                    >
+                                        بستن
+                                    </Button>
+                                </DialogFooter>
+                            </div>
+                        )}
+                    </DialogContent>
+                </Dialog>
+                <Dialog
+                    open={tariffGuideStationId !== null}
+                    onOpenChange={(open) => {
+                        if (!open) setTariffGuideStationId(null);
+                    }}
+                >
+                    <DialogContent className="sm:max-w-md" dir="rtl">
+                        <div className="space-y-5">
+                            <DialogHeader className="text-right">
+                                <div className="mb-1 flex size-12 items-center justify-center rounded-2xl bg-primary/10 text-primary">
+                                    <Info className="size-6" />
+                                </div>
+                                <DialogTitle className="text-right text-lg">
+                                    برای شروع نشست، ابتدا تعرفه ایجاد کنید
+                                </DialogTitle>
+                                <DialogDescription className="text-right leading-6">
+                                    {tariffGuideStation
+                                        ? 'برای ایستگاه «' +
+                                          tariffGuideStation.name +
+                                          '» در شعبه «' +
+                                          branch.name +
+                                          '» هنوز تعرفه فعال و سازگار تعریف نشده است. ابتدا تعرفه این نوع ایستگاه را ایجاد کنید؛ سپس به همین بخش برگردید و نشست را آغاز کنید.'
+                                        : 'برای شروع نشست، ابتدا یک تعرفه فعال و سازگار در شعبه جاری ایجاد کنید.'}
+                                </DialogDescription>
+                            </DialogHeader>
+                            <DialogFooter className="gap-2">
+                                <Button
+                                    type="button"
+                                    variant="outline"
+                                    onClick={() =>
+                                        setTariffGuideStationId(null)
+                                    }
+                                >
+                                    بعداً
+                                </Button>
+                                <Button
+                                    type="button"
+                                    onClick={() => {
+                                        setTariffGuideStationId(null);
+                                        router.visit(base + '/tariffs');
+                                    }}
+                                >
+                                    <Plus className="size-4" />
+                                    ایجاد تعرفه
+                                </Button>
+                            </DialogFooter>
+                        </div>
+                    </DialogContent>
+                </Dialog>
+            </div>
         </>
     );
 }

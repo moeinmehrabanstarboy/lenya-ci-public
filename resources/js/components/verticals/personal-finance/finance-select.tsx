@@ -78,7 +78,7 @@ export function FinanceSelect({
                 aria-label={ariaLabel}
                 aria-describedby={ariaDescribedBy}
                 className={cn(
-                    'w-full min-w-0 border-border/70 bg-gradient-to-l from-background to-muted/40 text-right shadow-sm transition-[border-color,box-shadow,background-color] duration-200 outline-none hover:border-primary/40 hover:shadow-md focus-visible:border-primary focus-visible:ring-2 focus-visible:ring-primary/20 disabled:cursor-not-allowed disabled:opacity-60',
+                    'lenya-finance-select-trigger w-full min-w-0 text-right transition-colors disabled:cursor-not-allowed disabled:opacity-60',
                     triggerClass,
                     className,
                 )}
@@ -115,7 +115,7 @@ export function FinanceSelect({
             <SelectContent
                 align="start"
                 sideOffset={8}
-                className="max-w-[calc(100vw-2rem)] rounded-2xl border-border/70 bg-popover/95 p-1.5 shadow-xl ring-1 ring-border/50 backdrop-blur-xl"
+                className="lenya-finance-select-content max-w-[calc(100vw-2rem)] rounded-2xl p-1.5"
             >
                 <SelectGroup>
                     <SelectLabel className="px-3 py-2 text-[11px] font-semibold text-muted-foreground">

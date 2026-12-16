@@ -691,6 +691,7 @@ export function AppTopNavigation({ breadcrumbs = [] }: Props) {
 
     return (
         <header dir="rtl" className="lenya-app-nav sticky top-0 z-40 w-full">
+            <a className="lenya-app-skip-link" href="#main-content">رفتن به محتوای اصلی</a>
             <div className="lenya-app-nav-main mx-auto flex min-h-[4.5rem] w-full max-w-[1680px] items-center gap-3 px-3 sm:px-6 xl:px-8">
                 <Link
                     href="/dashboard"
@@ -758,7 +759,7 @@ export function AppTopNavigation({ breadcrumbs = [] }: Props) {
                         aria-haspopup="dialog"
                         aria-expanded={commandOpen}
                         aria-label="جست‌وجو و باز کردن میانبرهای لنیا"
-                        className="lenya-command-trigger h-10 gap-2 rounded-xl px-3"
+                        className="lenya-command-trigger h-11 gap-2 rounded-xl px-3"
                     >
                         <Search className="size-4" />
                         <span className="hidden text-sm font-semibold sm:inline">
@@ -778,7 +779,7 @@ export function AppTopNavigation({ breadcrumbs = [] }: Props) {
                                         'تغییر فضای حساب؛ فضای فعلی ' +
                                         currentTenant.name
                                     }
-                                    className="lenya-nav-tenant h-10 max-w-12 gap-2 rounded-xl px-2 sm:max-w-56 sm:px-3"
+                                    className="lenya-nav-tenant h-11 max-w-12 gap-2 rounded-xl px-2 sm:max-w-56 sm:px-3"
                                 >
                                     <span className="flex size-7 shrink-0 items-center justify-center rounded-lg bg-primary/10 text-primary">
                                         <Building2 className="size-4" />
@@ -819,7 +820,7 @@ export function AppTopNavigation({ breadcrumbs = [] }: Props) {
                                 <Button
                                     variant="ghost"
                                     aria-label="منوی حساب کاربری"
-                                    className="lenya-nav-user h-10 max-w-11 gap-2 overflow-hidden rounded-xl px-1 sm:max-w-44 sm:px-2"
+                                    className="lenya-nav-user h-11 max-w-11 gap-2 overflow-hidden rounded-xl px-1 sm:max-w-44 sm:px-2"
                                 >
                                     <UserInfo user={auth.user} />
                                     <ChevronsUpDown className="hidden size-3.5 text-muted-foreground sm:block" />
@@ -872,7 +873,7 @@ export function AppTopNavigation({ breadcrumbs = [] }: Props) {
                     <SheetHeader className="lenya-command-hero border-b border-white/10 px-6 pt-10 pb-6 text-right sm:px-8">
                         <span className="lenya-command-eyebrow">
                             <Command className="size-3.5" />
-                            LENYA COMMAND CENTER
+                            مرکز فرمان لنیا
                         </span>
                         <SheetTitle className="mt-3 text-right text-2xl font-black tracking-tight text-white sm:text-3xl">
                             همه ابزارها، یک دسترسی
@@ -1028,7 +1029,7 @@ export function AppTopNavigation({ breadcrumbs = [] }: Props) {
                             </span>
                             <span className="inline-flex items-center gap-1.5">
                                 <Zap className="size-3.5 text-primary" />
-                                میانبر صفحه‌کلید: Ctrl + K
+                                میانبر صفحه‌کلید: Ctrl / ⌘ + K
                             </span>
                         </div>
                     </div>

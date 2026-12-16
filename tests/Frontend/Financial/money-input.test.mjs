@@ -117,3 +117,69 @@ void test('integrates the shared money field into real business and finance paym
     assert.match(growth, /showTomanEquivalent=\{false\}/);
     assert.match(growth, /maximumFractionDigits=\{0\}/);
 });
+
+void test('hospitality reservation deposit is deduplicated and can resume after account creation', async () => {
+    const { readFile } = await import('node:fs/promises');
+    const path = await import('node:path');
+    const hospitality = await readFile(
+        path.resolve(
+            process.cwd(),
+            'resources/js/pages/verticals/hospitality/live/index.tsx',
+        ),
+        'utf8',
+    );
+    const accountPage = await readFile(
+        path.resolve(
+            process.cwd(),
+            'resources/js/pages/workspaces/financial-accounts/index.tsx',
+        ),
+        'utf8',
+    );
+    const controller = await readFile(
+        path.resolve(
+            process.cwd(),
+            'app/Http/Controllers/Workspaces/WorkspaceFinancialAccountController.php',
+        ),
+        'utf8',
+    );
+
+    const depositInputs = hospitality
+        .split('<MoneyInput')
+        .slice(1)
+        .map((field) => field.split('/>')[0] ?? '')
+        .filter((field) => field.includes('value={reservationDepositAmount}'));
+    assert.equal(
+        depositInputs.length,
+        1,
+        'exactly one deposit MoneyInput is required',
+    );
+    assert.ok(depositInputs[0].includes('currency={workspace.currency}'));
+    assert.ok(depositInputs[0].includes('showTomanEquivalent'));
+    const previewStart = hospitality.indexOf('پیش‌نمایش پایه:');
+    const previewEnd = hospitality.indexOf('</p>', previewStart);
+    assert.ok(previewStart >= 0 && previewEnd > previewStart);
+    assert.ok(
+        !hospitality
+            .slice(previewStart, previewEnd)
+            .includes('reservationDepositAmount'),
+        'the reservation deposit must not be repeated in the base preview',
+    );
+    assert.ok(
+        hospitality.includes("deposit_amount: reservationDepositAmount || '0'"),
+        'the entered amount must remain the raw workspace-currency payload',
+    );
+    assert.ok(hospitality.includes('reservationDepositAccounts = useMemo'));
+    assert.ok(hospitality.includes('<DialogContent'));
+    assert.ok(hospitality.includes('navigateToFinancialAccountCreation'));
+    assert.ok(hospitality.includes('sessionStorage.setItem'));
+    assert.ok(hospitality.includes('sessionStorage.getItem'));
+    assert.ok(hospitality.includes('resume_draft'));
+    assert.ok(hospitality.includes('created_account_id'));
+    assert.ok(hospitality.includes('setAvailabilityRooms(rooms)'));
+
+    assert.ok(accountPage.includes('reservationReturnUrl: string | null'));
+    assert.ok(accountPage.includes('بازگشت به فرم رزرو'));
+    assert.ok(accountPage.includes('return_to'));
+    assert.ok(controller.includes('reservationReturnUrl'));
+    assert.ok(controller.includes('branchIsActiveInWorkspace'));
+});

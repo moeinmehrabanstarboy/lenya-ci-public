@@ -1,3 +1,5 @@
+import { cn } from '@/lib/utils';
+
 export default function Heading({
     title,
     description,
@@ -8,18 +10,18 @@ export default function Heading({
     variant?: 'default' | 'small';
 }) {
     return (
-        <header className={variant === 'small' ? '' : 'mb-8 space-y-0.5'}>
+        <header className={cn('lenya-section-heading', variant === 'small' ? 'is-small' : 'mb-8 space-y-0.5')}>
             <h2
                 className={
                     variant === 'small'
-                        ? 'mb-0.5 text-base font-medium'
-                        : 'text-xl font-semibold tracking-tight'
+                        ? 'lenya-section-heading-title mb-0.5 text-base font-medium'
+                        : 'lenya-section-heading-title text-xl font-semibold tracking-tight'
                 }
             >
                 {title}
             </h2>
             {description && (
-                <p className="text-sm text-muted-foreground">{description}</p>
+                <p className="lenya-section-heading-description text-sm text-muted-foreground">{description}</p>
             )}
         </header>
     );

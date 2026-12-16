@@ -2,6 +2,7 @@
 
 @import 'tw-animate-css';
 @import './app-ui-system.css';
+@import './lenya-design-system.css';
 @import './operations-workspace.css';
 @import './workspace-command-page.css';
 @import './financial-command-page.css';
@@ -86,7 +87,7 @@
     --secondary: oklch(0.97 0 0);
     --secondary-foreground: oklch(0.205 0 0);
     --muted: oklch(0.97 0 0);
-    --muted-foreground: oklch(0.556 0 0);
+    --muted-foreground: oklch(0.52 0 0);
     --accent: oklch(0.97 0 0);
     --accent-foreground: oklch(0.205 0 0);
     --destructive: oklch(0.577 0.245 27.325);

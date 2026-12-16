@@ -2,6 +2,7 @@ import { Head, router, useForm } from '@inertiajs/react';
 import { useEffect, useState, type FormEvent } from 'react';
 
 import { Button } from '@/components/ui/button';
+import BusinessTaskSection from '@/components/workspaces/core/BusinessTaskSection';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 
@@ -108,7 +109,10 @@ export default function WebhooksIndex({
     return (
         <>
             <Head title={'Webhookهای خروجی ـ ' + workspace.name} />
-            <main dir="rtl" className="mx-auto max-w-7xl space-y-6 p-4 md:p-8">
+            <div
+                dir="rtl"
+                className="workspace-command-page workspace-command-page--webhooks mx-auto max-w-7xl space-y-6 p-4 md:p-8"
+            >
                 <header>
                     <h1 className="text-2xl font-bold">
                         اتصال‌های Webhook خروجی
@@ -174,141 +178,146 @@ export default function WebhooksIndex({
                     </section>
                 ) : null}
 
-                <section className="rounded-xl border p-5">
-                    <h2 className="font-semibold">تعریف Endpoint جدید</h2>
-                    <p className="mt-1 text-sm text-muted-foreground">
-                        مقصد باید HTTPS/443 و دامنه آن در فهرست مجاز سرور باشد.
-                        آدرس‌های داخلی، IP خصوصی و ریدایرکت پذیرفته نمی‌شوند.
-                    </p>
-                    <form onSubmit={submit} className="mt-4 space-y-4">
-                        <div className="grid gap-3 md:grid-cols-2">
-                            <div>
-                                <Label htmlFor="webhook-name">نام اتصال</Label>
-                                <Input
-                                    id="webhook-name"
-                                    value={form.data.name}
-                                    onChange={(e) =>
-                                        form.setData('name', e.target.value)
-                                    }
-                                    maxLength={100}
-                                    required
-                                />
-                                {form.errors.name ? (
-                                    <p className="mt-1 text-sm text-destructive">
-                                        {form.errors.name}
-                                    </p>
-                                ) : null}
+                <section className="space-y-3">
+                    <BusinessTaskSection
+                        className="webhook-endpoint-create-card"
+                        title="تعریف Endpoint جدید"
+                        description="مقصد باید HTTPS/443 و دامنه آن در فهرست مجاز سرور باشد. آدرس‌های داخلی، IP خصوصی و ریدایرکت پذیرفته نمی‌شوند."
+                    >
+                        <form onSubmit={submit} className="mt-4 space-y-4">
+                            <div className="grid gap-3 md:grid-cols-2">
+                                <div>
+                                    <Label htmlFor="webhook-name">
+                                        نام اتصال
+                                    </Label>
+                                    <Input
+                                        id="webhook-name"
+                                        value={form.data.name}
+                                        onChange={(e) =>
+                                            form.setData('name', e.target.value)
+                                        }
+                                        maxLength={100}
+                                        required
+                                    />
+                                    {form.errors.name ? (
+                                        <p className="mt-1 text-sm text-destructive">
+                                            {form.errors.name}
+                                        </p>
+                                    ) : null}
+                                </div>
+                                <div>
+                                    <Label htmlFor="webhook-url">
+                                        URL مقصد
+                                    </Label>
+                                    <Input
+                                        id="webhook-url"
+                                        dir="ltr"
+                                        inputMode="url"
+                                        type="url"
+                                        placeholder="https://integration.example.com/lenya/events"
+                                        value={form.data.url}
+                                        onChange={(e) =>
+                                            form.setData('url', e.target.value)
+                                        }
+                                        required
+                                    />
+                                    {form.errors.url ? (
+                                        <p className="mt-1 text-sm text-destructive">
+                                            {form.errors.url}
+                                        </p>
+                                    ) : null}
+                                </div>
+                                <div>
+                                    <Label htmlFor="webhook-attempts">
+                                        حداکثر تلاش خودکار
+                                    </Label>
+                                    <Input
+                                        id="webhook-attempts"
+                                        type="number"
+                                        min="1"
+                                        max="12"
+                                        value={form.data.max_attempts}
+                                        onChange={(e) =>
+                                            form.setData(
+                                                'max_attempts',
+                                                e.target.value,
+                                            )
+                                        }
+                                    />
+                                </div>
+                                <div>
+                                    <Label htmlFor="webhook-timeout">
+                                        مهلت پاسخ (ثانیه)
+                                    </Label>
+                                    <Input
+                                        id="webhook-timeout"
+                                        type="number"
+                                        min="3"
+                                        max="30"
+                                        value={form.data.timeout_seconds}
+                                        onChange={(e) =>
+                                            form.setData(
+                                                'timeout_seconds',
+                                                e.target.value,
+                                            )
+                                        }
+                                    />
+                                </div>
                             </div>
-                            <div>
-                                <Label htmlFor="webhook-url">URL مقصد</Label>
-                                <Input
-                                    id="webhook-url"
-                                    dir="ltr"
-                                    inputMode="url"
-                                    type="url"
-                                    placeholder="https://integration.example.com/lenya/events"
-                                    value={form.data.url}
-                                    onChange={(e) =>
-                                        form.setData('url', e.target.value)
-                                    }
-                                    required
-                                />
-                                {form.errors.url ? (
-                                    <p className="mt-1 text-sm text-destructive">
-                                        {form.errors.url}
-                                    </p>
-                                ) : null}
-                            </div>
-                            <div>
-                                <Label htmlFor="webhook-attempts">
-                                    حداکثر تلاش خودکار
-                                </Label>
-                                <Input
-                                    id="webhook-attempts"
-                                    type="number"
-                                    min="1"
-                                    max="12"
-                                    value={form.data.max_attempts}
-                                    onChange={(e) =>
-                                        form.setData(
-                                            'max_attempts',
-                                            e.target.value,
-                                        )
-                                    }
-                                />
-                            </div>
-                            <div>
-                                <Label htmlFor="webhook-timeout">
-                                    مهلت پاسخ (ثانیه)
-                                </Label>
-                                <Input
-                                    id="webhook-timeout"
-                                    type="number"
-                                    min="3"
-                                    max="30"
-                                    value={form.data.timeout_seconds}
-                                    onChange={(e) =>
-                                        form.setData(
-                                            'timeout_seconds',
-                                            e.target.value,
-                                        )
-                                    }
-                                />
-                            </div>
-                        </div>
-                        <fieldset className="space-y-2">
-                            <legend className="text-sm font-medium">
-                                رویدادهای قابل ارسال
-                            </legend>
-                            <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
-                                {events.map((eventKey) => (
-                                    <label
-                                        key={eventKey}
-                                        className="flex items-center gap-2 rounded-lg border p-3 text-sm"
-                                    >
-                                        <input
-                                            type="checkbox"
-                                            checked={form.data.events.includes(
-                                                eventKey,
-                                            )}
-                                            onChange={(e) =>
-                                                form.setData(
-                                                    'events',
-                                                    e.target.checked
-                                                        ? [
-                                                              ...form.data
-                                                                  .events,
-                                                              eventKey,
-                                                          ]
-                                                        : form.data.events.filter(
-                                                              (v) =>
-                                                                  v !==
+                            <fieldset className="space-y-2">
+                                <legend className="text-sm font-medium">
+                                    رویدادهای قابل ارسال
+                                </legend>
+                                <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
+                                    {events.map((eventKey) => (
+                                        <label
+                                            key={eventKey}
+                                            className="flex items-center gap-2 rounded-lg border p-3 text-sm"
+                                        >
+                                            <input
+                                                type="checkbox"
+                                                checked={form.data.events.includes(
+                                                    eventKey,
+                                                )}
+                                                onChange={(e) =>
+                                                    form.setData(
+                                                        'events',
+                                                        e.target.checked
+                                                            ? [
+                                                                  ...form.data
+                                                                      .events,
                                                                   eventKey,
-                                                          ),
-                                                )
-                                            }
-                                        />
-                                        {eventLabels[eventKey] ?? eventKey}
-                                    </label>
-                                ))}
-                            </div>
-                        </fieldset>
-                        {form.errors.events ? (
-                            <p className="text-sm text-destructive">
-                                {form.errors.events}
-                            </p>
-                        ) : null}
-                        <Button
-                            type="submit"
-                            disabled={
-                                form.processing ||
-                                !allowedHostsConfigured ||
-                                form.data.events.length === 0
-                            }
-                        >
-                            ایجاد اتصال
-                        </Button>
-                    </form>
+                                                              ]
+                                                            : form.data.events.filter(
+                                                                  (v) =>
+                                                                      v !==
+                                                                      eventKey,
+                                                              ),
+                                                    )
+                                                }
+                                            />
+                                            {eventLabels[eventKey] ?? eventKey}
+                                        </label>
+                                    ))}
+                                </div>
+                            </fieldset>
+                            {form.errors.events ? (
+                                <p className="text-sm text-destructive">
+                                    {form.errors.events}
+                                </p>
+                            ) : null}
+                            <Button
+                                type="submit"
+                                disabled={
+                                    form.processing ||
+                                    !allowedHostsConfigured ||
+                                    form.data.events.length === 0
+                                }
+                            >
+                                ایجاد اتصال
+                            </Button>
+                        </form>
+                    </BusinessTaskSection>
                 </section>
 
                 <section className="overflow-hidden rounded-xl border">
@@ -541,7 +550,7 @@ export default function WebhooksIndex({
                         </table>
                     </div>
                 </section>
-            </main>
+            </div>
         </>
     );
 }

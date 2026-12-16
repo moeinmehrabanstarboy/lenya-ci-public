@@ -1,12 +1,15 @@
-import { Head, Link, router, usePage } from '@inertiajs/react';
+import { Head, router, usePage } from '@inertiajs/react';
 import type { FormDataConvertible } from '@inertiajs/core';
+
+import LiveElapsedTime from '@/components/workspaces/core/LiveElapsedTime';
 import { useMemo, useState, type FormEvent } from 'react';
 import { ListOrdered, Plus, RefreshCw, Search, UserCheck } from 'lucide-react';
 
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
+import { VerticalHomeLink } from '@/components/verticals/vertical-home-link';
+import { default as Card } from '@/components/workspaces/core/BusinessTaskCard';
 import {
-    Card,
     CardContent,
     CardDescription,
     CardHeader,
@@ -49,6 +52,7 @@ type Entry = {
     status: string;
     revision: number;
     joined_at: string;
+    elapsed_seconds: number;
     station_id: number | null;
     station_code: string | null;
     station_name: string | null;
@@ -259,15 +263,13 @@ export default function GamingWaitlist() {
     return (
         <>
             <Head title={'صف انتظار گیم‌نت | ' + workspace.name + ' | لنیا'} />
-            <main dir="rtl" className="mx-auto max-w-7xl space-y-6 p-4 md:p-8">
+            <div
+                dir="rtl"
+                className="workspace-command-page workspace-command-page--gaming mx-auto max-w-7xl space-y-6 p-4 md:p-8"
+            >
                 <header className="flex flex-wrap items-start justify-between gap-3">
                     <div>
-                        <Link
-                            href={base}
-                            className="mb-3 inline-flex text-sm text-muted-foreground hover:text-foreground"
-                        >
-                            بازگشت به عملیات گیم‌نت
-                        </Link>
+                        <VerticalHomeLink href={base} label="داشبورد گیم‌نت" />
                         <div className="flex flex-wrap items-center gap-2">
                             <h1 className="text-2xl font-bold">
                                 صف انتظار گیم‌نت
@@ -522,6 +524,21 @@ export default function GamingWaitlist() {
                                                         entry.joined_at,
                                                         timezone,
                                                     )}
+                                                </p>
+                                                <p className="mt-1 flex flex-wrap items-center gap-1 text-xs text-muted-foreground">
+                                                    مدت انتظار:{' '}
+                                                    <LiveElapsedTime
+                                                        initialSeconds={
+                                                            entry.elapsed_seconds
+                                                        }
+                                                        running={[
+                                                            'waiting',
+                                                            'ready',
+                                                            'assigned',
+                                                        ].includes(
+                                                            entry.status,
+                                                        )}
+                                                    />
                                                 </p>
                                             </div>
                                             <div className="text-left">
@@ -791,7 +808,7 @@ export default function GamingWaitlist() {
                         )}
                     </CardContent>
                 </Card>
-            </main>
+            </div>
         </>
     );
 }

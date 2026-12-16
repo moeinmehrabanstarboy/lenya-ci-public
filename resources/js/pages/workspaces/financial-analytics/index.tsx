@@ -3,6 +3,8 @@ import type { FormEvent } from 'react';
 import { PersianDateInput } from '@/components/ui/persian-date-picker';
 import { formatPersianDate } from '@/lib/persian-calendar';
 
+import BusinessTaskSection from '@/components/workspaces/core/BusinessTaskSection';
+
 type AccountRow = {
     id: number;
     code: string;
@@ -133,7 +135,7 @@ export default function FinancialAnalyticsPage() {
     return (
         <>
             <Head title={'تحلیل مالی ـ ' + props.workspace.name} />
-            <main
+            <div
                 dir="rtl"
                 className="financial-command-page financial-command-page--analytics mx-auto max-w-7xl space-y-6 p-4 md:p-8"
             >
@@ -151,37 +153,45 @@ export default function FinancialAnalyticsPage() {
                         {props.policy.currency}
                     </p>
                 </header>
-                <form
-                    onSubmit={submit}
-                    className="flex flex-wrap items-end gap-3 rounded-xl border p-4"
+                <BusinessTaskSection
+                    className="financial-analytics-filter-card"
+                    title="فیلتر گزارش‌های تحلیلی"
+                    description="بازه زمانی تحلیل مالی را انتخاب کنید."
                 >
-                    <label className="space-y-1 text-sm">
-                        از تاریخ
-                        <PersianDateInput
-                            type="date"
-                            className="block h-10 rounded-md border bg-background px-3"
-                            value={form.data.from}
-                            onChange={(e) =>
-                                form.setData('from', e.target.value)
-                            }
-                        />
-                    </label>
-                    <label className="space-y-1 text-sm">
-                        تا تاریخ
-                        <PersianDateInput
-                            type="date"
-                            className="block h-10 rounded-md border bg-background px-3"
-                            value={form.data.to}
-                            onChange={(e) => form.setData('to', e.target.value)}
-                        />
-                    </label>
-                    <button
-                        disabled={form.processing}
-                        className="h-10 rounded-md bg-primary px-4 text-sm font-medium text-primary-foreground"
+                    <form
+                        onSubmit={submit}
+                        className="flex flex-wrap items-end gap-3"
                     >
-                        اعمال بازه
-                    </button>
-                </form>
+                        <label className="space-y-1 text-sm">
+                            از تاریخ
+                            <PersianDateInput
+                                type="date"
+                                className="block h-10 rounded-md border bg-background px-3"
+                                value={form.data.from}
+                                onChange={(e) =>
+                                    form.setData('from', e.target.value)
+                                }
+                            />
+                        </label>
+                        <label className="space-y-1 text-sm">
+                            تا تاریخ
+                            <PersianDateInput
+                                type="date"
+                                className="block h-10 rounded-md border bg-background px-3"
+                                value={form.data.to}
+                                onChange={(e) =>
+                                    form.setData('to', e.target.value)
+                                }
+                            />
+                        </label>
+                        <button
+                            disabled={form.processing}
+                            className="h-10 rounded-md bg-primary px-4 text-sm font-medium text-primary-foreground"
+                        >
+                            اعمال بازه
+                        </button>
+                    </form>
+                </BusinessTaskSection>
                 <section className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
                     <div className="rounded-xl border p-4">
                         <p className="text-sm text-muted-foreground">
@@ -729,7 +739,7 @@ export default function FinancialAnalyticsPage() {
                         </div>
                     ))}
                 </section>
-            </main>
+            </div>
         </>
     );
 }

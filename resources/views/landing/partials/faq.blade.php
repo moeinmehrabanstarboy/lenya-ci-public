@@ -1,4 +1,4 @@
-<section id="faq" class="scroll-mt-28 bg-[#fbfcf9] py-20 sm:py-28 dark:bg-[#111a16]">
+<section id="faq" class="landing-public-faq scroll-mt-28 bg-[#fbfcf9] py-20 sm:py-28 dark:bg-[#111a16]">
     <div class="mx-auto grid max-w-7xl gap-12 px-4 sm:px-6 lg:grid-cols-[.75fr_1.25fr] lg:gap-20">
         <div>
             <span class="inline-flex items-center gap-2 text-xs font-black tracking-wide text-[#348256] dark:text-[#a8e7b8]"><span class="h-px w-7 bg-current"></span> سوالات متداول</span>

@@ -8,6 +8,8 @@ import {
     ReceiptText,
 } from 'lucide-react';
 import { useState } from 'react';
+
+import LiveElapsedTime from '@/components/workspaces/core/LiveElapsedTime';
 import type { FormEvent } from 'react';
 
 import InputError from '@/components/input-error';
@@ -18,8 +20,8 @@ import {
     formatPersianDateTime,
     getTehranNowDateTime,
 } from '@/lib/persian-calendar';
+import { default as Card } from '@/components/workspaces/core/BusinessTaskCard';
 import {
-    Card,
     CardContent,
     CardDescription,
     CardHeader,
@@ -104,6 +106,9 @@ type Operation = {
     status: string;
     planned_minutes: string;
     actual_minutes: string;
+    elapsed_seconds: number | null;
+    started_at: string | null;
+    completed_at: string | null;
     work_station_id: number | null;
 };
 type EventRow = {
@@ -626,9 +631,9 @@ export default function ManufacturingOrderPage() {
     return (
         <>
             <Head title={'سفارش تولید ' + order.order_number} />
-            <main
+            <div
                 dir="rtl"
-                className="mx-auto max-w-7xl min-w-0 space-y-6 p-4 pb-12 sm:p-6 lg:p-8"
+                className="workspace-command-page workspace-command-page--manufacturing mx-auto max-w-7xl min-w-0 space-y-6 p-4 pb-12 sm:p-6 lg:p-8"
             >
                 <header className="space-y-2">
                     <Link
@@ -1539,6 +1544,23 @@ export default function ManufacturingOrderPage() {
                                                 دقیقه · واقعی{' '}
                                                 {operation.actual_minutes} دقیقه
                                             </p>
+                                            {operation.elapsed_seconds !==
+                                                null && (
+                                                <p className="mt-1 text-xs text-muted-foreground">
+                                                    زمان سپری‌شده:{' '}
+                                                    <LiveElapsedTime
+                                                        initialSeconds={
+                                                            operation.elapsed_seconds
+                                                        }
+                                                        running={
+                                                            operation.status ===
+                                                                'in_progress' &&
+                                                            order.status ===
+                                                                'in_progress'
+                                                        }
+                                                    />
+                                                </p>
+                                            )}
                                         </div>
                                         <Badge
                                             variant={
@@ -2387,7 +2409,7 @@ export default function ManufacturingOrderPage() {
                     steps={costPrerequisiteSteps}
                     footerNote="بعد از ایجاد یا فعال‌سازی منابع، دوباره به سفارش تولید برگردید. حساب مالی باید با ارز سفارش سازگار باشد؛ دسته هزینه مرجع سراسری است و دسترسی شعبه‌ای اجازه ساخت یا تغییر آن را نمی‌دهد."
                 />
-            </main>
+            </div>
         </>
     );
 }

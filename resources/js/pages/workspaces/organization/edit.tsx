@@ -157,8 +157,8 @@ export default function EditOrganization({ workspace, organization }: Props) {
     return (
         <>
             <Head title="تنظیمات سازمان" />
-            <main dir="rtl" className="workspace-command-page workspace-command-page--organization mx-auto max-w-5xl space-y-6 p-4 sm:p-6 lg:p-8">
-                <header className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+            <div dir="rtl" className="workspace-command-page workspace-command-page--organization workspace-organization-page mx-auto max-w-5xl space-y-6 p-4 sm:p-6 lg:p-8">
+                <header className="workspace-organization-header flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
                     <div>
                         <h1 className="text-2xl font-bold">تنظیمات سازمان</h1>
                         <p className="mt-1 text-sm text-muted-foreground">فضای کاری: {workspace.name}</p>
@@ -167,7 +167,7 @@ export default function EditOrganization({ workspace, organization }: Props) {
                     <Button variant="outline" asChild><Link href="/dashboard"><ArrowRight aria-hidden="true" className="ml-2 size-4" />بازگشت</Link></Button>
                 </header>
 
-                <form onSubmit={submit} className="space-y-5">
+                <form onSubmit={submit} className="workspace-organization-form space-y-5">
                     <OrganizationSection title="اطلاعات هویتی و حقوقی" description="اطلاعات رسمی سازمان؛ فقط فیلدهای موجود در قرارداد فعلی ارسال می‌شوند.">
                         <div className="grid gap-4 sm:grid-cols-2">{renderFields('identity')}</div>
                     </OrganizationSection>
@@ -232,7 +232,7 @@ export default function EditOrganization({ workspace, organization }: Props) {
                     </OrganizationSection>
 
                     <OrganizationSection title="خلاصه پیش از ذخیره" description="نمایی از مقادیر فعلی فرم برای بازبینی نهایی.">
-                        <dl className="grid gap-3 sm:grid-cols-2">
+                        <dl className="workspace-organization-review grid gap-3 sm:grid-cols-2">
                             {[
                                 ['نام سازمان', form.data.name],
                                 ['نام حقوقی', form.data.legal_name],
@@ -246,7 +246,7 @@ export default function EditOrganization({ workspace, organization }: Props) {
                                 ['روش گردکردن', form.data.rounding_mode],
                                 ['وضعیت', form.data.status === 'active' ? 'فعال' : 'غیرفعال'],
                             ].map(([label, value]) => (
-                                <div key={label} className="rounded-lg bg-muted/50 p-3">
+                                <div key={label} className="workspace-organization-review-item rounded-lg p-3">
                                     <dt className="text-xs text-muted-foreground">{label}</dt>
                                     <dd className="mt-1 break-words text-sm font-medium">{value || 'وارد نشده'}</dd>
                                 </div>
@@ -266,7 +266,7 @@ export default function EditOrganization({ workspace, organization }: Props) {
                         </Button>
                     </div>
                 </form>
-            </main>
+            </div>
         </>
     );
 }

@@ -17,6 +17,8 @@ import { Input } from '@/components/ui/input';
 import { PersianDateInput } from '@/components/ui/persian-date-picker';
 import { Label } from '@/components/ui/label';
 
+import BusinessTaskSection from '@/components/workspaces/core/BusinessTaskSection';
+
 type CurrencyTotal = {
     currency: string;
     count?: number;
@@ -186,8 +188,11 @@ export default function OrganizationBranchReport({
     return (
         <>
             <Head title={'گزارش شعب ـ ' + organization.name} />
-            <main dir="rtl" className="mx-auto max-w-7xl space-y-6 p-4 md:p-8">
-                <header className="space-y-3">
+            <div
+                dir="rtl"
+                className="workspace-branch-reports-page mx-auto max-w-7xl space-y-6 p-4 md:p-8"
+            >
+                <header className="workspace-branch-reports-header space-y-3">
                     <Link
                         href={'/workspaces/' + workspace.id + '/branches'}
                         className="inline-flex items-center gap-2 text-sm text-muted-foreground hover:text-foreground"
@@ -224,13 +229,16 @@ export default function OrganizationBranchReport({
                     </div>
                 </header>
 
-                <section className="rounded-xl border bg-card p-4 sm:p-5">
+                <BusinessTaskSection
+                    className="branch-report-filters-card"
+                    title="فیلتر و مقایسه گزارش شعب"
+                    description="بازه زمانی، شعب مورد مقایسه و محدوده نتایج را انتخاب کنید."
+                >
                     <div className="mb-4 flex items-center gap-2">
                         <Filter
                             aria-hidden="true"
                             className="size-4 text-muted-foreground"
                         />
-                        <h2 className="font-semibold">فیلتر و مقایسه</h2>
                     </div>
                     <form
                         onSubmit={submit}
@@ -357,9 +365,9 @@ export default function OrganizationBranchReport({
                             </Button>
                         </div>
                     </form>
-                </section>
+                </BusinessTaskSection>
 
-                <section className="space-y-3">
+                <section className="workspace-branch-reports-section space-y-3">
                     <h2 className="font-semibold">
                         خلاصه سازمان در محدوده انتخاب‌شده
                     </h2>
@@ -468,7 +476,7 @@ export default function OrganizationBranchReport({
                 </section>
 
                 {canViewFinancials && (
-                    <section className="grid gap-4 xl:grid-cols-2">
+                    <section className="workspace-branch-reports-grid grid gap-4 xl:grid-cols-2">
                         <div className="rounded-xl border bg-card p-4">
                             <h2 className="font-semibold">
                                 مبلغ ناخالص اسناد فروش به تفکیک ارز
@@ -557,7 +565,7 @@ export default function OrganizationBranchReport({
                     </section>
                 )}
 
-                <section className="space-y-3">
+                <section className="workspace-branch-reports-section space-y-3">
                     <div className="flex items-end justify-between gap-3">
                         <div>
                             <h2 className="font-semibold">مقایسه عملکرد شعب</h2>
@@ -856,7 +864,7 @@ export default function OrganizationBranchReport({
                     سفارش‌های خرید به‌صورت تعداد و وضعیت گزارش می‌شوند و مقدار آن‌ها
                     به‌عنوان هزینه قطعی تلقی نشده است.
                 </p>
-            </main>
+            </div>
         </>
     );
 }

@@ -3,6 +3,8 @@ import { useMemo, type FormEvent } from 'react';
 
 import { Button } from '@/components/ui/button';
 
+import BusinessTaskSection from '@/components/workspaces/core/BusinessTaskSection';
+
 type Resource = {
     label: string;
     fields: Record<string, string>;
@@ -109,7 +111,10 @@ export default function DataImportReview({
     return (
         <>
             <Head title={'بازبینی Import ـ ' + record.original_name} />
-            <main dir="rtl" className="mx-auto max-w-7xl space-y-6 p-4 md:p-8">
+            <div
+                dir="rtl"
+                className="workspace-command-page workspace-command-page--data-exchange-import mx-auto max-w-7xl space-y-6 p-4 md:p-8"
+            >
                 <header className="flex flex-wrap items-start justify-between gap-3">
                     <div>
                         <h1 className="text-2xl font-bold">
@@ -238,15 +243,11 @@ export default function DataImportReview({
                 )}
 
                 {canConfigure ? (
-                    <section className="rounded-xl border p-5">
-                        <h2 className="font-semibold">
-                            نگاشت ستون‌ها و سیاست داده تکراری
-                        </h2>
-                        <p className="mt-1 text-sm text-muted-foreground">
-                            برای هر فیلد سیستم، ستون متناظر فایل را انتخاب کنید.
-                            ابتدا Dry Run اجرا می‌شود و هیچ داده‌ای در جداول اصلی
-                            ثبت نخواهد شد.
-                        </p>
+                    <BusinessTaskSection
+                        className="data-import-mapping-card"
+                        title="نگاشت ستون‌ها و سیاست داده تکراری"
+                        description="ستون‌های فایل را به فیلدهای سیستم نگاشت کنید؛ ابتدا Dry Run اجرا می‌شود و داده‌ای در جداول اصلی ثبت نخواهد شد."
+                    >
                         <form
                             onSubmit={submitMapping}
                             className="mt-4 space-y-4"
@@ -335,7 +336,7 @@ export default function DataImportReview({
                                     : 'ذخیره نگاشت و اجرای Dry Run'}
                             </Button>
                         </form>
-                    </section>
+                    </BusinessTaskSection>
                 ) : null}
 
                 {record.status === 'validated' ? (
@@ -460,7 +461,7 @@ export default function DataImportReview({
                         </div>
                     </section>
                 ) : null}
-            </main>
+            </div>
         </>
     );
 }

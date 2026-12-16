@@ -5,6 +5,7 @@ import type { FormEvent } from 'react';
 
 import InputError from '@/components/input-error';
 import { Button } from '@/components/ui/button';
+import BusinessTaskSection from '@/components/workspaces/core/BusinessTaskSection';
 import { Input } from '@/components/ui/input';
 import { FinancialCategoryPicker } from '@/components/verticals/personal-finance/financial-category-picker';
 import { MoneyInput } from '@/components/ui/money-input';
@@ -131,9 +132,9 @@ export default function WorkspaceBudgets({
     return (
         <>
             <Head title={'بودجه‌بندی ـ ' + workspace.name} />
-            <main
+            <div
                 dir="rtl"
-                className="workspace-command-page workspace-command-page--finance mx-auto w-full max-w-7xl space-y-6 p-4 sm:p-6 lg:p-8"
+                className="workspace-command-page workspace-command-page--finance financial-command-page financial-command-page--budgets mx-auto w-full max-w-7xl space-y-6 p-4 sm:p-6 lg:p-8"
             >
                 <header className="relative isolate overflow-hidden rounded-3xl border border-slate-200/80 bg-gradient-to-br from-white via-white to-slate-50/90 p-5 shadow-sm sm:p-7 dark:border-slate-800 dark:from-slate-900 dark:via-slate-900 dark:to-slate-950">
                     <Link
@@ -169,8 +170,10 @@ export default function WorkspaceBudgets({
                     </p>
                 )}
                 {canManage && (
-                    <section className="rounded-2xl border border-slate-200/80 bg-white/85 p-5 shadow-sm dark:border-slate-800 dark:bg-slate-900/70">
-                        <h2 className="mb-4 font-semibold">تعریف بودجه جدید</h2>
+                    <BusinessTaskSection
+                        className="budget-creation-panel"
+                        title="تعریف بودجه جدید"
+                    >
                         <form
                             onSubmit={submit}
                             className="grid gap-4 md:grid-cols-2 xl:grid-cols-3"
@@ -362,7 +365,7 @@ export default function WorkspaceBudgets({
                                 ابتدا در دفترکل یک دسته‌بندی هزینه ایجاد کنید.
                             </p>
                         )}
-                    </section>
+                    </BusinessTaskSection>
                 )}
 
                 <section className="space-y-3">
@@ -474,7 +477,7 @@ export default function WorkspaceBudgets({
                     مصرف واقعی از هزینه‌های ثبت‌شده در دفترکل محاسبه می‌شود؛ ثبت‌های
                     معکوس از مصرف کسر می‌شوند.
                 </p>
-            </main>
+            </div>
         </>
     );
 }

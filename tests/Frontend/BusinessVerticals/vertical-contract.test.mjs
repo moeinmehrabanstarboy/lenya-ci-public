@@ -184,14 +184,86 @@ void test('gaming session page uses server-timed, revision-aware start and end o
     assert.ok(page.includes("base + '/sessions/' + session.id + '/end'"));
     assert.ok(page.includes('expected_revision: session.revision'));
     assert.ok(page.includes('idempotency_key: requestKey()'));
-    assert.ok(page.includes('if (!props.canManage) return'));
+    const endSession = page.slice(
+        page.indexOf('function endSession('),
+        page.indexOf('function correctSessionResult('),
+    );
+    assert.match(
+        endSession,
+        /if \(!props\.canManage \|\| submitting\) return;/,
+    );
     assert.ok(page.includes('زمان مرجع سرور'));
+    assert.ok(page.includes('stationSessionDialogId'));
+    assert.ok(page.includes('توقف و پایان نشست'));
+    assert.ok(page.includes('<DialogContent'));
+    assert.match(page, /payBill\(\s*stationSessionDialog\s*,?\s*\)/);
+    assert.ok(page.includes('setStationSessionDialogId('));
+    assert.ok(page.includes('.activeSession'));
+    assert.match(
+        page,
+        /stationSessionDialog\.bill[\s\S]{0,120}remainingAmount/,
+    );
+    assert.ok(page.includes('preserveState: true'));
+    assert.match(
+        endSession,
+        /onSuccess: \(\) => \{\s*closeStationSessionDialog\(\);[\s\S]*?نشست با موفقیت پایان یافت و فاکتور آن ثبت شد/,
+    );
+    assert.match(endSession, /onError: \(validationErrors\) =>/);
+    assert.match(endSession, /onHttpException: \(response\) =>/);
+    assert.match(endSession, /onNetworkError: \(\) =>/);
+    assert.equal((endSession.match(/return false;/g) ?? []).length, 2);
+    assert.doesNotMatch(endSession, /router\.reload\(/);
+    assert.match(page, /submitting \? \([\s\S]*?در حال پایان نشست/);
+    assert.match(
+        page,
+        /const fullySettled = refreshedSession\?\.bill[\s\S]*?closeStationSessionDialog\(\)/,
+    );
+    assert.match(
+        page,
+        /پرداخت با موفقیت ثبت شد و صورتحساب به‌طور کامل تسویه شد/,
+    );
     assert.ok(controller.includes('public function startSession('));
     assert.ok(controller.includes('public function endSession('));
     assert.ok(routes.includes("Route::post('/stations/{station}/sessions'"));
     assert.ok(routes.includes("Route::patch('/sessions/{session}/end'"));
-    assert.ok(page.includes('stationEvents'));
-    assert.ok(page.includes('sessionEvents'));
+    assert.ok(
+        routes.includes(
+            "Route::post('/sessions/{session}/bills/{bill}/payments'",
+        ),
+    );
+    assert.ok(controller.includes('public function paySessionBill('));
+    assert.doesNotMatch(page, /stationEvents\.map|sessionEvents\.map/);
+    const reports = read(
+        'resources/js/components/verticals/reports/operational-reports-page.tsx',
+    );
+    assert.match(reports, /gamingSessionHistory/);
+    assert.match(reports, /stationEvents\.map/);
+    assert.match(reports, /sessionEvents\.map/);
+});
+
+void test('gaming station tariff selection follows the compatible tariff count', () => {
+    const page = readRaw('resources/js/pages/verticals/gaming/live/index.tsx');
+    const controller = readRaw(
+        'app/Http/Controllers/Workspaces/GamingCenterController.php',
+    );
+    const service = readRaw('app/Services/Gaming/GamingCenterService.php');
+
+    assert.match(page, /stationTariffOptions\.length\s*===\s*1/);
+    assert.match(page, /stationTariffOptions\.length\s*>\s*1/);
+    assert.match(page, /stationTariffOptions\.length\s*===\s*0/);
+    assert.match(page, /setTariffGuideStationId\(\s*station\.id,?\s*\)/);
+    assert.match(page, /router\.visit\(base \+ '\/tariffs'\)/);
+    assert.match(page, /Number\(\s*selectedStationTariffId,?\s*\)/);
+    assert.match(
+        controller,
+        /'tariff_id' => \['nullable', 'integer', 'min:1'\]/,
+    );
+    assert.match(controller, /isset\(\$data\['tariff_id'\]\)/);
+    assert.match(service, /\?int \$tariffId/);
+    assert.match(service, /if \(\$tariffId === null\)/);
+    assert.match(service, /->limit\(2\)/);
+    assert.match(service, /->where\('device_type', \$station->device_type\)/);
+    assert.match(service, /whereNull\('branch_id'\).*branch_id/s);
 });
 
 void test('hospitality reservations use the server for availability, creation, cancellation and check-in', () => {
@@ -356,8 +428,11 @@ void test('gaming station maintenance transitions require a reason and preserve 
     assert.ok(page.includes('!reason.trim()'));
     assert.ok(page.includes('expected_revision: station.revision'));
     assert.ok(page.includes('next_status: nextStatus'));
-    assert.ok(page.includes('stationEvents.map'));
     assert.ok(page.includes('if (!props.canManage) return'));
+    const reports = read(
+        'resources/js/components/verticals/reports/operational-reports-page.tsx',
+    );
+    assert.match(reports, /stationEvents\.map/);
     assert.ok(controller.includes('public function updateStationStatus('));
     assert.ok(
         controller.includes("'reason' => ['required', 'string', 'min:2'"),
@@ -1118,7 +1193,7 @@ void test('gaming dashboard supplies the branch collection expected by the branc
     assert.ok(switcher.includes('branches.map('));
 });
 
-void test('gaming bill payments default only unambiguous destinations and explain missing finance setup', () => {
+void test('gaming bill payments retain account selection and do not expose income category selection', () => {
     const page = read('resources/js/pages/verticals/gaming/live/index.tsx');
 
     const contracts = [
@@ -1126,32 +1201,610 @@ void test('gaming bill payments default only unambiguous destinations and explai
         'account.currency === session.bill?.currency',
         'account.branch_id === null || account.branch_id === branch.id',
         "return accounts.length === 1 ? String(accounts[0].id) : '';",
-        'props.incomeCategories.length === 1',
         'function paymentConfigurationNotice(',
         '): PaymentConfigurationGuide | null',
         'const paymentGuide = paymentConfigurationNotice(session);',
         "title: 'حساب دریافت وجه برای این صورتحساب آماده نیست'",
-        "title: 'دسته درآمد برای ثبت پرداخت آماده نیست'",
-        "title: 'پیش‌نیازهای ثبت پرداخت کامل نیست'",
-        'یک حساب فعال با ارز «',
-        'دسته درآمد فعال در فضای کاری ایجاد کنید.',
-        'col-span-full overflow-hidden rounded-2xl',
-        '/financial-accounts',
-        '/ledger',
-        'مدیریت حساب‌های مالی',
-        'مدیریت دسته‌های مالی',
+        "title: 'حساب دریافت وجه را انتخاب کنید'",
         'paymentGuide.requiresSelection',
         '!selectedPaymentAccountId(session)',
-        '!selectedPaymentCategoryId(session)',
         "paymentAmounts[session.id] ?? bill?.remainingAmount ?? ''",
         'value={selectedPaymentAccountId( session, )}',
-        'value={selectedPaymentCategoryId( session, )}',
+        'financial_account_id: Number(accountId)',
     ];
 
     for (const contract of contracts) {
         assert.ok(
             page.includes(contract),
-            'Missing gaming payment contract: ' + contract,
+            'Missing gaming payment account contract: ' + contract,
         );
     }
+
+    assert.doesNotMatch(
+        page,
+        /incomeCategories|paymentCategories|selectedPaymentCategoryId|دسته درآمد|دستهٔ درآمد/,
+    );
+});
+
+void test('gaming result correction fields stay collapsed until requested and after a successful save', () => {
+    const page = read('resources/js/pages/verticals/gaming/live/index.tsx');
+
+    assert.match(
+        page,
+        /const \[matchResultCorrectionOpen, setMatchResultCorrectionOpen\] = useState/,
+    );
+    assert.match(
+        page,
+        /hidden=\{\s*matchResultCorrectionOpen\s*\[\s*session\s*\.id\s*\]\s*!==\s*true\s*\}/,
+    );
+    assert.match(
+        page,
+        /aria-expanded=\{\s*matchResultCorrectionOpen\s*\[\s*session\s*\.id\s*\]\s*===\s*true\s*\}/,
+    );
+    assert.match(
+        page,
+        /\[\s*session\s*\.id\s*\]\s*:\s*current\s*\[\s*session\s*\.id\s*\]\s*!==\s*true/,
+    );
+    assert.match(
+        page,
+        /setMatchResultCorrectionOpen\(\s*\(current\)\s*=>\s*\(\{\s*\.\.\.current,\s*\[\s*session\s*\.id\s*\]\s*:\s*false/,
+    );
+});
+
+void test('gaming reports move histories off the active operations page and paginate completed sessions newest-first', () => {
+    const operationsPage = read(
+        'resources/js/pages/verticals/gaming/live/index.tsx',
+    );
+    const reports = read(
+        'resources/js/components/verticals/reports/operational-reports-page.tsx',
+    );
+    const reportService = read(
+        'app/Services/Workspaces/BuildVerticalOperationalReport.php',
+    );
+    const controller = read(
+        'app/Http/Controllers/Workspaces/VerticalOperationalReportController.php',
+    );
+
+    assert.doesNotMatch(operationsPage, /تاریخچه نشست‌ها|تاریخچه ایستگاه‌ها/);
+    assert.match(reports, /تاریخچه نشست‌ها/);
+    assert.match(reports, /تاریخچه ایستگاه‌ها/);
+    assert.match(reports, /۱۰ نشست قبلی/);
+    assert.match(reports, /تمام نشست‌ها/);
+    assert.match(reports, /session_limit: nextLimit/);
+    assert.match(reportService, /where\('sessions\.status', 'completed'\)/);
+    assert.match(reportService, /orderByDesc\('sessions\.ended_at'\)/);
+    assert.match(reportService, /sessionHistoryCount/);
+    assert.match(controller, /session_limit/);
+});
+
+void test('hospitality and gaming subpages expose a consistent link to their branch vertical home', () => {
+    const homeLink = read(
+        'resources/js/components/verticals/vertical-home-link.tsx',
+    );
+    const hospitality = read(
+        'resources/js/pages/verticals/hospitality/live/index.tsx',
+    );
+    const gaming = read('resources/js/pages/verticals/gaming/live/index.tsx');
+    const gamingReservations = read(
+        'resources/js/pages/verticals/gaming/reservations/index.tsx',
+    );
+    const gamingWaitlist = read(
+        'resources/js/pages/verticals/gaming/waitlist/index.tsx',
+    );
+    const reports = read(
+        'resources/js/components/verticals/reports/operational-reports-page.tsx',
+    );
+    const reportController = readRaw(
+        'app/Http/Controllers/Workspaces/VerticalOperationalReportController.php',
+    );
+
+    assert.match(homeLink, /<Link href=\{href\}/);
+    assert.match(homeLink, /<LayoutDashboard/);
+    assert.match(
+        hospitality,
+        /<VerticalHomeLink href=\{base\} label="صفحه اصلی اقامت‌داری"/,
+    );
+    assert.match(
+        gaming,
+        /<VerticalHomeLink href=\{base\} label="داشبورد گیم‌نت"/,
+    );
+    assert.match(
+        gamingReservations,
+        /<VerticalHomeLink href=\{base\} label="داشبورد گیم‌نت"/,
+    );
+    assert.match(
+        gamingWaitlist,
+        /<VerticalHomeLink href=\{base\} label="داشبورد گیم‌نت"/,
+    );
+    assert.match(reports, /verticalHomeUrl\?: string/);
+    assert.match(reports, /props\.verticalHomeUrl && props\.verticalHomeLabel/);
+    assert.match(
+        reportController,
+        /verticalHomeUrl.*workspaces\.gaming\.show/s,
+    );
+    assert.match(
+        reportController,
+        /verticalHomeUrl.*workspaces\.hospitality\.show/s,
+    );
+});
+
+void test('hospitality creation workflows use compact accessible task disclosures', () => {
+    const page = readRaw(
+        'resources/js/pages/verticals/hospitality/live/index.tsx',
+    );
+    const disclosure = readRaw(
+        'resources/js/components/workspaces/core/TaskDisclosure.tsx',
+    );
+    const service = readRaw('app/Services/Hospitality/HospitalityService.php');
+
+    const workflows = [
+        ['تعریف نوع اتاق', 'createRoomType'],
+        ['ثبت اتاق فیزیکی', 'createRoom'],
+        ['تعریف تعرفه اتاق', 'createRate'],
+        ['ثبت رزرو', 'createReservation'],
+        ['ایجاد وظیفه خانه‌داری', 'createTask'],
+    ];
+
+    for (const [title, handler] of workflows) {
+        const titleAt = page.indexOf('title="' + title + '"');
+        assert.notEqual(titleAt, -1, 'Missing task disclosure title: ' + title);
+
+        const disclosureStart = page.lastIndexOf('<TaskDisclosure', titleAt);
+        const disclosureEnd = page.indexOf(
+            '</TaskDisclosure>',
+            disclosureStart,
+        );
+        const formAt = page.indexOf(
+            'onSubmit={' + handler + '}',
+            disclosureStart,
+        );
+
+        assert.ok(disclosureStart >= 0, 'Missing disclosure wrapper: ' + title);
+        assert.ok(
+            formAt > titleAt,
+            'Form is not inside the disclosure: ' + title,
+        );
+        assert.ok(
+            disclosureEnd > formAt,
+            'Disclosure closes before its form: ' + title,
+        );
+    }
+
+    assert.match(disclosure, /<CollapsibleTrigger asChild>/);
+    assert.match(disclosure, /<CollapsibleContent/);
+    assert.match(disclosure, /type="button"/);
+    assert.match(disclosure, /defaultOpen = false/);
+    assert.match(disclosure, /focus-visible:ring-2/);
+    assert.match(disclosure, /aria-expanded|CollapsibleTrigger/);
+
+    const roomStart = service.indexOf('public function createRoom(');
+    const rateStart = service.indexOf('public function createRate(', roomStart);
+    assert.ok(
+        roomStart >= 0 && rateStart > roomStart,
+        'Cannot locate room registration service',
+    );
+    const createRoom = service.slice(roomStart, rateStart);
+    assert.match(createRoom, /->where\('branch_id', \$branch->id\)/);
+    assert.match(createRoom, /شماره اتاق در این شعبه تکراری است/);
+});
+
+void test('all business operational pages collapse cards that contain native forms', () => {
+    const pages = [
+        'resources/js/pages/verticals/gaming/live/index.tsx',
+        'resources/js/pages/verticals/gaming/reservations/index.tsx',
+        'resources/js/pages/verticals/gaming/waitlist/index.tsx',
+        'resources/js/pages/verticals/hospitality/live/index.tsx',
+        'resources/js/pages/verticals/restaurant/live/index.tsx',
+        'resources/js/pages/verticals/restaurant/reservations/index.tsx',
+        'resources/js/pages/verticals/store/variants/index.tsx',
+        'resources/js/pages/verticals/store/live/purchase-payments/index.tsx',
+        'resources/js/pages/workspaces/manufacturing/index.tsx',
+        'resources/js/pages/workspaces/manufacturing/order.tsx',
+        'resources/js/components/workspaces/operations/operations-live-page.tsx',
+    ];
+
+    for (const path of pages) {
+        assert.ok(
+            readRaw(path).includes('import { default as Card }'),
+            'Business page does not use disclosure-aware cards: ' + path,
+        );
+    }
+
+    const taskCard = readRaw(
+        'resources/js/components/workspaces/core/BusinessTaskCard.tsx',
+    );
+    const disclosure = readRaw(
+        'resources/js/components/workspaces/core/TaskDisclosure.tsx',
+    );
+
+    assert.ok(taskCard.includes('function hasNativeForm'));
+    assert.ok(taskCard.includes('node.type === TaskDisclosure'));
+    assert.ok(taskCard.includes("child.type.toLowerCase() === 'form'"));
+    assert.ok(taskCard.includes('CardHeader'));
+    assert.ok(taskCard.includes('CardTitle'));
+    assert.ok(taskCard.includes('CardDescription'));
+    assert.ok(taskCard.includes('CardContent'));
+    assert.ok(taskCard.includes('hasInlineValidationError'));
+    assert.ok(taskCard.includes('headerActions'));
+    assert.ok(taskCard.includes('removeElement'));
+    assert.ok(taskCard.includes('containsDescendantByName'));
+    assert.ok(disclosure.includes('headerActions'));
+    assert.ok(disclosure.includes('<CollapsibleTrigger asChild>'));
+    assert.ok(disclosure.includes('<CollapsibleContent'));
+    assert.ok(disclosure.includes('forceOpen'));
+});
+
+void test('the shared Card primitive collapses form-bearing cards across every Inertia page', () => {
+    const card = readRaw('resources/js/components/ui/card.tsx');
+    const taskCard = readRaw(
+        'resources/js/components/workspaces/core/BusinessTaskCard.tsx',
+    );
+    const disclosure = readRaw(
+        'resources/js/components/workspaces/core/TaskDisclosure.tsx',
+    );
+    const financeKit = readRaw(
+        'resources/js/components/verticals/personal-finance/finance-kit.tsx',
+    );
+    const organizationSection = readRaw(
+        'resources/js/components/workspaces/core/OrganizationSection.tsx',
+    );
+    const taskSection = readRaw(
+        'resources/js/components/workspaces/core/BusinessTaskSection.tsx',
+    );
+
+    assert.match(card, /import BusinessTaskCard from/);
+    assert.match(card, /<BusinessTaskCard/);
+    assert.match(taskCard, /function hasNativeForm/);
+    assert.match(taskCard, /node\.type === TaskDisclosure/);
+    assert.match(taskCard, /name === 'Card'/);
+    assert.match(taskCard, /findDescendantByName/);
+    assert.match(taskCard, /taskTitle\?/);
+    assert.match(taskCard, /hasInlineValidationError/);
+    assert.match(
+        taskCard,
+        /function hasInlineValidationError[\s\S]*?isNestedCard\(child\)/,
+        'Validation errors in nested cards must not open the parent card.',
+    );
+    assert.match(disclosure, /<CollapsibleTrigger asChild>/);
+    assert.match(disclosure, /<CollapsibleContent/);
+    assert.match(
+        disclosure,
+        /<CollapsibleContent\s+forceMount\s+hidden=\{!isOpen\}/,
+        'Collapsed form content must stay mounted but hidden while preserving entered values.',
+    );
+    assert.match(
+        disclosure,
+        /aria-hidden=\{!isOpen\}/,
+        'Collapsed form content must be removed from the accessibility tree.',
+    );
+    assert.doesNotMatch(disclosure, /from ['"]@\/components\/ui\/card['"]/);
+    assert.match(financeKit, /export function SectionCard/);
+    assert.match(financeKit, /return <Card/);
+    assert.match(
+        organizationSection,
+        /<Card\s+forceCollapsible/,
+        'Organization cards must remain collapsible when their form is owned by a parent.',
+    );
+    assert.match(card, /forceCollapsible=\{forceCollapsible\}/);
+    assert.match(taskCard, /forceCollapsible/);
+
+    const workspaceCreate = readRaw('resources/js/pages/workspaces/create.tsx');
+    const organizationEdit = readRaw(
+        'resources/js/pages/workspaces/organization/edit.tsx',
+    );
+    assert.match(workspaceCreate, /<OrganizationSection/);
+    assert.match(workspaceCreate, /<form\b/);
+    assert.match(organizationEdit, /<OrganizationSection/);
+    assert.match(organizationEdit, /<form\b/);
+    assert.match(taskSection, /<Card/);
+    assert.match(taskSection, /CardTitle/);
+    assert.match(taskSection, /CardDescription/);
+});
+
+void test('workspace task cards collapse all major form-bearing configuration sections', () => {
+    const sections = [
+        [
+            'resources/js/pages/workspaces/branches/index.tsx',
+            'workspace-branches-form',
+        ],
+        [
+            'resources/js/pages/workspaces/branches/members/index.tsx',
+            'workspace-branch-members-panel',
+        ],
+        [
+            'resources/js/pages/workspaces/branches/transfers/index.tsx',
+            'workspace-branch-transfers-panel',
+        ],
+        [
+            'resources/js/pages/workspaces/branches/reports/index.tsx',
+            'branch-report-filters-card',
+        ],
+        [
+            'resources/js/pages/workspaces/budgets/index.tsx',
+            'budget-creation-panel',
+        ],
+        ['resources/js/pages/workspaces/cheques/index.tsx', 'ثبت چک'],
+        [
+            'resources/js/pages/workspaces/cheques/aging.tsx',
+            'cheque-working-calendar-card',
+        ],
+        [
+            'resources/js/pages/workspaces/cheques/reminders.tsx',
+            'cheque-reminder-create-card',
+        ],
+        [
+            'resources/js/pages/workspaces/api-tokens/index.tsx',
+            'api-token-create-card',
+        ],
+        [
+            'resources/js/pages/workspaces/bank-reconciliation/index.tsx',
+            'bank-reconciliation-import-card',
+        ],
+        [
+            'resources/js/pages/workspaces/data-exchange/index.tsx',
+            'شروع Import',
+        ],
+        [
+            'resources/js/pages/workspaces/data-exchange/import.tsx',
+            'data-import-mapping-card',
+        ],
+        [
+            'resources/js/pages/workspaces/financial-accounts/index.tsx',
+            'financial-account-create-card',
+        ],
+        [
+            'resources/js/pages/workspaces/financial-analytics/index.tsx',
+            'financial-analytics-filter-card',
+        ],
+        [
+            'resources/js/pages/workspaces/financial-balances/index.tsx',
+            'financial-opening-balance-card',
+        ],
+        [
+            'resources/js/pages/workspaces/financial-reports/index.tsx',
+            'financial-report-filters-card',
+        ],
+        [
+            'resources/js/pages/workspaces/ledger/index.tsx',
+            'ledger-transaction-create-card',
+        ],
+        [
+            'resources/js/pages/workspaces/loyalty/index.tsx',
+            'loyalty-program-card',
+        ],
+        [
+            'resources/js/pages/workspaces/members/index.tsx',
+            'workspace-member-invite-card',
+        ],
+        [
+            'resources/js/pages/workspaces/payroll/components.tsx',
+            'payroll-component-create-card',
+        ],
+        [
+            'resources/js/pages/workspaces/payroll/contract-revisions.tsx',
+            'payroll-contract-revision-card',
+        ],
+        [
+            'resources/js/pages/workspaces/payroll/corrections/index.tsx',
+            'payroll-correction-draft-card',
+        ],
+        [
+            'resources/js/pages/workspaces/payroll/reports/index.tsx',
+            'payroll-report-filters-card',
+        ],
+        [
+            'resources/js/pages/workspaces/payroll/time-entries/index.tsx',
+            'payroll-time-entry-create-card',
+        ],
+        [
+            'resources/js/pages/workspaces/settings/edit.tsx',
+            'workspace-settings-form-card',
+        ],
+        [
+            'resources/js/pages/workspaces/payroll/index.tsx',
+            'payroll-employee-create-card',
+        ],
+        ['resources/js/pages/workspaces/sms/index.tsx', 'sms-settings-card'],
+        [
+            'resources/js/pages/workspaces/tax-invoices/index.tsx',
+            'tax-profile-create-card',
+        ],
+        [
+            'resources/js/pages/workspaces/tax-invoices/fiscal-memories/index.tsx',
+            'tax-fiscal-memory-create-card',
+        ],
+        [
+            'resources/js/pages/workspaces/tax-invoices/submissions/show.tsx',
+            'tax-fiscal-assignment-card',
+        ],
+        [
+            'resources/js/pages/workspaces/webhooks/index.tsx',
+            'webhook-endpoint-create-card',
+        ],
+    ];
+
+    for (const [path, marker] of sections) {
+        const page = readRaw(path);
+        assert.ok(
+            page.includes('BusinessTaskSection') ||
+                page.includes('TaskDisclosure'),
+            'Missing shared task disclosure component: ' + path,
+        );
+        assert.ok(
+            page.includes(marker),
+            'Missing compact task card marker: ' + marker + ' in ' + path,
+        );
+        assert.match(
+            page,
+            /<form\b/,
+            'Expected at least one native form in ' + path,
+        );
+    }
+
+    const payrollCorrections = readRaw(
+        'resources/js/pages/workspaces/payroll/corrections/index.tsx',
+    );
+    assert.match(
+        payrollCorrections,
+        /title="لغو پیش‌نویس اصلاحیه"[\s\S]*?defaultOpen/,
+    );
+    assert.match(
+        payrollCorrections,
+        /title="رد اصلاحیه حقوق"[\s\S]*?defaultOpen/,
+    );
+
+    const payrollTimeEntries = readRaw(
+        'resources/js/pages/workspaces/payroll/time-entries/index.tsx',
+    );
+    assert.match(
+        payrollTimeEntries,
+        /title="رد ورودی کارکرد"[\s\S]*?defaultOpen/,
+    );
+
+    const ledger = readRaw('resources/js/pages/workspaces/ledger/index.tsx');
+    const categoryStart = ledger.indexOf(
+        'className="ledger-category-create-card"',
+    );
+    const categoryEnd = ledger.indexOf(
+        'className="ledger-cost-center-create-card"',
+    );
+    assert.ok(categoryStart >= 0 && categoryEnd > categoryStart);
+    const categorySection = ledger.slice(categoryStart, categoryEnd);
+    assert.match(
+        categorySection,
+        /\{canManageWorkspaceWide\s*&&\s*\(\s*<form\b/,
+        'Category creation must remain permission-gated.',
+    );
+    assert.match(categorySection, /<\/form>\s*\)\}/);
+});
+
+void test('personal finance form cards use the shared disclosure-aware SectionCard', () => {
+    const pages = [
+        'resources/js/pages/verticals/personal-finance/accounts/index.tsx',
+        'resources/js/pages/verticals/personal-finance/budgets/index.tsx',
+        'resources/js/pages/verticals/personal-finance/goals/index.tsx',
+        'resources/js/pages/verticals/personal-finance/recurring/index.tsx',
+        'resources/js/pages/verticals/personal-finance/reports/index.tsx',
+        'resources/js/pages/verticals/personal-finance/transactions/index.tsx',
+    ];
+
+    for (const path of pages) {
+        const page = readRaw(path);
+        assert.match(page, /finance-kit/);
+        assert.match(page, /<SectionCard\b/);
+        assert.match(page, /<form\b/);
+    }
+
+    const financeKit = readRaw(
+        'resources/js/components/verticals/personal-finance/finance-kit.tsx',
+    );
+    assert.match(financeKit, /export function SectionCard/);
+    assert.match(financeKit, /return <Card/);
+});
+
+void test('payables payment form remains inside the shared disclosure-aware Card', () => {
+    const page = readRaw(
+        'resources/js/pages/workspaces/financial-payables/index.tsx',
+    );
+    const cardStart = page.indexOf('<Card key={item.id}>');
+    const formStart = page.indexOf('<form', cardStart);
+    const cardEnd = page.indexOf('</Card>', formStart);
+    assert.ok(cardStart >= 0 && formStart > cardStart && cardEnd > formStart);
+});
+
+void test('gaming station dialog retains its completed session and records the payment destination method', () => {
+    const page = readRaw('resources/js/pages/verticals/gaming/live/index.tsx');
+    const service = readRaw('app/Services/Gaming/GamingCenterService.php');
+    const controller = readRaw(
+        'app/Http/Controllers/Workspaces/GamingCenterController.php',
+    );
+    const endSession = page.slice(
+        page.indexOf('function endSession('),
+        page.indexOf('function correctSessionResult('),
+    );
+
+    assert.match(page, /stationSessionDialogSnapshot/);
+    assert.match(
+        page,
+        /stationSessionDialogSnapshot\?\.id === stationSessionDialogId/,
+    );
+    assert.doesNotMatch(endSession, /rememberSessionFromResponse/);
+    assert.match(
+        endSession,
+        /if \(!props\.canManage \|\| submitting\) return;/,
+    );
+    assert.match(
+        endSession,
+        /onSuccess: \(\) => \{\s*closeStationSessionDialog\(\);[\s\S]*?نشست با موفقیت پایان یافت و فاکتور آن ثبت شد/,
+    );
+    assert.match(endSession, /onError: \(validationErrors\) =>/);
+    assert.match(endSession, /onHttpException: \(response\) =>/);
+    assert.match(endSession, /onNetworkError: \(\) =>/);
+    assert.equal((endSession.match(/return false;/g) ?? []).length, 2);
+    assert.doesNotMatch(endSession, /router\.reload\(/);
+    assert.match(page, /closeStationSessionDialog\(\)/);
+    assert.match(page, /submitting \? \([\s\S]*?در حال پایان نشست/);
+    assert.doesNotMatch(endSession, /router\.visit\(/);
+    assert.doesNotMatch(endSession, /preserveScroll:\s*true/);
+    assert.doesNotMatch(endSession, /preserveState:\s*true/);
+    assert.match(endSession, /getElementById\('gaming-sessions'\)/);
+    assert.match(controller, /return to_route\('workspaces\.gaming\.sessions'/);
+    assert.match(page, /id="gaming-sessions"/);
+    assert.match(page, /روش دریافت وجه و حساب مقصد/);
+    assert.match(page, /financialAccountTypeLabel\[\s*account\s*\.type\s*\]/);
+    assert.match(page, /payment\.paymentMethod/);
+    assert.match(
+        page,
+        /session\.status === 'completed'[\s\S]*?payBill\(session\)/,
+    );
+    assert.match(service, /\$recentCompletedSessions/);
+    assert.match(service, /'paymentMethod' => \$paymentAccount\?->type/);
+    assert.match(service, /'financialAccountName' => \$paymentAccount\?->name/);
+});
+
+void test('gaming session payments use a server-fixed rent category from both session entry points', () => {
+    const page = read('resources/js/pages/verticals/gaming/live/index.tsx');
+    const sessionsPage = read(
+        'resources/js/pages/verticals/gaming/sessions/index.tsx',
+    );
+    const controller = read(
+        'app/Http/Controllers/Workspaces/GamingCenterController.php',
+    );
+    const service = read('app/Services/Gaming/GamingCenterService.php');
+    const settlementStart = controller.indexOf(
+        'public function settleSession(',
+    );
+    const settlementEnd = controller.indexOf(
+        'public function endSession(',
+        settlementStart,
+    );
+    const paymentStart = controller.indexOf('public function paySessionBill(');
+    const settlementAction = controller.slice(settlementStart, settlementEnd);
+    const paymentAction = controller.slice(paymentStart);
+
+    assert.match(sessionsPage, /export \{ default \} from '\.\.\/live\/index'/);
+    assert.doesNotMatch(
+        page,
+        /incomeCategories|paymentCategories|selectedPaymentCategoryId|دسته درآمد|دستهٔ درآمد/,
+    );
+    assert.match(page, /financial_account_id: Number\(accountId\)/);
+    assert.doesNotMatch(settlementAction, /category_id/);
+    assert.doesNotMatch(paymentAction, /category_id/);
+    assert.match(
+        service,
+        /public function settleSession\([\s\S]*?int \$financialAccountId,\s*string \$idempotencyKey/,
+    );
+    assert.match(
+        service,
+        /public function paySessionBill\([\s\S]*?\?int \$financialAccountId,\s*string \$amount/,
+    );
+    assert.match(service, /resolveRentIncomeCategoryId/);
+    assert.match(service, /EnsureDefaultFinancialCategories/);
+    assert.match(service, /defaultFinancialCategories->execute\(\$workspace\)/);
+    assert.doesNotMatch(service, /incomeCategories/);
+    assert.match(service, /'name', 'اجاره دریافتی'/);
+    assert.match(
+        service,
+        /\$incomeCategoryId = \$this->resolveRentIncomeCategoryId\(\$workspace\)/,
+    );
 });

@@ -893,3 +893,41 @@ body:has(.lenya-ai-experience) {
         transition: none;
     }
 }
+
+
+/* Keyboard and reduced-motion behavior for the full-screen assistant. */
+.lenya-ai-experience :where(
+    button,
+    a,
+    input,
+    textarea,
+    select,
+    [role='button']
+):focus-visible {
+    outline: 2px solid #a99bff;
+    outline-offset: 3px;
+}
+
+.lenya-ai-experience :where(input, textarea, select) {
+    max-width: 100%;
+    color: var(--foreground);
+}
+
+.lenya-ai-experience :where(button, a) {
+    -webkit-tap-highlight-color: transparent;
+}
+
+.lenya-ai-experience [aria-disabled='true'] {
+    cursor: not-allowed;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .lenya-ai-experience *,
+    .lenya-ai-experience *::before,
+    .lenya-ai-experience *::after {
+        scroll-behavior: auto !important;
+        animation-duration: 0.01ms !important;
+        animation-iteration-count: 1 !important;
+        transition-duration: 0.01ms !important;
+    }
+}

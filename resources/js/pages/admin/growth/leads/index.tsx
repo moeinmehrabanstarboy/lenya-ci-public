@@ -441,8 +441,8 @@ export default function GrowthLeads({
             ]}
         >
             <Head title="مدیریت سرنخ‌ها | Lenya Growth" />
-            <main dir="rtl" className="space-y-6 p-4 sm:p-6 lg:p-8">
-                <header className="flex flex-wrap items-end justify-between gap-4">
+            <div dir="rtl" className="admin-growth-page admin-growth-page--leads space-y-6 p-4 sm:p-6 lg:p-8">
+                <header className="admin-growth-page-header flex flex-wrap items-end justify-between gap-4">
                     <div>
                         <p className="text-sm font-bold text-emerald-600">
                             LENYA GROWTH / CRM
@@ -1291,7 +1291,7 @@ export default function GrowthLeads({
                         </section>
                     </div>
                 )}
-            </main>
+            </div>
         </AppLayout>
     );
 }

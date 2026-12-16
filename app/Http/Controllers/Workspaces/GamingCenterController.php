@@ -263,7 +263,7 @@ class GamingCenterController extends Controller
         GamingCenterService $gaming,
     ): RedirectResponse {
         $data = $request->validate([
-            'tariff_id' => ['required', 'integer', 'min:1'],
+            'tariff_id' => ['nullable', 'integer', 'min:1'],
             'time_package_id' => ['nullable', 'integer', 'min:1'],
             'reservation_id' => ['nullable', 'integer', 'min:1'],
             'waitlist_entry_id' => ['nullable', 'integer', 'min:1'],
@@ -274,7 +274,7 @@ class GamingCenterController extends Controller
             $workspace,
             $branch,
             $station,
-            (int) $data['tariff_id'],
+            isset($data['tariff_id']) ? (int) $data['tariff_id'] : null,
             $request->user(),
             $data['idempotency_key'],
             isset($data['reservation_id']) ? (int) $data['reservation_id'] : null,
@@ -294,7 +294,6 @@ class GamingCenterController extends Controller
     ): RedirectResponse {
         $data = $request->validate([
             'financial_account_id' => ['required', 'integer', 'min:1'],
-            'category_id' => ['required', 'integer', 'min:1'],
             'idempotency_key' => ['required', 'string', 'min:16', 'max:64', 'regex:/^[A-Za-z0-9._:-]+$/'],
         ]);
 
@@ -304,7 +303,6 @@ class GamingCenterController extends Controller
             $session,
             $request->user(),
             (int) $data['financial_account_id'],
-            (int) $data['category_id'],
             $data['idempotency_key'],
         );
 
@@ -372,7 +370,8 @@ class GamingCenterController extends Controller
             $matchResult,
         );
 
-        return back()->with('status', 'gaming-session-ended');
+        return to_route('workspaces.gaming.sessions', [$workspace, $branch])
+            ->with('status', 'gaming-session-ended');
     }
 
     public function reservationsPage(
@@ -534,7 +533,6 @@ class GamingCenterController extends Controller
     {
         $data = $request->validate([
             'financial_account_id' => ['sometimes', 'nullable', 'integer', 'min:1'],
-            'category_id' => ['sometimes', 'nullable', 'integer', 'min:1'],
             'amount' => ['required', 'numeric', 'gt:0', 'decimal:0,4'],
             'idempotency_key' => ['required', 'string', 'min:16', 'max:64', 'regex:/^[A-Za-z0-9._:-]+$/'],
         ]);
@@ -545,7 +543,6 @@ class GamingCenterController extends Controller
             $bill,
             $request->user(),
             isset($data['financial_account_id']) ? (int) $data['financial_account_id'] : null,
-            isset($data['category_id']) ? (int) $data['category_id'] : null,
             (string) $data['amount'],
             $data['idempotency_key'],
         );

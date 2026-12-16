@@ -565,3 +565,373 @@
         animation: none !important;
     }
 }
+
+
+/* Dynamic Growth landing pages share the public Lenya visual foundation. */
+.growth-public-landing {
+    min-width: 320px;
+    background: var(--lenya-color-canvas);
+    color: var(--lenya-color-content);
+    font-family: var(--lenya-font-family);
+}
+
+.growth-public-header {
+    position: sticky;
+    top: 0;
+    z-index: 40;
+    border-color: var(--lenya-color-border);
+    background: color-mix(in srgb, var(--lenya-color-surface) 94%, transparent);
+    -webkit-backdrop-filter: blur(18px);
+    backdrop-filter: blur(18px);
+}
+
+.growth-public-header a:first-child {
+    color: var(--lenya-color-content);
+    text-decoration: none;
+}
+
+.growth-public-header a:last-child {
+    min-height: 2.75rem;
+    border-radius: var(--lenya-radius-control);
+    background: var(--lenya-color-interactive);
+    color: white;
+}
+
+.growth-public-main {
+    min-width: 0;
+}
+
+.growth-public-hero {
+    border-color: var(--lenya-color-border);
+    background: var(--lenya-color-surface-secondary);
+    color: var(--lenya-color-content);
+}
+
+.growth-public-hero > div:first-child {
+    opacity: 0.34;
+}
+
+.growth-public-hero-grid h1 {
+    color: var(--lenya-color-content);
+    font-size: clamp(2rem, 4.5vw, 3.6rem);
+    font-weight: 760;
+    letter-spacing: -0.03em;
+    line-height: 1.45;
+    text-wrap: balance;
+}
+
+.growth-public-hero-grid p {
+    color: var(--lenya-color-content-secondary);
+}
+
+.growth-public-hero-grid a {
+    min-height: 2.75rem;
+    border-radius: var(--lenya-radius-control);
+    background: var(--lenya-color-interactive);
+    color: white;
+}
+
+.growth-public-hero-aside {
+    border-color: var(--lenya-color-border);
+    border-radius: var(--lenya-radius-panel);
+    background: var(--lenya-color-surface);
+    box-shadow: var(--lenya-shadow-raised);
+}
+
+.growth-public-hero-aside :where(p, span) {
+    color: var(--lenya-color-content-secondary);
+}
+
+.growth-public-hero-aside > p:first-of-type {
+    color: var(--lenya-color-content);
+}
+
+.growth-public-section {
+    border-bottom: 1px solid var(--lenya-color-border);
+}
+
+.growth-public-section h2,
+.growth-public-section h3 {
+    color: var(--lenya-color-content);
+}
+
+.growth-public-section p {
+    color: var(--lenya-color-content-secondary);
+}
+
+.growth-public-card {
+    border-color: var(--lenya-color-border);
+    border-radius: var(--lenya-radius-card);
+    background: var(--lenya-color-surface);
+    color: var(--lenya-color-content);
+}
+
+.growth-public-request {
+    border-color: var(--lenya-color-border);
+    background: var(--lenya-color-surface-secondary);
+}
+
+.growth-public-request > div > div:first-child :where(h2, p) {
+    color: var(--lenya-color-content);
+}
+
+.growth-public-landing .growth-lead-form {
+    border-color: var(--lenya-color-border);
+    border-radius: var(--lenya-radius-panel);
+    background: var(--lenya-color-surface);
+    box-shadow: var(--lenya-shadow-raised);
+}
+
+.growth-public-landing .growth-lead-field__control {
+    border-color: var(--lenya-color-border);
+    border-radius: var(--lenya-radius-control);
+    background: var(--lenya-color-surface);
+    color: var(--lenya-color-content);
+}
+
+.growth-public-landing .growth-lead-field__control:focus-visible {
+    border-color: var(--lenya-color-interactive);
+    outline: 2px solid color-mix(in srgb, var(--lenya-color-interactive) 22%, transparent);
+    outline-offset: 1px;
+}
+
+.growth-public-landing .growth-lead-field__label,
+.growth-public-landing .growth-lead-form__title {
+    color: var(--lenya-color-content);
+}
+
+.growth-public-landing .growth-lead-field__optional,
+.growth-public-landing .growth-lead-form__intro,
+.growth-public-landing .growth-lead-form__hint,
+.growth-public-landing .growth-lead-form__privacy {
+    color: var(--lenya-color-content-secondary);
+}
+
+.growth-public-landing .growth-lead-form__submit {
+    min-height: 2.75rem;
+    border-radius: var(--lenya-radius-control);
+    background: var(--lenya-color-interactive);
+    color: white;
+}
+
+.growth-public-landing .growth-success-dialog {
+    border-color: var(--lenya-color-border);
+    border-radius: var(--lenya-radius-panel);
+    background: var(--lenya-color-surface);
+    color: var(--lenya-color-content);
+    box-shadow: var(--lenya-shadow-raised);
+}
+
+.growth-public-landing .growth-success-dialog__title,
+.growth-public-landing .growth-success-dialog__message {
+    color: var(--lenya-color-content);
+}
+
+.growth-public-landing .growth-success-dialog__detail,
+.growth-public-landing .growth-success-dialog__note {
+    color: var(--lenya-color-content-secondary);
+}
+
+.growth-consent-banner {
+    border-color: var(--lenya-color-border);
+    border-radius: var(--lenya-radius-panel);
+    background: var(--lenya-color-surface);
+    color: var(--lenya-color-content);
+    box-shadow: var(--lenya-shadow-raised);
+}
+
+.growth-consent-banner p {
+    color: var(--lenya-color-content-secondary);
+}
+
+.growth-consent-banner button {
+    min-height: 2.75rem;
+    border-radius: var(--lenya-radius-control);
+}
+
+@media (max-width: 639px) {
+    .growth-public-header > div {
+        gap: 0.75rem;
+        padding-inline: 1rem;
+    }
+
+    .growth-public-hero-grid {
+        gap: 2rem;
+        padding-inline: 1rem;
+        padding-block: 4rem;
+    }
+
+    .growth-public-section {
+        padding-inline: 1rem;
+    }
+
+    .growth-public-section,
+    .growth-public-hero-aside {
+        border-radius: var(--lenya-radius-card);
+    }
+
+    .growth-public-request > div {
+        padding-inline: 1rem;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .growth-public-landing *,
+    .growth-public-landing *::before,
+    .growth-public-landing *::after {
+        animation: none !important;
+        transition: none !important;
+    }
+}
+
+
+/* Final form and feedback details for the dynamic public industry pages. */
+.growth-public-landing #request-demo {
+    border-color: var(--lenya-color-border);
+    background: var(--lenya-color-surface-secondary);
+}
+
+.growth-public-landing :where(a, button, input, textarea, select):focus-visible {
+    outline: 2px solid var(--lenya-color-interactive);
+    outline-offset: 3px;
+}
+
+.growth-public-landing .growth-lead-field__control {
+    min-height: 2.75rem;
+    max-width: 100%;
+    border-color: var(--lenya-color-border);
+    border-radius: var(--lenya-radius-control);
+    background: var(--lenya-color-surface);
+    color: var(--lenya-color-content);
+}
+
+.growth-public-landing .growth-lead-field textarea.growth-lead-field__control {
+    min-height: 7rem;
+}
+
+.growth-public-landing .growth-lead-field__control::placeholder {
+    color: var(--lenya-color-content-secondary);
+    opacity: 0.8;
+}
+
+.growth-public-landing .growth-lead-form__feedback {
+    border-color: var(--lenya-color-border);
+    border-radius: var(--lenya-radius-control);
+    background: var(--lenya-color-surface-secondary);
+    color: var(--lenya-color-content);
+}
+
+.growth-public-landing .growth-lead-form__error {
+    color: var(--lenya-color-danger);
+}
+
+.growth-public-landing .growth-success-dialog__close {
+    min-height: 2.75rem;
+    border-radius: var(--lenya-radius-control);
+    background: var(--lenya-color-interactive);
+    color: white;
+}
+
+.growth-public-landing .growth-public-card :where(h3, p) {
+    line-height: var(--lenya-line-height-body);
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .growth-public-landing [data-growth-submit]::before {
+        animation: none !important;
+    }
+}
+
+
+.growth-public-landing .growth-lead-field__label {
+    color: var(--lenya-color-content);
+}
+
+.growth-public-landing .growth-lead-field__control[aria-invalid='true'] {
+    border-color: var(--lenya-color-danger);
+    box-shadow: 0 0 0 3px
+        color-mix(in srgb, var(--lenya-color-danger) 14%, transparent);
+}
+
+.growth-public-landing .growth-lead-field__error {
+    color: var(--lenya-color-danger);
+}
+
+
+/* Light-surface lead form typography, status semantics and helper accents. */
+.growth-public-landing .growth-lead-form__header {
+    border-bottom-color: var(--lenya-color-border);
+}
+
+.growth-public-landing .growth-lead-form__eyebrow,
+.growth-public-landing .growth-success-dialog__eyebrow {
+    color: var(--lenya-color-interactive);
+}
+
+.growth-public-landing .growth-lead-form__eyebrow::before {
+    background: var(--lenya-color-interactive);
+    box-shadow: 0 0 0 0.28rem
+        color-mix(in srgb, var(--lenya-color-interactive) 14%, transparent);
+}
+
+.growth-public-landing .growth-lead-form__step {
+    border-color: var(--lenya-color-border);
+    background: var(--lenya-color-interactive-soft);
+}
+
+.growth-public-landing .growth-lead-form__step strong {
+    color: var(--lenya-color-interactive);
+}
+
+.growth-public-landing .growth-lead-form__step span {
+    color: var(--lenya-color-content-secondary);
+}
+
+.growth-public-landing .growth-lead-form__privacy svg {
+    color: var(--lenya-color-interactive);
+}
+
+.growth-public-landing .growth-lead-form__feedback[role='alert'] {
+    border-color: color-mix(in srgb, var(--lenya-color-danger) 32%, var(--lenya-color-border));
+    background: color-mix(in srgb, var(--lenya-color-danger) 7%, var(--lenya-color-surface));
+    color: var(--lenya-color-danger);
+}
+
+.growth-public-landing .growth-lead-form__feedback[role='status'] {
+    border-color: var(--lenya-color-border);
+    background: var(--lenya-color-surface-secondary);
+    color: var(--lenya-color-content);
+}
+
+.growth-public-landing .growth-success-dialog__eyebrow {
+    color: var(--lenya-color-interactive);
+}
+
+.growth-public-landing .growth-success-dialog__symbol {
+    background: var(--lenya-color-interactive-soft);
+    color: var(--lenya-color-interactive);
+}
+
+
+.growth-public-footer {
+    border-color: var(--lenya-color-border);
+    background-color: var(--lenya-color-surface-secondary);
+    color: var(--lenya-color-content-secondary);
+}
+
+.growth-public-footer a {
+    min-height: 2.75rem;
+    color: var(--lenya-color-interactive);
+    text-underline-offset: 3px;
+}
+
+.growth-public-footer a:focus-visible {
+    outline: 2px solid var(--lenya-color-interactive);
+    outline-offset: 3px;
+}
+
+@media (max-width: 639px) {
+    .growth-public-footer {
+        padding-inline: 1rem;
+    }
+}

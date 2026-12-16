@@ -1028,6 +1028,16 @@ class SharedOperationsService
             $shiftsQuery->whereIn('branch_id', $allowedBranchIds);
         }
         $shifts = $shiftsQuery->orderByDesc('id')->paginate(20)->withQueryString();
+        $nowTimestamp = now()->getTimestamp();
+        $shifts->getCollection()->transform(static function (object $shift) use ($nowTimestamp): object {
+            $openedAt = strtotime((string) $shift->opened_at);
+            $endedAt = $shift->closed_at !== null
+                ? strtotime((string) $shift->closed_at)
+                : $nowTimestamp;
+            $shift->elapsed_seconds = max(0, $endedAt - $openedAt);
+
+            return $shift;
+        });
 
         $transfersQuery = DB::table('operations_inventory_transfers')
             ->where('operations_inventory_transfers.tenant_id', $tenant->id)

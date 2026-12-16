@@ -5,6 +5,7 @@ namespace App\Services\Gaming;
 use App\Models\User;
 use App\Models\Workspace;
 use App\Services\Audit\RecordAuditEvent;
+use App\Services\Financial\EnsureDefaultFinancialCategories;
 use App\Services\Financial\RecordFinancialTransaction;
 use App\Services\Subscriptions\EntitlementService;
 use App\Services\Workspaces\AutomaticBusinessResourceCodeGenerator;
@@ -33,6 +34,7 @@ class GamingCenterService
         private readonly EntitlementService $entitlements,
         private readonly WorkspacePermission $permissions,
         private readonly RecordAuditEvent $auditEvents,
+        private readonly EnsureDefaultFinancialCategories $defaultFinancialCategories,
         private readonly RecordFinancialTransaction $financialTransactions,
         private readonly AutomaticBusinessResourceCodeGenerator $resourceCodes,
     ) {}
@@ -339,6 +341,69 @@ class GamingCenterService
         return substr($scaled, 0, -4).'.'.substr($scaled, -4);
     }
 
+    private function prorateCurrencyAmount(
+        string $unitAmount,
+        int $elapsedSeconds,
+        int $unitSeconds,
+        array $settings,
+    ): string {
+        if (! preg_match('/^(?:0|[1-9][0-9]{0,15})(?:\\.[0-9]{1,4})?$/', $unitAmount)) {
+            throw ValidationException::withMessages([
+                'amount' => 'مبلغ تعرفه برای محاسبه زمان معتبر نیست.',
+            ]);
+        }
+
+        if ($elapsedSeconds <= 0) {
+            return '0.0000';
+        }
+
+        if ($unitSeconds < 1 || $unitSeconds > 86_400) {
+            throw new \InvalidArgumentException('Gaming billing unit seconds are out of range.');
+        }
+
+        $precision = max(0, min(4, (int) $settings['precision']));
+        $denominator = $unitSeconds * (int) (10 ** (4 - $precision));
+        $elapsedAmount = Decimal::multiply($unitAmount, (string) $elapsedSeconds);
+        [$whole, $fraction] = array_pad(explode('.', $elapsedAmount, 2), 2, '');
+        $numerator = ltrim($whole.str_pad($fraction, 4, '0'), '0') ?: '0';
+
+        $quotient = '';
+        $remainder = 0;
+        foreach (str_split($numerator) as $digit) {
+            $current = ($remainder * 10) + (int) $digit;
+            $quotient .= (string) intdiv($current, $denominator);
+            $remainder = $current % $denominator;
+        }
+
+        $quotient = ltrim($quotient, '0') ?: '0';
+        $twiceRemainder = $remainder * 2;
+        $lastKeptDigit = (int) substr($quotient, -1);
+        $increment = match ($settings['rounding_mode']) {
+            'down' => false,
+            'up' => $remainder > 0,
+            'half_even' => $twiceRemainder > $denominator
+                || ($twiceRemainder === $denominator && ($lastKeptDigit % 2) === 1),
+            default => $twiceRemainder >= $denominator,
+        };
+
+        if ($increment) {
+            $quotient = $this->incrementIntegerString($quotient);
+        }
+
+        $scaled = str_pad(
+            $quotient.str_repeat('0', 4 - $precision),
+            5,
+            '0',
+            STR_PAD_LEFT,
+        );
+
+        if (strlen($scaled) > 20) {
+            throw new \InvalidArgumentException('Gaming amount exceeds DECIMAL(20,4) range.');
+        }
+
+        return substr($scaled, 0, -4).'.'.substr($scaled, -4);
+    }
+
     public function createTariff(
         int $workspaceId,
         int $branchId,
@@ -555,18 +620,18 @@ class GamingCenterService
     }
 
     /**
-     * Operators may use only an unambiguous, already configured branch cash
-     * account and income category. Never choose arbitrarily when configuration
-     * contains multiple candidates, and never expose finance references to them.
+     * Operators may use only the single configured branch cash account.
+     * Session income is always classified as rent received on the server.
      *
-     * @return array{account_id: int, category_id: int}
+     * @return array{account_id: int}
      */
     private function resolveOperatorPaymentDestination(
-        int $tenantId,
-        int $workspaceId,
+        Workspace $workspace,
         int $branchId,
         string $currency,
     ): array {
+        $tenantId = (int) $workspace->tenant_id;
+        $workspaceId = (int) $workspace->getKey();
         $accounts = DB::table('financial_accounts')
             ->where('tenant_id', $tenantId)
             ->where('workspace_id', $workspaceId)
@@ -576,24 +641,49 @@ class GamingCenterService
             ->orderBy('id')
             ->pluck('id');
 
-        $categories = DB::table('financial_categories')
-            ->where('tenant_id', $tenantId)
-            ->where('workspace_id', $workspaceId)
-            ->where('type', 'income')
-            ->where('is_active', true)
-            ->orderBy('id')
-            ->pluck('id');
-
-        if ($accounts->count() !== 1 || $categories->count() !== 1) {
+        if ($accounts->count() !== 1) {
             throw ValidationException::withMessages([
-                'payment_configuration' => 'برای دریافت وجه اپراتور، مالک باید دقیقاً یک حساب فعال مختص این شعبه و یک دسته درآمد فعال در تنظیمات مالی موجود داشته باشد.',
+                'payment_configuration' => 'برای دریافت وجه اپراتور، مالک باید دقیقاً یک حساب فعال مختص این شعبه و ارز صورتحساب تنظیم کند.',
             ]);
         }
 
         return [
             'account_id' => (int) $accounts->first(),
-            'category_id' => (int) $categories->first(),
         ];
+    }
+
+    private function resolveRentIncomeCategoryId(Workspace $workspace): int
+    {
+        $findCategory = static fn (): ?object => DB::table('financial_categories')
+            ->where('tenant_id', $workspace->tenant_id)
+            ->where('workspace_id', $workspace->getKey())
+            ->where('type', 'income')
+            ->where('name', 'اجاره دریافتی')
+            ->first(['id', 'is_active', 'is_system', 'template_key']);
+
+        $category = $findCategory();
+        if (
+            ! $category
+            || ! (bool) $category->is_active
+            || ! (bool) $category->is_system
+            || $category->template_key !== 'income-rent'
+        ) {
+            $this->defaultFinancialCategories->execute($workspace);
+            $category = $findCategory();
+        }
+
+        if (
+            ! $category
+            || ! (bool) $category->is_active
+            || ! (bool) $category->is_system
+            || $category->template_key !== 'income-rent'
+        ) {
+            throw ValidationException::withMessages([
+                'payment_configuration' => 'دسته درآمد سیستمی فعال «اجاره دریافتی» در تنظیمات مالی این فضای کاری موجود نیست.',
+            ]);
+        }
+
+        return (int) $category->id;
     }
 
     private function accessibleBranches(int $workspaceId, User $actor)
@@ -747,6 +837,9 @@ class GamingCenterService
         $canManageFinance = $this->permissions->allows($workspaceRole, 'finance.manage', (int) $workspace->getKey());
         $canViewFinance = $canManageFinance
             || $this->permissions->allows($workspaceRole, 'finance.view', (int) $workspace->getKey());
+        $billingCurrencySettings = $canViewFinance
+            ? $this->currencySettings($tenant, $workspace, $currency)
+            : null;
         $canReceivePayments = $canManage
             && $this->permissions->allows($workspaceRole, 'gaming.payments.receive', (int) $workspace->getKey());
         $hasScopedBranchConfigurationAccess = DB::table('branch_memberships')
@@ -790,7 +883,15 @@ class GamingCenterService
             'ended_at',
             'duration_seconds',
             'tariff_id',
-            ...($canViewFinance ? ['charge_amount', 'currency_snapshot'] : []),
+            ...($canViewFinance ? [
+                'charge_amount',
+                'currency_snapshot',
+                'rate_snapshot',
+                'billing_unit_minutes_snapshot',
+                'minimum_units_snapshot',
+                'time_package_minutes_snapshot',
+                'time_package_price_snapshot',
+            ] : []),
             'created_at',
             'updated_at',
         ];
@@ -807,7 +908,20 @@ class GamingCenterService
             ->where('branch_id', $branch->id)
             ->where('status', 'active')
             ->get($sessionColumns);
-        $sessions = $recentSessions->concat($activeSessions)->unique('id')->values();
+        $recentCompletedSessions = DB::table('gaming_sessions')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('branch_id', $branch->id)
+            ->where('status', 'completed')
+            ->whereNotNull('ended_at')
+            ->orderByDesc('ended_at')
+            ->limit(100)
+            ->get($sessionColumns);
+        $sessions = $recentSessions
+            ->concat($activeSessions)
+            ->concat($recentCompletedSessions)
+            ->unique('id')
+            ->values();
 
         $sessionResults = Schema::hasTable('gaming_session_results')
             ? DB::table('gaming_session_results')
@@ -829,40 +943,6 @@ class GamingCenterService
                 ->get()
                 ->groupBy('session_id')
             : collect();
-
-        $stationEvents = DB::table('gaming_station_events as events')
-            ->leftJoin('users as actors', 'actors.id', '=', 'events.actor_user_id')
-            ->where('events.tenant_id', $tenant->getKey())
-            ->where('events.workspace_id', $workspace->getKey())
-            ->where('events.branch_id', $branch->id)
-            ->orderByDesc('events.occurred_at')
-            ->limit(100)
-            ->get([
-                'events.id',
-                'events.station_id',
-                'events.from_status',
-                'events.to_status',
-                'events.reason',
-                'events.occurred_at',
-                'actors.name as actor_name',
-            ]);
-
-        $sessionEvents = DB::table('gaming_session_events as events')
-            ->leftJoin('users as actors', 'actors.id', '=', 'events.actor_user_id')
-            ->where('events.tenant_id', $tenant->getKey())
-            ->where('events.workspace_id', $workspace->getKey())
-            ->where('events.branch_id', $branch->id)
-            ->orderByDesc('events.occurred_at')
-            ->limit(100)
-            ->get([
-                'events.id',
-                'events.session_id',
-                'events.from_status',
-                'events.to_status',
-                'events.reason',
-                'events.occurred_at',
-                'actors.name as actor_name',
-            ]);
 
         $tariffs = DB::table('gaming_tariffs')
             ->where('tenant_id', $tenant->getKey())
@@ -990,6 +1070,20 @@ class GamingCenterService
                 ->get()
                 ->groupBy('session_id')
             : collect();
+        $paymentAccountIds = $sessionPayments
+            ->flatten(1)
+            ->pluck('financial_account_id')
+            ->filter()
+            ->unique()
+            ->values();
+        $paymentAccounts = $canViewFinance && $paymentAccountIds->isNotEmpty()
+            ? DB::table('financial_accounts')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->whereIn('id', $paymentAccountIds)
+                ->get(['id', 'name', 'type'])
+                ->keyBy('id')
+            : collect();
 
         $sessionBills = $canReadSessionInvoices
             ? DB::table('gaming_session_bills')
@@ -1022,20 +1116,9 @@ class GamingCenterService
                     $query->whereNull('branch_id')->orWhere('branch_id', $branch->id);
                 })
                 ->orderBy('name')
-                ->get(['id', 'name', 'currency', 'branch_id'])
+                ->get(['id', 'name', 'type', 'currency', 'branch_id'])
                 ->values()
             : collect();
-        $incomeCategories = $canViewFinance
-            ? DB::table('financial_categories')
-                ->where('tenant_id', $tenant->getKey())
-                ->where('workspace_id', $workspace->getKey())
-                ->where('type', 'income')
-                ->where('is_active', true)
-                ->orderBy('name')
-                ->get(['id', 'name'])
-                ->values()
-            : collect();
-
         $now = now()->getTimestamp();
         $activeByStation = $sessions
             ->where('status', 'active')
@@ -1057,8 +1140,9 @@ class GamingCenterService
             'canManageConfiguration' => $canManageConfiguration,
             'canViewReports' => $canViewReports,
             'canSettle' => $canSettle,
+            'billingPrecision' => $billingCurrencySettings['precision'] ?? null,
+            'billingRoundingMode' => $billingCurrencySettings['rounding_mode'] ?? null,
             'financialAccounts' => $accounts,
-            'incomeCategories' => $incomeCategories,
             'branch' => ['id' => $branch->id, 'name' => $branch->name],
             'branches' => $availableBranches,
             'stations' => $stations->map(fn (object $station): array => [
@@ -1073,17 +1157,23 @@ class GamingCenterService
                     ? $this->sessionPayload($activeByStation[$station->id], $now, $canViewFinance)
                     : null,
             ])->values(),
-            'sessions' => $sessions->map(function (object $session) use ($now, $sessionPayments, $sessionBills, $billItems, $sessionResults, $sessionResultCorrections, $canViewFinance, $canReadSessionInvoices): array {
+            'sessions' => $sessions->map(function (object $session) use ($now, $sessionPayments, $paymentAccounts, $sessionBills, $billItems, $sessionResults, $sessionResultCorrections, $canViewFinance, $canReadSessionInvoices): array {
                 $payload = $this->sessionPayload($session, $now, $canViewFinance);
 
                 if ($canViewFinance) {
-                    $payments = $sessionPayments->get($session->id, collect())->map(fn (object $payment): array => [
-                        'id' => (int) $payment->id,
-                        'amount' => (string) $payment->amount,
-                        'currency' => $payment->currency,
-                        'paidAt' => $payment->paid_at,
-                        'ledgerEntryId' => (int) $payment->ledger_entry_id,
-                    ])->values();
+                    $payments = $sessionPayments->get($session->id, collect())->map(function (object $payment) use ($paymentAccounts): array {
+                        $paymentAccount = $paymentAccounts->get($payment->financial_account_id);
+
+                        return [
+                            'id' => (int) $payment->id,
+                            'amount' => (string) $payment->amount,
+                            'currency' => $payment->currency,
+                            'paidAt' => $payment->paid_at,
+                            'ledgerEntryId' => (int) $payment->ledger_entry_id,
+                            'financialAccountName' => $paymentAccount?->name,
+                            'paymentMethod' => $paymentAccount?->type,
+                        ];
+                    })->values();
                     $payload['payments'] = $payments;
                     $payload['payment'] = $payments->first();
                 } else {
@@ -1147,24 +1237,6 @@ class GamingCenterService
 
                 return $payload;
             })->values(),
-            'stationEvents' => $stationEvents->map(fn (object $event): array => [
-                'id' => (int) $event->id,
-                'stationId' => (int) $event->station_id,
-                'fromStatus' => $event->from_status,
-                'toStatus' => $event->to_status,
-                'reason' => $event->reason,
-                'actorName' => $event->actor_name,
-                'occurredAt' => $event->occurred_at,
-            ])->values(),
-            'sessionEvents' => $sessionEvents->map(fn (object $event): array => [
-                'id' => (int) $event->id,
-                'sessionId' => (int) $event->session_id,
-                'fromStatus' => $event->from_status,
-                'toStatus' => $event->to_status,
-                'reason' => $event->reason,
-                'actorName' => $event->actor_name,
-                'occurredAt' => $event->occurred_at,
-            ])->values(),
         ];
     }
 
@@ -2569,7 +2641,7 @@ class GamingCenterService
         int $workspaceId,
         int $branchId,
         int $stationId,
-        int $tariffId,
+        ?int $tariffId,
         User $actor,
         string $idempotencyKey,
         ?int $reservationId = null,
@@ -2687,18 +2759,40 @@ class GamingCenterService
 
             abort_unless($station, 404);
 
-            $tariff = DB::table('gaming_tariffs')
+            $tariffQuery = DB::table('gaming_tariffs')
                 ->where('tenant_id', $tenant->getKey())
                 ->where('workspace_id', $workspace->getKey())
-                ->where('id', $tariffId)
                 ->where('is_active', true)
+                ->where('device_type', $station->device_type)
                 ->where(function ($query) use ($branch): void {
                     $query->whereNull('branch_id')->orWhere('branch_id', $branch->id);
-                })
-                ->lockForUpdate()
-                ->first();
+                });
 
-            if (! $tariff || $tariff->device_type !== $station->device_type) {
+            if ($tariffId === null) {
+                $matchingTariffs = (clone $tariffQuery)
+                    ->orderBy('id')
+                    ->limit(2)
+                    ->lockForUpdate()
+                    ->get();
+
+                if ($matchingTariffs->count() !== 1) {
+                    throw ValidationException::withMessages([
+                        'tariff_id' => $matchingTariffs->isEmpty()
+                            ? 'برای نوع این ایستگاه تعرفه فعال تعریف نشده است.'
+                            : 'برای این ایستگاه چند تعرفه فعال وجود دارد؛ یکی را انتخاب کنید.',
+                    ]);
+                }
+
+                $tariff = $matchingTariffs->first();
+                $tariffId = (int) $tariff->id;
+            } else {
+                $tariff = $tariffQuery
+                    ->where('id', $tariffId)
+                    ->lockForUpdate()
+                    ->first();
+            }
+
+            if (! $tariff) {
                 throw ValidationException::withMessages([
                     'tariff_id' => 'تعرفه فعال و سازگار با نوع ایستگاه انتخاب کنید.',
                 ]);
@@ -3240,19 +3334,23 @@ class GamingCenterService
 
                 if ($overtimeSeconds > 0) {
                     $unitSeconds = max(60, (int) $session->billing_unit_minutes_snapshot * 60);
-                    $overtimeUnits = (int) ceil($overtimeSeconds / $unitSeconds);
-                    $overtimeAmount = $this->multiplyCurrencyAmounts((string) $session->rate_snapshot, (string) $overtimeUnits, $currencySettings);
+                    $overtimeAmount = $this->prorateCurrencyAmount(
+                        (string) $session->rate_snapshot,
+                        $overtimeSeconds,
+                        $unitSeconds,
+                        $currencySettings,
+                    );
                     $chargeAmount = Decimal::add($chargeAmount, $overtimeAmount);
                 }
             } elseif ($session->rate_snapshot !== null
-                && $session->billing_unit_minutes_snapshot !== null
-                && $session->minimum_units_snapshot !== null) {
+                && $session->billing_unit_minutes_snapshot !== null) {
                 $unitSeconds = max(60, (int) $session->billing_unit_minutes_snapshot * 60);
-                $billableUnits = max(
-                    (int) $session->minimum_units_snapshot,
-                    (int) ceil($duration / $unitSeconds),
+                $chargeAmount = $this->prorateCurrencyAmount(
+                    (string) $session->rate_snapshot,
+                    $duration,
+                    $unitSeconds,
+                    $currencySettings,
                 );
-                $chargeAmount = $this->multiplyCurrencyAmounts((string) $session->rate_snapshot, (string) $billableUnits, $currencySettings);
             }
 
             if ($chargeAmount !== null) {
@@ -3414,7 +3512,6 @@ class GamingCenterService
         int $sessionId,
         User $actor,
         int $financialAccountId,
-        int $incomeCategoryId,
         string $idempotencyKey,
     ): int {
         return DB::transaction(function () use (
@@ -3423,7 +3520,6 @@ class GamingCenterService
             $sessionId,
             $actor,
             $financialAccountId,
-            $incomeCategoryId,
             $idempotencyKey,
         ): int {
             [$tenant, $workspace, $branch] = $this->context(
@@ -3433,6 +3529,7 @@ class GamingCenterService
                 true,
             );
             $this->assertFinancePermission($workspace->getKey(), $tenant->getKey(), $actor);
+            $incomeCategoryId = $this->resolveRentIncomeCategoryId($workspace);
             $this->assertIdempotencyKey($idempotencyKey);
 
             // Give the full-settlement operation its own stable idempotency namespace.
@@ -3506,7 +3603,6 @@ class GamingCenterService
                 (int) $bill->id,
                 $actor,
                 $financialAccountId,
-                $incomeCategoryId,
                 $remaining,
                 $settlementPaymentKey,
             );
@@ -3520,7 +3616,6 @@ class GamingCenterService
         int $billId,
         User $actor,
         ?int $financialAccountId,
-        ?int $incomeCategoryId,
         string $amount,
         string $idempotencyKey,
     ): int {
@@ -3531,13 +3626,13 @@ class GamingCenterService
             $billId,
             $actor,
             $financialAccountId,
-            $incomeCategoryId,
             $amount,
             $idempotencyKey,
         ): int {
             [$tenant, $workspace, $branch] = $this->context($workspaceId, $branchId, $actor, true);
             $role = $this->assertGamingPaymentPermission($workspace->getKey(), $tenant->getKey(), $actor);
             $canManageFinance = $this->permissions->allows($role, 'finance.manage', (int) $workspace->getKey());
+            $incomeCategoryId = $this->resolveRentIncomeCategoryId($workspace);
             $this->assertIdempotencyKey($idempotencyKey);
 
             if (! preg_match('/^(?:0|[1-9][0-9]{0,15})(?:\\.[0-9]{1,4})?$/', $amount)) {
@@ -3618,13 +3713,11 @@ class GamingCenterService
 
             if (! $canManageFinance) {
                 $destination = $this->resolveOperatorPaymentDestination(
-                    (int) $tenant->getKey(),
-                    (int) $workspace->getKey(),
+                    $workspace,
                     (int) $branch->id,
                     (string) $bill->currency,
                 );
                 $financialAccountId = $destination['account_id'];
-                $incomeCategoryId = $destination['category_id'];
             }
 
             if (! $financialAccountId || ! $incomeCategoryId) {
@@ -3740,6 +3833,13 @@ class GamingCenterService
             'tariffId' => $session->tariff_id === null ? null : (int) $session->tariff_id,
             'chargeAmount' => ! $canViewFinance || $session->charge_amount === null ? null : (string) $session->charge_amount,
             'currency' => $canViewFinance ? $session->currency_snapshot : null,
+            'billing' => ! $canViewFinance ? null : [
+                'rateAmount' => $session->rate_snapshot === null ? null : (string) $session->rate_snapshot,
+                'billingUnitMinutes' => $session->billing_unit_minutes_snapshot === null ? null : (int) $session->billing_unit_minutes_snapshot,
+                'minimumUnits' => $session->minimum_units_snapshot === null ? null : (int) $session->minimum_units_snapshot,
+                'packageMinutes' => $session->time_package_minutes_snapshot === null ? null : (int) $session->time_package_minutes_snapshot,
+                'packagePrice' => $session->time_package_price_snapshot === null ? null : (string) $session->time_package_price_snapshot,
+            ],
         ];
     }
 
@@ -3991,6 +4091,8 @@ class GamingCenterService
             ])
             ->groupBy('entry_id');
 
+        $nowTimestamp = now()->getTimestamp();
+
         return [
             'workspace' => ['id' => $workspace->getKey(), 'name' => $workspace->name],
             'branch' => ['id' => (int) $branch->id, 'name' => $branch->name],
@@ -4012,18 +4114,32 @@ class GamingCenterService
                 ->orderBy('device_type')
                 ->orderBy('name')
                 ->get(['id', 'code', 'name', 'device_type', 'rate_amount', 'currency', 'billing_unit_minutes', 'minimum_units']),
-            'entries' => $entries->map(fn (object $entry): array => [
-                ...(array) $entry,
-                'events' => $waitlistEvents->get($entry->id, collect())->map(fn (object $event): array => [
-                    'id' => (int) $event->id,
-                    'fromStatus' => $event->from_status,
-                    'toStatus' => $event->to_status,
-                    'stationId' => $event->station_id === null ? null : (int) $event->station_id,
-                    'reason' => $event->reason,
-                    'actorName' => $event->actor_name,
-                    'occurredAt' => $event->occurred_at,
-                ])->values(),
-            ])->values(),
+            'entries' => $entries->map(function (object $entry) use ($waitlistEvents, $nowTimestamp): array {
+                $entryEvents = $waitlistEvents->get($entry->id, collect());
+                $queueIsActive = in_array($entry->status, ['waiting', 'ready', 'assigned'], true);
+                $stoppedEvent = $queueIsActive
+                    ? null
+                    : $entryEvents->last(static fn (object $event): bool => $event->to_status === $entry->status);
+                $endedAt = $queueIsActive
+                    ? $nowTimestamp
+                    : ($stoppedEvent === null
+                        ? strtotime((string) $entry->joined_at)
+                        : strtotime((string) $stoppedEvent->occurred_at));
+
+                return [
+                    ...(array) $entry,
+                    'elapsed_seconds' => max(0, $endedAt - strtotime((string) $entry->joined_at)),
+                    'events' => $entryEvents->map(fn (object $event): array => [
+                        'id' => (int) $event->id,
+                        'fromStatus' => $event->from_status,
+                        'toStatus' => $event->to_status,
+                        'stationId' => $event->station_id === null ? null : (int) $event->station_id,
+                        'reason' => $event->reason,
+                        'actorName' => $event->actor_name,
+                        'occurredAt' => $event->occurred_at,
+                    ])->values(),
+                ];
+            })->values(),
         ];
     }
 

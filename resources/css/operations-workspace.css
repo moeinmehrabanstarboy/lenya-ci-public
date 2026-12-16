@@ -535,3 +535,189 @@
         transition-duration: 0.01ms !important;
     }
 }
+
+
+/* Lenya semantic surface overrides for the shared operations workspace. */
+.operations-page-header {
+    border-color: var(--lenya-color-border);
+    border-radius: var(--lenya-radius-panel);
+    background: var(--lenya-color-surface);
+    color: var(--lenya-color-content);
+    box-shadow: none;
+}
+
+.operations-page-header::after {
+    display: none;
+}
+
+.operations-page-eyebrow,
+.operations-page-description {
+    color: var(--lenya-color-content-secondary);
+}
+
+.operations-page-heading h1 {
+    color: var(--lenya-color-content);
+    font-weight: 750;
+    letter-spacing: normal;
+}
+
+.operations-page-icon {
+    border-color: var(--lenya-color-border);
+    border-radius: var(--lenya-radius-control);
+    background: var(--lenya-color-interactive-soft);
+    color: var(--lenya-color-interactive);
+    box-shadow: none;
+    backdrop-filter: none;
+}
+
+.operations-page-status [data-slot='badge'] {
+    border-color: var(--lenya-color-border);
+    background: var(--lenya-color-surface-secondary);
+    color: var(--lenya-color-content-secondary);
+    backdrop-filter: none;
+}
+
+.operations-page-status [data-slot='badge'][data-variant='default'] {
+    border-color: var(--lenya-color-border);
+    background: var(--lenya-color-interactive-soft);
+    color: var(--lenya-color-interactive);
+}
+
+.operations-section-nav {
+    border-color: var(--lenya-color-border);
+    border-radius: var(--lenya-radius-card);
+    background: var(--lenya-color-surface-secondary);
+}
+
+.operations-section-link {
+    color: var(--lenya-color-content-secondary);
+    transition:
+        color var(--lenya-duration-fast) var(--lenya-easing-standard),
+        background-color var(--lenya-duration-fast) var(--lenya-easing-standard),
+        border-color var(--lenya-duration-fast) var(--lenya-easing-standard);
+}
+
+.operations-section-link:hover {
+    transform: none;
+    border-color: var(--lenya-color-border);
+    background: var(--lenya-color-surface);
+    color: var(--lenya-color-content);
+}
+
+.operations-section-link.is-active {
+    border-color: var(--lenya-color-interactive);
+    background: var(--lenya-color-interactive-soft);
+    color: var(--lenya-color-interactive);
+    box-shadow: none;
+}
+
+.operations-live-page .operations-panel {
+    border-color: var(--lenya-color-border);
+    border-radius: var(--lenya-radius-card);
+    background: var(--lenya-color-surface);
+    box-shadow: none;
+}
+
+.operations-live-page .operations-panel-header {
+    border-bottom-color: var(--lenya-color-border);
+    background: var(--lenya-color-surface-secondary);
+}
+
+.operations-panel-icon {
+    border-color: var(--lenya-color-border);
+    background: var(--lenya-color-interactive-soft);
+    color: var(--lenya-color-interactive);
+}
+
+.operations-live-page .operations-panel-content > form {
+    border-color: var(--lenya-color-border);
+    border-radius: var(--lenya-radius-control);
+    background: var(--lenya-color-surface-secondary);
+}
+
+.operations-live-page .operations-field-input,
+.operations-live-page .operations-field-select {
+    border-color: var(--lenya-color-border);
+    border-radius: var(--lenya-radius-control);
+    background: var(--lenya-color-surface);
+    box-shadow: none;
+}
+
+.operations-live-page .operations-field-input:focus,
+.operations-live-page .operations-field-select:focus {
+    border-color: var(--lenya-color-interactive);
+    background: var(--lenya-color-surface);
+    box-shadow: 0 0 0 3px color-mix(in srgb, var(--lenya-color-interactive) 14%, transparent);
+}
+
+.operations-live-page .operations-line-card {
+    border-color: var(--lenya-color-border);
+    border-radius: var(--lenya-radius-control);
+    background: var(--lenya-color-surface);
+    box-shadow: none;
+}
+
+.operations-data-table-desktop,
+.operations-data-table-mobile {
+    border-color: var(--lenya-color-border);
+    border-radius: var(--lenya-radius-card);
+    background: var(--lenya-color-surface);
+}
+
+.operations-live-page .operations-data-table thead th {
+    border-bottom-color: var(--lenya-color-border);
+    background: var(--lenya-color-surface-secondary);
+    color: var(--lenya-color-content-secondary);
+}
+
+.operations-feedback {
+    border-color: var(--lenya-color-border);
+    border-radius: var(--lenya-radius-card);
+    box-shadow: none;
+}
+
+@media (max-width: 639px) {
+    .operations-page-header {
+        border-radius: var(--lenya-radius-card);
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .operations-live-page *,
+    .operations-live-page *::before,
+    .operations-live-page *::after,
+    .operations-section-link {
+        transition: none !important;
+        animation: none !important;
+    }
+}
+
+
+.operations-dashboard-page {
+    min-width: 0;
+}
+
+.operations-dashboard-header {
+    border: 1px solid var(--lenya-color-border);
+    border-radius: var(--lenya-radius-panel);
+    background: var(--lenya-color-surface);
+    padding: clamp(1rem, 2.5vw, 1.5rem);
+}
+
+.operations-dashboard-header h1 {
+    color: var(--lenya-color-content);
+    font-weight: 750;
+}
+
+.operations-dashboard-guide {
+    border-color: var(--lenya-color-border);
+    border-radius: var(--lenya-radius-card);
+    background: var(--lenya-color-surface-secondary);
+    box-shadow: none;
+}
+
+@media (max-width: 639px) {
+    .operations-dashboard-header {
+        border-radius: var(--lenya-radius-card);
+    }
+}

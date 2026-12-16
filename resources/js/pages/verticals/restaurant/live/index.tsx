@@ -13,8 +13,8 @@ import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import WorkspaceBranchSwitcher from '@/components/workspaces/core/WorkspaceBranchSwitcher';
 import { MoneyInput } from '@/components/ui/money-input';
+import { default as Card } from '@/components/workspaces/core/BusinessTaskCard';
 import {
-    Card,
     CardContent,
     CardDescription,
     CardHeader,
@@ -1130,9 +1130,9 @@ export default function RestaurantLiveOperations() {
     return (
         <>
             <Head title={pageTitle + ' | ' + workspace.name + ' | لنیا'} />
-            <main
+            <div
                 dir="rtl"
-                className="mx-auto max-w-7xl space-y-6 p-4 md:p-8 [&_input:focus-visible]:ring-2 [&_input:focus-visible]:ring-ring [&_input:focus-visible]:ring-offset-2 [&_input:focus-visible]:outline-none [&_select:focus-visible]:ring-2 [&_select:focus-visible]:ring-ring [&_select:focus-visible]:ring-offset-2 [&_select:focus-visible]:outline-none"
+                className="workspace-command-page workspace-command-page--restaurant mx-auto max-w-7xl space-y-6 p-4 md:p-8 [&_input:focus-visible]:ring-2 [&_input:focus-visible]:ring-ring [&_input:focus-visible]:ring-offset-2 [&_input:focus-visible]:outline-none [&_select:focus-visible]:ring-2 [&_select:focus-visible]:ring-ring [&_select:focus-visible]:ring-offset-2 [&_select:focus-visible]:outline-none"
             >
                 <header className="flex flex-wrap items-start justify-between gap-3">
                     <div>
@@ -4708,7 +4708,7 @@ export default function RestaurantLiveOperations() {
                     مالیات و تخفیف تا تعیین قرارداد و سیاست محصول فعال نیستند؛
                     هیچ مبلغ یا قاعده تجاری در مرورگر حدس زده نمی‌شود.
                 </div>
-            </main>
+            </div>
         </>
     );
 }

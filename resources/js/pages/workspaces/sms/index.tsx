@@ -2,8 +2,10 @@ import { Head, router, useForm } from '@inertiajs/react';
 import type { FormEvent } from 'react';
 
 import { Button } from '@/components/ui/button';
+import BusinessTaskSection from '@/components/workspaces/core/BusinessTaskSection';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
+import TaskDisclosure from '@/components/workspaces/core/TaskDisclosure';
 
 type Party = { id: number; name: string; phone: string | null };
 type Consent = {
@@ -96,18 +98,12 @@ function SmsTemplateCard({
     }
 
     return (
-        <article className="space-y-3 p-4">
-            <div className="flex flex-wrap items-center justify-between gap-2">
-                <div>
-                    <p className="font-medium">{template.name}</p>
-                    <p className="text-xs text-muted-foreground">
-                        {template.code}
-                    </p>
-                </div>
-                <span className="text-xs text-muted-foreground">
-                    {template.is_active ? 'قالب فعال' : 'قالب غیرفعال'}
-                </span>
-            </div>
+        <TaskDisclosure
+            title={template.name}
+            description={'کد قالب: ' + template.code}
+            meta={template.is_active ? 'قالب فعال' : 'قالب غیرفعال'}
+            className="sms-template-edit-card"
+        >
             <form onSubmit={submit} className="grid gap-3 md:grid-cols-2">
                 <div className="space-y-1">
                     <Label htmlFor={prefix + '-name'}>نام قالب</Label>
@@ -204,7 +200,7 @@ function SmsTemplateCard({
                     </Button>
                 </div>
             </form>
-        </article>
+        </TaskDisclosure>
     );
 }
 
@@ -317,7 +313,10 @@ export default function SmsIndex({
     return (
         <>
             <Head title={'پنل پیامک ـ ' + workspace.name} />
-            <main dir="rtl" className="mx-auto max-w-7xl space-y-6 p-4 md:p-8">
+            <div
+                dir="rtl"
+                className="workspace-command-page workspace-command-page--sms mx-auto max-w-7xl space-y-6 p-4 md:p-8"
+            >
                 <header>
                     <h1 className="text-2xl font-bold">پنل پیامک</h1>
                     <p className="mt-1 text-sm text-muted-foreground">
@@ -433,8 +432,11 @@ export default function SmsIndex({
                     )}
                 </section>
                 <div className="grid gap-5 xl:grid-cols-2">
-                    <section className="rounded-xl border p-5">
-                        <h2 className="font-semibold">تنظیمات Workspace</h2>
+                    <BusinessTaskSection
+                        className="sms-settings-card"
+                        title="تنظیمات Workspace"
+                        description="تنظیمات ارسال پیامک، رضایت کاربران و سقف روزانه را مدیریت کنید."
+                    >
                         <form
                             onSubmit={submitSettings}
                             className="mt-4 space-y-3"
@@ -528,9 +530,12 @@ export default function SmsIndex({
                             کلید Provider در دیتابیس ذخیره نمی‌شود و فقط از
                             Environment خوانده می‌شود.
                         </p>
-                    </section>
-                    <section className="rounded-xl border p-5">
-                        <h2 className="font-semibold">ساخت قالب پیامک</h2>
+                    </BusinessTaskSection>
+                    <BusinessTaskSection
+                        className="sms-template-create-card"
+                        title="ساخت قالب پیامک"
+                        description="قالب پیامک را برای رویدادها و دسته‌های مجاز تعریف کنید."
+                    >
                         <form
                             onSubmit={submitTemplate}
                             className="mt-4 space-y-3"
@@ -621,10 +626,13 @@ export default function SmsIndex({
                                 ثبت قالب
                             </Button>
                         </form>
-                    </section>
+                    </BusinessTaskSection>
                 </div>
-                <section className="rounded-xl border p-5">
-                    <h2 className="font-semibold">ارسال دستی</h2>
+                <BusinessTaskSection
+                    className="sms-manual-send-card"
+                    title="ارسال دستی"
+                    description="پیام را فقط برای مخاطبی با رضایت معتبر در صف قرار دهید."
+                >
                     <form
                         onSubmit={submitMessage}
                         className="mt-4 grid gap-3 md:grid-cols-3"
@@ -682,9 +690,12 @@ export default function SmsIndex({
                             قرار دادن در صف
                         </Button>
                     </form>
-                </section>
-                <section className="rounded-xl border p-5">
-                    <h2 className="font-semibold">ارسال گروهی</h2>
+                </BusinessTaskSection>
+                <BusinessTaskSection
+                    className="sms-bulk-send-card"
+                    title="ارسال گروهی"
+                    description="رضایت هر مخاطب به‌صورت جداگانه بررسی می‌شود؛ ارسال خارج از صف مستقیم انجام نمی‌شود."
+                >
                     <form onSubmit={submitBulk} className="mt-4 space-y-3">
                         <div>
                             <Label htmlFor="sms-bulk-parties">
@@ -754,7 +765,7 @@ export default function SmsIndex({
                         برای هر مخاطب به‌صورت جداگانه رضایت بررسی می‌شود؛ مخاطب
                         بدون رضایت تبلیغاتی پیام دریافت نمی‌کند.
                     </p>
-                </section>
+                </BusinessTaskSection>
                 <section className="overflow-hidden rounded-xl border">
                     <div className="border-b p-4">
                         <h2 className="font-semibold">رضایت و لغو دریافت</h2>
@@ -951,7 +962,7 @@ export default function SmsIndex({
                         </table>
                     </div>
                 </section>
-            </main>
+            </div>
         </>
     );
 }

@@ -20,24 +20,25 @@ export default function AuthCardLayout({
     description?: string;
 }>) {
     return (
-        <div className="flex min-h-svh flex-col items-center justify-center gap-6 bg-muted p-6 md:p-10">
-            <div className="flex w-full max-w-md flex-col gap-6">
+        <div dir="rtl" className="lenya-auth-shell lenya-auth-card-shell flex min-h-svh flex-col items-center justify-center gap-6 p-6 md:p-10">
+            <div className="lenya-auth-frame flex w-full max-w-md flex-col gap-6">
                 <Link
                     href={home()}
-                    className="flex items-center gap-2 self-center font-medium"
+                    aria-label="بازگشت به صفحه اصلی لنیا"
+                    className="lenya-auth-brand self-center font-medium"
                 >
-                    <div className="flex h-9 w-9 items-center justify-center">
-                        <AppLogoIcon className="size-9 fill-current text-black dark:text-white" />
+                    <div className="lenya-auth-brand-mark">
+                        <AppLogoIcon className="size-7 fill-current" />
                     </div>
                 </Link>
 
                 <div className="flex flex-col gap-6">
-                    <Card className="rounded-xl">
-                        <CardHeader className="px-10 pt-8 pb-0 text-center">
-                            <CardTitle className="text-xl">{title}</CardTitle>
+                    <Card aria-labelledby="lenya-card-auth-title" className="lenya-auth-panel">
+                        <CardHeader className="lenya-auth-heading px-8 pt-8 pb-0 text-center">
+                            <CardTitle id="lenya-card-auth-title" className="text-xl">{title}</CardTitle>
                             <CardDescription>{description}</CardDescription>
                         </CardHeader>
-                        <CardContent className="px-10 py-8">
+                        <CardContent className="px-8 pt-2 pb-8">
                             {children}
                         </CardContent>
                     </Card>

@@ -1,5 +1,7 @@
 import { Head, Link, router, usePage } from '@inertiajs/react';
 import { useEffect, useRef, useState } from 'react';
+
+import LiveElapsedTime from '@/components/workspaces/core/LiveElapsedTime';
 import {
     ChefHat,
     CheckCheck,
@@ -42,6 +44,7 @@ type Order = {
     notes: string | null;
     createdAt: string;
     updatedAt: string;
+    statusElapsedSeconds: number;
     items: OrderItem[];
 };
 type Props = {
@@ -181,7 +184,10 @@ export default function RestaurantOrders() {
             <Head
                 title={'صف آماده‌سازی | ' + props.workspace.name + ' | لنیا'}
             />
-            <main dir="rtl" className="mx-auto max-w-7xl space-y-6 p-4 md:p-8">
+            <div
+                dir="rtl"
+                className="workspace-command-page workspace-command-page--restaurant mx-auto max-w-7xl space-y-6 p-4 md:p-8"
+            >
                 <header className="flex flex-wrap items-start justify-between gap-3">
                     <div>
                         <Link
@@ -342,6 +348,15 @@ export default function RestaurantOrders() {
                                                     {new Date(
                                                         order.createdAt,
                                                     ).toLocaleString('fa-IR')}
+                                                </p>
+                                                <p className="mt-1 flex flex-wrap items-center gap-1 text-xs text-muted-foreground">
+                                                    مدت وضعیت فعلی:{' '}
+                                                    <LiveElapsedTime
+                                                        initialSeconds={
+                                                            order.statusElapsedSeconds
+                                                        }
+                                                        running
+                                                    />
                                                 </p>
                                             </div>
                                             <Badge
@@ -542,7 +557,7 @@ export default function RestaurantOrders() {
                     تغییر قیمت، تسویه و ثبت درآمد در جریان‌های مستقل خود انجام
                     می‌شوند.
                 </p>
-            </main>
+            </div>
         </>
     );
 }

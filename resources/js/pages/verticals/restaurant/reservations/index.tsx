@@ -1,5 +1,7 @@
 import { Head, Link, router, usePage } from '@inertiajs/react';
 import type { FormDataConvertible } from '@inertiajs/core';
+
+import LiveElapsedTime from '@/components/workspaces/core/LiveElapsedTime';
 import { useMemo, useState, type FormEvent } from 'react';
 import {
     CalendarClock,
@@ -13,8 +15,8 @@ import {
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
+import { default as Card } from '@/components/workspaces/core/BusinessTaskCard';
 import {
-    Card,
     CardContent,
     CardDescription,
     CardHeader,
@@ -72,6 +74,7 @@ type WaitlistEntry = {
     status: string;
     revision: number;
     joined_at: string;
+    elapsed_seconds: number;
     area_name: string | null;
     events: WaitlistEvent[];
 };
@@ -414,7 +417,10 @@ export default function RestaurantReservations() {
             <Head
                 title={'رزرو میز و صف انتظار | ' + workspace.name + ' | لنیا'}
             />
-            <main dir="rtl" className="mx-auto max-w-7xl space-y-6 p-4 md:p-8">
+            <div
+                dir="rtl"
+                className="workspace-command-page workspace-command-page--restaurant mx-auto max-w-7xl space-y-6 p-4 md:p-8"
+            >
                 <header className="flex flex-wrap items-start justify-between gap-3">
                     <div>
                         <Link
@@ -1153,6 +1159,19 @@ export default function RestaurantReservations() {
                                                     timezone,
                                                 )}
                                             </p>
+                                            <p className="mt-1 flex flex-wrap items-center gap-1 text-xs text-muted-foreground">
+                                                مدت انتظار:{' '}
+                                                <LiveElapsedTime
+                                                    initialSeconds={
+                                                        entry.elapsed_seconds
+                                                    }
+                                                    running={
+                                                        entry.status ===
+                                                            'waiting' ||
+                                                        entry.status === 'ready'
+                                                    }
+                                                />
+                                            </p>
                                         </div>
                                         <Badge variant="outline">
                                             {waitlistStatus[entry.status] ??
@@ -1258,7 +1277,7 @@ export default function RestaurantReservations() {
                         )}
                     </CardContent>
                 </Card>
-            </main>
+            </div>
         </>
     );
 }

@@ -1,13 +1,27 @@
 import { Head, Link, router, useForm } from '@inertiajs/react';
 import { useState } from 'react';
 import type { FormEvent } from 'react';
-import { ArrowRight, Search, UserPlus, Users, ArrowLeftRight, UserX, Star } from 'lucide-react';
+import {
+    ArrowRight,
+    Search,
+    UserPlus,
+    Users,
+    ArrowLeftRight,
+    UserX,
+    Star,
+} from 'lucide-react';
 
 import { Button } from '@/components/ui/button';
+import BusinessTaskSection from '@/components/workspaces/core/BusinessTaskSection';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 
-type Role = 'organization_manager' | 'branch_manager' | 'supervisor' | 'employee' | 'viewer';
+type Role =
+    | 'organization_manager'
+    | 'branch_manager'
+    | 'supervisor'
+    | 'employee'
+    | 'viewer';
 type Member = {
     id: number;
     user_id: number;
@@ -26,7 +40,13 @@ type Page<T> = {
     next_page_url: string | null;
 };
 type Props = {
-    branch: { id: number; name: string; code: string; is_main: boolean; workspace_id: number };
+    branch: {
+        id: number;
+        name: string;
+        code: string;
+        is_main: boolean;
+        workspace_id: number;
+    };
     members: Page<Member>;
     availableMembers: { id: number; name: string; email: string }[];
     availableBranches: { id: number; name: string }[];
@@ -59,21 +79,30 @@ export default function BranchMembersPage({
     const addForm = useForm({ user_id: 0, role: 'employee' as Role });
     const assignableRoles = canAssignElevatedRoles
         ? roles
-        : roles.filter((item) => !['organization_manager', 'branch_manager'].includes(item.value));
-    const canManageMember = (member: Member) => canManage && (
-        canAssignElevatedRoles
-        || !['organization_manager', 'branch_manager'].includes(member.role)
-    );
+        : roles.filter(
+              (item) =>
+                  !['organization_manager', 'branch_manager'].includes(
+                      item.value,
+                  ),
+          );
+    const canManageMember = (member: Member) =>
+        canManage &&
+        (canAssignElevatedRoles ||
+            !['organization_manager', 'branch_manager'].includes(member.role));
 
     function applyFilters() {
-        router.get('/branches/' + branch.id + '/members', {
-            search: search.trim(),
-            status: status === 'all' ? '' : status,
-        }, {
-            preserveState: true,
-            preserveScroll: true,
-            replace: true,
-        });
+        router.get(
+            '/branches/' + branch.id + '/members',
+            {
+                search: search.trim(),
+                status: status === 'all' ? '' : status,
+            },
+            {
+                preserveState: true,
+                preserveScroll: true,
+                replace: true,
+            },
+        );
     }
 
     function addMember(event: FormEvent<HTMLFormElement>) {
@@ -90,37 +119,69 @@ export default function BranchMembersPage({
     }
 
     function updateMember(member: Member, nextRole: Role) {
-        router.patch('/branches/' + branch.id + '/members/' + member.user_id, {
-            role: nextRole,
-            status: member.status,
-        }, {
-            preserveScroll: true,
-            onSuccess: () => setNotice('نقش کارمند به‌روزرسانی شد.'),
-            onError: () => setNotice('تغییر نقش انجام نشد؛ سطح دسترسی یا عضویت را بررسی کنید.'),
-        });
+        router.patch(
+            '/branches/' + branch.id + '/members/' + member.user_id,
+            {
+                role: nextRole,
+                status: member.status,
+            },
+            {
+                preserveScroll: true,
+                onSuccess: () => setNotice('نقش کارمند به‌روزرسانی شد.'),
+                onError: () =>
+                    setNotice(
+                        'تغییر نقش انجام نشد؛ سطح دسترسی یا عضویت را بررسی کنید.',
+                    ),
+            },
+        );
     }
 
-    function setMemberStatus(member: Member, nextStatus: 'active' | 'inactive') {
-        router.patch('/branches/' + branch.id + '/members/' + member.user_id, {
-            role: member.role,
-            status: nextStatus,
-        }, {
-            preserveScroll: true,
-            onSuccess: () => setNotice(nextStatus === 'active' ? 'عضویت کارمند فعال شد.' : 'عضویت کارمند غیرفعال شد.'),
-            onError: () => setNotice('تغییر وضعیت عضویت انجام نشد.'),
-        });
+    function setMemberStatus(
+        member: Member,
+        nextStatus: 'active' | 'inactive',
+    ) {
+        router.patch(
+            '/branches/' + branch.id + '/members/' + member.user_id,
+            {
+                role: member.role,
+                status: nextStatus,
+            },
+            {
+                preserveScroll: true,
+                onSuccess: () =>
+                    setNotice(
+                        nextStatus === 'active'
+                            ? 'عضویت کارمند فعال شد.'
+                            : 'عضویت کارمند غیرفعال شد.',
+                    ),
+                onError: () => setNotice('تغییر وضعیت عضویت انجام نشد.'),
+            },
+        );
     }
 
     function makeDefault(member: Member) {
-        router.post('/branches/' + branch.id + '/members/' + member.user_id + '/default', {}, {
-            preserveScroll: true,
-            onSuccess: () => setNotice('شعبه پیش‌فرض کارمند تغییر کرد.'),
-            onError: () => setNotice('تغییر شعبه پیش‌فرض انجام نشد.'),
-        });
+        router.post(
+            '/branches/' +
+                branch.id +
+                '/members/' +
+                member.user_id +
+                '/default',
+            {},
+            {
+                preserveScroll: true,
+                onSuccess: () => setNotice('شعبه پیش‌فرض کارمند تغییر کرد.'),
+                onError: () => setNotice('تغییر شعبه پیش‌فرض انجام نشد.'),
+            },
+        );
     }
 
     function deactivateMember(member: Member) {
-        if (!window.confirm('عضویت «' + member.name + '» در این شعبه غیرفعال شود؟')) return;
+        if (
+            !window.confirm(
+                'عضویت «' + member.name + '» در این شعبه غیرفعال شود؟',
+            )
+        )
+            return;
         router.delete('/branches/' + branch.id + '/members/' + member.user_id, {
             preserveScroll: true,
             onSuccess: () => setNotice('عضویت کارمند در این شعبه غیرفعال شد.'),
@@ -130,165 +191,427 @@ export default function BranchMembersPage({
 
     function transferMember(member: Member) {
         if (destinationBranchId === '') return;
-        const destination = availableBranches.find((item) => item.id === Number(destinationBranchId));
-        if (!destination || !window.confirm('عضویت «' + member.name + '» از «' + branch.name + '» به «' + destination.name + '» منتقل شود؟')) return;
+        const destination = availableBranches.find(
+            (item) => item.id === Number(destinationBranchId),
+        );
+        if (
+            !destination ||
+            !window.confirm(
+                'عضویت «' +
+                    member.name +
+                    '» از «' +
+                    branch.name +
+                    '» به «' +
+                    destination.name +
+                    '» منتقل شود؟',
+            )
+        )
+            return;
 
-        router.post('/branches/' + branch.id + '/members/' + member.user_id + '/transfer', {
-            destination_branch_id: Number(destinationBranchId),
-        }, {
-            preserveScroll: true,
-            onSuccess: () => setNotice('انتقال عضویت کارمند ثبت شد.'),
-            onError: () => setNotice('انتقال کارمند انجام نشد؛ دسترسی هر دو شعبه را بررسی کنید.'),
-        });
+        router.post(
+            '/branches/' +
+                branch.id +
+                '/members/' +
+                member.user_id +
+                '/transfer',
+            {
+                destination_branch_id: Number(destinationBranchId),
+            },
+            {
+                preserveScroll: true,
+                onSuccess: () => setNotice('انتقال عضویت کارمند ثبت شد.'),
+                onError: () =>
+                    setNotice(
+                        'انتقال کارمند انجام نشد؛ دسترسی هر دو شعبه را بررسی کنید.',
+                    ),
+            },
+        );
     }
 
     return (
         <>
             <Head title={'کارکنان ' + branch.name} />
-            <main dir="rtl" className="mx-auto max-w-6xl space-y-6 p-4 sm:p-6 lg:p-8">
-                <header className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+            <div
+                dir="rtl"
+                className="workspace-branch-members-page mx-auto max-w-6xl space-y-6 p-4 sm:p-6 lg:p-8"
+            >
+                <header className="workspace-branch-members-header flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
                     <div>
-                        <Link href="/dashboard" className="mb-3 inline-flex items-center gap-2 text-sm text-muted-foreground hover:text-foreground">
-                            <ArrowRight aria-hidden="true" className="size-4" />بازگشت به داشبورد
+                        <Link
+                            href="/dashboard"
+                            className="mb-3 inline-flex items-center gap-2 text-sm text-muted-foreground hover:text-foreground"
+                        >
+                            <ArrowRight aria-hidden="true" className="size-4" />
+                            بازگشت به داشبورد
                         </Link>
-                        <p className="text-sm text-muted-foreground">شعبه {branch.code}</p>
-                        <h1 className="text-2xl font-bold">مدیریت کارکنان شعبه {branch.name}</h1>
-                        <p className="mt-1 text-sm text-muted-foreground">عضویت شعبه‌ای روی هویت و عضویت اصلی Workspace قرار می‌گیرد و مالکیت یا نقش سراسری ایجاد نمی‌کند.</p>
+                        <p className="text-sm text-muted-foreground">
+                            شعبه {branch.code}
+                        </p>
+                        <h1 className="text-2xl font-bold">
+                            مدیریت کارکنان شعبه {branch.name}
+                        </h1>
+                        <p className="mt-1 text-sm text-muted-foreground">
+                            عضویت شعبه‌ای روی هویت و عضویت اصلی Workspace قرار
+                            می‌گیرد و مالکیت یا نقش سراسری ایجاد نمی‌کند.
+                        </p>
                     </div>
                     <Button type="button" variant="outline" asChild>
-                        <Link href={'/workspaces/' + branch.workspace_id + '/branches'}><Users aria-hidden="true" className="ml-2 size-4" />بازگشت به فهرست شعب</Link>
+                        <Link
+                            href={
+                                '/workspaces/' +
+                                branch.workspace_id +
+                                '/branches'
+                            }
+                        >
+                            <Users aria-hidden="true" className="ml-2 size-4" />
+                            بازگشت به فهرست شعب
+                        </Link>
                     </Button>
                 </header>
 
                 {canManage && (
-                <section className="rounded-xl border bg-card p-4 sm:p-6">
-                    <h2 className="font-semibold">افزودن کارمند به شعبه</h2>
-                    <p className="mt-1 text-sm text-muted-foreground">فقط کاربرانی قابل افزودن هستند که عضویت فعال در همین Tenant و Workspace دارند.</p>
-                    <form onSubmit={addMember} className="mt-4 grid gap-4 md:grid-cols-[minmax(0,1fr)_14rem_auto] md:items-end">
-                        <div className="space-y-2">
-                            <Label htmlFor="branch-member-user">کاربر Workspace</Label>
-                            <select
-                                id="branch-member-user"
-                                value={addForm.data.user_id || ''}
-                                onChange={(event) => addForm.setData('user_id', Number(event.target.value))}
-                                className="h-10 w-full rounded-md border bg-background px-3 text-sm"
-                                required
+                    <BusinessTaskSection
+                        className="workspace-branch-members-panel"
+                        title="افزودن کارمند به شعبه"
+                        description="فقط کاربرانی قابل افزودن هستند که عضویت فعال در همین Tenant و Workspace دارند."
+                    >
+                        <form
+                            onSubmit={addMember}
+                            className="mt-4 grid gap-4 md:grid-cols-[minmax(0,1fr)_14rem_auto] md:items-end"
+                        >
+                            <div className="space-y-2">
+                                <Label htmlFor="branch-member-user">
+                                    کاربر Workspace
+                                </Label>
+                                <select
+                                    id="branch-member-user"
+                                    value={addForm.data.user_id || ''}
+                                    onChange={(event) =>
+                                        addForm.setData(
+                                            'user_id',
+                                            Number(event.target.value),
+                                        )
+                                    }
+                                    className="h-10 w-full rounded-md border bg-background px-3 text-sm"
+                                    required
+                                >
+                                    <option value="">انتخاب کاربر</option>
+                                    {availableMembers.map((user) => (
+                                        <option key={user.id} value={user.id}>
+                                            {user.name} — {user.email}
+                                        </option>
+                                    ))}
+                                </select>
+                                {availableMembers.length === 0 && (
+                                    <p className="text-xs text-muted-foreground">
+                                        کاربر واجد شرایط دیگری برای افزودن وجود
+                                        ندارد.
+                                    </p>
+                                )}
+                            </div>
+                            <div className="space-y-2">
+                                <Label htmlFor="branch-member-role">
+                                    نقش شعبه‌ای
+                                </Label>
+                                <select
+                                    id="branch-member-role"
+                                    value={addForm.data.role}
+                                    onChange={(event) =>
+                                        addForm.setData(
+                                            'role',
+                                            event.target.value as Role,
+                                        )
+                                    }
+                                    className="h-10 w-full rounded-md border bg-background px-3 text-sm"
+                                >
+                                    {assignableRoles.map((item) => (
+                                        <option
+                                            key={item.value}
+                                            value={item.value}
+                                        >
+                                            {item.label}
+                                        </option>
+                                    ))}
+                                </select>
+                            </div>
+                            <Button
+                                type="submit"
+                                disabled={
+                                    addForm.processing ||
+                                    addForm.data.user_id === 0
+                                }
                             >
-                                <option value="">انتخاب کاربر</option>
-                                {availableMembers.map((user) => (
-                                    <option key={user.id} value={user.id}>{user.name} — {user.email}</option>
-                                ))}
-                            </select>
-                            {availableMembers.length === 0 && <p className="text-xs text-muted-foreground">کاربر واجد شرایط دیگری برای افزودن وجود ندارد.</p>}
-                        </div>
-                        <div className="space-y-2">
-                            <Label htmlFor="branch-member-role">نقش شعبه‌ای</Label>
-                            <select
-                                id="branch-member-role"
-                                value={addForm.data.role}
-                                onChange={(event) => addForm.setData('role', event.target.value as Role)}
-                                className="h-10 w-full rounded-md border bg-background px-3 text-sm"
+                                <UserPlus
+                                    aria-hidden="true"
+                                    className="ml-2 size-4"
+                                />
+                                {addForm.processing
+                                    ? 'در حال افزودن…'
+                                    : 'افزودن کارمند'}
+                            </Button>
+                        </form>
+                        {notice && (
+                            <p
+                                role="status"
+                                className="mt-3 text-sm text-green-700"
                             >
-                                {assignableRoles.map((item) => <option key={item.value} value={item.value}>{item.label}</option>)}
-                            </select>
-                        </div>
-                        <Button type="submit" disabled={addForm.processing || addForm.data.user_id === 0}>
-                            <UserPlus aria-hidden="true" className="ml-2 size-4" />
-                            {addForm.processing ? 'در حال افزودن…' : 'افزودن کارمند'}
-                        </Button>
-                    </form>
-                    {notice && <p role="status" className="mt-3 text-sm text-green-700">{notice}</p>}
-                    {Object.keys(addForm.errors).length > 0 && (
-                        <p role="alert" className="mt-3 text-sm text-destructive">
-                            {addForm.errors.user_id ?? addForm.errors.role ?? 'افزودن کارمند انجام نشد.'}
-                        </p>
-                    )}
-                </section>
+                                {notice}
+                            </p>
+                        )}
+                        {Object.keys(addForm.errors).length > 0 && (
+                            <p
+                                role="alert"
+                                className="mt-3 text-sm text-destructive"
+                            >
+                                {addForm.errors.user_id ??
+                                    addForm.errors.role ??
+                                    'افزودن کارمند انجام نشد.'}
+                            </p>
+                        )}
+                    </BusinessTaskSection>
                 )}
 
-                <section className="space-y-4">
+                <section className="workspace-branch-members-list space-y-4">
                     <div className="flex flex-col gap-3 lg:flex-row lg:items-end lg:justify-between">
                         <div>
-                            <h2 className="text-lg font-semibold">فهرست کارکنان ({members.total.toLocaleString('fa-IR')})</h2>
-                            <p className="mt-1 text-sm text-muted-foreground">مدیریت نقش، وضعیت، شعبه پیش‌فرض و انتقال کارکنان.</p>
+                            <h2 className="text-lg font-semibold">
+                                فهرست کارکنان (
+                                {members.total.toLocaleString('fa-IR')})
+                            </h2>
+                            <p className="mt-1 text-sm text-muted-foreground">
+                                مدیریت نقش، وضعیت، شعبه پیش‌فرض و انتقال کارکنان.
+                            </p>
                         </div>
                         <div className="grid gap-2 sm:grid-cols-[minmax(14rem,1fr)_10rem_auto]">
                             <div className="relative">
-                                <Search aria-hidden="true" className="absolute right-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
-                                <Input aria-label="جست‌وجوی کارکنان" placeholder="نام یا ایمیل" value={search} onChange={(event) => setSearch(event.target.value)} className="pr-9" />
+                                <Search
+                                    aria-hidden="true"
+                                    className="absolute top-1/2 right-3 size-4 -translate-y-1/2 text-muted-foreground"
+                                />
+                                <Input
+                                    aria-label="جست‌وجوی کارکنان"
+                                    placeholder="نام یا ایمیل"
+                                    value={search}
+                                    onChange={(event) =>
+                                        setSearch(event.target.value)
+                                    }
+                                    className="pr-9"
+                                />
                             </div>
-                            <select aria-label="وضعیت عضویت" value={status} onChange={(event) => setStatus(event.target.value as typeof status)} className="h-10 rounded-md border bg-background px-3 text-sm">
+                            <select
+                                aria-label="وضعیت عضویت"
+                                value={status}
+                                onChange={(event) =>
+                                    setStatus(
+                                        event.target.value as typeof status,
+                                    )
+                                }
+                                className="h-10 rounded-md border bg-background px-3 text-sm"
+                            >
                                 <option value="active">فعال</option>
                                 <option value="inactive">غیرفعال</option>
                                 <option value="all">همه</option>
                             </select>
-                            <Button type="button" variant="outline" onClick={applyFilters}>اعمال فیلتر</Button>
+                            <Button
+                                type="button"
+                                variant="outline"
+                                onClick={applyFilters}
+                            >
+                                اعمال فیلتر
+                            </Button>
                         </div>
                     </div>
 
                     {canManage && availableBranches.length > 0 && (
-                    <div className="rounded-xl border bg-card p-4 sm:p-5">
-                        <Label htmlFor="staff-transfer-destination">شعبه مقصد برای انتقال کارکنان</Label>
-                        <select
-                            id="staff-transfer-destination"
-                            value={destinationBranchId}
-                            onChange={(event) => setDestinationBranchId(event.target.value)}
-                            className="mt-2 h-10 w-full max-w-md rounded-md border bg-background px-3 text-sm"
-                        >
-                            <option value="">انتخاب شعبه مقصد</option>
-                            {availableBranches.map((item) => <option key={item.id} value={item.id}>{item.name}</option>)}
-                        </select>
-                    </div>
+                        <div className="rounded-xl border bg-card p-4 sm:p-5">
+                            <Label htmlFor="staff-transfer-destination">
+                                شعبه مقصد برای انتقال کارکنان
+                            </Label>
+                            <select
+                                id="staff-transfer-destination"
+                                value={destinationBranchId}
+                                onChange={(event) =>
+                                    setDestinationBranchId(event.target.value)
+                                }
+                                className="mt-2 h-10 w-full max-w-md rounded-md border bg-background px-3 text-sm"
+                            >
+                                <option value="">انتخاب شعبه مقصد</option>
+                                {availableBranches.map((item) => (
+                                    <option key={item.id} value={item.id}>
+                                        {item.name}
+                                    </option>
+                                ))}
+                            </select>
+                        </div>
                     )}
 
                     {members.data.length === 0 ? (
-                        <div className="rounded-xl border border-dashed p-8 text-center">
-                            <Users aria-hidden="true" className="mx-auto size-8 text-muted-foreground" />
-                            <p className="mt-3 font-medium">کارمندی برای این فیلتر پیدا نشد</p>
-                            <p className="mt-1 text-sm text-muted-foreground">فیلترها را تغییر دهید یا یک عضو فعال Workspace را اضافه کنید.</p>
+                        <div className="workspace-branch-members-empty rounded-xl border border-dashed p-8 text-center">
+                            <Users
+                                aria-hidden="true"
+                                className="mx-auto size-8 text-muted-foreground"
+                            />
+                            <p className="mt-3 font-medium">
+                                کارمندی برای این فیلتر پیدا نشد
+                            </p>
+                            <p className="mt-1 text-sm text-muted-foreground">
+                                فیلترها را تغییر دهید یا یک عضو فعال Workspace
+                                را اضافه کنید.
+                            </p>
                         </div>
                     ) : (
                         <div className="grid gap-3">
                             {members.data.map((member) => (
-                                <article key={member.id} className="rounded-xl border bg-card p-4">
+                                <article
+                                    key={member.id}
+                                    className="workspace-branch-member-card rounded-xl border bg-card p-4"
+                                >
                                     <div className="flex flex-col gap-4 xl:flex-row xl:items-center xl:justify-between">
                                         <div className="min-w-0">
                                             <div className="flex flex-wrap items-center gap-2">
-                                                <h3 className="font-semibold">{member.name}</h3>
-                                                {member.is_default && <span className="rounded-full bg-primary/10 px-2 py-1 text-xs text-primary">شعبه پیش‌فرض</span>}
-                                                <span className="rounded-full bg-muted px-2 py-1 text-xs text-muted-foreground">{member.status === 'active' ? 'فعال' : 'غیرفعال'}</span>
+                                                <h3 className="font-semibold">
+                                                    {member.name}
+                                                </h3>
+                                                {member.is_default && (
+                                                    <span className="rounded-full bg-primary/10 px-2 py-1 text-xs text-primary">
+                                                        شعبه پیش‌فرض
+                                                    </span>
+                                                )}
+                                                <span className="rounded-full bg-muted px-2 py-1 text-xs text-muted-foreground">
+                                                    {member.status === 'active'
+                                                        ? 'فعال'
+                                                        : 'غیرفعال'}
+                                                </span>
                                             </div>
-                                            <p dir="ltr" className="mt-1 text-right text-sm text-muted-foreground">{member.email}</p>
+                                            <p
+                                                dir="ltr"
+                                                className="mt-1 text-right text-sm text-muted-foreground"
+                                            >
+                                                {member.email}
+                                            </p>
                                         </div>
                                         <div className="flex flex-wrap items-end gap-2">
                                             {canManageMember(member) ? (
-                                            <>
-                                            <div className="space-y-1">
-                                                <Label htmlFor={'role-' + member.user_id}>نقش</Label>
-                                                <select id={'role-' + member.user_id} value={member.role} onChange={(event) => updateMember(member, event.target.value as Role)} className="h-10 rounded-md border bg-background px-3 text-sm">
-                                                    {assignableRoles.map((item) => <option key={item.value} value={item.value}>{item.label}</option>)}
-                                                </select>
-                                            </div>
-                                            {member.status === 'active' ? (
                                                 <>
-                                                    {!member.is_default && (
-                                                        <Button type="button" size="sm" variant="outline" onClick={() => makeDefault(member)}>
-                                                            <Star aria-hidden="true" className="ml-2 size-4" />شعبه پیش‌فرض
+                                                    <div className="space-y-1">
+                                                        <Label
+                                                            htmlFor={
+                                                                'role-' +
+                                                                member.user_id
+                                                            }
+                                                        >
+                                                            نقش
+                                                        </Label>
+                                                        <select
+                                                            id={
+                                                                'role-' +
+                                                                member.user_id
+                                                            }
+                                                            value={member.role}
+                                                            onChange={(event) =>
+                                                                updateMember(
+                                                                    member,
+                                                                    event.target
+                                                                        .value as Role,
+                                                                )
+                                                            }
+                                                            className="h-10 rounded-md border bg-background px-3 text-sm"
+                                                        >
+                                                            {assignableRoles.map(
+                                                                (item) => (
+                                                                    <option
+                                                                        key={
+                                                                            item.value
+                                                                        }
+                                                                        value={
+                                                                            item.value
+                                                                        }
+                                                                    >
+                                                                        {
+                                                                            item.label
+                                                                        }
+                                                                    </option>
+                                                                ),
+                                                            )}
+                                                        </select>
+                                                    </div>
+                                                    {member.status ===
+                                                    'active' ? (
+                                                        <>
+                                                            {!member.is_default && (
+                                                                <Button
+                                                                    type="button"
+                                                                    size="sm"
+                                                                    variant="outline"
+                                                                    onClick={() =>
+                                                                        makeDefault(
+                                                                            member,
+                                                                        )
+                                                                    }
+                                                                >
+                                                                    <Star
+                                                                        aria-hidden="true"
+                                                                        className="ml-2 size-4"
+                                                                    />
+                                                                    شعبه پیش‌فرض
+                                                                </Button>
+                                                            )}
+                                                            <Button
+                                                                type="button"
+                                                                variant="outline"
+                                                                disabled={
+                                                                    destinationBranchId ===
+                                                                    ''
+                                                                }
+                                                                onClick={() =>
+                                                                    transferMember(
+                                                                        member,
+                                                                    )
+                                                                }
+                                                            >
+                                                                <ArrowLeftRight
+                                                                    aria-hidden="true"
+                                                                    className="ml-2 size-4"
+                                                                />
+                                                                انتقال
+                                                            </Button>
+                                                            <Button
+                                                                type="button"
+                                                                variant="destructive"
+                                                                onClick={() =>
+                                                                    deactivateMember(
+                                                                        member,
+                                                                    )
+                                                                }
+                                                            >
+                                                                <UserX
+                                                                    aria-hidden="true"
+                                                                    className="ml-2 size-4"
+                                                                />
+                                                                غیرفعال‌سازی
+                                                            </Button>
+                                                        </>
+                                                    ) : (
+                                                        <Button
+                                                            type="button"
+                                                            variant="outline"
+                                                            onClick={() =>
+                                                                setMemberStatus(
+                                                                    member,
+                                                                    'active',
+                                                                )
+                                                            }
+                                                        >
+                                                            فعال‌سازی
                                                         </Button>
                                                     )}
-                                                    <Button type="button" variant="outline" disabled={destinationBranchId === ''} onClick={() => transferMember(member)}>
-                                                        <ArrowLeftRight aria-hidden="true" className="ml-2 size-4" />انتقال
-                                                    </Button>
-                                                    <Button type="button" variant="destructive" onClick={() => deactivateMember(member)}>
-                                                        <UserX aria-hidden="true" className="ml-2 size-4" />غیرفعال‌سازی
-                                                    </Button>
                                                 </>
                                             ) : (
-                                                <Button type="button" variant="outline" onClick={() => setMemberStatus(member, 'active')}>فعال‌سازی</Button>
-                                            )}
-                                            </>
-                                            ) : (
-                                                <span className="text-xs text-muted-foreground">برای تغییر این عضویت، دسترسی مدیر سازمان یا مدیر Workspace لازم است.</span>
+                                                <span className="text-xs text-muted-foreground">
+                                                    برای تغییر این عضویت، دسترسی
+                                                    مدیر سازمان یا مدیر
+                                                    Workspace لازم است.
+                                                </span>
                                             )}
                                         </div>
                                     </div>
@@ -299,15 +622,35 @@ export default function BranchMembersPage({
 
                     {members.last_page > 1 && (
                         <div className="flex items-center justify-between border-t pt-4">
-                            <p className="text-sm text-muted-foreground">صفحه {members.current_page.toLocaleString('fa-IR')} از {members.last_page.toLocaleString('fa-IR')}</p>
+                            <p className="text-sm text-muted-foreground">
+                                صفحه{' '}
+                                {members.current_page.toLocaleString('fa-IR')}{' '}
+                                از {members.last_page.toLocaleString('fa-IR')}
+                            </p>
                             <div className="flex gap-2">
-                                {members.prev_page_url && <Link href={members.prev_page_url} preserveScroll className="rounded-md border px-3 py-2 text-sm">صفحه قبل</Link>}
-                                {members.next_page_url && <Link href={members.next_page_url} preserveScroll className="rounded-md border px-3 py-2 text-sm">صفحه بعد</Link>}
+                                {members.prev_page_url && (
+                                    <Link
+                                        href={members.prev_page_url}
+                                        preserveScroll
+                                        className="rounded-md border px-3 py-2 text-sm"
+                                    >
+                                        صفحه قبل
+                                    </Link>
+                                )}
+                                {members.next_page_url && (
+                                    <Link
+                                        href={members.next_page_url}
+                                        preserveScroll
+                                        className="rounded-md border px-3 py-2 text-sm"
+                                    >
+                                        صفحه بعد
+                                    </Link>
+                                )}
                             </div>
                         </div>
                     )}
                 </section>
-            </main>
+            </div>
         </>
     );
 }

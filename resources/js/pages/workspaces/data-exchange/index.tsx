@@ -2,6 +2,7 @@ import { Head, useForm } from '@inertiajs/react';
 import type { FormEvent } from 'react';
 
 import { Button } from '@/components/ui/button';
+import BusinessTaskSection from '@/components/workspaces/core/BusinessTaskSection';
 import { Input } from '@/components/ui/input';
 import { PersianDateInput } from '@/components/ui/persian-date-picker';
 import { Label } from '@/components/ui/label';
@@ -153,7 +154,10 @@ export default function DataExchangeIndex({
     return (
         <>
             <Head title={'ورود و خروج داده ـ ' + workspace.name} />
-            <main dir="rtl" className="mx-auto max-w-7xl space-y-6 p-4 md:p-8">
+            <div
+                dir="rtl"
+                className="workspace-command-page workspace-command-page--data-exchange mx-auto max-w-7xl space-y-6 p-4 md:p-8"
+            >
                 <header>
                     <h1 className="text-2xl font-bold">
                         مرکز ورود و خروج داده
@@ -184,13 +188,11 @@ export default function DataExchangeIndex({
                     </p>
                 ) : null}
 
-                <section className="rounded-xl border p-5">
-                    <h2 className="font-semibold">شروع Import</h2>
-                    <p className="mt-1 text-sm text-muted-foreground">
-                        فایل CSV یا XLSX را انتخاب کنید. ابتدا فقط پیش‌نمایش و
-                        اعتبارسنجی اجرا می‌شود؛ ثبت اطلاعات پس از تأیید شما انجام
-                        خواهد شد.
-                    </p>
+                <BusinessTaskSection
+                    className="min-w-0"
+                    title="شروع Import"
+                    description="فایل CSV یا XLSX را بارگذاری کنید؛ پیش‌نمایش و اعتبارسنجی پیش از ثبت نهایی انجام می‌شود."
+                >
                     <form
                         onSubmit={submit}
                         className="mt-4 grid gap-4 md:grid-cols-3"
@@ -255,14 +257,13 @@ export default function DataExchangeIndex({
                             {form.errors.file}
                         </p>
                     ) : null}
-                </section>
+                </BusinessTaskSection>
 
-                <section className="rounded-xl border p-5">
-                    <h2 className="font-semibold">ساخت خروجی Excel / CSV</h2>
-                    <p className="mt-1 text-sm text-muted-foreground">
-                        فایل خروجی در صف ساخته می‌شود و دانلود آن فقط تا ۲۴ ساعت
-                        و با مجوز فعال امکان‌پذیر است.
-                    </p>
+                <BusinessTaskSection
+                    className="min-w-0"
+                    title="ساخت خروجی Excel / CSV"
+                    description="خروجی در صف ساخته می‌شود و دانلود آن تا ۲۴ ساعت و با مجوز فعال امکان‌پذیر است."
+                >
                     <form onSubmit={submitExport} className="mt-4 space-y-4">
                         <div className="grid gap-3 md:grid-cols-3">
                             <label className="grid gap-1 text-sm">
@@ -464,7 +465,7 @@ export default function DataExchangeIndex({
                             ساخت خروجی
                         </Button>
                     </form>
-                </section>
+                </BusinessTaskSection>
 
                 <section className="overflow-hidden rounded-xl border">
                     <div className="border-b p-4">
@@ -598,7 +599,7 @@ export default function DataExchangeIndex({
                         ) : null}
                     </div>
                 </section>
-            </main>
+            </div>
         </>
     );
 }

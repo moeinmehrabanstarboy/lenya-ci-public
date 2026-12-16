@@ -62,12 +62,12 @@ export default function ManufacturingPrerequisiteGuideDialog({
         <Dialog open={open} onOpenChange={onOpenChange}>
             <DialogContent
                 dir="rtl"
-                className="max-h-[88dvh] w-[calc(100%-1.25rem)] max-w-2xl gap-0 overflow-y-auto rounded-3xl border-border/70 p-0 shadow-2xl"
+                className="lenya-manufacturing-guide-dialog max-h-[88dvh] w-[calc(100%-1.25rem)] max-w-2xl gap-0 overflow-y-auto p-0"
             >
-                <div className="relative overflow-hidden border-b bg-gradient-to-br from-sky-500/10 via-indigo-500/10 to-violet-500/10 px-5 pt-6 pb-5 sm:px-7 sm:pt-7">
+                <div className="lenya-manufacturing-guide-header relative overflow-hidden border-b px-5 pt-6 pb-5 sm:px-7 sm:pt-7">
                     <div className="pointer-events-none absolute -top-16 -left-12 size-44 rounded-full bg-sky-400/10 blur-3xl" />
                     <div className="relative flex items-start gap-4">
-                        <span className="grid size-12 shrink-0 place-items-center rounded-2xl border border-primary/15 bg-background/80 text-primary shadow-sm">
+                        <span className="lenya-manufacturing-guide-brand grid size-12 shrink-0 place-items-center rounded-2xl border shadow-sm">
                             <ClipboardCheck className="size-6" />
                         </span>
                         <div className="min-w-0 space-y-2 pl-7">
@@ -119,13 +119,8 @@ export default function ManufacturingPrerequisiteGuideDialog({
                             >
                                 <div className="flex min-w-0 items-start gap-3">
                                     <span
-                                        className={
-                                            ready
-                                                ? 'mt-0.5 grid size-9 shrink-0 place-items-center rounded-xl bg-emerald-500/10 text-emerald-600'
-                                                : recommended
-                                                  ? 'mt-0.5 grid size-9 shrink-0 place-items-center rounded-xl bg-sky-500/10 text-sky-600'
-                                                  : 'mt-0.5 grid size-9 shrink-0 place-items-center rounded-xl bg-amber-500/10 text-amber-600'
-                                        }
+                                        data-status={step.status}
+                                        className="lenya-manufacturing-guide-status mt-0.5 grid size-9 shrink-0 place-items-center rounded-xl"
                                     >
                                         {ready ? (
                                             <CheckCircle2 className="size-5" />

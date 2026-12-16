@@ -5,8 +5,8 @@ import { ArrowRight, CreditCard, RefreshCw } from 'lucide-react';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { MoneyInput } from '@/components/ui/money-input';
+import { default as Card } from '@/components/workspaces/core/BusinessTaskCard';
 import {
-    Card,
     CardContent,
     CardDescription,
     CardHeader,
@@ -112,7 +112,10 @@ export default function StorePurchasePayments() {
             <Head
                 title={'پرداخت‌های خرید | ' + props.workspace.name + ' | لنیا'}
             />
-            <main dir="rtl" className="mx-auto max-w-7xl space-y-6 p-4 md:p-8">
+            <div
+                dir="rtl"
+                className="workspace-command-page workspace-command-page--store-payments mx-auto max-w-7xl space-y-6 p-4 md:p-8"
+            >
                 <header className="flex flex-wrap items-start justify-between gap-3">
                     <div>
                         <Link
@@ -485,7 +488,7 @@ export default function StorePurchasePayments() {
                     دفترکل در قرارداد فعلی هسته مالی وجود ندارد؛ مانده این صفحه
                     صرفاً مانده پرداخت سفارش عملیاتی است.
                 </p>
-            </main>
+            </div>
         </>
     );
 }

@@ -6,8 +6,8 @@ import { useMemo, useRef, useState } from 'react';
 import InputError from '@/components/input-error';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
+import { default as Card } from '@/components/workspaces/core/BusinessTaskCard';
 import {
-    Card,
     CardContent,
     CardDescription,
     CardHeader,
@@ -802,7 +802,7 @@ export default function ManufacturingIndex() {
                     id: 'work-station',
                     title: 'ایستگاه کاری',
                     description:
-                        'بعد از ایجاد خط، از کارت همان خط یک ایستگاه جدید بسازید. کد ایستگاه به‌صورت خودکار در محدوده همان خط تولید می‌شود.',
+                        'بعد از ایجاد خط، از کارت همان خط یک ایستگاه جدید بسازید.',
                     status: props.workStations.some(
                         (station) =>
                             guideWorkCenterId === null ||
@@ -1098,7 +1098,7 @@ export default function ManufacturingIndex() {
     return (
         <>
             <Head title={'تولید و کارخانه · ' + workspace.name} />
-            <main
+            <div
                 dir="rtl"
                 className="workspace-command-page workspace-command-page--manufacturing mx-auto max-w-7xl min-w-0 space-y-6 p-4 pb-12 sm:p-6 lg:p-8"
             >
@@ -3206,10 +3206,6 @@ export default function ManufacturingIndex() {
                                         onSubmit={submitCenter}
                                         className="grid gap-4 sm:grid-cols-2 lg:grid-cols-6"
                                     >
-                                        <p className="text-xs text-muted-foreground">
-                                            شناسه خط تولید پس از ثبت به‌صورت
-                                            خودکار تولید می‌شود.
-                                        </p>
                                         <Field
                                             label="عنوان خط"
                                             value={centerForm.data.name}
@@ -4437,11 +4433,6 @@ export default function ManufacturingIndex() {
                                                     }}
                                                     className="grid gap-3 sm:grid-cols-[1fr_1fr_auto]"
                                                 >
-                                                    <p className="text-xs text-muted-foreground">
-                                                        شناسه ایستگاه کاری تولید
-                                                        به‌صورت خودکار تولید
-                                                        می‌شود.
-                                                    </p>
                                                     <Field
                                                         label="عنوان ایستگاه جدید"
                                                         value={
@@ -4493,7 +4484,7 @@ export default function ManufacturingIndex() {
                         footerNote="پس از ساخت هر مورد، به همین فضای کاری برگردید. اطلاعات و مجوزها دوباره از سرور بارگذاری می‌شوند؛ هیچ داده‌ای به‌صورت خودکار یا خارج از محدوده دسترسی شما ساخته نمی‌شود."
                     />
                 )}
-            </main>
+            </div>
         </>
     );
 }
