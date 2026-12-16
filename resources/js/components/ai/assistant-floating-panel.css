@@ -452,9 +452,7 @@
     color: #f0f6ff !important;
 }
 
-.flame-assistant-panel__chat
-    #lenya-live-voice-stage
-    [class*='text-primary'] {
+.flame-assistant-panel__chat #lenya-live-voice-stage [class*='text-primary'] {
     color: #83d7ff !important;
 }
 
