@@ -461,11 +461,14 @@ export default function AssistantChat({
                 aria-label="گفتگوی فاکی، دستیار هوشمند Lenya"
                 data-chat-active="true"
             >
-{!hideHeader ? (
+                {!hideHeader ? (
                     <header className="flex shrink-0 items-center justify-between gap-3 border-b bg-card px-4 py-3">
                         <div className="flex min-w-0 items-center gap-3">
                             <div className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-primary/10 text-primary">
-                                <Sparkles aria-hidden="true" className="size-5" />
+                                <Sparkles
+                                    aria-hidden="true"
+                                    className="size-5"
+                                />
                             </div>
                             <div className="min-w-0">
                                 <h1 className="truncate font-bold">فاکی</h1>
@@ -491,9 +494,10 @@ export default function AssistantChat({
                                     externalProcessingApproved
                                         ? 'سرویس ابری رایگان فعال · پردازش گفتگو بیرون از دستگاه انجام می‌شود'
                                         : runtimeStatus === 'ready' &&
-                                            ['ollama-router', 'ollama'].includes(
-                                                runtimeDriver,
-                                            )
+                                            [
+                                                'ollama-router',
+                                                'ollama',
+                                            ].includes(runtimeDriver)
                                           ? 'مدل محلی آماده' +
                                             (runtimeModel
                                                 ? ' · ' + runtimeModel
@@ -510,8 +514,8 @@ export default function AssistantChat({
                                 runtimeDriver === 'free-api-failover' &&
                                 externalProcessingApproved ? (
                                     <p className="mt-1 max-w-72 text-[10px] leading-4 text-amber-700 dark:text-amber-300">
-                                        طبق تنظیم مدیر، متن گفتگو برای پاسخ‌گویی به
-                                        ارائه‌دهنده بیرونی ارسال می‌شود.
+                                        طبق تنظیم مدیر، متن گفتگو برای پاسخ‌گویی
+                                        به ارائه‌دهنده بیرونی ارسال می‌شود.
                                     </p>
                                 ) : null}
                             </div>
@@ -559,7 +563,7 @@ export default function AssistantChat({
                                             setFormsOpen(false);
                                             setHistoryOpen(false);
                                         }
-    
+
                                         return !open;
                                     });
                                 }}
@@ -581,7 +585,10 @@ export default function AssistantChat({
                                 title="فرم‌ها"
                                 className="flex size-9 items-center justify-center rounded-lg border hover:bg-muted"
                             >
-                                <FilePlus2 aria-hidden="true" className="size-4" />
+                                <FilePlus2
+                                    aria-hidden="true"
+                                    className="size-4"
+                                />
                             </button>
                             <button
                                 type="button"
@@ -595,7 +602,10 @@ export default function AssistantChat({
                                 title="گفتگوهای قبلی"
                                 className={`flex size-9 items-center justify-center rounded-lg border hover:bg-muted ${variant === 'page' ? 'xl:hidden' : ''}`}
                             >
-                                <History aria-hidden="true" className="size-4" />
+                                <History
+                                    aria-hidden="true"
+                                    className="size-4"
+                                />
                             </button>
                             <button
                                 type="button"
