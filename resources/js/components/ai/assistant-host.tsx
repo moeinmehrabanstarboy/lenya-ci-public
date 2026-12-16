@@ -90,6 +90,11 @@ function AssistantLauncher() {
                     active={awake}
                     status={awake ? assistantStatus : 'sleeping'}
                     variant="launcher"
+                    label={
+                        open
+                            ? 'بستن دستیار هوشمند'
+                            : 'باز کردن دستیار هوشمند'
+                    }
                     onFlameClick={toggleAssistant}
                     onMicrophoneClick={openVoiceComposer}
                 />
