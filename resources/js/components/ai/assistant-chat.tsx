@@ -56,8 +56,10 @@ export default function AssistantChat({
     onAssistantTextChange,
     onAssistantStatusChange,
     navigationSection = 'assistant',
+    hideHeader = false,
 }: {
     variant?: 'page' | 'panel';
+    hideHeader?: boolean;
     experienceMode?: AiExperienceMode;
     navigationSection?:
         | 'assistant'
@@ -459,6 +461,7 @@ export default function AssistantChat({
                 aria-label="گفتگوی فاکی، دستیار هوشمند Lenya"
                 data-chat-active="true"
             >
+{!hideHeader ? (
                 <header className="flex shrink-0 items-center justify-between gap-3 border-b bg-card px-4 py-3">
                     <div className="flex min-w-0 items-center gap-3">
                         <div className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-primary/10 text-primary">
@@ -605,6 +608,7 @@ export default function AssistantChat({
                         </button>
                     </div>
                 </header>
+                ) : null}
 
                 {formsOpen ? (
                     <section
