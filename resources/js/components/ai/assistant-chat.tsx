@@ -312,7 +312,7 @@ export default function AssistantChat({
         const status: FlameAssistantStatus =
             runtimeStatus === 'error' || runtimeStatus === 'unavailable'
                 ? 'error'
-                : runtimeStatus === 'loading'
+                : runtimeStatus === 'loading' || chat.loading
                   ? 'processing'
                   : chat.sending
                     ? 'responding'
