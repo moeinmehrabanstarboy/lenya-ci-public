@@ -3371,3 +3371,20 @@ php artisan serve --host=127.0.0.1 --port=8000
 - Current test state: initial push runs were cancelled as newer commits superseded them; no complete CI result is yet claimed. Run stable-head frontend/backend/static/security and dedicated AI browser/accessibility validation before handoff.
 - Manual WAMP acceptance, browser microphone permissions and local model behavior remain outstanding.
 - The feature branch remains separate; no PR merge or change to `main` has been performed.
+
+
+## Flame AI Assistant — final implementation and verification handoff (2026-12-16)
+
+- **Feature branch:** `feature/flame-ai-assistant`
+- **Validated implementation HEAD:** `532f6f24b9c3b99238301a253583ad1ac6101b3b`
+- **Base:** `development` at `f09302e96c3c4c9c4998e4ff9d6117b58664fc75`; verified compare was 49 ahead / 0 behind.
+- **Detailed recovery log:** `docs/ai-execution/flame-assistant/DEVELOPMENT_CHECKPOINT.md`
+- Delivered a reusable transparent glyph flame, gentle sleeping/waking eyes, travelling energy orbit with delayed halo, voice waves and lifecycle-safe canvas renderer.
+- Replaced only the global AI launcher. The floating panel and full `/ai` view reuse the current `AssistantChat`, authenticated APIs, workspace scope, history, tools and text/voice flows.
+- The flame mic is a user-operated hold/release control bridged to the existing `usePushToTalk` hook; no hidden or automatic capture.
+- Status changes are connected to real runtime, chat, transcription and live-voice states.
+- **Passed at the validated implementation HEAD:** Assistant 4 formatting validation; AI Core static/frontend and SQLite tests; security audits; non-Moadian SQLite suites; WAMP PowerShell/setup contracts; Assistant 2 static quality and security.
+- **Pending at last poll:** full browser/accessibility lifecycle test, Piper/Faster-Whisper live round trip, and the full push/PR quality test runs.
+- **Infrastructure blockers:** MySQL/payment jobs fail at container initialization (Docker image pull/auth/rate-limit), before those application tests execute. These are not recorded as code-test passes.
+- Owner-side manual WAMP test with the actual local model and browser microphone permissions remains outstanding.
+- Draft PR #159 is open against `development`, not merged. `main` remains untouched.
