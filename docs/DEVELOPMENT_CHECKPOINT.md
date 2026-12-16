@@ -3302,3 +3302,46 @@ php artisan serve --host=127.0.0.1 --port=8000
 4. روی سیستم WAMP کاربر، پس از اطمینان از پاک‌بودن working tree، remote را fetch و به `main` switch کن؛ سپس فقط fast-forward pull انجام بده. آزمون دستی WAMP/مرورگر هنوز توسط مالک انجام نشده است.
 
 **حاکمیت:** فقط `development` تغییر داده شد تا این مرحله؛ `main` تا ادغام موفق PR #158 بدون تغییر باقی بماند. هیچ branch دیگری ادغام یا حذف نشده است.
+
+
+## وضعیت پس از ادغام development به main — 2026-12-16
+
+### ادغام تأییدشده
+- **PR:** #158 — بسته‌شده و `merged=true`.
+- **Merge commit:** `9a74d143c1aa892bc9c6a792a49ed66e0fa71b9b`.
+- **زمان ادغام:** 2026-12-16 20:05:57 UTC.
+- **شاخهٔ مبدأ در زمان ادغام:** `development` در `676968b29e458c878ffb747ef86a79e405ef1a3b`.
+- **شاخهٔ مقصد:** `main`.
+
+### تغییر خودکار پس از ادغام
+- Workflow موجود `assistant-2-frontend-format` بلافاصله پس از ادغام روی `main` اجرا شد و commit قالب‌بندی خودکار ساخت:
+  - **SHA:** `6f878f5185a94fc7e0757593202f8948fccdd7bd`
+  - **پیام:** `style(fakap): apply Oxfmt to dashboard and pricing UI [assistant2-frontend-format]`
+  - **نویسنده:** `github-actions[bot]`
+  - **والد:** merge commit `9a74d143c1aa892bc9c6a792a49ed66e0fa71b9b`
+  - **دامنه:** 49 فایل CSS/TSX/HTML/test که workflow با Oxfmt قالب‌بندی کرد.
+- این commit توسط workflow مجاز `assistant-2-frontend-format.yml` با اجرای formatter ساخته و روی `main` push شد؛ دستیار توسعه مستقیماً روی `main` commit یا push نکرد.
+- در آخرین بررسی، HEAD شاخهٔ `main` برابر `6f878f5185a94fc7e0757593202f8948fccdd7bd` و HEAD شاخهٔ `development` برابر `676968b29e458c878ffb747ef86a79e405ef1a3b` بود.
+- لینک commit قالب‌بندی: https://github.com/moeinmehrabanstarboy/lenya-ci-public/commit/6f878f5185a94fc7e0757593202f8948fccdd7bd
+
+### CI پس از ادغام
+- **Security Audit** روی merge commit `9a74d143...`: run `49892620448` — موفق.
+- **Frontend formatter** روی merge commit `9a74d143...`: run `49892620428` — موفق؛ commit خودکار فوق را ایجاد کرد.
+- **Tests** روی merge commit `9a74d143...`: run `49892620434` — شکست در step `Run static quality checks`، زیرمرحلهٔ `format:check:changed`. علت مستند لاگ: 49 فایل در commit ادغام پیش از اجرای formatter خودکار، قالب‌بندی Oxfmt را نداشتند. Full SQLite PHPUnit، تست‌های receipt و regression، migration rollback/reapply و مراحل پیش از static quality موفق بودند. پس از شکست، مراحل بعدی skipped شدند.
+- **اقدام formatter بعد از شروع tests:** لاگ run `49892620428` تأیید می‌کند Oxfmt روی 49 فایل اجرا، commit `6f878f5185a94fc7e0757593202f8948fccdd7bd` ساخته و به `main` push شد. بنابراین خطای format در run مربوط به merge commit پیش از این commit قالب‌بندی رخ داده است؛ نتیجهٔ کامل tests روی HEAD فعلی `6f878f5` هنوز در GitHub ثبت/تأیید نشده است.
+- **MySQL 8.4** روی merge commit `9a74d143...`: run `49892620455`. Migrationهای MySQL موفق بودند؛ در آخرین ثبت، Full Laravel suite هنوز در حال اجرا بود و نتیجهٔ نهایی نامشخص است.
+- لینک اجراها:
+  - tests: https://github.com/moeinmehrabanstarboy/lenya-ci-public/actions/runs/49892620434
+  - MySQL 8.4: https://github.com/moeinmehrabanstarboy/lenya-ci-public/actions/runs/49892620455
+  - security-audit: https://github.com/moeinmehrabanstarboy/lenya-ci-public/actions/runs/49892620448
+  - formatter: https://github.com/moeinmehrabanstarboy/lenya-ci-public/actions/runs/49892620428
+
+### وضعیت دریافت محلی
+- **نسخهٔ فعلی main برای دریافت:** `6f878f5185a94fc7e0757593202f8948fccdd7bd`.
+- Checkpoint توسعه روی شاخهٔ `development` ثبت شده است؛ این یادداشت را به main انتقال نده مگر با مجوز تازه.
+- آزمون تعاملی محلی در WAMP کاربر هنوز توسط خود کاربر انجام نشده است.
+- برای دریافت روی سیستم کاربر، در `C:\\wamp64\\www\\lenya` ابتدا `git status --short` را بررسی کن؛ فقط در صورت clean بودن working tree، `git fetch origin`، `git switch main`، `git pull --ff-only origin main` و سپس `git rev-parse HEAD` اجرا شود. SHA مورد انتظار در زمان ثبت این یادداشت `6f878f5185a94fc7e0757593202f8948fccdd7bd` است.
+- اگر working tree کثیف باشد، switch/pull نکن؛ تغییرات محلی را ابتدا ذخیره/commit کن.
+- پس از دریافت، backup پایگاه دادهٔ محلی پیش از اجرای migration تهیه شود؛ سپس در صورت نیاز محیط توسعه، `composer install --no-interaction`، `npm ci`، `php artisan migrate` و `npm run build` اجرا و سناریوهای گیمینگ، رزرو/پرداخت، داشبورد و ورود بررسی شوند.
+
+**حاکمیت:** ادغام PR #158 با اجازهٔ صریح مالک انجام شد. پس از آن فقط workflow formatter موجود، commit قالب‌بندی خودکار روی `main` تولید کرده است. تغییرات توسعهٔ بعدی و به‌روزرسانی همین Checkpoint فقط روی `development` انجام شوند. هیچ force-push، rebase یا بازنویسی تاریخی انجام نشده است.
