@@ -2194,7 +2194,6 @@ class HospitalityService
         int $reservationId,
         User $actor,
         int $financialAccountId,
-        string $amount,
         string $idempotencyKey,
     ): int {
         return DB::transaction(function () use (
@@ -2203,7 +2202,6 @@ class HospitalityService
             $reservationId,
             $actor,
             $financialAccountId,
-            $amount,
             $idempotencyKey,
         ): int {
             [$tenant, $workspace, , $branch] = $this->context(
@@ -2215,14 +2213,6 @@ class HospitalityService
             $this->assertFinancePermission($workspace->getKey(), $tenant->getKey(), $actor);
             $this->assertIdempotencyKey($idempotencyKey);
 
-            $amount = trim($amount);
-            if (! preg_match('/^(?:0|[1-9][0-9]{0,15})(?:\.[0-9]{1,4})?$/', $amount)
-                || ! preg_match('/[1-9]/', $amount)) {
-                throw ValidationException::withMessages([
-                    'amount' => 'مبلغ بازپرداخت باید معتبر و بزرگ‌تر از صفر باشد.',
-                ]);
-            }
-
             $reservation = DB::table('hospitality_reservations')
                 ->where('tenant_id', $tenant->getKey())
                 ->where('workspace_id', $workspace->getKey())
@@ -2233,21 +2223,15 @@ class HospitalityService
 
             abort_unless($reservation, 404);
 
-            $currencySettings = $this->currencySettings($tenant, $workspace);
-            $rawAmount = $amount;
-            $amount = $this->normalizeCurrencyAmount($amount, $currencySettings);
-            if (Decimal::compare($rawAmount, '0') > 0 && Decimal::compare($amount, '0') <= 0) {
-                throw ValidationException::withMessages([
-                    'amount' => 'مبلغ بازپرداخت پس از گردکردن ارز باید بزرگ‌تر از صفر باشد.',
-                ]);
-            }
-
+            // The refund amount is always the current server-side refundable balance.
+            // It is intentionally excluded from the idempotency hash so a replay remains
+            // safe after the balance has been reduced to zero by the first request.
             $payloadHash = hash('sha256', json_encode([
                 'actor_id' => $actor->getKey(),
                 'reservation_id' => $reservationId,
                 'financial_account_id' => $financialAccountId,
-                'amount' => $amount,
                 'currency' => (string) $reservation->currency,
+                'refund_policy' => 'full_remaining_refundable_balance',
             ], JSON_THROW_ON_ERROR | JSON_UNESCAPED_UNICODE));
 
             $existing = DB::table('hospitality_reservation_deposit_refunds')
@@ -2284,16 +2268,19 @@ class HospitalityService
                 ]);
             }
 
+            $currencySettings = $this->currencySettings($tenant, $workspace);
             $remainingRefundable = (string) $reservation->deposit_refundable_amount;
-            if (Decimal::compare($remainingRefundable, '0') <= 0) {
+            $amount = $this->normalizeCurrencyAmount($remainingRefundable, $currencySettings);
+
+            if (Decimal::compare($amount, '0') <= 0) {
                 throw ValidationException::withMessages([
-                    'amount' => 'برای این رزرو مانده پیش‌پرداخت قابل بازپرداخت وجود ندارد.',
+                    'reservation' => 'مانده قابل‌استردادی برای این رزرو باقی نمانده است.',
                 ]);
             }
 
-            if (Decimal::compare($amount, $remainingRefundable) > 0) {
+            if (Decimal::compare($amount, $remainingRefundable) !== 0) {
                 throw ValidationException::withMessages([
-                    'amount' => 'مبلغ بازپرداخت نمی‌تواند از مانده قابل‌استرداد بیشتر باشد.',
+                    'reservation' => 'مانده قابل‌استرداد با دقت ارز حساب سازگار نیست؛ بازپرداخت انجام نشد.',
                 ]);
             }
 
@@ -2311,7 +2298,7 @@ class HospitalityService
                 $actor,
                 (int) $branch->id,
                 (string) $reservation->currency,
-                'بازپرداخت پیش‌پرداخت رزرو #'.$reservationId,
+                'بازپرداخت کامل مانده پیش‌پرداخت رزرو #'.$reservationId,
                 hash('sha256', 'hospitality.reservation.deposit.refund:'.$tenant->getKey().':'.$workspace->getKey().':'.$idempotencyKey),
                 $reservationId,
                 [
@@ -2337,14 +2324,13 @@ class HospitalityService
                 'updated_at' => now(),
             ]);
 
-            $newRemainingRefundable = Decimal::subtract($remainingRefundable, $amount);
             DB::table('hospitality_reservations')
                 ->where('tenant_id', $tenant->getKey())
                 ->where('workspace_id', $workspace->getKey())
                 ->where('branch_id', $branch->id)
                 ->where('id', $reservationId)
                 ->update([
-                    'deposit_refundable_amount' => $newRemainingRefundable,
+                    'deposit_refundable_amount' => '0.0000',
                     'revision' => DB::raw('revision + 1'),
                     'updated_at' => now(),
                 ]);
@@ -2360,7 +2346,7 @@ class HospitalityService
                     'branch_id' => (int) $branch->id,
                     'ledger_entry_id' => $ledgerEntryId,
                     'amount' => $amount,
-                    'remaining_refundable_amount' => $newRemainingRefundable,
+                    'refunded_remaining_amount' => '0.0000',
                     'currency' => (string) $reservation->currency,
                 ],
             );
