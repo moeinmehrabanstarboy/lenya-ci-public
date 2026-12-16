@@ -407,9 +407,6 @@ export default function HospitalityLiveOperations() {
     const [cancelPenalties, setCancelPenalties] = useState<
         Record<number, string>
     >({});
-    const [depositRefundAmounts, setDepositRefundAmounts] = useState<
-        Record<number, string>
-    >({});
     const [depositRefundAccounts, setDepositRefundAccounts] = useState<
         Record<number, string>
     >({});
@@ -1052,26 +1049,14 @@ export default function HospitalityLiveOperations() {
     }
 
     function refundReservationDeposit(reservation: Reservation) {
-        const amount = (depositRefundAmounts[reservation.id] ?? '').trim();
         const accountId = depositRefundAccounts[reservation.id] ?? '';
-        const amountComparedToZero = compareDecimalAmounts(amount, '0');
-        const amountComparedToRemaining = compareDecimalAmounts(
-            amount,
+        const refundableBalance = compareDecimalAmounts(
             reservation.deposit_refundable_amount ?? '0',
+            '0',
         );
 
-        if (
-            !props.canSettle ||
-            !accountId ||
-            amountComparedToZero === null ||
-            amountComparedToZero <= 0 ||
-            amountComparedToRemaining === null ||
-            amountComparedToRemaining > 0 ||
-            busy
-        ) {
-            setNotice(
-                'حساب بازپرداخت و مبلغ معتبر تا سقف مانده قابل‌استرداد را انتخاب کنید.',
-            );
+        if (!props.canSettle || !accountId || refundableBalance === null || refundableBalance <= 0 || busy) {
+            setNotice('حساب مالی بازپرداخت را انتخاب کنید؛ مبلغ کامل مانده قابل‌استرداد به‌صورت خودکار محاسبه می‌شود.');
             return;
         }
 
@@ -1080,7 +1065,6 @@ export default function HospitalityLiveOperations() {
             base + '/reservations/' + reservation.id + '/deposit-refunds',
             {
                 financial_account_id: Number(accountId),
-                amount,
                 idempotency_key: requestKey(),
             },
             {
@@ -1089,10 +1073,6 @@ export default function HospitalityLiveOperations() {
                     setNotice(
                         'سند بازپرداخت در دفترکل ثبت شد و مانده قابل‌استرداد به‌روزرسانی شد.',
                     );
-                    setDepositRefundAmounts((current) => ({
-                        ...current,
-                        [reservation.id]: '',
-                    }));
                     setDepositRefundAccounts((current) => ({
                         ...current,
                         [reservation.id]: '',
@@ -2611,45 +2591,20 @@ export default function HospitalityLiveOperations() {
                                                                 reservation,
                                                             );
                                                         }}
-                                                        className="grid gap-2 rounded-lg border border-dashed p-3 sm:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_auto]"
+                                                        className="grid gap-2 rounded-lg border border-dashed p-3 sm:grid-cols-[minmax(0,1.1fr)_minmax(0,1fr)_auto]"
                                                     >
-                                                        <label className="grid gap-1 text-xs">
-                                                            مبلغ بازپرداخت
-                                                            <MoneyInput
-                                                                value={
-                                                                    depositRefundAmounts[
-                                                                        reservation
-                                                                            .id
-                                                                    ] ?? ''
-                                                                }
-                                                                onValueChange={(
-                                                                    value,
-                                                                ) =>
-                                                                    setDepositRefundAmounts(
-                                                                        (
-                                                                            current,
-                                                                        ) => ({
-                                                                            ...current,
-                                                                            [reservation.id]:
-                                                                                value,
-                                                                        }),
-                                                                    )
-                                                                }
-                                                                currency={
-                                                                    reservation.currency
-                                                                }
-                                                                min="0"
-                                                                density="compact"
-                                                                aria-label={
-                                                                    'مبلغ بازپرداخت رزرو ' +
-                                                                    reservation.id
-                                                                }
-                                                                placeholder={
+                                                        <div className="flex min-h-9 items-center justify-between gap-3 rounded-md bg-muted/40 px-3 py-2 text-xs">
+                                                            <span className="text-muted-foreground">
+                                                                مبلغ کامل قابل‌استرداد
+                                                            </span>
+                                                            <strong className="font-semibold tabular-nums">
+                                                                {money(
                                                                     reservation.deposit_refundable_amount ??
-                                                                    '0'
-                                                                }
-                                                            />
-                                                        </label>
+                                                                        '0',
+                                                                    reservation.currency,
+                                                                )}
+                                                            </strong>
+                                                        </div>
                                                         <label className="grid gap-1 text-xs">
                                                             حساب پرداخت
                                                             <select
@@ -2723,15 +2678,7 @@ export default function HospitalityLiveOperations() {
                                                             </Button>
                                                         </div>
                                                         <p className="text-xs text-muted-foreground sm:col-span-3">
-                                                            مانده قابل‌استرداد:{' '}
-                                                            {money(
-                                                                reservation.deposit_refundable_amount ??
-                                                                    '0',
-                                                                reservation.currency,
-                                                            )}{' '}
-                                                            · پس از پاسخ موفق
-                                                            سرور و ثبت سند
-                                                            دفترکل کاهش می‌یابد.
+                                                            مبلغ کامل از مانده ثبت‌شده در سرور محاسبه می‌شود؛ نیازی به ورود مبلغ نیست.
                                                         </p>
                                                     </form>
                                                 )}
