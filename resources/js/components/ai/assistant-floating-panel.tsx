@@ -50,7 +50,7 @@ export default function AssistantFloatingPanel({
             role="dialog"
             aria-modal="false"
             aria-label="گفتگوی شناور فاکی"
-            className="flame-assistant-panel fixed right-3 bottom-[12rem] z-[70] flex h-[min(70dvh,44rem)] w-[calc(100vw-1.5rem)] max-w-[440px] flex-col overflow-hidden rounded-[1.65rem] border shadow-2xl sm:right-6 sm:bottom-36"
+            className="flame-assistant-panel fixed right-3 bottom-[12rem] z-[70] flex h-[min(70dvh,44rem)] w-[calc(100vw-1.5rem)] max-w-[440px] flex-col overflow-hidden rounded-[1.65rem] border shadow-2xl sm:right-6"
             dir="rtl"
         >
             <header className="flame-assistant-panel__header">
