@@ -938,6 +938,10 @@ class HospitalityReservationWorkflowTest extends TestCase
         $this->assertSame((int) $stay->id, (int) $notificationData['stay_id']);
         $this->assertSame((int) $branch->getKey(), (int) $notificationData['branch_id']);
         $this->assertSame('awaiting_settlement', $notificationData['status']);
+        $this->assertSame(
+            '/workspaces/'.$workspace->getKey().'/branches/'.$branch->getKey().'/hospitality/folio?stay_id='.$stay->id,
+            $notificationData['url'],
+        );
 
         $this->artisan('hospitality:advance-stay-statuses --limit=250')
             ->assertExitCode(0);
