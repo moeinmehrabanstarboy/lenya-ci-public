@@ -143,7 +143,11 @@ void test('text composer stays compact and expands without growing past its limi
 });
 
 void test('welcome content uses the extra vertical room left by the removed toolbar', () => {
-    assert.ok(experienceStyles.includes('padding-top: clamp(1.5rem, 5vh, 3.25rem);'));
+    assert.ok(
+        experienceStyles.includes(
+            'padding-top: clamp(1.5rem, 5vh, 3.25rem);',
+        ),
+    );
 });
 
 void test('flame eyes use a mirrored shape and a visible sleeping expression', () => {
