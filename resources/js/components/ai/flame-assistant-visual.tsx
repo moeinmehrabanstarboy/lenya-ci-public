@@ -207,7 +207,7 @@ export default function FlameAssistantVisual({
                     eyeY,
                     scale * (0.085 + eyeOpen * 0.105),
                 );
-                eyeGlow.addColorStop(0, \`hsla(\${hue},100%,77%,\${0.22 * glowStrength})\`);
+                eyeGlow.addColorStop(0, `hsla(${hue},100%,77%,${0.22 * glowStrength})`);
                 eyeGlow.addColorStop(1, 'rgba(0,0,0,0)');
                 context.fillStyle = eyeGlow;
                 context.fillRect(cx - scale * 0.22, eyeY - scale * 0.16, scale * 0.44, scale * 0.32);
@@ -224,10 +224,10 @@ export default function FlameAssistantVisual({
                     context.globalAlpha *= lidAlpha;
                     context.translate(cx + side * eyeSpread, eyeY);
                     context.rotate(side * 0.18);
-                    context.strokeStyle = \`hsla(\${hue},100%,88%,.9)\`;
+                    context.strokeStyle = `hsla(${hue},100%,88%,.9)`;
                     context.lineWidth = 1.25;
                     context.lineCap = 'round';
-                    context.shadowColor = \`hsl(\${hue},100%,70%)\`;
+                    context.shadowColor = `hsl(${hue},100%,70%)`;
                     context.shadowBlur = 7;
                     context.beginPath();
                     context.moveTo(-12, 0);
@@ -244,8 +244,8 @@ export default function FlameAssistantVisual({
                 context.translate(cx + side * eyeSpread, eyeY);
                 context.rotate(side * 0.18);
                 context.scale(1, Math.max(0.035, eyeOpen));
-                context.fillStyle = \`hsla(\${hue},100%,91%,.96)\`;
-                context.shadowColor = \`hsl(\${hue},100%,68%)\`;
+                context.fillStyle = `hsla(${hue},100%,91%,.96)`;
+                context.shadowColor = `hsl(${hue},100%,68%)`;
                 context.shadowBlur = 8 + 14 * glowStrength;
                 context.beginPath();
                 if (side < 0) {
@@ -311,8 +311,8 @@ export default function FlameAssistantVisual({
                 context.globalAlpha *= 0.72;
                 const trail = context.createLinearGradient(0, launchY, 0, orbitY + 2);
                 trail.addColorStop(0, 'rgba(255,255,255,0)');
-                trail.addColorStop(0.72, \`hsla(\${hue},100%,70%,.025)\`);
-                trail.addColorStop(1, \`hsla(\${hue},100%,82%,.58)\`);
+                trail.addColorStop(0.72, `hsla(${hue},100%,70%,.025)`);
+                trail.addColorStop(1, `hsla(${hue},100%,82%,.58)`);
                 context.fillStyle = trail;
                 context.fillRect(
                     cx - scale * 0.19,
@@ -320,9 +320,9 @@ export default function FlameAssistantVisual({
                     scale * 0.38,
                     Math.max(1, Math.abs(orbitY - launchY)),
                 );
-                context.strokeStyle = \`hsla(\${hue},100%,86%,.72)\`;
+                context.strokeStyle = `hsla(${hue},100%,86%,.72)`;
                 context.lineWidth = 1.2;
-                context.shadowColor = \`hsl(\${hue},100%,70%)\`;
+                context.shadowColor = `hsl(${hue},100%,70%)`;
                 context.shadowBlur = 18;
                 for (const side of [-1, 1]) {
                     const railX = cx + side * scale * 0.2;
@@ -339,31 +339,31 @@ export default function FlameAssistantVisual({
             context.scale(1, 0.23);
             if (haloEnabled) {
                 const platformGlow = context.createRadialGradient(0, 0, 2, 0, 0, orbitRX * 1.08);
-                platformGlow.addColorStop(0, \`hsla(\${hue},100%,62%,\${(0.2 + pulse * 0.12) * haloOpacity})\`);
-                platformGlow.addColorStop(0.48, \`hsla(\${(hue + 36) % 360},100%,56%,\${0.1 * haloOpacity})\`);
+                platformGlow.addColorStop(0, `hsla(${hue},100%,62%,${(0.2 + pulse * 0.12) * haloOpacity})`);
+                platformGlow.addColorStop(0.48, `hsla(${(hue + 36) % 360},100%,56%,${0.1 * haloOpacity})`);
                 platformGlow.addColorStop(1, 'rgba(0,0,0,0)');
                 context.fillStyle = platformGlow;
                 context.fillRect(-orbitRX * 1.12, -30, orbitRX * 2.24, 60);
             }
 
-            context.shadowColor = \`hsl(\${hue},100%,64%)\`;
+            context.shadowColor = `hsl(${hue},100%,64%)`;
             context.shadowBlur = 22 * haloProgress;
             context.lineWidth = 1.4;
-            context.strokeStyle = \`hsla(\${hue},100%,76%,\${0.25 + pulse * 0.16})\`;
+            context.strokeStyle = `hsla(${hue},100%,76%,${0.25 + pulse * 0.16})`;
             context.beginPath();
             context.ellipse(0, 0, scale * (0.56 + pulse * 0.012), scale * 0.215, 0, 0, Math.PI * 2);
             context.stroke();
 
             context.shadowBlur = 14 * haloProgress;
             context.lineWidth = 1.8;
-            context.strokeStyle = \`hsla(\${(hue + 48) % 360},100%,78%,.58)\`;
+            context.strokeStyle = `hsla(${(hue + 48) % 360},100%,78%,.58)`;
             context.beginPath();
             context.ellipse(0, 0, scale * 0.38, scale * 0.145, 0, 0, Math.PI * 2);
             context.stroke();
 
             context.shadowBlur = 27 * haloProgress;
             context.lineWidth = 2.8;
-            context.strokeStyle = \`hsla(\${hue},100%,82%,\${0.78 + pulse * 0.2})\`;
+            context.strokeStyle = `hsla(${hue},100%,82%,${0.78 + pulse * 0.2})`;
             context.beginPath();
             context.ellipse(0, 0, scale * (0.465 + pulse * 0.012), scale * (0.185 + pulse * 0.004), 0, 0, Math.PI * 2);
             context.stroke();
@@ -374,7 +374,7 @@ export default function FlameAssistantVisual({
                 context.setLineDash([scale * 0.075, scale * 0.035, scale * 0.012, scale * 0.045]);
                 context.lineDashOffset = -time * 0.035;
                 context.lineWidth = 3;
-                context.strokeStyle = \`hsla(\${(hue + 24) % 360},100%,72%,.95)\`;
+                context.strokeStyle = `hsla(${(hue + 24) % 360},100%,72%,.95)`;
                 context.shadowBlur = 24 * haloProgress;
                 context.beginPath();
                 context.ellipse(0, 0, scale * 0.515, scale * 0.198, 0, 0, Math.PI * 2);
@@ -386,7 +386,7 @@ export default function FlameAssistantVisual({
                 context.setLineDash([scale * 0.025, scale * 0.09]);
                 context.lineDashOffset = time * 0.045;
                 context.lineWidth = 1.8;
-                context.strokeStyle = \`hsla(\${(hue + 180) % 360},100%,82%,.8)\`;
+                context.strokeStyle = `hsla(${(hue + 180) % 360},100%,82%,.8)`;
                 context.shadowBlur = 17 * haloProgress;
                 context.beginPath();
                 context.ellipse(0, 0, scale * 0.425, scale * 0.166, 0, 0, Math.PI * 2);
@@ -401,7 +401,7 @@ export default function FlameAssistantVisual({
                 const angle = (index / 32) * Math.PI * 2 + time * (reducedMotion ? 0 : 0.00016);
                 const inner = index % 4 === 0 ? 0.525 : 0.542;
                 const outer = index % 4 === 0 ? 0.575 : 0.558;
-                context.strokeStyle = \`hsla(\${(hue + (index % 2 ? 28 : 0)) % 360},100%,78%,\${index % 4 === 0 ? 0.86 : 0.42})\`;
+                context.strokeStyle = `hsla(${(hue + (index % 2 ? 28 : 0)) % 360},100%,78%,${index % 4 === 0 ? 0.86 : 0.42})`;
                 context.beginPath();
                 context.moveTo(Math.cos(angle) * scale * inner, Math.sin(angle) * scale * inner);
                 context.lineTo(Math.cos(angle) * scale * outer, Math.sin(angle) * scale * outer);
@@ -420,15 +420,15 @@ export default function FlameAssistantVisual({
                 const nodeHue = (hue + node.hueShift) % 360;
                 if (haloEnabled) {
                     const nodeGlow = context.createRadialGradient(x, y, 0.5, x, y, node.size * 4.5);
-                    nodeGlow.addColorStop(0, \`hsla(\${nodeHue},100%,92%,\${haloOpacity})\`);
-                    nodeGlow.addColorStop(0.25, \`hsla(\${nodeHue},100%,68%,\${0.85 * haloOpacity})\`);
-                    nodeGlow.addColorStop(1, \`hsla(\${nodeHue},100%,55%,0)\`);
+                    nodeGlow.addColorStop(0, `hsla(${nodeHue},100%,92%,${haloOpacity})`);
+                    nodeGlow.addColorStop(0.25, `hsla(${nodeHue},100%,68%,${0.85 * haloOpacity})`);
+                    nodeGlow.addColorStop(1, `hsla(${nodeHue},100%,55%,0)`);
                     context.fillStyle = nodeGlow;
                     context.beginPath();
                     context.arc(x, y, node.size * 4.5, 0, Math.PI * 2);
                     context.fill();
                 }
-                context.fillStyle = \`hsla(\${nodeHue},100%,94%,.98)\`;
+                context.fillStyle = `hsla(${nodeHue},100%,94%,.98)`;
                 context.beginPath();
                 context.arc(x, y, node.size, 0, Math.PI * 2);
                 context.fill();
@@ -439,8 +439,8 @@ export default function FlameAssistantVisual({
                 const x = cx + Math.cos(angle) * orbitRX * 0.94;
                 const y = orbitY + Math.sin(angle) * orbitRY * 0.94;
                 const alpha = 0.35 + 0.65 * ((Math.sin(time * 0.006 + index) + 1) * 0.5);
-                context.fillStyle = \`hsla(\${(hue + 32) % 360},100%,88%,\${alpha})\`;
-                context.shadowColor = \`hsl(\${hue},100%,70%)\`;
+                context.fillStyle = `hsla(${(hue + 32) % 360},100%,88%,${alpha})`;
+                context.shadowColor = `hsl(${hue},100%,70%)`;
                 context.shadowBlur = 12 * haloProgress;
                 context.beginPath();
                 context.arc(x, y, index % 2 === 0 ? 1.8 : 1.2, 0, Math.PI * 2);
@@ -479,7 +479,7 @@ export default function FlameAssistantVisual({
                 base - flameHeight * 0.48,
                 flameHeight * 0.75,
             );
-            ambientGlow.addColorStop(0, \`hsla(\${hue},100%,55%,.26)\`);
+            ambientGlow.addColorStop(0, `hsla(${hue},100%,55%,.26)`);
             ambientGlow.addColorStop(1, 'rgba(0,0,0,0)');
             context.fillStyle = ambientGlow;
             context.fillRect(0, 0, width, height);
@@ -512,9 +512,9 @@ export default function FlameAssistantVisual({
                     const glyphHue = hue + (1 - vertical) * 24 - edge * 12;
                     const lightness = 62 + 28 * (1 - edge) + 10 * Math.sin(elapsed * 0.012 + row);
                     context.shadowBlur = reducedMotion ? 7 : 17;
-                    context.shadowColor = \`hsla(\${glyphHue},100%,60%,.8)\`;
-                    context.fillStyle = \`hsla(\${glyphHue},100%,\${Math.min(92, lightness)}%,\${Math.max(0.08, alpha)})\`;
-                    context.font = \`\${8 + Math.floor((1 - edge) * 5)}px monospace\`;
+                    context.shadowColor = `hsla(${glyphHue},100%,60%,.8)`;
+                    context.fillStyle = `hsla(${glyphHue},100%,${Math.min(92, lightness)}%,${Math.max(0.08, alpha)})`;
+                    context.font = `${8 + Math.floor((1 - edge) * 5)}px monospace`;
                     context.fillText(
                         glyphs[(row * 13 + column * 7 + Math.floor(elapsed / (reducedMotion ? 260 : 90))) % glyphs.length],
                         x,
@@ -550,8 +550,8 @@ export default function FlameAssistantVisual({
                     particles.splice(index, 1);
                     continue;
                 }
-                context.fillStyle = \`hsla(\${hue + random(-12, 12)},100%,84%,\${Math.min(1, alpha)})\`;
-                context.shadowColor = \`hsl(\${hue},100%,65%)\`;
+                context.fillStyle = `hsla(${hue + random(-12, 12)},100%,84%,${Math.min(1, alpha)})`;
+                context.shadowColor = `hsl(${hue},100%,65%)`;
                 context.shadowBlur = reducedMotion ? 5 : 17;
                 context.font = '11px monospace';
                 context.fillText(glyphs[index % glyphs.length], particle.x, particle.y);
@@ -616,7 +616,7 @@ export default function FlameAssistantVisual({
     return (
         <div
             ref={rootRef}
-            className={\`flame-assistant-visual flame-assistant-visual--\${variant}\`}
+            className={`flame-assistant-visual flame-assistant-visual--${variant}`}
             data-status={status}
             style={
                 {
