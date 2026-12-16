@@ -2249,7 +2249,15 @@ void test('Tool timeline completes with the final assistant response and floatin
 
     assert.ok(hook.includes("item.status === 'running'"));
     assert.ok(hook.includes("status: 'completed'"));
-    assert.ok(panel.includes("querySelector<HTMLTextAreaElement>('textarea')"));
+    assert.ok(panel.includes('querySelector<HTMLTextAreaElement>('));
+    assert.ok(panel.includes("'#ai-message-composer, textarea'"));
+    assert.ok(panel.includes('.focus({ preventScroll: true })'));
+    assert.ok(panel.includes('panel.querySelectorAll<HTMLElement>('));
+    assert.ok(panel.includes('textarea:not(:disabled)'));
+    assert.ok(panel.includes('[tabindex]:not([tabindex="-1"])'));
+    assert.ok(panel.includes('document.activeElement === first'));
+    assert.ok(panel.includes('document.activeElement === last'));
+    assert.ok(panel.includes('element.offsetParent !== null'));
     assert.ok(panel.includes("event.key === 'Escape'"));
     assert.ok(
         panel.includes("window.addEventListener('keydown', closeOnEscape)"),
