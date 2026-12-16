@@ -114,9 +114,11 @@ export default function GrowthDashboard({
     return (
         <AppLayout breadcrumbs={[{ title: 'رشد لنیا', href: '/admin/growth' }]}>
             <Head title="داشبورد رشد لنیا" />
-            <div dir="rtl" className="admin-growth-page space-y-8 p-4 sm:p-6 lg:p-8">
+            <div
+                dir="rtl"
+                className="admin-growth-page space-y-8 p-4 sm:p-6 lg:p-8"
+            >
                 <header className="admin-growth-header relative overflow-hidden rounded-[2rem] p-7 sm:p-10">
-                    
                     <div className="relative flex flex-col gap-5 md:flex-row md:items-end md:justify-between">
                         <div>
                             <p className="admin-growth-kicker text-sm font-bold tracking-widest">

@@ -691,7 +691,9 @@ export function AppTopNavigation({ breadcrumbs = [] }: Props) {
 
     return (
         <header dir="rtl" className="lenya-app-nav sticky top-0 z-40 w-full">
-            <a className="lenya-app-skip-link" href="#main-content">رفتن به محتوای اصلی</a>
+            <a className="lenya-app-skip-link" href="#main-content">
+                رفتن به محتوای اصلی
+            </a>
             <div className="lenya-app-nav-main mx-auto flex min-h-[4.5rem] w-full max-w-[1680px] items-center gap-3 px-3 sm:px-6 xl:px-8">
                 <Link
                     href="/dashboard"

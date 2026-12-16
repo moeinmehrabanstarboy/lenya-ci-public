@@ -11,7 +11,10 @@ export default function AuthSplitLayout({
     const { name } = usePage().props;
 
     return (
-        <div dir="rtl" className="lenya-auth-shell lenya-auth-split-shell relative grid min-h-svh flex-col items-center justify-center px-8 sm:px-0 lg:max-w-none lg:grid-cols-2 lg:px-0">
+        <div
+            dir="rtl"
+            className="lenya-auth-shell lenya-auth-split-shell relative grid min-h-svh flex-col items-center justify-center px-8 sm:px-0 lg:max-w-none lg:grid-cols-2 lg:px-0"
+        >
             <div className="lenya-auth-split-aside relative hidden h-full min-h-svh flex-col p-10 lg:flex">
                 <div className="lenya-auth-split-orbit absolute inset-0" />
                 <Link

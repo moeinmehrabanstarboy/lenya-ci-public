@@ -54,7 +54,7 @@ export default function WorkspaceSwitcher({
                     disabled={workspaces.length < 2 || switching}
                     onChange={(event) => switchWorkspace(event.target.value)}
                     aria-describedby="workspace-switch-help"
-                    className="lenya-workspace-switch-select min-h-11 h-11 max-w-52 appearance-none rounded-xl border py-1 pr-3 pl-8 text-sm font-medium outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:cursor-not-allowed disabled:opacity-70 sm:max-w-64"
+                    className="lenya-workspace-switch-select h-11 min-h-11 max-w-52 appearance-none rounded-xl border py-1 pr-3 pl-8 text-sm font-medium outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:cursor-not-allowed disabled:opacity-70 sm:max-w-64"
                 >
                     {workspaces.map((workspace) => (
                         <option key={workspace.id} value={String(workspace.id)}>

@@ -40,7 +40,10 @@ export default function GrowthDemos({ scenarios, sessions, result }: Props) {
             ]}
         >
             <Head title="مرکز تجربه Agent | Lenya Growth" />
-            <div dir="rtl" className="admin-growth-page admin-growth-page--demos space-y-7 p-4 sm:p-6 lg:p-8">
+            <div
+                dir="rtl"
+                className="admin-growth-page admin-growth-page--demos space-y-7 p-4 sm:p-6 lg:p-8"
+            >
                 <header className="admin-growth-page-header flex flex-wrap items-end justify-between gap-4">
                     <div>
                         <p className="text-sm font-bold text-emerald-600">

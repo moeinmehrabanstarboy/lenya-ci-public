@@ -536,7 +536,6 @@
     }
 }
 
-
 /* Lenya semantic surface overrides for the shared operations workspace. */
 .operations-page-header {
     border-color: var(--lenya-color-border);
@@ -647,7 +646,8 @@
 .operations-live-page .operations-field-select:focus {
     border-color: var(--lenya-color-interactive);
     background: var(--lenya-color-surface);
-    box-shadow: 0 0 0 3px color-mix(in srgb, var(--lenya-color-interactive) 14%, transparent);
+    box-shadow: 0 0 0 3px
+        color-mix(in srgb, var(--lenya-color-interactive) 14%, transparent);
 }
 
 .operations-live-page .operations-line-card {
@@ -691,7 +691,6 @@
         animation: none !important;
     }
 }
-
 
 .operations-dashboard-page {
     min-width: 0;

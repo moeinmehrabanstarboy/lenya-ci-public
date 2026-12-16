@@ -260,7 +260,6 @@
     }
 }
 
-
 /* Authenticated app skip link clears the shared navigation for keyboard users. */
 .lenya-app-skip-link {
     position: fixed;
@@ -278,7 +277,8 @@
     color: var(--lenya-color-content);
     box-shadow: var(--lenya-shadow-raised);
     transform: translateY(-160%);
-    transition: transform var(--lenya-duration-fast) var(--lenya-easing-standard);
+    transition: transform var(--lenya-duration-fast)
+        var(--lenya-easing-standard);
 }
 
 .lenya-app-skip-link:focus {
@@ -296,7 +296,6 @@
         transition: none !important;
     }
 }
-
 
 /* Alternate header layout now shares the canonical authenticated app chrome. */
 .lenya-legacy-app-header {
@@ -332,7 +331,8 @@
     color: var(--lenya-color-content-secondary);
 }
 
-.lenya-legacy-app-header [data-slot='navigation-menu-trigger'][data-active='true'],
+.lenya-legacy-app-header
+    [data-slot='navigation-menu-trigger'][data-active='true'],
 .lenya-legacy-app-header [data-slot='navigation-menu-trigger']:hover {
     background-color: var(--lenya-color-interactive-soft);
     color: var(--lenya-color-interactive);
@@ -372,7 +372,6 @@
     }
 }
 
-
 .lenya-legacy-app-header-link {
     color: var(--lenya-color-content-secondary);
     transition:
@@ -390,13 +389,11 @@
     background-color: var(--lenya-color-interactive);
 }
 
-
 .lenya-legacy-app-header-link.is-active {
     background-color: var(--lenya-color-interactive-soft);
     color: var(--lenya-color-interactive);
     font-weight: 700;
 }
-
 
 /* Mobile Sheet is portalled to body: its own class owns its surface styling. */
 .lenya-legacy-app-header-sheet {

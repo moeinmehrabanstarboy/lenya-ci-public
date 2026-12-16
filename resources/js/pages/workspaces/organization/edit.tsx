@@ -30,9 +30,15 @@ type Organization = {
     status: string;
 };
 
-type Props = { workspace: { id: number; name: string }; organization: Organization };
+type Props = {
+    workspace: { id: number; name: string };
+    organization: Organization;
+};
 type OrganizationForm = Omit<Organization, 'id'>;
-type TextOrganizationField = Exclude<keyof OrganizationForm, 'currency_precision' | 'rounding_mode'>;
+type TextOrganizationField = Exclude<
+    keyof OrganizationForm,
+    'currency_precision' | 'rounding_mode'
+>;
 
 const businessTypeOptions = [
     { value: 'retail', label: 'فروشگاه' },
@@ -47,7 +53,7 @@ const legacyBusinessTypeAliases: Record<string, string> = {
     game_net: 'gaming_center',
     'game-net': 'gaming_center',
     'گیم نت': 'gaming_center',
-    'گیم‌نت': 'gaming_center',
+    گیم‌نت: 'gaming_center',
     hospitality: 'hotel',
     accommodation: 'hotel',
     lodging: 'hotel',
@@ -61,24 +67,88 @@ const legacyBusinessTypeAliases: Record<string, string> = {
 
 function businessTypeLabel(value: string): string {
     const canonical = legacyBusinessTypeAliases[value] ?? value;
-    return businessTypeOptions.find((option) => option.value === canonical)?.label ?? value;
+    return (
+        businessTypeOptions.find((option) => option.value === canonical)
+            ?.label ?? value
+    );
 }
 
-const fields: { name: TextOrganizationField; label: string; type?: string; group: 'identity' | 'contact' | 'address' | 'locale'; required?: boolean; maxLength?: number }[] = [
-    { name: 'name', label: 'نام سازمان', group: 'identity', required: true, maxLength: 150 },
-    { name: 'legal_name', label: 'نام حقوقی', group: 'identity', maxLength: 200 },
-    { name: 'business_type', label: 'نوع فعالیت', group: 'identity', required: true, maxLength: 50 },
-    { name: 'registration_number', label: 'شماره ثبت', group: 'identity', maxLength: 100 },
-    { name: 'tax_id', label: 'شناسه مالیاتی', group: 'identity', maxLength: 100 },
+const fields: {
+    name: TextOrganizationField;
+    label: string;
+    type?: string;
+    group: 'identity' | 'contact' | 'address' | 'locale';
+    required?: boolean;
+    maxLength?: number;
+}[] = [
+    {
+        name: 'name',
+        label: 'نام سازمان',
+        group: 'identity',
+        required: true,
+        maxLength: 150,
+    },
+    {
+        name: 'legal_name',
+        label: 'نام حقوقی',
+        group: 'identity',
+        maxLength: 200,
+    },
+    {
+        name: 'business_type',
+        label: 'نوع فعالیت',
+        group: 'identity',
+        required: true,
+        maxLength: 50,
+    },
+    {
+        name: 'registration_number',
+        label: 'شماره ثبت',
+        group: 'identity',
+        maxLength: 100,
+    },
+    {
+        name: 'tax_id',
+        label: 'شناسه مالیاتی',
+        group: 'identity',
+        maxLength: 100,
+    },
     { name: 'phone', label: 'تلفن', group: 'contact', maxLength: 30 },
-    { name: 'email', label: 'ایمیل', type: 'email', group: 'contact', maxLength: 150 },
-    { name: 'website', label: 'وب‌سایت', type: 'url', group: 'contact', maxLength: 255 },
-    { name: 'country_code', label: 'کد کشور (دو حرفی)', group: 'address', maxLength: 2 },
-    { name: 'province', label: 'استان / ایالت', group: 'address', maxLength: 100 },
+    {
+        name: 'email',
+        label: 'ایمیل',
+        type: 'email',
+        group: 'contact',
+        maxLength: 150,
+    },
+    {
+        name: 'website',
+        label: 'وب‌سایت',
+        type: 'url',
+        group: 'contact',
+        maxLength: 255,
+    },
+    {
+        name: 'country_code',
+        label: 'کد کشور (دو حرفی)',
+        group: 'address',
+        maxLength: 2,
+    },
+    {
+        name: 'province',
+        label: 'استان / ایالت',
+        group: 'address',
+        maxLength: 100,
+    },
     { name: 'city', label: 'شهر', group: 'address', maxLength: 100 },
     { name: 'postal_code', label: 'کد پستی', group: 'address', maxLength: 20 },
     { name: 'timezone', label: 'منطقه زمانی', group: 'locale', maxLength: 64 },
-    { name: 'currency', label: 'واحد پول (سه حرفی)', group: 'locale', maxLength: 3 },
+    {
+        name: 'currency',
+        label: 'واحد پول (سه حرفی)',
+        group: 'locale',
+        maxLength: 3,
+    },
 ];
 
 export default function EditOrganization({ workspace, organization }: Props) {
@@ -108,9 +178,12 @@ export default function EditOrganization({ workspace, organization }: Props) {
         if (form.processing) return;
 
         if (form.data.status !== organization.status) {
-            const confirmation = form.data.status === 'inactive'
-                ? 'سازمان «' + organization.name + '» غیرفعال شود؟ ممکن است عملیات جدید سازمان و شعب آن محدود شود.'
-                : 'سازمان «' + organization.name + '» دوباره فعال شود؟';
+            const confirmation =
+                form.data.status === 'inactive'
+                    ? 'سازمان «' +
+                      organization.name +
+                      '» غیرفعال شود؟ ممکن است عملیات جدید سازمان و شعب آن محدود شود.'
+                    : 'سازمان «' + organization.name + '» دوباره فعال شود؟';
 
             if (!window.confirm(confirmation)) return;
         }
@@ -118,112 +191,228 @@ export default function EditOrganization({ workspace, organization }: Props) {
         form.put('/organizations/' + organization.id, { preserveScroll: true });
     }
 
-    function renderFields(group: 'identity' | 'contact' | 'address' | 'locale') {
-        return fields.filter((field) => field.group === group).map((field) => (
-            <div key={field.name} className="space-y-2">
-                <Label htmlFor={field.name}>{field.label}</Label>
-                {field.name === 'business_type' ? (
-                    <select
-                        id={field.name}
-                        required={field.required}
-                        value={form.data.business_type ?? ''}
-                        onChange={(event) => form.setData('business_type', event.target.value)}
-                        aria-invalid={Boolean(form.errors.business_type)}
-                        className="h-10 w-full rounded-md border border-input bg-background px-3 text-sm"
-                    >
-                        {!businessTypeOptions.some((option) => option.value === form.data.business_type) && form.data.business_type && (
-                            <option value={form.data.business_type}>{businessTypeLabel(form.data.business_type) === form.data.business_type ? `نوع قدیمی: ${form.data.business_type}` : businessTypeLabel(form.data.business_type)}</option>
-                        )}
-                        {businessTypeOptions.map((option) => (
-                            <option key={option.value} value={option.value}>{option.label}</option>
-                        ))}
-                    </select>
-                ) : (
-                    <Input
-                        id={field.name}
-                        type={field.type ?? 'text'}
-                        required={field.required}
-                        maxLength={field.maxLength}
-                        value={form.data[field.name] ?? ''}
-                        onChange={(event) => form.setData(field.name, event.target.value)}
-                        aria-invalid={Boolean(form.errors[field.name])}
-                    />
-                )}
-                <InputError message={form.errors[field.name]} />
-            </div>
-        ));
+    function renderFields(
+        group: 'identity' | 'contact' | 'address' | 'locale',
+    ) {
+        return fields
+            .filter((field) => field.group === group)
+            .map((field) => (
+                <div key={field.name} className="space-y-2">
+                    <Label htmlFor={field.name}>{field.label}</Label>
+                    {field.name === 'business_type' ? (
+                        <select
+                            id={field.name}
+                            required={field.required}
+                            value={form.data.business_type ?? ''}
+                            onChange={(event) =>
+                                form.setData(
+                                    'business_type',
+                                    event.target.value,
+                                )
+                            }
+                            aria-invalid={Boolean(form.errors.business_type)}
+                            className="h-10 w-full rounded-md border border-input bg-background px-3 text-sm"
+                        >
+                            {!businessTypeOptions.some(
+                                (option) =>
+                                    option.value === form.data.business_type,
+                            ) &&
+                                form.data.business_type && (
+                                    <option value={form.data.business_type}>
+                                        {businessTypeLabel(
+                                            form.data.business_type,
+                                        ) === form.data.business_type
+                                            ? `نوع قدیمی: ${form.data.business_type}`
+                                            : businessTypeLabel(
+                                                  form.data.business_type,
+                                              )}
+                                    </option>
+                                )}
+                            {businessTypeOptions.map((option) => (
+                                <option key={option.value} value={option.value}>
+                                    {option.label}
+                                </option>
+                            ))}
+                        </select>
+                    ) : (
+                        <Input
+                            id={field.name}
+                            type={field.type ?? 'text'}
+                            required={field.required}
+                            maxLength={field.maxLength}
+                            value={form.data[field.name] ?? ''}
+                            onChange={(event) =>
+                                form.setData(field.name, event.target.value)
+                            }
+                            aria-invalid={Boolean(form.errors[field.name])}
+                        />
+                    )}
+                    <InputError message={form.errors[field.name]} />
+                </div>
+            ));
     }
 
     return (
         <>
             <Head title="تنظیمات سازمان" />
-            <div dir="rtl" className="workspace-command-page workspace-command-page--organization workspace-organization-page mx-auto max-w-5xl space-y-6 p-4 sm:p-6 lg:p-8">
+            <div
+                dir="rtl"
+                className="workspace-command-page workspace-command-page--organization workspace-organization-page mx-auto max-w-5xl space-y-6 p-4 sm:p-6 lg:p-8"
+            >
                 <header className="workspace-organization-header flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
                     <div>
                         <h1 className="text-2xl font-bold">تنظیمات سازمان</h1>
-                        <p className="mt-1 text-sm text-muted-foreground">فضای کاری: {workspace.name}</p>
-                        <p className="mt-2 text-sm leading-6 text-muted-foreground">اطلاعات هویتی، تماس، نشانی و تنظیمات محلی سازمان را مدیریت کنید.</p>
+                        <p className="mt-1 text-sm text-muted-foreground">
+                            فضای کاری: {workspace.name}
+                        </p>
+                        <p className="mt-2 text-sm leading-6 text-muted-foreground">
+                            اطلاعات هویتی، تماس، نشانی و تنظیمات محلی سازمان را
+                            مدیریت کنید.
+                        </p>
                     </div>
-                    <Button variant="outline" asChild><Link href="/dashboard"><ArrowRight aria-hidden="true" className="ml-2 size-4" />بازگشت</Link></Button>
+                    <Button variant="outline" asChild>
+                        <Link href="/dashboard">
+                            <ArrowRight
+                                aria-hidden="true"
+                                className="ml-2 size-4"
+                            />
+                            بازگشت
+                        </Link>
+                    </Button>
                 </header>
 
-                <form onSubmit={submit} className="workspace-organization-form space-y-5">
-                    <OrganizationSection title="اطلاعات هویتی و حقوقی" description="اطلاعات رسمی سازمان؛ فقط فیلدهای موجود در قرارداد فعلی ارسال می‌شوند.">
-                        <div className="grid gap-4 sm:grid-cols-2">{renderFields('identity')}</div>
+                <form
+                    onSubmit={submit}
+                    className="workspace-organization-form space-y-5"
+                >
+                    <OrganizationSection
+                        title="اطلاعات هویتی و حقوقی"
+                        description="اطلاعات رسمی سازمان؛ فقط فیلدهای موجود در قرارداد فعلی ارسال می‌شوند."
+                    >
+                        <div className="grid gap-4 sm:grid-cols-2">
+                            {renderFields('identity')}
+                        </div>
                     </OrganizationSection>
 
-                    <OrganizationSection title="راه‌های تماس" description="اطلاعات ارتباطی سازمان.">
-                        <div className="grid gap-4 sm:grid-cols-2">{renderFields('contact')}</div>
+                    <OrganizationSection
+                        title="راه‌های تماس"
+                        description="اطلاعات ارتباطی سازمان."
+                    >
+                        <div className="grid gap-4 sm:grid-cols-2">
+                            {renderFields('contact')}
+                        </div>
                     </OrganizationSection>
 
-                    <OrganizationSection title="نشانی" description="نشانی محل فعالیت سازمان.">
-                        <div className="grid gap-4 sm:grid-cols-2">{renderFields('address')}</div>
+                    <OrganizationSection
+                        title="نشانی"
+                        description="نشانی محل فعالیت سازمان."
+                    >
+                        <div className="grid gap-4 sm:grid-cols-2">
+                            {renderFields('address')}
+                        </div>
                         <div className="space-y-2">
                             <Label htmlFor="address">نشانی کامل</Label>
-                            <textarea id="address" rows={4} maxLength={1000} value={form.data.address ?? ''}
-                                onChange={(event) => form.setData('address', event.target.value)}
+                            <textarea
+                                id="address"
+                                rows={4}
+                                maxLength={1000}
+                                value={form.data.address ?? ''}
+                                onChange={(event) =>
+                                    form.setData('address', event.target.value)
+                                }
                                 aria-invalid={Boolean(form.errors.address)}
-                                className="w-full rounded-md border border-input bg-background px-3 py-2 text-sm outline-none focus-visible:ring-2 focus-visible:ring-ring" />
+                                className="w-full rounded-md border border-input bg-background px-3 py-2 text-sm outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                            />
                             <InputError message={form.errors.address} />
                         </div>
                     </OrganizationSection>
 
-                    <OrganizationSection title="تنظیمات محلی و سیاست پولی" description="منطقه زمانی، ارز مبنا، دقت اعشار و روش گردکردن اسناد مالی.">
-                        <div className="grid gap-4 sm:grid-cols-2">{renderFields('locale')}</div>
+                    <OrganizationSection
+                        title="تنظیمات محلی و سیاست پولی"
+                        description="منطقه زمانی، ارز مبنا، دقت اعشار و روش گردکردن اسناد مالی."
+                    >
+                        <div className="grid gap-4 sm:grid-cols-2">
+                            {renderFields('locale')}
+                        </div>
                         <div className="grid gap-4 sm:grid-cols-2">
                             <div className="space-y-2">
-                                <Label htmlFor="currency_precision">تعداد رقم اعشار ارز</Label>
-                                <input id="currency_precision" type="number" min={0} max={4} step={1}
+                                <Label htmlFor="currency_precision">
+                                    تعداد رقم اعشار ارز
+                                </Label>
+                                <input
+                                    id="currency_precision"
+                                    type="number"
+                                    min={0}
+                                    max={4}
+                                    step={1}
                                     value={form.data.currency_precision}
-                                    onChange={(event) => form.setData('currency_precision', Number(event.target.value))}
-                                    aria-invalid={Boolean(form.errors.currency_precision)}
-                                    className="h-10 w-full rounded-md border bg-background px-3 text-sm" />
-                                <InputError message={form.errors.currency_precision} />
+                                    onChange={(event) =>
+                                        form.setData(
+                                            'currency_precision',
+                                            Number(event.target.value),
+                                        )
+                                    }
+                                    aria-invalid={Boolean(
+                                        form.errors.currency_precision,
+                                    )}
+                                    className="h-10 w-full rounded-md border bg-background px-3 text-sm"
+                                />
+                                <InputError
+                                    message={form.errors.currency_precision}
+                                />
                             </div>
                             <div className="space-y-2">
-                                <Label htmlFor="rounding_mode">روش گردکردن</Label>
-                                <select id="rounding_mode" value={form.data.rounding_mode}
-                                    onChange={(event) => form.setData('rounding_mode', event.target.value as OrganizationForm['rounding_mode'])}
-                                    aria-invalid={Boolean(form.errors.rounding_mode)}
-                                    className="h-10 w-full rounded-md border bg-background px-3 text-sm">
+                                <Label htmlFor="rounding_mode">
+                                    روش گردکردن
+                                </Label>
+                                <select
+                                    id="rounding_mode"
+                                    value={form.data.rounding_mode}
+                                    onChange={(event) =>
+                                        form.setData(
+                                            'rounding_mode',
+                                            event.target
+                                                .value as OrganizationForm['rounding_mode'],
+                                        )
+                                    }
+                                    aria-invalid={Boolean(
+                                        form.errors.rounding_mode,
+                                    )}
+                                    className="h-10 w-full rounded-md border bg-background px-3 text-sm"
+                                >
                                     <option value="half_up">نیم به بالا</option>
-                                    <option value="half_even">نیم به زوج</option>
+                                    <option value="half_even">
+                                        نیم به زوج
+                                    </option>
                                     <option value="down">به سمت صفر</option>
                                     <option value="up">دور از صفر</option>
                                 </select>
-                                <InputError message={form.errors.rounding_mode} />
+                                <InputError
+                                    message={form.errors.rounding_mode}
+                                />
                             </div>
                         </div>
-                        <p className="text-xs leading-5 text-muted-foreground">تغییر این سیاست فقط روی اسناد جدید اثر می‌گذارد؛ نرخ و مقادیر اسناد ثبت‌شده تغییر نمی‌کنند.</p>
+                        <p className="text-xs leading-5 text-muted-foreground">
+                            تغییر این سیاست فقط روی اسناد جدید اثر می‌گذارد؛ نرخ
+                            و مقادیر اسناد ثبت‌شده تغییر نمی‌کنند.
+                        </p>
                     </OrganizationSection>
 
-                    <OrganizationSection title="وضعیت سازمان" description="تغییر وضعیت با همان فیلد فعلی Backend انجام می‌شود.">
+                    <OrganizationSection
+                        title="وضعیت سازمان"
+                        description="تغییر وضعیت با همان فیلد فعلی Backend انجام می‌شود."
+                    >
                         <div className="max-w-sm space-y-2">
                             <Label htmlFor="status">وضعیت</Label>
-                            <select id="status" value={form.data.status}
-                                onChange={(event) => form.setData('status', event.target.value)}
+                            <select
+                                id="status"
+                                value={form.data.status}
+                                onChange={(event) =>
+                                    form.setData('status', event.target.value)
+                                }
                                 aria-invalid={Boolean(form.errors.status)}
-                                className="h-10 w-full rounded-md border bg-background px-3">
+                                className="h-10 w-full rounded-md border bg-background px-3"
+                            >
                                 <option value="active">فعال</option>
                                 <option value="inactive">غیرفعال</option>
                             </select>
@@ -231,38 +420,67 @@ export default function EditOrganization({ workspace, organization }: Props) {
                         </div>
                     </OrganizationSection>
 
-                    <OrganizationSection title="خلاصه پیش از ذخیره" description="نمایی از مقادیر فعلی فرم برای بازبینی نهایی.">
+                    <OrganizationSection
+                        title="خلاصه پیش از ذخیره"
+                        description="نمایی از مقادیر فعلی فرم برای بازبینی نهایی."
+                    >
                         <dl className="workspace-organization-review grid gap-3 sm:grid-cols-2">
                             {[
                                 ['نام سازمان', form.data.name],
                                 ['نام حقوقی', form.data.legal_name],
-                                ['نوع فعالیت', businessTypeLabel(form.data.business_type ?? '')],
+                                [
+                                    'نوع فعالیت',
+                                    businessTypeLabel(
+                                        form.data.business_type ?? '',
+                                    ),
+                                ],
                                 ['ایمیل', form.data.email],
                                 ['تلفن', form.data.phone],
                                 ['شهر', form.data.city],
                                 ['منطقه زمانی', form.data.timezone],
                                 ['واحد پول', form.data.currency],
-                                ['دقت ارز', String(form.data.currency_precision)],
+                                [
+                                    'دقت ارز',
+                                    String(form.data.currency_precision),
+                                ],
                                 ['روش گردکردن', form.data.rounding_mode],
-                                ['وضعیت', form.data.status === 'active' ? 'فعال' : 'غیرفعال'],
+                                [
+                                    'وضعیت',
+                                    form.data.status === 'active'
+                                        ? 'فعال'
+                                        : 'غیرفعال',
+                                ],
                             ].map(([label, value]) => (
-                                <div key={label} className="workspace-organization-review-item rounded-lg p-3">
-                                    <dt className="text-xs text-muted-foreground">{label}</dt>
-                                    <dd className="mt-1 break-words text-sm font-medium">{value || 'وارد نشده'}</dd>
+                                <div
+                                    key={label}
+                                    className="workspace-organization-review-item rounded-lg p-3"
+                                >
+                                    <dt className="text-xs text-muted-foreground">
+                                        {label}
+                                    </dt>
+                                    <dd className="mt-1 text-sm font-medium break-words">
+                                        {value || 'وارد نشده'}
+                                    </dd>
                                 </div>
                             ))}
                         </dl>
                     </OrganizationSection>
 
                     {Object.keys(form.errors).length > 0 && (
-                        <p role="alert" className="rounded-lg border border-destructive/30 bg-destructive/5 p-3 text-sm text-destructive">
-                            برخی اطلاعات نیاز به اصلاح دارند. خطا زیر فیلد مربوط نمایش داده شده است.
+                        <p
+                            role="alert"
+                            className="rounded-lg border border-destructive/30 bg-destructive/5 p-3 text-sm text-destructive"
+                        >
+                            برخی اطلاعات نیاز به اصلاح دارند. خطا زیر فیلد مربوط
+                            نمایش داده شده است.
                         </p>
                     )}
                     <div className="flex justify-end">
                         <Button type="submit" disabled={form.processing}>
                             <Save aria-hidden="true" className="ml-2 size-4" />
-                            {form.processing ? 'در حال ذخیره...' : 'ذخیره تغییرات'}
+                            {form.processing
+                                ? 'در حال ذخیره...'
+                                : 'ذخیره تغییرات'}
                         </Button>
                     </div>
                 </form>

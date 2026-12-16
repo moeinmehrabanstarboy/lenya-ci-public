@@ -339,13 +339,9 @@
     color: var(--lenya-color-success);
 }
 
-
 /* Native controls used by authentication flows share the same control shape. */
-.lenya-auth-panel :where(
-    input:not([type='checkbox']):not([type='radio']),
-    select,
-    textarea
-) {
+.lenya-auth-panel
+    :where(input:not([type='checkbox']):not([type='radio']), select, textarea) {
     min-height: 2.75rem;
     max-width: 100%;
     border: 1px solid var(--lenya-border-subtle);
@@ -389,7 +385,6 @@
     }
 }
 
-
 /* Alternate authentication layouts inherit the same Lenya brand and form surfaces. */
 .lenya-auth-card-shell {
     color: var(--lenya-color-content);
@@ -416,8 +411,16 @@
     overflow: hidden;
     justify-content: space-between;
     background:
-        radial-gradient(ellipse at 18% 18%, color-mix(in srgb, var(--lenya-color-interactive) 28%, transparent), transparent 38%),
-        linear-gradient(145deg, var(--lenya-color-surface-secondary), var(--lenya-color-surface));
+        radial-gradient(
+            ellipse at 18% 18%,
+            color-mix(in srgb, var(--lenya-color-interactive) 28%, transparent),
+            transparent 38%
+        ),
+        linear-gradient(
+            145deg,
+            var(--lenya-color-surface-secondary),
+            var(--lenya-color-surface)
+        );
     color: var(--lenya-color-content);
 }
 
@@ -426,8 +429,16 @@
     pointer-events: none;
     opacity: 0.6;
     background:
-        radial-gradient(circle at 20% 75%, color-mix(in srgb, var(--lenya-color-interactive) 16%, transparent), transparent 28%),
-        radial-gradient(circle at 82% 22%, color-mix(in srgb, var(--lenya-color-interactive) 12%, transparent), transparent 24%);
+        radial-gradient(
+            circle at 20% 75%,
+            color-mix(in srgb, var(--lenya-color-interactive) 16%, transparent),
+            transparent 28%
+        ),
+        radial-gradient(
+            circle at 82% 22%,
+            color-mix(in srgb, var(--lenya-color-interactive) 12%, transparent),
+            transparent 24%
+        );
 }
 
 .lenya-auth-split-aside .lenya-auth-brand {
@@ -493,7 +504,6 @@
         animation: none !important;
     }
 }
-
 
 .lenya-auth-split-logo {
     color: var(--lenya-color-interactive);

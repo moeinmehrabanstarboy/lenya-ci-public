@@ -279,7 +279,7 @@ export default function WorkspaceCard({ workspace }: Props) {
                         )}
                     </div>
                 </div>
-                <CardTitle className="mt-1 break-words text-lg leading-8">
+                <CardTitle className="mt-1 text-lg leading-8 break-words">
                     {workspace.name}
                 </CardTitle>
                 <CardDescription>
@@ -590,12 +590,16 @@ export default function WorkspaceCard({ workspace }: Props) {
                 onOpenChange={setBranchGuideOpen}
                 workspace={workspace}
             />
-            <Dialog open={restoreDialogOpen} onOpenChange={setRestoreDialogOpen}>
+            <Dialog
+                open={restoreDialogOpen}
+                onOpenChange={setRestoreDialogOpen}
+            >
                 <DialogContent dir="rtl" className="sm:max-w-md">
                     <DialogHeader className="text-right">
                         <DialogTitle>بازیابی فضای کاری؟</DialogTitle>
                         <DialogDescription className="leading-7">
-                            فضای کاری «{workspace.name}» دوباره فعال شود؟ داده‌های قبلی حفظ شده‌اند و حذف نخواهند شد.
+                            فضای کاری «{workspace.name}» دوباره فعال شود؟
+                            داده‌های قبلی حفظ شده‌اند و حذف نخواهند شد.
                         </DialogDescription>
                     </DialogHeader>
                     <DialogFooter className="gap-2 sm:gap-2">
@@ -612,7 +616,9 @@ export default function WorkspaceCard({ workspace }: Props) {
                             disabled={restoring}
                             onClick={restoreWorkspace}
                         >
-                            {restoring ? 'در حال بازیابی...' : 'بازیابی فضای کاری'}
+                            {restoring
+                                ? 'در حال بازیابی...'
+                                : 'بازیابی فضای کاری'}
                         </Button>
                     </DialogFooter>
                 </DialogContent>

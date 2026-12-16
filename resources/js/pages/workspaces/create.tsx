@@ -278,7 +278,11 @@ export default function CreateBusinessWorkspace() {
                 className="workspace-command-page workspace-command-page--finance workspace-onboarding-page mx-auto flex w-full max-w-5xl flex-col gap-6 p-4 sm:p-6 lg:p-8"
             >
                 <header className="workspace-onboarding-hero">
-                    <Button variant="ghost" asChild className="workspace-onboarding-back mb-3">
+                    <Button
+                        variant="ghost"
+                        asChild
+                        className="workspace-onboarding-back mb-3"
+                    >
                         <Link href={dashboard()}>
                             <ArrowRight
                                 aria-hidden="true"
@@ -287,7 +291,10 @@ export default function CreateBusinessWorkspace() {
                             بازگشت به داشبورد
                         </Link>
                     </Button>
-                    <span className="workspace-onboarding-eyebrow"><Building2 aria-hidden="true" className="size-4" /> راه‌اندازی مرحله‌به‌مرحله</span>
+                    <span className="workspace-onboarding-eyebrow">
+                        <Building2 aria-hidden="true" className="size-4" />{' '}
+                        راه‌اندازی مرحله‌به‌مرحله
+                    </span>
                     <h1 className="workspace-onboarding-title">
                         راه‌اندازی فضای کسب‌وکار
                     </h1>
@@ -327,7 +334,10 @@ export default function CreateBusinessWorkspace() {
                         </Button>
                     </section>
                 ) : (
-                    <form onSubmit={submit} className="workspace-onboarding-form space-y-6">
+                    <form
+                        onSubmit={submit}
+                        className="workspace-onboarding-form space-y-6"
+                    >
                         <WorkspaceOnboardingStepper
                             steps={steps}
                             activeStep={activeStep}

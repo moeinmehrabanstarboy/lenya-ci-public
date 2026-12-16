@@ -17,7 +17,12 @@ export function AppContent({
 
     if (variant === 'sidebar') {
         return (
-            <SidebarInset id="main-content" tabIndex={-1} className={contentClassName} {...props}>
+            <SidebarInset
+                id="main-content"
+                tabIndex={-1}
+                className={contentClassName}
+                {...props}
+            >
                 {children}
             </SidebarInset>
         );

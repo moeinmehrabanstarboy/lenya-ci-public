@@ -566,7 +566,6 @@
     }
 }
 
-
 /* Dynamic Growth landing pages share the public Lenya visual foundation. */
 .growth-public-landing {
     min-width: 320px;
@@ -691,7 +690,8 @@
 
 .growth-public-landing .growth-lead-field__control:focus-visible {
     border-color: var(--lenya-color-interactive);
-    outline: 2px solid color-mix(in srgb, var(--lenya-color-interactive) 22%, transparent);
+    outline: 2px solid
+        color-mix(in srgb, var(--lenya-color-interactive) 22%, transparent);
     outline-offset: 1px;
 }
 
@@ -784,14 +784,14 @@
     }
 }
 
-
 /* Final form and feedback details for the dynamic public industry pages. */
 .growth-public-landing #request-demo {
     border-color: var(--lenya-color-border);
     background: var(--lenya-color-surface-secondary);
 }
 
-.growth-public-landing :where(a, button, input, textarea, select):focus-visible {
+.growth-public-landing
+    :where(a, button, input, textarea, select):focus-visible {
     outline: 2px solid var(--lenya-color-interactive);
     outline-offset: 3px;
 }
@@ -842,7 +842,6 @@
     }
 }
 
-
 .growth-public-landing .growth-lead-field__label {
     color: var(--lenya-color-content);
 }
@@ -856,7 +855,6 @@
 .growth-public-landing .growth-lead-field__error {
     color: var(--lenya-color-danger);
 }
-
 
 /* Light-surface lead form typography, status semantics and helper accents. */
 .growth-public-landing .growth-lead-form__header {
@@ -892,8 +890,16 @@
 }
 
 .growth-public-landing .growth-lead-form__feedback[role='alert'] {
-    border-color: color-mix(in srgb, var(--lenya-color-danger) 32%, var(--lenya-color-border));
-    background: color-mix(in srgb, var(--lenya-color-danger) 7%, var(--lenya-color-surface));
+    border-color: color-mix(
+        in srgb,
+        var(--lenya-color-danger) 32%,
+        var(--lenya-color-border)
+    );
+    background: color-mix(
+        in srgb,
+        var(--lenya-color-danger) 7%,
+        var(--lenya-color-surface)
+    );
     color: var(--lenya-color-danger);
 }
 
@@ -911,7 +917,6 @@
     background: var(--lenya-color-interactive-soft);
     color: var(--lenya-color-interactive);
 }
-
 
 .growth-public-footer {
     border-color: var(--lenya-color-border);

@@ -10,7 +10,12 @@ export default function Heading({
     variant?: 'default' | 'small';
 }) {
     return (
-        <header className={cn('lenya-section-heading', variant === 'small' ? 'is-small' : 'mb-8 space-y-0.5')}>
+        <header
+            className={cn(
+                'lenya-section-heading',
+                variant === 'small' ? 'is-small' : 'mb-8 space-y-0.5',
+            )}
+        >
             <h2
                 className={
                     variant === 'small'
@@ -21,7 +26,9 @@ export default function Heading({
                 {title}
             </h2>
             {description && (
-                <p className="lenya-section-heading-description text-sm text-muted-foreground">{description}</p>
+                <p className="lenya-section-heading-description text-sm text-muted-foreground">
+                    {description}
+                </p>
             )}
         </header>
     );

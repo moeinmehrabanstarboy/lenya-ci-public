@@ -43,7 +43,10 @@ export default function FinancialModuleUnavailablePage({
                             {isPersonal ? (
                                 <Wallet className="size-6" aria-hidden="true" />
                             ) : (
-                                <Building2 className="size-6" aria-hidden="true" />
+                                <Building2
+                                    className="size-6"
+                                    aria-hidden="true"
+                                />
                             )}
                         </span>
                         <div className="min-w-0 space-y-2">

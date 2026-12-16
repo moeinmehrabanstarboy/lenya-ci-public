@@ -35,12 +35,15 @@ export function UserMenuContent({ user }: Props) {
             <DropdownMenuGroup>
                 <DropdownMenuItem asChild>
                     <Link
-                        className="flex w-full items-center gap-2 cursor-pointer"
+                        className="flex w-full cursor-pointer items-center gap-2"
                         href={edit()}
                         prefetch
                         onClick={cleanup}
                     >
-                        <Settings aria-hidden="true" className="size-4 shrink-0" />
+                        <Settings
+                            aria-hidden="true"
+                            className="size-4 shrink-0"
+                        />
                         تنظیمات
                     </Link>
                 </DropdownMenuItem>

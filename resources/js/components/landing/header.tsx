@@ -21,7 +21,10 @@ export default function Header({ canRegister }: { canRegister: boolean }) {
                     لنیا
                 </Link>
 
-                <nav aria-label="ناوبری اصلی" className="landing-site-nav hidden gap-6 text-sm md:flex">
+                <nav
+                    aria-label="ناوبری اصلی"
+                    className="landing-site-nav hidden gap-6 text-sm md:flex"
+                >
                     {links.map((link) => (
                         <a
                             key={link.href}
@@ -37,12 +40,20 @@ export default function Header({ canRegister }: { canRegister: boolean }) {
                     <button
                         type="button"
                         className="landing-mobile-menu-trigger md:hidden"
-                        aria-label={mobileMenuOpen ? 'بستن منوی ناوبری' : 'بازکردن منوی ناوبری'}
+                        aria-label={
+                            mobileMenuOpen
+                                ? 'بستن منوی ناوبری'
+                                : 'بازکردن منوی ناوبری'
+                        }
                         aria-expanded={mobileMenuOpen}
                         aria-controls="landing-mobile-nav"
                         onClick={() => setMobileMenuOpen((open) => !open)}
                     >
-                        {mobileMenuOpen ? <X aria-hidden="true" /> : <Menu aria-hidden="true" />}
+                        {mobileMenuOpen ? (
+                            <X aria-hidden="true" />
+                        ) : (
+                            <Menu aria-hidden="true" />
+                        )}
                     </button>
                     {auth.user ? (
                         <Button asChild size="sm">

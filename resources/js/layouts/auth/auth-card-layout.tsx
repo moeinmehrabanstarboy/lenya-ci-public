@@ -20,7 +20,10 @@ export default function AuthCardLayout({
     description?: string;
 }>) {
     return (
-        <div dir="rtl" className="lenya-auth-shell lenya-auth-card-shell flex min-h-svh flex-col items-center justify-center gap-6 p-6 md:p-10">
+        <div
+            dir="rtl"
+            className="lenya-auth-shell lenya-auth-card-shell flex min-h-svh flex-col items-center justify-center gap-6 p-6 md:p-10"
+        >
             <div className="lenya-auth-frame flex w-full max-w-md flex-col gap-6">
                 <Link
                     href={home()}
@@ -33,9 +36,17 @@ export default function AuthCardLayout({
                 </Link>
 
                 <div className="flex flex-col gap-6">
-                    <Card aria-labelledby="lenya-card-auth-title" className="lenya-auth-panel">
+                    <Card
+                        aria-labelledby="lenya-card-auth-title"
+                        className="lenya-auth-panel"
+                    >
                         <CardHeader className="lenya-auth-heading px-8 pt-8 pb-0 text-center">
-                            <CardTitle id="lenya-card-auth-title" className="text-xl">{title}</CardTitle>
+                            <CardTitle
+                                id="lenya-card-auth-title"
+                                className="text-xl"
+                            >
+                                {title}
+                            </CardTitle>
                             <CardDescription>{description}</CardDescription>
                         </CardHeader>
                         <CardContent className="px-8 pt-2 pb-8">

@@ -1,13 +1,6 @@
 import assert from 'node:assert/strict';
 import { mkdir } from 'node:fs/promises';
-import {
-    after,
-    afterEach,
-    before,
-    beforeEach,
-    describe,
-    it,
-} from 'node:test';
+import { after, afterEach, before, beforeEach, describe, it } from 'node:test';
 
 import AxeBuilder from '@axe-core/playwright';
 import { chromium } from 'playwright';
@@ -24,10 +17,7 @@ let mutatingRequests = [];
 
 async function openSettings(
     pageName,
-    {
-        viewport = { width: 1365, height: 900 },
-        deleteAccount = false,
-    } = {},
+    { viewport = { width: 1365, height: 900 }, deleteAccount = false } = {},
 ) {
     context = await browser.newContext({
         viewport,
@@ -78,7 +68,9 @@ async function openSettings(
             lastFailure = error;
             const diagnostic = await page.evaluate(() => ({
                 body: document.body.innerText.slice(0, 1800),
-                appMarkup: document.querySelector('#app')?.innerHTML.slice(0, 1400),
+                appMarkup: document
+                    .querySelector('#app')
+                    ?.innerHTML.slice(0, 1400),
             }));
 
             const isViteFallback = diagnostic.body.includes(
@@ -98,7 +90,9 @@ async function openSettings(
         }
     }
 
-    throw new Error('Settings fixture did not become ready: ' + String(lastFailure));
+    throw new Error(
+        'Settings fixture did not become ready: ' + String(lastFailure),
+    );
 }
 
 const screenshotDirectory = 'artifacts/settings-browser';
@@ -225,9 +219,7 @@ void describe('Lenya Settings responsive and accessibility browser QA', () => {
     void it('keeps profile fields localized, preserves LTR email/password input and shows the workspace deletion guard', async () => {
         await openSettings('profile');
 
-        await page
-            .getByRole('heading', { name: 'اطلاعات پروفایل' })
-            .waitFor();
+        await page.getByRole('heading', { name: 'اطلاعات پروفایل' }).waitFor();
         assert.equal(await page.locator('#name').getAttribute('dir'), 'rtl');
         assert.equal(await page.locator('#email').getAttribute('dir'), 'ltr');
         assert.equal(
@@ -313,33 +305,39 @@ void describe('Lenya Settings responsive and accessibility browser QA', () => {
         await currentPassword.focus();
         await page.keyboard.press('Tab');
 
-        const showPassword = page.getByRole('button', {
-            name: 'نمایش رمز عبور',
-        }).first();
+        const showPassword = page
+            .getByRole('button', {
+                name: 'نمایش رمز عبور',
+            })
+            .first();
         await showPassword.waitFor({ state: 'visible' });
         assert.equal(
-            await showPassword.evaluate((element) => element === document.activeElement),
+            await showPassword.evaluate(
+                (element) => element === document.activeElement,
+            ),
             true,
             'The password visibility control must be reachable by keyboard.',
         );
 
         await page.keyboard.press('Enter');
         assert.equal(await currentPassword.getAttribute('type'), 'text');
-        const hidePassword = page.getByRole('button', {
-            name: 'پنهان‌کردن رمز عبور',
-        }).first();
+        const hidePassword = page
+            .getByRole('button', {
+                name: 'پنهان‌کردن رمز عبور',
+            })
+            .first();
         assert.equal(await hidePassword.getAttribute('aria-pressed'), 'true');
         await page.keyboard.press('Enter');
         assert.equal(await currentPassword.getAttribute('type'), 'password');
 
-        await page
-            .getByRole('heading', { name: 'نشست‌های فعال' })
-            .waitFor();
+        await page.getByRole('heading', { name: 'نشست‌های فعال' }).waitFor();
         await page.getByText('این دستگاه', { exact: true }).waitFor();
         await page.getByText('دستگاه واردشده', { exact: true }).waitFor();
 
         assert.equal(
-            await page.locator('form[action*="fixture-current-session"]').count(),
+            await page
+                .locator('form[action*="fixture-current-session"]')
+                .count(),
             0,
             'The current session must never offer a revoke action.',
         );
@@ -389,10 +387,12 @@ void describe('Lenya Settings responsive and accessibility browser QA', () => {
             await addPasskey.click();
             await page.getByLabel('نام کلید عبور').waitFor();
             await page.getByRole('button', { name: 'انصراف' }).last().click();
-            await page.getByRole('button', {
-                name: 'افزودن کلید عبور',
-                exact: true,
-            }).waitFor();
+            await page
+                .getByRole('button', {
+                    name: 'افزودن کلید عبور',
+                    exact: true,
+                })
+                .waitFor();
         } else {
             await page
                 .getByText('این مرورگر از کلید عبور پشتیبانی نمی‌کند.', {
@@ -420,12 +420,13 @@ void describe('Lenya Settings responsive and accessibility browser QA', () => {
         }
     });
 
-
     void it('reveals and hides only the mock recovery codes and keeps them LTR', async () => {
         await openSettings('two-factor-recovery');
         await captureSettingsScreenshot('two-factor-recovery-initial');
 
-        await page.getByRole('heading', { name: 'آزمون کدهای بازیابی' }).waitFor();
+        await page
+            .getByRole('heading', { name: 'آزمون کدهای بازیابی' })
+            .waitFor();
         const reveal = page.locator(
             'button[aria-controls="recovery-codes-section"]',
         );
@@ -450,9 +451,7 @@ void describe('Lenya Settings responsive and accessibility browser QA', () => {
         assert.equal(await codes.getByRole('listitem').count(), 4);
         await page.getByText('DEMO-RECOVERY-01', { exact: true }).waitFor();
         await page.getByText('DEMO-RECOVERY-04', { exact: true }).waitFor();
-        await page
-            .getByRole('button', { name: /تولید دوباره کدها/ })
-            .waitFor();
+        await page.getByRole('button', { name: /تولید دوباره کدها/ }).waitFor();
 
         await captureSettingsScreenshot('two-factor-recovery-visible');
         await assertNoSeriousAccessibilityViolations();
@@ -492,14 +491,9 @@ void describe('Lenya Settings responsive and accessibility browser QA', () => {
             .waitFor();
 
         await dialog.locator('svg[aria-label="کد QR آزمایشی"]').waitFor();
-        const setupKey = dialog.locator(
-            'input[aria-label="کلید راه‌اندازی"]',
-        );
+        const setupKey = dialog.locator('input[aria-label="کلید راه‌اندازی"]');
         assert.equal(await setupKey.getAttribute('dir'), 'ltr');
-        assert.equal(
-            await setupKey.inputValue(),
-            'DEMO-ONLY-2FA-SETUP-KEY',
-        );
+        assert.equal(await setupKey.inputValue(), 'DEMO-ONLY-2FA-SETUP-KEY');
         await captureSettingsScreenshot('two-factor-setup');
         await assertNoSeriousAccessibilityViolations();
 

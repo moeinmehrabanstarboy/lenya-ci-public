@@ -83,7 +83,11 @@ export function AppSidebar() {
     }
 
     return (
-        <Sidebar collapsible="icon" variant="inset" className="lenya-app-sidebar">
+        <Sidebar
+            collapsible="icon"
+            variant="inset"
+            className="lenya-app-sidebar"
+        >
             <SidebarHeader className="lenya-app-sidebar-header">
                 <SidebarMenu>
                     <SidebarMenuItem>
