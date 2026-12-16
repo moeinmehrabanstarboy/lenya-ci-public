@@ -79,6 +79,7 @@ export default function FlameAssistantVisual({
     const statusRef = useRef<FlameAssistantStatus>(status);
     const audioLevelRef = useRef(audioLevel);
     const voiceId = useId().replace(/:/g, '');
+    const microphoneBusy = ['processing', 'thinking', 'responding', 'speaking'].includes(status);
 
     useEffect(() => {
         statusRef.current = status;
@@ -672,7 +673,7 @@ export default function FlameAssistantVisual({
                             window.dispatchEvent(new Event('lenya-ai:flame-voice-stop'));
                         }
                     }}
-                    disabled={!active || !onMicrophoneClick}
+                    disabled={!active || !onMicrophoneClick || microphoneBusy}
                     aria-label="برای ضبط نگه دارید و برای پایان رها کنید"
                     title="برای ضبط نگه دارید؛ برای پایان رها کنید"
                     tabIndex={active ? 0 : -1}
