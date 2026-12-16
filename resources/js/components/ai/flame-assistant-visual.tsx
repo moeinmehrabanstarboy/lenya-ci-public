@@ -356,7 +356,7 @@ export default function FlameAssistantVisual({
             }
 
             if (orbitProgress <= 0) return;
-            const progress = ease(orbitProgress);
+            const progress = 1 - Math.pow(1 - orbitProgress, 3);
             const launchY = base - flameHeight * 0.91;
             const restingY = base + 7;
             const orbitY = launchY + (restingY - launchY) * progress;
@@ -550,16 +550,17 @@ export default function FlameAssistantVisual({
             }
             context.restore();
 
+            const nodeTime = reducedMotion ? 0 : time;
             const nodes = [
-                { angle: time * 0.00125, speed: 1, size: 3.2, hueShift: 0 },
+                { angle: nodeTime * 0.00125, speed: 1, size: 3.2, hueShift: 0 },
                 {
-                    angle: -time * 0.0017 + 2.35,
+                    angle: -nodeTime * 0.0017 + 2.35,
                     speed: 0.83,
                     size: 2.4,
                     hueShift: 52,
                 },
                 {
-                    angle: time * 0.00082 + 4.2,
+                    angle: nodeTime * 0.00082 + 4.2,
                     speed: 0.68,
                     size: 2.1,
                     hueShift: 185,
@@ -640,6 +641,7 @@ export default function FlameAssistantVisual({
             const base = height * 0.81;
             const scale = Math.min(width, height) * 0.78;
             const flameHeight = scale * 0.72;
+            const flameTime = reducedMotion ? elapsed * 0.14 : elapsed;
 
             const ambientGlow = context.createRadialGradient(
                 cx,
@@ -663,7 +665,7 @@ export default function FlameAssistantVisual({
                 const radius =
                     (0.09 + 0.28 * Math.sin(Math.PI * vertical * 0.83)) *
                     Math.pow(1 - vertical, 0.35) *
-                    (1 + 0.09 * Math.sin(elapsed * 0.004 + vertical * 15)) *
+                    (1 + 0.09 * Math.sin(flameTime * 0.004 + vertical * 15)) *
                     scale;
                 const glyphCount = Math.max(1, Math.floor((radius * 2) / 11));
                 for (let column = 0; column < glyphCount; column += 1) {
@@ -672,9 +674,9 @@ export default function FlameAssistantVisual({
                         radius +
                         (column + 0.5) * ((radius * 2) / glyphCount);
                     const wave =
-                        Math.sin(column * 0.8 + elapsed * 0.006 + row * 0.25) *
+                        Math.sin(column * 0.8 + flameTime * 0.006 + row * 0.25) *
                             0.12 +
-                        Math.sin(elapsed * 0.002 + row * 0.1) * 0.08;
+                        Math.sin(flameTime * 0.002 + row * 0.1) * 0.08;
                     const edge = Math.abs((x - cx) / Math.max(1, radius));
                     if (edge > 1 + wave) continue;
                     const alpha = Math.min(
@@ -682,13 +684,13 @@ export default function FlameAssistantVisual({
                         (1 - edge * 0.65) *
                             (0.42 + 0.58 * Math.sin(vertical * Math.PI)) *
                             (0.78 +
-                                0.22 * Math.sin(elapsed * 0.01 + column + row)),
+                                0.22 * Math.sin(flameTime * 0.01 + column + row)),
                     );
                     const glyphHue = hue + (1 - vertical) * 24 - edge * 12;
                     const lightness =
                         62 +
                         28 * (1 - edge) +
-                        10 * Math.sin(elapsed * 0.012 + row);
+                        10 * Math.sin(flameTime * 0.012 + row);
                     context.shadowBlur = reducedMotion ? 7 : 17;
                     context.shadowColor = `hsla(${glyphHue},100%,60%,.8)`;
                     context.fillStyle = `hsla(${glyphHue},100%,${Math.min(92, lightness)}%,${Math.max(0.08, alpha)})`;
