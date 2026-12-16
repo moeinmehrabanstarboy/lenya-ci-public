@@ -156,9 +156,18 @@ export default function AssistantComposer({
         window.addEventListener('lenya-ai:flame-voice-cancel', cancelFromFlame);
 
         return () => {
-            window.removeEventListener('lenya-ai:flame-voice-start', startFromFlame);
-            window.removeEventListener('lenya-ai:flame-voice-stop', stopFromFlame);
-            window.removeEventListener('lenya-ai:flame-voice-cancel', cancelFromFlame);
+            window.removeEventListener(
+                'lenya-ai:flame-voice-start',
+                startFromFlame,
+            );
+            window.removeEventListener(
+                'lenya-ai:flame-voice-stop',
+                stopFromFlame,
+            );
+            window.removeEventListener(
+                'lenya-ai:flame-voice-cancel',
+                cancelFromFlame,
+            );
         };
     }, [
         disabled,
@@ -307,7 +316,9 @@ export default function AssistantComposer({
                   : sending
                     ? 'responding'
                     : voice.status === 'transcribing' ||
-                        ['sending', 'synthesizing', 'saving'].includes(voiceMessageStatus)
+                        ['sending', 'synthesizing', 'saving'].includes(
+                            voiceMessageStatus,
+                        )
                       ? 'processing'
                       : 'ready';
 
