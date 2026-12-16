@@ -1068,7 +1068,7 @@ void test('Hospitality deposit refunds require finance permission and post immut
     assert.ok(refund.includes('$this->assertFinancePermission('));
     assert.ok(refund.includes("->where('branch_id', $branch->id)"));
     assert.ok(refund.includes("->where('id', $reservationId)"));
-    assert.ok(refund.includes("$reservation->status !== 'cancelled'"));
+    assert.ok(refund.includes("! in_array($reservation->status, ['cancelled', 'expired'], true)"));
     assert.ok(
         refund.includes('$reservation->deposit_ledger_entry_id === null'),
     );
@@ -1241,9 +1241,16 @@ void test('Hospitality omits reservation and Folio financial columns from querie
     );
     assert.ok(
         pageData.includes(
-            "'folio_paid' => $canViewFinance ? $formatAmount($stay->folio_paid) : null",
+            "'folio_paid' => $canViewFinance ? $formatAmount($effectivePaid) : null",
         ),
     );
+    assert.ok(
+        pageData.includes(
+            "'folio_remaining' => $canViewFinance ? $formatAmount($effectiveRemaining) : null",
+        ),
+    );
+    assert.ok(pageData.includes("$prepaymentToApply"));
+    assert.ok(pageData.includes("'folio_deposit_applied' => $canViewFinance ? $formatAmount($effectiveDepositApplied) : null"));
     assert.ok(
         pageData.includes(
             "['quantity', 'unit_amount', 'subtotal_amount', 'tax_rate', 'tax_amount', 'total_amount']",
