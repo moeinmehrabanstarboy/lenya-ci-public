@@ -3345,3 +3345,15 @@ php artisan serve --host=127.0.0.1 --port=8000
 - پس از دریافت، backup پایگاه دادهٔ محلی پیش از اجرای migration تهیه شود؛ سپس در صورت نیاز محیط توسعه، `composer install --no-interaction`، `npm ci`، `php artisan migrate` و `npm run build` اجرا و سناریوهای گیمینگ، رزرو/پرداخت، داشبورد و ورود بررسی شوند.
 
 **حاکمیت:** ادغام PR #158 با اجازهٔ صریح مالک انجام شد. پس از آن فقط workflow formatter موجود، commit قالب‌بندی خودکار روی `main` تولید کرده است. تغییرات توسعهٔ بعدی و به‌روزرسانی همین Checkpoint فقط روی `development` انجام شوند. هیچ force-push، rebase یا بازنویسی تاریخی انجام نشده است.
+
+
+## Owner-assigned Flame AI Assistant workstream — 2026-12-16
+
+- **Feature branch:** `feature/flame-ai-assistant`, created from `development` after the branch registry and `AGENTS.md` were updated for this owner-assigned scope.
+- **Verified base SHA:** `f09302e96c3c4c9c4998e4ff9d6117b58664fc75`.
+- **Recovery checkpoint:** `docs/ai-execution/flame-assistant/DEVELOPMENT_CHECKPOINT.md`.
+- **Scope:** integrate the owner-provided `glyph_flame_energy_orbit_gentle_wakeup.html` flame as the global AI launcher and visual identity for the existing `/ai` experience, preserving existing chat, workspace, tools, history and voice contracts.
+- **Initial inspection:** the existing launcher is `resources/js/components/ai/assistant-host.tsx`; floating chat uses `assistant-floating-panel.tsx` and `AssistantChat`; full-screen AI uses `lenya-ai-experience.tsx` and its CSS; actual text/voice flows are owned by `AssistantChat` and `AssistantComposer`.
+- **Implementation state:** started; no application-code change or test run recorded yet.
+- **Next:** port flame visual to a lifecycle-safe React canvas component, wire the floating launcher and microphone to existing AI components, align `/ai`, then add and run focused tests and supported project checks.
+- **Governance:** feature work only on `feature/flame-ai-assistant`; no direct feature commits to `development`/ `main`; no PR or merge without explicit request; `main` untouched.
