@@ -99,7 +99,7 @@ void test('floating assistant is a centered body-level modal above the applicati
     assert.match(panel, /hideHeader/);
     assert.match(
         panel,
-        /onClick=\{\(event\) => \{[\s\S]*event\.target === event\.currentTarget/,
+        /onClick=\{\(event\) => \{[\s\S]*event\.target === event\.textarea/,
     );
     assert.match(
         panelStyles,
