@@ -5,10 +5,19 @@ Date: 2026-12-16
 ## Source revision
 
 - Branch: `feature/flame-ai-assistant`
-- Code HEAD: `8454babd392c760ef2935af5949c37c0e141f234`
+- Code HEAD: `f7da6c89209de9df0199fb38cb858c061cdafecf`
 - Base: `development` at `f09302e96c3c4c9c4998e4ff9d6117b58664fc75`
 - PR: #159, Draft, open, not merged.
 - No feature changes were made directly to `development` or `main`.
+
+## Latest UI refinements — 2026-12-16
+
+- Flame enlarged slightly; launcher orbit and microphone spacing improved at desktop and mobile widths.
+- Flame eyes redrawn as a balanced mirrored pair with a more natural position, consistent highlights and visible sleepy lids.
+- Floating FAKI window now portals to `document.body` above the application chrome, dims/blurs the background and stays centered on phones.
+- Dialog locks page scroll, closes with Escape/backdrop click and traps keyboard focus.
+- Duplicate chat header removed only from the floating window; the full `/ai` page keeps its toolbar.
+- Chat history area receives the available height; the composer starts as one line and grows to 176px before scrolling.
 
 ## Delivered
 
@@ -20,7 +29,14 @@ Date: 2026-12-16
 - Status changes follow actual runtime, chat, transcription and live-voice state.
 - Updated relevant AI/FAKI/Juliet frontend contracts, browser fixture and select contrast.
 
-## Validation on code HEAD
+## Current validation status
+
+- Earlier baseline `8454babd392c760ef2935af5949c37c0e141f234` had the passed checks listed below; those historical results do not prove this later UI refinement.
+- Current UI code HEAD `f7da6c89209de9df0199fb38cb858c061cdafecf`: push-triggered tests run `49912909516` pending, operations-MySQL run `49912909557` queued, and security-audit run `49912909694` pending at the last check.
+- An intermediate candidate exposed Oxfmt differences in changed AI files; those exact formatter changes were applied before the current HEAD. Fresh validation on this current HEAD is still required.
+- Local WAMP/browser acceptance has not been performed.
+
+## Earlier validation on baseline code HEAD
 
 Passed:
 - Full SQLite/static/frontend tests workflow: PHPUnit, receipt integrity, workflow regressions, migration rollback/reapply, static quality, OpenAPI lint, frontend contracts, build and loyalty regression.
@@ -68,6 +84,17 @@ Only switch branches when `git status --short` is empty. Do not stash, reset or 
 Start the application using the existing WAMP configuration (or `php artisan serve --host=127.0.0.1 --port=8000` when appropriate), then verify:
 - `http://127.0.0.1:8000/dashboard` — floating Flame launcher.
 - `http://127.0.0.1:8000/ai` — full AI experience.
+
+## Current changed files
+
+- `resources/js/components/ai/flame-assistant-visual.tsx`
+- `resources/js/components/ai/flame-assistant-visual.css`
+- `resources/js/components/ai/assistant-floating-panel.tsx`
+- `resources/js/components/ai/assistant-floating-panel.css`
+- `resources/js/components/ai/assistant-chat.tsx`
+- `resources/js/components/ai/assistant-composer.tsx`
+- `tests/Frontend/AI/flame-assistant-contract.test.mjs`
+- Root and detailed checkpoints.
 
 ## Next action
 
