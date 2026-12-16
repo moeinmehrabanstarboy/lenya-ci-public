@@ -848,6 +848,7 @@ class HospitalityReservationWorkflowTest extends TestCase
             'role' => 'member',
             'status' => 'active',
         ]);
+        app(CurrentTenant::class)->set($tenant);
         app(ManageBranchMembers::class)->add(
             $branch,
             $owner,
