@@ -776,6 +776,8 @@ class HospitalityService
                     ->on('hospitality_rooms.workspace_id', '=', 'hospitality_stays.workspace_id')
                     ->on('hospitality_rooms.branch_id', '=', 'hospitality_stays.branch_id');
             })
+            ->leftJoin('users as checkin_actors', 'checkin_actors.id', '=', 'hospitality_stays.checked_in_by')
+            ->leftJoin('users as checkout_actors', 'checkout_actors.id', '=', 'hospitality_stays.checked_out_by')
             ->leftJoin('hospitality_folios', function ($join): void {
                 $join->on('hospitality_folios.stay_id', '=', 'hospitality_stays.id')
                     ->on('hospitality_folios.tenant_id', '=', 'hospitality_stays.tenant_id')
@@ -795,6 +797,8 @@ class HospitalityService
                 'hospitality_stays.checked_in_by',
                 'hospitality_stays.checked_out_at',
                 'hospitality_stays.checked_out_by',
+                'checkin_actors.name as checked_in_by_name',
+                'checkout_actors.name as checked_out_by_name',
                 'hospitality_reservations.arrival_date',
                 'hospitality_reservations.departure_date',
                 'hospitality_reservations.arrival_time',
@@ -1796,6 +1800,20 @@ class HospitalityService
                 abort(409, 'رزرو تغییر کرده یا امکان تغییر تاریخ آن وجود ندارد.');
             }
 
+            $stay = null;
+            if ($reservation->status === 'checked_in') {
+                $stay = DB::table('hospitality_stays')
+                    ->where('tenant_id', $tenant->getKey())
+                    ->where('workspace_id', $workspace->getKey())
+                    ->where('branch_id', $branch->id)
+                    ->where('reservation_id', $reservationId)
+                    ->whereIn('status', ['active', 'checkout_due', 'awaiting_settlement'])
+                    ->lockForUpdate()
+                    ->first();
+
+                abort_unless($stay, 404);
+            }
+
             if (Decimal::compare((string) $reservation->tax_rate, '0') > 0
                 || Decimal::compare((string) $reservation->deposit_amount, '0') > 0) {
                 $this->assertFinancePermission($workspace->getKey(), $tenant->getKey(), $actor);
@@ -1898,28 +1916,13 @@ class HospitalityService
                     ->where('tenant_id', $tenant->getKey())
                     ->where('workspace_id', $workspace->getKey())
                     ->where('branch_id', $branch->id)
-                    ->where('stay_id', DB::table('hospitality_stays')
-                        ->where('tenant_id', $tenant->getKey())
-                        ->where('workspace_id', $workspace->getKey())
-                        ->where('branch_id', $branch->id)
-                        ->where('reservation_id', $reservationId)
-                        ->whereIn('status', ['active', 'checkout_due', 'awaiting_settlement'])
-                        ->value('id'))
+                    ->where('stay_id', $stay->id)
                     ->lockForUpdate()
                     ->first();
 
                 if (! $folio || $folio->status !== 'open' || $folio->recognized_at !== null) {
                     throw ValidationException::withMessages(['departure_date' => 'تمدید فقط تا زمانی که پرونده مالی باز باشد ممکن است.']);
                 }
-
-                $stay = DB::table('hospitality_stays')
-                    ->where('tenant_id', $tenant->getKey())
-                    ->where('workspace_id', $workspace->getKey())
-                    ->where('branch_id', $branch->id)
-                    ->where('reservation_id', $reservationId)
-                    ->whereIn('status', ['active', 'checkout_due', 'awaiting_settlement'])
-                    ->first();
-                abort_unless($stay, 404);
 
                 $lodgingItem = DB::table('hospitality_folio_items')
                     ->where('tenant_id', $tenant->getKey())
@@ -2026,6 +2029,23 @@ class HospitalityService
                     'payload_hash' => $payloadHash,
                     'created_by' => $actor->getKey(),
                     'extended_at' => now(),
+                    'created_at' => now(),
+                    'updated_at' => now(),
+                ]);
+
+                DB::table('hospitality_stay_events')->insert([
+                    'tenant_id' => $tenant->getKey(),
+                    'workspace_id' => $workspace->getKey(),
+                    'branch_id' => $branch->id,
+                    'stay_id' => $stay->id,
+                    'event_key' => 'extended',
+                    'from_status' => $stay->status,
+                    'to_status' => $stay->status,
+                    'reason' => $reason !== null && trim($reason) !== '' ? trim($reason) : null,
+                    'actor_user_id' => $actor->getKey(),
+                    'idempotency_key' => $idempotencyKey,
+                    'payload_hash' => $payloadHash,
+                    'occurred_at' => now(),
                     'created_at' => now(),
                     'updated_at' => now(),
                 ]);
@@ -2505,6 +2525,28 @@ class HospitalityService
                 'updated_at' => now(),
             ]);
 
+            DB::table('hospitality_stay_events')->insert([
+                'tenant_id' => $tenant->getKey(),
+                'workspace_id' => $workspace->getKey(),
+                'branch_id' => $branch->id,
+                'stay_id' => $stayId,
+                'event_key' => 'checked_in',
+                'from_status' => null,
+                'to_status' => 'active',
+                'reason' => null,
+                'actor_user_id' => $actor->getKey(),
+                'idempotency_key' => $idempotencyKey,
+                'payload_hash' => hash('sha256', json_encode([
+                    'stay_id' => $stayId,
+                    'reservation_id' => $reservationId,
+                    'actor_id' => $actor->getKey(),
+                    'event' => 'checked_in',
+                ], JSON_THROW_ON_ERROR)),
+                'occurred_at' => now(),
+                'created_at' => now(),
+                'updated_at' => now(),
+            ]);
+
             $folioId = (int) DB::table('hospitality_folios')->insertGetId([
                 'tenant_id' => $tenant->getKey(),
                 'workspace_id' => $workspace->getKey(),
@@ -2807,6 +2849,25 @@ class HospitalityService
             [$tenant, $workspace, , $branch] = $this->context($workspaceId, $branchId, $actor, true);
             $this->assertIdempotencyKey($idempotencyKey);
 
+            $staySnapshot = DB::table('hospitality_stays')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->where('branch_id', $branch->id)
+                ->where('id', $stayId)
+                ->first();
+
+            abort_unless($staySnapshot, 404);
+
+            $reservation = DB::table('hospitality_reservations')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->where('branch_id', $branch->id)
+                ->where('id', $staySnapshot->reservation_id)
+                ->lockForUpdate()
+                ->first();
+
+            abort_unless($reservation, 404);
+
             $stay = DB::table('hospitality_stays')
                 ->where('tenant_id', $tenant->getKey())
                 ->where('workspace_id', $workspace->getKey())
@@ -2825,18 +2886,6 @@ class HospitalityService
                 || (int) $stay->revision !== $expectedRevision) {
                 abort(409, 'اقامت تغییر کرده یا قبلاً خروج ثبت شده است.');
             }
-
-            // Preserve a consistent stay -> reservation -> room -> folio lock order
-            // across payment and checkout requests to avoid racing financial transitions.
-            $reservation = DB::table('hospitality_reservations')
-                ->where('tenant_id', $tenant->getKey())
-                ->where('workspace_id', $workspace->getKey())
-                ->where('branch_id', $branch->id)
-                ->where('id', $stay->reservation_id)
-                ->lockForUpdate()
-                ->first();
-
-            abort_unless($reservation, 404);
             if ($reservation->status !== 'checked_in') {
                 throw ValidationException::withMessages([
                     'reservation' => 'رزرو اقامت فعال با وضعیت خروج سازگار نیست.',
@@ -2931,6 +2980,30 @@ class HospitalityService
                     'updated_at' => $checkedOutAt,
                 ]);
 
+            DB::table('hospitality_stay_events')->insert([
+                'tenant_id' => $tenant->getKey(),
+                'workspace_id' => $workspace->getKey(),
+                'branch_id' => $branch->id,
+                'stay_id' => $stayId,
+                'event_key' => 'checked_out',
+                'from_status' => $stay->status,
+                'to_status' => 'completed',
+                'reason' => null,
+                'actor_user_id' => $actor->getKey(),
+                'idempotency_key' => $idempotencyKey,
+                'payload_hash' => hash('sha256', json_encode([
+                    'stay_id' => $stayId,
+                    'reservation_id' => (int) $reservation->id,
+                    'folio_id' => (int) $folio->id,
+                    'paid_amount' => (string) $folio->paid_amount,
+                    'actor_id' => $actor->getKey(),
+                    'event' => 'checked_out',
+                ], JSON_THROW_ON_ERROR)),
+                'occurred_at' => $checkedOutAt,
+                'created_at' => $checkedOutAt,
+                'updated_at' => $checkedOutAt,
+            ]);
+
             $this->recordAudit(
                 $tenant->getKey(),
                 $workspace->getKey(),
@@ -2991,8 +3064,8 @@ class HospitalityService
                 ->first();
 
             abort_unless($stay, 404);
-            if ($stay->status !== 'active') {
-                throw ValidationException::withMessages(['stay' => 'افزودن خدمت فقط برای اقامت فعال ممکن است.']);
+            if (! in_array($stay->status, ['active', 'checkout_due', 'awaiting_settlement'], true)) {
+                throw ValidationException::withMessages(['stay' => 'افزودن خدمت فقط برای اقامت باز ممکن است.']);
             }
 
             $folio = DB::table('hospitality_folios')
@@ -3144,7 +3217,26 @@ class HospitalityService
 
             abort_unless($folioSnapshot, 404);
 
-            // Match the check-out lock order: stay -> reservation -> room -> folio.
+            $staySnapshot = DB::table('hospitality_stays')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->where('branch_id', $branch->id)
+                ->where('id', $folioSnapshot->stay_id)
+                ->first();
+
+            abort_unless($staySnapshot, 404);
+
+            // Match checkout and extension: reservation -> stay -> room -> folio.
+            $reservation = DB::table('hospitality_reservations')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->where('branch_id', $branch->id)
+                ->where('id', $staySnapshot->reservation_id)
+                ->lockForUpdate()
+                ->first();
+
+            abort_unless($reservation, 404);
+
             $stay = DB::table('hospitality_stays')
                 ->where('tenant_id', $tenant->getKey())
                 ->where('workspace_id', $workspace->getKey())
@@ -3153,17 +3245,7 @@ class HospitalityService
                 ->lockForUpdate()
                 ->first();
 
-            abort_unless($stay, 404);
-
-            $reservation = DB::table('hospitality_reservations')
-                ->where('tenant_id', $tenant->getKey())
-                ->where('workspace_id', $workspace->getKey())
-                ->where('branch_id', $branch->id)
-                ->where('id', $stay->reservation_id)
-                ->lockForUpdate()
-                ->first();
-
-            abort_unless($reservation, 404);
+            abort_unless($stay && (int) $stay->reservation_id === (int) $reservation->id, 404);
 
             $room = DB::table('hospitality_rooms')
                 ->where('tenant_id', $tenant->getKey())
@@ -3324,7 +3406,12 @@ class HospitalityService
                     'updated_at' => now(),
                 ]);
 
-            $dueDate = CarbonImmutable::now((string) $organization->timezone)->toDateString() >= (string) $reservation->departure_date;
+            $localNow = CarbonImmutable::now((string) $organization->timezone);
+            $departureAt = CarbonImmutable::parse(
+                (string) $reservation->departure_date.' '.(($reservation->departure_time ?? null) ?: '00:00:00'),
+                (string) $organization->timezone,
+            );
+            $dueDate = $localNow->greaterThanOrEqualTo($departureAt);
             if ($stay->status !== 'completed') {
                 $mustAwaitSettlement = ! $settled && (
                     $dueDate || in_array($stay->status, ['checkout_due', 'awaiting_settlement'], true)

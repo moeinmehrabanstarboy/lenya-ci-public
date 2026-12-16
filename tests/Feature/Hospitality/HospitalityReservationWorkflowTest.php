@@ -12,6 +12,7 @@ use App\Support\Operations\Decimal;
 use App\Support\Tenancy\CurrentTenant;
 use Carbon\Carbon;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Console\Scheduling\Schedule;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 use Tests\TestCase;
@@ -694,6 +695,117 @@ class HospitalityReservationWorkflowTest extends TestCase
         $this->assertNotNull($event, "Missing Hospitality Audit event {$eventKey}.");
         $metadata = json_decode((string) $event->metadata, true, 512, JSON_THROW_ON_ERROR);
         $this->assertSame($branchId, (int) ($metadata['branch_id'] ?? 0));
+    }
+
+
+    public function test_due_stay_is_marked_for_settlement_without_automatic_checkout_or_room_release(): void
+    {
+        $fixture = $this->hospitalityFixture('هتل آزمون پایان زمان اقامت');
+        $owner = $fixture['owner'];
+        $tenant = $fixture['tenant'];
+        $workspace = $fixture['workspace'];
+        $branch = $fixture['branch'];
+        $room = $fixture['rooms']['101'];
+        $base = $fixture['base'];
+        $session = $fixture['session'];
+
+        $this->actingAs($owner)->withSession($session)
+            ->post(route('workspaces.hospitality.reservations.store', $base), [
+                'arrival_date' => '2026-12-03',
+                'departure_date' => '2026-12-04',
+                'guest_count' => 1,
+                'room_id' => $room->id,
+                'rate_id' => $fixture['rateId'],
+                'guest_name' => 'مهمان در انتظار خروج',
+                'idempotency_key' => 'hotel-due-stay-reservation-0001',
+            ])->assertRedirect()->assertSessionHasNoErrors();
+
+        $reservation = DB::table('hospitality_reservations')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('branch_id', $branch->getKey())
+            ->where('idempotency_key', 'hotel-due-stay-reservation-0001')
+            ->firstOrFail();
+
+        $this->actingAs($owner)->withSession($session)
+            ->post(route('workspaces.hospitality.reservations.check-in', [
+                ...$base,
+                $reservation->id,
+            ]), [
+                'expected_revision' => 1,
+                'idempotency_key' => 'hotel-due-stay-checkin-0001',
+            ])->assertRedirect()->assertSessionHasNoErrors();
+
+        $stay = DB::table('hospitality_stays')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('branch_id', $branch->getKey())
+            ->where('reservation_id', $reservation->id)
+            ->firstOrFail();
+
+        $timezone = (string) DB::table('organizations')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->value('timezone');
+        Carbon::setTestNow(Carbon::parse('2026-12-04 10:00:00', $timezone));
+
+        $this->artisan('hospitality:advance-stay-statuses --limit=250')
+            ->assertExitCode(0);
+
+        $stay = DB::table('hospitality_stays')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('branch_id', $branch->getKey())
+            ->where('id', $stay->id)
+            ->firstOrFail();
+
+        $this->assertSame('awaiting_settlement', $stay->status);
+        $this->assertSame(2, (int) $stay->revision);
+        $this->assertNull($stay->checked_out_at);
+        $this->assertNull($stay->checked_out_by);
+
+        $this->assertDatabaseHas('hospitality_reservations', [
+            'id' => $reservation->id,
+            'status' => 'checked_in',
+        ]);
+        $this->assertDatabaseHas('hospitality_rooms', [
+            'id' => $room->id,
+            'operational_status' => 'occupied',
+        ]);
+        $this->assertDatabaseHas('hospitality_stay_events', [
+            'stay_id' => $stay->id,
+            'event_key' => 'departure_due',
+            'from_status' => 'active',
+            'to_status' => 'awaiting_settlement',
+            'actor_user_id' => null,
+        ]);
+
+        $this->artisan('hospitality:advance-stay-statuses --limit=250')
+            ->assertExitCode(0);
+
+        $this->assertSame(
+            1,
+            DB::table('hospitality_stay_events')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->where('branch_id', $branch->getKey())
+                ->where('stay_id', $stay->id)
+                ->where('event_key', 'departure_due')
+                ->count(),
+        );
+    }
+
+    public function test_hospitality_due_stay_command_runs_every_minute(): void
+    {
+        $events = app(Schedule::class)->events();
+        $matches = array_values(array_filter(
+            $events,
+            static fn ($event): bool => is_string($event->command ?? null)
+                && str_contains($event->command, 'hospitality:advance-stay-statuses'),
+        ));
+
+        $this->assertCount(1, $matches);
+        $this->assertSame('* * * * *', $matches[0]->expression);
     }
 
     public function test_room_type_codes_are_generated_sequentially_when_omitted(): void

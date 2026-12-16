@@ -2,6 +2,8 @@
 
 use App\Jobs\Tax\DispatchTaxInvoiceSubmission;
 use App\Jobs\Tax\ReconcileTaxInvoiceSubmission;
+use App\Support\Operations\Decimal;
+use Carbon\CarbonImmutable;
 use Illuminate\Foundation\Inspiring;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\DB;
@@ -254,6 +256,185 @@ Schedule::command('tax-invoices:inquire-pending --limit=50')
     ->withoutOverlapping(4);
 
 Schedule::command('tax-invoices:recover-dispatch-leases')
+    ->everyMinute()
+    ->withoutOverlapping(2);
+
+
+
+Artisan::command('hospitality:advance-stay-statuses {--limit=250}', function (): void {
+    $limit = max(1, min(1000, (int) $this->option('limit')));
+    $candidates = DB::table('hospitality_stays as stays')
+        ->join('hospitality_reservations as reservations', function ($join): void {
+            $join->on('reservations.id', '=', 'stays.reservation_id')
+                ->on('reservations.tenant_id', '=', 'stays.tenant_id')
+                ->on('reservations.workspace_id', '=', 'stays.workspace_id')
+                ->on('reservations.branch_id', '=', 'stays.branch_id');
+        })
+        ->join('branches as branches', function ($join): void {
+            $join->on('branches.id', '=', 'stays.branch_id')
+                ->on('branches.tenant_id', '=', 'stays.tenant_id')
+                ->on('branches.workspace_id', '=', 'stays.workspace_id');
+        })
+        ->join('organizations as organizations', function ($join): void {
+            $join->on('organizations.id', '=', 'branches.organization_id')
+                ->on('organizations.tenant_id', '=', 'stays.tenant_id')
+                ->on('organizations.workspace_id', '=', 'stays.workspace_id');
+        })
+        ->whereIn('stays.status', ['active', 'checkout_due', 'awaiting_settlement'])
+        // Include tomorrow UTC because a workspace can be up to 14 hours ahead of UTC.
+        ->whereDate('reservations.departure_date', '<=', CarbonImmutable::now('UTC')->addDay()->toDateString())
+        ->orderBy('reservations.departure_date')
+        ->orderBy('stays.id')
+        ->limit($limit)
+        ->get([
+            'stays.id as stay_id',
+            'stays.tenant_id',
+            'stays.workspace_id',
+            'stays.branch_id',
+            'reservations.id as reservation_id',
+            'organizations.timezone',
+        ]);
+
+    $updated = 0;
+
+    foreach ($candidates as $candidate) {
+        $changed = DB::transaction(function () use ($candidate): bool {
+            $reservation = DB::table('hospitality_reservations')
+                ->where('tenant_id', $candidate->tenant_id)
+                ->where('workspace_id', $candidate->workspace_id)
+                ->where('branch_id', $candidate->branch_id)
+                ->where('id', $candidate->reservation_id)
+                ->lockForUpdate()
+                ->first();
+
+            if (! $reservation || $reservation->status !== 'checked_in') {
+                return false;
+            }
+
+            $stay = DB::table('hospitality_stays')
+                ->where('tenant_id', $candidate->tenant_id)
+                ->where('workspace_id', $candidate->workspace_id)
+                ->where('branch_id', $candidate->branch_id)
+                ->where('id', $candidate->stay_id)
+                ->lockForUpdate()
+                ->first();
+
+            if (! $stay || ! in_array($stay->status, ['active', 'checkout_due', 'awaiting_settlement'], true)) {
+                return false;
+            }
+
+            // Keep the reservation -> stay -> room -> folio lock sequence used by all lifecycle writes.
+            $room = DB::table('hospitality_rooms')
+                ->where('tenant_id', $candidate->tenant_id)
+                ->where('workspace_id', $candidate->workspace_id)
+                ->where('branch_id', $candidate->branch_id)
+                ->where('id', $stay->room_id)
+                ->lockForUpdate()
+                ->first();
+
+            if (! $room) {
+                return false;
+            }
+
+            $folio = DB::table('hospitality_folios')
+                ->where('tenant_id', $candidate->tenant_id)
+                ->where('workspace_id', $candidate->workspace_id)
+                ->where('branch_id', $candidate->branch_id)
+                ->where('stay_id', $stay->id)
+                ->lockForUpdate()
+                ->first();
+
+            if (! $folio) {
+                return false;
+            }
+
+            $timezone = filled($candidate->timezone) ? (string) $candidate->timezone : 'UTC';
+            $localNow = CarbonImmutable::now($timezone);
+            $departureAt = CarbonImmutable::parse(
+                (string) $reservation->departure_date.' '.(($reservation->departure_time ?? null) ?: '00:00:00'),
+                $timezone,
+            );
+
+            if ($localNow->lessThan($departureAt)) {
+                return false;
+            }
+
+            $paidAmount = (string) $folio->paid_amount;
+            if ($folio->recognized_at === null) {
+                $depositApplied = Decimal::compare((string) $reservation->deposit_amount, (string) $folio->total_amount) > 0
+                    ? (string) $folio->total_amount
+                    : (string) $reservation->deposit_amount;
+                $paidAmount = Decimal::add($paidAmount, $depositApplied);
+            }
+
+            $remaining = Decimal::subtract((string) $folio->total_amount, $paidAmount);
+            $targetStatus = Decimal::compare($remaining, '0') <= 0
+                ? 'checkout_due'
+                : 'awaiting_settlement';
+
+            if ($stay->status === $targetStatus) {
+                return false;
+            }
+
+            $occurredAt = now();
+            $departureTime = ($reservation->departure_time ?? null) ?: '00:00:00';
+            $idempotencyKey = hash(
+                'sha256',
+                'hospitality.stay.departure-due:'.$candidate->tenant_id.':'.$candidate->workspace_id.':'.$stay->id.':'.$reservation->departure_date.':'.$departureTime.':'.$targetStatus,
+            );
+            $payloadHash = hash('sha256', json_encode([
+                'stay_id' => (int) $stay->id,
+                'reservation_id' => (int) $reservation->id,
+                'departure_date' => (string) $reservation->departure_date,
+                'departure_time' => $departureTime,
+                'from_status' => (string) $stay->status,
+                'to_status' => $targetStatus,
+                'remaining_amount' => $remaining,
+                'currency' => (string) $folio->currency,
+            ], JSON_THROW_ON_ERROR));
+
+            DB::table('hospitality_stays')
+                ->where('tenant_id', $candidate->tenant_id)
+                ->where('workspace_id', $candidate->workspace_id)
+                ->where('branch_id', $candidate->branch_id)
+                ->where('id', $stay->id)
+                ->update([
+                    'status' => $targetStatus,
+                    'revision' => DB::raw('revision + 1'),
+                    'updated_at' => $occurredAt,
+                ]);
+
+            DB::table('hospitality_stay_events')->insert([
+                'tenant_id' => $candidate->tenant_id,
+                'workspace_id' => $candidate->workspace_id,
+                'branch_id' => $candidate->branch_id,
+                'stay_id' => $stay->id,
+                'event_key' => 'departure_due',
+                'from_status' => (string) $stay->status,
+                'to_status' => $targetStatus,
+                'reason' => $targetStatus === 'awaiting_settlement'
+                    ? 'زمان برنامه‌ریزی‌شده خروج فرارسیده و مانده فاکتور هنوز تسویه نشده است.'
+                    : 'زمان برنامه‌ریزی‌شده خروج فرارسیده؛ ثبت خروج واقعی همچنان نیازمند اقدام مسئول پذیرش است.',
+                'actor_user_id' => null,
+                'idempotency_key' => $idempotencyKey,
+                'payload_hash' => $payloadHash,
+                'occurred_at' => $occurredAt,
+                'created_at' => $occurredAt,
+                'updated_at' => $occurredAt,
+            ]);
+
+            return true;
+        }, 3);
+
+        if ($changed) {
+            $updated++;
+        }
+    }
+
+    $this->info("Advanced {$updated} due hospitality stay(s); no guest checkout was completed automatically.");
+})->purpose('Advance due hospitality stays to checkout or settlement states without registering actual departure');
+
+Schedule::command('hospitality:advance-stay-statuses --limit=250')
     ->everyMinute()
     ->withoutOverlapping(2);
 

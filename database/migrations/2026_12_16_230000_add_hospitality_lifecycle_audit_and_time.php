@@ -149,8 +149,8 @@ return new class extends Migration
 
         Schema::table('hospitality_stays', function (Blueprint $table): void {
             $table->dropIndex('hosp_stays_checkout_queue_index');
-            $table->dropForeign('hosp_stays_checked_in_by_fk');
-            $table->dropForeign('hosp_stays_checked_out_by_fk');
+            $table->dropForeign(['checked_in_by']);
+            $table->dropForeign(['checked_out_by']);
             $table->dropColumn(['checked_in_by', 'checked_out_by']);
         });
 
