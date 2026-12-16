@@ -35,7 +35,21 @@ const statusLabels: Record<FlameAssistantStatus, string> = {
     error: 'اتصال دستیار با مشکل روبه‌رو شده است.',
 };
 
-const glyphs = ['8', 'B', 'D', '#', '0', '+', '*', '%', '@', '∴', '∷', '░', '▒'];
+const glyphs = [
+    '8',
+    'B',
+    'D',
+    '#',
+    '0',
+    '+',
+    '*',
+    '%',
+    '@',
+    '∴',
+    '∷',
+    '░',
+    '▒',
+];
 const palette = [207, 270, 315, 350, 25, 207];
 const wakeFrames: Array<[number, number]> = [
     [0, 0],
@@ -79,7 +93,12 @@ export default function FlameAssistantVisual({
     const statusRef = useRef<FlameAssistantStatus>(status);
     const audioLevelRef = useRef(audioLevel);
     const voiceId = useId().replace(/:/g, '');
-    const microphoneBusy = ['processing', 'thinking', 'responding', 'speaking'].includes(status);
+    const microphoneBusy = [
+        'processing',
+        'thinking',
+        'responding',
+        'speaking',
+    ].includes(status);
 
     useEffect(() => {
         statusRef.current = status;
@@ -110,7 +129,9 @@ export default function FlameAssistantVisual({
         let reducedMotion = false;
         let pageVisible = document.visibilityState !== 'hidden';
         const particles: Particle[] = [];
-        const motionPreference = window.matchMedia('(prefers-reduced-motion: reduce)');
+        const motionPreference = window.matchMedia(
+            '(prefers-reduced-motion: reduce)',
+        );
 
         const resize = () => {
             const rect = canvas.getBoundingClientRect();
@@ -132,14 +153,17 @@ export default function FlameAssistantVisual({
 
         const hueAt = (time: number) => {
             if (statusRef.current === 'error') return 350;
-            const progress = (time / (reducedMotion ? 18000 : 8500)) % palette.length;
+            const progress =
+                (time / (reducedMotion ? 18000 : 8500)) % palette.length;
             const index = Math.floor(progress);
             const fraction = progress - index;
             return (
-                palette[index] +
-                (palette[(index + 1) % palette.length] - palette[index]) * fraction +
+                (palette[index] +
+                    (palette[(index + 1) % palette.length] - palette[index]) *
+                        fraction +
+                    360) %
                 360
-            ) % 360;
+            );
         };
 
         const setActive = (next: boolean) => {
@@ -172,7 +196,10 @@ export default function FlameAssistantVisual({
             if (eyeMode === 'waking') {
                 eyeTime += delta;
                 let frame = 0;
-                while (frame < wakeFrames.length - 1 && eyeTime > wakeFrames[frame + 1][0]) {
+                while (
+                    frame < wakeFrames.length - 1 &&
+                    eyeTime > wakeFrames[frame + 1][0]
+                ) {
                     frame += 1;
                 }
                 if (frame >= wakeFrames.length - 1) {
@@ -181,13 +208,21 @@ export default function FlameAssistantVisual({
                 } else {
                     const [fromTime, fromValue] = wakeFrames[frame];
                     const [toTime, toValue] = wakeFrames[frame + 1];
-                    const progress = Math.max(0, Math.min(1, (eyeTime - fromTime) / (toTime - fromTime)));
-                    const transition = reducedMotion ? progress : ease(progress);
+                    const progress = Math.max(
+                        0,
+                        Math.min(1, (eyeTime - fromTime) / (toTime - fromTime)),
+                    );
+                    const transition = reducedMotion
+                        ? progress
+                        : ease(progress);
                     eyeOpen = fromValue + (toValue - fromValue) * transition;
                 }
             } else if (eyeMode === 'sleeping' && eyeOpen > 0) {
                 eyeTime += delta;
-                const progress = Math.min(1, eyeTime / (reducedMotion ? 180 : sleepDuration));
+                const progress = Math.min(
+                    1,
+                    eyeTime / (reducedMotion ? 180 : sleepDuration),
+                );
                 eyeOpen = eyeSleepStart * (1 - ease(progress));
                 if (progress >= 1) eyeOpen = 0;
             }
@@ -207,16 +242,27 @@ export default function FlameAssistantVisual({
                     eyeY,
                     scale * (0.085 + eyeOpen * 0.105),
                 );
-                eyeGlow.addColorStop(0, `hsla(${hue},100%,77%,${0.22 * glowStrength})`);
+                eyeGlow.addColorStop(
+                    0,
+                    `hsla(${hue},100%,77%,${0.22 * glowStrength})`,
+                );
                 eyeGlow.addColorStop(1, 'rgba(0,0,0,0)');
                 context.fillStyle = eyeGlow;
-                context.fillRect(cx - scale * 0.22, eyeY - scale * 0.16, scale * 0.44, scale * 0.32);
+                context.fillRect(
+                    cx - scale * 0.22,
+                    eyeY - scale * 0.16,
+                    scale * 0.44,
+                    scale * 0.32,
+                );
             }
 
             const lidAlpha =
                 eyeMode === 'waking'
                     ? Math.max(0, 0.34 * (1 - Math.min(1, eyeOpen * 2.8)))
-                    : Math.max(0, 0.28 * (1 - eyeOpen) * Math.min(1, eyeOpen * 5));
+                    : Math.max(
+                          0,
+                          0.28 * (1 - eyeOpen) * Math.min(1, eyeOpen * 5),
+                      );
 
             if (lidAlpha > 0.015) {
                 for (const side of [-1, 1]) {
@@ -262,7 +308,13 @@ export default function FlameAssistantVisual({
                 context.fillStyle = '#ffffff';
                 context.shadowBlur = 5;
                 context.beginPath();
-                context.arc(0, 0.2, 1.35 * Math.min(1, eyeOpen * 1.4), 0, Math.PI * 2);
+                context.arc(
+                    0,
+                    0.2,
+                    1.35 * Math.min(1, eyeOpen * 1.4),
+                    0,
+                    Math.PI * 2,
+                );
                 context.fill();
                 context.restore();
             }
@@ -277,10 +329,18 @@ export default function FlameAssistantVisual({
             delta: number,
         ) => {
             if (orbitMode === 'entering') {
-                orbitProgress = Math.min(1, orbitProgress + delta / (reducedMotion ? 350 : orbitDuration));
+                orbitProgress = Math.min(
+                    1,
+                    orbitProgress +
+                        delta / (reducedMotion ? 350 : orbitDuration),
+                );
                 if (orbitProgress >= 1) orbitMode = 'visible';
             } else if (orbitMode === 'exiting') {
-                orbitProgress = Math.max(0, orbitProgress - delta / (reducedMotion ? 260 : orbitDuration * 0.82));
+                orbitProgress = Math.max(
+                    0,
+                    orbitProgress -
+                        delta / (reducedMotion ? 260 : orbitDuration * 0.82),
+                );
                 haloProgress = 0;
                 if (orbitProgress <= 0) orbitMode = 'hidden';
             } else if (orbitMode === 'visible' && !reducedMotion) {
@@ -296,7 +356,9 @@ export default function FlameAssistantVisual({
             const orbitAlpha = Math.min(1, orbitProgress * 3.6);
             const orbitRX = scale * 0.49;
             const orbitRY = scale * 0.19 * 0.23;
-            const pulse = reducedMotion ? 0.45 : (Math.sin(time * 0.0032) + 1) * 0.5;
+            const pulse = reducedMotion
+                ? 0.45
+                : (Math.sin(time * 0.0032) + 1) * 0.5;
             const haloOpacity = haloProgress * haloProgress;
             const haloEnabled = haloProgress > 0;
 
@@ -309,7 +371,12 @@ export default function FlameAssistantVisual({
             if (orbitMode === 'entering' || orbitMode === 'exiting') {
                 context.save();
                 context.globalAlpha *= 0.72;
-                const trail = context.createLinearGradient(0, launchY, 0, orbitY + 2);
+                const trail = context.createLinearGradient(
+                    0,
+                    launchY,
+                    0,
+                    orbitY + 2,
+                );
                 trail.addColorStop(0, 'rgba(255,255,255,0)');
                 trail.addColorStop(0.72, `hsla(${hue},100%,70%,.025)`);
                 trail.addColorStop(1, `hsla(${hue},100%,82%,.58)`);
@@ -338,9 +405,22 @@ export default function FlameAssistantVisual({
             context.translate(cx, orbitY);
             context.scale(1, 0.23);
             if (haloEnabled) {
-                const platformGlow = context.createRadialGradient(0, 0, 2, 0, 0, orbitRX * 1.08);
-                platformGlow.addColorStop(0, `hsla(${hue},100%,62%,${(0.2 + pulse * 0.12) * haloOpacity})`);
-                platformGlow.addColorStop(0.48, `hsla(${(hue + 36) % 360},100%,56%,${0.1 * haloOpacity})`);
+                const platformGlow = context.createRadialGradient(
+                    0,
+                    0,
+                    2,
+                    0,
+                    0,
+                    orbitRX * 1.08,
+                );
+                platformGlow.addColorStop(
+                    0,
+                    `hsla(${hue},100%,62%,${(0.2 + pulse * 0.12) * haloOpacity})`,
+                );
+                platformGlow.addColorStop(
+                    0.48,
+                    `hsla(${(hue + 36) % 360},100%,56%,${0.1 * haloOpacity})`,
+                );
                 platformGlow.addColorStop(1, 'rgba(0,0,0,0)');
                 context.fillStyle = platformGlow;
                 context.fillRect(-orbitRX * 1.12, -30, orbitRX * 2.24, 60);
@@ -351,33 +431,70 @@ export default function FlameAssistantVisual({
             context.lineWidth = 1.4;
             context.strokeStyle = `hsla(${hue},100%,76%,${0.25 + pulse * 0.16})`;
             context.beginPath();
-            context.ellipse(0, 0, scale * (0.56 + pulse * 0.012), scale * 0.215, 0, 0, Math.PI * 2);
+            context.ellipse(
+                0,
+                0,
+                scale * (0.56 + pulse * 0.012),
+                scale * 0.215,
+                0,
+                0,
+                Math.PI * 2,
+            );
             context.stroke();
 
             context.shadowBlur = 14 * haloProgress;
             context.lineWidth = 1.8;
             context.strokeStyle = `hsla(${(hue + 48) % 360},100%,78%,.58)`;
             context.beginPath();
-            context.ellipse(0, 0, scale * 0.38, scale * 0.145, 0, 0, Math.PI * 2);
+            context.ellipse(
+                0,
+                0,
+                scale * 0.38,
+                scale * 0.145,
+                0,
+                0,
+                Math.PI * 2,
+            );
             context.stroke();
 
             context.shadowBlur = 27 * haloProgress;
             context.lineWidth = 2.8;
             context.strokeStyle = `hsla(${hue},100%,82%,${0.78 + pulse * 0.2})`;
             context.beginPath();
-            context.ellipse(0, 0, scale * (0.465 + pulse * 0.012), scale * (0.185 + pulse * 0.004), 0, 0, Math.PI * 2);
+            context.ellipse(
+                0,
+                0,
+                scale * (0.465 + pulse * 0.012),
+                scale * (0.185 + pulse * 0.004),
+                0,
+                0,
+                Math.PI * 2,
+            );
             context.stroke();
 
             if (!reducedMotion) {
                 context.save();
                 context.rotate(time * 0.00058);
-                context.setLineDash([scale * 0.075, scale * 0.035, scale * 0.012, scale * 0.045]);
+                context.setLineDash([
+                    scale * 0.075,
+                    scale * 0.035,
+                    scale * 0.012,
+                    scale * 0.045,
+                ]);
                 context.lineDashOffset = -time * 0.035;
                 context.lineWidth = 3;
                 context.strokeStyle = `hsla(${(hue + 24) % 360},100%,72%,.95)`;
                 context.shadowBlur = 24 * haloProgress;
                 context.beginPath();
-                context.ellipse(0, 0, scale * 0.515, scale * 0.198, 0, 0, Math.PI * 2);
+                context.ellipse(
+                    0,
+                    0,
+                    scale * 0.515,
+                    scale * 0.198,
+                    0,
+                    0,
+                    Math.PI * 2,
+                );
                 context.stroke();
                 context.restore();
 
@@ -389,7 +506,15 @@ export default function FlameAssistantVisual({
                 context.strokeStyle = `hsla(${(hue + 180) % 360},100%,82%,.8)`;
                 context.shadowBlur = 17 * haloProgress;
                 context.beginPath();
-                context.ellipse(0, 0, scale * 0.425, scale * 0.166, 0, 0, Math.PI * 2);
+                context.ellipse(
+                    0,
+                    0,
+                    scale * 0.425,
+                    scale * 0.166,
+                    0,
+                    0,
+                    Math.PI * 2,
+                );
                 context.stroke();
                 context.restore();
             }
@@ -398,30 +523,61 @@ export default function FlameAssistantVisual({
             context.lineWidth = 1.35;
             context.shadowBlur = 9 * haloProgress;
             for (let index = 0; index < 32; index += 1) {
-                const angle = (index / 32) * Math.PI * 2 + time * (reducedMotion ? 0 : 0.00016);
+                const angle =
+                    (index / 32) * Math.PI * 2 +
+                    time * (reducedMotion ? 0 : 0.00016);
                 const inner = index % 4 === 0 ? 0.525 : 0.542;
                 const outer = index % 4 === 0 ? 0.575 : 0.558;
                 context.strokeStyle = `hsla(${(hue + (index % 2 ? 28 : 0)) % 360},100%,78%,${index % 4 === 0 ? 0.86 : 0.42})`;
                 context.beginPath();
-                context.moveTo(Math.cos(angle) * scale * inner, Math.sin(angle) * scale * inner);
-                context.lineTo(Math.cos(angle) * scale * outer, Math.sin(angle) * scale * outer);
+                context.moveTo(
+                    Math.cos(angle) * scale * inner,
+                    Math.sin(angle) * scale * inner,
+                );
+                context.lineTo(
+                    Math.cos(angle) * scale * outer,
+                    Math.sin(angle) * scale * outer,
+                );
                 context.stroke();
             }
             context.restore();
 
             const nodes = [
                 { angle: time * 0.00125, speed: 1, size: 3.2, hueShift: 0 },
-                { angle: -time * 0.0017 + 2.35, speed: 0.83, size: 2.4, hueShift: 52 },
-                { angle: time * 0.00082 + 4.2, speed: 0.68, size: 2.1, hueShift: 185 },
+                {
+                    angle: -time * 0.0017 + 2.35,
+                    speed: 0.83,
+                    size: 2.4,
+                    hueShift: 52,
+                },
+                {
+                    angle: time * 0.00082 + 4.2,
+                    speed: 0.68,
+                    size: 2.1,
+                    hueShift: 185,
+                },
             ];
             for (const node of nodes) {
                 const x = cx + Math.cos(node.angle) * orbitRX * node.speed;
                 const y = orbitY + Math.sin(node.angle) * orbitRY * node.speed;
                 const nodeHue = (hue + node.hueShift) % 360;
                 if (haloEnabled) {
-                    const nodeGlow = context.createRadialGradient(x, y, 0.5, x, y, node.size * 4.5);
-                    nodeGlow.addColorStop(0, `hsla(${nodeHue},100%,92%,${haloOpacity})`);
-                    nodeGlow.addColorStop(0.25, `hsla(${nodeHue},100%,68%,${0.85 * haloOpacity})`);
+                    const nodeGlow = context.createRadialGradient(
+                        x,
+                        y,
+                        0.5,
+                        x,
+                        y,
+                        node.size * 4.5,
+                    );
+                    nodeGlow.addColorStop(
+                        0,
+                        `hsla(${nodeHue},100%,92%,${haloOpacity})`,
+                    );
+                    nodeGlow.addColorStop(
+                        0.25,
+                        `hsla(${nodeHue},100%,68%,${0.85 * haloOpacity})`,
+                    );
                     nodeGlow.addColorStop(1, `hsla(${nodeHue},100%,55%,0)`);
                     context.fillStyle = nodeGlow;
                     context.beginPath();
@@ -435,10 +591,13 @@ export default function FlameAssistantVisual({
             }
 
             for (let index = 0; index < 7; index += 1) {
-                const angle = time * (reducedMotion ? 0 : 0.0019) + index * (Math.PI * 2 / 7);
+                const angle =
+                    time * (reducedMotion ? 0 : 0.0019) +
+                    index * ((Math.PI * 2) / 7);
                 const x = cx + Math.cos(angle) * orbitRX * 0.94;
                 const y = orbitY + Math.sin(angle) * orbitRY * 0.94;
-                const alpha = 0.35 + 0.65 * ((Math.sin(time * 0.006 + index) + 1) * 0.5);
+                const alpha =
+                    0.35 + 0.65 * ((Math.sin(time * 0.006 + index) + 1) * 0.5);
                 context.fillStyle = `hsla(${(hue + 32) % 360},100%,88%,${alpha})`;
                 context.shadowColor = `hsl(${hue},100%,70%)`;
                 context.shadowBlur = 12 * haloProgress;
@@ -464,7 +623,10 @@ export default function FlameAssistantVisual({
 
             hue = hueAt(elapsed);
             root.style.setProperty('--flame-hue', String(hue));
-            root.style.setProperty('--flame-audio-level', String(Math.max(0, Math.min(1, audioLevelRef.current))));
+            root.style.setProperty(
+                '--flame-audio-level',
+                String(Math.max(0, Math.min(1, audioLevelRef.current))),
+            );
 
             const cx = width * 0.5;
             const base = height * 0.81;
@@ -497,9 +659,13 @@ export default function FlameAssistantVisual({
                     scale;
                 const glyphCount = Math.max(1, Math.floor((radius * 2) / 11));
                 for (let column = 0; column < glyphCount; column += 1) {
-                    const x = cx - radius + (column + 0.5) * ((radius * 2) / glyphCount);
+                    const x =
+                        cx -
+                        radius +
+                        (column + 0.5) * ((radius * 2) / glyphCount);
                     const wave =
-                        Math.sin(column * 0.8 + elapsed * 0.006 + row * 0.25) * 0.12 +
+                        Math.sin(column * 0.8 + elapsed * 0.006 + row * 0.25) *
+                            0.12 +
                         Math.sin(elapsed * 0.002 + row * 0.1) * 0.08;
                     const edge = Math.abs((x - cx) / Math.max(1, radius));
                     if (edge > 1 + wave) continue;
@@ -507,16 +673,27 @@ export default function FlameAssistantVisual({
                         1,
                         (1 - edge * 0.65) *
                             (0.42 + 0.58 * Math.sin(vertical * Math.PI)) *
-                            (0.78 + 0.22 * Math.sin(elapsed * 0.01 + column + row)),
+                            (0.78 +
+                                0.22 * Math.sin(elapsed * 0.01 + column + row)),
                     );
                     const glyphHue = hue + (1 - vertical) * 24 - edge * 12;
-                    const lightness = 62 + 28 * (1 - edge) + 10 * Math.sin(elapsed * 0.012 + row);
+                    const lightness =
+                        62 +
+                        28 * (1 - edge) +
+                        10 * Math.sin(elapsed * 0.012 + row);
                     context.shadowBlur = reducedMotion ? 7 : 17;
                     context.shadowColor = `hsla(${glyphHue},100%,60%,.8)`;
                     context.fillStyle = `hsla(${glyphHue},100%,${Math.min(92, lightness)}%,${Math.max(0.08, alpha)})`;
                     context.font = `${8 + Math.floor((1 - edge) * 5)}px monospace`;
                     context.fillText(
-                        glyphs[(row * 13 + column * 7 + Math.floor(elapsed / (reducedMotion ? 260 : 90))) % glyphs.length],
+                        glyphs[
+                            (row * 13 +
+                                column * 7 +
+                                Math.floor(
+                                    elapsed / (reducedMotion ? 260 : 90),
+                                )) %
+                                glyphs.length
+                        ],
                         x,
                         y + wave * 15,
                     );
@@ -528,7 +705,14 @@ export default function FlameAssistantVisual({
             drawOrbit(cx, base, scale, flameHeight, elapsed, delta);
 
             const currentStatus = statusRef.current;
-            if (!reducedMotion && Math.random() < (currentStatus === 'processing' || currentStatus === 'thinking' ? 0.8 : 0.48)) {
+            if (
+                !reducedMotion &&
+                Math.random() <
+                    (currentStatus === 'processing' ||
+                    currentStatus === 'thinking'
+                        ? 0.8
+                        : 0.48)
+            ) {
                 particles.push({
                     x: cx + random(-scale * 0.3, scale * 0.3),
                     y: base - random(0, flameHeight * 0.85),
@@ -542,7 +726,8 @@ export default function FlameAssistantVisual({
             for (let index = particles.length - 1; index >= 0; index -= 1) {
                 const particle = particles[index];
                 particle.age += reducedMotion ? 0.3 : 1;
-                particle.x += particle.vx * (currentStatus === 'processing' ? 1.25 : 1);
+                particle.x +=
+                    particle.vx * (currentStatus === 'processing' ? 1.25 : 1);
                 particle.y += particle.vy;
                 particle.vy += 0.012;
                 const alpha = 1 - particle.age / particle.life;
@@ -554,7 +739,11 @@ export default function FlameAssistantVisual({
                 context.shadowColor = `hsl(${hue},100%,65%)`;
                 context.shadowBlur = reducedMotion ? 5 : 17;
                 context.font = '11px monospace';
-                context.fillText(glyphs[index % glyphs.length], particle.x, particle.y);
+                context.fillText(
+                    glyphs[index % glyphs.length],
+                    particle.x,
+                    particle.y,
+                );
             }
 
             context.shadowBlur = 0;
@@ -582,7 +771,8 @@ export default function FlameAssistantVisual({
                 ? new ResizeObserver(resize)
                 : null;
         observer?.observe(canvas);
-        if (!observer) window.addEventListener('resize', resize, { passive: true });
+        if (!observer)
+            window.addEventListener('resize', resize, { passive: true });
         motionPreference.addEventListener('change', handleMotionChange);
         document.addEventListener('visibilitychange', handleVisibilityChange);
         animationFrame = window.requestAnimationFrame(draw);
@@ -592,16 +782,25 @@ export default function FlameAssistantVisual({
             observer?.disconnect();
             if (!observer) window.removeEventListener('resize', resize);
             motionPreference.removeEventListener('change', handleMotionChange);
-            document.removeEventListener('visibilitychange', handleVisibilityChange);
+            document.removeEventListener(
+                'visibilitychange',
+                handleVisibilityChange,
+            );
             particles.length = 0;
         };
         return () => {
             window.cancelAnimationFrame(animationFrame);
             observer?.disconnect();
-            canvas.removeEventListener('flame-active-change', handleActiveChange);
+            canvas.removeEventListener(
+                'flame-active-change',
+                handleActiveChange,
+            );
             if (!observer) window.removeEventListener('resize', resize);
             motionPreference.removeEventListener('change', handleMotionChange);
-            document.removeEventListener('visibilitychange', handleVisibilityChange);
+            document.removeEventListener(
+                'visibilitychange',
+                handleVisibilityChange,
+            );
             particles.length = 0;
         };
     }, []);
@@ -648,13 +847,19 @@ export default function FlameAssistantVisual({
                         if (!active || !onMicrophoneClick) return;
                         event.preventDefault();
                         event.currentTarget.setPointerCapture(event.pointerId);
-                        window.dispatchEvent(new Event('lenya-ai:flame-voice-start'));
+                        window.dispatchEvent(
+                            new Event('lenya-ai:flame-voice-start'),
+                        );
                     }}
                     onPointerUp={() => {
-                        window.dispatchEvent(new Event('lenya-ai:flame-voice-stop'));
+                        window.dispatchEvent(
+                            new Event('lenya-ai:flame-voice-stop'),
+                        );
                     }}
                     onPointerCancel={() => {
-                        window.dispatchEvent(new Event('lenya-ai:flame-voice-cancel'));
+                        window.dispatchEvent(
+                            new Event('lenya-ai:flame-voice-cancel'),
+                        );
                     }}
                     onKeyDown={(event) => {
                         if (
@@ -664,13 +869,17 @@ export default function FlameAssistantVisual({
                             onMicrophoneClick
                         ) {
                             event.preventDefault();
-                            window.dispatchEvent(new Event('lenya-ai:flame-voice-start'));
+                            window.dispatchEvent(
+                                new Event('lenya-ai:flame-voice-start'),
+                            );
                         }
                     }}
                     onKeyUp={(event) => {
                         if (event.key === ' ' || event.key === 'Enter') {
                             event.preventDefault();
-                            window.dispatchEvent(new Event('lenya-ai:flame-voice-stop'));
+                            window.dispatchEvent(
+                                new Event('lenya-ai:flame-voice-stop'),
+                            );
                         }
                     }}
                     disabled={!active || !onMicrophoneClick || microphoneBusy}
@@ -678,16 +887,45 @@ export default function FlameAssistantVisual({
                     title="برای ضبط نگه دارید؛ برای پایان رها کنید"
                     tabIndex={active ? 0 : -1}
                 >
-                    <svg className="flame-assistant-visual__voice-icon" viewBox="0 0 120 68" aria-hidden="true">
-                        <circle className="flame-assistant-visual__mic-core" cx="60" cy="28" r="24" />
-                        <rect className="flame-assistant-visual__mic-body" x="52" y="7" width="16" height="34" rx="8" />
-                        <path className="flame-assistant-visual__mic-base" d="M43 29v3a17 17 0 0 0 34 0v-3M60 49v9M51 58h18" />
-                        <path className="flame-assistant-visual__voice-wave flame-assistant-visual__voice-wave--inner" d="M38 20a18 18 0 0 0 0 18M82 20a18 18 0 0 1 0 18" />
-                        <path className="flame-assistant-visual__voice-wave flame-assistant-visual__voice-wave--outer" d="M29 12a30 30 0 0 0 0 34M91 12a30 30 0 0 1 0 34" />
+                    <svg
+                        className="flame-assistant-visual__voice-icon"
+                        viewBox="0 0 120 68"
+                        aria-hidden="true"
+                    >
+                        <circle
+                            className="flame-assistant-visual__mic-core"
+                            cx="60"
+                            cy="28"
+                            r="24"
+                        />
+                        <rect
+                            className="flame-assistant-visual__mic-body"
+                            x="52"
+                            y="7"
+                            width="16"
+                            height="34"
+                            rx="8"
+                        />
+                        <path
+                            className="flame-assistant-visual__mic-base"
+                            d="M43 29v3a17 17 0 0 0 34 0v-3M60 49v9M51 58h18"
+                        />
+                        <path
+                            className="flame-assistant-visual__voice-wave flame-assistant-visual__voice-wave--inner"
+                            d="M38 20a18 18 0 0 0 0 18M82 20a18 18 0 0 1 0 18"
+                        />
+                        <path
+                            className="flame-assistant-visual__voice-wave flame-assistant-visual__voice-wave--outer"
+                            d="M29 12a30 30 0 0 0 0 34M91 12a30 30 0 0 1 0 34"
+                        />
                     </svg>
                 </button>
             </div>
-            <span className="flame-assistant-visual__sr-status" role="status" aria-live="polite">
+            <span
+                className="flame-assistant-visual__sr-status"
+                role="status"
+                aria-live="polite"
+            >
                 {statusLabels[status]}
             </span>
         </div>
