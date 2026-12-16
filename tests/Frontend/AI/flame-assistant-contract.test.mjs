@@ -52,6 +52,9 @@ void test('only the AI launcher uses the flame; the launcher retains voice and k
     assert.match(host, /url\.split\('\?'\)\[0\] === '\/ai'/);
     assert.match(host, /<AssistantLauncher \/>/);
     assert.match(host, /onMicrophoneClick=\{openVoiceComposer\}/);
+    assert.match(host, /showMicrophone=\{!open\}/);
+    assert.match(visual, /data-visible=\{active && showMicrophone/);
+    assert.match(visual, /disabled=\{!active \|\| !showMicrophone/);
     assert.match(visual, /lenya-ai:flame-voice-start/);
     assert.match(visual, /lenya-ai:flame-voice-stop/);
     assert.match(visual, /onPointerDown=/);

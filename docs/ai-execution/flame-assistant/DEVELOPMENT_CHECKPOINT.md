@@ -371,3 +371,12 @@ Applied decisions: keep custom motion purposeful and gesture-consistent; let use
 1. Run the new exact-head tests and formatting/build checks; fix any real failure on this branch.
 2. On WAMP, open FAKI, close it by clicking the flame in the bottom-right, then reopen it. Verify the flame stays at its established bottom-right position, is not dimmed by the backdrop, and both pointer and keyboard focus work.
 3. Keep PR #159 Draft and unmerged until the owner explicitly decides otherwise.
+
+
+## Fixed launcher baseline while the dialog is open — 2026-12-16
+
+- Follow-up to the persistent-launcher change: the launcher microphone rail is collapsed while the modal is open. This keeps the canvas stage at the same fixed bottom-right viewport coordinates and prevents the expanded voice control from lifting the flame by its own height.
+- The standard composer and the three in-panel modes remain available; the launcher microphone remains available again when the panel closes.
+- The visibility prop is accessibility-aware: the hidden launcher mic is removed from keyboard focus and the accessibility tree while the dialog is open.
+- Parent HEAD: `4bdeb3c4f8a2c344970924d237e39448f72556e0`. Exact resulting branch HEAD and CI conclusions are recorded after the update.
+- Manual WAMP visual acceptance is still required for actual viewport/safe-area behavior.

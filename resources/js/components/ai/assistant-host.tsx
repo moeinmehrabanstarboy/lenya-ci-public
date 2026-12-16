@@ -78,6 +78,7 @@ function AssistantLauncher() {
             <FlameAssistantVisual
                     stageButtonRef={triggerRef}
                     active={awake}
+                    showMicrophone={!open}
                     status={awake ? assistantStatus : 'sleeping'}
                     variant="launcher"
                 label={

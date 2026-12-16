@@ -165,3 +165,12 @@ Owner performs manual WAMP/browser acceptance with the actual local model and gr
 - The eye design is now a sharp, narrow cyan visor with angular brow lines and matching angular sleeping lids instead of round, cartoon-like pupils. Existing wake/sleep and reduced-motion transitions remain.
 - Source parent revision: `39b73b49e355f9cff4211c9282d9db84e26fe506`. New exact branch HEAD and CI results are recorded in the detailed checkpoint after GitHub validation.
 - Changed files are listed in `docs/ai-execution/flame-assistant/DEVELOPMENT_CHECKPOINT.md`. Manual WAMP confirmation is still required.
+
+
+## Fixed launcher baseline while the dialog is open — 2026-12-16
+
+- Follow-up to the persistent-launcher change: the launcher microphone rail is collapsed while the modal is open. This keeps the canvas stage at the same fixed bottom-right viewport coordinates and prevents the expanded voice control from lifting the flame by its own height.
+- The standard composer and the three in-panel modes remain available; the launcher microphone remains available again when the panel closes.
+- The visibility prop is accessibility-aware: the hidden launcher mic is removed from keyboard focus and the accessibility tree while the dialog is open.
+- Parent HEAD: `4bdeb3c4f8a2c344970924d237e39448f72556e0`. Exact resulting branch HEAD and CI conclusions are recorded after the update.
+- Manual WAMP visual acceptance is still required for actual viewport/safe-area behavior.

@@ -21,6 +21,7 @@ type FlameAssistantVisualProps = {
     audioLevel?: number;
     onFlameClick?: () => void;
     onMicrophoneClick?: () => void;
+    showMicrophone?: boolean;
     stageButtonRef?: Ref<HTMLButtonElement>;
 };
 
@@ -84,6 +85,7 @@ export default function FlameAssistantVisual({
     variant = 'launcher',
     label = 'شعله دستیار هوشمند فاکی',
     audioLevel = 0,
+    showMicrophone = true,
     onFlameClick,
     onMicrophoneClick,
     stageButtonRef,
@@ -861,14 +863,15 @@ export default function FlameAssistantVisual({
             <div
                 id={voiceId}
                 className="flame-assistant-visual__voice-area"
-                data-visible={active ? 'true' : 'false'}
+                data-visible={active && showMicrophone ? 'true' : 'false'}
+                aria-hidden={!active || !showMicrophone}
             >
                 <button
                     type="button"
                     className="flame-assistant-visual__voice-button"
                     onClick={onMicrophoneClick}
                     onPointerDown={(event) => {
-                        if (!active || !onMicrophoneClick) return;
+                        if (!active || !showMicrophone || !onMicrophoneClick) return;
                         event.preventDefault();
                         event.currentTarget.setPointerCapture(event.pointerId);
                         window.dispatchEvent(
@@ -890,6 +893,7 @@ export default function FlameAssistantVisual({
                             (event.key === ' ' || event.key === 'Enter') &&
                             !event.repeat &&
                             active &&
+                            showMicrophone &&
                             onMicrophoneClick
                         ) {
                             event.preventDefault();
@@ -906,10 +910,10 @@ export default function FlameAssistantVisual({
                             );
                         }
                     }}
-                    disabled={!active || !onMicrophoneClick || microphoneBusy}
+                    disabled={!active || !showMicrophone || !onMicrophoneClick || microphoneBusy}
                     aria-label="برای ضبط نگه دارید و برای پایان رها کنید"
                     title="برای ضبط نگه دارید؛ برای پایان رها کنید"
-                    tabIndex={active ? 0 : -1}
+                    tabIndex={active && showMicrophone ? 0 : -1}
                 >
                     <svg
                         className="flame-assistant-visual__voice-icon"
