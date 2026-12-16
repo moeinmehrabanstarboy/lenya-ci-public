@@ -227,6 +227,7 @@ class HospitalityReservationWorkflowTest extends TestCase
             ->where('tenant_id', $tenant->getKey())
             ->where('workspace_id', $workspace->getKey())
             ->value('currency');
+        app(CurrentTenant::class)->set($tenant);
         $cashAccount = app(CreateFinancialAccount::class)->execute($workspace, $owner, [
             'name' => 'صندوق اقامتگاه آزمون تمدید',
             'type' => 'cash',
