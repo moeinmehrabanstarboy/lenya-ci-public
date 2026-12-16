@@ -197,3 +197,45 @@ Applied decisions: keep custom motion purposeful and gesture-consistent; let use
 - Its base remains the latest recorded `development` commit `f09302e96c3c4c9c4998e4ff9d6117b58664fc75`; no commits were made to `main`.
 - PR #159 is draft/open and unmerged.
 - No branch was merged, rebased, force-pushed, deleted or history-rewritten.
+
+
+## Floating FAKI modal and flame visual refinement — 2026-12-16
+
+### Current source state
+- **Branch:** `feature/flame-ai-assistant`
+- **Application/test code HEAD:** `f7da6c89209de9df0199fb38cb858c061cdafecf`
+- **Base:** `development` at `f09302e96c3c4c9c4998e4ff9d6117b58664fc75`
+- **PR:** #159, Draft, open, not merged.
+- **Compare at this checkpoint:** 93 commits ahead of `development`, 0 behind.
+
+### Work completed
+- Flame slightly enlarged; launcher composition now gives the flame/orbit and microphone dedicated vertical breathing room, including a mobile-specific layout.
+- Rebuilt both eyes from one mirrored canvas path, adjusted their position and proportions for launcher/hero sizes, refined the cool-white/cyan iris treatment, and added a calm curved sleeping expression. Existing wake/sleep animation lifecycle remains.
+- Floating assistant is rendered through a React portal attached to `document.body`, with a full-viewport dim/blur overlay and a high stacking layer so it covers the application navbar, menu and page elements.
+- Dialog is centered with safe-area padding on mobile and desktop, body scroll is locked while open, Escape closes it, and keyboard focus is constrained to the modal.
+- Removed the duplicate toolbar from the floating chat only. The standalone `/ai` page retains its normal toolbar and features.
+- Message history uses the available panel height; the composer starts at one line and expands as text is typed, with internal scrolling after its 176px limit.
+- Added frontend contract coverage for modal stacking/centering, toolbar visibility, responsive flame/eye geometry, and the expanding composer.
+
+### Files changed in this refinement
+- `resources/js/components/ai/flame-assistant-visual.tsx`
+- `resources/js/components/ai/flame-assistant-visual.css`
+- `resources/js/components/ai/assistant-floating-panel.tsx`
+- `resources/js/components/ai/assistant-floating-panel.css`
+- `resources/js/components/ai/assistant-chat.tsx`
+- `resources/js/components/ai/assistant-composer.tsx`
+- `tests/Frontend/AI/flame-assistant-contract.test.mjs`
+
+### CI and test evidence
+- At preceding candidate `d712af1024c219196b51211b9ffe10339009d888`, security audit completed successfully (run `49912044970`); the full SQLite test workflow and dedicated AI browser/voice/WAMP workflows were still running when newer commits superseded that candidate.
+- Candidate `9a65fe144b3d155fcce0635b25f9369ef4183014` exposed Oxfmt differences in changed AI files. Those formatter diffs were applied in subsequent commits (`56f40cf`, `656d0cc`, `c6b346f`, `746462b`), and the adaptive-composer contract was corrected to assert `textarea.scrollHeight`.
+- **Current code HEAD `f7da6c89209de9df0199fb38cb858c061cdafecf`:** push-triggered `tests` run `49912909516` pending; `operations-mysql` run `49912909557` queued; `security-audit` run `49912909694` pending at the last poll. These are not passes yet.
+- No local WAMP/browser execution was available from this environment. Owner-side visual acceptance, mobile positioning, actual local model availability and microphone permissions remain unverified.
+
+### Next action
+1. Poll the three workflows for exact HEAD `f7da6c89209de9df0199fb38cb858c061cdafecf`; fix any actionable failure and rerun checks on the final head.
+2. Confirm dedicated FAKI browser, TypeScript/build, frontend-contract, responsive visual and AI voice checks on the final head.
+3. Refresh this checkpoint and the local handoff with final CI results.
+4. Owner can then pull `feature/flame-ai-assistant` for WAMP testing. Do not merge PR #159 without explicit permission.
+
+**Governance:** edits remained on `feature/flame-ai-assistant`; `development` and `main` were not changed. PR #159 remains Draft/open/unmerged.
