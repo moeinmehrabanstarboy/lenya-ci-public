@@ -93,7 +93,7 @@ export default function AssistantFloatingPanel({
                 aria-modal="true"
                 aria-label="پنل شناور Lenya AI"
                 tabIndex={-1}
-                className="flame-assistant-panel flex min-h-0 w-full max-w-[680px] flex-col overflow-hidden rounded-[1.65rem] border shadow-2xl"
+                className="flame-assistant-panel dark flex min-h-0 w-full max-w-[680px] flex-col overflow-hidden rounded-[1.65rem] border shadow-2xl"
                 dir="rtl"
             >
                 <header className="flame-assistant-panel__header">
