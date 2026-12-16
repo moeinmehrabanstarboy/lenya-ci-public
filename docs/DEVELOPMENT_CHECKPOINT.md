@@ -3388,3 +3388,16 @@ php artisan serve --host=127.0.0.1 --port=8000
 - **Infrastructure blockers:** MySQL/payment jobs fail at container initialization (Docker image pull/auth/rate-limit), before those application tests execute. These are not recorded as code-test passes.
 - Owner-side manual WAMP test with the actual local model and browser microphone permissions remains outstanding.
 - Draft PR #159 is open against `development`, not merged. `main` remains untouched.
+
+
+## FAKI floating window and flame visual refinement — 2026-12-16
+
+- Feature branch: `feature/flame-ai-assistant`; application/test code HEAD at checkpoint time: `f7da6c89209de9df0199fb38cb858c061cdafecf`; base development SHA: `f09302e96c3c4c9c4998e4ff9d6117b58664fc75`.
+- PR #159 remains Draft/open/unmerged. The feature branch compares 93 commits ahead and 0 behind development at this checkpoint.
+- Refined flame size, orbit/microphone separation and mirrored eye placement/design, including a closed-eye expression for the sleeping state.
+- Floating FAKI modal is rendered in a body-level portal with a high z-index, full-screen overlay, centered mobile layout, page scroll lock, Escape/backdrop close and keyboard focus containment. It now covers the global navbar/menu as well as page content.
+- Removed the duplicate chat toolbar from the floating modal only; the full `/ai` page toolbar remains. Chat history space expanded and the text composer remains one line until the user types, then grows up to 176px.
+- Changed files are recorded in `docs/ai-execution/flame-assistant/DEVELOPMENT_CHECKPOINT.md`; local setup/acceptance steps are in `docs/ai-execution/flame-assistant/LOCAL-TESTING-HANDOFF.md`.
+- Current-head CI at last poll: `tests` run `49912909516` pending; `operations-mysql` run `49912909557` queued; `security-audit` run `49912909694` pending. An intermediate Oxfmt failure was corrected after the failed run; current-head validation remains pending.
+- No local WAMP browser/microphone acceptance is claimed. Next: poll final-head CI, fix/retest any failure, then hand the feature branch to the owner for local validation.
+- Governance: `development` and `main` were not changed; PR #159 was not merged.
