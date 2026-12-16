@@ -674,7 +674,9 @@ export default function FlameAssistantVisual({
                         radius +
                         (column + 0.5) * ((radius * 2) / glyphCount);
                     const wave =
-                        Math.sin(column * 0.8 + flameTime * 0.006 + row * 0.25) *
+                        Math.sin(
+                            column * 0.8 + flameTime * 0.006 + row * 0.25,
+                        ) *
                             0.12 +
                         Math.sin(flameTime * 0.002 + row * 0.1) * 0.08;
                     const edge = Math.abs((x - cx) / Math.max(1, radius));
@@ -684,7 +686,8 @@ export default function FlameAssistantVisual({
                         (1 - edge * 0.65) *
                             (0.42 + 0.58 * Math.sin(vertical * Math.PI)) *
                             (0.78 +
-                                0.22 * Math.sin(flameTime * 0.01 + column + row)),
+                                0.22 *
+                                    Math.sin(flameTime * 0.01 + column + row)),
                     );
                     const glyphHue = hue + (1 - vertical) * 24 - edge * 12;
                     const lightness =
