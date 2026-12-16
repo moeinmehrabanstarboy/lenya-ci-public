@@ -3256,3 +3256,49 @@ php artisan serve --host=127.0.0.1 --port=8000
 - **محدودیت محیط:** clone محلی برای اجرای Composer به‌علت عدم دسترسی DNS به `github.com` انجام نشد؛ بنابراین هیچ به‌روزرسانی dependency یا تست محلی ادعا نمی‌شود.
 - **اقدام بعدی:** روی `development`، `composer.lock` را به نسخه‌های اصلاح‌شدهٔ سازگار Symfony به‌روزرسانی کن؛ سپس composer audit، تست‌های کامل، MySQL 8.4، formatter و سایر checkهای لازم را روی HEAD نهایی اجرا کن. فقط پس از موفقیت checkها، PR #158 را با merge commit ادغام کن.
 - **حاکمیت:** هیچ تغییر مستقیمی روی `main`، هیچ force-push/rebase و هیچ merge انجام نشده است.
+
+
+## رفع هشدارهای Composer و آماده‌سازی ادغام development به main — 2026-12-16
+
+### وضعیت شاخه و PR
+- شاخهٔ فعال توسعه: `development`.
+- **Commit کد و وابستگی‌های اصلاح‌شده:** `f5aec73397043dbbd949e00ff706e8f04679c643`.
+- **Commit قبلی Checkpoint و workflow نگهداری:** `4724384503393098b87e47fc8de3e23b02c27697`.
+- **PR ادغام:** #158، مبدأ `development`، مقصد `main`؛ در 2026-12-16 از Draft به Ready for review تغییر کرد؛ هنوز merge نشده است.
+- **HEAD شاخه main در آخرین بررسی:** `07fe48ae9e334db1a9d4c89b1adb380a08eaf424`؛ بدون تغییر.
+- مقایسهٔ تاریخچه قبل از ادغام: `development` دارای 666 commit و `main` دارای 1 commit یکتای جلوتر از merge-base بود؛ GitHub تعارض ادغامی گزارش نکرد.
+- هیچ force-push، rebase، reset یا بازنویسی تاریخی انجام نشده است.
+
+### اصلاح امنیتی
+- Workflow نگهداری به‌صورت محدود و guardشده برای اجرای خودکار روی `development` فعال شد؛ job فقط روی `development` یا شاخهٔ مجاز قدیمی اجرا می‌شود.
+- Composer با دستور `composer update 'symfony/*' --with-all-dependencies --no-interaction --prefer-dist --no-scripts` اجرا شد.
+- هفت بستهٔ آسیب‌پذیر Symfony به نسخهٔ اصلاحی `v8.2.2` رسیدند: `symfony/error-handler`، `symfony/http-foundation`، `symfony/http-kernel`، `symfony/mailer`، `symfony/mime`، `symfony/routing` و `symfony/serializer`.
+- فقط `composer.lock` در commit ارتقای وابستگی تغییر کرد؛ manifest پروژه `composer.json` تغییر نکرد.
+- `composer audit --locked --no-interaction --abandoned=report` موفق شد.
+- `composer install` و تست واحد `tests/Unit/Ai/OllamaChatRuntimeTest.php` موفق شدند.
+- CI امنیتی Composer و npm روی commit `f5aec733` موفق است؛ هشدارهای قبلی Composer دیگر در audit جدید گزارش نشدند.
+
+### شواهد CI روی commit کد `f5aec73397043dbbd949e00ff706e8f04679c643`
+- `ai-dependency-security-refresh` run **49891203601**: موفق.
+- `security-audit` با `workflow_dispatch` run **49891283697**: موفق؛ Composer و npm audit هر دو موفق.
+- `tests` run **49891288420**: موفق؛ Full SQLite PHPUnit، تست‌های receipt و regression، migration rollback/reapply، static quality، OpenAPI lint، Frontend contracts، build و loyalty regression موفق.
+- `operations-mysql` run **49891301487**: موفق؛ migrations روی MySQL 8.4، Full Laravel suite و rollback/reapply موفق.
+- `assistant-2-validation` run **49891296737**: موفق؛ quality، payment، security و MySQL موفق.
+- `assistant1-non-moadian-review` run **49891292944**: موفق.
+- `ai-browser-validation` run **49891316163**: موفق.
+- `ai-persian-voice-validation` run **49891310947**: موفق.
+- `ai-live-validation` run **49891305963**: موفق.
+- رویداد جدید `pull_request/ready_for_review` برای Security Audit در run **49892308975** هنگام ثبت این Checkpoint هنوز در حال اجرا بود؛ نتیجهٔ آن تا زمان تکمیل نباید موفق فرض شود.
+- لینک‌های runها:
+  - tests: https://github.com/moeinmehrabanstarboy/lenya-ci-public/actions/runs/49891288420
+  - MySQL 8.4: https://github.com/moeinmehrabanstarboy/lenya-ci-public/actions/runs/49891301487
+  - security audit: https://github.com/moeinmehrabanstarboy/lenya-ci-public/actions/runs/49891283697
+  - PR ready-for-review security audit: https://github.com/moeinmehrabanstarboy/lenya-ci-public/actions/runs/49892308975
+
+### اقدام باقی‌مانده و تحویل محلی
+1. نتیجهٔ run **49892308975** را بررسی کن؛ نتیجهٔ action_required اجرای قبلی Draft به‌عنوان موفق در نظر گرفته نشود.
+2. سر PR #158 و SHA دقیق head را دوباره بخوان؛ فقط اگر head همان SHA بررسی‌شده است و هیچ check الزامی در حال اجرا/ناموفق نیست، PR را با روش `merge` ادغام کن.
+3. پس از ادغام، SHA شاخهٔ `main` و merge commit را از GitHub دوباره بخوان و تأیید کن که `main` به commit ادغام اشاره می‌کند.
+4. روی سیستم WAMP کاربر، پس از اطمینان از پاک‌بودن working tree، remote را fetch و به `main` switch کن؛ سپس فقط fast-forward pull انجام بده. آزمون دستی WAMP/مرورگر هنوز توسط مالک انجام نشده است.
+
+**حاکمیت:** فقط `development` تغییر داده شد تا این مرحله؛ `main` تا ادغام موفق PR #158 بدون تغییر باقی بماند. هیچ branch دیگری ادغام یا حذف نشده است.
