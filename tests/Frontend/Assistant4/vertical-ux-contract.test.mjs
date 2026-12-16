@@ -1313,7 +1313,10 @@ void test('Hospitality lifecycle cards refresh current reservation and stay stat
     const componentStart = page.indexOf(
         'export default function HospitalityLiveOperations()',
     );
-    const refreshEnd = page.indexOf('const pageMode = props.pageMode', componentStart);
+    const refreshEnd = page.indexOf(
+        'const pageMode = props.pageMode',
+        componentStart,
+    );
     assert.ok(componentStart >= 0 && refreshEnd > componentStart);
 
     const refresh = page.slice(componentStart, refreshEnd);
