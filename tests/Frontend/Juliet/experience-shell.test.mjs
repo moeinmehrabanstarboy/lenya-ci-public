@@ -219,7 +219,10 @@ void test('text and voice-message push-to-talk survive their active mode lifecyc
         /\['requesting', 'recording', 'transcribing'\]\.includes\(voice\.status\)/,
     );
     assert.match(composer, /voice\.cancelRecording\(\)/);
-    assert.match(composer, /if \(experienceModeRef\.current === 'voice-message'\)/);
+    assert.match(
+        composer,
+        /if \(experienceModeRef\.current === 'voice-message'\)/,
+    );
     assert.match(composer, /experienceModeRef\.current = experienceMode/);
 });
 
