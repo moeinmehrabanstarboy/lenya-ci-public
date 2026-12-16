@@ -84,9 +84,7 @@ function AssistantLauncher() {
                     onStatusChange={handleStatusChange}
                 />
             ) : null}
-            <div
-                className="flame-assistant-launcher fixed right-1 bottom-1 z-[80] sm:right-3 sm:bottom-2"
-            >
+            <div className="flame-assistant-launcher fixed right-1 bottom-1 z-[80] sm:right-3 sm:bottom-2">
                 <FlameAssistantVisual
                     stageButtonRef={triggerRef}
                     active={awake}
