@@ -413,7 +413,8 @@ class HospitalityBillingWorkflowTest extends TestCase
         ]);
         $refundPayload = [
             'financial_account_id' => $cashAccount->getKey(),
-            'amount' => '20.0000',
+            // Legacy or tampered client amounts are ignored; the server refunds the full recorded balance.
+            'amount' => '1.0000',
             'idempotency_key' => 'hotel-deposit-refund-0001',
         ];
 
@@ -430,14 +431,14 @@ class HospitalityBillingWorkflowTest extends TestCase
             ->where('idempotency_key', $refundPayload['idempotency_key'])
             ->firstOrFail();
 
-        $this->assertDecimalSame('20.0000', $refund->amount);
+        $this->assertDecimalSame('30.0000', $refund->amount);
         $this->assertDatabaseHas('ledger_lines', [
             'tenant_id' => $tenant->getKey(),
             'workspace_id' => $workspace->getKey(),
             'ledger_entry_id' => $refund->ledger_entry_id,
             'chart_account_id' => $advanceChartId,
             'side' => 'debit',
-            'amount' => '20.0000',
+            'amount' => '30.0000',
         ]);
         $this->assertDatabaseHas('ledger_lines', [
             'tenant_id' => $tenant->getKey(),
@@ -445,11 +446,11 @@ class HospitalityBillingWorkflowTest extends TestCase
             'ledger_entry_id' => $refund->ledger_entry_id,
             'chart_account_id' => $cashChartId,
             'side' => 'credit',
-            'amount' => '20.0000',
+            'amount' => '30.0000',
         ]);
         $this->assertDatabaseHas('hospitality_reservations', [
             'id' => $cancelledReservation->id,
-            'deposit_refundable_amount' => '10.0000',
+            'deposit_refundable_amount' => '0.0000',
         ]);
 
         // The exact same request is replayed safely; it must not post another journal.
@@ -466,17 +467,16 @@ class HospitalityBillingWorkflowTest extends TestCase
 
         $this->actingAs($owner)->withSession($session)
             ->post($refundUrl, [
-                ...$refundPayload,
-                'amount' => '20.0000',
-                'idempotency_key' => 'hotel-deposit-refund-overdraw-0001',
+                'financial_account_id' => $cashAccount->getKey(),
+                'idempotency_key' => 'hotel-deposit-refund-second-attempt-0001',
             ])
             ->assertRedirect()
-            ->assertSessionHasErrors('amount');
+            ->assertSessionHasErrors('reservation');
 
         $this->assertDatabaseCount('hospitality_reservation_deposit_refunds', 1);
         $this->assertDatabaseHas('hospitality_reservations', [
             'id' => $cancelledReservation->id,
-            'deposit_refundable_amount' => '10.0000',
+            'deposit_refundable_amount' => '0.0000',
         ]);
         $this->assertHospitalityAuditBranch(
             $tenant->getKey(),
@@ -611,8 +611,8 @@ class HospitalityBillingWorkflowTest extends TestCase
                 ->where('canSettle', true)
                 ->has('financialAccounts')
                 ->has('reservations', 2)
-                ->where('reservations.0.deposit_refundable_amount', '10.0000')
-                ->where('reservations.0.depositRefunds.0.amount', '20.0000')
+                ->where('reservations.0.deposit_refundable_amount', '0.0000')
+                ->where('reservations.0.depositRefunds.0.amount', '30.0000')
                 ->where('reservations.0.depositRefunds.0.ledgerEntryId', $refund->ledger_entry_id)
                 ->has('stays', 1)
             );
