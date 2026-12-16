@@ -249,10 +249,7 @@ export default function FlameAssistantVisual({
             for (const side of [-1, 1]) {
                 context.save();
                 context.globalAlpha *= eyeAlpha;
-                context.translate(
-                    cx + side * eyeSpread,
-                    eyeY + scale * 0.004,
-                );
+                context.translate(cx + side * eyeSpread, eyeY + scale * 0.004);
                 context.rotate(-side * 0.045);
 
                 if (eyeOpen > 0.018) {
