@@ -333,3 +333,41 @@ Applied decisions: keep custom motion purposeful and gesture-consistent; let use
 - PR #159 remains Draft/open/unmerged; `development` and `main` are unchanged. No merge authorized or performed.
 
 **Next:** user-side isolated preview and manual visual/mic/local-model acceptance.
+
+
+## Persistent flame launcher and angular visor eyes — 2026-12-16
+
+### Source state
+- Branch: `feature/flame-ai-assistant`.
+- Parent HEAD before this change: `39b73b49e355f9cff4211c9282d9db84e26fe506`.
+- PR #159 remains Draft/open/unmerged and targets `development`.
+- This update does not modify `development` or `main`.
+
+### Changes
+- The same flame launcher is now rendered inside the floating dialog overlay while the dialog is open, at the same fixed viewport coordinates as the normal launcher (bottom-right). It is layered above the panel and backdrop.
+- Clicking that flame invokes the existing close/toggle path, closes the dialog and restores the application without requiring the header X button. The X button, Escape and backdrop dismissal remain as fallbacks.
+- The dialog's accessible root now contains both the chat panel and the flame launcher; the keyboard focus cycle includes the launcher so the visible close control is reachable by keyboard as well.
+- The backdrop blur is painted by a non-interactive pseudo-layer, not the overlay ancestor, so it does not capture fixed-position descendants or shift the launcher's established position.
+- Replaced rounded white cartoon eyes and circular pupils with narrow angular cyan visor slits, sharper brow geometry and matching sharp sleeping eyelids. Wake/sleep timing and reduced-motion behavior are preserved.
+- Added regression contracts for the persistent launcher, focus containment and the angular eye treatment.
+
+### Files changed
+- `resources/js/components/ai/assistant-host.tsx`
+- `resources/js/components/ai/assistant-floating-panel.tsx`
+- `resources/js/components/ai/assistant-floating-panel.css`
+- `resources/js/components/ai/flame-assistant-visual.tsx`
+- `tests/Frontend/AI/flame-assistant-contract.test.mjs`
+- `tests/Frontend/Assistant4/vertical-ux-contract.test.mjs`
+- `docs/DEVELOPMENT_CHECKPOINT.md`
+- `docs/ai-execution/flame-assistant/DEVELOPMENT_CHECKPOINT.md`
+- `docs/ai-execution/flame-assistant/LOCAL-TESTING-HANDOFF.md`
+
+### Validation
+- Source transformation guards passed: all expected change anchors were found and rewritten.
+- Repository Node contract suite, Oxfmt, TypeScript/Vite build and GitHub CI: pending on the resulting branch commit.
+- Manual Windows/WAMP visual test remains necessary to confirm the launcher stays at the exact familiar screen position with the owner’s page chrome and zoom settings.
+
+### Next action
+1. Run the new exact-head tests and formatting/build checks; fix any real failure on this branch.
+2. On WAMP, open FAKI, close it by clicking the flame in the bottom-right, then reopen it. Verify the flame stays at its established bottom-right position, is not dimmed by the backdrop, and both pointer and keyboard focus work.
+3. Keep PR #159 Draft and unmerged until the owner explicitly decides otherwise.

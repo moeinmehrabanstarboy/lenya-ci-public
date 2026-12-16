@@ -1,4 +1,4 @@
-import { useEffect, useRef } from 'react';
+import { useEffect, useRef, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
 import { Link } from '@inertiajs/react';
 import { X } from 'lucide-react';
@@ -20,15 +20,19 @@ export default function AssistantFloatingPanel({
     experienceMode,
     onModeChange,
     onStatusChange,
+    launcher,
 }: {
     onClose: () => void;
     experienceMode: AiExperienceMode;
     onModeChange: (mode: AiExperienceMode) => void;
     onStatusChange: (status: FlameAssistantStatus) => void;
+    launcher: ReactNode;
 }) {
+    const dialogRef = useRef<HTMLDivElement>(null);
     const panelRef = useRef<HTMLElement>(null);
 
     useEffect(() => {
+        const dialog = dialogRef.current;
         const panel = panelRef.current;
         const previousOverflow = document.body.style.overflow;
         document.body.style.overflow = 'hidden';
@@ -46,17 +50,17 @@ export default function AssistantFloatingPanel({
                 return;
             }
 
-            if (event.key !== 'Tab' || !panel) return;
+            if (event.key !== 'Tab' || !dialog) return;
 
             const focusable = Array.from(
-                panel.querySelectorAll<HTMLElement>(
+                dialog.querySelectorAll<HTMLElement>(
                     'a[href], button:not(:disabled), textarea:not(:disabled), input:not(:disabled), select:not(:disabled), [tabindex]:not([tabindex="-1"])',
                 ),
             ).filter((element) => element.offsetParent !== null);
 
             if (focusable.length === 0) {
                 event.preventDefault();
-                panel.focus();
+                dialog.focus();
                 return;
             }
 
@@ -81,7 +85,12 @@ export default function AssistantFloatingPanel({
 
     return createPortal(
         <div
+            ref={dialogRef}
             className="flame-assistant-overlay"
+            role="dialog"
+            aria-modal="true"
+            aria-label="پنل شناور Lenya AI"
+            tabIndex={-1}
             onClick={(event) => {
                 if (event.target === event.currentTarget) onClose();
             }}
@@ -89,10 +98,6 @@ export default function AssistantFloatingPanel({
             <section
                 ref={panelRef}
                 id="lenya-ai-floating-panel"
-                role="dialog"
-                aria-modal="true"
-                aria-label="پنل شناور Lenya AI"
-                tabIndex={-1}
                 className="flame-assistant-panel dark flex min-h-0 w-full max-w-[680px] flex-col overflow-hidden rounded-[1.65rem] border shadow-2xl"
                 dir="rtl"
             >
@@ -154,6 +159,7 @@ export default function AssistantFloatingPanel({
                     />
                 </div>
             </section>
+            {launcher}
         </div>,
         document.body,
     );

@@ -234,134 +234,116 @@ export default function FlameAssistantVisual({
                 if (progress >= 1) eyeOpen = 0;
             }
 
-            // Both eyes share one mirrored layout so the expression remains
-            // balanced at launcher and hero sizes.
+            // Narrow, mirrored visor slits give FAKI a focused, engineered expression.
             const eyeY = base - flameHeight * 0.405;
-            const eyeSpread = Math.min(width * 0.075, scale * 0.12);
-            const eyeWidth = Math.max(7, Math.min(34, scale * 0.13));
-            const eyeHeight = Math.max(3.5, eyeWidth * 0.43);
+            const eyeSpread = Math.min(width * 0.09, scale * 0.16);
+            const eyeWidth = Math.max(8, Math.min(35, scale * 0.14));
+            const eyeHeight = Math.max(3.8, eyeWidth * 0.38);
 
             if (eyeOpen <= 0.012 && eyeMode !== 'waking') {
-                // A gentle curved lid keeps the sleeping flame expressive.
                 for (const side of [-1, 1]) {
                     context.save();
-                    context.globalAlpha *= 0.68;
+                    context.globalAlpha *= 0.82;
                     context.translate(cx + side * eyeSpread, eyeY);
-                    context.rotate(-side * 0.045);
-                    context.strokeStyle = `hsla(${hue},100%,91%,.92)`;
-                    context.lineWidth = Math.max(1.15, scale * 0.005);
-                    context.lineCap = 'round';
+                    context.rotate(-side * 0.055);
+                    context.strokeStyle = `hsla(${hue},100%,88%,.96)`;
+                    context.lineWidth = Math.max(1.2, scale * 0.0055);
+                    context.lineCap = 'square';
+                    context.lineJoin = 'miter';
                     context.shadowColor = `hsl(${hue},100%,72%)`;
-                    context.shadowBlur = 7;
+                    context.shadowBlur = 9;
                     context.beginPath();
-                    context.moveTo(-eyeWidth, 0);
-                    context.quadraticCurveTo(0, eyeHeight * 1.25, eyeWidth, 0);
+                    context.moveTo(-eyeWidth * 1.06, eyeHeight * 0.28);
+                    context.lineTo(-eyeWidth * 0.46, -eyeHeight * 0.16);
+                    context.lineTo(eyeWidth * 0.92, -eyeHeight * 0.38);
                     context.stroke();
                     context.restore();
                 }
                 return;
             }
+
             const eyeAlpha = Math.min(1, eyeOpen * 1.12);
-            const glowStrength = Math.pow(eyeOpen, 1.55);
-            const lidAlpha = Math.max(0.08, (1 - eyeOpen) * 0.76);
+            const glowStrength = Math.pow(eyeOpen, 1.35);
 
             for (const side of [-1, 1]) {
                 context.save();
                 context.globalAlpha *= eyeAlpha;
-                context.translate(cx + side * eyeSpread, eyeY + scale * 0.004);
-                context.rotate(-side * 0.045);
+                context.translate(cx + side * eyeSpread, eyeY);
+                context.rotate(-side * 0.055);
 
-                if (eyeOpen > 0.018) {
-                    context.save();
-                    context.scale(1, Math.max(0.055, eyeOpen));
+                context.save();
+                context.scale(1, Math.max(0.045, eyeOpen));
 
-                    const eyeFill = context.createLinearGradient(
-                        0,
-                        -eyeHeight,
-                        0,
-                        eyeHeight,
-                    );
-                    eyeFill.addColorStop(0, '#ffffff');
-                    eyeFill.addColorStop(0.62, '#e8fbff');
-                    eyeFill.addColorStop(1, '#aeeaff');
-
-                    context.beginPath();
-                    context.moveTo(-eyeWidth, 0);
-                    context.bezierCurveTo(
-                        -eyeWidth * 0.48,
-                        -eyeHeight * 1.26,
-                        eyeWidth * 0.44,
-                        -eyeHeight * 1.2,
-                        eyeWidth,
-                        0,
-                    );
-                    context.bezierCurveTo(
-                        eyeWidth * 0.44,
-                        eyeHeight * 1.14,
-                        -eyeWidth * 0.48,
-                        eyeHeight * 1.18,
-                        -eyeWidth,
-                        0,
-                    );
-                    context.closePath();
-                    context.fillStyle = eyeFill;
-                    context.shadowColor = `hsla(${hue},100%,70%,.95)`;
-                    context.shadowBlur = 7 + 13 * glowStrength;
-                    context.fill();
-
-                    // A distinct iris and pupil give the character a readable,
-                    // friendly gaze without the former detached white specks.
-                    const irisRadius = eyeHeight * 0.76;
-                    context.shadowBlur = 5 * glowStrength;
-                    context.fillStyle = '#35bfff';
-                    context.beginPath();
-                    context.arc(0, 0, irisRadius, 0, Math.PI * 2);
-                    context.fill();
-
-                    context.fillStyle = '#07152b';
-                    context.shadowBlur = 2;
-                    context.beginPath();
-                    context.ellipse(
-                        0,
-                        0,
-                        irisRadius * 0.48,
-                        irisRadius * 0.72,
-                        0,
-                        0,
-                        Math.PI * 2,
-                    );
-                    context.fill();
-
-                    context.globalAlpha *= 0.94;
-                    context.fillStyle = '#ffffff';
-                    context.beginPath();
-                    context.arc(
-                        -irisRadius * 0.28,
-                        -irisRadius * 0.34,
-                        Math.max(1, irisRadius * 0.2),
-                        0,
-                        Math.PI * 2,
-                    );
-                    context.fill();
-                    context.restore();
-                }
-
-                // The upper lid remains visible during the sleep/blink transition.
-                context.globalAlpha *= lidAlpha;
-                context.strokeStyle = `hsla(${hue},100%,91%,.96)`;
-                context.lineWidth = Math.max(1, scale * 0.0038);
-                context.lineCap = 'round';
-                context.shadowColor = `hsl(${hue},100%,72%)`;
-                context.shadowBlur = 5 + 6 * glowStrength;
-                context.beginPath();
-                context.moveTo(-eyeWidth * 0.96, 0);
-                context.quadraticCurveTo(
+                const eyeFill = context.createLinearGradient(
+                    -eyeWidth,
                     0,
-                    -eyeHeight * 1.32,
-                    eyeWidth * 0.96,
+                    eyeWidth,
                     0,
                 );
+                eyeFill.addColorStop(0, '#07182c');
+                eyeFill.addColorStop(0.48, '#123f5c');
+                eyeFill.addColorStop(1, '#52e7ff');
+
+                context.beginPath();
+                context.moveTo(-eyeWidth, eyeHeight * 0.12);
+                context.lineTo(-eyeWidth * 0.58, -eyeHeight * 0.82);
+                context.lineTo(eyeWidth * 0.64, -eyeHeight * 0.62);
+                context.lineTo(eyeWidth, eyeHeight * 0.05);
+                context.lineTo(eyeWidth * 0.46, eyeHeight * 0.58);
+                context.lineTo(-eyeWidth * 0.64, eyeHeight * 0.4);
+                context.closePath();
+                context.fillStyle = eyeFill;
+                context.shadowColor = `hsla(${hue},100%,68%,.98)`;
+                context.shadowBlur = 8 + 17 * glowStrength;
+                context.fill();
+
+                context.shadowBlur = 3 + 7 * glowStrength;
+                context.lineWidth = Math.max(0.9, scale * 0.0042);
+                context.strokeStyle = `hsla(${hue},100%,88%,.92)`;
                 context.stroke();
+
+                // A dark angular aperture replaces the oversized cartoon iris.
+                context.beginPath();
+                context.moveTo(-eyeWidth * 0.08, -eyeHeight * 0.45);
+                context.lineTo(eyeWidth * 0.24, -eyeHeight * 0.3);
+                context.lineTo(eyeWidth * 0.16, eyeHeight * 0.28);
+                context.lineTo(-eyeWidth * 0.12, eyeHeight * 0.35);
+                context.closePath();
+                context.fillStyle = '#04101f';
+                context.shadowBlur = 2;
+                context.fill();
+
+                context.beginPath();
+                context.moveTo(eyeWidth * 0.09, -eyeHeight * 0.23);
+                context.lineTo(eyeWidth * 0.15, eyeHeight * 0.22);
+                context.strokeStyle = '#c9fbff';
+                context.lineWidth = Math.max(0.8, scale * 0.0032);
+                context.shadowColor = '#69eaff';
+                context.shadowBlur = 8 * glowStrength;
+                context.stroke();
+
+                // One razor-thin specular edge keeps the visor metallic, not cute.
+                context.beginPath();
+                context.moveTo(-eyeWidth * 0.66, -eyeHeight * 0.48);
+                context.lineTo(eyeWidth * 0.48, -eyeHeight * 0.34);
+                context.strokeStyle = 'rgba(255,255,255,0.82)';
+                context.lineWidth = Math.max(0.7, scale * 0.0028);
+                context.shadowBlur = 0;
+                context.stroke();
+                context.restore();
+
+                context.beginPath();
+                context.moveTo(-eyeWidth * 1.08, -eyeHeight * 0.5);
+                context.lineTo(-eyeWidth * 0.5, -eyeHeight * 1.2);
+                context.lineTo(eyeWidth * 0.72, -eyeHeight * 0.88);
+                context.strokeStyle = `hsla(${(hue + 14) % 360},100%,88%,.92)`;
+                context.lineWidth = Math.max(1.2, scale * 0.0065);
+                context.lineCap = 'square';
+                context.lineJoin = 'miter';
+                context.shadowColor = `hsl(${hue},100%,72%)`;
+                context.shadowBlur = 7 + 7 * glowStrength;
+                context.stroke();
+
                 context.restore();
             }
         };

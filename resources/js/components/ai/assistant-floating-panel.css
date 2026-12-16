@@ -9,13 +9,24 @@
         max(12px, env(safe-area-inset-right))
         max(12px, env(safe-area-inset-bottom))
         max(12px, env(safe-area-inset-left));
+    isolation: isolate;
+    background: transparent;
+}
+
+.flame-assistant-overlay::before {
+    position: absolute;
+    z-index: 0;
+    inset: 0;
     background: rgba(2, 7, 18, 0.72);
     backdrop-filter: blur(14px) saturate(115%);
     -webkit-backdrop-filter: blur(14px) saturate(115%);
+    content: '';
+    pointer-events: none;
 }
 
 .flame-assistant-panel {
     position: relative;
+    z-index: 1;
     width: min(100%, 680px);
     height: min(88dvh, 52rem);
     max-height: calc(100dvh - 24px);

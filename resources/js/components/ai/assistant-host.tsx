@@ -71,6 +71,24 @@ function AssistantLauncher() {
 
     if (url.split('?')[0] === '/ai') return null;
 
+    const launcher = (
+        <div
+            className={`flame-assistant-launcher fixed right-1 bottom-1 ${open ? 'z-[2]' : 'z-[80]'} sm:right-3 sm:bottom-2`}
+        >
+            <FlameAssistantVisual
+                    stageButtonRef={triggerRef}
+                    active={awake}
+                    status={awake ? assistantStatus : 'sleeping'}
+                    variant="launcher"
+                label={
+                    open ? 'بستن دستیار هوشمند' : 'باز کردن دستیار هوشمند'
+                }
+                onFlameClick={toggleAssistant}
+                onMicrophoneClick={openVoiceComposer}
+            />
+        </div>
+    );
+
     return (
         <>
             {open ? (
@@ -79,21 +97,11 @@ function AssistantLauncher() {
                     experienceMode={experienceMode}
                     onModeChange={setExperienceMode}
                     onStatusChange={handleStatusChange}
+                    launcher={launcher}
                 />
-            ) : null}
-            <div className="flame-assistant-launcher fixed right-1 bottom-1 z-[80] sm:right-3 sm:bottom-2">
-                <FlameAssistantVisual
-                    stageButtonRef={triggerRef}
-                    active={awake}
-                    status={awake ? assistantStatus : 'sleeping'}
-                    variant="launcher"
-                    label={
-                        open ? 'بستن دستیار هوشمند' : 'باز کردن دستیار هوشمند'
-                    }
-                    onFlameClick={toggleAssistant}
-                    onMicrophoneClick={openVoiceComposer}
-                />
-            </div>
+            ) : (
+                launcher
+            )}
         </>
     );
 }

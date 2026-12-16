@@ -2252,7 +2252,7 @@ void test('Tool timeline completes with the final assistant response and floatin
     assert.ok(panel.includes('querySelector<HTMLTextAreaElement>('));
     assert.ok(panel.includes("'#ai-message-composer, textarea'"));
     assert.ok(panel.includes('.focus({ preventScroll: true })'));
-    assert.ok(panel.includes('panel.querySelectorAll<HTMLElement>('));
+    assert.ok(panel.includes('dialog.querySelectorAll<HTMLElement>('));
     assert.ok(panel.includes('textarea:not(:disabled)'));
     assert.ok(panel.includes('[tabindex]:not([tabindex="-1"])'));
     assert.ok(panel.includes('document.activeElement === first'));

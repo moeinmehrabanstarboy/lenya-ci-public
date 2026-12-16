@@ -156,3 +156,12 @@ Owner performs manual WAMP/browser acceptance with the actual local model and gr
 - The separate worktree procedure above can now be used to preview this branch without switching the main `development` checkout. Confirm the preview database is separate before starting the application.
 - Additions in this task include `tests/Frontend/Assistant4/vertical-ux-contract.test.mjs` as well as `tests/Frontend/AI/flame-assistant-contract.test.mjs`; previous changed application files remain listed above.
 - Current code is validated by CI, but no WAMP manual acceptance has been performed by the assistant. PR #159 is still Draft/open/unmerged; do not merge until the owner reviews the local preview and explicitly authorizes it.
+
+
+## Persistent flame launcher and angular visor update — 2026-12-16
+
+- While FAKI is open, the same flame launcher remains visible above the overlay in its usual fixed bottom-right position. Clicking the flame closes the floating panel and restores the page; the close X, Escape and backdrop click remain available.
+- The focus trap includes the visible flame control and remains within the accessible dialog.
+- The eye design is now a sharp, narrow cyan visor with angular brow lines and matching angular sleeping lids instead of round, cartoon-like pupils. Existing wake/sleep and reduced-motion transitions remain.
+- Source parent revision: `39b73b49e355f9cff4211c9282d9db84e26fe506`. New exact branch HEAD and CI results are recorded in the detailed checkpoint after GitHub validation.
+- Changed files are listed in `docs/ai-execution/flame-assistant/DEVELOPMENT_CHECKPOINT.md`. Manual WAMP confirmation is still required.

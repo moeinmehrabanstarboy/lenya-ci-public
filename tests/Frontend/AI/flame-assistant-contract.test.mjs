@@ -116,6 +116,11 @@ void test('AI chat surfaces hide the redundant inner toolbar', () => {
     assert.ok(experience.includes('<AssistantChat'));
     assert.ok(experience.includes('hideHeader'));
     assert.ok(panel.includes('flame-assistant-panel__header'));
+    assert.ok(host.includes('launcher={launcher}'));
+    assert.ok(panel.includes('{launcher}'));
+    assert.ok(panel.includes('role="dialog"'));
+    assert.ok(panel.includes('dialog.querySelectorAll<HTMLElement>('));
+    assert.ok(panelStyles.includes('.flame-assistant-overlay::before'));
 });
 
 void test('launcher flame and microphone have separate spacing', () => {
@@ -148,14 +153,13 @@ void test('welcome content uses the extra vertical room left by the removed tool
     );
 });
 
-void test('flame eyes use a mirrored shape and a visible sleeping expression', () => {
-    assert.ok(visual.includes('context.bezierCurveTo('));
-    assert.ok(visual.includes("eyeFill.addColorStop(0.62, '#e8fbff')"));
-    assert.ok(
-        visual.includes(
-            'A gentle curved lid keeps the sleeping flame expressive',
-        ),
-    );
+void test('flame eyes use a sharp mirrored visor instead of a cartoon iris', () => {
+    assert.ok(visual.includes('Narrow, mirrored visor slits'));
+    assert.ok(visual.includes("eyeFill.addColorStop(0, '#07182c')"));
+    assert.ok(visual.includes("eyeFill.addColorStop(1, '#52e7ff')"));
+    assert.ok(visual.includes('eyeWidth * 0.64, -eyeHeight * 0.62'));
+    assert.ok(!visual.includes('const irisRadius'));
+    assert.ok(visual.includes("eyeMode === 'sleeping'"));
 });
 
 void test('audio messages and media controls have readable contrast', () => {
