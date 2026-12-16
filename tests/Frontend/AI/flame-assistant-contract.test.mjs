@@ -88,3 +88,50 @@ void test('full AI page uses the flame and retains text, voice-message and live-
     assert.match(experience, /onAssistantStatusChange=\{setAssistantStatus\}/);
     assert.match(experience, /navigationSection=\{navigationSection\}/);
 });
+
+void test('floating assistant is a centered body-level modal above the application chrome', () => {
+    assert.match(panel, /createPortal\([\s\S]*document\.body/);
+    assert.match(panel, /aria-modal="true"/);
+    assert.match(panel, /className="flame-assistant-overlay"/);
+    assert.match(panel, /hideHeader/);
+    assert.match(
+        panel,
+        /onClick=\{\(event\) => \{[\s\S]*event\.target === event\.currentTarget/,
+    );
+    assert.match(
+        panelStyles,
+        /\.flame-assistant-overlay\s*\{[\s\S]*?position:\s*fixed;[\s\S]*?z-index:\s*9999;[\s\S]*?align-items:\s*center;[\s\S]*?justify-content:\s*center/,
+    );
+    assert.match(
+        panelStyles,
+        /@media \(max-width: 520px\)[\s\S]*?height:\s*min\(92dvh/,
+    );
+});
+
+void test('the floating chat removes the duplicate toolbar but keeps the full-page toolbar', () => {
+    assert.match(chat, /hideHeader = false/);
+    assert.match(chat, /\{!hideHeader \? \([\s\S]*?<header className="flex shrink-0 items-center justify-between/);
+    assert.match(panel, /<AssistantChat[\s\S]*?hideHeader/);
+    assert.match(panel, /<header className="flame-assistant-panel__header">/);
+});
+
+void test('the launcher flame, orbital ring and microphone have separate breathing room', () => {
+    assert.match(visual, /const scale = Math\.min\(width, height\) \* 0\.82/);
+    assert.match(visual, /const eyeSpread = Math\.min\(width \* 0\.12, scale \* 0\.15\)/);
+    assert.match(visual, /const eyeWidth = Math\.max\(8, Math\.min\(36, scale \* 0\.18\)\)/);
+    assert.match(
+        visualStyles,
+        /\.flame-assistant-visual--launcher[\s\S]*?height: 126px;[\s\S]*?margin-top: 8px;/,
+    );
+});
+
+void test('text composer starts on one line and expands as the user types', () => {
+    assert.match(composer, /rows=\{1\}/);
+    assert.match(composer, /Math\.min\([\s\S]*?currentTarget\.scrollHeight/);
+    assert.match(composer, /max-h-44/);
+    assert.match(composer, /aria-label="نوشتن پیام برای فاکی"/);
+    assert.match(
+        panelStyles,
+        /#ai-message-composer\s*\{[\s\S]*?height:\s*44px;[\s\S]*?max-height:\s*176px;/,
+    );
+});
