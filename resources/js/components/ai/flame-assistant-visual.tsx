@@ -1,10 +1,4 @@
-import {
-    useEffect,
-    useId,
-    useRef,
-    type CSSProperties,
-    type Ref,
-} from 'react';
+import { useEffect, useId, useRef, type CSSProperties, type Ref } from 'react';
 
 import './flame-assistant-visual.css';
 
