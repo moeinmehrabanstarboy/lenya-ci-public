@@ -146,6 +146,7 @@ export default function AssistantComposer({
     useEffect(() => {
         const startFromFlame = () => {
             if (disabled || sending) return;
+            experienceModeRef.current = 'voice-message';
             void voice.startRecording();
         };
         const stopFromFlame = () => voice.stopRecording();
