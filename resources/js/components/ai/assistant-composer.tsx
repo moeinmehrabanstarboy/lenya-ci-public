@@ -14,6 +14,7 @@ import { useLiveVoice, type LiveVoiceStatus } from '@/hooks/ai/use-live-voice';
 import { usePushToTalk } from '@/hooks/ai/use-push-to-talk';
 import { aiClient } from '@/lib/ai/client';
 import type { AiExperienceMode } from '@/lib/ai/types';
+import type { FlameAssistantStatus } from '@/components/ai/flame-assistant-visual';
 
 const liveStatusText: Record<LiveVoiceStatus, string> = {
     idle: 'جلسه صوتی متوقف است.',
@@ -37,6 +38,7 @@ export default function AssistantComposer({
     onVoiceAudioReady,
     onAudioLevel,
     onLiveVoiceActiveChange,
+    onAssistantStatusChange,
     experienceMode = 'text',
     onStop,
 }: {
@@ -51,6 +53,7 @@ export default function AssistantComposer({
     onVoiceAudioReady?: (serverMessageId: string, audio: Blob) => Promise<void>;
     onAudioLevel?: (level: number) => void;
     onLiveVoiceActiveChange?: (active: boolean) => void;
+    onAssistantStatusChange?: (status: FlameAssistantStatus) => void;
     experienceMode?: AiExperienceMode;
     onStop: () => void;
 }) {
@@ -259,6 +262,29 @@ export default function AssistantComposer({
         liveVoice.status === 'recording'
             ? 'bg-rose-500/80'
             : 'bg-violet-500/80';
+
+    const assistantVisualStatus: FlameAssistantStatus =
+        liveVoice.status === 'error' || voiceMessageStatus === 'error'
+            ? 'error'
+            : liveVoice.status === 'speaking'
+              ? 'speaking'
+              : liveVoice.status === 'recording' ||
+                  liveVoice.status === 'listening' ||
+                  voice.status === 'requesting' ||
+                  voice.status === 'recording'
+                ? 'listening'
+                : liveVoice.status === 'thinking'
+                  ? 'thinking'
+                  : sending
+                    ? 'responding'
+                    : voice.status === 'transcribing' ||
+                        ['sending', 'synthesizing', 'saving'].includes(voiceMessageStatus)
+                      ? 'processing'
+                      : 'ready';
+
+    useEffect(() => {
+        onAssistantStatusChange?.(assistantVisualStatus);
+    }, [assistantVisualStatus, onAssistantStatusChange]);
 
     return (
         <form
