@@ -199,6 +199,10 @@
     background: rgba(5, 14, 32, 0.96);
 }
 
+.flame-assistant-panel__chat select {
+    color: #94a3b8;
+}
+
 .flame-assistant-panel__chat textarea,
 .flame-assistant-panel__chat input {
     border-color: rgba(126, 158, 211, 0.2);
