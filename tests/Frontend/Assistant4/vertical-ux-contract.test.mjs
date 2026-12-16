@@ -1306,6 +1306,25 @@ void test('Shared Operations receipt and return quantities use exact four-decima
         /compareDecimalAmounts\(\s*line\.quantity,\s*line\.available,\s*\)/,
     );
 });
+void test('Hospitality lifecycle cards refresh current reservation and stay states safely', () => {
+    const page = read(
+        'resources/js/pages/verticals/hospitality/live/index.tsx',
+    );
+    const componentStart = page.indexOf(
+        'export default function HospitalityLiveOperations()',
+    );
+    const refreshEnd = page.indexOf('const pageMode = props.pageMode', componentStart);
+    assert.ok(componentStart >= 0 && refreshEnd > componentStart);
+
+    const refresh = page.slice(componentStart, refreshEnd);
+    assert.ok(refresh.includes('window.setInterval('));
+    assert.ok(refresh.includes('router.reload({'));
+    assert.ok(refresh.includes("only: ['reservations', 'stays']"));
+    assert.ok(refresh.includes('preserveScroll: true'));
+    assert.ok(refresh.includes('60_000'));
+    assert.ok(!refresh.includes('preserveState'));
+});
+
 void test('Gaming end-session locks the linked in-session reservation before the station', () => {
     const service = read('app/Services/Gaming/GamingCenterService.php');
 
