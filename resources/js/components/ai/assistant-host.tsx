@@ -31,16 +31,12 @@ function AssistantLauncher() {
         useState<AiExperienceMode>('text');
     const [assistantStatus, setAssistantStatus] =
         useState<FlameAssistantStatus>('sleeping');
-    const launcherRef = useRef<HTMLDivElement>(null);
+    const triggerRef = useRef<HTMLButtonElement>(null);
     const wasOpenRef = useRef(false);
 
     useEffect(() => {
         if (wasOpenRef.current && !open) {
-            launcherRef.current
-                ?.querySelector<HTMLButtonElement>(
-                    '.flame-assistant-visual__stage',
-                )
-                ?.focus({ preventScroll: true });
+            triggerRef.current?.focus({ preventScroll: true });
         }
         wasOpenRef.current = open;
     }, [open]);
@@ -89,10 +85,10 @@ function AssistantLauncher() {
                 />
             ) : null}
             <div
-                ref={launcherRef}
                 className="flame-assistant-launcher fixed right-1 bottom-1 z-[80] sm:right-3 sm:bottom-2"
             >
                 <FlameAssistantVisual
+                    stageButtonRef={triggerRef}
                     active={awake}
                     status={awake ? assistantStatus : 'sleeping'}
                     variant="launcher"
