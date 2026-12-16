@@ -139,3 +139,10 @@ void test('text composer starts on one line and expands as the user types', () =
         /#ai-message-composer\s*\{[\s\S]*?height:\s*44px;[\s\S]*?max-height:\s*176px;/,
     );
 });
+
+void test('flame eyes use one mirrored, aligned shape with a stable cool-white finish', () => {
+    assert.match(visual, /const eyeY = base - flameHeight \* 0\.405/);
+    assert.match(visual, /context\.bezierCurveTo\(/);
+    assert.match(visual, /eyeFill\.addColorStop\(0\.62, '#e8fbff'\)/);
+    assert.doesNotMatch(visual, /if \(side < 0\)/);
+});
