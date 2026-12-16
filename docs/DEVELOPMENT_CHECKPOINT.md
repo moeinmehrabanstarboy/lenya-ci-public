@@ -3501,3 +3501,12 @@ php artisan serve --host=127.0.0.1 --port=8000
 - The visibility prop is accessibility-aware: the hidden launcher mic is removed from keyboard focus and the accessibility tree while the dialog is open.
 - Parent HEAD: `4bdeb3c4f8a2c344970924d237e39448f72556e0`. Exact resulting branch HEAD and CI conclusions are recorded after the update.
 - Manual WAMP visual acceptance is still required for actual viewport/safe-area behavior.
+
+
+## JSX formatting and launcher layer contract — 2026-12-16
+
+- Normalized the AssistantLauncher JSX indentation after the two UI slices and replaced the conditional utility-class string with an explicit numeric zIndex style (2 above the modal while open, 80 in its normal closed state).
+- Added a stable frontend contract for the open/closed launcher stacking level.
+- Source parent: e93d94d71abb7e89aea3a3304fc02fbc8a8ce944.
+- Exact-head formatting, frontend contracts, build, MySQL and security validation remain pending on the resulting commit. Earlier exact-head CI from 540fcf7 is green but does not validate these changes.
+- Manual WAMP visual acceptance remains open. PR #159 remains Draft/open/unmerged; no changes to development or main.

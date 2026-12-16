@@ -73,14 +73,15 @@ function AssistantLauncher() {
 
     const launcher = (
         <div
-            className={`flame-assistant-launcher fixed right-1 bottom-1 ${open ? 'z-[2]' : 'z-[80]'} sm:right-3 sm:bottom-2`}
+            className="flame-assistant-launcher fixed right-1 bottom-1 sm:right-3 sm:bottom-2"
+            style={{ zIndex: open ? 2 : 80 }}
         >
             <FlameAssistantVisual
-                    stageButtonRef={triggerRef}
-                    active={awake}
-                    showMicrophone={!open}
-                    status={awake ? assistantStatus : 'sleeping'}
-                    variant="launcher"
+                stageButtonRef={triggerRef}
+                active={awake}
+                showMicrophone={!open}
+                status={awake ? assistantStatus : 'sleeping'}
+                variant="launcher"
                 label={
                     open ? 'بستن دستیار هوشمند' : 'باز کردن دستیار هوشمند'
                 }
