@@ -131,14 +131,22 @@ void test('text composer starts with one line and expands while typing', () => {
 void test('flame eyes use a mirrored shape and a visible sleeping expression', () => {
     assert.ok(visual.includes('context.bezierCurveTo('));
     assert.ok(visual.includes("eyeFill.addColorStop(0.62, '#e8fbff')"));
-    assert.ok(visual.includes('A gentle curved lid keeps the sleeping flame expressive'));
+    assert.ok(
+        visual.includes('A gentle curved lid keeps the sleeping flame expressive'),
+    );
 });
 
 void test('audio messages and media controls have readable contrast', () => {
     assert.ok(panel.includes('flame-assistant-panel dark'));
     assert.ok(messages.includes('data-display-mode={displayMode}'));
-    assert.ok(messages.includes("data-message-role={isUser ? 'user' : 'assistant'}"));
-    assert.ok(panelStyles.includes("article[data-display-mode='audio'][data-message-role='user']"));
+    assert.ok(
+        messages.includes("data-message-role={isUser ? 'user' : 'assistant'}"),
+    );
+    assert.ok(
+        panelStyles.includes(
+            "article[data-display-mode='audio'][data-message-role='user']",
+        ),
+    );
     assert.ok(panelStyles.includes('color: #f0f7ff !important'));
     assert.ok(panelStyles.includes('color-scheme: dark'));
 });
@@ -147,13 +155,25 @@ void test('voice-message and live-voice controls use distinct state colors', () 
     assert.ok(composer.includes('data-experience-mode={experienceMode}'));
     assert.ok(composer.includes('data-voice-control="message"'));
     assert.ok(composer.includes('data-live-voice-status={liveVoice.status}'));
-    assert.ok(panelStyles.includes("[data-voice-control='message'][data-voice-status='recording']"));
-    assert.ok(panelStyles.includes("#lenya-live-voice-stage[data-live-voice-status='speaking']"));
+    assert.ok(
+        panelStyles.includes(
+            "[data-voice-control='message'][data-voice-status='recording']",
+        ),
+    );
+    assert.ok(
+        panelStyles.includes(
+            "#lenya-live-voice-stage[data-live-voice-status='speaking']",
+        ),
+    );
     assert.ok(panelStyles.includes('background: #07172d !important;'));
 });
 
 void test('chat viewport styling follows the selected voice mode', () => {
     assert.ok(chat.includes('data-experience-mode={experienceMode}'));
-    assert.ok(panelStyles.includes("section[data-experience-mode='voice-message']"));
-    assert.ok(panelStyles.includes("section[data-experience-mode='live-voice']"));
+    assert.ok(
+        panelStyles.includes("section[data-experience-mode='voice-message']"),
+    );
+    assert.ok(
+        panelStyles.includes("section[data-experience-mode='live-voice']"),
+    );
 });
