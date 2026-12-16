@@ -330,6 +330,7 @@ export default function AssistantComposer({
 
     return (
         <form
+            data-experience-mode={experienceMode}
             onSubmit={(event) => {
                 event.preventDefault();
                 void submit();
@@ -340,6 +341,7 @@ export default function AssistantComposer({
             {liveVoice.active ? (
                 <section
                     id="lenya-live-voice-stage"
+                    data-live-voice-status={liveVoice.status}
                     aria-label="گفت‌وگوی صوتی نوبت‌محور"
                     aria-describedby="lenya-live-voice-guidance"
                     className="relative mb-4 overflow-hidden rounded-[1.75rem] border border-primary/20 bg-gradient-to-br from-primary/10 via-card to-background p-3 shadow-sm sm:p-5"
@@ -872,6 +874,8 @@ export default function AssistantComposer({
                                     : 'برای تبدیل گفتار به متن، دکمه را نگه دارید'
                         }
                         aria-pressed={voice.status === 'recording'}
+                        data-voice-control="message"
+                        data-voice-status={voice.status}
                         title={
                             voice.status === 'transcribing'
                                 ? 'برای لغو تبدیل گفتار لمس کنید'
