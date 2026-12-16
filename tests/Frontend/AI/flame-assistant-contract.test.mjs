@@ -10,6 +10,7 @@ const visualStyles = read(
 );
 const host = read('resources/js/components/ai/assistant-host.tsx');
 const panel = read('resources/js/components/ai/assistant-floating-panel.tsx');
+const chat = read('resources/js/components/ai/assistant-chat.tsx');
 const panelStyles = read(
     'resources/js/components/ai/assistant-floating-panel.css',
 );
@@ -182,5 +183,17 @@ void test('voice-message and live-voice controls use readable state colors in th
     assert.match(
         panelStyles,
         /#lenya-live-voice-stage[\s\S]*?textarea[\s\S]*?background: #07172d !important;[\s\S]*?color: #f4f8ff !important/,
+    );
+});
+
+void test('chat mode is exposed to the floating panel theme for stable voice surfaces', () => {
+    assert.match(chat, /data-experience-mode=\{experienceMode\}/);
+    assert.match(
+        panelStyles,
+        /section\[data-experience-mode='voice-message'\][\s\S]*?\[data-chat-messages\][\s\S]*?rgba\(5, 16, 32, 0\.36\)/,
+    );
+    assert.match(
+        panelStyles,
+        /section\[data-experience-mode='live-voice'\][\s\S]*?\[data-chat-messages\]/,
     );
 });
