@@ -4,6 +4,7 @@ namespace Tests\Feature\Hospitality;
 
 use App\Models\Plan;
 use App\Models\User;
+use App\Services\Financial\CreateFinancialAccount;
 use App\Services\Tenancy\ProvisionPersonalTenant;
 use App\Services\Workspaces\CreateBranch;
 use App\Services\Workspaces\CreateBusinessWorkspace;
@@ -222,6 +223,15 @@ class HospitalityReservationWorkflowTest extends TestCase
         $rateId = $fixture['rateId'];
         $session = $fixture['session'];
         $base = $fixture['base'];
+        $currency = (string) DB::table('organizations')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->value('currency');
+        $cashAccount = app(CreateFinancialAccount::class)->execute($workspace, $owner, [
+            'name' => 'صندوق اقامتگاه آزمون تمدید',
+            'type' => 'cash',
+            'currency' => $currency,
+        ]);
 
         $this->actingAs($owner)
             ->withSession($session)
@@ -322,6 +332,126 @@ class HospitalityReservationWorkflowTest extends TestCase
             'total_amount' => '300.0000',
             'revision' => 2,
         ]);
+
+        // A partial payment recognizes the existing folio before the guest requests a second extension.
+        $this->actingAs($owner)
+            ->withSession($session)
+            ->post(route('workspaces.hospitality.folios.settlement', [
+                ...$base,
+                $folio->id,
+            ]), [
+                'financial_account_id' => $cashAccount->getKey(),
+                'amount' => '100.0000',
+                'idempotency_key' => 'hotel-extension-first-payment-0001',
+            ])
+            ->assertRedirect()
+            ->assertSessionHasNoErrors();
+
+        $folio = DB::table('hospitality_folios')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('branch_id', $branch->getKey())
+            ->where('stay_id', $stay->id)
+            ->firstOrFail();
+
+        $this->assertSame('partial', $folio->status);
+        $this->assertSame('100.0000', $folio->paid_amount);
+        $this->assertNotNull($folio->recognized_at);
+
+        $this->actingAs($owner)
+            ->withSession($session)
+            ->patch(route('workspaces.hospitality.reservations.dates', [
+                ...$base,
+                $reservation->id,
+            ]), [
+                'expected_revision' => 3,
+                'arrival_date' => '2026-12-05',
+                'departure_date' => '2026-12-09',
+                'reason' => 'تمدید دوم پس از پرداخت بخشی از فاکتور',
+                'idempotency_key' => 'hotel-extension-after-payment-0001',
+            ])
+            ->assertRedirect()
+            ->assertSessionHasNoErrors();
+
+        $this->assertDatabaseHas('hospitality_reservations', [
+            'id' => $reservation->id,
+            'status' => 'checked_in',
+            'arrival_date' => '2026-12-05',
+            'departure_date' => '2026-12-09',
+            'revision' => 4,
+            'total_amount' => '400.0000',
+        ]);
+
+        $folio = DB::table('hospitality_folios')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('branch_id', $branch->getKey())
+            ->where('stay_id', $stay->id)
+            ->firstOrFail();
+
+        $this->assertDatabaseHas('hospitality_folios', [
+            'id' => $folio->id,
+            'status' => 'partial',
+            'subtotal_amount' => '400.0000',
+            'tax_amount' => '0.0000',
+            'total_amount' => '400.0000',
+            'paid_amount' => '100.0000',
+            'revision' => 4,
+        ]);
+
+        $this->assertDatabaseHas('hospitality_stay_extensions', [
+            'stay_id' => $stay->id,
+            'previous_departure_date' => '2026-12-08',
+            'new_departure_date' => '2026-12-09',
+            'extension_amount' => '100.0000',
+            'created_by' => $owner->getKey(),
+        ]);
+
+        $receivableChartId = (int) DB::table('financial_chart_accounts')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('code', '1100')
+            ->value('id');
+        $revenueChartId = (int) DB::table('financial_chart_accounts')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('code', '4000')
+            ->value('id');
+
+        $incrementLedgerEntryId = (int) DB::table('ledger_entries')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('branch_id', $branch->getKey())
+            ->where('type', 'journal')
+            ->orderByDesc('id')
+            ->value('id');
+
+        $this->assertDatabaseHas('ledger_lines', [
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $workspace->getKey(),
+            'ledger_entry_id' => $incrementLedgerEntryId,
+            'chart_account_id' => $receivableChartId,
+            'side' => 'debit',
+            'amount' => '100.0000',
+        ]);
+        $this->assertDatabaseHas('ledger_lines', [
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $workspace->getKey(),
+            'ledger_entry_id' => $incrementLedgerEntryId,
+            'chart_account_id' => $revenueChartId,
+            'side' => 'credit',
+            'amount' => '100.0000',
+        ]);
+
+        $this->assertSame(
+            2,
+            DB::table('hospitality_stay_extensions')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->where('branch_id', $branch->getKey())
+                ->where('stay_id', $stay->id)
+                ->count(),
+        );
     }
 
     public function test_branch_scoped_member_cannot_read_or_write_another_hospitality_branch(): void

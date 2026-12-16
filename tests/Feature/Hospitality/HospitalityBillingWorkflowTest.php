@@ -342,16 +342,72 @@ class HospitalityBillingWorkflowTest extends TestCase
                 ->count(),
         );
 
+        // A service added after a partial payment is appended to the folio and recognized separately.
+        $this->actingAs($owner)->withSession($session)
+            ->post(route('workspaces.hospitality.folio-items.store', [
+                ...$base,
+                $stay->id,
+            ]), [
+                'description' => 'خدمت اضافه پس از پرداخت',
+                'quantity' => '1.0000',
+                'unit_amount' => '10.0000',
+                'tax_rate' => '0.0000',
+                'idempotency_key' => 'hotel-extra-service-after-payment-0001',
+            ])->assertRedirect()->assertSessionHasNoErrors();
+
+        $folio = DB::table('hospitality_folios')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('branch_id', $branch->getKey())
+            ->where('stay_id', $stay->id)
+            ->firstOrFail();
+
+        $this->assertDecimalSame('230.0700', $folio->subtotal_amount);
+        $this->assertDecimalSame('21.0100', $folio->tax_amount);
+        $this->assertDecimalSame('251.0800', $folio->total_amount);
+        $this->assertDecimalSame('150.0000', $folio->paid_amount);
+        $this->assertSame('partial', $folio->status);
+
+        $incrementLedgerEntryId = (int) DB::table('ledger_entries')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('branch_id', $branch->getKey())
+            ->where('type', 'journal')
+            ->orderByDesc('id')
+            ->value('id');
+
+        $this->assertDatabaseHas('ledger_entries', [
+            'id' => $incrementLedgerEntryId,
+            'amount' => '10.0000',
+        ]);
+        $this->assertDatabaseHas('ledger_lines', [
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $workspace->getKey(),
+            'ledger_entry_id' => $incrementLedgerEntryId,
+            'chart_account_id' => $receivableChartId,
+            'side' => 'debit',
+            'amount' => '10.0000',
+        ]);
+        $this->assertDatabaseHas('ledger_lines', [
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $workspace->getKey(),
+            'ledger_entry_id' => $incrementLedgerEntryId,
+            'chart_account_id' => $revenueChartId,
+            'side' => 'credit',
+            'amount' => '10.0000',
+        ]);
+
         $this->actingAs($owner)->withSession($session)
             ->post($paymentUrl, [
                 'financial_account_id' => $cashAccount->getKey(),
-                'amount' => '91.0800',
+                'amount' => '101.0800',
                 'idempotency_key' => 'hotel-folio-partial-payment-0002',
             ])->assertRedirect()->assertSessionHasNoErrors();
 
         $this->assertDatabaseHas('hospitality_folios', [
             'id' => $folio->id,
-            'paid_amount' => '241.0800',
+            'paid_amount' => '251.0800',
+            'total_amount' => '251.0800',
             'status' => 'settled',
         ]);
         $this->assertDatabaseCount('hospitality_folio_payments', 3);
@@ -396,10 +452,10 @@ class HospitalityBillingWorkflowTest extends TestCase
             ->where('branch_id', $branch->getKey())
             ->where('stay_id', $stay->id)
             ->firstOrFail();
-        $this->assertDecimalSame('220.0700', $folio->subtotal_amount);
+        $this->assertDecimalSame('230.0700', $folio->subtotal_amount);
         $this->assertDecimalSame('21.0100', $folio->tax_amount);
-        $this->assertDecimalSame('241.0800', $folio->total_amount);
-        $this->assertDecimalSame('241.0800', $folio->paid_amount);
+        $this->assertDecimalSame('251.0800', $folio->total_amount);
+        $this->assertDecimalSame('251.0800', $folio->paid_amount);
         $this->assertSame('settled', $folio->status);
 
         $this->assertHospitalityAuditBranch(
