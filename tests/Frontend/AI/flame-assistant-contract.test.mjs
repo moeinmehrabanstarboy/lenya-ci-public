@@ -121,8 +121,14 @@ void test('the floating chat removes the duplicate toolbar but keeps the full-pa
 
 void test('the launcher flame, orbital ring and microphone have separate breathing room', () => {
     assert.match(visual, /const scale = Math\.min\(width, height\) \* 0\.82/);
-    assert.match(visual, /const eyeSpread = Math\.min\(width \* 0\.075, scale \* 0\.12\)/);
-    assert.match(visual, /const eyeWidth = Math\.max\(7, Math\.min\(34, scale \* 0\.13\)\)/);
+    assert.match(
+        visual,
+        /const eyeSpread = Math\.min\(width \* 0\.075, scale \* 0\.12\)/,
+    );
+    assert.match(
+        visual,
+        /const eyeWidth = Math\.max\(7, Math\.min\(34, scale \* 0\.13\)\)/,
+    );
     assert.match(
         visualStyles,
         /\.flame-assistant-visual--launcher[\s\S]*?height: 126px;[\s\S]*?margin-top: 8px;/,
@@ -133,7 +139,10 @@ void test('text composer starts on one line and expands as the user types', () =
     assert.match(composer, /rows=\{1\}/);
     assert.match(composer, /Math\.min\([\s\S]*?textarea\.scrollHeight/);
     assert.match(composer, /max-h-44/);
-    assert.match(composer, /overflowY =\s*textarea\.scrollHeight > 176 \? 'auto' : 'hidden'/);
+    assert.match(
+        composer,
+        /overflowY =\s*textarea\.scrollHeight > 176 \? 'auto' : 'hidden'/,
+    );
     assert.match(composer, /aria-label="نوشتن پیام برای فاکی"/);
     assert.match(
         panelStyles,
