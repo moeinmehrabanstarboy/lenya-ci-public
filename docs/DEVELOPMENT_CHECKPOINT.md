@@ -3357,3 +3357,17 @@ php artisan serve --host=127.0.0.1 --port=8000
 - **Implementation state:** started; no application-code change or test run recorded yet.
 - **Next:** port flame visual to a lifecycle-safe React canvas component, wire the floating launcher and microphone to existing AI components, align `/ai`, then add and run focused tests and supported project checks.
 - **Governance:** feature work only on `feature/flame-ai-assistant`; no direct feature commits to `development`/ `main`; no PR or merge without explicit request; `main` untouched.
+
+
+## Flame AI Assistant — implementation checkpoint update — 2026-12-16
+
+- Work branch: `feature/flame-ai-assistant`; based on development governance commit `f09302e96c3c4c9c4998e4ff9d6117b58664fc75`.
+- Detailed recovery record: `docs/ai-execution/flame-assistant/DEVELOPMENT_CHECKPOINT.md`.
+- Implemented the reusable transparent glyph flame, sleep/wake eyes, travelling ring with delayed halo, responsive voice waves, cleanup and reduced-motion support.
+- Replaced only the real global AI launcher; connected flame press/release to the existing `usePushToTalk` and voice composer. No microphone capture occurs without the user's press.
+- Floating panel and full `/ai` experience now use the flame visual and existing `AssistantChat`/AI endpoints. Text, voice-message, live-voice, history, tools and workspace handling stay in existing code.
+- Added real runtime/chat/composer status callbacks and frontend integration contract tests.
+- Functional implementation at the time of this note: `9554ff86166b694d24fd9f4316c72e9663cd0709`; feature validation and additional checkpoint commits follow.
+- Current test state: initial push runs were cancelled as newer commits superseded them; no complete CI result is yet claimed. Run stable-head frontend/backend/static/security and dedicated AI browser/accessibility validation before handoff.
+- Manual WAMP acceptance, browser microphone permissions and local model behavior remain outstanding.
+- The feature branch remains separate; no PR merge or change to `main` has been performed.
