@@ -255,12 +255,7 @@ export default function FlameAssistantVisual({
                     context.shadowBlur = 7;
                     context.beginPath();
                     context.moveTo(-eyeWidth, 0);
-                    context.quadraticCurveTo(
-                        0,
-                        eyeHeight * 1.25,
-                        eyeWidth,
-                        0,
-                    );
+                    context.quadraticCurveTo(0, eyeHeight * 1.25, eyeWidth, 0);
                     context.stroke();
                     context.restore();
                 }
