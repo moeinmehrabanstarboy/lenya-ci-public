@@ -85,8 +85,7 @@
     outline: none;
     background: transparent;
     color: hsl(var(--flame-hue) 100% 91%);
-    filter:
-        drop-shadow(0 0 5px hsl(var(--flame-hue) 100% 72% / 0.95))
+    filter: drop-shadow(0 0 5px hsl(var(--flame-hue) 100% 72% / 0.95))
         drop-shadow(0 0 15px hsl(var(--flame-hue) 100% 58% / 0.8));
     cursor: pointer;
     touch-action: manipulation;
@@ -147,15 +146,20 @@
     animation: flame-mic-pulse 2.1s ease-in-out infinite;
 }
 
-.flame-assistant-visual[data-status='listening'] .flame-assistant-visual__voice-wave,
-.flame-assistant-visual[data-status='speaking'] .flame-assistant-visual__voice-wave {
+.flame-assistant-visual[data-status='listening']
+    .flame-assistant-visual__voice-wave,
+.flame-assistant-visual[data-status='speaking']
+    .flame-assistant-visual__voice-wave {
     animation-duration: 720ms;
     opacity: calc(0.55 + var(--flame-audio-level) * 0.45);
 }
 
-.flame-assistant-visual[data-status='processing'] .flame-assistant-visual__mic-core,
-.flame-assistant-visual[data-status='thinking'] .flame-assistant-visual__mic-core,
-.flame-assistant-visual[data-status='responding'] .flame-assistant-visual__mic-core {
+.flame-assistant-visual[data-status='processing']
+    .flame-assistant-visual__mic-core,
+.flame-assistant-visual[data-status='thinking']
+    .flame-assistant-visual__mic-core,
+.flame-assistant-visual[data-status='responding']
+    .flame-assistant-visual__mic-core {
     animation-duration: 920ms;
 }
 
@@ -185,7 +189,8 @@
     height: 118px;
 }
 
-.flame-assistant-visual--launcher .flame-assistant-visual__voice-area[data-visible='true'] {
+.flame-assistant-visual--launcher
+    .flame-assistant-visual__voice-area[data-visible='true'] {
     height: 52px;
 }
 
@@ -208,7 +213,8 @@
     height: clamp(300px, 42vw, 450px);
 }
 
-.flame-assistant-visual--hero .flame-assistant-visual__voice-area[data-visible='true'] {
+.flame-assistant-visual--hero
+    .flame-assistant-visual__voice-area[data-visible='true'] {
     height: 66px;
 }
 
@@ -241,7 +247,8 @@
         height: clamp(160px, 20dvh, 210px);
     }
 
-    .flame-assistant-visual--hero .flame-assistant-visual__voice-area[data-visible='true'] {
+    .flame-assistant-visual--hero
+        .flame-assistant-visual__voice-area[data-visible='true'] {
         height: 46px;
     }
 
