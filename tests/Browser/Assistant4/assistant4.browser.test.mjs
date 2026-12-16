@@ -391,7 +391,9 @@ async function openFixture(options = {}) {
             `[Assistant 4 browser page error] ${error.stack ?? error.message}`,
         );
     });
-    await page.goto(fixtureUrl);
+    await page.goto(
+        options.showLauncher ? `${fixtureUrl}?launcher=true` : fixtureUrl,
+    );
     await page
         .getByRole('region', { name: 'گفتگوی فاکی، دستیار هوشمند Lenya' })
         .waitFor({ state: 'visible' });
@@ -1331,6 +1333,7 @@ void describe('Lenya AI Assistant 4 browser and accessibility QA', () => {
             'The full Assistant 4 page must not introduce axe accessibility violations.',
         );
 
+        await openFixture({ showLauncher: true });
         await page
             .getByRole('button', { name: 'باز کردن دستیار هوشمند' })
             .click();
@@ -1358,7 +1361,7 @@ void describe('Lenya AI Assistant 4 browser and accessibility QA', () => {
     });
 
     void it('returns focus to the launcher after Escape', async () => {
-        await openFixture();
+        await openFixture({ showLauncher: true });
 
         const launcher = page.getByRole('button', {
             name: 'باز کردن دستیار هوشمند',
