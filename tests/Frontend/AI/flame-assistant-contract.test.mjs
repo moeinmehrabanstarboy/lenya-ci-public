@@ -14,7 +14,6 @@ const chat = read('resources/js/components/ai/assistant-chat.tsx');
 const panelStyles = read(
     'resources/js/components/ai/assistant-floating-panel.css',
 );
-const chat = read('resources/js/components/ai/assistant-chat.tsx');
 const composer = read('resources/js/components/ai/assistant-composer.tsx');
 const messages = read('resources/js/components/ai/assistant-message.tsx');
 const experience = read('resources/js/components/ai/lenya-ai-experience.tsx');
