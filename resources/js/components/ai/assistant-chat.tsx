@@ -318,7 +318,13 @@ export default function AssistantChat({
                     ? 'responding'
                     : composerStatus;
         onAssistantStatusChange?.(status);
-    }, [chat.sending, composerStatus, onAssistantStatusChange, runtimeStatus]);
+    }, [
+        chat.loading,
+        chat.sending,
+        composerStatus,
+        onAssistantStatusChange,
+        runtimeStatus,
+    ]);
 
     useEffect(() => {
         let active = true;
