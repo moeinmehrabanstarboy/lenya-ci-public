@@ -298,3 +298,231 @@
         transition: none;
     }
 }
+
+
+/* Audio modes use a dedicated high-contrast palette inside the portal.
+   The portal lives under document.body, outside the app's .dark wrapper. */
+.flame-assistant-panel.dark {
+    --background: #071326;
+    --foreground: #edf5ff;
+    --card: #0d1d35;
+    --card-foreground: #edf5ff;
+    --popover: #10213d;
+    --popover-foreground: #edf5ff;
+    --muted: #1b2d49;
+    --muted-foreground: #b6c8e4;
+    --primary: #67c7ff;
+    --primary-foreground: #071326;
+    --secondary: #1a3152;
+    --secondary-foreground: #e7f2ff;
+    --accent: #203b61;
+    --accent-foreground: #f5f9ff;
+    --border: rgba(148, 181, 226, 0.26);
+    --input: rgba(148, 181, 226, 0.32);
+    --ring: #83d2ff;
+}
+
+/* Voice-message bubbles and native audio controls. */
+.flame-assistant-panel__chat
+    article[data-display-mode='audio']
+    > div:last-child {
+    min-width: min(100%, 14rem);
+    border-color: rgba(130, 176, 230, 0.3);
+}
+
+.flame-assistant-panel__chat
+    article[data-display-mode='audio'][data-message-role='user']
+    > div:last-child {
+    border: 1px solid rgba(75, 156, 255, 0.42);
+    background: linear-gradient(
+        145deg,
+        rgba(30, 93, 166, 0.48),
+        rgba(19, 53, 105, 0.72)
+    ) !important;
+    color: #f0f7ff !important;
+}
+
+.flame-assistant-panel__chat
+    article[data-display-mode='audio'][data-message-role='assistant']
+    > div:last-child {
+    border: 1px solid rgba(116, 166, 224, 0.26);
+    background: linear-gradient(
+        145deg,
+        rgba(17, 36, 66, 0.98),
+        rgba(10, 23, 45, 0.98)
+    ) !important;
+    color: #edf5ff !important;
+}
+
+.flame-assistant-panel__chat article[data-display-mode='audio'] p {
+    color: #c4d5ec;
+}
+
+.flame-assistant-panel__chat article[data-display-mode='audio'] audio {
+    display: block;
+    width: 100%;
+    max-width: 24rem;
+    min-width: 0;
+    height: 46px;
+    margin-top: 7px;
+    padding: 5px;
+    border: 1px solid rgba(115, 174, 237, 0.34);
+    border-radius: 12px;
+    background: rgba(5, 15, 32, 0.98);
+    color-scheme: dark;
+    accent-color: #67c7ff;
+}
+
+/* The voice-message composer receives a blue/cyan identity, with recording
+   and transcription states remaining easy to distinguish. */
+.flame-assistant-panel__chat
+    form[data-experience-mode='voice-message']
+    > div:first-of-type {
+    border-color: rgba(103, 199, 255, 0.38);
+    background: linear-gradient(
+        135deg,
+        rgba(18, 49, 83, 0.96),
+        rgba(9, 25, 48, 0.98)
+    );
+}
+
+.flame-assistant-panel__chat
+    form[data-experience-mode='voice-message']
+    [data-voice-status-active='true'] {
+    color: #c5d8f1;
+}
+
+.flame-assistant-panel__chat [data-voice-control='message'] {
+    border-color: rgba(103, 199, 255, 0.42);
+    background: rgba(40, 117, 180, 0.18);
+    color: #8bd8ff;
+}
+
+.flame-assistant-panel__chat
+    [data-voice-control='message'][data-voice-status='recording'] {
+    border-color: rgba(251, 113, 133, 0.78);
+    background: rgba(190, 24, 93, 0.24);
+    color: #ffb7c4;
+    box-shadow: 0 0 0 3px rgba(244, 63, 94, 0.1);
+}
+
+.flame-assistant-panel__chat
+    [data-voice-control='message'][data-voice-status='transcribing'],
+.flame-assistant-panel__chat
+    [data-voice-control='message'][data-voice-status='requesting'] {
+    border-color: rgba(167, 139, 250, 0.58);
+    background: rgba(124, 92, 220, 0.2);
+    color: #d3c4ff;
+}
+
+/* Live-voice stage: cyan = ready/listening, rose = user recording,
+   violet = FAKI speaking/thinking. */
+.flame-assistant-panel__chat #lenya-live-voice-stage {
+    border-color: rgba(103, 199, 255, 0.34) !important;
+    background:
+        radial-gradient(
+            ellipse at 12% 0%,
+            rgba(61, 138, 220, 0.18),
+            transparent 58%
+        ),
+        linear-gradient(145deg, #102746 0%, #0b1a31 54%, #091529 100%) !important;
+    color: #edf5ff !important;
+}
+
+.flame-assistant-panel__chat
+    #lenya-live-voice-stage[data-live-voice-status='recording'] {
+    border-color: rgba(251, 113, 133, 0.48) !important;
+}
+
+.flame-assistant-panel__chat
+    #lenya-live-voice-stage[data-live-voice-status='speaking'],
+.flame-assistant-panel__chat
+    #lenya-live-voice-stage[data-live-voice-status='thinking'] {
+    border-color: rgba(167, 139, 250, 0.48) !important;
+}
+
+.flame-assistant-panel__chat
+    #lenya-live-voice-stage
+    [class*='text-muted-foreground'] {
+    color: #b8cbe6 !important;
+}
+
+.flame-assistant-panel__chat
+    #lenya-live-voice-stage
+    [class*='text-foreground'] {
+    color: #f0f6ff !important;
+}
+
+.flame-assistant-panel__chat
+    #lenya-live-voice-stage
+    [class*='text-primary'] {
+    color: #83d7ff !important;
+}
+
+.flame-assistant-panel__chat
+    #lenya-live-voice-stage
+    [class*='bg-background'] {
+    background-color: rgba(7, 22, 43, 0.88) !important;
+}
+
+.flame-assistant-panel__chat
+    #lenya-live-voice-stage
+    [class*='bg-muted'] {
+    background-color: rgba(35, 57, 88, 0.82) !important;
+    color: #d7e5f7 !important;
+}
+
+.flame-assistant-panel__chat
+    #lenya-live-voice-stage
+    [class*='text-rose-700'],
+.flame-assistant-panel__chat
+    #lenya-live-voice-stage
+    [class*='text-rose-600'] {
+    color: #ffb7c4 !important;
+}
+
+.flame-assistant-panel__chat
+    #lenya-live-voice-stage
+    [class*='text-violet-600'] {
+    color: #d1c2ff !important;
+}
+
+.flame-assistant-panel__chat
+    #lenya-live-voice-stage
+    textarea {
+    min-height: 7rem;
+    border-color: rgba(132, 178, 232, 0.36);
+    background: #07172d !important;
+    color: #f4f8ff !important;
+    caret-color: #83d7ff;
+}
+
+.flame-assistant-panel__chat
+    #lenya-live-voice-stage
+    textarea::placeholder {
+    color: #9eb4d4;
+}
+
+.flame-assistant-panel__chat
+    #lenya-live-voice-stage
+    button[class*='bg-primary'] {
+    border: 1px solid rgba(118, 211, 255, 0.62);
+    background: linear-gradient(135deg, #81d8ff, #4ba9ed) !important;
+    color: #06172c !important;
+}
+
+.flame-assistant-panel__chat
+    #lenya-live-voice-stage
+    button[class*='border-rose-500'] {
+    border-color: rgba(251, 113, 133, 0.68) !important;
+    background: rgba(190, 24, 93, 0.22) !important;
+    color: #ffc0ca !important;
+}
+
+.flame-assistant-panel__chat
+    #lenya-live-voice-stage
+    button[class*='border-violet-500'] {
+    border-color: rgba(167, 139, 250, 0.65) !important;
+    background: rgba(124, 92, 220, 0.22) !important;
+    color: #d9ccff !important;
+}
