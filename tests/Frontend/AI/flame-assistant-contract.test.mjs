@@ -12,7 +12,7 @@ const chat = read('resources/js/components/ai/assistant-chat.tsx');
 const composer = read('resources/js/components/ai/assistant-composer.tsx');
 const experience = read('resources/js/components/ai/lenya-ai-experience.tsx');
 
-test('flame visual keeps the transparent canvas and the original wake/orbit states', () => {
+void test('flame visual keeps the transparent canvas and the original wake/orbit states', () => {
     assert.match(visual, /getContext\('2d', \{ alpha: true \}\)/);
     assert.match(visual, /flame-active-change/);
     assert.match(visual, /orbitMode = next \? 'entering' : 'exiting'/);
@@ -23,7 +23,7 @@ test('flame visual keeps the transparent canvas and the original wake/orbit stat
     assert.match(visualStyles, /\.flame-assistant-visual\s*\{[\s\S]*?background:\s*transparent/);
 });
 
-test('canvas animation releases browser resources and respects reduced motion', () => {
+void test('canvas animation releases browser resources and respects reduced motion', () => {
     assert.match(visual, /cancelAnimationFrame\(animationFrame\)/);
     assert.match(visual, /observer\?\.disconnect\(\)/);
     assert.match(visual, /prefers-reduced-motion:\s*reduce/);
@@ -31,7 +31,7 @@ test('canvas animation releases browser resources and respects reduced motion', 
     assert.match(visual, /visibilitychange/);
 });
 
-test('only the AI launcher uses the flame; the launcher retains voice and keyboard access', () => {
+void test('only the AI launcher uses the flame; the launcher retains voice and keyboard access', () => {
     assert.match(host, /FlameAssistantVisual/);
     assert.doesNotMatch(host, /MessageCircle/);
     assert.match(host, /onFlameClick=\{toggleAssistant\}/);
@@ -47,7 +47,7 @@ test('only the AI launcher uses the flame; the launcher retains voice and keyboa
     assert.match(host, /focus\(\{ preventScroll: true \}\)/);
 });
 
-test('floating panel reuses the established AI chat and its three interaction modes', () => {
+void test('floating panel reuses the established AI chat and its three interaction modes', () => {
     assert.match(panel, /<AssistantChat/);
     assert.match(panel, /experienceMode=\{experienceMode\}/);
     assert.match(panel, /onAssistantStatusChange=\{onStatusChange\}/);
@@ -55,7 +55,7 @@ test('floating panel reuses the established AI chat and its three interaction mo
     assert.match(panel, /'live-voice'/);
 });
 
-test('flame status is sourced from real runtime, text and voice activity', () => {
+void test('flame status is sourced from real runtime, text and voice activity', () => {
     assert.match(chat, /runtimeStatus === 'error' \|\| runtimeStatus === 'unavailable'/);
     assert.match(chat, /chat\.sending/);
     assert.match(chat, /onAssistantStatusChange=\{setComposerStatus\}/);
@@ -65,7 +65,7 @@ test('flame status is sourced from real runtime, text and voice activity', () =>
     assert.match(composer, /onAssistantStatusChange\?\.\(assistantVisualStatus\)/);
 });
 
-test('full AI page uses the flame and retains text, voice-message and live-voice chat', () => {
+void test('full AI page uses the flame and retains text, voice-message and live-voice chat', () => {
     assert.match(experience, /<FlameAssistantVisual/);
     assert.match(experience, /<AssistantChat/);
     assert.match(experience, /'voice-message'/);
