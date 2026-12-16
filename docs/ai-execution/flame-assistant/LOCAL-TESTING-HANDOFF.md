@@ -19,6 +19,17 @@ Date: 2026-12-16
 - Duplicate chat header removed only from the floating window; the full `/ai` page keeps its toolbar.
 - Chat history area receives the available height; the composer starts as one line and grows to 176px before scrolling.
 
+
+
+## Audio and live-voice color refinement — 2026-12-16
+
+- The floating panel activates its own dark theme because the body-level portal is outside the app's original dark wrapper.
+- Voice-message bubbles now use distinct blue user and dark-blue assistant surfaces; native audio players use dark controls.
+- Voice-message microphone colors distinguish idle/listening (cyan), recording (rose) and transcription (violet).
+- Live voice has a dark-blue stage with high-contrast labels and buttons: cyan ready/listening, rose recording, violet FAKI speaking/thinking. Transcript textarea and action buttons have explicit contrast styles.
+- Latest code revision: `b8fc38b3c8ab7b29f351a71be2c824ec55eff8f9`. At last poll, tests run `49913667007` pending, operations-MySQL run `49913666832` queued and security run `49913666914` in progress. Browser, voice, FAKI visual/frontend and formatter workflows were still queued/in progress. No final pass is claimed.
+- Local WAMP/browser color acceptance is still required.
+
 ## Delivered
 
 - Transparent reusable Glyph flame with sleeping/waking eyes, blink sequence, travelling energy orbit, delayed halo and animated voice waves.
