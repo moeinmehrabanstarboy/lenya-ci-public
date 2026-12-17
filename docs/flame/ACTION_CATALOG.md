@@ -240,7 +240,7 @@ The model never performs a write directly. It can prepare an action preview; the
 
 The current registry is **not yet a complete Action Registry for Lenya**.
 
-- Fifteen executable write actions are currently registered across the existing workspace provider and Shared Operations provider. Sales, purchases, customers, suppliers, invoices, payments, receipts, reservations, operational stock mutations and most other existing create/update/status workflows do not yet have dedicated executable AI actions.
+- Historical baseline note: at the initial audit revision, fifteen executable write actions were registered. Subsequent tranches added Shared Operations setup, drafts, status transitions, inventory reconciliation and an inventory-only purchase-return action. The current exact inventory is summarized at the top of this catalog; full coverage remains partial.
 - The current read tools are selective: Finance, projects, manufacturing orders, inventory/catalog, tax submission status, payroll status, branch directory/staff and vertical summaries are covered, but not every page, entity or report has a dedicated read tool.
 - The form catalog contains only the three forms listed above. A temporary form draft is not proof that the corresponding business operation has been saved.
 - The orchestrator currently supports bounded sequential reads but does not yet implement a durable multi-step write plan with dependency tracking, per-step approvals, compensation/rollback and resumable execution.
