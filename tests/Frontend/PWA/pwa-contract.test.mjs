@@ -97,9 +97,7 @@ void test('service worker validates network and cached asset MIME types before s
         ),
     );
     assert.ok(
-        serviceWorker.includes(
-            'hasExpectedBuildAssetContentType(url, cached)',
-        ),
+        serviceWorker.includes('hasExpectedBuildAssetContentType(url, cached)'),
     );
     assert.ok(serviceWorker.includes('await cache.delete(request)'));
     assert.ok(serviceWorker.includes("css: ['text/css']"));
