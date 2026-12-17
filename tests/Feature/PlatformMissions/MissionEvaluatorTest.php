@@ -6,6 +6,7 @@ use App\Models\PlatformMission;
 use App\Models\User;
 use App\Services\PlatformMissions\MissionEvaluator;
 use App\Services\PlatformMissions\PointsLedgerService;
+use Illuminate\Auth\Events\Login;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 
@@ -58,6 +59,34 @@ class MissionEvaluatorTest extends TestCase
         $this->assertSame(0, app(PointsLedgerService::class)->balance($user));
     }
 
+    public function test_login_never_replays_registration_or_verification_missions(): void
+    {
+        $user = User::factory()->create(['email_verified_at' => now()]);
+        foreach ([
+            ['registered-once-login', 'auth.user_registered'],
+            ['email-verified-login', 'auth.email_verified'],
+            ['profile-completed-login', 'user.profile_completed'],
+        ] as [$code, $eventKey]) {
+            PlatformMission::query()->create([
+                'code' => $code,
+                'title' => 'مأموریت رویداد '.$eventKey,
+                'mission_type' => 'event',
+                'verification_method' => 'automatic',
+                'event_key' => $eventKey,
+                'points_reward' => 100,
+                'recurrence' => 'once',
+                'per_user_limit' => 1,
+                'status' => PlatformMission::STATUS_ACTIVE,
+            ]);
+        }
+
+        event(new Login('web', $user, false));
+
+        $this->assertSame(0, app(PointsLedgerService::class)->balance($user));
+        $this->assertDatabaseCount('user_mission_progress', 0);
+        $this->assertDatabaseCount('user_points_ledger', 0);
+    }
+
     public function test_profile_completion_is_awarded_only_after_the_profile_update_event(): void
     {
         $user = User::factory()->create(['email_verified_at' => now()]);
@@ -74,7 +103,7 @@ class MissionEvaluatorTest extends TestCase
         ]);
 
         $evaluator = app(MissionEvaluator::class);
-        $evaluator->syncUserState($user);
+        event(new Login('web', $user, false));
 
         $this->assertSame(0, app(PointsLedgerService::class)->balance($user));
         $this->assertDatabaseCount('user_mission_progress', 0);
