@@ -1524,8 +1524,13 @@ class SharedOperationsService
             ->map(static fn ($name): string => mb_strtolower(trim((string) $name)))
             ->unique()
             ->count();
+        $seededCodes = DB::table('operations_units')
+            ->where('tenant_id', $tenantId)
+            ->where('workspace_id', $workspaceId)
+            ->whereIn('code', array_column($definitions, 'code'))
+            ->count();
 
-        if ($seededCanonicalNames === count($definitions)) {
+        if ($seededCanonicalNames === count($definitions) && $seededCodes === count($definitions)) {
             return;
         }
 

@@ -265,6 +265,9 @@ void test('catalog and inventory workflows are wired through immutable backend r
     assert.match(service, /entered_unit_id/);
     assert.match(service, /reserved_quantity/);
     assert.match(service, /operations_stocktake_items/);
+    assert.match(service, /واحدهای استاندارد سیستم همیشه فعال می‌مانند/);
+    assert.match(service, /canonicalNameForLegacyName/);
+    assert.match(component, /Boolean\(row\.is_system\)/);
     assert.match(service, /'canManageInventory'\s*=>\s*\$canManageInventory/);
     assert.match(
         service,

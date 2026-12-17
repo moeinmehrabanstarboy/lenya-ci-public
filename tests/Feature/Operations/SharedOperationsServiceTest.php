@@ -2901,6 +2901,40 @@ class SharedOperationsServiceTest extends TestCase
         ]);
     }
 
+    public function test_legacy_unit_abbreviation_retries_against_the_canonical_system_unit(): void
+    {
+        [$owner, $tenant, $workspace] = $this->business('تکرار واحد قدیمی');
+        $service = app(SharedOperationsService::class);
+        $payload = [
+            'idempotency_key' => 'legacy-kg-product-once',
+            'sku' => 'LEGACY-KG-01',
+            'name' => 'کالای واحد کیلوگرم',
+            'type' => 'product',
+            'unit' => 'kg',
+            'track_inventory' => true,
+        ];
+
+        $productId = $service->storeProduct($workspace->getKey(), $owner, $payload);
+        $replayedId = $service->storeProduct($workspace->getKey(), $owner, $payload);
+        $unitId = (int) DB::table('operations_products')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('id', $productId)
+            ->value('unit_id');
+
+        $this->assertSame($productId, $replayedId);
+        $this->assertDatabaseHas('operations_units', [
+            'id' => $unitId,
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $workspace->getKey(),
+            'code' => 'SYS-MASS-KG',
+            'name' => 'کیلوگرم',
+            'ucum_code' => 'kg',
+            'is_system' => true,
+            'status' => 'active',
+        ]);
+    }
+
     public function test_standard_and_product_specific_unit_conversions_preserve_workspace_scope(): void
     {
         [$owner, $tenant, $workspace] = $this->business('تبدیل واحدها');
