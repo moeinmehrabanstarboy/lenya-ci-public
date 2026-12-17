@@ -9,6 +9,7 @@ use App\Models\RewardRedemption;
 use App\Models\Subscription;
 use App\Models\SubscriptionRewardGrant;
 use App\Models\User;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 
@@ -145,8 +146,9 @@ final class RewardRedemptionService
                     $entitlement->feature_key => is_array($entitlement->value) ? $entitlement->value : [],
                 ])->all();
 
-            $startsAt = now();
-            $endsAt = $startsAt->copy()->addDays((int) $lockedReward->duration_days);
+            $localStartsAt = Carbon::now(config('platform_missions.timezone', 'Asia/Tehran'));
+            $startsAt = $localStartsAt->copy()->utc();
+            $endsAt = $localStartsAt->copy()->addDays((int) $lockedReward->duration_days)->utc();
             $grant = SubscriptionRewardGrant::query()->create([
                 'tenant_id' => $tenant->getKey(),
                 'user_id' => $lockedUser->getKey(),
