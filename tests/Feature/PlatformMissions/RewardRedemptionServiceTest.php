@@ -159,7 +159,7 @@ class RewardRedemptionServiceTest extends TestCase
                 'tax_inclusive' => false,
             ],
         );
-        $plan->entitlements()->firstOrCreate(
+        $plan->entitlements()->updateOrCreate(
             ['feature_key' => 'business_workspaces'],
             ['value' => ['enabled' => true, 'limit' => 1]],
         );
