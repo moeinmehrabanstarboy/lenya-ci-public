@@ -145,3 +145,15 @@ Latest observed GitHub Actions state:
 - main ref checked again: 0339f608ea3055254128e7008210a1311838a14d; development remains 0339f608ea3055254128e7008210a1311838a14d.
 - This final snapshot is documentation-only; no application runtime code was changed after the test additions noted above.
 - Next action: continue repository-wide consumer and authorization review; get the pending tests executed before any claim of merge readiness.
+
+## Integration attempt — PR #167 (2026-12-17)
+
+- مالک ادغام این شاخه به `development` را صریحاً مجاز کرد؛ `main` خارج از محدوده است.
+- PR #167: https://github.com/moeinmehrabanstarboy/lenya-ci-public/pull/167، base=`development`.
+- پیش از reconcile: feature روی `9a21e597d4343b116e7af42d4e5fe22f88394bf9` و development روی `0339f608ea3055254128e7008210a1311838a14d` بود؛ اختلاف 88 ahead / 5 behind.
+- دو سند مشترک با توسعه جدیدتر تعارض داشتند. روی feature، Checkpoint کامل development حفظ و یادداشت SPA/PWA به آن افزوده شد؛ سند مأموریت‌ها نیز با نسخه جدیدتر development جایگزین شد.
+- Commitهای reconcile روی feature: `00c02634c94495f990129a595e6024842d66d5d8` و `ac77a50a98f6792d97068cd4abf1382039baa372`؛ آخرین HEAD feature اکنون `ac77a50a98f6792d97068cd4abf1382039baa372` است.
+- PR API پس از reconcile همچنان `mergeable=false` گزارش می‌کند؛ بنابراین تعارض ادغام هنوز توسط GitHub حل‌شده تأیید نشده است.
+- Combined status و workflow runهای push و pull_request برای HEAD جدید، خالی هستند. تست‌های Dashboard/TenantSwitch و تمام required checks روی exact HEAD تأیید نشده‌اند.
+- **هیچ merge انجام نشد.** به‌علت وضعیت mergeable=false و نبود شواهد CI، ادغام اجباری یا دور زدن بررسی‌ها ناایمن است.
+- اقدام بعدی: از GitHub PR mergeability/conflict details را تازه‌سازی و علت باقیمانده را رفع کن؛ سپس workflowهای لازم را روی exact PR head اجرا/تأیید کن. فقط وقتی mergeable=true و تمام required checks موفق شدند، PR #167 را با merge commit به `development` ادغام کن. `main` را تغییر نده.
