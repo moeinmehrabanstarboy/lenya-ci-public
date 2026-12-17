@@ -8,7 +8,9 @@ use App\Ai\Actions\ToolRegistry;
 use App\Ai\Actions\Providers\VerticalOperationsActionToolProvider;
 use App\Models\Plan;
 use App\Models\User;
+use App\Services\Gaming\GamingCenterService;
 use App\Services\Hospitality\HospitalityService;
+use App\Services\Restaurant\RestaurantService;
 use App\Services\Tenancy\ProvisionPersonalTenant;
 use App\Services\Workspaces\CreateBranch;
 use App\Services\Workspaces\CreateBusinessWorkspace;
@@ -16,6 +18,7 @@ use App\Support\Tenancy\CurrentTenant;
 use App\Support\Workspaces\CurrentWorkspace;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
+use Symfony\Component\HttpKernel\Exception\HttpExceptionInterface;
 use Tests\TestCase;
 
 final class VerticalOperationsActionToolProviderTest extends TestCase
@@ -417,6 +420,121 @@ final class VerticalOperationsActionToolProviderTest extends TestCase
     }
 
     /** @return array{0: User, 1: object, 2: object, 3: object, 4: array<string, mixed>} */
+
+    public function test_vertical_transitions_reject_records_from_another_branch(): void
+    {
+        $cases = [
+            [
+                'business_type' => 'hotel',
+                'tool_key' => 'hospitality.housekeeping.task.transition',
+                'table' => 'hospitality_housekeeping_tasks',
+                'status' => 'pending',
+                'create' => function (User $owner, int $workspaceId, int $branchId): int {
+                    $hospitality = app(HospitalityService::class);
+                    $roomTypeId = $hospitality->createRoomType($workspaceId, $branchId, $owner, [
+                        'name' => 'نوع اتاق شعبه دیگر',
+                        'capacity' => 2,
+                    ]);
+                    $roomId = $hospitality->createRoom($workspaceId, $branchId, $owner, [
+                        'room_type_id' => $roomTypeId,
+                        'room_number' => 'FB-101',
+                    ]);
+
+                    return $hospitality->createHousekeepingTask($workspaceId, $branchId, $owner, [
+                        'room_id' => $roomId,
+                        'task_type' => 'cleaning',
+                        'priority' => 'normal',
+                        'title' => 'وظیفه شعبه دیگر',
+                        'idempotency_key' => 'foreign-branch-housekeeping-0001',
+                    ]);
+                },
+                'arguments' => fn (int $id): array => [
+                    'task_id' => $id,
+                    'expected_revision' => 1,
+                    'next_status' => 'in_progress',
+                    'reason' => 'تغییر وضعیت',
+                ],
+            ],
+            [
+                'business_type' => 'restaurant',
+                'tool_key' => 'restaurant.waitlist.transition',
+                'table' => 'restaurant_waitlist_entries',
+                'status' => 'waiting',
+                'create' => function (User $owner, int $workspaceId, int $branchId): int {
+                    return app(RestaurantService::class)->createWaitlistEntry($workspaceId, $branchId, $owner, [
+                        'guest_name' => 'مهمان شعبه دیگر',
+                        'party_size' => 2,
+                        'idempotency_key' => 'foreign-branch-restaurant-waitlist-0001',
+                    ]);
+                },
+                'arguments' => fn (int $id): array => [
+                    'entry_id' => $id,
+                    'expected_revision' => 1,
+                    'next_status' => 'ready',
+                    'reason' => 'نوبت آماده است',
+                ],
+            ],
+            [
+                'business_type' => 'gaming_center',
+                'tool_key' => 'gaming.waitlist.transition',
+                'table' => 'gaming_waitlist_entries',
+                'status' => 'waiting',
+                'create' => function (User $owner, int $workspaceId, int $branchId): int {
+                    return app(GamingCenterService::class)->createWaitlistEntry($workspaceId, $branchId, $owner, [
+                        'guest_name' => 'بازیکن شعبه دیگر',
+                        'device_type' => 'playstation',
+                        'party_size' => 2,
+                        'idempotency_key' => 'foreign-branch-gaming-waitlist-0001',
+                    ]);
+                },
+                'arguments' => fn (int $id): array => [
+                    'entry_id' => $id,
+                    'expected_revision' => 1,
+                    'next_status' => 'ready',
+                    'reason' => 'نوبت آماده است',
+                ],
+            ],
+        ];
+
+        foreach ($cases as $index => $case) {
+            [$owner, $tenant, $workspace, $mainBranch, $context] = $this->createBusinessContext($case['business_type']);
+            $workspaceId = (int) $workspace->getKey();
+            $foreignBranch = app(CreateBranch::class)->execute($workspace, $owner, [
+                'name' => 'شعبه خارجی '.$case['business_type'],
+                'city' => 'تهران',
+            ]);
+            $recordId = $case['create']($owner, $workspaceId, (int) $foreignBranch->getKey());
+            $arguments = $case['arguments']($recordId);
+
+            $lifecycle = app(ActionLifecycleService::class);
+            $action = $lifecycle->createPreview(
+                $case['tool_key'],
+                $arguments,
+                'foreign-branch-transition-'.($index + 1).'-0001',
+                $context,
+            );
+            $lifecycle->approve((string) $action->public_id, (string) $action->snapshot_hash, $context);
+
+            try {
+                $lifecycle->execute((string) $action->public_id, (string) $action->snapshot_hash, $context);
+                $this->fail('A vertical transition must not mutate a record owned by another branch.');
+            } catch (HttpExceptionInterface $exception) {
+                $this->assertSame(404, $exception->getStatusCode());
+            }
+
+            $this->assertDatabaseHas($case['table'], [
+                'tenant_id' => $tenant->getKey(),
+                'workspace_id' => $workspaceId,
+                'branch_id' => $foreignBranch->getKey(),
+                'id' => $recordId,
+                'status' => $case['status'],
+                'revision' => 1,
+            ]);
+            $this->assertNotSame((int) $mainBranch->getKey(), (int) $foreignBranch->getKey());
+        }
+    }
+
+
     private function createBusinessContext(string $businessType): array
     {
         $owner = User::factory()->create();
