@@ -184,23 +184,7 @@ final class NavigationTargetRegistry
      */
     public function privateDestinationFor(User $user, string $targetKey): ?string
     {
-        $tenant = $user->personalTenant()->first();
-
-        if (
-            ! $tenant
-            || (int) $tenant->personal_owner_id !== (int) $user->getKey()
-        ) {
-            return null;
-        }
-
-        $workspace = $tenant->personalWorkspace()->first();
-
-        if (
-            ! $workspace
-            || ! $workspace->isPersonal()
-            || (int) $workspace->tenant_id !== (int) $tenant->getKey()
-            || (int) $workspace->personal_tenant_id !== (int) $tenant->getKey()
-        ) {
+        if (! $this->ownsPersonalWorkspace($user)) {
             return null;
         }
 
@@ -213,6 +197,25 @@ final class NavigationTargetRegistry
         return null;
     }
 
+    private function ownsPersonalWorkspace(User $user): bool
+    {
+        $tenant = $user->personalTenant()->first();
+
+        if (
+            ! $tenant
+            || (int) $tenant->personal_owner_id !== (int) $user->getKey()
+        ) {
+            return false;
+        }
+
+        $workspace = $tenant->personalWorkspace()->first();
+
+        return $workspace !== null
+            && $workspace->isPersonal()
+            && (int) $workspace->tenant_id === (int) $tenant->getKey()
+            && (int) $workspace->personal_tenant_id === (int) $tenant->getKey();
+    }
+
     /**
      * Private navigation is limited to authenticated account-owned routes.
      * A short-lived relative signature protects the account-switch endpoint.
@@ -222,10 +225,17 @@ final class NavigationTargetRegistry
      */
     public function forPrivateUser(User $user): array
     {
+        if (! $this->ownsPersonalWorkspace($user)) {
+            return [
+                'workspace_id' => null,
+                'targets' => [],
+            ];
+        }
+
         $targets = [];
 
         foreach (self::PRIVATE_TARGETS as $target) {
-            if ($this->privateDestinationFor($user, $target['key']) === null) {
+            if (! Route::has($target['route'])) {
                 continue;
             }
 
