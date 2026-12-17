@@ -4778,35 +4778,46 @@ All validation below ran against feature HEAD `41df52134434a293a272a589d7be479c1
 - FAKAP workspace browser run `50113019742` همچنان failure مستقل کنتراست داشبورد را نشان می‌دهد: متن‌های بسیار روشن روی زمینه سفید. این مورد در این تغییر test-only اصلاح نشده است.
 - اقدام بعدی: تکمیل runهای بالا؛ اگر تست/formatter/MySQL روی exact HEAD سبز شدند، PR پیگیری برای انتقال اصلاحات تستی development به main ساخته و با روش merge عادی ادغام شود. ایراد کنتراست FAKAP باید به‌عنوان کار مستقل باقی بماند.
 
----
+## Missions Acquisition & Trial Rewards — بازتعریف دامنه محصول (2026-12-17)
 
-## دستیار اول — ادامه مأموریت Lenya SPA/PWA — 2026-12-17
+- درخواست مالک روشن کرد این قابلیت **موتور جذب مشتری و تبدیل به خریدار** است: ادمین مأموریت و امتیاز تعریف می‌کند؛ کاربر با تکمیل معتبر امتیاز می‌گیرد و برای دریافت دسترسی موقت نرم‌افزار/مزایا خرج می‌کند.
+- سند قبلی به‌طور کامل با مشخصات جدید جایگزین شد: `docs/product/platform-missions-and-rewards.md`.
+- Commit بازنگری سند: `fba0c5c1b5c603324eb44d46f6fe31896aac173e`.
+- دامنه کیف امتیاز: حساب سراسری `User`؛ با Loyalty مشتریان Workspace کاملاً جدا.
+- یافته اتصال پلن: پلن‌ها و امکانات در `plans` / `plan_entitlements`؛ `subscriptions` یکتا برای Tenant؛ `EntitlementService` مرجع مجوز امکانات؛ `ChangeSubscriptionPlan` جریان تغییر اشتراک موجود.
+- تصمیم معماری: Trial پاداشی باید به شکل Temporary Reward Grant مستقل و زمان‌دار روی Tenant شخصی کاربر اعمال شود؛ نباید payment جعلی یا subscription پولی جدید/تمدید خودکار ایجاد کند. پس از پایان grant، دسترسی به اشتراک پایه برگردد.
+- نردبان اقتصادی: یک جایزه ورودی قابل‌دستیابی از مأموریت‌های عادی؛ پلن Growth در MVP با امتیاز کامل قابل دریافت نباشد و امتیاز فقط با سقف مشخص تخفیف جزئی روی خرید پولی بدهد. پنل باید حداکثر امتیاز ممکن و آستانه جوایز را محاسبه کند.
+- مأموریت‌های نمونه: تأیید ایمیل/موبایل، تکمیل پروفایل، ساخت و راه‌اندازی فضای کاری، فعالیت واقعی محصول، دعوت کاربر جدید؛ مأموریت مدرک هویتی و ویدئو فقط بعد از تأیید معتبر امتیاز می‌گیرند.
+- حریم خصوصی: اصل مدرک و ویدئو تا حد ممکن توسط سرویس احراز هویت نگهداری شود؛ در صورت ضرورت ذخیره در Lenya، private encrypted storage، مجوز حداقلی، audit دسترسی، لینک موقت و حذف زمان‌بندی‌شده الزامی است. پردازش فنی چهره برای شناسایی می‌تواند داده بیومتریک حساس ایجاد کند؛ پیش از فعال‌سازی باید DPIA و بررسی حقوقی انجام شود. منابع رسمی در سند درج شده‌اند.
+- فایل‌های application، migration و tests در این برش تغییر نکرده‌اند. فقط سند محصول تغییر کرده است؛ تست نرم‌افزاری اجرا نشده است.
+- HEAD development هنگام ثبت این Checkpoint: `fba0c5c1b5c603324eb44d46f6fe31896aac173e`. main در بررسی: `1e5ca76d96fc9560a16201c2b561f6b1aaee6737` و هیچ تغییری روی main انجام نشده است.
+- گام بعدی توسعه: فاز صفر — inventory رویدادهای واقعی، دسترسی ادمین، مالکیت Tenant شخصی، و تحلیل ادغام Temporary Grant در EntitlementService؛ سپس migration/serviceهای فاز ۱.
+- هیچ PR یا merge انجام نشده است.
 
-**شاخه اختصاصی:** `feature/lenya-spa-pwa-platform`  
-**آخرین ref شاخه پیش از ثبت این رکورد:** `dc2d0dedd4490428ad6a2c66055b993e0bee827b`  
-**کد آزموده‌شده:** `46bb24348d2507c50ec46195ff7c45f6aec02159`  
-**مبنای شاخه:** `development` @ `dde626971bcd499065f0e8e3212116a949aecd3e`  
-**آخرین refهای مشاهده‌شده development و main:** هر دو `0339f608ea3055254128e7008210a1311838a14d`
 
-### وضعیت Git
-- شاخه اختصاصی 63 Commit جلوتر و 5 Commit عقب‌تر از development است؛ merge base همان SHA مبناست.
-- هیچ تغییر، merge، rebase یا cherry-pick روی development یا main انجام نشده است.
-- ادغام نیازمند اجازه صریح مالک است.
+## Latest development → main promotion — PR #164 (2026-12-17)
 
-### Inventory و Route
-- Tree کامل شاخه: 132 صفحه React، 93 کامپوننت React و 29 فایل Route.
-- Inventory صفحات و کامپوننت‌ها با Tree تطبیق داده شد؛ یک صفحه رزرو و هفت کامپوننت جاافتاده اضافه شدند.
-- صفحات/کامپوننت‌های کاملاً پذیرفته‌شده: 0/132 و 0/93؛ ثبت در Inventory به‌معنی پذیرش نیست.
-- Static route declarations: 545.
-- Laravel runtime `route:list --json`: 592 Route و صفر مقصد Controller/Action نامعتبر.
-- خروجی Runtime به‌عنوان Artifact CI با شناسه `17152263241` ثبت شده است. این بررسی اثبات صحت Policy یا Tenant Isolation نیست.
+- Owner explicitly authorized promotion of the latest `development` branch to `main`.
+- Source HEAD at PR creation: `4e4d2d7674c03cbb9bd32792a6ec425c8022ae6d`.
+- `main` HEAD before merge: `1e5ca76d96fc9560a16201c2b561f6b1aaee6737`.
+- PR #164: https://github.com/moeinmehrabanstarboy/lenya-ci-public/pull/164 — merged and closed with GitHub's normal **Merge Commit** method.
+- Merge commit on `main`: `8cc39cf55bc68e36d044fd6fe85d7056b8beff03`.
+- Exact changed-file scope was five files: this checkpoint, `docs/product/platform-missions-and-rewards.md`, and three frontend contract tests. No application runtime files were included.
+- Latest code/test commit in the PR: `0d7e3fccedb3e10417e29044ffcc22852e7f039b`. Its four exact-commit workflows completed successfully: tests `50114225928`, MySQL 8.4 `50114225888`, security audit `50114225985`, and frontend formatter `50114225978`.
+- The two commits after that code/test commit were documentation-only (`fba0c5c` product design and `4e4d2d7` checkpoint refresh).
+- Post-merge Actions lookup did not return runs for merge SHA `8cc39cf`; post-merge CI is not claimed as passed.
+- Automated owner-side browser acceptance for reservation flows, Jalali calendar, RTL/responsive, keyboard and screen-reader behavior in Windows/WAMP remains pending.
+- Post-merge compare showed `development` is fully contained in `main`; `main` is one merge commit ahead solely because the merge commit is recorded on the target branch. No force-push, rebase, reset, squash or source-branch deletion occurred.
 
-### نتایج تست واقعی
-- SQLite suite، regressionها، migration rollback/reapply، frontend static checks، contracts، OpenAPI lint و production build: موفق، run `50131864904`، SHA `46bb243`.
-- Chromium PWA: 13/13 موفق، run `50131875240`، SHA `46bb243`.
-- Security audit: موفق، run `50131869477`، SHA `46bb243`.
-- MySQL 8.4، Laravel suite کامل و migration rollback/reapply: موفق، run `50131523184`، SHA `19a655e`. PHP/backend source تا SHA `46bb243` بدون تغییر بوده است.
-- WAMP محلی و نصب فیزیکی Android/iOS/Desktop هنوز اجرا نشده‌اند.
+**Next:** retain `development` as the working branch; verify post-merge CI when Actions results are available, complete owner-side WAMP acceptance, and continue the Platform Missions & Rewards implementation from the documented Phase 0 inventory.
 
-### ادامه
-ابتدا مصرف‌کنندگان `tenancy.*` در Frontend را کامل نگاشت کن؛ سپس query count، زمان DB و حجم payload مربوط به Dashboard/Workspace را با fixture امن اندازه بگیر. بعد بررسی Route/Policy/API/Tenant و رفتار Inertia SPA navigation/history/state را ادامه بده. تغییر در قرارداد shared tenancy بدون تکمیل نقشه مصرف‌کنندگان و تست مرز Tenant/Workspace انجام نشود.
+## ادغام پلتفرم SPA/PWA به development — PR #167 (2026-12-17)
+
+- مالک صریحاً انتقال شاخه `feature/lenya-spa-pwa-platform` به `development` را مجاز کرد؛ `main` خارج از محدوده و بدون تغییر است.
+- سرشاخه feature هنگام ایجاد PR: `9a21e597d4343b116e7af42d4e5fe22f88394bf9`؛ سرشاخه development: `0339f608ea3055254128e7008210a1311838a14d`.
+- PR #167: https://github.com/moeinmehrabanstarboy/lenya-ci-public/pull/167 — ادغام هنوز انجام نشده است.
+- اختلاف شاخه‌ها: feature دارای 88 commit اختصاصی و development دارای 5 commit جدیدتر از merge-base است. دو مسیر مشترک متعارض `docs/DEVELOPMENT_CHECKPOINT.md` و `docs/product/platform-missions-and-rewards.md` بودند.
+- برای حفظ آخرین وضعیت development، محتوای Checkpoint مقصد نگه داشته شد و این یادداشت ادغام به آن افزوده شد؛ سند مأموریت‌ها نیز با نسخه جدیدتر development یکسان‌سازی شد. Checkpoint اختصاصی SPA/PWA در `docs/ai-execution/assistant-1-spa-pwa/CHECKPOINT.md` مرجع جزئیات فنی است.
+- تست‌های جدید Dashboard و TenantSwitch روی SHA فعلی feature هنوز CI دقیق ندارند؛ ممیزی کامل Tenant/API/Policy، سنجش performance، Inertia navigation acceptance و WAMP/device acceptance نیز باز است. ادغام فقط پس از رفع conflict و ارزیابی دقیق تست‌ها انجام شود.
+- `WorkspaceTaxRegistrationController.php` برای بازبینی مستقل authorization علامت‌گذاری شده است؛ تست route-registration موجود، اثبات کنترل دسترسی نیست.
+- هیچ commit یا تغییری روی `main` انجام نشده است.
