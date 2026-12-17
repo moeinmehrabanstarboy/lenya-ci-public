@@ -4,7 +4,7 @@
 **Repository:** `moeinmehrabanstarboy/lenya-ci-public`  
 **Work branch:** `feature/reservation-checkin-checkout-lifecycle`  
 **Base branch:** `development`  
-**Branch HEAD:** `72a6ea54e388c037cb225a0c0647191f3f23d7a6`
+**Branch HEAD:** `e1c164f1dfb034f618ee33808ea1757c301db80c`
 **Last application-code HEAD validated by CI:** `b59c6183a3207d301f1d52a52695c847732c4d84`  
 **Base SHA at branch creation:** `f09302e96c3c4c9c4998e4ff9d6117b58664fc75`  
 **Current development HEAD (verified):** `bb76ade874a4b9d08e62ba0cee5b72af07856ae3`  
