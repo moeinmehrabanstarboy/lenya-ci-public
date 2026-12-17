@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Head } from '@inertiajs/react';
+import { Head, Link } from '@inertiajs/react';
 import {
     AudioLines,
     Bot,
@@ -78,7 +78,7 @@ export default function LenyaAiExperience() {
                         className="lenya-ai-experience__sidebar"
                         aria-label="ناوبری Lenya"
                     >
-                        <a href="/ai" className="lenya-ai-experience__brand">
+                        <Link href="/ai" className="lenya-ai-experience__brand">
                             <span
                                 className="lenya-ai-experience__brand-mark"
                                 aria-hidden="true"
@@ -119,7 +119,7 @@ export default function LenyaAiExperience() {
                                 );
 
                                 return item.href ? (
-                                    <a
+                                    <Link
                                         key={item.key}
                                         href={item.href}
                                         className={className}
@@ -128,7 +128,7 @@ export default function LenyaAiExperience() {
                                         }
                                     >
                                         {content}
-                                    </a>
+                                    </Link>
                                 ) : (
                                     <button
                                         key={item.key}
@@ -147,7 +147,7 @@ export default function LenyaAiExperience() {
 
                         <div className="lenya-ai-experience__sidebar-spacer" />
 
-                        <a
+                        <Link
                             href="/settings/profile"
                             className="lenya-ai-experience__profile"
                         >
