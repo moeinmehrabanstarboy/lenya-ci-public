@@ -20,7 +20,7 @@ Never create an unrestricted route dispatcher, SQL executor, shell executor, or 
 - Existing route inventory records **29 route files**, **545 direct route declarations**, and **131 React pages**. These are source-level counts, not a promise that every route or page has an AI action.
 - The AI navigation allowlist currently registers **69 destinations** (Workspace and private-account destinations combined).
 - Before the Shared Operations expansion, the action catalog contained 24 model-facing source-level tool keys and 3 executable writes.
-- The Shared Operations setup tranche adds five executable writes; the subsequent draft-document tranche adds two more. The current catalog is therefore 67 source-level keys and 46 executable writes, pending exact-head CI.
+- The Shared Operations setup tranche adds five executable writes; the subsequent draft-document tranche adds two more. The current catalog is therefore 69 source-level keys and 48 executable writes, pending exact-head CI.
 
 ## Domain matrix
 
@@ -32,9 +32,9 @@ Never create an unrestricted route dispatcher, SQL executor, shell executor, or 
 | Business finance and accounting | Workspace financial summary, analytics, budget read, project period report and audit read | Accounts/categories/cost centers; journal and transaction posting/reversal; financial documents; payables/receivables and settlement; bank reconciliation; cheque book/cheque lifecycle, reminders, allocations and reversals. Financial posting remains unavailable until risk and approval semantics are proven. |
 | Shared operations and inventory | Inventory read, catalog-product read, operations inventory read | Party, category, warehouse, unit, product, purchase-draft and sales-draft creation plus five status transitions are exposed. Purchase/sales drafts are non-final only; receipt, posting, stock movement, reservation and settlement remain separate.  inventory adjustment/transfer/stocktake; purchase receipt/return and sales posting/return; POS; cash shifts and movements. |
 | Store and commerce | Store inventory and product catalogue read | Store sales/purchases/returns, variants, price lists, reservations, customer operations and payments. Separate store permissions/profile gates must be preserved. |
-| Hospitality | Hotel overview and bounded room/rate/reservation/stay/housekeeping reads | Rate and pending reservation creation are exposed; reservation confirmation/transition, check-in/out, cancellation/refund remain restricted. check-in/out; folio items and settlement; housekeeping task create/assign/transition. Guest identity/contact/private notes and payment details must remain protected. |
+| Hospitality | Hotel overview and bounded room/rate/reservation/stay/housekeeping reads | Rate, pending reservation and waitlist creation are exposed; reservation/waitlist transitions, check-in/out and cancellation/refund remain restricted. check-in/out; folio items and settlement; housekeeping task create/assign/transition. Guest identity/contact/private notes and payment details must remain protected. |
 | Restaurant | Restaurant overview and bounded menu/table/order/reservation/inventory reads | Menu/category/modifier/recipe management; reservations/waitlist; order create/status/kitchen transitions; bills, settlement and payments. Payment capture and irreversible settlement need stronger risk review. |
-| Gaming center | Gaming overview and bounded station/session/catalog reads | Tariff/time package/service configuration and pending reservation creation are exposed; waitlist, session start/end/settlement remain restricted. session start/end/settlement; bill payment; result correction. Financial and result-correction transitions need stronger risk review. |
+| Gaming center | Gaming overview and bounded station/session/catalog reads | Tariff/time package/service configuration, pending reservation and waitlist creation are exposed; waitlist transitions, session start/end/settlement remain restricted. session start/end/settlement; bill payment; result correction. Financial and result-correction transitions need stronger risk review. |
 | Manufacturing | Bounded production-order read | BOM/work-center/station setup; costing policy and ledger mappings; order create/reserve/schedule/transition; material consumption; output/WIP issue and reversal; time logs and direct costs. |
 | Project accounting | Project list, period report and project creation | Contracts/revisions/guarantees; WBS revisions and stage weights; daily logs/progress reports; project transactions/ledger allocations; valuations/approvals/settlements/retention; documents. Financial and approval transitions need explicit per-step policies. |
 | Payroll and HR | Bounded payroll-run read | Employees, contracts/revisions/termination, rule sets, periods, time entries, corrections, run calculation/approval/posting and payslip data. Payroll PII and compensation require field-level output policy and independent reviewer checks. |
@@ -112,6 +112,8 @@ Production orders are planned only. BOM approval, material reservation/consumpti
 | `gaming.catalog_service.create` | `GamingCenterService::createCatalogService` | `gaming.manage` | Required |
 | `restaurant.reservation.create` | `RestaurantService::createReservation` | `restaurant.manage` | Required |
 | `gaming.reservation.create` | `GamingCenterService::createReservation` | `gaming.manage` | Required |
+| `restaurant.waitlist.create` | `RestaurantService::createWaitlistEntry` | `restaurant.manage` | Required |
+| `gaming.waitlist.create` | `GamingCenterService::createWaitlistEntry` | `gaming.manage` | Required |
 
 The provider is profile-gated and resolves an accessible active branch server-side. Housekeeping task creation enforces occupied-room and active-task constraints; restaurant table creation enforces active dining-area membership; Gaming station creation rechecks configuration permissions and idempotency.
 
