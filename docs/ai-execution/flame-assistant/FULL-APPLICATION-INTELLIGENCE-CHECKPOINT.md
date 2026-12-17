@@ -897,3 +897,46 @@ Each action uses strict input schemas, requires expected revision and reason, pr
 6. Keep PR #166 Draft and unmerged. Do not touch `development` or `main`.
 
 **Status:** page-level inventory is now recorded; four Restaurant menu/floor read sections have been implemented but exact-candidate CI is still pending. Full 131-page feature coverage is not complete.
+
+
+## Resume checkpoint — privacy-safe reservation and waitlist reads (2026-12-17)
+
+### Current GitHub state
+- Work branch / PR #166 head: `1fb3262f632c2a36e67fd5155d4848b702657244`.
+- Latest observed `development`: `225aa24bec00c5439fe859d3db302cc4d62b42f3`.
+- `main`: `0339f608ea3055254128e7008210a1311838a14d`.
+- Current compare: feature branch **244 ahead / 374 behind**, diverged. The integration gap has widened; do not rebase or merge without explicit user authorization.
+- PR #166 remains open, Draft, unmerged, and targets `development`.
+- No direct change, commit, push, merge or rebase to `development` or `main`.
+
+### Delivered read capabilities
+- Restaurant configuration reads: `menu_categories`, `modifier_groups`, `modifiers`, `areas`.
+- Restaurant operational reads: `reservations`, `waitlist`.
+- Gaming operational reads: `reservations`, `waitlist`.
+- Existing Hospitality reads continue to cover rooms, room types, rates, reservations, stays and housekeeping.
+- Reservation and waitlist reads call the existing domain service methods, preserving their branch/workspace/profile authorization checks. AI output omits guest/player identity, contact, IDs, financial amounts, payment data and private notes.
+- Fixed the existing ambiguous `tenant_id/workspace_id/branch_id` query predicates in `RestaurantService::waitlistData` by qualifying all three columns after the dining-area join.
+- Added regression coverage with real Restaurant and Gaming reservation/waitlist rows and assertions that private identity/contact fields never enter AI output.
+
+### Exact-head validation — `1fb3262...`
+- SQLite tests workflow `50186064386`: **success**. Full PHPUnit suite, purchase receipt integrity, workflow regression, SQLite migration rollback/reapply, static quality, OpenAPI lint, frontend contract tests, frontend build and loyalty regression all passed.
+- MySQL 8.4 workflow `50186064453`: **success**. Migrations, complete Laravel suite and rollback/reapply passed.
+- Security audit `50186064485`: **success**.
+- AI browser validation `50185620085`: **success** on preceding provider implementation candidate `514a3dcc...`; this predates the final query-qualification fix and test-only commit. It is not described as an exact-head browser run.
+- Earlier failed candidate `33831909...` exposed the ambiguous Restaurant waitlist query. The failure was corrected in `1fb3262...`; exact-head SQLite and MySQL suites now pass.
+
+### Page inventory and coverage
+- `docs/flame/PAGE_CAPABILITY_INVENTORY.md` records 131 route page modules (132 TSX/JSX files including one shared Payroll component).
+- Broader source baseline remains 29 route files / 545 direct route declarations / 69 AI navigation destinations.
+- Action catalog remains 78 source-level keys / 57 executable writes; the added read sections do not inflate write counts.
+- This is still partial coverage. Navigation is not equivalent to page operations, and most Workspace finance, personal finance, Store, payroll, tax, integrations, manufacturing, projects and admin/growth pages still need individual reconciliation.
+
+### Next tranche
+1. Add bounded read coverage for safe Store page sections and Workspace directory/configuration pages by reusing existing service methods, never controller dispatch.
+2. Continue page-by-page inventory of every form, transition, approval, report, import/export and side effect. Keep writes gated by strict schema, explicit approval, authorization recheck, revision and idempotency.
+3. Build a separate personal-scope lifecycle before adding personal-finance writes. Do not weaken workspace-only guards.
+4. Keep financial posting, refunds, settlement, payroll approval/payment, fiscal submissions, credentials, destructive deletes and external messaging human-operated until separately reviewed.
+5. Keep Flame appearance, animation, color, microphone and launcher unchanged.
+6. Keep PR #166 Draft and unmerged. Do not touch `development` or `main`; the 374-commit behind divergence requires explicit integration planning and user approval.
+
+**Status:** reservation/waitlist page reads and Restaurant menu/floor reads are implemented and exact-head SQLite, MySQL 8.4 and security validation pass. Full page/capability coverage remains incomplete; the next tranche is safe Store and Workspace page reads.

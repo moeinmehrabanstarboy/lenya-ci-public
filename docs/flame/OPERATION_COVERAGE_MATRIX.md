@@ -223,3 +223,16 @@ These are read-only and use the same active-profile, branch-membership and bound
 ## Page inventory baseline
 
 See `docs/flame/PAGE_CAPABILITY_INVENTORY.md` for the exact route-page source inventory and per-domain coverage summary. The repository tree contains 132 TSX/JSX files under `resources/js/pages`; one is a shared Payroll component file, leaving 131 page modules. This inventory is a traceability baseline, not a declaration that all page actions are integrated. Each page still needs route/controller, data, action, domain service, permission, scope, privacy and test reconciliation.
+
+
+## Reservation and waitlist page reads — 2026-12-17
+
+The vertical read provider now supports bounded, read-only sections for:
+- Restaurant: `reservations` and `waitlist`.
+- Gaming center: `reservations` and `waitlist`.
+
+These sections reuse the existing `RestaurantService::reservationsData`, `RestaurantService::waitlistData`, `GamingCenterService::reservationsData` and `GamingCenterService::waitlistData` methods. They preserve service-level workspace, module and branch checks. The AI serializer excludes guest/player names, contact information, raw record identifiers, payment fields and financial amounts; it returns only queue/booking timing, party size, status, revision and safe table/station labels.
+
+A regression test creates real reservation and waitlist records for both verticals, verifies the returned records are bounded, and checks that identity/contact values are absent. The first run exposed an existing ambiguous-column bug in RestaurantService::waitlistData after its dining-area join; the tenant/workspace/branch predicates are now explicitly qualified to the waitlist table. The corrected exact-head SQLite and MySQL suites both pass.
+
+The previous Restaurant menu/floor expansion remains in place: `menu_categories`, `modifier_groups`, `modifiers` and `areas`. These reads expose configuration fields only; modifier price deltas are omitted.
