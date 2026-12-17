@@ -119,29 +119,52 @@ export default function WorkspaceBranches({
     >(filters.status);
     const form = useForm<BranchForm>(defaults);
     const visibleBranches = branches.data;
-    const quotaTone =
-        branchQuota.remaining === 0 || branchQuota.used >= 8
+    const activeTone =
+        activeBranchCount >= 8
             ? 'critical'
-            : branchQuota.used >= 6
+            : activeBranchCount >= 6
               ? 'warning'
               : 'healthy';
-    const quotaToneClasses = {
+    const activeToneClasses = {
         healthy:
             'border-emerald-500/25 bg-emerald-500/5 text-emerald-700 dark:text-emerald-300',
         warning:
             'border-amber-500/25 bg-amber-500/5 text-amber-700 dark:text-amber-300',
         critical:
             'border-rose-500/25 bg-rose-500/5 text-rose-700 dark:text-rose-300',
+    }[activeTone];
+    const activeDotClasses = {
+        healthy: 'bg-emerald-500',
+        warning: 'bg-amber-500',
+        critical: 'bg-rose-500',
+    }[activeTone];
+    const quotaTone =
+        branchQuota.remaining === 0 || branchQuota.used >= 8
+            ? 'critical'
+            : (branchQuota.remaining !== null &&
+                    branchQuota.remaining <= 2) ||
+                branchQuota.used >= 6
+              ? 'warning'
+              : 'healthy';
+    const quotaToneClasses = {
+        healthy:
+            'border-border/70 bg-muted/40 text-muted-foreground',
+        warning:
+            'border-amber-500/25 bg-amber-500/5 text-amber-700 dark:text-amber-300',
+        critical:
+            'border-rose-500/25 bg-rose-500/5 text-rose-700 dark:text-rose-300',
     }[quotaTone];
     const quotaDotClasses = {
-        healthy: 'bg-emerald-500',
+        healthy: 'bg-muted-foreground/50',
         warning: 'bg-amber-500',
         critical: 'bg-rose-500',
     }[quotaTone];
     const capacityNotice =
         branchQuota.remaining === 0
             ? 'تمام ظرفیت شعب استفاده شده است.'
-            : branchQuota.used >= 8
+            : activeBranchCount >= 8 ||
+                (branchQuota.remaining !== null &&
+                    branchQuota.remaining <= 2)
               ? 'در حال استفاده از آخرین ظرفیت شعب هستید.'
               : null;
     const toastId = toast?.id ?? null;
@@ -206,12 +229,12 @@ export default function WorkspaceBranches({
                     ? { ...current, phase: 'exit' }
                     : current,
             );
-        }, 2700);
+        }, 3000);
         const removeTimer = window.setTimeout(() => {
             setToast((current) =>
                 current?.id === toastId ? null : current,
             );
-        }, 3000);
+        }, 3300);
 
         return () => {
             window.cancelAnimationFrame(enterFrame);
@@ -476,31 +499,43 @@ export default function WorkspaceBranches({
                     aria-atomic="true"
                 >
                     <span
-                        className={`inline-flex items-center gap-2 rounded-full border px-3 py-1.5 font-medium transition-colors duration-300 motion-reduce:transition-none ${quotaToneClasses}`}
+                        className={`inline-flex items-center gap-2 rounded-full border px-3 py-1.5 font-medium transition-colors duration-300 motion-reduce:transition-none ${activeToneClasses}`}
                     >
                         <span
                             aria-hidden="true"
-                            className={`size-2 shrink-0 rounded-full transition-colors duration-300 motion-reduce:transition-none ${quotaDotClasses}`}
+                            className={`size-2 shrink-0 rounded-full transition-colors duration-300 motion-reduce:transition-none ${activeDotClasses}`}
                         />
                         <span>شعب فعال:</span>
                         <strong className="tabular-nums">
                             {activeBranchCount.toLocaleString('fa-IR')}
                         </strong>
                     </span>
-                    {branchQuota.limit === null ? (
-                        <span className="text-muted-foreground">
-                            ظرفیت بدون سقف مشخص
-                        </span>
-                    ) : (
-                        <span className="text-muted-foreground">
-                            سهمیه مصرف‌شده:{' '}
-                            <strong className="font-semibold tabular-nums text-foreground">
-                                {branchQuota.used.toLocaleString('fa-IR')}
-                            </strong>
-                            {' / '}
-                            {branchQuota.limit.toLocaleString('fa-IR')}
-                        </span>
-                    )}
+                    <span
+                        className={`inline-flex items-center gap-2 rounded-full border px-3 py-1.5 transition-colors duration-300 motion-reduce:transition-none ${quotaToneClasses}`}
+                    >
+                        <span
+                            aria-hidden="true"
+                            className={`size-1.5 shrink-0 rounded-full ${quotaDotClasses}`}
+                        />
+                        {branchQuota.limit === null ? (
+                            <>
+                                سهمیه مصرف‌شده:{' '}
+                                <strong className="font-semibold tabular-nums text-foreground">
+                                    {branchQuota.used.toLocaleString('fa-IR')}
+                                </strong>
+                                · بدون سقف مشخص
+                            </>
+                        ) : (
+                            <>
+                                سهمیه مصرف‌شده:{' '}
+                                <strong className="font-semibold tabular-nums">
+                                    {branchQuota.used.toLocaleString('fa-IR')}
+                                </strong>
+                                {' / '}
+                                {branchQuota.limit.toLocaleString('fa-IR')}
+                            </>
+                        )}
+                    </span>
                     {capacityNotice && (
                         <span
                             className={`font-medium ${quotaToneClasses.split(' ').filter((name) => name.startsWith('text-')).join(' ')}`}
