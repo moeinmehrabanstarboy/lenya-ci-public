@@ -4810,3 +4810,23 @@ All validation below ran against feature HEAD `41df52134434a293a272a589d7be479c1
 - Post-merge compare showed `development` is fully contained in `main`; `main` is one merge commit ahead solely because the merge commit is recorded on the target branch. No force-push, rebase, reset, squash or source-branch deletion occurred.
 
 **Next:** retain `development` as the working branch; verify post-merge CI when Actions results are available, complete owner-side WAMP acceptance, and continue the Platform Missions & Rewards implementation from the documented Phase 0 inventory.
+## دستیار سوم — مأموریت Platform Missions & Rewards (2026-12-17)
+
+- مخزن: `moeinmehrabanstarboy/lenya-ci-public`.
+- شاخه کاری اختصاصی: `feature/mission-rewards-points-system-2026-12-17`.
+- شاخه مبنا: `development` در SHA `0339f608ea3055254128e7008210a1311838a14d`.
+- HEAD هنگام ایجاد شاخه: `0339f608ea3055254128e7008210a1311838a14d`. شاخه اختصاصی از همین commit ساخته شد؛ هنوز کد اجرایی در آن ثبت نشده است.
+- آخرین وضعیت بررسی‌شده: `development` و `main` هر دو روی `0339f608ea3055254128e7008210a1311838a14d` بودند. این مأموریت هیچ تغییر مستقیمی روی آن دو شاخه انجام نمی‌دهد.
+- شرح کامل مأموریت در فایل بارگذاری‌شده مالک (سیستم مأموریت‌ها، امتیاز، انقضای شمسی، جوایز، پنل کاربر/مدیر، امنیت و تست) مبناست.
+- سند محصول موجود `docs/product/platform-missions-and-rewards.md` در development دامنه و معماری اولیه را تعریف کرده بود؛ این سند در شاخه مأموریت با inventory واقعی تکمیل شد.
+- یافته‌های فاز صفر: wallet متعلق به User سراسری است و از Loyalty Workspace جدا می‌ماند؛ eventهای معتبر فعلی ثبت‌نام و تأیید ایمیل از Registered/Verified، ذخیره پروفایل از ProfileController، و provision فضای شخصی از ProvisionPersonalTenant می‌گذرند؛ مدیریت پلتفرم از GROWTH_PLATFORM_ADMIN_IDS/EnsureGrowthPlatformAdmin استفاده می‌کند؛ Tenant شخصی دارای personal_owner_id است؛ catalog پلن‌ها در plans/plan_entitlements و مرجع دسترسی EntitlementService است؛ دیسک خصوصی local در storage/app/private موجود است.
+- مدل اشتراک پاداشی: Temporary Reward Grant مستقل روی Tenant شخصی؛ بدون درج/تغییر اشتراک پولی یا پرداخت جعلی؛ با پایان grant، دسترسی پایه برمی‌گردد و دسترسی پولی بالاتر کم نمی‌شود.
+- محدودیت فعلی مخزن: مدل User فیلد phone و گروه سراسری ندارد. OTP تلفن و audience گروهی تا ایجاد زیرساخت معتبر در این شاخه فعال نمی‌شوند. پلن Growth جایزه تمام‌امتیازی نیست.
+- سیاست زمانی: زمان سرور و ذخیره‌سازی UTC؛ محاسبه چرخه مأموریت در Asia/Tehran؛ نمایش تاریخ با تقویم شمسی موجود frontend.
+- شواهد/مدارک: فقط private encrypted storage، مجوز محدود، لینک غیرعمومی، audit مشاهده/دانلود و حذف زمان‌بندی‌شده؛ مأموریت هویتی/ویدئویی تا بررسی قانونی/DPIA و سرویس تایید معتبر، پیش‌فرض فعال نمی‌شود.
+- فایل‌های تغییرکرده تا این نقطه: docs/product/platform-missions-and-rewards.md و docs/DEVELOPMENT_CHECKPOINT.md (در اولین commit شاخه اختصاصی).
+- Migrationها/کد اجرایی: هنوز ایجاد نشده.
+- تست اجراشده: بررسی GitHub tree/source و معماری؛ هیچ تست PHP/Frontend/CI برای کد مأموریت اجرا نشده.
+- مشکلات/ریسک باز: نیاز به تعیین بودجه اقتصادی و مبلغ امتیاز reward پیش از rollout عمومی؛ اضافه‌کردن phone/OTP فقط در صورت فراهم شدن منبع معتبر؛ پوشش browser QA پس از ساخت صفحات.
+- گام دقیق بعدی: migrationها و مدل‌های Missions, User Points Ledger, Rewards, Reward Redemptions, Temporary Grants و Platform Mission Audit؛ سپس serviceهای PointsLedger/MissionEvaluator و تست‌های idempotency/FIFO/concurrency.
+- قواعد: فقط branch اختصاصی فعلی؛ هیچ تغییر روی main/development؛ هیچ PR یا merge بدون اجازه صریح؛ Force Push ممنوع.

@@ -286,3 +286,48 @@
 گام بعدی توسعه، اجرای فاز صفر روی کد است: پیدا کردن محل دقیق رویدادهای معتبر، تعیین دسترسی پنل ادمین، تحلیل نقاط ادغام EntitlementService و ساخت ماتریس امتیاز/هزینه Trial. پس از این inventory، migration و serviceها باید به ترتیب فازها پیاده شوند.
 
 **قواعد مخزن:** فقط روی `development` کار شود؛ `main` دست‌نخورده بماند؛ هیچ PR یا merge بدون اجازه صریح؛ وضعیت هر توقف در `docs/DEVELOPMENT_CHECKPOINT.md` ثبت شود.
+
+## Phase 0 — inventory معتبر مخزن (2026-12-17)
+
+این بخش بر اساس بررسی کد واقعی در شاخه اختصاصی `feature/mission-rewards-points-system-2026-12-17` افزوده شده است؛ هنوز هیچ قابلیت اجرایی در این مرحله ادعا نمی‌شود.
+
+### یافته‌های قطعی
+- هویت کیف امتیاز، حساب سراسری `App\Models\User` است. این کیف با Loyalty مشتریان Workspace که به `tenant_id/workspace_id/party_id` وابسته است، موجودی یا شناسه مالکیت مشترک نخواهد داشت.
+- ایجاد حساب از Fortify و رویداد استاندارد `Illuminate\Auth\Events\Registered` عبور می‌کند؛ تأیید ایمیل نیز رویداد `Illuminate\Auth\Events\Verified` دارد. `AppServiceProvider` اکنون این دو رویداد را برای گزارش امنیت ثبت می‌کند. award فقط به این رخدادهای backend و پس از موفقیت عملیات متصل می‌شود، نه به کلیک یا payload مرورگر.
+- تکمیل پروفایل از `ProfileController::update` و `ProfileUpdateRequest` عبور می‌کند. رویداد تکمیل پروفایل فقط پس از اعتبارسنجی و ذخیره موفق و بررسی مجدد شرایط از backend صادر می‌شود؛ صرف ویرایش پروفایل امتیاز ندارد.
+- `ProvisionPersonalTenant` به شکل idempotent یک Tenant و Workspace شخصی را برای User مالک ایجاد/بازیابی می‌کند و اشتراک پایه `personal` را provision می‌کند. Tenant کسب‌وکار یا عضویت یک Tenant مشترک جایگزین Tenant شخصی نیست.
+- دسترسی مدیر پلتفرم با allowlist شناسه کاربری در `GROWTH_PLATFORM_ADMIN_IDS` و middleware `EnsureGrowthPlatformAdmin` کنترل می‌شود؛ نقش‌ها و مجوزهای Workspace برای اداره این بخش مناسب نیستند. در مدل فعلی User فیلد تلفن و مدل گروه کاربری سراسری پیدا نشد؛ targetting MVP بر اساس همه کاربران یا فهرست صریح شناسه User است و مأموریت OTP تلفن تا پیاده‌سازی معتبر شماره/OTP فعال نمی‌شود.
+- پلن‌ها از `plans` و `plan_entitlements` خوانده می‌شوند و برای هر Tenant حداکثر یک `subscriptions` وجود دارد. `EntitlementService` مرجع فعلی خواندن دسترسی‌هاست. Grant پاداشی مستقل، زمان‌دار و فقط روی Tenant شخصی مالک ثبت می‌شود؛ پرداخت یا اشتراک پولی جعلی ساخته نمی‌شود.
+- پلن‌های فعلی `personal`، `business` و `growth` هستند. MVP پاداش پلن، دسترسی محدود `business` خواهد بود. `growth` به‌صورت جایزه رایگان امتیازی ارائه نمی‌شود. مجوز grant در کنار اشتراک پایه merge می‌شود و سطح اشتراک پولی بالاتر را کاهش نمی‌دهد.
+- زمان ذخیره‌سازی و اجرای زمان‌بندی دیتابیس به‌صورت UTC باقی می‌ماند (timezone فعلی Laravel برابر UTC است). دوره‌های تکرار مأموریت و نمایش تاریخ در UI بر مبنای `Asia/Tehran` و تقویم شمسی محاسبه/نمایش می‌شوند؛ منبع حقیقت زمان، timestamp سرور است.
+- دیسک `local` در Filesystem، ریشه خصوصی `storage/app/private` دارد. مدارک، در صورت فعال بودن، فقط در دیسک خصوصی و رمزگذاری‌شده نگهداری می‌شوند؛ URL عمومی ساخته نمی‌شود و دسترسی خواندن/دانلود به action مجاز و audit‌شده محدود است. مأموریت هویتی و ویدئو تا تکمیل بررسی حقوقی/DPIA و قرارداد سرویس احراز هویت برای rollout عمومی فعال نمی‌شود.
+- پروژه از قبل فرمان انقضای امتیاز Loyalty و Scheduler روزانه دارد؛ فرمان جداگانه platform points و grant لازم است تا مالکیت User سراسری با Loyalty مخلوط نشود.
+
+### کاتالوگ event مجاز MVP
+- `auth.user_registered`: رویداد Registered پس از ساخت واقعی حساب.
+- `auth.email_verified`: رویداد Verified پس از تأیید واقعی ایمیل.
+- `user.profile_completed`: فقط پس از ذخیره موفق پروفایل و اثبات شرط backend.
+- `user.personal_workspace_provisioned`: فقط پس از تأیید Tenant و Workspace شخصی مالک در `ProvisionPersonalTenant`.
+
+ادمین صرفاً می‌تواند یکی از eventهای allowlist بالا را انتخاب کند؛ امکان واردکردن نام رویداد دلخواه، کد یا SQL وجود ندارد. eventهای «خرید»، «رزرو تکمیل‌شده»، «دعوت کاربر» و «فعالیت درون‌محصولی» تا زمانی که event معتبر و نهایی آن‌ها در backend موجود و idempotent نشده، در لیست انتخابی MVP قرار نمی‌گیرند.
+
+### سیاست‌های اجرایی MVP
+- recurrence اولیه: یک‌بار برای هر کاربر؛ چرخه‌های روزانه/هفتگی/ماهانه فقط با period key مبتنی بر Asia/Tehran و سقف/cooldown صریح فعال می‌شوند.
+- مأموریت‌های event خودکار توسط سرور complete می‌شوند؛ مأموریت manual/evidence تا approve مدیر امتیاز دریافت نمی‌کند.
+- ledger تراکنش جهانی User، append-only و غیرقابل UPDATE/DELETE در سطح مدل و DB خواهد بود. مصرف به دسته‌های امتیازی با انقضای مستقل متصل می‌شود و FIFO نزدیک‌ترین انقضا را در اولویت می‌گذارد.
+- برای هر عملیات دستی مدیر، دلیل اجباری است. شناسه مدیر، علت، منبع، کلید idempotency و مانده پس از تراکنش نگهداری می‌شود.
+- دریافت پاداش داخل transaction واحد، با قفل User و Reward، کنترل ظرفیت و idempotency انجام می‌شود. در صورت شکست ایجاد grant، redemption و debit هر دو rollback می‌شوند.
+- فعال‌سازی/انقضای grant هیچ‌گاه رکورد `subscriptions` یا payment را جعل/بازنویسی نمی‌کند؛ grant دارای status و start/end مشخص است و resolver دسترسی آن را هنگام محاسبه مجوز بررسی می‌کند.
+
+### وضعیت فاز صفر
+- [x] تعیین مالکیت امتیاز در User سراسری و جداسازی Loyalty Workspace.
+- [x] تأیید eventهای واقعی ثبت‌نام و تأیید ایمیل.
+- [x] یافتن مسیر backend و اعتبارسنجی ذخیره پروفایل.
+- [x] تأیید Tenant شخصی و مالکیت Workspace در ProvisionPersonalTenant.
+- [x] شناسایی allowlist مدیر و نبود phone/OTP و گروه سراسری در مدل User فعلی.
+- [x] یافتن مسیر EntitlementService و catalog پلن‌ها.
+- [x] تعیین UTC persistence، Asia/Tehran cycles و مسیر تقویم شمسی موجود.
+- [x] یافتن دیسک خصوصی برای مدارک.
+- [ ] مدل‌سازی عددی بودجه امتیاز و هزینه هر Trial با داده اقتصادی واقعی؛ ارزش امتیاز و هزینه جوایز در پنل configurable می‌ماند و اعداد نمونه محصول hard-code نمی‌شوند.
+
+**گام بعدی:** ساخت migrationها، مدل‌های دامنه، ledger تراکنشی و immutable، evaluator رویدادهای allowlist، کنترل دسترسی ادمین، و تست‌های Feature روی همین شاخه اختصاصی.
