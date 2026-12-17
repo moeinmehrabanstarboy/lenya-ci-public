@@ -408,7 +408,7 @@ final class SharedOperationsActionToolProviderTest extends TestCase
             'conversation_scope' => 'workspace',
         ];
 
-        $available = app(\App\Ai\Actions\ToolRegistry::class)->availableTo($context);
+        $available = app(ToolRegistry::class)->availableTo($context);
         $keys = array_column($available, 'key');
 
         $this->assertNotContains('operations.party.create', $keys);
@@ -459,7 +459,7 @@ final class SharedOperationsActionToolProviderTest extends TestCase
             'conversation_scope' => 'workspace',
         ];
 
-        $operations = app(\App\Services\Operations\SharedOperationsService::class);
+        $operations = app(SharedOperationsService::class);
         $workspaceId = (int) $workspace->getKey();
         $sourceWarehouseId = $operations->storeWarehouse($workspaceId, $owner, ['name' => 'انبار مبدأ تست']);
         $targetWarehouseId = $operations->storeWarehouse($workspaceId, $owner, ['name' => 'انبار مقصد تست']);
