@@ -31,10 +31,10 @@
 - Stale HTML cache entries are deleted and fetched again from the network rather than served as JavaScript/CSS.
 - Added browser coverage for HTML fallback exclusion, stale cache eviction, and frontend MIME contract checks.
 - Corrected escaped regex literals detected by the formatter.
-- Current code SHA: `19a655ee1d42b4b1a1794102c4937a7eab7c3109`.
-- Exact-head CI is pending/in progress; results will be recorded only after completion.
+- Chromium browser acceptance passed 13/13 on SHA `19a655e`.
+- Security audit passed on formatter-only HEAD `46bb243`; full application tests remain queued and MySQL is running.
 
 ## Next
-- Finish current exact-head CI and repair any failures.
+- Finish exact-head full tests and MySQL validation.
 - Continue runtime route/API/policy inventory and Inertia SPA performance audit.
 - Complete WAMP and owner-device acceptance.
