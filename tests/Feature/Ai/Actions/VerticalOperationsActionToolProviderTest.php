@@ -2,6 +2,7 @@
 
 namespace Tests\Feature\Ai\Actions;
 
+use App\Ai\Actions\ActionLifecycleService;
 use App\Ai\Actions\ActionsServiceProvider;
 use App\Ai\Actions\ToolRegistry;
 use App\Ai\Actions\Providers\VerticalOperationsActionToolProvider;
@@ -121,6 +122,61 @@ final class VerticalOperationsActionToolProviderTest extends TestCase
                     $this->assertStringNotContainsString($arguments['guest_name'], $preview['summary']);
                 }
             }
+        }
+    }
+
+    public function test_restaurant_and_gaming_waitlist_writes_require_approval_and_are_idempotent(): void
+    {
+        $cases = [
+            [
+                'type' => 'restaurant',
+                'tool' => 'restaurant.waitlist.create',
+                'arguments' => ['guest_name' => 'مهمان صف چرخه', 'party_size' => 3],
+                'table' => 'restaurant_waitlist_entries',
+            ],
+            [
+                'type' => 'gaming_center',
+                'tool' => 'gaming.waitlist.create',
+                'arguments' => ['guest_name' => 'بازیکن صف چرخه', 'device_type' => 'playstation', 'party_size' => 2],
+                'table' => 'gaming_waitlist_entries',
+            ],
+        ];
+
+        foreach ($cases as $index => $case) {
+            [, $tenant, $workspace, $branch, $context] = $this->createBusinessContext($case['type']);
+            $context['action_public_id'] = (string) \Illuminate\Support\Str::uuid();
+
+            $action = app(ActionLifecycleService::class)->createPreview(
+                $case['tool'],
+                $case['arguments'],
+                'vertical-waitlist-lifecycle-'.($index + 1).'-0001',
+                $context,
+            );
+
+            $this->assertDatabaseMissing($case['table'], [
+                'tenant_id' => $tenant->getKey(),
+                'workspace_id' => $workspace->getKey(),
+                'branch_id' => $branch->getKey(),
+            ]);
+
+            app(ActionLifecycleService::class)->approve(
+                (string) $action->public_id,
+                (string) $action->snapshot_hash,
+                $context,
+            );
+            $completed = app(ActionLifecycleService::class)->execute(
+                (string) $action->public_id,
+                (string) $action->snapshot_hash,
+                $context,
+            );
+
+            $this->assertSame('completed', $completed->status);
+            $this->assertDatabaseHas($case['table'], [
+                'tenant_id' => $tenant->getKey(),
+                'workspace_id' => $workspace->getKey(),
+                'branch_id' => $branch->getKey(),
+                'status' => 'waiting',
+            ]);
         }
     }
 
