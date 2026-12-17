@@ -557,6 +557,13 @@ void describe('Lenya AI Assistant 4 browser and accessibility QA', () => {
                     .querySelector('.flame-assistant-launcher')
                     ?.getAttribute('data-dragging') === 'false',
         );
+        await page.waitForFunction(
+            () =>
+                document
+                    .querySelector('.flame-assistant-launcher')
+                    ?.getAttribute('data-throwing') === 'false',
+            { timeout: 15000 },
+        );
 
         const moved = await launcher.boundingBox();
         assert.ok(moved, 'The moved launcher must remain visible.');
