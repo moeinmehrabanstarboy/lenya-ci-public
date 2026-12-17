@@ -60,7 +60,8 @@ class TenantSwitchTest extends TestCase
             ->assertInertia(fn (AssertableInertia $page) => $page
                 ->component('dashboard')
                 ->where('tenancy.currentTenant.id', $targetTenant->getKey())
-                ->where('tenancy.currentWorkspaceId', $targetWorkspace->getKey())
+                ->where('tenancy.currentWorkspaceId', null)
+                ->where('tenancy.currentWorkspace', null)
                 ->has('tenancy.workspaces', 1)
                 ->where('tenancy.workspaces.0.id', $targetWorkspace->getKey())
                 ->missing('tenancy.workspaces.1')
