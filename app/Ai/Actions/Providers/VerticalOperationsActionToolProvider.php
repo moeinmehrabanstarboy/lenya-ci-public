@@ -37,6 +37,9 @@ final class VerticalOperationsActionToolProvider implements ExecutableAiToolProv
         'gaming.reservation.create' => ['module' => 'gaming', 'permission' => 'gaming.manage', 'service' => 'gaming', 'title' => 'ایجاد رزرو مرکز بازی'],
         'restaurant.waitlist.create' => ['module' => 'restaurant', 'permission' => 'restaurant.manage', 'service' => 'restaurant', 'title' => 'افزودن مهمان به صف انتظار رستوران'],
         'gaming.waitlist.create' => ['module' => 'gaming', 'permission' => 'gaming.manage', 'service' => 'gaming', 'title' => 'افزودن بازیکن به صف انتظار'],
+        'hospitality.housekeeping.task.transition' => ['module' => 'hospitality', 'permission' => 'hospitality.manage', 'service' => 'hospitality', 'title' => 'تغییر وضعیت وظیفه خانه‌داری'],
+        'restaurant.waitlist.transition' => ['module' => 'restaurant', 'permission' => 'restaurant.manage', 'service' => 'restaurant', 'title' => 'تغییر وضعیت صف انتظار رستوران'],
+        'gaming.waitlist.transition' => ['module' => 'gaming', 'permission' => 'gaming.manage', 'service' => 'gaming', 'title' => 'تغییر وضعیت صف انتظار مرکز بازی'],
     ];
 
     public function __construct(
@@ -76,7 +79,7 @@ final class VerticalOperationsActionToolProvider implements ExecutableAiToolProv
                 'key' => $key,
                 'version' => '1.0.0',
                 'title' => $tool['title'],
-                'description' => 'Create a scoped operational record through the existing '.$tool['module'].' domain service. Requires explicit preview and approval; branch and workspace authorization are rechecked at execution.',
+                'description' => (str_ends_with($key, '.transition') ? 'Transition an existing scoped operational record through the existing ' : 'Create a scoped operational record through the existing ').$tool['module'].' domain service. Requires explicit preview and approval; branch and workspace authorization are rechecked at execution.',
                 'risk' => 'medium',
                 'operation' => 'write',
                 'permissions' => [$tool['permission']],
@@ -130,6 +133,9 @@ final class VerticalOperationsActionToolProvider implements ExecutableAiToolProv
             'gaming.reservation.create' => 'رزرو '.(string) $arguments['device_type'].' برای '.(int) $arguments['party_size'].' نفر در '.(string) $arguments['starts_at'],
             'restaurant.waitlist.create' => 'صف انتظار برای '.(int) $arguments['party_size'].' نفر',
             'gaming.waitlist.create' => 'صف انتظار '.(string) $arguments['device_type'].' برای '.(int) $arguments['party_size'].' نفر',
+            'hospitality.housekeeping.task.transition' => 'وظیفه خانه‌داری شماره '.(int) $arguments['task_id'],
+            'restaurant.waitlist.transition' => 'نوبت صف انتظار رستوران شماره '.(int) $arguments['entry_id'],
+            'gaming.waitlist.transition' => 'نوبت صف انتظار مرکز بازی شماره '.(int) $arguments['entry_id'],
             default => '',
         };
         $subject = trim($subject);
@@ -182,6 +188,21 @@ final class VerticalOperationsActionToolProvider implements ExecutableAiToolProv
             'gaming.reservation.create' => $this->gaming->createReservation($workspaceId, $branchId, $actor, [...$arguments, 'idempotency_key' => $key]),
             'restaurant.waitlist.create' => $this->restaurant->createWaitlistEntry($workspaceId, $branchId, $actor, [...$arguments, 'idempotency_key' => $key]),
             'gaming.waitlist.create' => $this->gaming->createWaitlistEntry($workspaceId, $branchId, $actor, [...$arguments, 'idempotency_key' => $key]),
+            'hospitality.housekeeping.task.transition' => (function () use ($workspaceId, $branchId, $actor, $arguments, $key): int {
+                $this->hospitality->transitionHousekeepingTask($workspaceId, $branchId, (int) $arguments['task_id'], $actor, (int) $arguments['expected_revision'], (string) $arguments['next_status'], (string) $arguments['reason'], $key);
+
+                return (int) $arguments['task_id'];
+            })(),
+            'restaurant.waitlist.transition' => (function () use ($workspaceId, $branchId, $actor, $arguments, $key): int {
+                $this->restaurant->transitionWaitlistEntry($workspaceId, $branchId, (int) $arguments['entry_id'], $actor, (int) $arguments['expected_revision'], (string) $arguments['next_status'], (string) $arguments['reason'], $key);
+
+                return (int) $arguments['entry_id'];
+            })(),
+            'gaming.waitlist.transition' => (function () use ($workspaceId, $branchId, $actor, $arguments, $key): int {
+                $this->gaming->transitionWaitlistEntry($workspaceId, $branchId, (int) $arguments['entry_id'], $actor, (int) $arguments['expected_revision'], (string) $arguments['next_status'], null, (string) $arguments['reason'], $key);
+
+                return (int) $arguments['entry_id'];
+            })(),
             default => throw new AuthorizationException('The requested vertical action is unavailable.'),
         };
 
@@ -200,6 +221,9 @@ final class VerticalOperationsActionToolProvider implements ExecutableAiToolProv
             'gaming.reservation.create' => 'رزرو مرکز بازی شماره '.(int) $recordId,
             'restaurant.waitlist.create' => 'درخواست صف انتظار رستوران شماره '.(int) $recordId,
             'gaming.waitlist.create' => 'درخواست صف انتظار بازی شماره '.(int) $recordId,
+            'hospitality.housekeeping.task.transition' => 'وظیفه خانه‌داری شماره '.(int) $recordId,
+            'restaurant.waitlist.transition' => 'نوبت صف انتظار رستوران شماره '.(int) $recordId,
+            'gaming.waitlist.transition' => 'نوبت صف انتظار مرکز بازی شماره '.(int) $recordId,
             default => '',
         };
 
@@ -207,7 +231,7 @@ final class VerticalOperationsActionToolProvider implements ExecutableAiToolProv
             'record_id' => (int) $recordId,
             'name' => mb_substr(trim($name), 0, 180, 'UTF-8'),
             'kind' => $tool['module'],
-            'status' => str_ends_with($toolKey, '.reservation.create') ? 'pending' : (str_ends_with($toolKey, '.waitlist.create') ? 'waiting' : 'created'),
+            'status' => str_ends_with($toolKey, '.transition') ? 'updated' : (str_ends_with($toolKey, '.reservation.create') ? 'pending' : (str_ends_with($toolKey, '.waitlist.create') ? 'waiting' : 'created')),
         ];
     }
 
@@ -359,8 +383,138 @@ final class VerticalOperationsActionToolProvider implements ExecutableAiToolProv
                 'properties' => [
                     'guest_name' => ['type' => 'string', 'minLength' => 1, 'maxLength' => 160],
                     'contact' => ['type' => 'string', 'maxLength' => 80],
-                    'device_type' => ['type' => 'string', 'pattern' => '^[a-z][a-z0-9_-]{1,39}$'],
+                    'device_type' => ['type' => 'string', 'pattern' => '^[a-z][a-z0-9_-]{1,39}
+        ];
+
+        $schema = $schemas[$key] ?? throw new AuthorizationException('The requested vertical action is unavailable.');
+
+        return [
+            'type' => 'object',
+            'additionalProperties' => false,
+            'required' => $schema['required'],
+            'properties' => $schema['properties'],
+        ];
+    }
+
+    /** @param array<string, mixed> $trustedContext
+     * @return array{0: User, 1: Tenant, 2: Workspace}|null
+     */
+    private function workspaceScope(array $trustedContext): ?array
+    {
+        $actor = $trustedContext['user'] ?? null;
+        $tenant = $trustedContext['tenant'] ?? null;
+        $workspace = $trustedContext['workspace'] ?? null;
+
+        if (
+            ($trustedContext['conversation_scope'] ?? null) !== 'workspace'
+            || ! $actor instanceof User
+            || ! $tenant instanceof Tenant
+            || ! $workspace instanceof Workspace
+            || (int) $workspace->tenant_id !== (int) $tenant->getKey()
+            || $this->tenantContext->id() !== (int) $tenant->getKey()
+            || $this->workspaceContext->id() !== (int) $workspace->getKey()
+            || ! $workspace->isBusiness()
+            || $workspace->isArchived()
+        ) {
+            return null;
+        }
+
+        return [$actor, $tenant, $workspace];
+    }
+
+    /** @param array<string, mixed> $trustedContext
+     * @return array{0: User, 1: Tenant, 2: Workspace}
+     */
+    private function workspaceScopeOrFail(array $trustedContext): array
+    {
+        return $this->workspaceScope($trustedContext)
+            ?? throw new AuthorizationException('A trusted active business workspace is required.');
+    }
+
+    private function branchId(string $service, int $workspaceId, User $actor): ?int
+    {
+        $id = match ($service) {
+            'hospitality' => $this->hospitality->workspaceEntryBranchId($workspaceId, $actor),
+            'restaurant' => $this->restaurant->workspaceEntryBranchId($workspaceId, $actor),
+            'gaming' => $this->gaming->workspaceEntryBranchId($workspaceId, $actor),
+            default => null,
+        };
+
+        return $id === null ? null : (int) $id;
+    }
+
+    /** @param array<string, mixed> $trustedContext */
+    private function actionIdempotencyKey(array $trustedContext): string
+    {
+        $publicId = $trustedContext['action_public_id'] ?? null;
+        if (! is_string($publicId) || preg_match('/^[0-9a-f-]{36}$/i', $publicId) !== 1) {
+            throw new AuthorizationException('A trusted action identity is required for write execution.');
+        }
+
+        return 'ai-action:'.$publicId;
+    }
+
+    /** @return array<string, mixed> */
+    private function previewSchema(): array
+    {
+        return [
+            'type' => 'object',
+            'additionalProperties' => false,
+            'required' => ['operation', 'workspace_name', 'subject_name', 'summary'],
+            'properties' => [
+                'operation' => ['type' => 'string', 'maxLength' => 100],
+                'workspace_name' => ['type' => 'string', 'maxLength' => 180],
+                'subject_name' => ['type' => 'string', 'maxLength' => 180],
+                'summary' => ['type' => 'string', 'maxLength' => 400],
+            ],
+        ];
+    }
+
+    /** @return array<string, mixed> */
+    private function outputSchema(): array
+    {
+        return [
+            'type' => 'object',
+            'additionalProperties' => false,
+            'required' => ['record_id', 'name', 'kind', 'status'],
+            'properties' => [
+                'record_id' => ['type' => 'integer', 'minimum' => 1],
+                'name' => ['type' => 'string', 'maxLength' => 180],
+                'kind' => ['type' => 'string', 'enum' => ['hospitality', 'restaurant', 'gaming', 'reservation']],
+                'status' => ['type' => 'string', 'enum' => ['created', 'pending', 'waiting', 'updated']],
+            ],
+        ];
+    }
+}
+],
                     'party_size' => ['type' => 'integer', 'minimum' => 1, 'maximum' => 50],
+                ],
+            ],
+            'hospitality.housekeeping.task.transition' => [
+                'required' => ['task_id', 'expected_revision', 'next_status', 'reason'],
+                'properties' => [
+                    'task_id' => ['type' => 'integer', 'minimum' => 1],
+                    'expected_revision' => ['type' => 'integer', 'minimum' => 1],
+                    'next_status' => ['type' => 'string', 'enum' => ['in_progress', 'inspection', 'completed']],
+                    'reason' => ['type' => 'string', 'minLength' => 1, 'maxLength' => 500],
+                ],
+            ],
+            'restaurant.waitlist.transition' => [
+                'required' => ['entry_id', 'expected_revision', 'next_status', 'reason'],
+                'properties' => [
+                    'entry_id' => ['type' => 'integer', 'minimum' => 1],
+                    'expected_revision' => ['type' => 'integer', 'minimum' => 1],
+                    'next_status' => ['type' => 'string', 'enum' => ['ready', 'cancelled']],
+                    'reason' => ['type' => 'string', 'minLength' => 1, 'maxLength' => 500],
+                ],
+            ],
+            'gaming.waitlist.transition' => [
+                'required' => ['entry_id', 'expected_revision', 'next_status', 'reason'],
+                'properties' => [
+                    'entry_id' => ['type' => 'integer', 'minimum' => 1],
+                    'expected_revision' => ['type' => 'integer', 'minimum' => 1],
+                    'next_status' => ['type' => 'string', 'enum' => ['ready', 'cancelled']],
+                    'reason' => ['type' => 'string', 'minLength' => 1, 'maxLength' => 500],
                 ],
             ],
         ];
