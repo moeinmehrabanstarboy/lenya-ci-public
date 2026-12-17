@@ -4,6 +4,7 @@ namespace App\Services\PlatformMissions;
 
 use App\Models\User;
 use App\Models\UserPointsLedger;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
@@ -57,7 +58,7 @@ final class PointsLedgerService
                 ->first();
 
             if ($existing) {
-                $sameExpiry = ($existing->expires_at?->getTimestamp()) === ($expiresAt ? \Illuminate\Support\Carbon::instance($expiresAt)->getTimestamp() : null);
+                $sameExpiry = ($existing->expires_at?->getTimestamp()) === ($expiresAt ? Carbon::instance($expiresAt)->getTimestamp() : null);
                 abort_unless(
                     (int) $existing->points_delta === $points
                     && $existing->entry_type === $entryType

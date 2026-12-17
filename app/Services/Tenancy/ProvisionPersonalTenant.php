@@ -7,8 +7,8 @@ use App\Models\Subscription;
 use App\Models\Tenant;
 use App\Models\User;
 use App\Models\Workspace;
-use App\Support\Tenancy\CurrentTenant;
 use App\Services\PlatformMissions\MissionEvaluator;
+use App\Support\Tenancy\CurrentTenant;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 

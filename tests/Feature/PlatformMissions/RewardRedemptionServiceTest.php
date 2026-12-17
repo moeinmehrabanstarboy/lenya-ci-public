@@ -3,7 +3,6 @@
 namespace Tests\Feature\PlatformMissions;
 
 use App\Models\Plan;
-use App\Models\PlanEntitlement;
 use App\Models\PlatformReward;
 use App\Models\RewardRedemption;
 use App\Models\Subscription;

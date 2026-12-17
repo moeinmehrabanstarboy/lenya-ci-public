@@ -7,6 +7,7 @@ use App\Models\UserPointsLedger;
 use App\Services\PlatformMissions\PointsLedgerService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Validation\ValidationException;
+use Symfony\Component\HttpKernel\Exception\HttpException;
 use Tests\TestCase;
 
 class PointsLedgerServiceTest extends TestCase
@@ -105,7 +106,7 @@ class PointsLedgerServiceTest extends TestCase
         $service->credit($user, 100, 'اعتبار آزمایشی', 'test:credit:3', 'test');
         $service->debit($user, 40, 'مصرف اول', 'test:debit:collision', 'reward', 1);
 
-        $this->expectException(\Symfony\Component\HttpKernel\Exception\HttpException::class);
+        $this->expectException(HttpException::class);
         $service->debit($user, 40, 'مصرف متفاوت', 'test:debit:collision', 'reward', 1);
     }
 }

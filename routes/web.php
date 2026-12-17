@@ -2,7 +2,6 @@
 
 use App\Http\Controllers\Invitations\WorkspaceInvitationController;
 use App\Http\Controllers\LandingController;
-use App\Http\Controllers\PlatformMissionsController;
 use App\Http\Controllers\PersonalFinance\PersonalFinanceAccountController;
 use App\Http\Controllers\PersonalFinance\PersonalFinanceBudgetController;
 use App\Http\Controllers\PersonalFinance\PersonalFinanceCalendarController;
@@ -11,6 +10,7 @@ use App\Http\Controllers\PersonalFinance\PersonalFinanceSavingGoalController;
 use App\Http\Controllers\PersonalFinance\PersonalFinanceTransactionController;
 use App\Http\Controllers\PersonalFinance\ShowPersonalFinanceDashboardController;
 use App\Http\Controllers\Plans\ShowPlansController;
+use App\Http\Controllers\PlatformMissionsController;
 use App\Http\Controllers\Subscriptions\DowngradeSubscriptionController;
 use App\Http\Controllers\Subscriptions\ShowCurrentSubscriptionController;
 use App\Http\Controllers\Subscriptions\SubscriptionCancellationController;

@@ -184,5 +184,4 @@ class PurgeExpiredPlatformMissionEvidenceTest extends TestCase
         $this->assertTrue(Storage::disk('local')->exists($path));
         $this->assertSame($path, $progress->fresh()->evidence_path);
     }
-
 }

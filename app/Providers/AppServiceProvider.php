@@ -3,7 +3,6 @@
 namespace App\Providers;
 
 use App\Services\DataExchange\ExportAdapterRegistry;
-use App\Services\PlatformMissions\MissionEvaluator;
 use App\Services\DataExchange\ImportAdapterRegistry;
 use App\Services\DataExchange\InventoryExportAdapter;
 use App\Services\DataExchange\LedgerExportAdapter;
@@ -18,6 +17,7 @@ use App\Services\DataExchange\PurchaseExportAdapter;
 use App\Services\DataExchange\SalesExportAdapter;
 use App\Services\Integrations\HttpSmsProvider;
 use App\Services\Integrations\SmsProvider;
+use App\Services\PlatformMissions\MissionEvaluator;
 use App\Services\Tax\Credentials\TaxCredentialKeyProvider;
 use App\Services\Tax\Credentials\UnconfiguredTaxCredentialKeyProvider;
 use Carbon\CarbonImmutable;
@@ -129,7 +129,6 @@ class AppServiceProvider extends ServiceProvider
         Event::listen(Verified::class, static function (Verified $event): void {
             app(MissionEvaluator::class)->evaluate($event->user, 'auth.email_verified');
         });
-
     }
 
     /**
