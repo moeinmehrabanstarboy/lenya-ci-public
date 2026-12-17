@@ -294,21 +294,7 @@ jobs:
           php artisan key:generate
 
       - name: Export runtime Laravel route inventory
-        shell: bash
-        run: |
-          set +e
-          php artisan route:list --json > runtime-route-inventory.json 2> runtime-route-inventory.stderr
-          route_status=$?
-          set -e
-          if [ "$route_status" -ne 0 ]; then
-            echo "php artisan route:list failed with exit code $route_status."
-            echo "--- route:list stdout ---"
-            cat runtime-route-inventory.json
-            echo "--- route:list stderr ---"
-            cat runtime-route-inventory.stderr
-            exit "$route_status"
-          fi
-          php -r '$routes = json_decode(file_get_contents("runtime-route-inventory.json"), true, 512, JSON_THROW_ON_ERROR); if (! is_array($routes)) { fwrite(STDERR, "Route inventory must be a JSON array.\\n"); exit(1); } printf("RUNTIME_ROUTE_COUNT=%d\\n", count($routes));'
+        run: php scripts/qa/export-runtime-route-inventory.php
 
       - name: Upload runtime Laravel route inventory
         if: always()

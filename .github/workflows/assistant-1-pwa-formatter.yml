@@ -12,6 +12,8 @@ on:
       - tests/Frontend/PWA/pwa-contract.test.mjs
       - tests/Browser/PWA/pwa.browser.test.mjs
       - package.json
+      - .github/workflows/tests.yml
+      - scripts/qa/export-runtime-route-inventory.php
       - .github/workflows/assistant-1-pwa-formatter.yml
   workflow_dispatch:
 
