@@ -109,6 +109,11 @@ jobs:
 
       - name: Start Laravel API server
         shell: bash
+        env:
+          # The full browser lifecycle traverses multiple authenticated UI
+          # states; keep production throttling unchanged while allowing this
+          # isolated test run to exercise the entire workflow in one minute.
+          AI_RATE_LIMIT_PER_USER: '120'
         run: |
           set -euo pipefail
           php artisan serve --host 127.0.0.1 --port 8000 > /tmp/lenya-ai-laravel.log 2>&1 &
