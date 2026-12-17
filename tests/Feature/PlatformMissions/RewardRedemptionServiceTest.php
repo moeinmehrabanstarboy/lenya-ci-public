@@ -3,6 +3,7 @@
 namespace Tests\Feature\PlatformMissions;
 
 use App\Models\Plan;
+use App\Models\PlanEntitlement;
 use App\Models\PlatformReward;
 use App\Models\RewardRedemption;
 use App\Models\Subscription;
@@ -143,16 +144,41 @@ class RewardRedemptionServiceTest extends TestCase
             'canceled_at' => null,
         ]);
 
-        $plan = Plan::query()
-            ->with('entitlements')
-            ->where('code', 'business')
-            ->where('is_active', true)
-            ->firstOrFail();
+        $plan = Plan::query()->firstOrCreate(
+            ['code' => 'business'],
+            [
+                'name' => 'Business',
+                'level' => 20,
+                'is_active' => true,
+                'is_published' => true,
+                'sort_order' => 20,
+                'price_amount' => 0,
+                'yearly_price_amount' => 0,
+                'price_currency' => 'IRR',
+                'billing_interval' => 'monthly',
+                'tax_inclusive' => false,
+            ],
+        );
+        $plan->entitlements()->firstOrCreate(
+            ['feature_key' => 'business_workspaces'],
+            ['value' => ['enabled' => true, 'limit' => 1]],
+        );
 
-        $personalPlan = Plan::query()
-            ->where('code', 'personal')
-            ->where('is_active', true)
-            ->firstOrFail();
+        $personalPlan = Plan::query()->firstOrCreate(
+            ['code' => 'personal'],
+            [
+                'name' => 'Personal',
+                'level' => 10,
+                'is_active' => true,
+                'is_published' => true,
+                'sort_order' => 10,
+                'price_amount' => 0,
+                'yearly_price_amount' => 0,
+                'price_currency' => 'IRR',
+                'billing_interval' => 'monthly',
+                'tax_inclusive' => false,
+            ],
+        );
         Subscription::withoutGlobalScopes()->create([
             'tenant_id' => $tenant->getKey(),
             'plan_id' => $personalPlan->getKey(),
