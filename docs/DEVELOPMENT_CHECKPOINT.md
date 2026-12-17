@@ -4552,3 +4552,11 @@ All validation below ran against feature HEAD `41df52134434a293a272a589d7be479c1
 - The task-specific checkpoint has older intermediate CI notes and should be reconciled with the exact-HEAD run results before any future handoff.
 - Governance: `main` remains untouched. Per the current workflow, future development changes are to be made only on `development`; no PR or branch is to be merged without the owner's explicit instruction.
 - Next: perform owner-side browser acceptance of the wizard (date-range selection and departure-day edge case, blocked nights, guest capacity, room/rate availability, validation recovery, idempotent submission, RTL/responsive/keyboard behavior). Then review the integration strategy against the latest development tree; do not merge automatically.
+
+
+### Housekeeping route-state refinement — 2026-12-17
+- Reset housekeeping search/type/status filters when the Inertia page mode changes. This prevents a filter selected on the dedicated housekeeping page from hiding history when navigating back to combined operations, and restores the dedicated page's active-task default.
+- Base for this refinement: development `8a95c904d01f057285b38d942b842e8e1cd5029f`; `main` remains `6f878f5185a94fc7e0757593202f8948fccdd7bd`.
+- Existing booking, room, task, assignment, inspection and audit APIs remain unchanged.
+- Exact MySQL 8.4 run on the previous corrected code head `5fdd55e055ca2a2dddf7edd1fe2574fecadf4239` completed successfully, including full Laravel suite and migration rollback/reapply. Exact-head security audit also succeeded. Full SQLite/quality/frontend contract/build validation is still pending.
+- This page update intentionally triggers the repository's Oxfmt workflow again on the current development tree; its commit must be a fast-forward from the new branch head.

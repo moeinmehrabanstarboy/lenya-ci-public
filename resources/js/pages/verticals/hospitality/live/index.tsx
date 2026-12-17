@@ -589,6 +589,14 @@ export default function HospitalityLiveOperations() {
         }
     }, [props.errors]);
 
+    useEffect(() => {
+        setHousekeepingQuery('');
+        setHousekeepingStatusFilter(
+            pageMode === 'housekeeping' ? 'open' : 'all',
+        );
+        setHousekeepingTypeFilter('all');
+    }, [pageMode]);
+
     const errors = Object.values(props.errors ?? {}).filter(Boolean);
     const availableRooms = availabilityRooms ?? [];
     const selectedReservationRoom = availableRooms.find(
