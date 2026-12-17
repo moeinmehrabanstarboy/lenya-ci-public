@@ -53,7 +53,6 @@ final class MissionEvaluator
     {
         $this->evaluate($user, 'auth.user_registered');
         $this->evaluate($user, 'auth.email_verified');
-        $this->evaluate($user, 'user.profile_completed');
         $this->evaluate($user, 'user.personal_workspace_provisioned');
     }
 
