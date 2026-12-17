@@ -1,0 +1,53 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+
+const read = (path) => readFileSync(path, 'utf8');
+
+const wizard = read('resources/js/pages/verticals/hospitality/reservations/create.tsx');
+const controller = read('app/Http/Controllers/Workspaces/HospitalityController.php');
+const routes = read('routes/hospitality.php');
+const operations = read('resources/js/pages/verticals/hospitality/live/index.tsx');
+
+await test('Hospitality exposes a dedicated wizard page under the existing workspace and branch middleware', () => {
+    assert.match(routes, /Route::get\('\/reservations\/new', \[HospitalityController::class, 'reservationWizardPage'\]\)/);
+    assert.match(controller, /function reservationWizardPage\([\s\S]*?HospitalityService \$hospitality[\s\S]*?\$hospitality->pageData\(\$workspace, \$branch, \$request->user\(\)\)/);
+    assert.match(controller, /'verticals\/hospitality\/reservations\/create'/);
+});
+
+await test('wizard provides the five expected booking stages and a Persian date range calendar', () => {
+    for (const label of ['تاریخ اقامت', 'جزئیات اقامت', 'رزروکننده', 'بازبینی', 'ثبت نهایی']) {
+        assert.ok(wizard.includes(label), 'missing stage: ' + label);
+    }
+
+    assert.match(wizard, /PersianDateRangeCalendar/);
+    assert.match(wizard, /persianToGregorianDate/);
+    assert.match(wizard, /daysInPersianMonth/);
+    assert.match(wizard, /date < today/);
+    assert.match(wizard, /date > arrival/);
+    assert.match(wizard, /nightsBetween/);
+});
+
+await test('capacity and rates come from the existing server availability endpoint', () => {
+    assert.match(wizard, /fetch\([\s\S]*?base \+ '\/availability\?'/);
+    assert.match(wizard, /arrival_date: arrivalDate/);
+    assert.match(wizard, /departure_date: departureDate/);
+    assert.match(wizard, /guest_count: String\(guestCount\)/);
+    assert.match(wizard, /availability\.rooms\.map/);
+    assert.match(wizard, /room\.rates\.map/);
+});
+
+await test('final creation reuses the existing reservation store contract and idempotency key', () => {
+    assert.match(wizard, /router\.post\([\s\S]*?base \+ '\/reservations'/);
+    assert.match(wizard, /idempotency_key: key/);
+    assert.match(wizard, /deposit_financial_account_id/);
+    assert.match(wizard, /onError: \(errors\)/);
+    assert.match(wizard, /onSuccess: \(\) =>/);
+    assert.doesNotMatch(wizard, /localStorage|sessionStorage/);
+});
+
+await test('primary reservations entry point opens the wizard and preserves the old form as a secondary fallback', () => {
+    assert.match(operations, /href=\{base \+ '\/reservations\/new'\}/);
+    assert.match(operations, /شروع رزرو مرحله‌ای/);
+    assert.match(operations, /<details[\s\S]*?فرم تک‌صفحه‌ای قدیمی/);
+});
