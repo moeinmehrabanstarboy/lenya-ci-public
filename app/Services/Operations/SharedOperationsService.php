@@ -878,6 +878,10 @@ class SharedOperationsService
             $join->on('operations_products.id', '=', 'operations_stock_balances.product_id')
                 ->on('operations_products.tenant_id', '=', 'operations_stock_balances.tenant_id')
                 ->on('operations_products.workspace_id', '=', 'operations_stock_balances.workspace_id');
+        })->leftJoin('operations_units as stock_units', function ($join): void {
+            $join->on('stock_units.id', '=', 'operations_products.unit_id')
+                ->on('stock_units.tenant_id', '=', 'operations_products.tenant_id')
+                ->on('stock_units.workspace_id', '=', 'operations_products.workspace_id');
         })->join('operations_warehouses', function ($join) {
             $join->on('operations_warehouses.id', '=', 'operations_stock_balances.warehouse_id')
                 ->on('operations_warehouses.tenant_id', '=', 'operations_stock_balances.tenant_id')
@@ -895,6 +899,8 @@ class SharedOperationsService
             'operations_products.name as product_name',
             'operations_products.sku',
             'operations_products.barcode',
+            'stock_units.name as unit_name',
+            'stock_units.symbol as unit_symbol',
             'operations_warehouses.name as warehouse_name',
         )->selectRaw('(operations_stock_balances.quantity - operations_stock_balances.reserved_quantity) as available_quantity')
             ->orderBy('operations_products.name')->paginate(20)->withQueryString();
@@ -910,6 +916,16 @@ class SharedOperationsService
                     ->on('operations_products.tenant_id', '=', 'operations_inventory_movements.tenant_id')
                     ->on('operations_products.workspace_id', '=', 'operations_inventory_movements.workspace_id');
             })
+            ->leftJoin('operations_units as entered_units', function ($join): void {
+                $join->on('entered_units.id', '=', 'operations_inventory_movements.entered_unit_id')
+                    ->on('entered_units.tenant_id', '=', 'operations_inventory_movements.tenant_id')
+                    ->on('entered_units.workspace_id', '=', 'operations_inventory_movements.workspace_id');
+            })
+            ->leftJoin('operations_units as stock_units', function ($join): void {
+                $join->on('stock_units.id', '=', 'operations_products.unit_id')
+                    ->on('stock_units.tenant_id', '=', 'operations_products.tenant_id')
+                    ->on('stock_units.workspace_id', '=', 'operations_products.workspace_id');
+            })
             ->join('operations_warehouses', function ($join) {
                 $join->on('operations_warehouses.id', '=', 'operations_inventory_movements.warehouse_id')
                     ->on('operations_warehouses.tenant_id', '=', 'operations_inventory_movements.tenant_id')
@@ -923,6 +939,13 @@ class SharedOperationsService
                 'operations_inventory_movements.product_id',
                 'operations_inventory_movements.type',
                 'operations_inventory_movements.quantity',
+                'operations_inventory_movements.entered_quantity',
+                'operations_inventory_movements.entered_unit_id',
+                'operations_inventory_movements.unit_conversion_factor',
+                'entered_units.name as entered_unit_name',
+                'entered_units.symbol as entered_unit_symbol',
+                'stock_units.name as stock_unit_name',
+                'stock_units.symbol as stock_unit_symbol',
                 'operations_inventory_movements.reference_type',
                 'operations_inventory_movements.reference_id',
                 'operations_inventory_movements.idempotency_key',
@@ -1012,6 +1035,11 @@ class SharedOperationsService
             ->join('operations_products', function ($join) use ($orderItemsTable) {
                 $join->on('operations_products.id', '=', $orderItemsTable.'.product_id')->on('operations_products.tenant_id', '=', $orderItemsTable.'.tenant_id')->on('operations_products.workspace_id', '=', $orderItemsTable.'.workspace_id');
             })
+            ->leftJoin('operations_units as entered_units', function ($join) use ($orderItemsTable): void {
+                $join->on('entered_units.id', '=', $orderItemsTable.'.entered_unit_id')
+                    ->on('entered_units.tenant_id', '=', $orderItemsTable.'.tenant_id')
+                    ->on('entered_units.workspace_id', '=', $orderItemsTable.'.workspace_id');
+            })
             ->select([
                 $orderItemsTable.'.id',
                 $orderItemsTable.'.tenant_id',
@@ -1023,6 +1051,8 @@ class SharedOperationsService
                 $orderItemsTable.'.entered_unit_id',
                 $orderItemsTable.'.unit_conversion_factor',
                 $orderItemsTable.'.entered_unit_price',
+                'entered_units.name as entered_unit_name',
+                'entered_units.symbol as entered_unit_symbol',
                 $orderItemsTable.'.returned_quantity',
                 ...($canViewFinancials ? [$orderItemsTable.'.unit_price'] : []),
                 $orderItemsTable.'.created_at',
@@ -1072,9 +1102,16 @@ class SharedOperationsService
                     ->on('destination_warehouses.tenant_id', '=', 'operations_inventory_transfers.tenant_id')
                     ->on('destination_warehouses.workspace_id', '=', 'operations_inventory_transfers.workspace_id');
             })
+            ->leftJoin('operations_units as entered_units', function ($join): void {
+                $join->on('entered_units.id', '=', 'operations_inventory_transfers.entered_unit_id')
+                    ->on('entered_units.tenant_id', '=', 'operations_inventory_transfers.tenant_id')
+                    ->on('entered_units.workspace_id', '=', 'operations_inventory_transfers.workspace_id');
+            })
             ->join('users', 'users.id', '=', 'operations_inventory_transfers.created_by')
             ->select(
                 'operations_inventory_transfers.*',
+                'entered_units.name as entered_unit_name',
+                'entered_units.symbol as entered_unit_symbol',
                 'operations_products.name as product_name',
                 'operations_products.sku',
                 'source_warehouses.name as source_warehouse_name',
@@ -1115,7 +1152,18 @@ class SharedOperationsService
                     ->on('operations_products.tenant_id', '=', 'operations_stocktake_items.tenant_id')
                     ->on('operations_products.workspace_id', '=', 'operations_stocktake_items.workspace_id');
             })
-            ->select('operations_stocktake_items.*', 'operations_products.name as product_name', 'operations_products.sku')
+            ->leftJoin('operations_units as entered_units', function ($join): void {
+                $join->on('entered_units.id', '=', 'operations_stocktake_items.entered_unit_id')
+                    ->on('entered_units.tenant_id', '=', 'operations_stocktake_items.tenant_id')
+                    ->on('entered_units.workspace_id', '=', 'operations_stocktake_items.workspace_id');
+            })
+            ->select(
+                'operations_stocktake_items.*',
+                'operations_products.name as product_name',
+                'operations_products.sku',
+                'entered_units.name as entered_unit_name',
+                'entered_units.symbol as entered_unit_symbol',
+            )
             ->orderBy('operations_stocktake_items.id')
             ->get();
 
@@ -5383,7 +5431,12 @@ class SharedOperationsService
                 $returnTotal = Decimal::add($returnTotal, Decimal::multiply((string) $line['quantity'], (string) $item->unit_price));
                 $product = DB::table('operations_products')->where('tenant_id', $tenant->id)->where('workspace_id', $workspace->id)->where('id', $item->product_id)->first();
                 if ($product->track_inventory) {
-                    $this->applyStock($tenant->id, $workspace->id, (int) $item->product_id, (int) $order->warehouse_id, '-'.$line['quantity'], hash('sha256', $idempotencyKey.':'.$item->id), $actor->id, 'purchase_return', 'purchase_return', $returnId);
+                    $this->applyStock(
+                        $tenant->id, $workspace->id, (int) $item->product_id, (int) $order->warehouse_id,
+                        '-'.$line['quantity'], hash('sha256', $idempotencyKey.':'.$item->id), $actor->id,
+                        'purchase_return', 'purchase_return', $returnId, $reason, null, null,
+                        (string) $line['quantity'], (int) $product->unit_id, '1.0000000000',
+                    );
                 }
                 DB::table('operations_purchase_order_items')
                     ->where('tenant_id', $tenant->getKey())
@@ -5493,6 +5546,9 @@ class SharedOperationsService
                         $actor->id, 'sale_return', 'sale_return', $returnId, null,
                         (string) $originalSaleMovement->unit_cost,
                         (string) $originalSaleMovement->valuation_currency,
+                        (string) $line['quantity'],
+                        (int) $product->unit_id,
+                        '1.0000000000',
                     );
                 }
                 DB::table('operations_sales_order_items')
