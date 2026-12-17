@@ -4,6 +4,7 @@ namespace Tests\Feature\Ai\Actions;
 
 use App\Ai\Actions\ActionsServiceProvider;
 use App\Ai\Actions\Providers\VerticalOperationsReadToolProvider;
+use App\Models\Branch;
 use App\Models\Plan;
 use App\Models\Tenant;
 use App\Models\User;
@@ -220,7 +221,7 @@ final class VerticalOperationsReadToolTest extends TestCase
         ], $context);
     }
 
-    /** @return array{0: User, 1: Tenant, 2: Workspace, 3: \App\Models\Branch, 4: array<string, mixed>} */
+    /** @return array{0: User, 1: Tenant, 2: Workspace, 3: Branch, 4: array<string, mixed>} */
     private function createBusinessContext(string $businessType): array
     {
         $owner = User::factory()->create();
