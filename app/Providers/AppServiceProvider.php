@@ -128,7 +128,6 @@ class AppServiceProvider extends ServiceProvider
 
         Event::listen(Verified::class, static function (Verified $event): void {
             app(MissionEvaluator::class)->evaluate($event->user, 'auth.email_verified');
-            app(MissionEvaluator::class)->evaluate($event->user, 'user.profile_completed');
         });
 }
 
