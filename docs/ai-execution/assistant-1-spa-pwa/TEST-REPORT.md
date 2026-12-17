@@ -59,3 +59,7 @@ The full Laravel suite against MySQL 8.4 passed. Database initialization, applic
 - GitHub Actions reports no workflow run for the new head at the time of this report. These tests are pending; no local PHPUnit run was available in this environment.
 
 - Extended TenantSwitchTest to assert that the next dashboard Inertia response uses the target tenant/workspace and does not include the previous tenant's workspace. Commit: 7ff37aae847606c510af47c4f1df206472ecdc88. This new test also awaits execution; GitHub reports no checks/runs for the new head.
+
+- Added post-tenant-switch stale-workspace Inertia assertion in TenantSwitchTest (commit 7ff37aae847606c510af47c4f1df206472ecdc88). This is also pending execution.
+- Latest test-code head: 7ff37aae; GitHub reports no combined status and no workflow runs. No new test is counted as passing.
+- Local WAMP handoff now includes focused backend, frontend contract, production build, full backend and PWA browser commands; these are instructions only, not executed results.
