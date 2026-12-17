@@ -12,7 +12,7 @@ This catalog records the tool definitions found in the current provider source f
 - `ActionsToolProvider`: **18** definitions (15 read, 3 write).
 - `SharedOperationsActionToolProvider`: **18** approved write definitions: seven create/draft actions, five scoped updates, five active/inactive status transitions and one product-specific unit conversion action for party, category, warehouse, measurement unit and product/service.
 - Conditional providers add: 3 vertical read tools, 1 private personal-finance read tool, 1 form-draft tool and 1 navigation tool.
-- Total distinct source-level keys across these providers: **48**; 27 are executable writes. The conversation-level list is filtered dynamically and the model tool list has a configurable maximum.
+- Total distinct source-level keys across these providers: **54**; 33 are executable writes. The conversation-level list is filtered dynamically and the model tool list has a configurable maximum.
 - `ToolRegistry` is the validated lifecycle registry for executable tools. `AiExtensionRegistry` supplies the broader model-facing catalog, including read-only, navigation and form-draft providers. They serve different parts of the runtime and should not be treated as interchangeable.
 
 ## Workspace ActionProvider definitions
@@ -81,6 +81,12 @@ These actions are restricted to an active business Workspace. They use strict sc
 | `restaurant.dining_area.create` | `RestaurantService::createDiningArea` | `restaurant.manage` | Active restaurant branch |
 | `restaurant.dining_table.create` | `RestaurantService::createDiningTable` | `restaurant.manage` | Requires an active dining area in the same branch |
 | `gaming.station.create` | `GamingCenterService::createStation` | `gaming.manage` | Configuration permission, branch scope and idempotency |
+| `hospitality.rate.create` | `HospitalityService::createRate` | `hospitality.manage` | Room-type capacity, currency, date and rate validations |
+| `restaurant.menu_category.create` | `RestaurantService::createMenuCategory` | `restaurant.manage` | Workspace-scoped menu category uniqueness |
+| `restaurant.menu_item.create` | `RestaurantService::createMenuItem` | `restaurant.manage` | Active category and currency-bound price validation |
+| `gaming.tariff.create` | `GamingCenterService::createTariff` | `gaming.manage` | Configuration permission, currency and idempotency |
+| `gaming.time_package.create` | `GamingCenterService::createTimePackage` | `gaming.manage` | Active tariff and currency match, idempotency |
+| `gaming.catalog_service.create` | `GamingCenterService::createCatalogService` | `gaming.manage` | Configuration permission, currency and idempotency |
 
 These six tools appear only when the matching business profile and an accessible branch are active. They use preview/approval and the existing domain services; no guest/player PII is included in tool output.
 
@@ -229,4 +235,4 @@ Official references:
 
 ## Full application coverage
 
-The complete domain-by-domain gap inventory is maintained in [OPERATION_COVERAGE_MATRIX.md](OPERATION_COVERAGE_MATRIX.md). It distinguishes model-facing reads, approved writes, human-only operations and not-yet-integrated route families. The current 48 source-level keys are still partial coverage of the application; do not describe them as unrestricted full-app control.
+The complete domain-by-domain gap inventory is maintained in [OPERATION_COVERAGE_MATRIX.md](OPERATION_COVERAGE_MATRIX.md). It distinguishes model-facing reads, approved writes, human-only operations and not-yet-integrated route families. The current 54 source-level keys are still partial coverage of the application; do not describe them as unrestricted full-app control.
