@@ -5066,3 +5066,12 @@ All validation below ran against feature HEAD `41df52134434a293a272a589d7be479c1
 - development checkpoint جدید بخش SPA/PWA را ثبت کرده و صراحتاً ادامه کار را روی development توصیه می‌کند؛ با این حال برای مأموریت جاری هیچ ادغام/بازپایه‌گذاری انجام نشده و feature branch مستقل باقی است.
 - main طبق آخرین checkpoint development روی `0339f608ea3055254128e7008210a1311838a14d` بوده و در این مأموریت دست‌نخورده باقی مانده است.
 - برای تست محلی مستقل از نسخه فعلی feature branch استفاده شود؛ این build هنوز 101 commit جدید development را شامل نمی‌شود. ادغام یا rebase فقط با اجازه مشخص کاربر.
+
+
+## رفع Pint و تغییر تازه development (2026-12-17)
+- آخرین commit کد: `7ec12f7bd2dac483086686a6201439cf33d86b0f`.
+- run `50139226838` روی commit قبلی `90fa93e...`: full SQLite PHPUnit، purchase integrity، workflow regression و SQLite migration rollback/reapply موفق شدند؛ static quality فقط به‌دلیل یک style issue در `PlatformMissionsController.php` شکست خورد (Carbon به‌صورت fully-qualified استفاده شده بود). در commit `7ec12f7...` به import موجود `Carbon::now()` تغییر کرد.
+- MySQL 8.4 و security audit روی commit `90fa93e...` موفق بودند؛ commit `7ec12f...` فقط اصلاح سبک PHP دارد و برای اثبات exact HEAD، runهای تازه لازم‌اند.
+- runهای exact HEAD `7ec12f...`: tests `50142902647`، MySQL `50142902482`، security `50142902450`؛ در زمان ثبت این checkpoint در صف‌اند.
+- development اکنون روی `8a6d5ce042b0c25f94ad11ab04ae6e52511a1920` است؛ feature نسبت به development فعلی 191 commit جلو و 104 commit عقب است. تغییرات تازه development شامل اصلاح non-blocking dashboard reveal و regression assertion است.
+- هیچ merge، rebase، cherry-pick یا force-push انجام نشده؛ main و development دست‌نخورده‌اند.
