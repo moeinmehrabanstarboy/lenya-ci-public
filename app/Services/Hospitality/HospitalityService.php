@@ -600,6 +600,48 @@ class HospitalityService
         return $taskId;
     }
 
+    public function reservationWizardData(int $workspaceId, int $branchId, User $actor): array
+    {
+        [$tenant, $workspace, $organization, $branch, $currency, $canManage, $canManageFinance, $canViewFinance] =
+            $this->context($workspaceId, $branchId, $actor);
+        $isWorkspaceWritable = $this->entitlements
+            ->writableBusinessWorkspaceIds($tenant)
+            ->contains((int) $workspace->getKey());
+        $canManage = $canManage && $isWorkspaceWritable;
+        $canSettle = $canManageFinance && $isWorkspaceWritable;
+
+        $financialAccounts = $canSettle
+            ? DB::table('financial_accounts')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->where('is_active', true)
+                ->where('currency', $currency)
+                ->where(function ($query) use ($branch): void {
+                    $query->whereNull('branch_id')->orWhere('branch_id', $branch->id);
+                })
+                ->orderBy('name')
+                ->get(['id', 'name', 'currency', 'branch_id'])
+                ->values()
+            : collect();
+
+        return [
+            'workspace' => [
+                'id' => $workspace->getKey(),
+                'name' => $workspace->name,
+                'currency' => $currency,
+                'timezone' => $organization->timezone,
+            ],
+            'branch' => [
+                'id' => (int) $branch->id,
+                'name' => $branch->name,
+            ],
+            'canManage' => $canManage,
+            'canSettle' => $canSettle,
+            'canViewFinance' => $canViewFinance,
+            'financialAccounts' => $financialAccounts,
+        ];
+    }
+
     public function pageData(int $workspaceId, int $branchId, User $actor): array
     {
         [$tenant, $workspace, $organization, $branch, $currency, $canManage, $canManageFinance, $canViewFinance] =
@@ -1237,6 +1279,93 @@ class HospitalityService
                     'maxOccupancy' => (int) $rate->max_occupancy,
                 ])->values(),
             ])->values(),
+        ];
+    }
+
+    /**
+     * Return nights without a free room for the requested guest count.
+     * This is calendar guidance only; availability() and createReservation()
+     * remain authoritative for the complete stay and final transaction.
+     */
+    public function calendarAvailability(
+        int $workspaceId,
+        int $branchId,
+        User $actor,
+        string $startDate,
+        string $endDate,
+        int $guestCount = 1,
+    ): array {
+        [$tenant, $workspace, , $branch] = $this->context(
+            $workspaceId,
+            $branchId,
+            $actor,
+        );
+
+        $start = CarbonImmutable::parse($startDate, 'UTC')->startOfDay();
+        $end = CarbonImmutable::parse($endDate, 'UTC')->startOfDay();
+
+        if (
+            $end->lt($start)
+            || $start->diffInDays($end) > 70
+            || $guestCount < 1
+            || $guestCount > 300
+        ) {
+            throw ValidationException::withMessages([
+                'calendar' => 'بازه تقویم یا تعداد مهمان برای بررسی ظرفیت معتبر نیست.',
+            ]);
+        }
+
+        $rooms = DB::table('hospitality_rooms')
+            ->join('hospitality_room_types', function ($join): void {
+                $join->on('hospitality_room_types.id', '=', 'hospitality_rooms.room_type_id')
+                    ->on('hospitality_room_types.tenant_id', '=', 'hospitality_rooms.tenant_id')
+                    ->on('hospitality_room_types.workspace_id', '=', 'hospitality_rooms.workspace_id');
+            })
+            ->where('hospitality_rooms.tenant_id', $tenant->getKey())
+            ->where('hospitality_rooms.workspace_id', $workspace->getKey())
+            ->where('hospitality_rooms.branch_id', $branch->id)
+            ->whereIn('hospitality_rooms.operational_status', ['ready', 'occupied'])
+            ->where('hospitality_room_types.is_active', true)
+            ->where('hospitality_room_types.capacity', '>=', $guestCount)
+            ->orderBy('hospitality_rooms.room_number')
+            ->get(['hospitality_rooms.id']);
+
+        $roomIds = $rooms->pluck('id')->map(static fn ($id): int => (int) $id);
+        $reservationsByRoom = $roomIds->isEmpty()
+            ? collect()
+            : DB::table('hospitality_reservations')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->where('branch_id', $branch->id)
+                ->whereIn('room_id', $roomIds->all())
+                ->whereIn('status', self::ACTIVE_RESERVATION_STATUSES)
+                ->where('arrival_date', '<=', $end->toDateString())
+                ->where('departure_date', '>', $start->toDateString())
+                ->get(['room_id', 'arrival_date', 'departure_date'])
+                ->groupBy('room_id');
+
+        $blockedDates = [];
+        for ($day = $start; $day->lte($end); $day = $day->addDay()) {
+            $date = $day->toDateString();
+            $hasAvailableRoom = $rooms->contains(function (object $room) use ($reservationsByRoom, $date): bool {
+                $roomReservations = $reservationsByRoom->get((int) $room->id, collect());
+
+                return ! $roomReservations->contains(
+                    static fn (object $reservation): bool => (string) $reservation->arrival_date <= $date
+                        && (string) $reservation->departure_date > $date,
+                );
+            });
+
+            if (! $hasAvailableRoom) {
+                $blockedDates[] = $date;
+            }
+        }
+
+        return [
+            'startDate' => $start->toDateString(),
+            'endDate' => $end->toDateString(),
+            'guestCount' => $guestCount,
+            'blockedDates' => $blockedDates,
         ];
     }
 

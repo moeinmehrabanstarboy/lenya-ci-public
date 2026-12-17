@@ -4584,3 +4584,70 @@ All validation below ran against feature HEAD `41df52134434a293a272a589d7be479c1
 - Both failing test cases were static assertions requiring single-line JSX `aria-current` expressions. Oxfmt correctly wrapped those attributes across multiple lines. The failures were in the test regexes, not runtime behavior or TypeScript compilation.
 - Corrected the step-1, step-2 and active-submenu assertions to allow whitespace/newlines around JSX expressions. The actual `aria-current` behavior and application code are unchanged by this test-only correction.
 - New exact-head CI must confirm the corrected contract suite and frontend build on the current development branch. No green status is claimed until then.
+
+## Choslo — Hospitality Reservation Booking Wizard (2026-12-17)
+
+- شاخه مأموریت `feature/reservation-booking-wizard` از development HEAD `cad7bb05e3c98a4560d5e224953330982dc0d569` ایجاد شد.
+- main در SHA `6f878f5185a94fc7e0757593202f8948fccdd7bd` باقی مانده است.
+- استثنای owner-assigned این مأموریت در `AGENTS.md` و `docs/coordination/branch-governance.md` در شاخه مأموریت ثبت شده است.
+- دامنه: UI چندمرحله‌ای رزرو روی همان Hospitality availability/createReservation موجود؛ هیچ منطق ظرفیت، قیمت، permission، ledger یا idempotency جایگزین نمی‌شود.
+- در schema فعلی فقط یک اتاق/تعرفه و تعداد کل مهمان پشتیبانی می‌شود؛ UI تفکیک بزرگسال/کودک یا چند اتاق را جعل نمی‌کند.
+- جزئیات و گام بعد در `docs/reservation-booking-wizard/DEVELOPMENT_CHECKPOINT.md` نگهداری می‌شود.
+
+
+## Choslo — Hospitality Reservation Booking Wizard progress (2026-12-17)
+
+- Implementation HEAD under validation: edab29eec1015b75367596f89472ed690c35e804.
+- Branch feature/reservation-booking-wizard was cut from development cad7bb05e3c98a4560d5e224953330982dc0d569; comparison reports 21 commits ahead / 0 behind at this point.
+- main remains 6f878f5185a94fc7e0757593202f8948fccdd7bd. No changes to development or main, and no PR/merge.
+- Branch governance exception is registered in AGENTS.md and docs/coordination/branch-governance.md; a dedicated checkpoint exists under docs/reservation-booking-wizard/.
+- Added separate Inertia route/page at /workspaces/{workspace}/branches/{branch}/hospitality/reservations/new; primary reservations CTA now opens the Wizard, with the old single-form workflow retained behind a collapsed fallback.
+- Wizard now has Jalali range selection, guest count, server availability, filtering to rooms with at least one valid rate for the full selected stay, room/rate choice, reserver info, review and estimate, and final confirmation.
+- Final POST uses existing HospitalityController::storeReservation / HospitalityService::createReservation; idempotency key is stable per identical payload. Existing backend capacity, scoped permission, rate validation, transaction, overlap and decimal-price protections remain authoritative.
+- Current schema supports one room, one rate and total guest count only; no unsupported adult/child split or multiple room UI was added.
+- Temporary Oxfmt workflow was used and removed. Formatter job 50097392189 succeeded; formatter output is committed in the feature branch.
+- Security audit run 50097679860 on implementation/test commit edab29e: success.
+- Full tests run 50097679962 and MySQL run 50097680046 on edab29e: queued/pending at checkpoint update. Earlier runs on different intermediate SHAs were cancelled or in progress; they are not final acceptance evidence.
+- No local browser/device QA has been run in this session. Responsive/keyboard/screen-reader manual verification remains open.
+- Files changed: AGENTS.md, docs/coordination/branch-governance.md, both checkpoints, app/Http/Controllers/Workspaces/HospitalityController.php, routes/hospitality.php, resources/js/pages/verticals/hospitality/live/index.tsx, resources/js/pages/verticals/hospitality/reservations/create.tsx, tests/Frontend/Hospitality/reservation-booking-wizard.test.mjs, package.json.
+- Next: wait for exact implementation HEAD CI jobs 50097679962 / 50097680046; fix any reported failures; repeat final tests after fixes; do not merge without explicit owner approval.
+
+## Choslo — calendar capacity API and Feature test (2026-12-17)
+
+- HEAD قبل از این برش: `5987b09cf89a487a87283847e7c44f0a79752554`.
+- API فقط‌خواندنی `GET .../availability/calendar` در همان scope احراز هویت Workspace و Branch اضافه شد. پاسخ، شب‌هایی را که هیچ اتاق فعال با ظرفیت لازم آزاد نیست در قالب ISO برمی‌گرداند.
+- وضعیت هر شب بر پایه بازه نیمه‌باز محاسبه می‌شود: روز ورود شب را اشغال می‌کند، روز خروج شب اقامت بعدی نیست و مسدود نمی‌شود.
+- API تقویم صرفاً راهنمای UI است؛ اعتبارسنجی قطعی بازه و ایجاد رزرو همچنان توسط availability و createReservation موجود انجام می‌شود.
+- تست Feature دو رزرو در هر دو اتاق fixture را ثبت می‌کند و انتظار دارد شب‌های ۵ و ۶ دسامبر مسدود و روز خروج ۷ دسامبر قابل انتخاب بماند.
+- فایل‌های این برش: HospitalityService, HospitalityController, routes/hospitality.php, HospitalityReservationWorkflowTest و هر دو Checkpoint.
+- CI اجرای این تست روی commit این برش هنوز در انتظار است؛ اجرای محلی در این محیط انجام نشده است.
+- main در SHA `6f878f5185a94fc7e0757593202f8948fccdd7bd` دست‌نخورده است؛ هیچ commit روی development یا ادغام انجام نشده است.
+
+
+## Choslo — blocked-night calendar integration (2026-12-17)
+
+- Current feature branch code/documentation HEAD before checkpoint refresh: 4310c082cd2dc7cf62e9bfecca2fda6eb2a75354. Base: development cad7bb05e3c98a4560d5e224953330982dc0d569. Compare: 36 commits ahead, 0 behind.
+- Owner-authored commit c1ef4084ce4a095e481e4c7413c045c81b527a59 added GET /hospitality/availability/calendar and HospitalityService::calendarAvailability, plus a Feature test. Changes were preserved and integrated with the Wizard.
+- Wizard Jalali range calendar now fetches blocked nights from the branch-scoped endpoint using visible two-month interval and current guest count. Fully booked nights are disabled; the final checkout date may still be selected when the prior stay nights are available, respecting half-open reservation semantics.
+- Calendar displays loading/error status and a distinct visual legend for blocked nights. The final complete-stay availability endpoint remains authoritative before room/rate selection and the reservation create transaction remains authoritative at submit.
+- Added frontend contract tests for the new route, payload, disabled state and checkout-day semantics. Corrected the route assertion to read routes/hospitality.php rather than the UI page.
+- Oxfmt workflow run 50099503847: success; it formatted/verified reservation wizard source and contract test. Temporary formatter workflow was removed in commit 4310c082cd2dc7cf62e9bfecca2fda6eb2a75354.
+- Security audit run 50099443603 on test/code commit dc26db5d72d1d8a783f9b373b24376faf4b3c4fe: success.
+- Full tests run 50099443145 on dc26db5d72d1d8a783f9b373b24376faf4b3c4fe: in progress; full SQLite PHPUnit step still executing. Static quality, frontend contracts, build and later stages have not been verified yet.
+- MySQL run 50099443237 on the same code/test commit: in progress; MySQL 8.4 migrations executing. Full MySQL suite and rollback/reapply remain pending.
+- No local browser/device, visual RTL, responsive, keyboard or screen-reader QA has been performed.
+- Current feature branch HEAD 4310c082 contains the same functional code/test content as dc26 plus formatter verification and removal of the temporary workflow. main remains 6f878f5185a94fc7e0757593202f8948fccdd7bd; development remains cad7bb05e3c98a4560d5e224953330982dc0d569. Neither has been changed. No PR or merge.
+- Current changed files include AGENTS.md, HospitalityController.php, HospitalityService.php, root and mission checkpoints, branch-governance.md, package.json, Hospitality live page, new reservation wizard page, routes/hospitality.php, HospitalityReservationWorkflowTest.php and the new frontend contract test.
+- Next: collect final quality/frontend contract/build and MySQL results from runs 50099443145 and 50099443237; fix failures if any; rerun affected CI on the final code. Then do browser QA (or report honestly if unavailable). Do not merge without explicit owner approval.
+
+## Reservation booking wizard — Choslo integration (2026-12-17)
+
+- Owner explicitly authorized integration of `feature/reservation-booking-wizard` into `development`.
+- Exact source HEAD: `abc7f5ca25efa4a792e468bc54107be052487ead`; exact target HEAD before integration: `6ec57265bf56caa450bdcb7f1a45fceb544165ba`.
+- PR #162 targets `development`. Both workstreams advanced from common base `cad7bb05e3c98a4560d5e224953330982dc0d569`, producing conflicts in the Hospitality live page, frontend contract script, and root checkpoint.
+- Resolved without dropping concurrent work: merged non-overlapping housekeeping and reservation edits in the Hospitality live page; combined both frontend contract suites; retained the housekeeping checkpoint and reservation history.
+- The latest housekeeping frontend contract correction at `6ec57265bf56caa450bdcb7f1a45fceb544165ba` is preserved as the first parent. The merge commit has `development` first and the exact reservation feature HEAD second. No force-push or history rewrite is used.
+- Source-head validation: SQLite/full quality workflow `50104027055` **success**; MySQL 8.4 workflow `50104026875` **success**; dependency audit `50104027047` **success**.
+- Browser/axe, staging load, live inference, and voice jobs were skipped by their workflow guards. Manual wizard RTL, responsive, keyboard and screen-reader acceptance remains pending.
+- Integrated-head CI must complete before this is described as fully validated.
+- `main` remains unchanged at `6f878f5185a94fc7e0757593202f8948fccdd7bd`. Preserve the source branch for audit/recovery.

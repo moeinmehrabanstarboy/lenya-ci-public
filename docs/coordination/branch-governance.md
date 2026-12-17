@@ -224,3 +224,17 @@ Keep all new work on `feature/flame-ai-assistant`. Do not push commits directly 
 The owner explicitly authorized and completed a direct two-parent merge of `feature/reservation-checkin-checkout-lifecycle` into `development` at `3f6ae81d42145e1f4b211dde3770d4eb9fe556bd`. The source feature branch is preserved at `9f1f5f5e054eb4d7d49c2ff343df5a689a671028` for audit/recovery. The merge retained both independent sections of `docs/DEVELOPMENT_CHECKPOINT.md` (David lifecycle and development performance baseline). No change was made to `main` (`6f878f5185a94fc7e0757593202f8948fccdd7bd`). The merged code's required CI passed on application-code SHA `f38aa2e35b46508680c2b7d0607a30395669c05f`; local WAMP/browser acceptance remains outstanding.
 
 The owner explicitly authorized this exact branch from `development` HEAD `f09302e96c3c4c9c4998e4ff9d6117b58664fc75`. This narrow exception permits only reservation confirmation/readiness, check-in, active-stay and due-for-checkout status, stay extension history and pricing, folio pre-checkout settlement, audited final checkout, room/housekeeping transition, and their tests/documentation. Continue only on `feature/reservation-checkin-checkout-lifecycle`. Do not modify `development` or `main`, do not create/merge a PR without a separate explicit request, and preserve all payment/guest history. Maintain the root and workstream checkpoints. No branch deletion, force-push or history rewrite is permitted.
+
+
+## 17. Owner-assigned Choslo reservation booking wizard workstream (2026-12-17)
+
+The project owner explicitly assigned Choslo to `feature/reservation-booking-wizard`, created from verified `development` HEAD `cad7bb05e3c98a4560d5e224953330982dc0d569`. This is a narrow exception to the general freeze of new `feature/*` branches and applies only to the user-facing Hospitality booking-creation journey.
+
+Scope and boundaries:
+- Deliver a five-stage, responsive reservation wizard: Jalali range calendar; guest count plus currently supported one-room/one-rate selection; reserver contact details; review with server-backed availability/rate and clearly identified price estimate; and success confirmation.
+- Reuse the current Hospitality availability endpoint and `HospitalityService::createReservation`. Keep its tenant/workspace/branch scoping, rate validity, occupancy, date checks, lock ordering, half-open overlap protection, exact-decimal server price calculation, ledger permissions, payload hash and idempotency enforcement.
+- Respect current data-model capability: one `guest_count`, one room and one rate per reservation. Do not fabricate children ages, separate adults, additional rooms, room categories or price data not supported by the domain.
+- Keep sensitive personal information in component memory only; never put it in query strings, local storage or logs. Keep the existing single-form UI behind a secondary disclosure until the wizard has passed validation.
+- Maintain `docs/reservation-booking-wizard/DEVELOPMENT_CHECKPOINT.md` and update `docs/DEVELOPMENT_CHECKPOINT.md` on each logical implementation slice.
+
+The owner explicitly authorized integration of `feature/reservation-booking-wizard` into `development` on 2026-12-17. After integration, follow-up implementation and fixes for this workstream must be made only on `development`. The original feature branch is preserved for audit/recovery. Keep `main` untouched; never force-push, rewrite history, delete branches, commit secrets or modify unrelated workstreams.

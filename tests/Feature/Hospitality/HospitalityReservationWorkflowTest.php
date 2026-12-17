@@ -29,6 +29,75 @@ class HospitalityReservationWorkflowTest extends TestCase
         parent::tearDown();
     }
 
+    public function test_reservation_wizard_page_only_exposes_booking_specific_props(): void
+    {
+        $fixture = $this->hospitalityFixture('هتل آزمون داده محدود رزرو');
+        $owner = $fixture['owner'];
+        $workspace = $fixture['workspace'];
+        $branch = $fixture['branch'];
+        $session = $fixture['session'];
+        $base = $fixture['base'];
+
+        $this->actingAs($owner)
+            ->withSession($session)
+            ->get(route('workspaces.hospitality.reservations.create', $base))
+            ->assertOk()
+            ->assertInertia(fn ($page) => $page
+                ->component('verticals/hospitality/reservations/create')
+                ->where('workspace.id', $workspace->getKey())
+                ->where('branch.id', $branch->getKey())
+                ->where('canManage', true)
+                ->where('canSettle', true)
+                ->where('canViewFinance', true)
+                ->has('financialAccounts')
+                ->missing('reservations')
+                ->missing('stays')
+                ->missing('tasks')
+                ->missing('rooms')
+                ->missing('roomTypes')
+                ->missing('rates')
+                ->missing('incomeCategories'));
+    }
+
+    public function test_calendar_availability_marks_fully_booked_nights_but_not_checkout_day(): void
+    {
+        $fixture = $this->hospitalityFixture('هتل آزمون تقویم ظرفیت');
+        $owner = $fixture['owner'];
+        $rooms = $fixture['rooms'];
+        $rateId = $fixture['rateId'];
+        $session = $fixture['session'];
+        $base = $fixture['base'];
+
+        foreach (['101', '102'] as $index => $roomNumber) {
+            $this->actingAs($owner)
+                ->withSession($session)
+                ->post(route('workspaces.hospitality.reservations.store', $base), [
+                    'arrival_date' => '2026-12-05',
+                    'departure_date' => '2026-12-07',
+                    'guest_count' => 2,
+                    'room_id' => $rooms[$roomNumber]->id,
+                    'rate_id' => $rateId,
+                    'guest_name' => 'مهمان تقویم '.$index,
+                    'tax_rate' => '0.0000',
+                    'deposit_amount' => '0.0000',
+                    'idempotency_key' => 'hotel-calendar-reservation-'.$index.'-0001',
+                ])
+                ->assertRedirect()
+                ->assertSessionHasNoErrors();
+        }
+
+        $this->actingAs($owner)
+            ->withSession($session)
+            ->get(route('workspaces.hospitality.availability.calendar', [
+                ...$base,
+                'start_date' => '2026-12-03',
+                'end_date' => '2026-12-08',
+                'guest_count' => 2,
+            ]))
+            ->assertOk()
+            ->assertJsonPath('blockedDates', ['2026-12-05', '2026-12-06']);
+    }
+
     public function test_room_availability_and_reservation_date_updates_enforce_half_open_overlap_and_revision_idempotency(): void
     {
         $fixture = $this->hospitalityFixture('هتل آزمون هم‌پوشانی');
