@@ -80,19 +80,13 @@ return new class extends Migration
             ->chunkById(100, function ($workspaces): void {
                 foreach ($workspaces as $workspace) {
                     foreach (MeasurementUnitCatalog::defaults() as $definition) {
-                        $candidateNames = array_map(
-                            static fn (string $name): string => mb_strtolower(trim($name)),
-                            MeasurementUnitCatalog::namesForDefinition($definition),
-                        );
-                        $canonicalName = mb_strtolower(trim($definition['name']));
-                        $existingRows = DB::table('operations_units')
+                        $aliases = MeasurementUnitCatalog::legacyNameAliases()[$definition['code']] ?? [];
+                        $existing = DB::table('operations_units')
                             ->where('tenant_id', $workspace->tenant_id)
                             ->where('workspace_id', $workspace->id)
-                            ->whereIn(DB::raw('LOWER(TRIM(name))'), $candidateNames)
-                            ->orderByRaw('CASE WHEN LOWER(TRIM(name)) = ? THEN 0 ELSE 1 END', [$canonicalName])
+                            ->whereRaw('LOWER(TRIM(name)) = ?', [mb_strtolower(trim($definition['name']))])
                             ->orderBy('id')
-                            ->get();
-                        $existing = $existingRows->first();
+                            ->first();
 
                         $values = [
                             'category' => $definition['category'],
@@ -110,39 +104,48 @@ return new class extends Migration
                                 ->where('tenant_id', $workspace->tenant_id)
                                 ->where('workspace_id', $workspace->id)
                                 ->where('id', $existing->id)
-                                ->update([
-                                    ...$values,
-                                    'symbol' => mb_strtolower(trim((string) $existing->name)) === mb_strtolower(trim($definition['name']))
-                                        ? $definition['symbol']
-                                        : null,
-                                ]);
-
-                            // A workspace may contain old duplicate abbreviations that
-                            // refer to the same physical unit. Keep their IDs and data
-                            // references, but archive the extra aliases with no UCUM
-                            // code/symbol so only one canonical row owns the standard code.
-                            foreach ($existingRows->slice(1) as $duplicateAlias) {
-                                DB::table('operations_units')
-                                    ->where('tenant_id', $workspace->tenant_id)
-                                    ->where('workspace_id', $workspace->id)
-                                    ->where('id', $duplicateAlias->id)
-                                    ->update([
-                                        'category' => $definition['category'],
-                                        'dimension' => $definition['dimension'],
-                                        'symbol' => null,
-                                        'ucum_code' => null,
-                                        'description' => 'واحد قدیمی هم‌معنی؛ برای ثبت جدید از واحد استاندارد استفاده کنید.',
-                                        'factor_to_base' => $definition['factor_to_base'],
-                                        'is_system' => true,
-                                        'status' => 'inactive',
-                                        'updated_at' => now(),
-                                    ]);
-                            }
-
-                            continue;
+                                ->update($values);
+                        } else {
+                            DB::table('operations_units')->insertOrIgnore([
+                                'tenant_id' => $workspace->tenant_id,
+                                'workspace_id' => $workspace->id,
+                                'code' => $definition['code'],
+                                'name' => $definition['name'],
+                                ...$values,
+                                'status' => 'active',
+                                'created_at' => now(),
+                            ]);
                         }
 
-                        DB::table('operations_units')->insertOrIgnore([
+                        foreach ($aliases as $alias) {
+                            DB::table('operations_units')
+                                ->where('tenant_id', $workspace->tenant_id)
+                                ->where('workspace_id', $workspace->id)
+                                ->whereRaw('LOWER(TRIM(name)) = ?', [mb_strtolower(trim($alias))])
+                                ->update([
+                                    'category' => $definition['category'],
+                                    'dimension' => $definition['dimension'],
+                                    'symbol' => null,
+                                    'ucum_code' => null,
+                                    'description' => 'واحد قدیمی هم‌معنی؛ برای ثبت جدید از واحد استاندارد استفاده کنید.',
+                                    'factor_to_base' => $definition['factor_to_base'],
+                                    'is_system' => true,
+                                    'status' => 'inactive',
+                                    'updated_at' => now(),
+                                ]);
+                        }
+
+                        if (! DB::table('operations_units')
+                            ->where('tenant_id', $workspace->tenant_id)
+                            ->where('workspace_id', $workspace->id)
+                            ->where('code', $definition['code'])
+                            ->exists()) {
+                            throw new RuntimeException(
+                                'Unable to seed standard unit '.$definition['code'].' for workspace '.$workspace->id.'.',
+                            );
+                        }
+
+
                             'tenant_id' => $workspace->tenant_id,
                             'workspace_id' => $workspace->id,
                             'code' => $definition['code'],

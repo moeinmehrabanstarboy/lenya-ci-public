@@ -1515,37 +1515,22 @@ class SharedOperationsService
     private function ensureStandardUnits(int $tenantId, int $workspaceId): void
     {
         $definitions = MeasurementUnitCatalog::defaults();
-        $lookupNames = collect($definitions)
-            ->flatMap(static fn (array $definition): array => MeasurementUnitCatalog::namesForDefinition($definition))
-            ->map(static fn (string $name): string => mb_strtolower(trim($name)))
-            ->unique()
-            ->values()
-            ->all();
-        $existingRows = DB::table('operations_units')
+        $canonicalNames = array_map(
+            static fn (array $definition): string => mb_strtolower(trim($definition['name'])),
+            $definitions,
+        );
+        $seededCanonicalNames = DB::table('operations_units')
             ->where('tenant_id', $tenantId)
             ->where('workspace_id', $workspaceId)
-            ->whereIn(DB::raw('LOWER(TRIM(name))'), $lookupNames)
-            ->get(['name', 'category', 'dimension', 'ucum_code', 'is_system']);
-        $seededDefinitions = collect($definitions)
-            ->filter(static function (array $definition) use ($existingRows): bool {
-                foreach (MeasurementUnitCatalog::namesForDefinition($definition) as $candidate) {
-                    $candidateName = mb_strtolower(trim($candidate));
-                    $ready = $existingRows->first(static fn ($row): bool =>
-                        mb_strtolower(trim((string) $row->name)) === $candidateName
-                        && (bool) $row->is_system
-                        && (string) $row->category === $definition['category']
-                        && (string) $row->dimension === $definition['dimension']
-                        && (($definition['ucum_code'] ?? null) === null
-                            || (string) $row->ucum_code === (string) $definition['ucum_code'])
-                    );
-                    if ($ready) {
-                        return true;
-                    }
-                }
-
-                return false;
-            })
+            ->whereIn(DB::raw('LOWER(TRIM(name))'), $canonicalNames)
+            ->pluck('name')
+            ->map(static fn ($name): string => mb_strtolower(trim((string) $name)))
+            ->unique()
             ->count();
+
+        if ($seededCanonicalNames === count($definitions)) {
+            return;
+        }
 
         // Existing legacy units are enriched in place to preserve their IDs and
         // foreign-key history; their original internal codes are deliberately kept.
@@ -1554,16 +1539,16 @@ class SharedOperationsService
         }
 
         foreach ($definitions as $definition) {
-            $candidateNames = array_map(
+            $aliases = MeasurementUnitCatalog::legacyNameAliases()[$definition['code']] ?? [];
+            $normalizedAliases = array_map(
                 static fn (string $name): string => mb_strtolower(trim($name)),
-                MeasurementUnitCatalog::namesForDefinition($definition),
+                $aliases,
             );
             $canonicalName = mb_strtolower(trim($definition['name']));
             $existing = DB::table('operations_units')
                 ->where('tenant_id', $tenantId)
                 ->where('workspace_id', $workspaceId)
-                ->whereIn(DB::raw('LOWER(TRIM(name))'), $candidateNames)
-                ->orderByRaw('CASE WHEN LOWER(TRIM(name)) = ? THEN 0 ELSE 1 END', [$canonicalName])
+                ->whereRaw('LOWER(TRIM(name)) = ?', [$canonicalName])
                 ->orderBy('id')
                 ->first();
 
@@ -1583,42 +1568,50 @@ class SharedOperationsService
                     ->where('tenant_id', $tenantId)
                     ->where('workspace_id', $workspaceId)
                     ->where('id', $existing->id)
-                    ->update([
-                        ...$values,
-                        'symbol' => mb_strtolower(trim((string) $existing->name)) === mb_strtolower(trim($definition['name']))
-                            ? $definition['symbol']
-                            : null,
-                    ]);
-
-                $duplicateRows = DB::table('operations_units')
-                    ->where('tenant_id', $tenantId)
-                    ->where('workspace_id', $workspaceId)
-                    ->whereIn(DB::raw('LOWER(TRIM(name))'), $candidateNames)
-                    ->where('id', '!=', $existing->id)
-                    ->get(['id']);
-
-                foreach ($duplicateRows as $duplicate) {
-                    DB::table('operations_units')
-                        ->where('tenant_id', $tenantId)
-                        ->where('workspace_id', $workspaceId)
-                        ->where('id', $duplicate->id)
-                        ->update([
-                            'category' => $definition['category'],
-                            'dimension' => $definition['dimension'],
-                            'symbol' => null,
-                            'ucum_code' => null,
-                            'description' => 'واحد قدیمی هم‌معنی؛ برای ثبت جدید از واحد استاندارد استفاده کنید.',
-                            'factor_to_base' => $definition['factor_to_base'],
-                            'is_system' => true,
-                            'status' => 'inactive',
-                            'updated_at' => now(),
-                        ]);
-                }
-
-                continue;
+                    ->update($values);
+            } else {
+                DB::table('operations_units')->insertOrIgnore([
+                    'tenant_id' => $tenantId,
+                    'workspace_id' => $workspaceId,
+                    'code' => $definition['code'],
+                    'name' => $definition['name'],
+                    ...$values,
+                    'status' => 'active',
+                    'created_at' => now(),
+                ]);
             }
 
-            DB::table('operations_units')->insertOrIgnore([
+            foreach ($aliases as $alias) {
+                DB::table('operations_units')
+                    ->where('tenant_id', $tenantId)
+                    ->where('workspace_id', $workspaceId)
+                    ->whereRaw('LOWER(TRIM(name)) = ?', [mb_strtolower(trim($alias))])
+                    ->update([
+                        'category' => $definition['category'],
+                        'dimension' => $definition['dimension'],
+                        'symbol' => null,
+                        'ucum_code' => null,
+                        'description' => 'واحد قدیمی هم‌معنی؛ برای ثبت جدید از واحد استاندارد استفاده کنید.',
+                        'factor_to_base' => $definition['factor_to_base'],
+                        'is_system' => true,
+                        'status' => 'inactive',
+                        'updated_at' => now(),
+                    ]);
+            }
+
+            if (! DB::table('operations_units')
+                ->where('tenant_id', $tenantId)
+                ->where('workspace_id', $workspaceId)
+                ->where('code', $definition['code'])
+                ->exists()) {
+                throw new \\RuntimeException(
+                    'Unable to seed standard unit '.$definition['code'].' for workspace '.$workspaceId.'.',
+                );
+            }
+        }
+    }
+
+    private function validateUnitDefinition
                 'tenant_id' => $tenantId,
                 'workspace_id' => $workspaceId,
                 'code' => $definition['code'],
