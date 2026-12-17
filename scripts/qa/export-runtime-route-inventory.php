@@ -20,9 +20,12 @@ $inventory = [];
 
 foreach ($routes as $route) {
     $controllerClass = $route->getControllerClass();
+    $actionName = $route->getActionName();
     $controllerMethod = $controllerClass === null
         ? null
-        : $route->getActionMethod();
+        : (str_contains($actionName, '@')
+            ? $route->getActionMethod()
+            : '__invoke');
     $controllerExists = $controllerClass === null
         ? null
         : class_exists($controllerClass);
@@ -51,14 +54,17 @@ foreach ($routes as $route) {
     ];
 }
 
+$unresolvedRoutes = array_values(array_filter(
+    $inventory,
+    static fn (array $route): bool => $route['controller_exists'] === false
+        || $route['controller_method_exists'] === false,
+));
+
 $json = json_encode(
     [
         'route_count' => count($inventory),
-        'unresolved_controller_count' => count(array_filter(
-            $inventory,
-            static fn (array $route): bool => $route['controller_exists'] === false
-                || $route['controller_method_exists'] === false,
-        )),
+        'unresolved_controller_count' => count($unresolvedRoutes),
+        'unresolved_routes' => $unresolvedRoutes,
         'routes' => $inventory,
     ],
     JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE | JSON_THROW_ON_ERROR,
@@ -75,10 +81,11 @@ fwrite(
     sprintf(
         "RUNTIME_ROUTE_COUNT=%d; UNRESOLVED_CONTROLLER_TARGETS=%d\n",
         count($inventory),
-        count(array_filter(
-            $inventory,
-            static fn (array $route): bool => $route['controller_exists'] === false
-                || $route['controller_method_exists'] === false,
-        )),
+        count($unresolvedRoutes),
     ),
 );
+
+if ($unresolvedRoutes !== []) {
+    fwrite(STDERR, "Runtime route inventory contains unresolved controller targets.\n");
+    exit(1);
+}
