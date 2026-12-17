@@ -110,6 +110,29 @@ final class MissionEvaluator
                 return false;
             }
 
+            if ($lockedMission->per_user_limit > 0) {
+                $completedByUser = UserMissionProgress::query()
+                    ->where('user_id', $lockedUser->getKey())
+                    ->where('platform_mission_id', $lockedMission->getKey())
+                    ->where('status', 'completed')
+                    ->count();
+                if ($completedByUser >= $lockedMission->per_user_limit) {
+                    return false;
+                }
+            }
+
+            if ($lockedMission->cooldown_hours > 0) {
+                $recentCompletion = UserMissionProgress::query()
+                    ->where('user_id', $lockedUser->getKey())
+                    ->where('platform_mission_id', $lockedMission->getKey())
+                    ->where('status', 'completed')
+                    ->where('completed_at', '>', now()->subHours($lockedMission->cooldown_hours))
+                    ->exists();
+                if ($recentCompletion) {
+                    return false;
+                }
+            }
+
             if ($lockedMission->max_completions !== null) {
                 $completedCount = UserMissionProgress::query()
                     ->where('platform_mission_id', $lockedMission->getKey())
