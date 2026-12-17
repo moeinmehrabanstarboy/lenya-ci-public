@@ -65,7 +65,7 @@ final class VerticalOperationsReadToolProvider implements AiToolProvider
     ) {}
 
     /**
-     * @param  array<string, mixed>  $trustedContext
+     * @param   array<string, mixed>   $trustedContext
      * @return list<array<string, mixed>>
      */
     public function definitions(array $trustedContext): array
@@ -185,8 +185,8 @@ final class VerticalOperationsReadToolProvider implements AiToolProvider
     }
 
     /**
-     * @param  array<string, mixed>  $arguments
-     * @param  array<string, mixed>  $trustedContext
+     * @param   array<string, mixed>   $arguments
+     * @param   array<string, mixed>   $trustedContext
      * @return array<string, mixed>
      */
     public function preview(string $toolKey, array $arguments, array $trustedContext): array
@@ -260,7 +260,7 @@ final class VerticalOperationsReadToolProvider implements AiToolProvider
     }
 
     /**
-     * @param  array<string, mixed>  $trustedContext
+     * @param   array<string, mixed>   $trustedContext
      * @return array{0: User, 1: Tenant, 2: Workspace}|null
      */
     private function workspaceScope(array $trustedContext): ?array
@@ -296,7 +296,7 @@ final class VerticalOperationsReadToolProvider implements AiToolProvider
     }
 
     /**
-     * @param  array<string, mixed>  $trustedContext
+     * @param   array<string, mixed>   $trustedContext
      * @return array{0: User, 1: Tenant, 2: Workspace}
      */
     private function workspaceScopeOrFail(array $trustedContext): array
@@ -368,7 +368,7 @@ final class VerticalOperationsReadToolProvider implements AiToolProvider
     }
 
     /**
-     * @param  array<string, mixed>  $data
+     * @param   array<string, mixed>   $data
      * @return array<string, mixed>
      */
     private function hospitalitySummary(array $data): array
@@ -406,7 +406,7 @@ final class VerticalOperationsReadToolProvider implements AiToolProvider
     }
 
     /**
-     * @param  array<string, mixed>  $data
+     * @param   array<string, mixed>   $data
      * @return array<string, mixed>
      */
     private function restaurantSummary(array $data): array
@@ -448,7 +448,7 @@ final class VerticalOperationsReadToolProvider implements AiToolProvider
     }
 
     /**
-     * @param  array<string, mixed>  $data
+     * @param   array<string, mixed>   $data
      * @return array<string, mixed>
      */
     private function gamingSummary(array $data): array
@@ -482,8 +482,8 @@ final class VerticalOperationsReadToolProvider implements AiToolProvider
     }
 
     /**
-     * @param  array<string, mixed>  $arguments
-     * @param  array<string, mixed>  $trustedContext
+     * @param   array<string, mixed>   $arguments
+     * @param   array<string, mixed>   $trustedContext
      * @return array<string, mixed>
      */
     private function previewRecords(array $arguments, array $trustedContext): array
@@ -595,7 +595,7 @@ final class VerticalOperationsReadToolProvider implements AiToolProvider
     }
 
     /**
-     * @param  array<string, mixed>  $data
+     * @param   array<string, mixed>   $data
      * @return list<array<string, mixed>>
      */
     private function recordsForSection(string $module, string $section, array $data, int $limit): array
@@ -731,7 +731,7 @@ final class VerticalOperationsReadToolProvider implements AiToolProvider
     }
 
     /**
-     * @param  array<string, mixed>  $data
+     * @param   array<string, mixed>   $data
      * @return Collection<int, mixed>
      */
     private function sectionSource(string $module, string $section, array $data): Collection
@@ -761,8 +761,8 @@ final class VerticalOperationsReadToolProvider implements AiToolProvider
     }
 
     /**
-     * @param  iterable<mixed>  $sessions
-     * @param  iterable<mixed>  $stations
+     * @param   iterable<mixed>   $sessions
+     * @param   iterable<mixed>   $stations
      * @return list<array<string, mixed>>
      */
     private function gamingSessionRecords(iterable $sessions, iterable $stations, int $limit): array
@@ -785,7 +785,7 @@ final class VerticalOperationsReadToolProvider implements AiToolProvider
     }
 
     /**
-     * @param  array<string, mixed>  $data
+     * @param   array<string, mixed>   $data
      * @return list<array<string, mixed>>
      */
     private function gamingCatalogRecords(array $data, int $limit): array
@@ -833,7 +833,7 @@ final class VerticalOperationsReadToolProvider implements AiToolProvider
     }
 
     /**
-     * @param  iterable<mixed>  $records
+     * @param   iterable<mixed>   $records
      * @return array<string, int>
      */
     private function statusCounts(iterable $records, string $field): array
