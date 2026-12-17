@@ -1223,7 +1223,7 @@ class SharedOperationsService
                         'conversions.status', 'products.name as product_name',
                         'source_units.name as from_unit_name', 'source_units.symbol as from_unit_symbol',
                         'target_units.name as to_unit_name', 'target_units.symbol as to_unit_symbol',
-                    ])),
+                    ]),
                 'branches' => $scope(DB::table('branches'))
                     ->when($allowedBranchIds !== null, fn ($query) => $query->whereIn('id', $allowedBranchIds))
                     ->where('status', 'active')
