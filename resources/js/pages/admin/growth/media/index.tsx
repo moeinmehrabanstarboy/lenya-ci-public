@@ -271,6 +271,7 @@ export default function GrowthMedia({ assets }: Props) {
                                             asset.id +
                                             '/download'
                                         }
+                                        download
                                         className="rounded-lg border px-3 py-2 text-xs font-semibold"
                                     >
                                         دریافت امن
