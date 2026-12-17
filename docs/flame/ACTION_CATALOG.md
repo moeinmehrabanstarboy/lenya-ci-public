@@ -2,7 +2,7 @@
 
 **Repository:** `moeinmehrabanstarboy/lenya-ci-public`  
 **Working branch:** `feature/flame-full-application-intelligence`  
-**Source revision audited:** `3d37004a2d6ee8b5e79e502147f3ed7dbc5c5e61`  
+**Source revision audited:** `a7fa648c81ce755d1e2628fa4a192f6f18175a72`  
 **Audit date:** 2026-12-17
 
 ## Scope and counting rules
@@ -10,9 +10,9 @@
 This catalog records the tool definitions found in the current provider source files. A tool is made available per conversation only after its provider evaluates the trusted conversation context, Workspace membership, role, profile and permissions. The static key count is not the same as the number of tools visible to every user.
 
 - `ActionsToolProvider`: **18** definitions (15 read, 3 write).
-- `SharedOperationsActionToolProvider`: **18** approved write definitions: seven create/draft actions, five scoped updates, five active/inactive status transitions and one product-specific unit conversion action for party, category, warehouse, measurement unit and product/service.
+- `SharedOperationsActionToolProvider`: **21** approved write definitions: seven create/draft actions, five scoped updates, five active/inactive status transitions and one product-specific unit conversion action for party, category, warehouse, measurement unit and product/service.
 - Conditional providers add: 3 vertical read tools, 1 private personal-finance read tool, 1 form-draft tool and 1 navigation tool.
-- Total distinct source-level keys across these providers: **71**; 50 are executable writes. The conversation-level list is filtered dynamically and the model tool list has a configurable maximum.
+- Total distinct source-level keys across these providers: **74**; 53 are executable writes. The conversation-level list is filtered dynamically and the model tool list has a configurable maximum.
 - `ToolRegistry` is the validated lifecycle registry for executable tools. `AiExtensionRegistry` supplies the broader model-facing catalog, including read-only, navigation and form-draft providers. They serve different parts of the runtime and should not be treated as interchangeable.
 
 ## Workspace ActionProvider definitions
@@ -281,3 +281,14 @@ Official references:
 ## Full application coverage
 
 The complete domain-by-domain gap inventory is maintained in [OPERATION_COVERAGE_MATRIX.md](OPERATION_COVERAGE_MATRIX.md). It distinguishes model-facing reads, approved writes, human-only operations and not-yet-integrated route families. The current 71 source-level keys are still partial coverage of the application; do not describe them as unrestricted full-app control.
+
+
+## Inventory adjustment, transfer and stocktake actions
+
+| Tool key | Domain method | Permission | Boundary |
+|---|---|---|---|
+| `operations.inventory.adjust.create` | `SharedOperationsService::adjustInventory` | `operations.manage` | Manual quantity-only adjustment; opening valuation and unit-cost fields are intentionally excluded. Branch scope, product tracking and stock invariants remain enforced by the domain service. |
+| `operations.inventory.transfer.create` | `SharedOperationsService::transferInventory` | `operations.manage` | Transfer only between active warehouses in the same authorized branch. Cross-branch movement is rejected and must use the dedicated branch-transfer workflow. |
+| `operations.inventory.stocktake.record` | `SharedOperationsService::recordStocktake` | `operations.manage` | Bounded to 100 unique products; records counted quantities and applies differences through the existing stock service. |
+
+All three actions use strict schemas, non-mutating previews, explicit approval, server-derived action idempotency and the existing audited domain methods. No financial valuation, purchase receipt, sale posting, return, POS settlement or cash movement was added in this tranche. CI for the new exact head is pending.
