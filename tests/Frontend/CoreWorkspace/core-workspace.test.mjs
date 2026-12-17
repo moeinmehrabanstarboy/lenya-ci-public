@@ -561,7 +561,7 @@ await test('organization status changes require explicit confirmation before sav
     assert.match(source, /form\.data\.status !== organization\.status/);
     assert.match(
         source,
-        /const confirmation = form\.data\.status === 'inactive'/,
+        /const confirmation\s*=\s*form\.data\.status\s*===\s*'inactive'/,
     );
     assert.match(source, /window\.confirm\(confirmation\)/);
     assert.match(source, /if \(form\.processing\) return/);
@@ -934,7 +934,7 @@ await test('finance and subscription pages share the responsive visual shell', (
             );
             assert.match(
                 commandPageStyles,
-                /\.workspace-command-page > :is\([\s\S]*?\.workspace-onboarding-hero/,
+                /\.workspace-command-page\s*>\s*:is\([\s\S]*?\.workspace-onboarding-hero/,
             );
             assert.match(
                 commandPageStyles,
