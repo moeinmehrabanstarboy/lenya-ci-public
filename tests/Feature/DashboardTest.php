@@ -57,13 +57,14 @@ class DashboardTest extends TestCase
 
         $this->actingAs($user)
             ->withSession(['current_tenant_id' => $tenant->getKey()])
-            ->get(route('dashboard'), [
+            ->withHeaders([
                 'X-Inertia' => 'true',
                 'X-Inertia-Partial-Component' => 'dashboard',
                 'X-Inertia-Partial-Data' => 'tenancy',
                 'X-Requested-With' => 'XMLHttpRequest',
                 'Accept' => 'text/html, application/xhtml+xml',
             ])
+            ->get(route('dashboard'))
             ->assertOk()
             ->assertHeader('X-Inertia', 'true')
             ->assertInertia(fn (AssertableInertia $page) => $page
