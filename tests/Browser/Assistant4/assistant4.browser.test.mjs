@@ -557,6 +557,13 @@ void describe('Lenya AI Assistant 4 browser and accessibility QA', () => {
                     .querySelector('.flame-assistant-launcher')
                     ?.getAttribute('data-dragging') === 'false',
         );
+        await page.waitForFunction(
+            () =>
+                document
+                    .querySelector('.flame-assistant-launcher')
+                    ?.getAttribute('data-throwing') === 'false',
+            { timeout: 15000 },
+        );
 
         const moved = await launcher.boundingBox();
         assert.ok(moved, 'The moved launcher must remain visible.');
@@ -603,6 +610,44 @@ void describe('Lenya AI Assistant 4 browser and accessibility QA', () => {
             'true',
             'A normal click after dragging must still open the assistant.',
         );
+    });
+
+    void it('shows the microphone after waking the flame and hides it on the next flame click', async () => {
+        await openFixture({ showLauncher: true });
+
+        const launcher = page.locator('.flame-assistant-launcher');
+        const flameButton = launcher.locator('.flame-assistant-visual__stage');
+        const microphone = launcher.locator(
+            '.flame-assistant-visual__voice-area',
+        );
+        const overlay = page.locator('.flame-assistant-overlay');
+
+        await flameButton.waitFor({ state: 'visible' });
+        assert.equal(await microphone.getAttribute('data-visible'), 'false');
+
+        await flameButton.click();
+        await page.waitForFunction(
+            () =>
+                document
+                    .querySelector(
+                        '.flame-assistant-launcher .flame-assistant-visual__voice-area',
+                    )
+                    ?.getAttribute('data-visible') === 'true',
+        );
+        assert.equal(await flameButton.getAttribute('aria-expanded'), 'true');
+        assert.equal(await overlay.getAttribute('data-open'), 'true');
+
+        await flameButton.click();
+        await page.waitForFunction(
+            () =>
+                document
+                    .querySelector(
+                        '.flame-assistant-launcher .flame-assistant-visual__voice-area',
+                    )
+                    ?.getAttribute('data-visible') === 'false',
+        );
+        assert.equal(await flameButton.getAttribute('aria-expanded'), 'false');
+        assert.equal(await overlay.getAttribute('data-open'), 'false');
     });
 
     void it('clearly discloses externally approved API processing', async () => {

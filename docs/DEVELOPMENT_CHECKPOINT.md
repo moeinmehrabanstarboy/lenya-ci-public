@@ -4360,16 +4360,70 @@ Gated live staging inference/load checks were skipped by their workflow guards; 
 - Next: verify exact-head CI, correct any evidence-backed formatting/test failures, then provide the owner the updated WAMP fast-forward instructions.
 
 
-## Latest development synchronization — measurement units PR #161 (2026-12-17)
+## Flame launcher microphone cleanup and final CI — 2026-12-17
 
-- The feature branch was rechecked before synchronization: `40da43ac35999c6ff3e697f4ce55a2c07a9eba95`.
-- Latest development head: `493068c822b78ecc3fc985f5c05918716e059ee3`; four additional commits after the previous synchronization were preserved as the second parent of the new feature sync commit.
-- Copied latest development versions of `assistant-host.tsx`, `flame-assistant-visual.tsx` and `flame-assistant-contract.test.mjs`; no feature work was replaced.
-- Feature-specific upload-limit test now uses a small temporary UploadedFile with an overridden size, while the production service reads `UploadedFile::getSize()` before hash calculation or private storage. This preserves the 10 MiB guard without materializing a 10 MiB fixture.
-- The previous CI run still exposed a PHP process termination in this upload test and a separate `AiExtensionRegistryTest::test_optional_extension_discovery_handles_the_integrated_provider_set` process termination in the full PHPUnit run. The upload test fixture was simplified again after those observations; the AI registry failure remains unclassified and requires exact-head recheck.
-- Security and dependency audit were green on the prior candidate. Do not treat skipped gated browser/live-staging jobs as passed.
-- New synchronized feature head will be validated by fresh CI before PR #161 is merged.
+- Removed the decorative horizontal mic-stand path segment \`M51 58h18\` from \`resources/js/components/ai/flame-assistant-visual.tsx\`. The curved holder and vertical stem remain; the colored line below the microphone is gone.
+- Corrected launcher pointer-up state so \`setDragging(false)\` always runs, including when a fast release starts inertia.
+- Updated the browser drag test to wait for \`data-throwing='false'\` before checking the final resting position and its localStorage value.
+- Updated the frontend contract for the current z-index rule while dragging and added a regression assertion that the SVG no longer contains \`M51 58h18\`.
+- App/test commit sequence: \`688485e58844b2e62c783bcd65f20c1fa4fc028a\` (pointer-up state), \`e3227245bc2c2473865bbea9e0dc3f8a53e6c64c\` (mic underline removal), \`7bb32f702603c91e62053615e9c519ee212fd7e3\` (contract), \`493068c822b78ecc3fc985f5c05918716e059ee3\` (z-index contract), \`a15417d2eb8d643458abafe8d206cd8d9e434684\` (wait for inertia settlement).
+- The first complete test run exposed an isolated CI-only 429 in the real action/form browser lifecycle. Added \`AI_RATE_LIMIT_PER_USER: '120'\` only to the test workflow's isolated Laravel API server in \`.github/workflows/tests.yml\`; production throttling and runtime application configuration are unchanged. Initial run \`49962308642\` failed; corrected full run on \`0258b54d4c673f2b15fc3cfeb542e9a765a66bb5\`, run \`49962932820\`, completed **successfully**.
+- Corrected full tests \`49962932820\`: quality/SQLite full suite, purchase receipt, workflow regression, SQLite migration rollback/reapply, static quality, OpenAPI lint, frontend contracts, frontend build and loyalty regression — **success**; Assistant 4 browser/axe tests **13/13**, real API/action/form lifecycle **success**; live Qwen3.5 inference **success**; Persian Piper/Faster-Whisper round trip **success**.
+- Related successful validations on application candidate \`a15417d2eb8d643458abafe8d206cd8d9e434684\`: AI browser \`49962308632\`, Persian voice \`49962308635\`, security audit \`49962308696\`, frontend format \`49962308646\`, and operations MySQL 8.4 \`49962308652\` — all **success**. Staging load testing was skipped by its explicit workflow guard and is not reported as passed.
+- Current branch head when this checkpoint was prepared: \`0258b54d4c673f2b15fc3cfeb542e9a765a66bb5\` on \`development\`. \`main\` remains unchanged at \`6f878f5185a94fc7e0757593202f8948fccdd7bd\`. No PR/branch merge was performed.
+- No database migration or production rate-limit change was made. Manual owner-side WAMP visual acceptance remains pending.
+- Next: fast-forward the existing Windows checkout from \`origin/development\` using the clean-tree guard and \`git pull --ff-only\`; then verify the mic underline is gone after waking the flame and test slow/fast drag, wall bounces, interruption by re-grabbing, reload persistence, touch and reduced-motion behavior. Preserve the existing local database.
+
+
+## Flame launcher microphone visibility toggle fix — 2026-12-17
+
+- Root cause: \`AssistantLauncher\` passed \`showMicrophone={!open}\` into \`FlameAssistantVisual\`. The first flame click sets both \`awake=true\` and \`open=true\`, so the microphone visibility condition became false immediately even though the flame was awake. The second click closes the assistant and sets \`awake=false\`.
+- Fixed by binding \`showMicrophone={awake}\`, matching the existing visual visibility contract \`active && showMicrophone\`. First flame click wakes the flame, opens the assistant and reveals the microphone rail; the next flame click closes/sleeps the assistant and hides the microphone again. Existing panel open/close and mic push-to-talk callbacks are preserved.
+- Added frontend contract coverage for the awake-state binding and toggle path.
+- Added real Playwright browser coverage: \`shows the microphone after waking the flame and hides it on the next flame click\`.
+- Code/test commits: \`c2ada06270ac34616d25b6fe93b9e9290262c15d\` (runtime fix), \`7d3a09a79f6c506d31fc3d6df766dfa39e0f78f8\` (frontend contract), \`b9ecd25d654a16b85647e07cbc6b7f3d83496fa3\` (browser regression). The development frontend formatter completed successfully and produced formatting-only commit \`faaa07f334cb80309382277e8a7c64a918b4c9ef\`.
+- Browser workflow run \`49963909976\` on code candidate \`b9ecd25d654a16b85647e07cbc6b7f3d83496fa3\`: Assistant 4 browser/axe **14 passed, 0 failed**; the newly added microphone toggle test passed; real browser-to-Laravel API and action/form lifecycle passed. The entire AI browser workflow completed successfully.
+- Security audit \`49963909654\`, Persian voice workflow \`49963909686\`, and development frontend format \`49963909846\` on the same candidate completed successfully.
+- Full tests workflow \`49964172593\` on formatter-updated head \`faaa07f334cb80309382277e8a7c64a918b4c9ef\` is in progress; the quality job is running the full SQLite PHPUnit suite. Operations MySQL 8.4 run \`49963909668\` has passed migrations and is still running the full Laravel suite. Do not report either full-suite workflow as green until completed.
+- Latest branch state when checkpoint was written: \`development\` = \`faaa07f334cb80309382277e8a7c64a918b4c9ef\`; \`main\` remains unchanged at \`6f878f5185a94fc7e0757593202f8948fccdd7bd\`. No merge or PR operation was performed.
+- No database migration or production configuration change was made. Manual Windows/WAMP verification remains pending.
+- Next: verify completion of the full SQLite and MySQL runs, then fast-forward the existing Windows checkout from \`origin/development\` using the clean-tree guard and \`git pull --ff-only\`. Test: click Flame once to show the mic, click again to hide it, and confirm the mic control can still invoke push-to-talk when shown. Preserve the existing local database.
+
+
+## Measurement units catalog — CI fixes and development sync (2026-12-17)
+
+- Open PR: #161, source `feature/measurement-units-catalog` → `development`. It remains unmerged until exact-head CI is green.
+- Feature head synchronized: `b21733cdbfff0ddfd68d182e7342872b00e6d455`; latest development parent: `98d41d8216759401049ef89228854164c6185a29`. The sync commit uses both parents so no feature changes are lost.
 - `main` remains unchanged at `6f878f5185a94fc7e0757593202f8948fccdd7bd`.
 
-**Next:** inspect CI on the newly synchronized head; resolve the upload test and any persistent full-suite runner failure. Recheck latest `development` before merging PR #161. Merge into `development` only after all required checks are green.
+### Delivered
+- Workspace-scoped catalog with 29 standard SI/UCUM units across mass, count, packaging, volume, length and area.
+- Product-specific conversion records for packaging and non-universal count units; exact-decimal quantity and price/valuation conversion.
+- Unit use in product create/edit, purchase/sales lines, inventory adjustments, transfers, stocktakes and reports.
+- Historical unit IDs retained. Legacy aliases resolve to canonical meanings; historical document quantity/unit/factor snapshots are immutable.
+- System defaults are protected from editing/deactivation.
+- Migration includes SQLite trigger suspension/restoration around affected table rebuilds, including rollback.
+- Upload size guard is a shared production method using `UploadedFile::getSize()`; unit tests cover over-limit, exact 10 MiB, empty and unknown sizes without creating large files.
+
+### Latest fixes based on CI evidence
+- Removed a duplicate `MeasurementUnitCatalog` import in `SharedOperationsService.php`. The duplicate caused PHP class-loading failure when the integrated AI actions provider resolved this service, stopping both PHPUnit Quality and the MySQL test job before rollback/re-apply checks.
+- Unit conversion now uses `Decimal::multiplyDivide()` to avoid intermediate rounding; purchase/sales unit pricing and inventory valuation use the same exact arithmetic.
+- Diagnostic markers were removed from production and tests. The full-service upload-limit feature test was replaced by small focused unit tests for the shared guard.
+
+### CI evidence
+- Candidate `228031e`: dependency audit **success**; Quality and MySQL jobs **failure** because the duplicate import caused a PHP process termination at `AiExtensionRegistryTest::test_optional_extension_discovery_handles_the_integrated_provider_set`. The MySQL job failed at the same PHP test before it reached migration rollback/re-apply; it was not a migration failure.
+- Candidate `b21733c` contains the duplicate-import fix. Its exact-head CI is pending/running at checkpoint time. No pass is claimed yet.
+- Skipped browser/live voice/staging jobs are not counted as passed unless their actual workflow result is `success`.
+
+### Latest development work preserved
+- Synchronized newest development commits, including the microphone-toggle fix and the updated AI browser/contract tests, plus the workflow and Flame WAMP handoff updates.
+- Copied latest versions of `.github/workflows/tests.yml`, `assistant-host.tsx`, `assistant4.browser.test.mjs`, `flame-assistant-contract.test.mjs`, the Flame checkpoint and local handoff.
+- Keep the existing database during local testing; manual WAMP acceptance is still required after merge.
+
+### Next
+1. Inspect Quality, SQLite, MySQL rollback/re-apply, security, payment and frontend build on the synchronized feature head.
+2. Resolve remaining failures and ensure the PR is mergeable against current `development`.
+3. Merge PR #161 into `development` only after all required checks are green.
+4. Record the merge SHA and provide the Windows fast-forward/update commands for the existing checkout.
+5. Never modify or merge into `main`.
 

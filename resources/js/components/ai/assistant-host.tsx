@@ -426,7 +426,7 @@ function AssistantLauncher() {
             <FlameAssistantVisual
                 stageButtonRef={triggerRef}
                 active={awake}
-                showMicrophone={!open}
+                showMicrophone={awake}
                 status={awake ? assistantStatus : 'sleeping'}
                 variant="launcher"
                 label={open ? 'بستن دستیار هوشمند' : 'باز کردن دستیار هوشمند'}
