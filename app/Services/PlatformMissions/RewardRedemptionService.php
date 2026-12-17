@@ -48,8 +48,12 @@ final class RewardRedemptionService
                 throw ValidationException::withMessages(['reward' => 'نوع این پاداش هنوز در نسخه فعلی پشتیبانی نمی‌شود.']);
             }
 
-            $plan = Plan::query()->with('entitlements')->find($lockedReward->target_plan_id);
-            if (! $plan || $plan->code !== 'business' || ! $plan->is_active) {
+            $plan = Plan::query()
+                ->with('entitlements')
+                ->whereKey($lockedReward->target_plan_id)
+                ->lockForUpdate()
+                ->first();
+            if (! $plan || $plan->code !== 'business' || ! $plan->is_active || $plan->entitlements->isEmpty()) {
                 throw ValidationException::withMessages(['reward' => 'پاداش باید به پلن فعال کسب‌وکار متصل باشد.']);
             }
 
