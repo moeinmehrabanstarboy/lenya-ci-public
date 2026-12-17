@@ -4739,3 +4739,19 @@ All validation below ran against feature HEAD `41df52134434a293a272a589d7be479c1
 - تصمیم باز پیش از پیاده‌سازی: تعیین نهایی مخاطب (کاربر سراسری Lenya یا مشتریان یک Workspace) و محل/دامنه مصرف امتیاز.
 - `main` در بررسی پیش از این سند روی `1e5ca76d96fc9560a16201c2b561f6b1aaee6737` بود؛ این کار هیچ commit یا تغییری روی `main` انجام نداد.
 - اقدام بعدی: پس از تعیین دامنه هویت و اعتبار امتیاز، inventory رویدادهای واقعی ثبت‌نام/تأیید هویت/رزرو/پرداخت/تکمیل اقامت/لغو/استرداد/بازخورد را انجام بده و سپس طراحی schema و API را نهایی کن.
+
+
+## ادغام development به main — PR #163 تکمیل شد (2026-12-17)
+
+- مالک پروژه صریحاً درخواست ادغام `development` به `main` کرد.
+- PR #163 با عنوان `Merge validated development into main — 2026-12-17` از `development` به `main` ساخته و با روش **Merge Commit** ادغام شد.
+- SHA مبدا هنگام ایجاد PR: `36cc1e31e772d5d6213330295d54806328aa9cba`.
+- SHA مقصد قبل از ادغام: `6f878f5185a94fc7e0757593202f8948fccdd7bd`.
+- Merge commit: `17131a8ca855bab4df546c1dd823e725ec40f938`; والد اول main قبلی و والد دوم SHA مبدا development است. PR #163 در GitHub بسته و merged گزارش شده است.
+- commit خودکار formatter پس از ادغام: `1e5ca76d96fc9560a16201c2b561f6b1aaee6737`؛ فقط سه فایل رابط Assistant 4 را قالب‌بندی کرد. همین commit با fast-forward و expected SHA قبلی `36cc1e31e772d5d6213330295d54806328aa9cba` به `development` منتقل شد؛ force-push یا بازنویسی تاریخچه انجام نشد.
+- اعتبارسنجی پیش از ادغام روی کد application HEAD `c05e57dc43d06ccdd27f5a24f92d610816c27110`: تست SQLite/کیفیت/build و 408 تست قرارداد frontend در run `50111119676` موفق؛ MySQL 8.4 و rollback/reapply در run `50111118913` موفق؛ security run `50111118903` و frontend formatter run `50111118908` موفق.
+- بررسی post-merge روی merge commit `17131a8`: security run `50112694929` موفق شد؛ تست کامل run `50112695047` و MySQL run `50112694982` هنگام آخرین بررسی هنوز در حال اجرا بودند.
+- روی formatter HEAD `1e5ca76`، security run `50113019471` موفق است؛ tests `50113019491`، MySQL `50113019601`، Growth `50113019480`، settings browser `50113019473`، FAKAP browser `50113019742`، AI browser `50113019470` و Persian voice `50113019458` هنگام آخرین poll در حال اجرا بودند. این وضعیت‌ها تا مشاهده نتیجه نهایی نباید موفق فرض شوند.
+- آخرین refs هنگام تهیه این checkpoint: `main` روی `1e5ca76d96fc9560a16201c2b561f6b1aaee6737`. `development` شامل commitهای مستنداتی بعدی است؛ compare فعلی فقط مسیرهای مستنداتی را نشان می‌دهد و هیچ فایل اجرایی‌ای جلوتر از main ندارد. سند طراحی `docs/product/platform-missions-and-rewards.md` در commit جداگانه پس از promotion ایجاد شده و عمداً در این ادغام به main منتقل نشده است.
+- کاربر پذیرش دستی UI در Windows/WAMP (رزرو، تقویم، RTL، responsive و جریان‌های عملیاتی) را هنوز باید انجام دهد؛ CI جایگزین این پذیرش نیست.
+- وضعیت ادغام: **تکمیل‌شده**. PR یا merge دیگری برای انتقال کد این مجموعه باز نیست. `main` با force-push/rebase/reset تغییر نکرده است.
