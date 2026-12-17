@@ -390,6 +390,34 @@ void describe('Lenya PWA offline, privacy and IndexedDB browser acceptance', () 
         assert.equal(result.newest, true);
     });
 
+    void it('keeps the fingerprinted asset cache bounded during concurrent requests', async () => {
+        const result = await page.evaluate(async () => {
+            const paths = Array.from({ length: 300 }, (_, index) => {
+                const asset = String(index).padStart(3, '0');
+
+                return `/build/assets/parallel-${asset}.js`;
+            });
+            const responses = await Promise.all(paths.map((path) => fetch(path)));
+            const cache = await caches.open('lenya-static-v1');
+            const cachedPaths = (await cache.keys()).map(
+                (request) => new URL(request.url).pathname,
+            );
+            const buildAssets = cachedPaths.filter((path) =>
+                path.startsWith('/build/assets/'),
+            );
+
+            return {
+                allSuccessful: responses.every((response) => response.ok),
+                count: buildAssets.length,
+                newest: buildAssets.includes('/build/assets/parallel-299.js'),
+            };
+        });
+
+        assert.equal(result.allSuccessful, true);
+        assert.equal(result.count, 256);
+        assert.equal(result.newest, true);
+    });
+
     void it('shows only the data-free fallback on offline navigation and serves cached static assets', async () => {
         await page.evaluate(() => fetch('/build/assets/app-test.js'));
         await context.setOffline(true);

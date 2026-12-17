@@ -7,22 +7,30 @@ const MAX_CACHED_BUILD_ASSETS = 256;
 const PRECACHE_URLS = ['/offline.html', '/manifest.webmanifest'];
 
 // CacheStorage.keys() preserves insertion order; evict the oldest build entries first.
-async function pruneBuildAssetCache(cache) {
-    const requests = await cache.keys();
-    const buildAssets = requests.filter((request) => {
-        const url = new URL(request.url);
+let buildAssetPruneQueue = Promise.resolve();
 
-        return (
-            url.origin === self.location.origin &&
-            url.pathname.startsWith('/build/assets/')
+function pruneBuildAssetCache(cache) {
+    const nextPrune = buildAssetPruneQueue.then(async () => {
+        const requests = await cache.keys();
+        const buildAssets = requests.filter((request) => {
+            const url = new URL(request.url);
+
+            return (
+                url.origin === self.location.origin &&
+                url.pathname.startsWith('/build/assets/')
+            );
+        });
+        const staleAssets = buildAssets.slice(
+            0,
+            Math.max(0, buildAssets.length - MAX_CACHED_BUILD_ASSETS),
         );
-    });
-    const staleAssets = buildAssets.slice(
-        0,
-        Math.max(0, buildAssets.length - MAX_CACHED_BUILD_ASSETS),
-    );
 
-    await Promise.all(staleAssets.map((request) => cache.delete(request)));
+        await Promise.all(staleAssets.map((request) => cache.delete(request)));
+    });
+
+    buildAssetPruneQueue = nextPrune.catch(() => undefined);
+
+    return nextPrune;
 }
 
 self.addEventListener('install', (event) => {
