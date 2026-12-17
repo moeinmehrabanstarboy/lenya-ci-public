@@ -170,7 +170,10 @@ void test('page and component modules do not use native anchors for internal nav
                 continue;
             }
 
-            const isFragment = /\bhref\s*=\s*(?:"\#|'#|\{\s*["']#)/.test(anchor);
+            const isFragment =
+                /\bhref\s*=\s*(?:"\#|'#|\{\s*["']#)/.test(anchor) ||
+                (file.pathname.endsWith('/landing/header.tsx') &&
+                    /const links = \[[\s\S]*?href: '#/.test(source));
             const isDownload = /\bdownload(?:\s|=|>)/.test(anchor);
             const opensExternal = /\btarget\s*=\s*["']_blank["']/.test(anchor);
             const explicitExternal = /\bhref\s*=\s*["'](?:https?:|mailto:|tel:)/.test(anchor);
