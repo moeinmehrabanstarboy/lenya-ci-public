@@ -17,6 +17,8 @@ Route::middleware($dashboardMiddleware)
         // Dedicated operational subpages reuse the persisted, branch-scoped contract.
         Route::get('/reservations', [HospitalityController::class, 'reservationsPage'])
             ->name('workspaces.hospitality.reservations');
+        Route::get('/reservations/new', [HospitalityController::class, 'reservationWizardPage'])
+            ->name('workspaces.hospitality.reservations.create');
         Route::get('/folio', [HospitalityController::class, 'folioPage'])
             ->name('workspaces.hospitality.folio');
         Route::get('/housekeeping', [HospitalityController::class, 'housekeepingPage'])
