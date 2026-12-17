@@ -8,7 +8,9 @@ void test('user mission routes follow the dashboard verification policy and expo
     const routes = read('routes/web.php');
     const controller = read('app/Http/Controllers/PlatformMissionsController.php');
 
-    assert.ok(routes.includes("Route::middleware(['auth'])->group"));
+    assert.ok(routes.includes("$dashboardMiddleware = ['auth'];"));
+    assert.ok(routes.includes("$dashboardMiddleware[] = 'verified';"));
+    assert.ok(routes.includes('Route::middleware($dashboardMiddleware)->group(function () {'));
     assert.ok(routes.includes("Route::get('/missions', [PlatformMissionsController::class, 'index'])"));
     assert.ok(routes.includes("Route::post('/missions/{mission}/submissions', [PlatformMissionsController::class, 'submit'])"));
     assert.ok(routes.includes("Route::post('/rewards/{reward}/redemptions', [PlatformMissionsController::class, 'redeem'])"));
