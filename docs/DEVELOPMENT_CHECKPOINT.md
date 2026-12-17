@@ -4243,3 +4243,40 @@ Set-Location $target
 See `docs/ai-execution/flame-assistant/DEVELOPMENT_CHECKPOINT.md` and `LOCAL-TESTING-HANDOFF.md` for current CI and the safe Windows update procedure.
 
 **Next:** verify all CI on the candidate with this checkpoint, merge PR #159 into development only, then append the verified merge SHA and final results here.
+
+## Final Flame AI Assistant merge — 2026-12-17
+
+- PR #159: **merged and closed** — `feature/flame-ai-assistant` → `development`.
+- Feature head merged: `28d46c5392e4522cffc6f073928e1f8f06666c3b`.
+- Development baseline before merge: `e6c1c17d56ab5e86c1cedae1afa7f201335f1dd4`.
+- Merge commit: `2d0c1ea66f7355d1d7625806d95c84475ac6a1bf`.
+- Merge parents: development first, feature branch second.
+- Development included the latest branch-management UI/controller/frontend regression work and retained both checkpoint histories.
+- Main was not modified; verified SHA remains `6f878f5185a94fc7e0757593202f8948fccdd7bd`.
+
+### Final CI results on feature head `28d46c5`
+
+All listed workflows completed successfully:
+
+- Tests run `49953546277`: full SQLite PHPUnit, purchase receipt integrity, workflow regression, SQLite migration rollback/reapply, static checks, OpenAPI lint, frontend contracts, production build and loyalty regression — **success**.
+- Operations MySQL run `49953546325`: MySQL 8.4 migrations, complete Laravel suite and migration rollback/reapply — **success**.
+- AI browser run `49953546333`: Assistant 4 browser/accessibility, real Laravel API, form preview, explicit approval and execution lifecycle — **success**.
+- Security audit run `49953546285` — **success**.
+- Assistant 2 run `49953546402`: quality, security, payment and MySQL — **success**.
+- Assistant 4 validation run `49953546471` — **success**.
+- Assistant 1 Core run `49953546372` and Non-Moadian run `49953546286` — **success**.
+- Payment gateway run `49953546360` — **success**.
+- WAMP setup/contracts run `49953546310` — **success** (PowerShell parsing, private CPython runtime, safe setup smoke test and WAMP contracts).
+- Persian voice run `49953546481` — **success** (Piper/Whisper, WebSocket round trip and replay protection).
+- FAKI run `49953546371` and Juliet run `49953546280` — **success** (frontend, voice isolation, MySQL checks and visual/responsive validation).
+
+Gated live staging inference/load checks were skipped by their workflow guards; they are not reported as passed. Owner-side local WAMP visual review, microphone-permission verification and local Qwen/Ollama inference remain manual acceptance tasks.
+
+### Repository state after merge
+
+- `development` merge commit: `2d0c1ea66f7355d1d7625806d95c84475ac6a1bf`.
+- `main`: unchanged at `6f878f5185a94fc7e0757593202f8948fccdd7bd`.
+- No other PR or branch was merged by this operation.
+- The safe local Windows update instructions are in `docs/ai-execution/flame-assistant/LOCAL-TESTING-HANDOFF.md`.
+
+**Next:** update the existing WAMP checkout by fast-forwarding local `development` to `origin/development`; keep the current local database intact and perform manual AI/microphone acceptance separately.

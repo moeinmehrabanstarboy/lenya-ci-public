@@ -508,3 +508,20 @@ Applied decisions: keep custom motion purposeful and gesture-consistent; let use
 - PR #159 is open, ready for review, not yet merged. Owner has explicitly authorized this specific merge into `development`; no authorization exists to merge anything into `main`.
 
 **Next:** complete CI on the documented candidate; fix only evidence-backed failures; then merge PR #159 into the current `development` SHA and verify the resulting merge commit.
+
+## Final merge and CI verification — 2026-12-17
+
+- PR #159 merged successfully into `development`.
+- Feature head: `28d46c5392e4522cffc6f073928e1f8f06666c3b`.
+- Latest development baseline integrated: `e6c1c17d56ab5e86c1cedae1afa7f201335f1dd4`.
+- Verified merge commit: `2d0c1ea66f7355d1d7625806d95c84475ac6a1bf`.
+- Final current-head CI is green across SQLite, MySQL 8.4, security, payment, AI browser/API/form lifecycle, WAMP setup/contracts, Persian voice/WebSocket, Assistant 2, FAKI, Juliet, Core AI and Non-Moadian.
+- Exact run identifiers and detailed suite results are recorded in `docs/DEVELOPMENT_CHECKPOINT.md`.
+- `main` remains untouched at `6f878f5185a94fc7e0757593202f8948fccdd7bd`.
+- No merge, rebase or direct update was performed on `main`.
+
+### Manual acceptance still required
+
+The repository has been merged and CI-tested, but the user's own Windows machine has not been accessed from this session. The remaining local checks are: visual review of the Flame launcher/panel on WAMP, microphone permission and audio capture, and local Ollama/Qwen inference. The current WAMP database must remain intact; do not copy it into a new preview database or run destructive migrations.
+
+**Local branch update:** follow the PowerShell handoff in `LOCAL-TESTING-HANDOFF.md` to fast-forward `C:\\wamp64\\www\\lenya` to `origin/development`.

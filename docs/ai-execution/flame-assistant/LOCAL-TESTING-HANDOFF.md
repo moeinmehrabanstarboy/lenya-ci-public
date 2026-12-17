@@ -289,3 +289,37 @@ git log -1 --oneline
 Expected final branch: `development`, tracking `origin/development`, with a clean worktree. The exact merge SHA will be recorded after the PR merge is verified.
 
 For application acceptance, use the project's normal local WAMP/Vite startup procedure. Test AI in a separate local environment, explicitly grant microphone permission only when testing voice, and verify Ollama/Qwen availability from the local machine. Do not run destructive migrations or alter the existing WAMP database as part of this checkout update.
+
+## Confirmed merge result and local checkout update — 2026-12-17
+
+- PR #159 is merged and closed.
+- Merge commit now on `development`: `2d0c1ea66f7355d1d7625806d95c84475ac6a1bf`.
+- CI on merged feature head `28d46c5` is green, including the real AI browser/API/form approval flow and full SQLite/MySQL 8.4 suites.
+- `main` remains unchanged.
+- The repository CI WAMP setup checks passed, but the application was not started on the user's actual Windows PC in this session.
+
+Use this exact PowerShell block to bring the current merged development branch into the existing WAMP checkout. It will stop rather than overwrite local changes.
+
+```powershell
+$ErrorActionPreference = "Stop"
+$repo = "C:\\wamp64\\www\\lenya"
+
+Set-Location $repo
+git status --short --branch
+
+if (git status --porcelain) {
+    throw "Working tree is not clean. Preserve or commit local work before updating."
+}
+
+git fetch origin
+git switch development
+git pull --ff-only origin development
+
+git status --short --branch
+git log -1 --oneline
+git rev-parse HEAD
+```
+
+Expected merge commit at the time of this handoff: `2d0c1ea66f7355d1d7625806d95c84475ac6a1bf`. A later documentation-only commit may advance the branch further; the resulting `git rev-parse HEAD` is authoritative.
+
+After updating, run the usual local WAMP/Vite startup procedure. Keep the existing database unchanged. Verify the animated Flame launcher, open/close/focus behavior, microphone permission and local Ollama/Qwen availability separately.
