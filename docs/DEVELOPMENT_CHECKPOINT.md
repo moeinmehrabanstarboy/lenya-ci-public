@@ -3428,7 +3428,7 @@ php artisan serve --host=127.0.0.1 --port=8000
 - شاخه اختصاصی: `feature/reservation-checkin-checkout-lifecycle`
 - HEAD کد در زمان این checkpoint: `4bf2d95b2f7df4ae252191ab0b907d7a3a841776`
 - شاخه مبنا: `development`؛ merge-base هنگام ایجاد شاخه: `f09302e96c3c4c9c4998e4ff9d6117b58664fc75`
-- HEAD فعلی `development`: `e83adac55c9f29788949b6dc11d39f3e59a690e9`
+- HEAD فعلی `development`: `bb76ade874a4b9d08e62ba0cee5b72af07856ae3`
 - HEAD فعلی `main`: `6f878f5185a94fc7e0757593202f8948fccdd7bd`
 - وضعیت ادغام: هیچ PR یا merge انجام نشده؛ شاخه‌های `development` و `main` مستقیماً تغییر نکرده‌اند.
 
@@ -3500,9 +3500,9 @@ php artisan serve --host=127.0.0.1 --port=8000
 - **آخرین HEAD تأییدشده:** `b59c6183a3207d301f1d52a52695c847732c4d84`
 - **آخرین پیام commit:** `test(hospitality): keep refund contract assertion formatter-safe`
 - **شاخه مبنا در زمان ایجاد:** `development` از SHA `f09302e96c3c4c9c4998e4ff9d6117b58664fc75`
-- **HEAD فعلی development در زمان ثبت:** `e83adac55c9f29788949b6dc11d39f3e59a690e9`
+- **HEAD فعلی development در زمان ثبت:** `bb76ade874a4b9d08e62ba0cee5b72af07856ae3`
 - **HEAD فعلی main در زمان ثبت:** `6f878f5185a94fc7e0757593202f8948fccdd7bd`
-- **مقایسه شاخه‌ها:** شاخه مأموریت 50 commit جلوتر و 1 commit عقب‌تر از development دیده می‌شود؛ commit عقب‌افتاده صرفاً به‌روزرسانی مستندات Checkpoint در development است. هیچ sync یا merge انجام نشده است.
+- **مقایسه شاخه‌ها:** شاخه مأموریت 51 commit جلوتر و 2 commit عقب‌تر از development دیده می‌شود؛ دو commit عقب‌افتاده در development فقط مستندات baseline عملکرد و checkpoint آن هستند. هیچ sync یا merge انجام نشده است.
 - **حاکمیت:** تمام تغییرات مأموریت فقط روی شاخه feature انجام شده‌اند. هیچ commit/push مستقیمی روی `main` یا `development` و هیچ Merge یا PR انجام نشده است.
 
 ### قابلیت‌های تحویل‌شده

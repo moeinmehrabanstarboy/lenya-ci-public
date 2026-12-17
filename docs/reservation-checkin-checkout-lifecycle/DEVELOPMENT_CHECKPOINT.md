@@ -6,7 +6,7 @@
 **Base branch:** `development`  
 **Branch HEAD:** `b59c6183a3207d301f1d52a52695c847732c4d84`  
 **Base SHA at branch creation:** `f09302e96c3c4c9c4998e4ff9d6117b58664fc75`  
-**Current development HEAD (verified):** `e83adac55c9f29788949b6dc11d39f3e59a690e9`  
+**Current development HEAD (verified):** `bb76ade874a4b9d08e62ba0cee5b72af07856ae3`  
 **Current main HEAD (verified):** `6f878f5185a94fc7e0757593202f8948fccdd7bd`
 
 ## حاکمیت Git
@@ -15,7 +15,7 @@
 - هیچ commit یا push مستقیمی روی `main` یا `development` انجام نشده است.
 - هیچ PR یا Merge ایجاد/اجرا نشده و هیچ اجازه‌ای برای ادغام وجود ندارد.
 - شاخهٔ مأموریت را force-push، reset، rebase یا حذف نکن.
-- نسبت به `development` یک commit مستندسازی Checkpoint در شاخهٔ مبنا جلوتر است؛ شاخهٔ مأموریت عمداً با آن sync یا ادغام نشده است.
+- نسبت به `development` دو commit مستندسازی روی شاخهٔ مبنا وجود دارد: ثبت baseline عملکرد و checkpoint آن؛ شاخهٔ مأموریت عمداً با آن‌ها sync یا ادغام نشده است.
 - سوابق مهمان، رزرو، اقامت، فاکتور، پرداخت، refund، audit و ledger حفظ می‌شوند.
 
 ## معماری و فایل‌های کلیدی
