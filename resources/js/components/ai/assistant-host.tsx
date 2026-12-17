@@ -66,8 +66,14 @@ function AssistantLauncher() {
 
     const clampLauncherPosition = useCallback((x: number, y: number) => {
         const bounds = launcherRef.current?.getBoundingClientRect();
-        const maxX = Math.max(8, window.innerWidth - (bounds?.width ?? 160) - 8);
-        const maxY = Math.max(8, window.innerHeight - (bounds?.height ?? 132) - 8);
+        const maxX = Math.max(
+            8,
+            window.innerWidth - (bounds?.width ?? 160) - 8,
+        );
+        const maxY = Math.max(
+            8,
+            window.innerHeight - (bounds?.height ?? 132) - 8,
+        );
 
         return {
             x: Math.min(maxX, Math.max(8, x)),
@@ -75,75 +81,97 @@ function AssistantLauncher() {
         };
     }, []);
 
-    const launchWithInertia = useCallback((startX: number, startY: number, velocityX: number, velocityY: number) => {
-        const speed = Math.hypot(velocityX, velocityY);
-        const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-        if (reducedMotion || speed < 520) {
-            physicsAnimatingRef.current = false;
-            setThrowing(false);
-            setLauncherPosition(clampLauncherPosition(startX, startY));
-            return;
-        }
-
-        const velocityScale = Math.min(1, 2200 / speed);
-        let vx = velocityX * velocityScale;
-        let vy = velocityY * velocityScale;
-        let x = startX;
-        let y = startY;
-        let previousTime = performance.now();
-        const restitution = 0.58;
-        const stopSpeed = 34;
-
-        physicsAnimatingRef.current = true;
-        setThrowing(true);
-
-        const animate = (now: number) => {
-            const delta = Math.min(0.032, Math.max(0.001, (now - previousTime) / 1000));
-            previousTime = now;
-            const bounds = launcherRef.current?.getBoundingClientRect();
-            const maxX = Math.max(8, window.innerWidth - (bounds?.width ?? 160) - 8);
-            const maxY = Math.max(8, window.innerHeight - (bounds?.height ?? 132) - 8);
-
-            x += vx * delta;
-            y += vy * delta;
-
-            if (x < 8 || x > maxX) {
-                x = Math.min(maxX, Math.max(8, x));
-                vx = -vx * restitution;
-            }
-            if (y < 8 || y > maxY) {
-                y = Math.min(maxY, Math.max(8, y));
-                vy = -vy * restitution;
-            }
-
-            const friction = Math.pow(0.982, delta * 60);
-            vx *= friction;
-            vy *= friction;
-            setLauncherPosition({ x, y });
-
-            if (Math.hypot(vx, vy) < stopSpeed) {
+    const launchWithInertia = useCallback(
+        (
+            startX: number,
+            startY: number,
+            velocityX: number,
+            velocityY: number,
+        ) => {
+            const speed = Math.hypot(velocityX, velocityY);
+            const reducedMotion = window.matchMedia(
+                '(prefers-reduced-motion: reduce)',
+            ).matches;
+            if (reducedMotion || speed < 520) {
                 physicsAnimatingRef.current = false;
-                physicsFrameRef.current = null;
                 setThrowing(false);
-                setLauncherPosition(clampLauncherPosition(x, y));
+                setLauncherPosition(clampLauncherPosition(startX, startY));
                 return;
             }
 
+            const velocityScale = Math.min(1, 2200 / speed);
+            let vx = velocityX * velocityScale;
+            let vy = velocityY * velocityScale;
+            let x = startX;
+            let y = startY;
+            let previousTime = performance.now();
+            const restitution = 0.58;
+            const stopSpeed = 34;
+
+            physicsAnimatingRef.current = true;
+            setThrowing(true);
+
+            const animate = (now: number) => {
+                const delta = Math.min(
+                    0.032,
+                    Math.max(0.001, (now - previousTime) / 1000),
+                );
+                previousTime = now;
+                const bounds = launcherRef.current?.getBoundingClientRect();
+                const maxX = Math.max(
+                    8,
+                    window.innerWidth - (bounds?.width ?? 160) - 8,
+                );
+                const maxY = Math.max(
+                    8,
+                    window.innerHeight - (bounds?.height ?? 132) - 8,
+                );
+
+                x += vx * delta;
+                y += vy * delta;
+
+                if (x < 8 || x > maxX) {
+                    x = Math.min(maxX, Math.max(8, x));
+                    vx = -vx * restitution;
+                }
+                if (y < 8 || y > maxY) {
+                    y = Math.min(maxY, Math.max(8, y));
+                    vy = -vy * restitution;
+                }
+
+                const friction = Math.pow(0.982, delta * 60);
+                vx *= friction;
+                vy *= friction;
+                setLauncherPosition({ x, y });
+
+                if (Math.hypot(vx, vy) < stopSpeed) {
+                    physicsAnimatingRef.current = false;
+                    physicsFrameRef.current = null;
+                    setThrowing(false);
+                    setLauncherPosition(clampLauncherPosition(x, y));
+                    return;
+                }
+
+                physicsFrameRef.current = window.requestAnimationFrame(animate);
+            };
+
+            if (physicsFrameRef.current !== null) {
+                window.cancelAnimationFrame(physicsFrameRef.current);
+            }
             physicsFrameRef.current = window.requestAnimationFrame(animate);
-        };
+        },
+        [clampLauncherPosition],
+    );
 
-        if (physicsFrameRef.current !== null) {
-            window.cancelAnimationFrame(physicsFrameRef.current);
-        }
-        physicsFrameRef.current = window.requestAnimationFrame(animate);
-    }, [clampLauncherPosition]);
-
-    useEffect(() => () => {
-        if (physicsFrameRef.current !== null) {
-            window.cancelAnimationFrame(physicsFrameRef.current);
-        }
-        physicsAnimatingRef.current = false;
-    }, []);
+    useEffect(
+        () => () => {
+            if (physicsFrameRef.current !== null) {
+                window.cancelAnimationFrame(physicsFrameRef.current);
+            }
+            physicsAnimatingRef.current = false;
+        },
+        [],
+    );
 
     useEffect(() => {
         try {
@@ -162,9 +190,7 @@ function AssistantLauncher() {
                 return;
             }
 
-            setLauncherPosition(
-                clampLauncherPosition(parsed.x, parsed.y),
-            );
+            setLauncherPosition(clampLauncherPosition(parsed.x, parsed.y));
         } catch {
             // Storage can be unavailable in private or restricted browser contexts.
         }
@@ -186,17 +212,14 @@ function AssistantLauncher() {
     useEffect(() => {
         const handleViewportResize = () => {
             setLauncherPosition((current) =>
-                current
-                    ? clampLauncherPosition(current.x, current.y)
-                    : current,
+                current ? clampLauncherPosition(current.x, current.y) : current,
             );
         };
 
         window.addEventListener('resize', handleViewportResize, {
             passive: true,
         });
-        return () =>
-            window.removeEventListener('resize', handleViewportResize);
+        return () => window.removeEventListener('resize', handleViewportResize);
     }, [clampLauncherPosition]);
 
     const handleLauncherPointerDown = useCallback(
@@ -256,9 +279,14 @@ function AssistantLauncher() {
                 return;
             }
 
-            const elapsed = Math.max(8, Math.min(80, event.timeStamp - drag.lastTime));
-            const instantaneousX = ((event.clientX - drag.lastX) / elapsed) * 1000;
-            const instantaneousY = ((event.clientY - drag.lastY) / elapsed) * 1000;
+            const elapsed = Math.max(
+                8,
+                Math.min(80, event.timeStamp - drag.lastTime),
+            );
+            const instantaneousX =
+                ((event.clientX - drag.lastX) / elapsed) * 1000;
+            const instantaneousY =
+                ((event.clientY - drag.lastY) / elapsed) * 1000;
             drag.velocityX = drag.velocityX * 0.35 + instantaneousX * 0.65;
             drag.velocityY = drag.velocityY * 0.35 + instantaneousY * 0.65;
             drag.lastX = event.clientX;

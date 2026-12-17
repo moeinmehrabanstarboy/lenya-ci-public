@@ -669,8 +669,13 @@ export default function FlameAssistantVisual({
             const emissionCount = energeticStatus ? 2 : 1;
 
             if (!reducedMotion) {
-                for (let emission = 0; emission < emissionCount; emission += 1) {
-                    if (Math.random() > (energeticStatus ? 0.86 : 0.62)) continue;
+                for (
+                    let emission = 0;
+                    emission < emissionCount;
+                    emission += 1
+                ) {
+                    if (Math.random() > (energeticStatus ? 0.86 : 0.62))
+                        continue;
                     if (particles.length >= 110) particles.shift();
 
                     const drift = Math.random() < 0.5 ? -1 : 1;
@@ -709,11 +714,15 @@ export default function FlameAssistantVisual({
                     (hue + particle.hueShift + progress * 28 + 360) % 360;
                 context.save();
                 context.translate(particle.x, particle.y);
-                context.rotate(particle.rotation + particle.drift * progress * 0.34);
+                context.rotate(
+                    particle.rotation + particle.drift * progress * 0.34,
+                );
                 context.globalAlpha *= alpha;
                 context.fillStyle = `hsla(${glyphHue},100%,${82 - progress * 13}%,1)`;
                 context.shadowColor = `hsla(${glyphHue},100%,64%,.92)`;
-                context.shadowBlur = reducedMotion ? 4 : 12 + (1 - progress) * 7;
+                context.shadowBlur = reducedMotion
+                    ? 4
+                    : 12 + (1 - progress) * 7;
                 context.font = `${particle.size * (1 - progress * 0.18)}px ui-monospace, SFMono-Regular, Menlo, monospace`;
                 context.fillText(particle.glyph, 0, 0);
                 context.restore();
@@ -794,8 +803,16 @@ export default function FlameAssistantVisual({
                 aria-label={label}
                 aria-expanded={active}
                 aria-controls={voiceId}
-                aria-keyshortcuts={variant === 'launcher' ? 'Alt+ArrowUp Alt+ArrowDown Alt+ArrowLeft Alt+ArrowRight' : undefined}
-                title={variant === 'launcher' ? 'برای جابه‌جایی بکشید؛ با کلیک باز کنید' : undefined}
+                aria-keyshortcuts={
+                    variant === 'launcher'
+                        ? 'Alt+ArrowUp Alt+ArrowDown Alt+ArrowLeft Alt+ArrowRight'
+                        : undefined
+                }
+                title={
+                    variant === 'launcher'
+                        ? 'برای جابه‌جایی بکشید؛ با کلیک باز کنید'
+                        : undefined
+                }
                 draggable={false}
             >
                 <canvas ref={canvasRef} aria-hidden="true" />
