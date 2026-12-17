@@ -4843,3 +4843,14 @@ All validation below ran against feature HEAD `41df52134434a293a272a589d7be479c1
 - Latest application/test formatting repair commit before the mission checkpoint refresh: `648597eaca3faf051100ed07c4287a5d0b2966f5`. The mission-specific checkpoint is `docs/ai-execution/flame-assistant/FULL-APPLICATION-INTELLIGENCE-CHECKPOINT.md` and is authoritative for CI run IDs, completed work and remaining release gates.
 - Formatter-only issues reported by the prior exact-head CI were corrected across seven PHP files. Exact-head CI has been re-triggered; full SQLite, MySQL, browser/API/action, live Qwen and Persian voice checks are pending or in progress. No queued/skipped/cancelled job is considered passed.
 - `development` and `main` remain unchanged at `0339f608ea3055254128e7008210a1311838a14d`; do not merge without explicit owner authorization. Flame visual source remains untouched.
+
+
+## Flame full application intelligence — resume update (2026-12-17)
+- Continue on feature/flame-full-application-intelligence only. PR #166 remains Draft and unmerged.
+- Latest implementation/test commit: 8970a7f8dc920d6b972ca83238b4c3d568aa3362. Latest operation matrix commit before this root checkpoint update: 81ae7994229a0fc00d2bf7d893c4ebd71589c7d2.
+- Added SharedOperationsActionToolProvider with five approved tools: party, category, warehouse, unit and product creation. Added lifecycle/permission tests. The action catalog now records 29 source-level keys and 8 executable writes.
+- Added docs/flame/OPERATION_COVERAGE_MATRIX.md as the domain-by-domain source of truth for remaining operations. Full application coverage is still incomplete.
+- Exact-head PR checks for SQLite, MySQL, browser/API/action, Persian voice, Qwen and security are pending/queued. Do not treat skipped/cancelled/queued as passed.
+- development remains at 0339f608ea3055254128e7008210a1311838a14d; main and development compare identical. Neither branch has been modified.
+- Keep Flame appearance untouched. Do not merge without explicit owner authorization.
+- Mission checkpoint: docs/ai-execution/flame-assistant/FULL-APPLICATION-INTELLIGENCE-CHECKPOINT.md.
