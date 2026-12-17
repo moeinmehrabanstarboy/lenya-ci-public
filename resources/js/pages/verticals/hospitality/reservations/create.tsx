@@ -576,6 +576,14 @@ export default function HospitalityReservationWizard() {
         fingerprint: string;
         key: string;
     } | null>(null);
+    const stepRegionRef = useRef<HTMLElement | null>(null);
+    const activeStep = success ? 4 : step;
+
+    useEffect(() => {
+        if (activeStep > 0) {
+            stepRegionRef.current?.focus();
+        }
+    }, [activeStep]);
 
     const nights = nightsBetween(arrivalDate, departureDate);
     const bookableRooms =
@@ -899,7 +907,6 @@ export default function HospitalityReservationWizard() {
         );
     }
 
-    const activeStep = success ? 4 : step;
     const stepError =
         notice || Object.values(props.errors ?? {}).find(Boolean) || '';
 
@@ -1037,7 +1044,12 @@ export default function HospitalityReservationWizard() {
                 )}
 
                 {success ? (
-                    <section className="mx-auto max-w-2xl rounded-[1.8rem] border border-emerald-500/20 bg-card p-6 text-center shadow-sm sm:p-10">
+                    <section
+                        ref={stepRegionRef}
+                        tabIndex={-1}
+                        aria-label="ثبت رزرو با موفقیت انجام شد"
+                        className="hospitality-reservation-step mx-auto max-w-2xl rounded-[1.8rem] border border-emerald-500/20 bg-card p-6 text-center shadow-sm sm:p-10"
+                    >
                         <span className="mx-auto flex size-16 items-center justify-center rounded-full bg-emerald-500/10 text-emerald-600">
                             <CheckCircle2 className="size-9" />
                         </span>
@@ -1071,6 +1083,9 @@ export default function HospitalityReservationWizard() {
                     <div className="grid gap-5 xl:grid-cols-[minmax(0,1fr)_19rem]">
                         <main
                             key={step}
+                            ref={stepRegionRef}
+                            tabIndex={-1}
+                            aria-label={'مرحله ' + stages[activeStep]?.title}
                             className="hospitality-reservation-step min-w-0 space-y-5"
                         >
                             {step === 0 && (
