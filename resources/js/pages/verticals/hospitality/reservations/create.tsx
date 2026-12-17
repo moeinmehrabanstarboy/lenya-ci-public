@@ -247,9 +247,7 @@ function PersianDateRangeCalendar({
                     const message = payload.errors
                         ? Object.values(payload.errors).flat()[0]
                         : payload.message;
-                    throw new Error(
-                        message || 'بررسی ظرفیت تقویم انجام نشد.',
-                    );
+                    throw new Error(message || 'بررسی ظرفیت تقویم انجام نشد.');
                 }
 
                 if (!active) return;
@@ -276,13 +274,20 @@ function PersianDateRangeCalendar({
                         ابتدا روز ورود و سپس روز خروج را انتخاب کنید.
                     </p>
                     {calendarAvailabilityStatus === 'loading' && (
-                        <p role="status" className="mt-2 text-xs text-muted-foreground">
+                        <p
+                            role="status"
+                            className="mt-2 text-xs text-muted-foreground"
+                        >
                             در حال بررسی ظرفیت شبانه اتاق‌ها…
                         </p>
                     )}
                     {calendarAvailabilityStatus === 'error' && (
-                        <p role="status" className="mt-2 text-xs text-amber-600">
-                            وضعیت ظرفیت تقویم دریافت نشد؛ ظرفیت بازه در مرحله بعد دوباره بررسی می‌شود.
+                        <p
+                            role="status"
+                            className="mt-2 text-xs text-amber-600"
+                        >
+                            وضعیت ظرفیت تقویم دریافت نشد؛ ظرفیت بازه در مرحله
+                            بعد دوباره بررسی می‌شود.
                         </p>
                     )}
                 </div>
@@ -391,14 +396,17 @@ function PersianDateRangeCalendar({
                                         const isEnd = date === departure;
                                         const isInside = Boolean(
                                             arrival &&
-                                                departure &&
-                                                date > arrival &&
-                                                date < departure,
+                                            departure &&
+                                            date > arrival &&
+                                            date < departure,
                                         );
                                         const isSelectingDeparture = Boolean(
-                                            arrival && !departure && date > arrival,
+                                            arrival &&
+                                            !departure &&
+                                            date > arrival,
                                         );
-                                        const isNightBlocked = blockedDates.has(date);
+                                        const isNightBlocked =
+                                            blockedDates.has(date);
                                         const blockedNightInCandidateStay =
                                             isSelectingDeparture &&
                                             [...blockedDates].some(

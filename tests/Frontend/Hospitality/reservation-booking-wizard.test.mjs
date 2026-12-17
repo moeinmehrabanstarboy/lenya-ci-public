@@ -130,7 +130,10 @@ await test('Jalali calendar reads blocked nights from the branch-scoped calendar
 });
 
 await test('a blocked night may still be selected as the checkout date when prior stay nights are available', () => {
-    assert.match(wizard, /const isSelectingDeparture = Boolean\([\s\S]*?date > arrival/);
+    assert.match(
+        wizard,
+        /const isSelectingDeparture = Boolean\([\s\S]*?date > arrival/,
+    );
     assert.match(
         wizard,
         /const isBlocked = isSelectingDeparture[\s\S]*?blockedNightInCandidateStay[\s\S]*?: isNightBlocked/,
