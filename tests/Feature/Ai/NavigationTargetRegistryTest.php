@@ -337,5 +337,4 @@ class NavigationTargetRegistryTest extends TestCase
             $targets->get('workspace.hospitality.reservations')['url'],
         );
     }
-
 }
