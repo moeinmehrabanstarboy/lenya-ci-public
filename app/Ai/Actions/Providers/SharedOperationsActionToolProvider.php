@@ -171,6 +171,38 @@ final class SharedOperationsActionToolProvider implements ExecutableAiToolProvid
             ];
         }
 
+        $definitions[] = [
+            ...$base,
+            'key' => 'operations.category.update',
+            'title' => 'ویرایش دسته‌بندی',
+            'description' => 'Rename a category in the active workspace. Existing product-history invariants are enforced by the domain service. Requires explicit preview and approval.',
+            'input_schema' => [
+                'type' => 'object',
+                'additionalProperties' => false,
+                'required' => ['category_id', 'name'],
+                'properties' => [
+                    'category_id' => ['type' => 'integer', 'minimum' => 1],
+                    'name' => ['type' => 'string', 'minLength' => 1, 'maxLength' => 120],
+                ],
+            ],
+        ];
+        $definitions[] = [
+            ...$base,
+            'key' => 'operations.warehouse.update',
+            'title' => 'ویرایش انبار',
+            'description' => 'Update warehouse name and branch scope. Existing history and branch-access invariants are enforced by the domain service. Requires explicit preview and approval.',
+            'input_schema' => [
+                'type' => 'object',
+                'additionalProperties' => false,
+                'required' => ['warehouse_id', 'name', 'branch_id'],
+                'properties' => [
+                    'warehouse_id' => ['type' => 'integer', 'minimum' => 1],
+                    'name' => ['type' => 'string', 'minLength' => 1, 'maxLength' => 150],
+                    'branch_id' => ['type' => ['integer', 'null'], 'minimum' => 1],
+                ],
+            ],
+        ];
+
         foreach ([
             ['key' => 'operations.party.status.set', 'title' => 'تغییر وضعیت طرف تجاری', 'id' => 'party_id', 'kind' => 'party'],
             ['key' => 'operations.category.status.set', 'title' => 'تغییر وضعیت دسته‌بندی', 'id' => 'category_id', 'kind' => 'category'],
@@ -235,6 +267,8 @@ final class SharedOperationsActionToolProvider implements ExecutableAiToolProvid
             'operations.warehouse.status.set' => 'تغییر وضعیت انبار شماره '.(int) $arguments['warehouse_id'].' به '.$arguments['status'],
             'operations.unit.status.set' => 'تغییر وضعیت واحد شماره '.(int) $arguments['unit_id'].' به '.$arguments['status'],
             'operations.product.status.set' => 'تغییر وضعیت کالا شماره '.(int) $arguments['product_id'].' به '.$arguments['status'],
+            'operations.category.update' => 'ویرایش دسته‌بندی شماره '.(int) $arguments['category_id'].' به «'.$subject.'»',
+            'operations.warehouse.update' => 'ویرایش انبار شماره '.(int) $arguments['warehouse_id'].' به «'.$subject.'»',
             default => throw new AuthorizationException('The requested operations action is unavailable.'),
         };
 
@@ -275,6 +309,8 @@ final class SharedOperationsActionToolProvider implements ExecutableAiToolProvid
                 $actor,
                 [...$arguments, 'idempotency_key' => $this->actionIdempotencyKey($trustedContext)],
             ),
+            'operations.category.update' => (function () use ($workspaceId, $actor, $arguments): int { $this->operations->updateCategory($workspaceId, (int) $arguments['category_id'], $actor, (string) $arguments['name']); return (int) $arguments['category_id']; })(),
+            'operations.warehouse.update' => (function () use ($workspaceId, $actor, $arguments): int { $this->operations->updateWarehouse($workspaceId, (int) $arguments['warehouse_id'], $actor, $arguments); return (int) $arguments['warehouse_id']; })(),
             'operations.party.status.set' => (function () use ($workspaceId, $actor, $arguments): int { $this->operations->setPartyStatus($workspaceId, (int) $arguments['party_id'], $actor, (string) $arguments['status']); return (int) $arguments['party_id']; })(),
             'operations.category.status.set' => (function () use ($workspaceId, $actor, $arguments): int { $this->operations->setCategoryStatus($workspaceId, (int) $arguments['category_id'], $actor, (string) $arguments['status']); return (int) $arguments['category_id']; })(),
             'operations.warehouse.status.set' => (function () use ($workspaceId, $actor, $arguments): int { $this->operations->setWarehouseStatus($workspaceId, (int) $arguments['warehouse_id'], $actor, (string) $arguments['status']); return (int) $arguments['warehouse_id']; })(),
@@ -291,6 +327,8 @@ final class SharedOperationsActionToolProvider implements ExecutableAiToolProvid
             'operations.product.create' => 'product',
             'operations.purchase.draft.create' => 'purchase_order',
             'operations.sale.draft.create' => 'sale_order',
+            'operations.category.update' => 'category',
+            'operations.warehouse.update' => 'warehouse',
             'operations.party.status.set' => 'party',
             'operations.category.status.set' => 'category',
             'operations.warehouse.status.set' => 'warehouse',
@@ -314,7 +352,7 @@ final class SharedOperationsActionToolProvider implements ExecutableAiToolProvid
             'record_id' => (int) $recordId,
             'name' => mb_substr($name, 0, 180, 'UTF-8'),
             'kind' => $kind,
-            'status' => str_ends_with($toolKey, '.draft.create') ? 'draft_created' : (str_ends_with($toolKey, '.status.set') ? 'updated' : 'created'),
+            'status' => str_ends_with($toolKey, '.draft.create') ? 'draft_created' : ((str_ends_with($toolKey, '.status.set') || str_ends_with($toolKey, '.update')) ? 'updated' : 'created'),
         ];
     }
 
