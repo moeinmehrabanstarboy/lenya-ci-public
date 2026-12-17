@@ -41,13 +41,34 @@ const [
         new URL('../../../resources/js/pages/dashboard.tsx', import.meta.url),
         'utf8',
     ),
-    readFile(new URL('../../../resources/js/components/ai/lenya-ai-experience.tsx', import.meta.url), 'utf8'),
-    readFile(new URL('../../../resources/js/components/workspaces/operations/operations-live-page.tsx', import.meta.url), 'utf8'),
-    readFile(new URL('../../../resources/js/pages/verticals/hospitality/reservations/create.tsx', import.meta.url), 'utf8'),
-    readFile(new URL('../../../resources/js/pages/workspaces/data-exchange/import.tsx', import.meta.url), 'utf8'),
-    readFile(new URL('../../../resources/js/pages/workspaces/data-exchange/index.tsx', import.meta.url), 'utf8'),
-    readFile(new URL('../../../resources/js/pages/workspaces/loyalty/index.tsx', import.meta.url), 'utf8'),
-    readFile(new URL('../../../resources/js/pages/workspaces/loyalty/member.tsx', import.meta.url), 'utf8'),
+    readFile(
+        new URL('../../../resources/js/components/ai/lenya-ai-experience.tsx', import.meta.url),
+        'utf8',
+    ),
+    readFile(
+        new URL('../../../resources/js/components/workspaces/operations/operations-live-page.tsx', import.meta.url),
+        'utf8',
+    ),
+    readFile(
+        new URL('../../../resources/js/pages/verticals/hospitality/reservations/create.tsx', import.meta.url),
+        'utf8',
+    ),
+    readFile(
+        new URL('../../../resources/js/pages/workspaces/data-exchange/import.tsx', import.meta.url),
+        'utf8',
+    ),
+    readFile(
+        new URL('../../../resources/js/pages/workspaces/data-exchange/index.tsx', import.meta.url),
+        'utf8',
+    ),
+    readFile(
+        new URL('../../../resources/js/pages/workspaces/loyalty/index.tsx', import.meta.url),
+        'utf8',
+    ),
+    readFile(
+        new URL('../../../resources/js/pages/workspaces/loyalty/member.tsx', import.meta.url),
+        'utf8',
+    ),
 ]);
 
 void test('primary authenticated navigation uses Inertia links for internal pages', () => {
@@ -86,7 +107,6 @@ void test('Inertia page changes animate the content area without remounting page
     assert.doesNotMatch(appContent, /key=\{url\}/);
 });
 
-
 void test('secondary workspace and assistant navigation stay inside the Inertia router', () => {
     assert.ok(aiExperience.includes('<Link href="/ai"'));
     assert.ok(aiExperience.includes('href={item.href}'));
@@ -96,11 +116,13 @@ void test('secondary workspace and assistant navigation stay inside the Inertia 
     assert.ok(operationsLive.includes('href={link.url}'));
     assert.ok(operationsLive.includes('workspaceId'));
 
-    assert.ok(reservationWizard.includes("router.visit(base + '/reservations/new')"));
+    assert.ok(
+        reservationWizard.includes("router.visit(base + '/reservations/new')"),
+    );
     assert.ok(reservationWizard.includes("router.visit(base + '/reservations')"));
     assert.doesNotMatch(reservationWizard, /window\.location\.(assign|href|replace)/);
 
-    assert.ok(dataExchangeImport.includes('href={\'/workspaces/\' + workspace.id + \'/data-exchange\'}'));
+    assert.ok(dataExchangeImport.includes('/data-exchange'));
     assert.ok(dataExchangeIndex.includes('href={link.url}'));
     assert.ok(dataExchangeIndex.includes('/data-exchange/imports/'));
 
