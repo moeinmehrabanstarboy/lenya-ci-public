@@ -3347,6 +3347,98 @@ php artisan serve --host=127.0.0.1 --port=8000
 **حاکمیت:** ادغام PR #158 با اجازهٔ صریح مالک انجام شد. پس از آن فقط workflow formatter موجود، commit قالب‌بندی خودکار روی `main` تولید کرده است. تغییرات توسعهٔ بعدی و به‌روزرسانی همین Checkpoint فقط روی `development` انجام شوند. هیچ force-push، rebase یا بازنویسی تاریخی انجام نشده است.
 
 
+## درخواست تکمیل رابط شعله و خوانایی حالت‌های صوتی — 2026-12-16
+
+### وضعیت مخزن و محدودیت شاخه
+- شاخهٔ جاری مجاز برای توسعه طبق دستور مالک: `development`؛ آخرین SHA مبنای PR #159 برابر `f09302e96c3c4c9c4998e4ff9d6117b58664fc75` است.
+- کد رابط شعله و پنجرهٔ شناور فعلاً روی `feature/flame-ai-assistant` قرار دارد؛ فایل `resources/js/components/ai/flame-assistant-visual.tsx` روی `development` وجود ندارد.
+- PR #159 از `feature/flame-ai-assistant` به `development`، در حال حاضر Draft/open/unmerged است؛ HEAD برابر `1da1a4e79aa31a919ea863e615d2a5b17a8ff277`، 118 commit جلوتر و 0 عقب‌تر از development.
+- طبق قانون دائمی مالک، توسعه فقط روی `development` انجام شود و ادغام PR یا انتقال این مجموعه تغییرات بدون اجازهٔ صریح انجام نشود. «ادامه بده» اجازهٔ ادغام محسوب نمی‌شود.
+- در این مرحله هیچ commit/push/merge روی `main` انجام نشده است.
+
+### اصلاحات درخواست‌شده که روی شاخهٔ feature موجودند
+- فاصلهٔ بیشتر بین شعله، حلقهٔ مداری و میکروفون؛ بزرگ‌تر شدن محدود شعله؛ بازطراحی چشم‌های متقارن و حالت خواب.
+- پنجرهٔ FAKI به‌صورت Portal به `document.body` متصل شده و لایهٔ overlay/مرکزچینی/قفل اسکرول و focus management دارد.
+- تم تاریک مستقل روی پنجرهٔ شناور فعال شده تا چون Portal بیرون از ریشهٔ تم برنامه است، variantهای تیره درست اعمال شوند.
+- پیام صوتی کاربر و پاسخ صوتی FAKI سطوح آبی مجزا و player با `color-scheme: dark` دارند.
+- وضعیت‌های صوتی از هم قابل تشخیص‌اند: آماده/شنیدن فیروزه‌ای، ضبط کاربر صورتی/قرمز، پردازش یا پاسخ فاکی بنفش؛ پنل live voice، textarea، وضعیت‌ها و دکمه‌ها نیز رنگ متن و پس‌زمینهٔ مستقل دارند.
+- حالت انتخابی چت و وضعیت میکروفون/گفتار از طریق data attributeها به CSS وصل شده‌اند.
+
+### شواهد CI روی HEAD دقیق PR #159
+موفق:
+- `assistant-4-validation` run **49916609893**؛ شامل formatter اختصاصی Assistant 4.
+- `assistant1-core-validation` run **49916610110**؛ SQLite و static/frontend checks.
+- `Faki AI Experience Validation` run **49916609891**؛ frontend، TypeScript/build، persistence/ownership در MySQL 8.4، private voice isolation و visual/responsive در 1680×936.
+- `ai-persian-voice-validation` run **49916609897**.
+- `wamp-ai-setup-validation` run **49916609895**.
+- `operations-mysql` run **49916610105**.
+- `payment-gateway` run **49916609941**.
+- `security-audit` run **49916609892** و push security run **49916603128**.
+- `assistant1-non-moadian-review` run **49916610042** و `Juliet AI Experience Validation` run **49916610064**.
+
+ناموفق و نیازمند اصلاح:
+- `tests` push run **49916603102** و PR run **49916610359**: تست قرارداد شمارهٔ 99 در `tests/Frontend/Assistant4/vertical-ux-contract.test.mjs:2243` هنوز وجود `querySelector<HTMLTextAreaElement>('textarea')` را مستقیماً در floating panel انتظار دارد؛ این assertion با ساختار فعلی focus management هماهنگ نیست و باید قرارداد تست با رفتار واقعی/رفتن focus به textarea تطبیق داده شود.
+- `ai-browser-validation` run **49916609888**: هر 11 تست مرورگر در انتظار نمایش textarea با برچسب «پیام خود را بنویسید» timeout شدند؛ علت اولیهٔ mount/fixture هنوز ریشه‌یابی نشده و باید پیش از تحویل محلی اصلاح شود.
+- `assistant-2-validation` run **49916609848** در آخرین poll هنوز در حال اجرا بود؛ نتیجهٔ نهایی در این یادداشت ادعا نمی‌شود.
+
+### فایل‌های رابط در شاخهٔ feature
+- `resources/js/components/ai/flame-assistant-visual.tsx`
+- `resources/js/components/ai/flame-assistant-visual.css`
+- `resources/js/components/ai/assistant-floating-panel.tsx`
+- `resources/js/components/ai/assistant-floating-panel.css`
+- `resources/js/components/ai/assistant-chat.tsx`
+- `resources/js/components/ai/assistant-composer.tsx`
+- `resources/js/components/ai/assistant-message.tsx`
+- `tests/Frontend/AI/flame-assistant-contract.test.mjs`
+
+### اقدام بعدی
+1. تا دریافت اجازهٔ مشخص برای استثنا از قانون توسعهٔ فقط روی `development`، هیچ تغییر دیگری روی `feature/flame-ai-assistant` انجام نشود و PR #159 ادغام نشود.
+2. پس از تعیین مسیر مجاز توسط مالک، تست قرارداد focus اصلاح و علت عدم mount شدن صفحه در browser fixture ریشه‌یابی شود.
+3. همان HEAD نهایی باید frontend contracts، browser/accessibility، TypeScript/build، static checks و تست‌های MySQL/SQLite را سبز کند.
+4. سپس handoff دقیق محلی با SHA نهایی و دستورات دریافت امن در WAMP به‌روز شود. آزمون بصری واقعی روی سیستم مالک هنوز انجام نشده است.
+
+**حاکمیت:** این یادداشت فقط روی `development` ثبت شده است. `main` دست‌نخورده است؛ هیچ merge/rebase/force-push یا تغییر در PR #159 انجام نشده است.
+
+
+## برداشت خط مبنای عملکرد کل اپلیکیشن — 2026-12-16
+
+### وضعیت Git و شاخه
+- شاخه پیش از گزارش: `development` در `e83adac55c9f29788949b6dc11d39f3e59a690e9`.
+- گزارش با commit `1623f6f8834ee2540c82b44080d598622d43aa17` فقط روی `development` ثبت شد.
+- در زمان این به‌روزرسانی، HEAD شاخه `development` برابر `1623f6f8834ee2540c82b44080d598622d43aa17` است.
+- `main` در زمان بررسی روی `6f878f5185a94fc7e0757593202f8948fccdd7bd` بود و در این مأموریت تغییر داده نشد.
+- PR #159 همچنان Draft/open/unmerged است؛ head مشاهده‌شده هنگام بررسی `7c1efa5ea5042fbc540ee9d7cd72046f4f33b042` بود. Checkpoint قدیمی SHA دیگری برای این PR داشت؛ این اختلاف در گزارش ثبت می‌شود و هیچ ادغام/انتقالی انجام نشد.
+- برای commit مبنای `e83adac55c9f29788949b6dc11d39f3e59a690e9` اجرای push در GitHub Actions یافت نشد؛ این commit تغییر مستنداتی بود.
+
+### کارهای انجام‌شده
+- موجودی کامل Git tree شاخه بررسی شد: 1,583 فایل tracked، حجم 25,550,334 bytes (24.37 MiB).
+- شمارش و توزیع فایل‌های PHP، TSX، صفحات React، Controllerها، Modelها، Migrationها، تست‌ها، workflowها و وابستگی‌ها ثبت شد.
+- 29 فایل route بررسی شد؛ 552 محل تعریف route در سورس شمرده شد. این عدد با تعداد نهایی routeهای resolveشده توسط Artisan یکسان فرض نشده است.
+- فایل‌های TSX بزرگ، فایل‌های عمومی، فونت، وضعیت build output، Service Worker و تنظیمات cache/session/queue بررسی شدند.
+- ابزارهای benchmark موجود بررسی شدند: اسکریپت WAMP فعلی Ollama را benchmark می‌کند و Load harness موجود محدود به AI staging است؛ هیچ‌کدام در این اجرا بنچمارک جامع وب نیستند.
+- گزارش تفصیلی در `docs/performance/PERFORMANCE_BASELINE_2026-12-16.md` ثبت شد.
+
+### نتایج و محدودیت‌های واقعی
+- این اجرا ممیزی ایستا بود؛ build نهایی Vite در این محیط ساخته نشد.
+- حجم chunkهای JS/CSS و gzip/Brotli، زمان پاسخ HTTP، P50/P95/P99، تعداد/زمان SQL queryها، LCP/INP/CLS و ظرفیت هم‌زمانی هنوز اندازه‌گیری نشده‌اند.
+- دلیل: محیط WAMP کاربر روی `127.0.0.1:8000` از محیط ابزار قابل دسترسی نیست؛ URL استقرار/staging نیز برای آزمون ارائه نشده است. هیچ ترافیک آزمایشی به سرور خارجی ارسال نشد.
+- اجرای Load test موجود نیازمند staging جداگانه و تنظیم مجاز است؛ اجرا نشد.
+- هیچ کد اجرایی برنامه، تنظیم production، dependency، migration یا رفتار کاربر تغییر نکرد؛ فقط مستندات baseline/checkpoint اضافه شدند.
+
+### فایل‌های تغییرکرده
+- `docs/performance/PERFORMANCE_BASELINE_2026-12-16.md` — گزارش خط مبنای ایستا.
+- `docs/DEVELOPMENT_CHECKPOINT.md` — همین ثبت وضعیت.
+
+### تست‌ها
+- شمارش استاتیک Git tree و route source انجام شد.
+- تست build، تست مرورگر و آزمون بار در این مأموریت اجرا نشدند؛ علت/محدودیت در گزارش آمده است.
+
+### اقدام بعدی
+- برای تکمیل baseline runtime، روی ماشین WAMP خود کاربر باید route:list، build output و اندازه gzip/Brotli جمع‌آوری شود؛ سپس درخواست‌های صفحات اصلی با session معتبر زمان‌گیری و SQL query telemetry به تفکیک route ثبت شود.
+- قبل از تغییرات بهینه‌سازی، یک baseline قابل تکرار از همان DB/data و نسخه PHP/Node/Composer محیط مقصد بایگانی شود.
+- توسعه بعدی فقط روی `development`؛ `main` بدون اجازهٔ ادغام صریح دست‌نخورده بماند. PR #159 ادغام نشود.
+
+
 ## Owner-assigned Flame AI Assistant workstream — 2026-12-16
 
 - **Feature branch:** `feature/flame-ai-assistant`, created from `development` after the branch registry and `AGENTS.md` were updated for this owner-assigned scope.
