@@ -2,7 +2,7 @@
 
 **Repository:** `moeinmehrabanstarboy/lenya-ci-public`  
 **Working branch:** `feature/flame-full-application-intelligence`  
-**Source revision audited:** `05a0947c68eb3bada50e5d9353d4aa72b888eaa9`  
+**Source revision audited:** `8970a7f8dc920d6b972ca83238b4c3d568aa3362`  
 **Audit date:** 2026-12-17
 
 ## Scope and counting rules
@@ -10,9 +10,9 @@
 This catalog records the tool definitions found in the current provider source files. A tool is made available per conversation only after its provider evaluates the trusted conversation context, Workspace membership, role, profile and permissions. The static key count is not the same as the number of tools visible to every user.
 
 - `ActionsToolProvider`: **18** definitions (15 read, 3 write).
-- `SharedOperationsActionToolProvider`: **3** approved write definitions (party, measurement unit and product/service creation).
+- `SharedOperationsActionToolProvider`: **5** approved write definitions (party, category, warehouse, measurement unit and product/service creation).
 - Conditional providers add: 3 vertical read tools, 1 private personal-finance read tool, 1 form-draft tool and 1 navigation tool.
-- Total distinct source-level keys across these providers: **27**; 6 are executable writes. The conversation-level list is filtered dynamically and the model tool list has a configurable maximum. The conversation-level list is filtered dynamically and the model tool list has a configurable maximum.
+- Total distinct source-level keys across these providers: **29**; 8 are executable writes. The conversation-level list is filtered dynamically and the model tool list has a configurable maximum. The conversation-level list is filtered dynamically and the model tool list has a configurable maximum.
 - `ToolRegistry` is the validated lifecycle registry for executable tools. `AiExtensionRegistry` supplies the broader model-facing catalog, including read-only, navigation and form-draft providers. They serve different parts of the runtime and should not be treated as interchangeable.
 
 ## Workspace ActionProvider definitions
@@ -64,6 +64,8 @@ This catalog records the tool definitions found in the current provider source f
 | Tool key | Operation | Required permission | Domain service |
 |---|---|---|---|
 | `operations.party.create` | Create a customer, supplier or combined business party | `operations.manage` | `SharedOperationsService::storeParty` |
+| `operations.category.create` | Create an operations category | `operations.manage` | `SharedOperationsService::storeCategory` |
+| `operations.warehouse.create` | Create a warehouse in the active workspace/branch scope | `operations.manage` | `SharedOperationsService::storeWarehouse` |
 | `operations.unit.create` | Create a measurement unit | `operations.manage` | `SharedOperationsService::storeUnit` |
 | `operations.product.create` | Create a product or service | `operations.manage` | `SharedOperationsService::storeProduct` |
 
