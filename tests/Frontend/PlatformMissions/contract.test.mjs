@@ -1,0 +1,55 @@
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import test from 'node:test';
+
+const read = (path) => readFileSync(new URL('../../../' + path, import.meta.url), 'utf8');
+
+void test('user mission routes require the authenticated dashboard middleware and expose only user actions', () => {
+    const routes = read('routes/web.php');
+    const controller = read('app/Http/Controllers/PlatformMissionsController.php');
+
+    assert.ok(routes.includes("Route::middleware($dashboardMiddleware)->group"));
+    assert.ok(routes.includes("Route::prefix('missions')->name('missions.')"));
+    assert.ok(routes.includes("[PlatformMissionsController::class, 'submit']"));
+    assert.ok(routes.includes("[PlatformMissionsController::class, 'redeem']"));
+    assert.ok(controller.includes("$request->user()"));
+    assert.ok(controller.includes("Str::uuid()"));
+});
+
+void test('admin mission management remains behind the platform admin middleware', () => {
+    const routes = read('routes/growth.php');
+    const controller = read('app/Http/Controllers/Growth/PlatformMissionsAdminController.php');
+
+    assert.ok(routes.includes("->middleware(['auth', EnsureGrowthPlatformAdmin::class, 'throttle:growth-admin'])"));
+    assert.ok(routes.includes("[PlatformMissionsAdminController::class, 'review']"));
+    assert.ok(routes.includes("[PlatformMissionsAdminController::class, 'adjustPoints']"));
+    assert.ok(routes.includes("[PlatformMissionsAdminController::class, 'downloadEvidence']"));
+    assert.ok(controller.includes("mission.approved"));
+    assert.ok(controller.includes("points.manually_adjusted"));
+    assert.ok(controller.includes("mission.evidence_downloaded"));
+});
+
+void test('user portal exposes wallet, mission history, rewards and Jalali date formatting', () => {
+    const page = read('resources/js/pages/missions/index.tsx');
+    const controller = read('app/Http/Controllers/PlatformMissionsController.php');
+
+    assert.ok(page.includes('موجودی قابل استفاده'));
+    assert.ok(page.includes('تاریخچه مأموریت‌های من'));
+    assert.ok(page.includes('فروشگاه پاداش‌ها'));
+    assert.ok(page.includes('تاریخچه امتیازها'));
+    assert.ok(page.includes("new Intl.DateTimeFormat('fa-IR'"));
+    assert.ok(controller.includes("'missionHistory'"));
+    assert.ok(controller.includes("'expired'"));
+});
+
+void test('points and evidence retention are scheduled and evidence is stored on the private local disk', () => {
+    const provider = read('app/Providers/PlatformMissionsServiceProvider.php');
+    const controller = read('app/Http/Controllers/PlatformMissionsController.php');
+    const prune = read('app/Console/Commands/PrunePlatformMissionEvidence.php');
+
+    assert.ok(provider.includes("platform-missions:expire-points"));
+    assert.ok(provider.includes("platform-missions:expire-reward-grants"));
+    assert.ok(provider.includes("platform-missions:prune-evidence"));
+    assert.ok(controller.includes("store('platform-missions/evidence', 'local')"));
+    assert.ok(prune.includes("Storage::disk('local')->delete"));
+});
