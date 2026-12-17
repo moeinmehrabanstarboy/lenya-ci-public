@@ -6,6 +6,7 @@ const CACHE_NAME = 'lenya-static-v1';
 const MAX_CACHED_BUILD_ASSETS = 256;
 const PRECACHE_URLS = ['/offline.html', '/manifest.webmanifest'];
 
+// CacheStorage.keys() preserves insertion order; evict the oldest build entries first.
 async function pruneBuildAssetCache(cache) {
     const requests = await cache.keys();
     const buildAssets = requests.filter((request) => {

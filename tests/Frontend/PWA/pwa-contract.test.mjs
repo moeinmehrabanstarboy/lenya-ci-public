@@ -141,6 +141,10 @@ void test('Service Worker bounds fingerprinted asset cache growth', () => {
     assert.match(serviceWorker, /pruneBuildAssetCache/);
     assert.match(
         serviceWorker,
+        /buildAssets\.slice\(\s*0,\s*Math\.max\(0,\s*buildAssets\.length - MAX_CACHED_BUILD_ASSETS\)\s*\)/,
+    );
+    assert.match(
+        serviceWorker,
         /staleAssets\.map\(\(request\) => cache\.delete\(request\)\)/,
     );
 });
