@@ -20,7 +20,7 @@ Never create an unrestricted route dispatcher, SQL executor, shell executor, or 
 - Existing route inventory records **29 route files**, **545 direct route declarations**, and **131 React pages**. These are source-level counts, not a promise that every route or page has an AI action.
 - The AI navigation allowlist currently registers **69 destinations** (Workspace and private-account destinations combined).
 - Before the Shared Operations expansion, the action catalog contained 24 model-facing source-level tool keys and 3 executable writes.
-- The Shared Operations setup tranche adds five executable writes; the subsequent draft-document tranche adds two more. The current catalog is therefore 64 source-level keys and 43 executable writes, pending exact-head CI.
+- The Shared Operations setup tranche adds five executable writes; the subsequent draft-document tranche adds two more. The current catalog is therefore 65 source-level keys and 44 executable writes, pending exact-head CI.
 
 ## Domain matrix
 
@@ -54,6 +54,14 @@ Never create an unrestricted route dispatcher, SQL executor, shell executor, or 
 | operations.product.create | Create product/service | operations.manage | Required | SharedOperationsService::storeProduct |
 
 All three are restricted to an active business Workspace and use the existing preview → explicit approval → snapshot verification → execute lifecycle. Product idempotency is derived from the trusted action UUID. No route/controller dispatch is performed.
+
+## Newly exposed Payroll time entry write
+
+| Tool key | Domain service | Permission | Approval |
+|---|---|---|---|
+| `payroll.time_entry.create` | `PayrollTimeEntryService::create` | `payroll.manage` | Required |
+
+Only submission is exposed. Approval/rejection, corrections, payroll calculation and payment remain human/restricted workflows.
 
 ## Newly exposed Loyalty configuration writes
 
