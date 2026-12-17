@@ -47,7 +47,7 @@ final class PlatformMissionsAdminController extends Controller
             'missions' => $missions,
             'rewards' => $rewards,
             'submissions' => $submissions,
-            'plans' => Plan::query()->where('is_active', true)->orderBy('level')->get(['id', 'name', 'code']),
+            'plans' => Plan::query()->where('code', 'business')->where('is_active', true)->orderBy('level')->get(['id', 'name', 'code']),\n            'eventKeys' => \\App\\Services\\PlatformMissions\\MissionEvaluator::EVENT_KEYS,
             'stats' => [
                 'missions' => PlatformMission::query()->count(),
                 'active_missions' => PlatformMission::query()->where('status', 'active')->count(),
@@ -180,10 +180,10 @@ final class PlatformMissionsAdminController extends Controller
         $data = $request->validate([
             'points' => ['required', 'integer', 'not_in:0', 'between:-100000000,100000000'],
             'reason' => ['required', 'string', 'min:5', 'max:500'],
-            'expires_at' => ['nullable', 'date', 'after:now'],
+            'expires_at' => ['nullable', 'date', 'after:now'],\n            'operation_key' => ['required', 'string', 'min:12', 'max:120', 'regex:/^[A-Za-z0-9._:-]+$/'],
         ]);
 
-        $key = 'admin-adjust:'.$request->user()->getKey().':'.$user->getKey().':'.Str::uuid();
+        $key = $data['operation_key'];
         if ($data['points'] > 0) {
             $points->credit($user, $data['points'], $data['reason'], $key, 'admin_adjustment', null, $request->user(), $data['expires_at'] ?? null, 'manual_credit');
         } else {
@@ -270,6 +270,24 @@ final class PlatformMissionsAdminController extends Controller
             'progress' => $user->missionProgress()->with('mission:id,title,points_reward')->latest()->limit(50)->get(),
             'redemptions' => $user->rewardRedemptions()->with('reward:id,title,points_cost')->latest()->limit(50)->get(),
         ]);
+    }
+
+
+    public function downloadEvidence(Request $request, UserMissionProgress $submission)
+    {
+        $path = (string) $submission->evidence_path;
+        abort_unless($path !== '' && Str::startsWith($path, 'platform-missions/evidence/') && ! str_contains($path, '..'), 404);
+        abort_unless(Storage::disk('local')->exists($path), 404);
+
+        $this->audit($request, 'mission.evidence_downloaded', $submission, [
+            'mission_id' => $submission->platform_mission_id,
+            'evidence_size_bytes' => $submission->evidence_size_bytes,
+        ]);
+
+        return Storage::disk('local')->download(
+            $path,
+            $submission->evidence_original_name ?: 'mission-evidence',
+        );
     }
 
     private function audit(Request $request, string $event, Model $subject, array $metadata = []): void
