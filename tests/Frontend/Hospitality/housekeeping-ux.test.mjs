@@ -50,8 +50,14 @@ void test('housekeeping submenu exposes the current page and preserves scoped wr
     assert.match(page, /post\(\s*'\/housekeeping\/tasks'/);
     assert.match(page, /router\.post\(base \+ path/);
     assert.match(routes, /Route::post\('\/housekeeping\/tasks'/);
-    assert.match(routes, /Route::patch\('\/housekeeping\/tasks\/\{task\}\/assignee'/);
-    assert.match(routes, /Route::patch\('\/housekeeping\/tasks\/\{task\}\/status'/);
+    assert.match(
+        routes,
+        /Route::patch\('\/housekeeping\/tasks\/\{task\}\/assignee'/,
+    );
+    assert.match(
+        routes,
+        /Route::patch\('\/housekeeping\/tasks\/\{task\}\/status'/,
+    );
     assert.match(controller, /'room_id' => \['required', 'integer', 'min:1'\]/);
     assert.match(controller, /'idempotency_key' => \['required'/);
 });
