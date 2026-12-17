@@ -18,6 +18,8 @@ use Illuminate\Support\Facades\Crypt;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
+use Symfony\Component\HttpFoundation\StreamedResponse;
+use Throwable;
 use Inertia\Inertia;
 use Inertia\Response;
 
@@ -177,7 +179,7 @@ final class PlatformMissionsAdminController extends Controller
         ]);
 
         $downloadName = Str::of($submission->evidence_original_name ?: 'mission-evidence')
-            ->replaceMatches('/[\\r\\n"\\\\]/', '_')
+            ->replaceMatches('/[\r\n"\\]/', '_')
             ->toString();
 
         return response()->streamDownload(
