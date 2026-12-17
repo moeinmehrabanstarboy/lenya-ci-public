@@ -449,7 +449,7 @@ final class SharedOperationsActionToolProviderTest extends TestCase
             'conversation_scope' => 'workspace',
         ];
 
-        $operations = app(\\App\\Services\\Operations\\SharedOperationsService::class);
+        $operations = app(\App\Services\Operations\SharedOperationsService::class);
         $workspaceId = (int) $workspace->getKey();
         $sourceWarehouseId = $operations->storeWarehouse($workspaceId, $owner, ['name' => 'انبار مبدأ تست']);
         $targetWarehouseId = $operations->storeWarehouse($workspaceId, $owner, ['name' => 'انبار مقصد تست']);
