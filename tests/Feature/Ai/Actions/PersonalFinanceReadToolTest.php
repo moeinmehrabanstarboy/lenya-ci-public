@@ -4,11 +4,8 @@ namespace Tests\Feature\Ai\Actions;
 
 use App\Ai\Actions\ActionsServiceProvider;
 use App\Ai\Actions\Providers\PersonalFinanceReadToolProvider;
-use App\Models\FinancialAccount;
-use App\Models\FinancialCategory;
 use App\Models\Tenant;
 use App\Models\User;
-use App\Models\Workspace;
 use App\Services\Financial\CreateFinancialAccount;
 use App\Services\Financial\CreateFinancialCategory;
 use App\Services\Financial\RecordFinancialTransaction;
