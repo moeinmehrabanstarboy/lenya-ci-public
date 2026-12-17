@@ -19,22 +19,26 @@ final class PurgeExpiredPlatformMissionEvidence extends Command
     {
         $limit = max(1, min(2000, (int) $this->option('limit')));
         $candidates = UserMissionProgress::query()
-            ->whereNotNull('evidence_path')
+            ->whereIn('status', ['completed', 'rejected'])
             ->whereNotNull('evidence_retention_until')
             ->where('evidence_retention_until', '<=', now())
             ->whereNull('evidence_purged_at')
+            ->where(function ($query): void {
+                $query->whereNotNull('evidence_path')->orWhereNotNull('evidence_text');
+            })
             ->orderBy('id')
             ->limit($limit)
             ->get(['id', 'user_id', 'platform_mission_id', 'evidence_path']);
 
         $purged = 0;
         foreach ($candidates as $candidate) {
-            $path = (string) $candidate->evidence_path;
-            if (! Str::startsWith($path, 'platform-missions/evidence/') || str_contains($path, '..')) {
+            $path = $candidate->evidence_path;
+            if ($path !== null && (! Str::startsWith($path, 'platform-missions/evidence/') || str_contains($path, '..'))) {
                 continue;
             }
 
-            $deleted = ! Storage::disk('local')->exists($path)
+            $deleted = $path === null
+                || ! Storage::disk('local')->exists($path)
                 || Storage::disk('local')->delete($path);
             if (! $deleted) {
                 continue;
@@ -49,6 +53,7 @@ final class PurgeExpiredPlatformMissionEvidence extends Command
                 if (
                     ! $progress
                     || $progress->evidence_path !== $path
+                    || ! in_array($progress->status, ['completed', 'rejected'], true)
                     || $progress->evidence_purged_at !== null
                     || $progress->evidence_retention_until === null
                     || $progress->evidence_retention_until->isFuture()
@@ -57,6 +62,7 @@ final class PurgeExpiredPlatformMissionEvidence extends Command
                 }
 
                 $progress->forceFill([
+                    'evidence_text' => null,
                     'evidence_path' => null,
                     'evidence_original_name' => null,
                     'evidence_mime_type' => null,
@@ -69,7 +75,10 @@ final class PurgeExpiredPlatformMissionEvidence extends Command
                     'event_key' => 'mission.evidence_purged',
                     'subject_type' => UserMissionProgress::class,
                     'subject_id' => $progress->getKey(),
-                    'metadata' => ['mission_id' => $progress->platform_mission_id],
+                    'metadata' => [
+                        'mission_id' => $progress->platform_mission_id,
+                        'had_file' => $path !== null,
+                    ],
                     'occurred_at' => now(),
                 ]);
 
