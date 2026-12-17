@@ -573,3 +573,51 @@ No pass is recorded for these exact-head runs. Earlier failures and cancelled/sk
 4. Continue remaining operation coverage from the action catalog and coverage matrix, with scope, permission, preview non-mutation, approval, and idempotency tests.
 5. Keep PR #166 Draft/unmerged. Do not modify `development` or `main`, and do not reconcile the 111-commit divergence without explicit owner direction.
 6. Preserve Flame visuals, color, animation, microphone, launcher and panel appearance.
+
+
+## Resume update — schema, project preview and navigation catalog regressions (2026-12-17)
+
+### Repository and integration state
+- Working branch: `feature/flame-full-application-intelligence`.
+- Latest code/test candidate: `4a11a8286a77ce0b909e172b7698306b93ac775e`.
+- This checkpoint-only update follows that candidate; it does not change application code.
+- PR #166 remains open, Draft, unmerged, and targets `development`.
+- Latest observed `development`: `ec40f558cca37fbdd217f2655d99bde005cef83b`.
+- Latest observed `main`: `0339f608ea3055254128e7008210a1311838a14d`.
+- Compare: 200 ahead / 112 behind, diverged. No merge, rebase, force-push, or modification to `development` or `main`.
+
+### Failure evidence from exact candidate `3f0c14c...`
+- Security audit succeeded.
+- SQLite suite: 1,255 passed, 9 failed, 1 skipped (1,265 tests total).
+- MySQL suite: 9 failed, 1 skipped, 1,255 passed.
+- Root causes isolated from job logs:
+  1. `ToolSchemaValidator` passed bare JSON Schema regex patterns (for example `^[A-Z]{3}$`) directly to PHP `preg_match`, which requires delimiters. This caused repeated false validation errors in Loyalty, Manufacturing and Vertical Operations.
+  2. `projects.project.create` preview returned a project-specific payload but omitted its operation key, while the new regression expected a stable action identity.
+  3. Shared Operations test asserted a stale tool ordering; the provider's actual deterministic order places product unit conversion after party/unit/product updates.
+  4. `navigation.open` was registered after the many business tools and could be dropped by the extension registry's bounded tool-count/byte budget. The browser stream then rejected the registered navigation call as unknown.
+- The previous CI also exposed duplicate project tool registration; that was already removed in commit `94089f7...`, with test alignment in `3f0c14c...`.
+
+### Fixes on the feature branch
+- `07df734e3852c5c4c9d210ae5eb5c226d4e18945`: accept both delimiter-wrapped and bare schema patterns.
+- `3f45e18b4ff05c721b6efbdec61edb28d092e33b`, then `97cfdc9ee3d18745798122f1e971f07bb1b0a0fc`: add/repair validator tests for raw patterns and RFC 3339 date-times.
+- `8817fea82b86a34d9293d7be53920ecb150c5a64`: align Shared Operations catalog-order assertion with provider order.
+- `9bbaaa37903c3b87ff0ead4decd682ecabda4218`: include `projects.project.create` in its preview payload and schema.
+- `d1386654513bf7ac003a9145370131ebbb28a357` and `83c984baeb193324699f610d90149ea1cc54d3bd`: tag NavigationToolProvider once, ahead of optional tools, so the safe navigation capability is not starved by the bounded model catalog.
+- `9058db0be583926743c877fd354cf821d266cdd1` and `3fbc4b79d87ae2eab2e0dc84761480a9f0c8f2fb`: harden RFC 3339 parsing, reject normalized invalid dates, and correct exception handling.
+- `4a11a8286a77ce0b909e172b7698306b93ac775e`: order provider imports.
+
+### Validation for candidate `4a11a82...`
+- Exact-head tests run `50148449669`: queued at last poll; no test result yet.
+- Exact-head MySQL run `50148449771`: pending; MySQL job queued.
+- Exact-head browser validation run `50148449747`: queued.
+- Exact-head security audit run `50148449684`: queued.
+- Intermediate candidate runs were cancelled after subsequent fixes; cancelled is not a pass.
+- No local PHPUnit execution or Windows/WAMP acceptance has been performed by this assistant.
+
+### Next work
+1. Wait for and inspect exact-head SQLite, MySQL, security and browser results for `4a11a82...`; fix only failures confirmed by logs.
+2. Continue Shared Operations coverage using existing domain methods for inventory adjustment, same-branch warehouse transfer and stocktake, with strict schemas, server-derived idempotency, scope/permission checks, preview non-mutation, explicit approval and replay tests. Do not expose optional opening valuation or cash/financial posting in that tranche.
+3. Then map purchase receipt/return, sales posting/return and cash-shift workflows separately. Financial ledger mutations must require the domain's independent `finance.manage` authorization and must not be hidden behind a lower risk label.
+4. Update action catalog and coverage matrix from actual tested tools. Full application coverage remains partial.
+5. Keep PR #166 Draft/unmerged. Do not touch `development` or `main`; the 112-commit divergence needs an explicit integration strategy.
+6. Preserve Flame visuals, color, animation, microphone and launcher.
