@@ -65,12 +65,16 @@ final class DataExchangeWorkflowTest extends TestCase
 
     public function test_import_service_rejects_files_over_ten_mib_before_private_storage_or_database_insert(): void
     {
+        fwrite(STDERR, "UPLOAD_LIMIT_MARKER: start\n");
         Storage::fake('local');
+        fwrite(STDERR, "UPLOAD_LIMIT_MARKER: storage_fake\n");
 
         [$owner, $tenant, $workspace] = $this->business('Import service file size limit');
+        fwrite(STDERR, "UPLOAD_LIMIT_MARKER: workspace_created\n");
         $workspaceId = (int) $workspace->getKey();
 
         $smallFile = UploadedFile::fake()->create('oversized.csv', 1);
+        fwrite(STDERR, "UPLOAD_LIMIT_MARKER: small_file_created\n");
         $oversizedFile = new class(
             $smallFile->getPathname(),
             'oversized.csv',
@@ -83,8 +87,10 @@ final class DataExchangeWorkflowTest extends TestCase
                 return (10 * 1024 * 1024) + 1;
             }
         };
+        fwrite(STDERR, "UPLOAD_LIMIT_MARKER: oversized_file_constructed\n");
 
         try {
+            fwrite(STDERR, "UPLOAD_LIMIT_MARKER: before_upload\n");
             app(DataImportService::class)->upload(
                 $workspaceId,
                 $owner,
@@ -92,16 +98,20 @@ final class DataExchangeWorkflowTest extends TestCase
                 'parties',
                 'import-oversized-file-0001',
             );
+            fwrite(STDERR, "UPLOAD_LIMIT_MARKER: upload_returned\n");
             $this->fail('The Data Import service must reject files larger than 10 MiB even when called without a controller.');
         } catch (ValidationException $exception) {
+            fwrite(STDERR, "UPLOAD_LIMIT_MARKER: validation_caught\n");
             $this->assertArrayHasKey('file', $exception->errors());
         }
 
         $this->assertDatabaseCount('data_imports', 0);
+        fwrite(STDERR, "UPLOAD_LIMIT_MARKER: db_count_checked\n");
         $this->assertSame(
             [],
             Storage::disk('local')->allFiles('data-exchange/'.$tenant->getKey().'/'.$workspaceId.'/imports'),
         );
+        fwrite(STDERR, "UPLOAD_LIMIT_MARKER: finished\n");
     }
 
     public function test_import_upload_is_rejected_for_an_over_quota_workspace_after_downgrade(): void
