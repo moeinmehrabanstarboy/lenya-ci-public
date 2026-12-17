@@ -157,3 +157,16 @@ Latest observed GitHub Actions state:
 - Combined status و workflow runهای push و pull_request برای HEAD جدید، خالی هستند. تست‌های Dashboard/TenantSwitch و تمام required checks روی exact HEAD تأیید نشده‌اند.
 - **هیچ merge انجام نشد.** به‌علت وضعیت mergeable=false و نبود شواهد CI، ادغام اجباری یا دور زدن بررسی‌ها ناایمن است.
 - اقدام بعدی: از GitHub PR mergeability/conflict details را تازه‌سازی و علت باقیمانده را رفع کن؛ سپس workflowهای لازم را روی exact PR head اجرا/تأیید کن. فقط وقتی mergeable=true و تمام required checks موفق شدند، PR #167 را با merge commit به `development` ادغام کن. `main` را تغییر نده.
+
+## Resume update — exact-head validation started (2026-12-17)
+
+- Live refs before this update: `development` = `0339f608ea3055254128e7008210a1311838a14d`; `main` = same SHA; feature PR head = `1e7e3b0aa371e1c05e48484c3bbbfb849c9a807c`.
+- PR #167 remains open against `development`; GitHub currently reports `mergeable=false`. No merge was attempted. Branch compare: feature 92 commits ahead / 5 behind; merge base `dde626971bcd499065f0e8e3212116a949aecd3e`.
+- Security review of the additional tax compatibility adapter: all eight legacy routes are registered inside the authenticated dashboard route group; the delegated fiscal-memory/credential services independently bind tenant + workspace + user membership, enforce workspace permissions/entitlement, and constrain branch access where applicable. This is source review only, not a full HTTP integration proof.
+- Strengthened `tests/Feature/Tax/TaxRegistrationCompatibilityRoutesTest.php` so every legacy adapter route must retain the `auth` middleware. Commit: `1e7e3b0aa371e1c05e48484c3bbbfb849c9a807c`.
+- This commit triggered exact-head push workflows: tests run `50137959639` (quality job in progress; full SQLite PHPUnit, migrations, frontend contracts/build pending); MySQL 8.4 run `50137959605` (queued); security audit `50137959606` (queued). No result is claimed yet.
+- Combined commit status API is empty while workflow runs are active; use the workflow run/job conclusions as the source of truth.
+- PWA implementation/browser tests are unchanged since validated code SHA `46bb243`; previous Chromium run `50131875240` passed 13/13, and security run `50131869477` passed. The dedicated PWA browser workflow is push-scoped to PWA file changes; it was not triggered by this test-only commit.
+- GitHub PR API continues to return `mergeable=false` even after reconciling the two shared documentation files. Do not force merge; refresh/resolve mergeability after exact-head CI.
+- `main` and `development` remain untouched. No merge/rebase/cherry-pick occurred.
+- Next: wait for all three exact-head workflows; inspect failures and fix only on feature; then obtain a fresh PR mergeability result and integrate only into development when clean and required checks pass.
