@@ -62,7 +62,7 @@ return new class extends Migration
             Schema::table($tableName, function (Blueprint $table) use ($foreignName): void {
                 $table->decimal('entered_quantity', 20, 4)->nullable();
                 $table->unsignedBigInteger('entered_unit_id')->nullable();
-                $table->decimal('unit_conversion_factor', 20, 4)->nullable();
+                $table->decimal('unit_conversion_factor', 20, 10)->nullable();
                 $table->foreign(['tenant_id', 'workspace_id', 'entered_unit_id'], $foreignName)
                     ->references(['tenant_id', 'workspace_id', 'id'])->on('operations_units')->restrictOnDelete();
             });

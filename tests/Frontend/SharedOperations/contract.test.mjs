@@ -229,6 +229,7 @@ void test('catalog and inventory workflows are wired through immutable backend r
     for (const method of [
         'storeUnit',
         'updateUnit',
+        'storeProductUnitConversion',
         'setUnitStatus',
         'updateProduct',
         'updateCategory',
@@ -242,6 +243,11 @@ void test('catalog and inventory workflows are wired through immutable backend r
     }
     for (const token of [
         'مدیریت واحدهای اندازه‌گیری',
+        'ضرایب تبدیل اختصاصی کالا',
+        'کد UCUM (اختیاری)',
+        'واحد پایه موجودی',
+        'واحد ورود سند',
+        'واحد شمارش',
         'موجودی‌گیری',
         'اسناد انتقال انبار',
         'تاریخچه گردش موجودی',
@@ -253,6 +259,10 @@ void test('catalog and inventory workflows are wired through immutable backend r
         );
     }
     assert.match(service, /payload_hash/);
+    assert.match(service, /MeasurementUnitCatalog::defaults/);
+    assert.match(service, /operations_product_unit_conversions/);
+    assert.match(service, /MeasurementUnitConversionService/);
+    assert.match(service, /entered_unit_id/);
     assert.match(service, /reserved_quantity/);
     assert.match(service, /operations_stocktake_items/);
     assert.match(service, /'canManageInventory'\s*=>\s*\$canManageInventory/);

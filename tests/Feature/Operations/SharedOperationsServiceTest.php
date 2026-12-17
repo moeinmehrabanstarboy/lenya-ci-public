@@ -104,7 +104,7 @@ class SharedOperationsServiceTest extends TestCase
             'id' => $unitId,
             'tenant_id' => $tenant->getKey(),
             'workspace_id' => $workspace->getKey(),
-            'code' => 'UNIT-01',
+            'code' => 'SYS-COUNT-EACH',
         ]);
         $this->assertDatabaseHas('operations_parties', [
             'id' => $partyId,
@@ -2828,7 +2828,128 @@ class SharedOperationsServiceTest extends TestCase
             'unit_id' => $unitId,
             'unit' => 'عدد',
         ]);
-        $this->assertDatabaseCount('operations_units', 1);
+        $this->assertDatabaseHas('operations_units', [
+            'id' => $unitId,
+            'code' => 'SYS-COUNT-EACH',
+            'is_system' => true,
+            'dimension' => 'count',
+        ]);
+        $this->assertSame(
+            count(\\App\\Support\\Operations\\MeasurementUnitCatalog::defaults()),
+            DB::table('operations_units')
+                ->where('tenant_id', $tenant->id)
+                ->where('workspace_id', $workspace->id)
+                ->count(),
+        );
+    }
+
+    public function test_standard_and_product_specific_unit_conversions_preserve_workspace_scope(): void
+    {
+        [$owner, $tenant, $workspace] = $this->business('تبدیل واحدها');
+        $service = app(SharedOperationsService::class);
+
+        $each = DB::table('operations_units')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('code', 'SYS-COUNT-EACH')
+            ->first();
+        $kilogram = DB::table('operations_units')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('code', 'SYS-MASS-KG')
+            ->first();
+        $milligram = DB::table('operations_units')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('code', 'SYS-MASS-MG')
+            ->first();
+
+        $massProductId = $service->storeProduct($workspace->getKey(), $owner, [
+            'idempotency_key' => 'measurement-mass-product-create',
+            'sku' => 'UNIT-MASS-01',
+            'name' => 'محصول جرمی',
+            'type' => 'product',
+            'unit_id' => $kilogram->id,
+            'track_inventory' => true,
+        ]);
+        $massProduct = DB::table('operations_products')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('id', $massProductId)
+            ->first();
+
+        $metric = app(\\App\\Services\\Operations\\MeasurementUnitConversionService::class)->toStockUnit(
+            (int) $tenant->getKey(),
+            (int) $workspace->getKey(),
+            $massProduct,
+            '1000000',
+            (int) $milligram->id,
+            'purchase',
+        );
+
+        $this->assertSame('1.0000', $metric['quantity']);
+        $this->assertSame('0.0000010000', $metric['factor']);
+
+        $carton = $service->storeUnit($workspace->getKey(), $owner, [
+            'name' => 'کارتن آزمایشی',
+            'category' => 'packaging',
+            'symbol' => 'CTN-TEST',
+            'ucum_code' => null,
+            'description' => 'واحد بسته‌بندی مخصوص آزمایش',
+            'factor_to_base' => null,
+        ]);
+        $countProductId = $service->storeProduct($workspace->getKey(), $owner, [
+            'idempotency_key' => 'measurement-count-product-create',
+            'sku' => 'UNIT-COUNT-01',
+            'name' => 'محصول شمارشی',
+            'type' => 'product',
+            'unit_id' => $each->id,
+            'track_inventory' => true,
+        ]);
+
+        $service->storeProductUnitConversion($workspace->getKey(), $countProductId, $owner, [
+            'from_unit_id' => $carton,
+            'purpose' => 'purchase',
+            'factor' => '24',
+        ]);
+
+        $countProduct = DB::table('operations_products')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('id', $countProductId)
+            ->first();
+        $pack = app(\\App\\Services\\Operations\\MeasurementUnitConversionService::class)->toStockUnit(
+            (int) $tenant->getKey(),
+            (int) $workspace->getKey(),
+            $countProduct,
+            '2',
+            $carton,
+            'purchase',
+        );
+
+        $this->assertSame('48.0000', $pack['quantity']);
+        $this->assertSame('24.0000', $pack['factor']);
+        $this->assertDatabaseHas('operations_product_unit_conversions', [
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $workspace->getKey(),
+            'product_id' => $countProductId,
+            'from_unit_id' => $carton,
+            'to_unit_id' => $each->id,
+            'factor' => '24.0000000000',
+            'purpose' => 'purchase',
+            'status' => 'active',
+        ]);
+
+        [$otherOwner, $otherTenant, $otherWorkspace] = $this->business('فضای کاری جداگانه');
+        $this->expectException(ValidationException::class);
+        app(\\App\\Services\\Operations\\MeasurementUnitConversionService::class)->toStockUnit(
+            (int) $otherTenant->getKey(),
+            (int) $otherWorkspace->getKey(),
+            $countProduct,
+            '1',
+            $carton,
+            'purchase',
+        );
     }
 
     public function test_store_catalog_base_and_variant_identity_cannot_change_after_variant_inventory_history(): void

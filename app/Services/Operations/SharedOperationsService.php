@@ -2287,6 +2287,9 @@ class SharedOperationsService
                 ->exists();
 
             $hasHistory = $hasVariants
+                || DB::table('operations_product_unit_conversions')
+                    ->where('tenant_id', $tenant->id)->where('workspace_id', $workspace->id)
+                    ->where('product_id', $productId)->exists()
                 || DB::table('operations_inventory_movements')
                     ->where('tenant_id', $tenant->id)->where('workspace_id', $workspace->id)
                     ->where('product_id', $productId)->exists()
