@@ -155,17 +155,6 @@ class RewardRedemptionServiceTest extends TestCase
             'personal_owner_id' => $user->getKey(),
         ]);
         app(CurrentTenant::class)->set($tenant);
-        $personalPlan = Plan::query()->where('code', 'personal')->where('is_active', true)->firstOrFail();
-        Subscription::query()->create([
-            'tenant_id' => $tenant->getKey(),
-            'plan_id' => $personalPlan->getKey(),
-            'status' => 'active',
-            'starts_at' => now()->subDay(),
-            'ends_at' => null,
-            'cancel_at_period_end' => false,
-            'canceled_at' => null,
-        ]);
-
         $plan = Plan::query()->firstOrCreate(
             ['code' => 'business'],
             [
