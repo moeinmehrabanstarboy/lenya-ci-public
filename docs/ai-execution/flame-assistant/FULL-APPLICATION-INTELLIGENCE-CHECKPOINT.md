@@ -488,3 +488,39 @@ No pass is recorded for these exact-head runs. Earlier failures and cancelled/sk
 3. Reconcile runtime routes/pages with the AI operation inventory.
 4. Resolve the 101-commit development divergence only after explicit authorization for the chosen integration strategy; do not merge/rebase automatically.
 5. Keep PR #166 Draft/unmerged and keep `main` untouched. Flame visuals, color, animation, microphone and launcher remain invariant.
+
+
+## Resume update — approved waitlist lifecycle regression tests (2026-12-17)
+
+### Latest verified repository state
+- Feature branch HEAD: `69a3d0a14a35f54eba6fbea211d1cc93b73d3d91`.
+- PR #166 remains open, Draft, unmerged, and targets `development`.
+- Latest observed `development`: `8a6d5ce042b0c25f94ad11ab04ae6e52511a1920`.
+- Latest observed `main`: `0339f608ea3055254128e7008210a1311838a14d`.
+- Compare: **185 ahead / 104 behind**, diverged, merge base `0339f608ea3055254128e7008210a1311838a14d`.
+- Neither `development` nor `main` was changed. No branch integration or history rewrite was attempted.
+
+### Test tranche added
+- Extended `VerticalOperationsActionToolProviderTest` to execute both `restaurant.waitlist.create` and `gaming.waitlist.create` through the real `ActionLifecycleService`.
+- The new regression checks assert no waitlist row exists before approval, the action completes only after explicit approval, the resulting entry has `waiting` status, and replaying the completed action does not create a duplicate.
+- The lifecycle itself supplies the trusted `action_public_id`; the test does not inject or spoof that value.
+- This is test code added, **not a test pass**.
+
+### CI state for exact HEAD `69a3d0a...`
+- Tests run `50143005218`: pending; no jobs exposed at last poll.
+- MySQL run `50143004977`: pending; MySQL job queued.
+- Security audit run `50143005056`: queued.
+- Earlier runs for intermediate commits `6e2d6c4...` and `910cfd9...` were cancelled when the branch advanced. Cancelled runs are not passes.
+- No exact-head green result is recorded. Do not claim test, MySQL, or security success.
+
+### Files changed since the preceding checkpoint refresh
+- `tests/Feature/Ai/Actions/VerticalOperationsActionToolProviderTest.php` — full approved waitlist lifecycle and replay assertions.
+- `docs/flame/ACTION_CATALOG.md` — project stage/contract draft rows and correction of the vertical action count description.
+- this checkpoint.
+
+### Next action
+1. Stop pushing code commits until the exact-head CI queue completes, so a newer commit does not cancel the active validation.
+2. Inspect failures/logs from run `50143005218`, `50143004977`, and `50143005056`; repair only evidence-backed defects.
+3. Re-run the complete test, MySQL, security and browser/API/action checks against a stable exact head.
+4. Continue remaining operation coverage only after recording these results.
+5. The 104-commit divergence from `development` remains an integration blocker; require explicit owner direction before any merge/rebase strategy. Keep PR #166 Draft/unmerged and `main` untouched.
