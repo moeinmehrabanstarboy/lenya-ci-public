@@ -2,7 +2,7 @@
 
 **Repository:** `moeinmehrabanstarboy/lenya-ci-public`  
 **Working branch:** `feature/flame-full-application-intelligence`  
-**Source revision audited:** `c076c0bb3b4f71a764c80f0031c6074c9f6c3da2`  
+**Source revision audited:** `3d37004a2d6ee8b5e79e502147f3ed7dbc5c5e61`  
 **Audit date:** 2026-12-17
 
 ## Scope and counting rules
@@ -10,9 +10,9 @@
 This catalog records the tool definitions found in the current provider source files. A tool is made available per conversation only after its provider evaluates the trusted conversation context, Workspace membership, role, profile and permissions. The static key count is not the same as the number of tools visible to every user.
 
 - `ActionsToolProvider`: **18** definitions (15 read, 3 write).
-- `SharedOperationsActionToolProvider`: **7** approved write definitions (party, category, warehouse, measurement unit, product/service, purchase draft and sales draft creation).
+- `SharedOperationsActionToolProvider`: **12** approved write definitions: seven create/draft actions plus five scoped active/inactive status transitions for party, category, warehouse, measurement unit and product/service.
 - Conditional providers add: 3 vertical read tools, 1 private personal-finance read tool, 1 form-draft tool and 1 navigation tool.
-- Total distinct source-level keys across these providers: **31**; 10 are executable writes. The conversation-level list is filtered dynamically and the model tool list has a configurable maximum.
+- Total distinct source-level keys across these providers: **36**; 15 are executable writes. The conversation-level list is filtered dynamically and the model tool list has a configurable maximum.
 - `ToolRegistry` is the validated lifecycle registry for executable tools. `AiExtensionRegistry` supplies the broader model-facing catalog, including read-only, navigation and form-draft providers. They serve different parts of the runtime and should not be treated as interchangeable.
 
 ## Workspace ActionProvider definitions
@@ -71,6 +71,18 @@ This catalog records the tool definitions found in the current provider source f
 
 These actions are restricted to an active business Workspace. They use strict schemas, a server-generated action idempotency key for product creation, preview snapshots and the existing explicit approval lifecycle. They do not execute arbitrary routes or controller methods. Purchase and sales drafts are also available through strict schemas and the same approval lifecycle. Both operations create draft-only documents; they do not receive stock, post sales, reserve inventory or settle payment. Exact-head CI is pending.
 
+## Scoped status transitions
+
+| Tool key | Domain method | Boundary |
+|---|---|---|
+| `operations.party.status.set` | `SharedOperationsService::setPartyStatus` | Active/inactive within authorized workspace |
+| `operations.category.status.set` | `SharedOperationsService::setCategoryStatus` | Active/inactive within authorized workspace |
+| `operations.warehouse.status.set` | `SharedOperationsService::setWarehouseStatus` | Existing branch, stock, reservation and pending-order invariants remain authoritative |
+| `operations.unit.status.set` | `SharedOperationsService::setUnitStatus` | System units cannot be disabled by this action |
+| `operations.product.status.set` | `SharedOperationsService::setProductStatus` | Existing product domain status rules remain authoritative |
+
+All status tools require `operations.manage`, strict identifier/status schemas, preview and explicit approval.
+
 ## Purchase and sales draft operations
 
 | Tool key | Operation | Permission | Domain service | Boundary |
@@ -109,7 +121,7 @@ Only these three writes currently exist in `ActionsToolProvider`:
 2. `workspace.branch.create`
 3. `workspace.branch.update`
 
-The three `ActionsToolProvider` writes and three `SharedOperationsActionToolProvider` writes are declared medium risk and require explicit approval. The existing `ActionLifecycleService` enforces:
+The `ActionsToolProvider` and `SharedOperationsActionToolProvider` writes are declared medium risk and require explicit approval. The existing `ActionLifecycleService` enforces:
 
 - A validated write-tool definition and current Tenant/Workspace/User membership.
 - Permission checks before preview, approval and execution.
@@ -135,7 +147,7 @@ The model never performs a write directly. It can prepare an action preview; the
 
 The current registry is **not yet a complete Action Registry for Lenya**.
 
-- Only three real write actions are registered. Sales, purchases, customers, suppliers, invoices, payments, receipts, reservations, operational stock mutations and most other existing create/update/status workflows do not yet have dedicated executable AI actions.
+- Fifteen executable write actions are currently registered across the existing workspace provider and Shared Operations provider. Sales, purchases, customers, suppliers, invoices, payments, receipts, reservations, operational stock mutations and most other existing create/update/status workflows do not yet have dedicated executable AI actions.
 - The current read tools are selective: Finance, projects, manufacturing orders, inventory/catalog, tax submission status, payroll status, branch directory/staff and vertical summaries are covered, but not every page, entity or report has a dedicated read tool.
 - The form catalog contains only the three forms listed above. A temporary form draft is not proof that the corresponding business operation has been saved.
 - The orchestrator currently supports bounded sequential reads but does not yet implement a durable multi-step write plan with dependency tracking, per-step approvals, compensation/rollback and resumable execution.
@@ -175,4 +187,4 @@ Official references:
 
 ## Full application coverage
 
-The complete domain-by-domain gap inventory is maintained in [OPERATION_COVERAGE_MATRIX.md](OPERATION_COVERAGE_MATRIX.md). It distinguishes model-facing reads, approved writes, human-only operations and not-yet-integrated route families. The current 27 source-level keys are still partial coverage of the application; do not describe them as unrestricted full-app control.
+The complete domain-by-domain gap inventory is maintained in [OPERATION_COVERAGE_MATRIX.md](OPERATION_COVERAGE_MATRIX.md). It distinguishes model-facing reads, approved writes, human-only operations and not-yet-integrated route families. The current 36 source-level keys are still partial coverage of the application; do not describe them as unrestricted full-app control.
