@@ -61,7 +61,7 @@ Route::middleware($dashboardMiddleware)->group(function () {
 
 
     Route::prefix('missions')->name('missions.')->group(function (): void {
-        Route::get('/', [\\App\\Http\\Controllers\\PlatformMissionsController::class, 'index'])->name('index');
+        Route::get('/', [PlatformMissionsController::class, 'index'])->name('index');
         Route::post('/{mission}/submit', [\\App\\Http\\Controllers\\PlatformMissionsController::class, 'submit'])
             ->whereNumber('mission')->middleware('throttle:10,1')->name('submit');
         Route::post('/rewards/{reward}/redeem', [\\App\\Http\\Controllers\\PlatformMissionsController::class, 'redeem'])
