@@ -73,6 +73,46 @@ final class VerticalOperationsActionToolProviderTest extends TestCase
         }
     }
 
+    public function test_vertical_catalog_configuration_actions_have_profile_scoped_previews(): void
+    {
+        $cases = [
+            [
+                'type' => 'hotel',
+                'actions' => [
+                    ['hospitality.rate.create', ['room_type_id' => 1, 'name' => 'تعرفه پایه', 'nightly_rate' => '1000000', 'valid_from' => '2027-01-01', 'minimum_nights' => 1, 'max_occupancy' => 2]],
+                ],
+            ],
+            [
+                'type' => 'restaurant',
+                'actions' => [
+                    ['restaurant.menu_category.create', ['name' => 'غذاهای اصلی']],
+                    ['restaurant.menu_item.create', ['category_id' => 1, 'name' => 'غذای آزمایشی', 'price' => '250000']],
+                ],
+            ],
+            [
+                'type' => 'gaming_center',
+                'actions' => [
+                    ['gaming.tariff.create', ['name' => 'تعرفه تست', 'device_type' => 'playstation', 'rate_amount' => '50000', 'billing_unit_minutes' => 30, 'minimum_units' => 1, 'currency' => 'IRR']],
+                    ['gaming.time_package.create', ['tariff_id' => 1, 'name' => 'بسته تست', 'included_minutes' => 60, 'package_price' => '90000']],
+                    ['gaming.catalog_service.create', ['name' => 'نوشیدنی', 'category' => 'drink', 'unit_name' => 'عدد', 'unit_price' => '30000']],
+                ],
+            ],
+        ];
+
+        foreach ($cases as $case) {
+            [, , , , $context] = $this->createBusinessContext($case['type']);
+            $provider = app(VerticalOperationsActionToolProvider::class);
+            $keys = array_column($provider->definitions($context), 'key');
+
+            foreach ($case['actions'] as [$toolKey, $arguments]) {
+                $this->assertContains($toolKey, $keys);
+                $preview = $provider->preview($toolKey, $arguments, $context);
+                $this->assertSame($toolKey, $preview['operation']);
+                $this->assertNotSame('', $preview['subject_name']);
+            }
+        }
+    }
+
     public function test_vertical_write_tools_are_not_available_to_branch_members_without_manage_permission(): void
     {
         [, $tenant, $workspace, $branch] = $this->createBusinessContext('hotel');
