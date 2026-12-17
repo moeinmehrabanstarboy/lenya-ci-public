@@ -341,7 +341,7 @@
 - [x] هفت جدول مستقل برای مأموریت، پیشرفت، ledger امتیاز، پاداش، دریافت پاداش، grant موقت و audit.
 - [x] کیف امتیاز سراسری User با ledger append-only، idempotency، تخصیص FIFO به lotهای دارای انقضای مستقل، جلوگیری از موجودی منفی و snapshot مانده.
 - [x] محاسبه انقضا با Asia/Tehran و ذخیره timestamp در UTC؛ نمایش تاریخ کاربر با Persian locale و ورودی تاریخ/زمان مشترک شمسی.
-- [x] مأموریت‌های event فقط از allowlist backend و فقط یک‌بار؛ همگام‌سازی حساب‌های قدیمی هنگام ورود؛ تکمیل فضای شخصی پس از provision واقعی.
+- [x] مأموریت‌های event فقط از allowlist backend و فقط یک‌بار؛ رویداد ثبت‌نام/تأیید فقط در لحظه وقوع ارزیابی می‌شود و login جایگزین رویداد نیست؛ مأموریت فضای شخصی فقط در اولین provision واقعی فعال می‌شود.
 - [x] مأموریت manual با ارسال توضیح/مدرک، بررسی مدیر، علت اجباری رد، کنترل ظرفیت کلی، سقف هر کاربر و cooldown.
 - [x] پاداش موقت Business روی Tenant شخصی، کنترل سطح پلن پایه، جلوگیری از stacking و rollback یکپارچه redemption/debit/grant.
 - [x] انقضای grant بدون تغییر اشتراک پایه یا ساخت پرداخت جعلی.
@@ -354,11 +354,13 @@
 - [x] MissionEvaluatorTest: event معتبر، event ناشناخته، جلوگیری از تکرار lifecycle و مأموریت غیرفعال/منقضی.
 - [x] MissionSubmissionServiceTest: ارسال دستی، تأیید/رد، سقف کلی و جلوگیری از ارسال تکراری.
 - [x] RewardRedemptionServiceTest: کسر یک‌باره، rollback در موجودی ناکافی، جلوگیری از stacking و پایان grant.
+- [x] MissionEvidenceStorageTest: رمزگذاری فایل مدرک در دیسک خصوصی و اعتبارسنجی محتوای رمزگشایی‌شده.
+- [x] PersonalWorkspaceMissionLifecycleTest: جلوگیری از پاداش retroactive و اعطای یک‌باره هنگام ایجاد واقعی فضای شخصی.
 - [x] PurgeExpiredPlatformMissionEvidenceTest: حذف امن فایل/متن پس از review و حفظ مدارک در انتظار بررسی.
 - [x] قراردادهای frontend در tests/Frontend/PlatformMissions/contract.test.mjs به اسکریپت تست frontend اضافه شده‌اند.
 
 ### مواردی که هنوز تأیید نشده‌اند
-- [ ] اجرای موفق کامل PHPUnit روی آخرین commit.
+- [ ] اجرای موفق کامل PHPUnit روی آخرین commit. اجرای CI قبلی روی commit قدیمی `fab07436688765ec748f93571d76f400c359234a` با ۱۸ خطا متوقف شد: مدل ledger نام جدول را به‌صورت پیش‌فرض plural حدس می‌زد، در حالی که migration جدول `user_points_ledger` می‌سازد؛ همچنین fixture تست redemption پیش از ساخت Subscription، CurrentTenant را تنظیم نکرده بود. هر دو مورد در commitهای بعدی اصلاح شده‌اند، اما هنوز اجرای مجدد روی HEAD فعلی تأیید نشده است.
 - [ ] اجرای موفق MySQL migration/rollback و تست یکپارچگی.
 - [ ] frontend contract suite، TypeScript، formatter و production build.
 - [ ] اجرای موفق dependency/security audit.
