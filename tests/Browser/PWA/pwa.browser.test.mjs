@@ -357,7 +357,6 @@ void describe('Lenya PWA offline, privacy and IndexedDB browser acceptance', () 
         assert.ok(!paths.some((path) => path.includes('PRIVATE_SENTINEL')));
     });
 
-
     void it('keeps the fingerprinted build-asset cache within its configured limit', async () => {
         const result = await page.evaluate(async () => {
             for (let index = 0; index < 261; index += 1) {
@@ -365,13 +364,15 @@ void describe('Lenya PWA offline, privacy and IndexedDB browser acceptance', () 
                 const response = await fetch(`/build/assets/cache-${asset}.js`);
 
                 if (!response.ok) {
-                    throw new Error('A fingerprinted test asset failed to load.');
+                    throw new Error(
+                        'A fingerprinted test asset failed to load.',
+                    );
                 }
             }
 
             const cache = await caches.open('lenya-static-v1');
-            const paths = (await cache.keys()).map((request) =>
-                new URL(request.url).pathname,
+            const paths = (await cache.keys()).map(
+                (request) => new URL(request.url).pathname,
             );
             const buildAssets = paths.filter((path) =>
                 path.startsWith('/build/assets/'),
@@ -552,7 +553,6 @@ void describe('Lenya PWA offline, privacy and IndexedDB browser acceptance', () 
         assert.equal(result.expiredCount, 0);
     });
 
-
     void it('broadcasts previous-user draft cleanup to another open application tab', async () => {
         const scope = {
             userId: 'cross-tab-user',
@@ -607,9 +607,8 @@ void describe('Lenya PWA offline, privacy and IndexedDB browser acceptance', () 
         }, scope);
 
         const remaining = await siblingPage.evaluate(async (draftScope) => {
-            const count = (
-                await window.draftsApi.listLocalDrafts(draftScope)
-            ).length;
+            const count = (await window.draftsApi.listLocalDrafts(draftScope))
+                .length;
 
             window.__draftCleanupReceiver?.close();
 

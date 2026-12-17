@@ -21,9 +21,7 @@ async function pruneBuildAssetCache(cache) {
         Math.max(0, buildAssets.length - MAX_CACHED_BUILD_ASSETS),
     );
 
-    await Promise.all(
-        staleAssets.map((request) => cache.delete(request)),
-    );
+    await Promise.all(staleAssets.map((request) => cache.delete(request)));
 }
 
 self.addEventListener('install', (event) => {
@@ -38,7 +36,11 @@ self.addEventListener('activate', (event) => {
             const names = await caches.keys();
             await Promise.all(
                 names
-                    .filter((name) => name.startsWith('lenya-static-') && name !== CACHE_NAME)
+                    .filter(
+                        (name) =>
+                            name.startsWith('lenya-static-') &&
+                            name !== CACHE_NAME,
+                    )
                     .map((name) => caches.delete(name)),
             );
             await self.clients.claim();

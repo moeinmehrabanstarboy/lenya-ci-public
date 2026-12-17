@@ -139,11 +139,17 @@ void test('logout and account changes trigger prior-user draft cleanup', () => {
 void test('Service Worker bounds fingerprinted asset cache growth', () => {
     assert.match(serviceWorker, /MAX_CACHED_BUILD_ASSETS = 256/);
     assert.match(serviceWorker, /pruneBuildAssetCache/);
-    assert.match(serviceWorker, /staleAssets\.map\(\(request\) => cache\.delete\(request\)\)/);
+    assert.match(
+        serviceWorker,
+        /staleAssets\.map\(\(request\) => cache\.delete\(request\)\)/,
+    );
 });
 
 void test('user draft cleanup is propagated between application tabs', () => {
-    assert.match(draftsModule, /new BroadcastChannel\(DRAFT_CLEANUP_CHANNEL_NAME\)/);
+    assert.match(
+        draftsModule,
+        /new BroadcastChannel\(DRAFT_CLEANUP_CHANNEL_NAME\)/,
+    );
     assert.match(draftsModule, /announceUserPurge/);
     assert.match(pwaStatus, /openDraftCleanupChannel/);
     assert.match(pwaStatus, /cleanupChannel\?\.announceUserPurge/);
