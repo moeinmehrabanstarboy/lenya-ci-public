@@ -340,6 +340,11 @@ jobs:
       - name: Install frontend dependencies
         run: npm ci
 
+      - name: Temporary Oxfmt diagnostic for measurement unit UI
+        run: |
+          ./node_modules/.bin/vp fmt resources/js/components/workspaces/operations/operations-live-page.tsx tests/Frontend/SharedOperations/contract.test.mjs
+          git diff --no-color -- resources/js/components/workspaces/operations/operations-live-page.tsx tests/Frontend/SharedOperations/contract.test.mjs
+
       - name: Generate Wayfinder TypeScript definitions
         run: php artisan wayfinder:generate --with-form
 
