@@ -22,7 +22,10 @@ export function registerPwa(): void {
                     announce('lenya:pwa-update-available');
                 };
 
-                if (registration.waiting && navigator.serviceWorker.controller) {
+                if (
+                    registration.waiting &&
+                    navigator.serviceWorker.controller
+                ) {
                     announceUpdate();
                 }
 
@@ -39,9 +42,12 @@ export function registerPwa(): void {
                     });
                 });
 
-                navigator.serviceWorker.addEventListener('controllerchange', () => {
-                    announce('lenya:pwa-controller-change');
-                });
+                navigator.serviceWorker.addEventListener(
+                    'controllerchange',
+                    () => {
+                        announce('lenya:pwa-controller-change');
+                    },
+                );
             })
             .catch(() => {
                 // PWA enhancement failure must never block the regular application.

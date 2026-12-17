@@ -4,7 +4,10 @@ import { purgeDraftsForUser, purgeExpiredDrafts } from '@/pwa/drafts';
 
 type InstallPromptEvent = Event & {
     prompt: () => Promise<void>;
-    userChoice: Promise<{ outcome: 'accepted' | 'dismissed'; platform: string }>;
+    userChoice: Promise<{
+        outcome: 'accepted' | 'dismissed';
+        platform: string;
+    }>;
 };
 
 const ACTIVE_USER_STORAGE_KEY = 'lenya:pwa:active-user-id';
@@ -69,7 +72,8 @@ export function PwaStatus() {
 
     useEffect(() => {
         const syncOnline = () => setIsOnline(navigator.onLine);
-        const syncInstallPrompt = () => setInstallAvailable(Boolean(deferredInstallPrompt));
+        const syncInstallPrompt = () =>
+            setInstallAvailable(Boolean(deferredInstallPrompt));
         const installed = () => {
             setIsInstalled(true);
             setInstallAvailable(false);
@@ -89,7 +93,9 @@ export function PwaStatus() {
             (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
         const standalone =
             window.matchMedia('(display-mode: standalone)').matches ||
-            Boolean((navigator as Navigator & { standalone?: boolean }).standalone);
+            Boolean(
+                (navigator as Navigator & { standalone?: boolean }).standalone,
+            );
 
         setIsAppleMobile(appleMobile);
         setIsStandalone(standalone);
@@ -101,15 +107,27 @@ export function PwaStatus() {
         window.addEventListener('lenya:pwa-install-ready', syncInstallPrompt);
         window.addEventListener('lenya:pwa-app-installed', installed);
         window.addEventListener('lenya:pwa-update-available', updateReady);
-        window.addEventListener('lenya:pwa-controller-change', controllerChanged);
+        window.addEventListener(
+            'lenya:pwa-controller-change',
+            controllerChanged,
+        );
 
         return () => {
             window.removeEventListener('online', syncOnline);
             window.removeEventListener('offline', syncOnline);
-            window.removeEventListener('lenya:pwa-install-ready', syncInstallPrompt);
+            window.removeEventListener(
+                'lenya:pwa-install-ready',
+                syncInstallPrompt,
+            );
             window.removeEventListener('lenya:pwa-app-installed', installed);
-            window.removeEventListener('lenya:pwa-update-available', updateReady);
-            window.removeEventListener('lenya:pwa-controller-change', controllerChanged);
+            window.removeEventListener(
+                'lenya:pwa-update-available',
+                updateReady,
+            );
+            window.removeEventListener(
+                'lenya:pwa-controller-change',
+                controllerChanged,
+            );
         };
     }, []);
 
@@ -165,8 +183,8 @@ export function PwaStatus() {
                     role="status"
                     aria-live="polite"
                 >
-                    اتصال اینترنت برقرار نیست؛ اطلاعات حساب و عملیات حساس فقط پس از اتصال
-                    دوباره در دسترس خواهند بود.
+                    اتصال اینترنت برقرار نیست؛ اطلاعات حساب و عملیات حساس فقط پس
+                    از اتصال دوباره در دسترس خواهند بود.
                 </div>
             )}
 
@@ -210,7 +228,9 @@ export function PwaStatus() {
                     ) : (
                         <button
                             type="button"
-                            onClick={() => setShowInstallGuide((visible) => !visible)}
+                            onClick={() =>
+                                setShowInstallGuide((visible) => !visible)
+                            }
                             className="shrink-0 rounded-xl bg-slate-900 px-3 py-2 font-semibold text-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-600 dark:bg-white dark:text-slate-900"
                             aria-expanded={showInstallGuide}
                         >
@@ -226,8 +246,9 @@ export function PwaStatus() {
                     role="region"
                     aria-label="راهنمای نصب Lenya در iPhone و iPad"
                 >
-                    در Safari، گزینه Share را باز کنید و «Add to Home Screen» را انتخاب
-                    کنید. نام و آیکون Lenya پیش از افزودن نمایش داده می‌شود.
+                    در Safari، گزینه Share را باز کنید و «Add to Home Screen» را
+                    انتخاب کنید. نام و آیکون Lenya پیش از افزودن نمایش داده
+                    می‌شود.
                 </div>
             )}
         </div>

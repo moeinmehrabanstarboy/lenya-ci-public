@@ -14,16 +14,34 @@ const [
     draftsModule,
     pwaStatus,
 ] = await Promise.all([
-    readFile(new URL('../../../public/manifest.webmanifest', import.meta.url), 'utf8'),
+    readFile(
+        new URL('../../../public/manifest.webmanifest', import.meta.url),
+        'utf8',
+    ),
     readFile(new URL('../../../public/sw.js', import.meta.url), 'utf8'),
     readFile(new URL('../../../public/offline.html', import.meta.url), 'utf8'),
-    readFile(new URL('../../../resources/views/app.blade.php', import.meta.url), 'utf8'),
+    readFile(
+        new URL('../../../resources/views/app.blade.php', import.meta.url),
+        'utf8',
+    ),
     readFile(new URL('../../../resources/js/app.tsx', import.meta.url), 'utf8'),
-    readFile(new URL('../../../resources/js/pwa/register.ts', import.meta.url), 'utf8'),
+    readFile(
+        new URL('../../../resources/js/pwa/register.ts', import.meta.url),
+        'utf8',
+    ),
     readFile(new URL('../../../public/pwa-192.png', import.meta.url)),
     readFile(new URL('../../../public/pwa-512.png', import.meta.url)),
-    readFile(new URL('../../../resources/js/pwa/drafts.ts', import.meta.url), 'utf8'),
-    readFile(new URL('../../../resources/js/components/pwa/pwa-status.tsx', import.meta.url), 'utf8'),
+    readFile(
+        new URL('../../../resources/js/pwa/drafts.ts', import.meta.url),
+        'utf8',
+    ),
+    readFile(
+        new URL(
+            '../../../resources/js/components/pwa/pwa-status.tsx',
+            import.meta.url,
+        ),
+        'utf8',
+    ),
 ]);
 
 const manifest = JSON.parse(manifestSource);
@@ -39,8 +57,7 @@ void test('manifest declares an RTL standalone Lenya app with required icon size
     assert.ok(
         manifest.icons.some(
             (icon) =>
-                icon.sizes === '512x512' &&
-                icon.purpose.includes('maskable'),
+                icon.sizes === '512x512' && icon.purpose.includes('maskable'),
         ),
     );
 });
@@ -60,7 +77,10 @@ void test('service worker limits cache writes to fingerprinted build assets', ()
     assert.match(serviceWorker, /request\.method !== 'GET'/);
     assert.match(serviceWorker, /request\.headers\.has\('X-Inertia'\)/);
     assert.match(serviceWorker, /url\.pathname\.startsWith\('\/api\/'\)/);
-    assert.match(serviceWorker, /url\.pathname\.startsWith\('\/build\/assets\/'\)/);
+    assert.match(
+        serviceWorker,
+        /url\.pathname\.startsWith\('\/build\/assets\/'\)/,
+    );
     assert.match(serviceWorker, /cache\.put\(request, response\.clone\(\)\)/);
     assert.match(serviceWorker, /fetch\(request\)\.catch/);
 });
@@ -82,7 +102,10 @@ void test('React entrypoint registers PWA enhancement without replacing Inertia 
     assert.match(app, /registerPwa\(\)/);
     assert.match(app, /<PwaStatus\s*\/>/);
     assert.match(app, /AssistantShell/);
-    assert.match(registration, /navigator\.serviceWorker\.register\('\/sw\.js'/);
+    assert.match(
+        registration,
+        /navigator\.serviceWorker\.register\('\/sw\.js'/,
+    );
     assert.match(registration, /updateViaCache:\s*'none'/);
 });
 
@@ -91,7 +114,10 @@ void test('local drafts use a versioned IndexedDB store with user and scope inde
     assert.match(draftsModule, /createIndex\(SCOPE_INDEX/);
     assert.match(draftsModule, /createIndex\(USER_INDEX/);
     assert.match(draftsModule, /createIndex\(EXPIRY_INDEX/);
-    assert.match(draftsModule, /JSON\.stringify\(\[userId, tenantId, workspaceId\]\)/);
+    assert.match(
+        draftsModule,
+        /JSON\.stringify\(\[userId, tenantId, workspaceId\]\)/,
+    );
 });
 
 void test('draft operations enforce scope, expiry and storage bounds', () => {

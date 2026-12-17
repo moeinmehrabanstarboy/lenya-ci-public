@@ -74,7 +74,9 @@ function createDraftId(): string {
         typeof crypto === 'undefined' ||
         typeof crypto.getRandomValues !== 'function'
     ) {
-        throw new Error('Secure random values are unavailable in this browser.');
+        throw new Error(
+            'Secure random values are unavailable in this browser.',
+        );
     }
 
     const bytes = new Uint8Array(16);
@@ -230,9 +232,7 @@ export async function saveLocalDraft(
 
         existingRequest.onsuccess = () => {
             const existing = existingRequest.result as StoredDraft[];
-            const expired = existing.filter(
-                (draft) => draft.expiresAt <= now,
-            );
+            const expired = existing.filter((draft) => draft.expiresAt <= now);
             const retained = existing
                 .filter(
                     (draft) =>
@@ -393,9 +393,7 @@ export function purgeDraftsForScope(scope: DraftScope): Promise<number> {
     return deleteByIndex(SCOPE_INDEX, createDraftScopeKey(scope));
 }
 
-export function purgeDraftsForUser(
-    userId: number | string,
-): Promise<number> {
+export function purgeDraftsForUser(userId: number | string): Promise<number> {
     const normalizedUserId = normalizeIdentifier(userId, true) as string;
 
     return deleteByIndex(USER_INDEX, normalizedUserId);
