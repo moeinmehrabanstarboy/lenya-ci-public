@@ -2,6 +2,7 @@ import { Link, router, usePage } from '@inertiajs/react';
 import {
     BookOpen,
     Building2,
+    ClipboardList,
     Check,
     ChevronsUpDown,
     FolderGit2,
@@ -64,6 +65,11 @@ export function AppSidebar() {
         ...mainNavItems,
         { title: 'مأموریت‌ها و پاداش‌ها', href: '/missions', icon: Trophy },
         ...(growth.isPlatformAdmin ? [
+              {
+                  title: 'مأموریت‌ها و پاداش‌ها (مدیریت)',
+                  href: '/admin/growth/missions',
+                  icon: ClipboardList,
+              },
               {
                   title: 'بازاریابی',
                   href: '/admin/growth',
