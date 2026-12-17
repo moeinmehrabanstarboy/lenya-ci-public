@@ -20,7 +20,7 @@ Never create an unrestricted route dispatcher, SQL executor, shell executor, or 
 - Existing route inventory records **29 route files**, **545 direct route declarations**, and **131 React pages**. These are source-level counts, not a promise that every route or page has an AI action.
 - The AI navigation allowlist currently registers **69 destinations** (Workspace and private-account destinations combined).
 - Before the Shared Operations expansion, the action catalog contained 24 model-facing source-level tool keys and 3 executable writes.
-- The Shared Operations setup tranche adds five executable writes; the subsequent draft-document tranche adds two more. The current catalog is therefore 54 source-level keys and 33 executable writes, pending exact-head CI.
+- The Shared Operations setup tranche adds five executable writes; the subsequent draft-document tranche adds two more. The current catalog is therefore 64 source-level keys and 43 executable writes, pending exact-head CI.
 
 ## Domain matrix
 
@@ -54,6 +54,37 @@ Never create an unrestricted route dispatcher, SQL executor, shell executor, or 
 | operations.product.create | Create product/service | operations.manage | Required | SharedOperationsService::storeProduct |
 
 All three are restricted to an active business Workspace and use the existing preview → explicit approval → snapshot verification → execute lifecycle. Product idempotency is derived from the trusted action UUID. No route/controller dispatch is performed.
+
+## Newly exposed Loyalty configuration writes
+
+| Tool key | Domain service | Permission | Approval |
+|---|---|---|---|
+| `loyalty.tier.create` | `LoyaltyService::storeTier` | `operations.manage` | Required |
+| `loyalty.reward.create` | `LoyaltyService::storeReward` | `operations.manage` | Required |
+| `loyalty.reward.status.set` | `LoyaltyService::setRewardActive` | `operations.manage` | Required |
+| `loyalty.campaign.draft.create` | `LoyaltyService::storeCampaign` | `operations.manage` | Required |
+
+Campaign creation is draft-only; bulk award/activation and membership status changes remain withheld due their broad or external side effects.
+
+## Newly exposed Project Accounting writes
+
+| Tool key | Domain service | Permission | Approval |
+|---|---|---|---|
+| `projects.project.create` | `ProjectAccountingService::createProject` | `projects.manage` | Required |
+| `projects.daily_log.create` | `ProjectAccountingService::createDailyLog` | `projects.manage` | Required |
+
+Project budget remains metadata; financial posting, contract revision approval, guarantees, valuation approval/settlement remain separate.
+
+## Newly exposed Manufacturing writes
+
+| Tool key | Domain service | Permission | Approval |
+|---|---|---|---|
+| `manufacturing.work_center.create` | `ManufacturingService::storeWorkCenter` | `manufacturing.manage` | Required |
+| `manufacturing.work_station.create` | `ManufacturingService::storeWorkStation` | `manufacturing.manage` | Required |
+| `manufacturing.bom.draft.create` | `ManufacturingService::storeBom` | `manufacturing.manage` | Required |
+| `manufacturing.production_order.draft.create` | `ManufacturingService::createProductionOrder` | `manufacturing.manage` | Required |
+
+Production orders are planned only. BOM approval, material reservation/consumption, WIP posting and output recording remain separate risk-gated operations.
 
 ## Newly exposed Hospitality, Restaurant and Gaming configuration writes
 
@@ -128,4 +159,4 @@ Status tools accept only `active` or `inactive`; the domain service remains auth
 
 The mission is not complete until every supported business operation is explicitly mapped to a tool or intentionally marked human-only, every exposed operation has an automated positive/negative authorization test, every write uses the correct domain service and approval policy, every output is bounded and privacy-reviewed, and the complete route/page inventory has no unexplained gaps. A route merely appearing in the navigation catalog does not count.
 
-**Current status: partial.** Eighteen Shared Operations writes and twelve profile-scoped Hospitality/Restaurant/Gaming configuration writes are implemented; exact-head CI must confirm formatting, full SQLite and MySQL. The remaining matrix is still substantially incomplete. The matrix deliberately records the remaining work rather than claiming unrestricted full-app control.
+**Current status: partial.** Eighteen Shared Operations writes, twelve Hospitality/Restaurant/Gaming writes, four Loyalty writes, two Project Accounting writes and four Manufacturing writes are implemented; exact-head CI must confirm formatting, full SQLite and MySQL. The remaining matrix is still substantially incomplete. The matrix deliberately records the remaining work rather than claiming unrestricted full-app control.
