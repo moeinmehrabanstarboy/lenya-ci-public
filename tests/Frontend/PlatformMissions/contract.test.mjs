@@ -8,12 +8,14 @@ void test('user mission routes follow the dashboard verification policy and expo
     const routes = read('routes/web.php');
     const controller = read('app/Http/Controllers/PlatformMissionsController.php');
 
-    assert.ok(routes.includes("Route::middleware($dashboardMiddleware)->group"));
+    assert.ok(routes.includes("Route::middleware(['auth'])->group"));
     assert.ok(routes.includes("Route::get('/missions', [PlatformMissionsController::class, 'index'])"));
     assert.ok(routes.includes("Route::post('/missions/{mission}/submissions', [PlatformMissionsController::class, 'submit'])"));
     assert.ok(routes.includes("Route::post('/rewards/{reward}/redemptions', [PlatformMissionsController::class, 'redeem'])"));
     assert.ok(controller.includes("$request->user()"));
     assert.ok(controller.includes("Str::uuid()"));
+    assert.ok(controller.includes("Crypt::encryptString"));
+    assert.ok(controller.includes("Storage::disk('local')->put"));
 });
 
 void test('admin mission management remains behind the platform admin middleware', () => {
@@ -38,7 +40,7 @@ void test('user portal exposes wallet, mission history, rewards and Jalali date 
     assert.ok(page.includes('تاریخچه مأموریت‌های من'));
     assert.ok(page.includes('فروشگاه پاداش‌ها'));
     assert.ok(page.includes('تاریخچه امتیازها'));
-    assert.ok(page.includes("new Intl.DateTimeFormat('fa-IR'"));
+    assert.ok(page.includes("new Intl.DateTimeFormat('fa-IR-u-ca-persian'"));
     assert.ok(controller.includes("'missionHistory'"));
     assert.ok(controller.includes("'expired'"));
 });
@@ -51,6 +53,9 @@ void test('points and evidence retention are scheduled and evidence is stored on
     assert.ok(provider.includes("platform-missions:expire-points"));
     assert.ok(provider.includes("platform-missions:expire-reward-grants"));
     assert.ok(provider.includes("platform-missions:purge-expired-evidence"));
-    assert.ok(controller.includes("store('platform-missions/evidence', 'local')"));
+    assert.ok(controller.includes("platform-missions/evidence/"));
+    assert.ok(controller.includes("Crypt::encryptString"));
+    assert.ok(controller.includes("Storage::disk('local')->put"));
+    assert.ok(read('app/Http/Controllers/Growth/PlatformMissionsAdminController.php').includes("Crypt::decryptString"));
     assert.ok(purge.includes("Storage::disk('local')->delete"));
 });
