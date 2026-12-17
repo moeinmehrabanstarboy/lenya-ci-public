@@ -610,6 +610,7 @@ export default function GrowthCampaigns({ campaigns, industries }: Props) {
                                                                 href={
                                                                     receipt.download_url
                                                                 }
+                                                                download
                                                                 className="shrink-0 rounded-lg border px-3 py-2 font-bold"
                                                             >
                                                                 دریافت امن
