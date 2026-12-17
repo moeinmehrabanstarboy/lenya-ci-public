@@ -12,7 +12,7 @@ This catalog records the tool definitions found in the current provider source f
 - `ActionsToolProvider`: **18** definitions (15 read, 3 write).
 - `SharedOperationsActionToolProvider`: **18** approved write definitions: seven create/draft actions, five scoped updates, five active/inactive status transitions and one product-specific unit conversion action for party, category, warehouse, measurement unit and product/service.
 - Conditional providers add: 3 vertical read tools, 1 private personal-finance read tool, 1 form-draft tool and 1 navigation tool.
-- Total distinct source-level keys across these providers: **64**; 43 are executable writes. The conversation-level list is filtered dynamically and the model tool list has a configurable maximum.
+- Total distinct source-level keys across these providers: **65**; 44 are executable writes. The conversation-level list is filtered dynamically and the model tool list has a configurable maximum.
 - `ToolRegistry` is the validated lifecycle registry for executable tools. `AiExtensionRegistry` supplies the broader model-facing catalog, including read-only, navigation and form-draft providers. They serve different parts of the runtime and should not be treated as interchangeable.
 
 ## Workspace ActionProvider definitions
@@ -70,6 +70,14 @@ This catalog records the tool definitions found in the current provider source f
 | `operations.product.create` | Create a product or service | `operations.manage` | `SharedOperationsService::storeProduct` |
 
 These actions are restricted to an active business Workspace. They use strict schemas, a server-generated action idempotency key for product creation, preview snapshots and the existing explicit approval lifecycle. They do not execute arbitrary routes or controller methods. Purchase and sales drafts are also available through strict schemas and the same approval lifecycle. Both operations create draft-only documents; they do not receive stock, post sales, reserve inventory or settle payment. Exact-head CI is pending.
+
+## Payroll time entry action
+
+| Tool key | Domain method | Permission | Boundary |
+|---|---|---|---|
+| `payroll.time_entry.create` | `PayrollTimeEntryService::create` | `payroll.manage` | Submits an entry only in a draft period; branch/employee/date/period and calculated-run constraints are revalidated. It does not approve the entry or calculate payroll. |
+
+Payroll approval, correction, period calculation and payment remain separate restricted operations.
 
 ## Loyalty configuration actions
 
@@ -266,4 +274,4 @@ Official references:
 
 ## Full application coverage
 
-The complete domain-by-domain gap inventory is maintained in [OPERATION_COVERAGE_MATRIX.md](OPERATION_COVERAGE_MATRIX.md). It distinguishes model-facing reads, approved writes, human-only operations and not-yet-integrated route families. The current 64 source-level keys are still partial coverage of the application; do not describe them as unrestricted full-app control.
+The complete domain-by-domain gap inventory is maintained in [OPERATION_COVERAGE_MATRIX.md](OPERATION_COVERAGE_MATRIX.md). It distinguishes model-facing reads, approved writes, human-only operations and not-yet-integrated route families. The current 65 source-level keys are still partial coverage of the application; do not describe them as unrestricted full-app control.
