@@ -4,6 +4,7 @@ namespace Tests\Feature\PlatformMissions;
 
 use App\Models\PlatformMission;
 use App\Models\User;
+use App\Services\PlatformMissions\MissionSubmissionService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Crypt;
@@ -48,6 +49,10 @@ class MissionEvidenceStorageTest extends TestCase
         $this->assertNotSame($expectedContent, $stored);
         $this->assertSame($expectedContent, Crypt::decryptString($stored));
         $this->assertStringEndsWith('.enc', $progress->evidence_path);
-        $this->assertNotNull($progress->evidence_retention_until);
+        $this->assertNull($progress->evidence_retention_until);
+
+        $reviewer = User::factory()->create();
+        app(MissionSubmissionService::class)->review($progress, $reviewer, 'approve');
+        $this->assertNotNull($progress->fresh()->evidence_retention_until);
     }
 }
