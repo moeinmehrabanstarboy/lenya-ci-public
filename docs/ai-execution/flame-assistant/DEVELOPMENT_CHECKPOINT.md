@@ -550,3 +550,9 @@ The repository has been merged and CI-tested, but the user's own Windows machine
 ### Frontend assertion correction — 2026-12-17
 
 - The keyboard shortcut assertion now checks the FlameVisual source, not the launcher host, matching the runtime declaration.
+
+
+### Playwright reload fixture correction — 2026-12-17
+
+- Corrected the drag persistence test's reload sequence: Inertia rewrites the fixture URL to `/dashboard`, so the test restores the static fixture URL with `launcher=true` before the full document reload.
+- This addresses a test harness routing issue; verify the drag/reload assertion again on the resulting exact commit.

@@ -582,6 +582,14 @@ void describe('Lenya AI Assistant 4 browser and accessibility QA', () => {
         assert.ok(Math.abs(savedPosition.x - moved.x) < 1.5);
         assert.ok(Math.abs(savedPosition.y - moved.y) < 1.5);
 
+        // The Inertia fixture replaces the browser URL with /dashboard during boot.
+        // Restore the static fixture URL before reloading so the test server serves
+        // the fixture again and the harness can reconstruct its dashboard state.
+        const launcherFixtureUrl = new URL(fixtureUrl);
+        launcherFixtureUrl.searchParams.set('launcher', 'true');
+        await page.evaluate((path) => {
+            window.history.replaceState(window.history.state, '', path);
+        }, `${launcherFixtureUrl.pathname}${launcherFixtureUrl.search}`);
         await page.reload();
         await launcher.waitFor({ state: 'visible' });
         const restored = await launcher.boundingBox();
