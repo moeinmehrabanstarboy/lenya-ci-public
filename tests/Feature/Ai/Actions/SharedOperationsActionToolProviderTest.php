@@ -86,7 +86,7 @@ final class SharedOperationsActionToolProviderTest extends TestCase
         foreach ([
             ['operations.party.update', ['party_id' => 1, 'expected_revision' => 1, 'name' => 'طرف اصلاح‌شده', 'type' => 'supplier']],
             ['operations.unit.update', ['unit_id' => 1, 'name' => 'واحد اصلاح‌شده', 'category' => 'custom']],
-            ['operations.product.update', ['product_id' => 1, 'name' => 'کالای اصلاح‌شده', 'type' => 'product', 'unit_id' => 1]],
+            ['operations.product.update', ['product_id' => 1, 'name' => 'کالای اصلاح‌شده', 'type' => 'product', 'unit_id' => 1, 'expected_revision' => 1, 'category_id' => null]],
             ['operations.product.unit_conversion.set', ['product_id' => 1, 'from_unit_id' => 2, 'purpose' => 'purchase', 'factor' => 12]],
             ['operations.category.update', ['category_id' => 1, 'name' => 'دسته ویرایش‌شده']],
             ['operations.warehouse.update', ['warehouse_id' => 1, 'name' => 'انبار ویرایش‌شده', 'branch_id' => null]],
