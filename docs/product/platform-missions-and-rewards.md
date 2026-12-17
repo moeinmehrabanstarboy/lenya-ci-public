@@ -331,3 +331,39 @@
 - [ ] مدل‌سازی عددی بودجه امتیاز و هزینه هر Trial با داده اقتصادی واقعی؛ ارزش امتیاز و هزینه جوایز در پنل configurable می‌ماند و اعداد نمونه محصول hard-code نمی‌شوند.
 
 **گام بعدی:** ساخت migrationها، مدل‌های دامنه، ledger تراکنشی و immutable، evaluator رویدادهای allowlist، کنترل دسترسی ادمین، و تست‌های Feature روی همین شاخه اختصاصی.
+
+
+## Phase 1 — پیاده‌سازی دامنه و رابط‌ها (2026-12-17)
+
+این بخش وضعیت واقعی کد در شاخه اختصاصی را ثبت می‌کند؛ «پیاده‌سازی شده» به معنی «تست نهایی تأیید شده» نیست.
+
+### پیاده‌سازی‌شده
+- [x] هفت جدول مستقل برای مأموریت، پیشرفت، ledger امتیاز، پاداش، دریافت پاداش، grant موقت و audit.
+- [x] کیف امتیاز سراسری User با ledger append-only، idempotency، تخصیص FIFO به lotهای دارای انقضای مستقل، جلوگیری از موجودی منفی و snapshot مانده.
+- [x] محاسبه انقضا با Asia/Tehran و ذخیره timestamp در UTC؛ نمایش تاریخ کاربر با Persian locale و ورودی تاریخ/زمان مشترک شمسی.
+- [x] مأموریت‌های event فقط از allowlist backend و فقط یک‌بار؛ همگام‌سازی حساب‌های قدیمی هنگام ورود؛ تکمیل فضای شخصی پس از provision واقعی.
+- [x] مأموریت manual با ارسال توضیح/مدرک، بررسی مدیر، علت اجباری رد، کنترل ظرفیت کلی، سقف هر کاربر و cooldown.
+- [x] پاداش موقت Business روی Tenant شخصی، کنترل سطح پلن پایه، جلوگیری از stacking و rollback یکپارچه redemption/debit/grant.
+- [x] انقضای grant بدون تغییر اشتراک پایه یا ساخت پرداخت جعلی.
+- [x] ذخیره رمزگذاری‌شده مدارک در دیسک خصوصی، دانلود فقط برای مدیر پلتفرم با audit، و purge زمان‌دار پس از تصمیم بررسی.
+- [x] routeها، کنترلرها و صفحات Inertia برای پنل کاربر، پنل مدیر، بررسی درخواست‌ها، جست‌وجوی کاربران و تنظیم دستی امتیاز.
+- [x] لینک‌های ناوبری کاربر و مدیر.
+
+### تست‌های افزوده‌شده
+- [x] PointsLedgerServiceTest: idempotency، FIFO، overdraft، انقضا و مانده پس از انقضای یک lot.
+- [x] MissionEvaluatorTest: event معتبر، event ناشناخته، جلوگیری از تکرار lifecycle و مأموریت غیرفعال/منقضی.
+- [x] MissionSubmissionServiceTest: ارسال دستی، تأیید/رد، سقف کلی و جلوگیری از ارسال تکراری.
+- [x] RewardRedemptionServiceTest: کسر یک‌باره، rollback در موجودی ناکافی، جلوگیری از stacking و پایان grant.
+- [x] PurgeExpiredPlatformMissionEvidenceTest: حذف امن فایل/متن پس از review و حفظ مدارک در انتظار بررسی.
+- [x] قراردادهای frontend در tests/Frontend/PlatformMissions/contract.test.mjs به اسکریپت تست frontend اضافه شده‌اند.
+
+### مواردی که هنوز تأیید نشده‌اند
+- [ ] اجرای موفق کامل PHPUnit روی آخرین commit.
+- [ ] اجرای موفق MySQL migration/rollback و تست یکپارچگی.
+- [ ] frontend contract suite، TypeScript، formatter و production build.
+- [ ] اجرای موفق dependency/security audit.
+- [ ] browser QA برای RTL، موبایل/دسکتاپ، keyboard و screen reader.
+- [ ] تست نهایی روی Windows/WAMP و داده واقعی توسعه.
+- [ ] تعیین بودجه اقتصادی و مقادیر عملیاتی امتیاز/هزینه reward پیش از فعال‌سازی عمومی.
+
+**وضعیت ادغام:** تا سبز شدن تمام بررسی‌های بالا، شاخه فقط برای بازبینی فنی آماده است و هنوز «آماده ادغام» اعلام نمی‌شود. هیچ تغییر یا ادغامی روی development یا main در این مرحله انجام نشده است.
