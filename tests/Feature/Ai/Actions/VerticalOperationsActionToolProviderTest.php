@@ -532,7 +532,6 @@ final class VerticalOperationsActionToolProviderTest extends TestCase
         }
     }
 
-
     private function createBusinessContext(string $businessType): array
     {
         $owner = User::factory()->create();
