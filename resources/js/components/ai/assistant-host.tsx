@@ -35,6 +35,11 @@ type LauncherDragState = {
     offsetX: number;
     offsetY: number;
     moved: boolean;
+    lastX: number;
+    lastY: number;
+    lastTime: number;
+    velocityX: number;
+    velocityY: number;
 };
 
 const launcherPositionStorageKey = 'lenya.ai.flame-launcher.position.v1';
@@ -51,6 +56,9 @@ function AssistantLauncher() {
     const launcherRef = useRef<HTMLDivElement>(null);
     const dragRef = useRef<LauncherDragState | null>(null);
     const suppressClickRef = useRef(false);
+    const physicsFrameRef = useRef<number | null>(null);
+    const physicsAnimatingRef = useRef(false);
+    const [throwing, setThrowing] = useState(false);
     const [launcherPosition, setLauncherPosition] =
         useState<LauncherPosition | null>(null);
     const [dragging, setDragging] = useState(false);
@@ -65,6 +73,76 @@ function AssistantLauncher() {
             x: Math.min(maxX, Math.max(8, x)),
             y: Math.min(maxY, Math.max(8, y)),
         };
+    }, []);
+
+    const launchWithInertia = useCallback((startX: number, startY: number, velocityX: number, velocityY: number) => {
+        const speed = Math.hypot(velocityX, velocityY);
+        const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+        if (reducedMotion || speed < 520) {
+            physicsAnimatingRef.current = false;
+            setThrowing(false);
+            setLauncherPosition(clampLauncherPosition(startX, startY));
+            return;
+        }
+
+        const velocityScale = Math.min(1, 2200 / speed);
+        let vx = velocityX * velocityScale;
+        let vy = velocityY * velocityScale;
+        let x = startX;
+        let y = startY;
+        let previousTime = performance.now();
+        const restitution = 0.58;
+        const stopSpeed = 34;
+
+        physicsAnimatingRef.current = true;
+        setThrowing(true);
+
+        const animate = (now: number) => {
+            const delta = Math.min(0.032, Math.max(0.001, (now - previousTime) / 1000));
+            previousTime = now;
+            const bounds = launcherRef.current?.getBoundingClientRect();
+            const maxX = Math.max(8, window.innerWidth - (bounds?.width ?? 160) - 8);
+            const maxY = Math.max(8, window.innerHeight - (bounds?.height ?? 132) - 8);
+
+            x += vx * delta;
+            y += vy * delta;
+
+            if (x < 8 || x > maxX) {
+                x = Math.min(maxX, Math.max(8, x));
+                vx = -vx * restitution;
+            }
+            if (y < 8 || y > maxY) {
+                y = Math.min(maxY, Math.max(8, y));
+                vy = -vy * restitution;
+            }
+
+            const friction = Math.pow(0.982, delta * 60);
+            vx *= friction;
+            vy *= friction;
+            setLauncherPosition({ x, y });
+
+            if (Math.hypot(vx, vy) < stopSpeed) {
+                physicsAnimatingRef.current = false;
+                physicsFrameRef.current = null;
+                setThrowing(false);
+                setLauncherPosition(clampLauncherPosition(x, y));
+                return;
+            }
+
+            physicsFrameRef.current = window.requestAnimationFrame(animate);
+        };
+
+        if (physicsFrameRef.current !== null) {
+            window.cancelAnimationFrame(physicsFrameRef.current);
+        }
+        physicsFrameRef.current = window.requestAnimationFrame(animate);
+    }, [clampLauncherPosition]);
+
+    useEffect(() => () => {
+        if (physicsFrameRef.current !== null) {
+            window.cancelAnimationFrame(physicsFrameRef.current);
+        }
+        physicsAnimatingRef.current = false;
     }, []);
 
     useEffect(() => {
@@ -93,7 +171,7 @@ function AssistantLauncher() {
     }, [clampLauncherPosition]);
 
     useEffect(() => {
-        if (!launcherPosition) return;
+        if (!launcherPosition || physicsAnimatingRef.current) return;
 
         try {
             window.localStorage.setItem(
@@ -143,6 +221,11 @@ function AssistantLauncher() {
                 offsetX: event.clientX - bounds.left,
                 offsetY: event.clientY - bounds.top,
                 moved: false,
+                lastX: event.clientX,
+                lastY: event.clientY,
+                lastTime: event.timeStamp,
+                velocityX: 0,
+                velocityY: 0,
             };
 
             // Capture on the flame button so a simple press still activates it.
@@ -166,6 +249,15 @@ function AssistantLauncher() {
                 return;
             }
 
+            const elapsed = Math.max(8, Math.min(80, event.timeStamp - drag.lastTime));
+            const instantaneousX = ((event.clientX - drag.lastX) / elapsed) * 1000;
+            const instantaneousY = ((event.clientY - drag.lastY) / elapsed) * 1000;
+            drag.velocityX = drag.velocityX * 0.35 + instantaneousX * 0.65;
+            drag.velocityY = drag.velocityY * 0.35 + instantaneousY * 0.65;
+            drag.lastX = event.clientX;
+            drag.lastY = event.clientY;
+            drag.lastTime = event.timeStamp;
+
             if (!drag.moved) {
                 drag.moved = true;
                 setDragging(true);
@@ -188,11 +280,14 @@ function AssistantLauncher() {
             if (!drag || drag.pointerId !== event.pointerId) return;
 
             if (drag.moved) {
-                setLauncherPosition(
-                    clampLauncherPosition(
-                        event.clientX - drag.offsetX,
-                        event.clientY - drag.offsetY,
-                    ),
+                const finalX = event.clientX - drag.offsetX;
+                const finalY = event.clientY - drag.offsetY;
+                setLauncherPosition(clampLauncherPosition(finalX, finalY));
+                launchWithInertia(
+                    finalX,
+                    finalY,
+                    drag.velocityX,
+                    drag.velocityY,
                 );
                 suppressClickRef.current = true;
                 window.setTimeout(() => {
@@ -201,12 +296,12 @@ function AssistantLauncher() {
             }
 
             dragRef.current = null;
-            setDragging(false);
+            if (!drag.moved) setDragging(false);
             if (triggerRef.current?.hasPointerCapture(event.pointerId)) {
                 triggerRef.current.releasePointerCapture(event.pointerId);
             }
         },
-        [clampLauncherPosition],
+        [clampLauncherPosition, launchWithInertia],
     );
 
     const handleLauncherPointerCancel = useCallback(
@@ -300,6 +395,7 @@ function AssistantLauncher() {
             ref={launcherRef}
             className="flame-assistant-launcher fixed right-1 bottom-1 sm:right-3 sm:bottom-2"
             data-dragging={dragging ? 'true' : 'false'}
+            data-throwing={throwing ? 'true' : 'false'}
             style={
                 {
                     zIndex: dragging ? 2147483001 : open ? 2 : 80,
