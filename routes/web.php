@@ -14,6 +14,7 @@ use App\Http\Controllers\Subscriptions\DowngradeSubscriptionController;
 use App\Http\Controllers\Subscriptions\ShowCurrentSubscriptionController;
 use App\Http\Controllers\Subscriptions\SubscriptionCancellationController;
 use App\Http\Controllers\Tenancy\SwitchCurrentTenantController;
+use App\Http\Controllers\Tenancy\OpenPersonalAccountPageController;
 use App\Http\Controllers\Workspaces\BranchMembersController;
 use App\Http\Controllers\Workspaces\BranchOperationTransferController;
 use App\Http\Controllers\Workspaces\CreateBusinessWorkspaceController;
@@ -44,6 +45,11 @@ if (config('auth.email_verification_required', true)) {
 }
 
 Route::middleware($dashboardMiddleware)->group(function () {
+    Route::get('/personal-account/open/{target}', OpenPersonalAccountPageController::class)
+        ->where('target', '[A-Za-z0-9._-]{1,80}')
+        ->middleware(['signed:relative', 'throttle:10,1'])
+        ->name('personal-account.open');
+
     Route::inertia('dashboard', 'dashboard')->name('dashboard');
     Route::middleware('entitlement.personal-finance')->group(function () {
         Route::get('/personal-finance', ShowPersonalFinanceDashboardController::class)->name('personal-finance.index');
