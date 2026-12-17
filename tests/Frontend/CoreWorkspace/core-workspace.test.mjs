@@ -1054,7 +1054,6 @@ await test('branchless business dashboard shortcuts open a shared setup guide wi
     assert.match(guide, /فعال‌سازی یا مدیریت شعب/);
 });
 
-
 await test('branch management panel, live capacity and success toast keep their accessibility contract', () => {
     const source = compact(pages.branches);
     const controller = read(

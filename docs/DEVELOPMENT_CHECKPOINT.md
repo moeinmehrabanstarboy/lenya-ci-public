@@ -3713,13 +3713,13 @@ Set-Location $target
 
 ### وضعیت پیاده‌سازی
 - پنل بازشونده: پیاده‌سازی شده در کد این برش با انیمیشن grid-height/opacity/translate، Escape، pointer-down بیرون و reduced-motion.
-- پیام موفقیت ثبت شعبه: Toast منفرد با `role=status` و `aria-live=polite`؛ انقضای دقیقاً ۳۰۰۰ میلی‌ثانیه از زمان mount (شروع خروج در ۲۷۰۰ms و پایان خروج در ۳۰۰۰ms). Toast جدید، پیام قبلی را جایگزین می‌کند و روی هم انباشته نمی‌شوند.
+- پیام موفقیت ثبت شعبه: Toast منفرد با `role=status` و `aria-live=polite`؛ پیام ۳۰۰۰ میلی‌ثانیه کامل قابل مشاهده می‌ماند، خروج از ۳۰۰۰ms آغاز و پس از transition در ۳۳۰۰ms حذف می‌شود. Toast جدید، پیام قبلی را جایگزین می‌کند و روی هم انباشته نمی‌شوند.
 - ظرفیت: شمارش شعب فعال از Backend؛ نمایش جداگانه ظرفیت مصرف‌شده مطابق منطق واقعی entitlement.
-- تست قرارداد frontend: به‌روزرسانی شده؛ اجرای محلی هنوز انجام نشده است.
+- تست قرارداد frontend: به‌روزرسانی شده؛ اجرای آن در CI روی HEAD نهایی باید تأیید شود.
 
 ### تست‌ها و اقدام بعدی
-- هیچ تست PHP، TypeScript، Oxfmt، build یا مرورگر در محیط فعلی اجرا نشده است؛ اتصال شبکه shell برای clone به GitHub در دسترس نبود. وضعیت CI پس از Commit باید روی SHA دقیق از GitHub Actions بررسی شود.
-- اقدام بعدی: ثبت Commit واحد روی همین شاخه، بررسی CI exact-head، اصلاح خطاهای واقعی و ثبت نتیجه نهایی تست‌ها در همین فایل.
+- اجرای محلی به‌دلیل نبود دسترسی شبکه shell به GitHub انجام نشد. در CI روی Commit `0859bd286a9a4afdb99278bd3731b8cd62de55f9`: PHPUnit کامل SQLite، تست‌های receipt و workflow regression و rollback/reapply مهاجرت‌ها موفق شدند؛ PHP lint و TypeScript/lint scanner موفق شدند؛ npm ci در گزارش خود ۰ آسیب‌پذیری نشان داد. Static quality شکست خورد چون Oxfmt همین دو فایل فرانت‌اند را نیازمند قالب‌بندی تشخیص داد. MySQL 8.4 migration موفق شد و suite کامل MySQL در زمان بررسی در حال اجرا بود. Security audit جداگانه به advisory سطح High برای Guzzle 8.7.0 شکست خورد.
+- اقدام بعدی: اصلاح قالب‌بندی Oxfmt در صفحه و تست قرارداد، ثبت Commit روی همین شاخه و اجرای مجدد CI روی SHA نهایی؛ سپس ثبت نتیجه نهایی MySQL و Frontend contract/build.
 - موانع باقیمانده: QA واقعی pointer/Escape و motion در مرورگر، تست واکنش‌گرا RTL در موبایل/تبلت/دسکتاپ، و تأیید screen reader/keyboard. این موارد تا اجرای واقعی Completed اعلام نمی‌شوند.
 - محدودیت: به‌روزرسانی بین‌جلسه‌ای شمار ظرفیت از طریق Inertia partial reload هر ۱۵ ثانیه انجام می‌شود؛ عملیات ثبت/ویرایش نیز از پاسخ Inertia همان عملیات داده تازه دریافت می‌کند.
 
@@ -3736,3 +3736,19 @@ Set-Location $target
 - لاگ امنیتی همچنین سه پکیج abandoned را گزارش کرد؛ آن‌ها علت exit code نبودند. به‌علت شکست audit در مرحله Composer، npm audit در همان run اجرا نشد.
 - هیچ نتیجه نهایی تست PHP/Frontend/Build/MySQL روی SHA نخست در این ثبت موجود نیست؛ پس از تکمیل runها، نتایج دقیق آن‌ها باید اضافه شود.
 - اقدام بعدی: تکمیل این اصلاح UI، اجرای formatter/tests/build از طریق CI روی HEAD جدید و بازبینی نتایج دقیق runها؛ سپس تصمیم‌گیری جداگانه درباره remediation نسخه Guzzle، بدون دست‌کاری `main` یا `development`.
+
+
+### اصلاح قالب‌بندی و نتیجه CI تا 2026-12-16 17:xx (UTC-08:00)
+
+- در CI روی `0859bd286a9a4afdb99278bd3731b8cd62de55f9`:
+  - full SQLite PHPUnit: موفق
+  - SQLite purchase receipt integrity: موفق
+  - SQLite workflow regression: موفق
+  - migration rollback/reapply: موفق
+  - PHP lint و TypeScript/static lint scanner: موفق
+  - Oxfmt changed-files check: ناموفق؛ دو فایل `resources/js/pages/workspaces/branches/index.tsx` و `tests/Frontend/CoreWorkspace/core-workspace.test.mjs` نیازمند formatting بودند.
+  - به‌دلیل شکست static quality، frontend contract tests و frontend build در آن run اجرا نشدند.
+  - MySQL 8.4 migration: موفق؛ suite کامل MySQL در حال اجرا بود و اجرای مجدد روی Commit قالب‌بندی‌شده برای تأیید exact-head لازم است.
+- اصلاح جاری فقط قالب‌بندی JSX تو‌در‌تو و فاصله‌های اضافه تست frontend را تغییر می‌دهد؛ منطق اجرایی جدیدی اضافه یا حذف نمی‌شود.
+- Guzzle: `composer.lock` شامل `guzzlehttp/guzzle 8.7.0` است. advisory گزارش‌شده نسخه‌های `>=8.0.0,<8.8.1` را affected می‌داند. در بررسی Packagist، آخرین نسخه منتشرشده قابل مشاهده `8.8.0` بود، پس آن هم در بازه آسیب‌پذیر قرار می‌گیرد؛ ارتقای صوری به نسخه منتشرنشده یا استثنا کردن advisory انجام نشده است. این gate امنیتیِ موجود در dependency baseline و مانع باز است.
+- Commit پیشین این مرحله: `0859bd286a9a4afdb99278bd3731b8cd62de55f9`.

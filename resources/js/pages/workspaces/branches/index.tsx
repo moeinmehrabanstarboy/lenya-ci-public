@@ -576,153 +576,153 @@ export default function WorkspaceBranches({
                     >
                         <div className="min-h-0 overflow-hidden">
                             <BusinessTaskSection
-                        id="branch-form"
-                        className="workspace-branches-form scroll-mt-6"
-                        title={editing ? 'ویرایش شعبه' : 'افزودن شعبه جدید'}
-                        description="فیلدهای این فرم با قرارداد فعلی ثبت و ویرایش شعب هماهنگ هستند."
-                    >
-                        <form onSubmit={submit} className="space-y-5">
-                            <div className="grid gap-4 sm:grid-cols-2">
-                                {textFields.map(
-                                    ({
-                                        key,
-                                        label,
-                                        type,
-                                        required,
-                                        maxLength,
-                                    }) => (
-                                        <div key={key} className="space-y-2">
-                                            <Label htmlFor={'branch-' + key}>
-                                                {label}
-                                                {required ? ' *' : ''}
+                                id="branch-form"
+                                className="workspace-branches-form scroll-mt-6"
+                                title={editing ? 'ویرایش شعبه' : 'افزودن شعبه جدید'}
+                                description="فیلدهای این فرم با قرارداد فعلی ثبت و ویرایش شعب هماهنگ هستند."
+                            >
+                                <form onSubmit={submit} className="space-y-5">
+                                    <div className="grid gap-4 sm:grid-cols-2">
+                                        {textFields.map(
+                                            ({
+                                                key,
+                                                label,
+                                                type,
+                                                required,
+                                                maxLength,
+                                            }) => (
+                                                <div key={key} className="space-y-2">
+                                                    <Label htmlFor={'branch-' + key}>
+                                                        {label}
+                                                        {required ? ' *' : ''}
+                                                    </Label>
+                                                    <Input
+                                                        id={'branch-' + key}
+                                                        type={type ?? 'text'}
+                                                        required={required}
+                                                        maxLength={maxLength}
+                                                        value={form.data[key]}
+                                                        onChange={(event) =>
+                                                            form.setData(
+                                                                key,
+                                                                event.target.value,
+                                                            )
+                                                        }
+                                                        aria-invalid={Boolean(
+                                                            form.errors[key],
+                                                        )}
+                                                        className="h-11 rounded-xl bg-background/80 shadow-sm transition-[border-color,box-shadow] focus-visible:ring-2 focus-visible:ring-primary/20"
+                                                    />
+                                                    <InputError
+                                                        message={form.errors[key]}
+                                                    />
+                                                </div>
+                                            ),
+                                        )}
+                                        <div className="space-y-2 sm:col-span-2">
+                                            <Label htmlFor="branch-address">
+                                                نشانی
                                             </Label>
-                                            <Input
-                                                id={'branch-' + key}
-                                                type={type ?? 'text'}
-                                                required={required}
-                                                maxLength={maxLength}
-                                                value={form.data[key]}
+                                            <textarea
+                                                id="branch-address"
+                                                rows={3}
+                                                maxLength={1000}
+                                                value={form.data.address}
                                                 onChange={(event) =>
                                                     form.setData(
-                                                        key,
+                                                        'address',
                                                         event.target.value,
                                                     )
                                                 }
                                                 aria-invalid={Boolean(
-                                                    form.errors[key],
+                                                    form.errors.address,
                                                 )}
-                                                className="h-11 rounded-xl bg-background/80 shadow-sm transition-[border-color,box-shadow] focus-visible:ring-2 focus-visible:ring-primary/20"
+                                                className="w-full rounded-xl border border-input bg-background/80 px-3 py-3 text-sm shadow-sm outline-none transition-[border-color,box-shadow] focus-visible:ring-2 focus-visible:ring-primary/20"
                                             />
-                                            <InputError
-                                                message={form.errors[key]}
-                                            />
+                                            <InputError message={form.errors.address} />
                                         </div>
-                                    ),
-                                )}
-                                <div className="space-y-2 sm:col-span-2">
-                                    <Label htmlFor="branch-address">
-                                        نشانی
-                                    </Label>
-                                    <textarea
-                                        id="branch-address"
-                                        rows={3}
-                                        maxLength={1000}
-                                        value={form.data.address}
-                                        onChange={(event) =>
-                                            form.setData(
-                                                'address',
-                                                event.target.value,
-                                            )
-                                        }
-                                        aria-invalid={Boolean(
-                                            form.errors.address,
-                                        )}
-                                        className="w-full rounded-xl border border-input bg-background/80 px-3 py-3 text-sm shadow-sm outline-none transition-[border-color,box-shadow] focus-visible:ring-2 focus-visible:ring-primary/20"
-                                    />
-                                    <InputError message={form.errors.address} />
-                                </div>
-                            </div>
-
-                            <div className="flex flex-col gap-4 border-t pt-4 sm:flex-row sm:items-center sm:justify-between">
-                                <div className="flex flex-wrap items-center gap-5">
-                                    <label className="inline-flex items-center gap-2 text-sm">
-                                        <input
-                                            type="checkbox"
-                                            className="size-4 rounded border-input accent-primary focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
-                                            checked={form.data.is_main}
-                                            onChange={(event) =>
-                                                form.setData(
-                                                    'is_main',
-                                                    event.target.checked,
-                                                )
-                                            }
-                                        />
-                                        شعبه اصلی
-                                    </label>
-                                    <div className="flex items-center gap-2">
-                                        <Label htmlFor="branch-status">
-                                            وضعیت
-                                        </Label>
-                                        <select
-                                            id="branch-status"
-                                            value={form.data.status}
-                                            onChange={(event) =>
-                                                form.setData(
-                                                    'status',
-                                                    event.target.value,
-                                                )
-                                            }
-                                            className="h-11 rounded-xl border border-input bg-background px-3 text-sm shadow-sm outline-none transition-[border-color,box-shadow] focus-visible:ring-2 focus-visible:ring-primary/20"
-                                        >
-                                            <option value="active">فعال</option>
-                                            <option value="inactive">
-                                                غیرفعال
-                                            </option>
-                                        </select>
                                     </div>
-                                    <InputError message={form.errors.is_main} />
-                                    <InputError message={form.errors.status} />
-                                </div>
-                                <div className="flex gap-2">
-                                    <Button
-                                        type="button"
-                                        variant="outline"
-                                        disabled={form.processing}
-                                        onClick={cancelEdit}
-                                    >
-                                        <X
-                                            aria-hidden="true"
-                                            className="ml-1 size-4"
-                                        />
-                                        بستن فرم
-                                    </Button>
-                                    <Button
-                                        type="submit"
-                                        disabled={
-                                            form.processing ||
-                                            (!editing &&
-                                                (branchQuota.remaining === 0 ||
-                                                    isReadOnly))
-                                        }
-                                    >
-                                        {form.processing
-                                            ? 'در حال ذخیره...'
-                                            : editing
-                                              ? 'ذخیره تغییرات'
-                                              : 'ثبت شعبه'}
-                                    </Button>
-                                </div>
-                            </div>
-                            {Object.keys(form.errors).length > 0 && (
-                                <p
-                                    role="alert"
-                                    className="text-sm text-destructive"
-                                >
-                                    ثبت اطلاعات با خطا روبه‌رو شد؛ موارد مشخص‌شده
-                                    را اصلاح کنید.
-                                </p>
-                            )}
-                        </form>
+
+                                    <div className="flex flex-col gap-4 border-t pt-4 sm:flex-row sm:items-center sm:justify-between">
+                                        <div className="flex flex-wrap items-center gap-5">
+                                            <label className="inline-flex items-center gap-2 text-sm">
+                                                <input
+                                                    type="checkbox"
+                                                    className="size-4 rounded border-input accent-primary focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
+                                                    checked={form.data.is_main}
+                                                    onChange={(event) =>
+                                                        form.setData(
+                                                            'is_main',
+                                                            event.target.checked,
+                                                        )
+                                                    }
+                                                />
+                                                شعبه اصلی
+                                            </label>
+                                            <div className="flex items-center gap-2">
+                                                <Label htmlFor="branch-status">
+                                                    وضعیت
+                                                </Label>
+                                                <select
+                                                    id="branch-status"
+                                                    value={form.data.status}
+                                                    onChange={(event) =>
+                                                        form.setData(
+                                                            'status',
+                                                            event.target.value,
+                                                        )
+                                                    }
+                                                    className="h-11 rounded-xl border border-input bg-background px-3 text-sm shadow-sm outline-none transition-[border-color,box-shadow] focus-visible:ring-2 focus-visible:ring-primary/20"
+                                                >
+                                                    <option value="active">فعال</option>
+                                                    <option value="inactive">
+                                                        غیرفعال
+                                                    </option>
+                                                </select>
+                                            </div>
+                                            <InputError message={form.errors.is_main} />
+                                            <InputError message={form.errors.status} />
+                                        </div>
+                                        <div className="flex gap-2">
+                                            <Button
+                                                type="button"
+                                                variant="outline"
+                                                disabled={form.processing}
+                                                onClick={cancelEdit}
+                                            >
+                                                <X
+                                                    aria-hidden="true"
+                                                    className="ml-1 size-4"
+                                                />
+                                                بستن فرم
+                                            </Button>
+                                            <Button
+                                                type="submit"
+                                                disabled={
+                                                    form.processing ||
+                                                    (!editing &&
+                                                        (branchQuota.remaining === 0 ||
+                                                            isReadOnly))
+                                                }
+                                            >
+                                                {form.processing
+                                                    ? 'در حال ذخیره...'
+                                                    : editing
+                                                      ? 'ذخیره تغییرات'
+                                                      : 'ثبت شعبه'}
+                                            </Button>
+                                        </div>
+                                    </div>
+                                    {Object.keys(form.errors).length > 0 && (
+                                        <p
+                                            role="alert"
+                                            className="text-sm text-destructive"
+                                        >
+                                            ثبت اطلاعات با خطا روبه‌رو شد؛ موارد مشخص‌شده
+                                            را اصلاح کنید.
+                                        </p>
+                                    )}
+                                </form>
                             </BusinessTaskSection>
                         </div>
                     </div>
