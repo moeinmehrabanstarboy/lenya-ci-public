@@ -18,6 +18,8 @@ final class ProjectAccountingActionToolProvider implements ExecutableAiToolProvi
     private const TITLES = [
         'projects.project.create' => 'ایجاد پروژه',
         'projects.daily_log.create' => 'ثبت گزارش روزانه پروژه',
+        'projects.stage.create' => 'ایجاد مرحله پروژه',
+        'projects.contract.draft.create' => 'ایجاد پیش‌نویس قرارداد پروژه',
     ];
 
     public function __construct(
@@ -104,6 +106,45 @@ final class ProjectAccountingActionToolProvider implements ExecutableAiToolProvi
                     ],
                 ],
             ],
+            [
+                ...$base,
+                'key' => 'projects.stage.create',
+                'title' => self::TITLES['projects.stage.create'],
+                'description' => 'Create a stage in the project work-breakdown draft. Budget values are metadata only and require finance.manage when positive. This does not approve the WBS or post costs.',
+                'input_schema' => [
+                    'type' => 'object',
+                    'additionalProperties' => false,
+                    'required' => ['project_id', 'title'],
+                    'properties' => [
+                        'project_id' => ['type' => 'integer', 'minimum' => 1],
+                        'wbs_revision_id' => ['type' => 'integer', 'minimum' => 1],
+                        'parent_stage_id' => ['type' => 'integer', 'minimum' => 1],
+                        'title' => ['type' => 'string', 'minLength' => 1, 'maxLength' => 180],
+                        'weight_percent' => ['type' => 'string', 'pattern' => '^[0-9]{1,3}(?:\\.[0-9]{1,4})?$'],
+                        'budget_amount' => ['type' => 'string', 'pattern' => '^[0-9]{1,16}(?:\\.[0-9]{1,4})?$'],
+                        'planned_start_on' => ['type' => 'string', 'format' => 'date'],
+                        'planned_finish_on' => ['type' => 'string', 'format' => 'date'],
+                        'notes' => ['type' => 'string', 'maxLength' => 3000],
+                    ],
+                ],
+            ],
+            [
+                ...$base,
+                'key' => 'projects.contract.draft.create',
+                'title' => self::TITLES['projects.contract.draft.create'],
+                'description' => 'Create a draft project contract with a workspace party. This does not approve, sign, activate or financially post the contract.',
+                'input_schema' => [
+                    'type' => 'object',
+                    'additionalProperties' => false,
+                    'required' => ['project_id', 'contract_number', 'contract_type', 'counterparty_party_id'],
+                    'properties' => [
+                        'project_id' => ['type' => 'integer', 'minimum' => 1],
+                        'contract_number' => ['type' => 'string', 'minLength' => 1, 'maxLength' => 80],
+                        'contract_type' => ['type' => 'string', 'enum' => ['main', 'subcontract']],
+                        'counterparty_party_id' => ['type' => 'integer', 'minimum' => 1],
+                    ],
+                ],
+            ],
         ];
     }
 
@@ -118,9 +159,13 @@ final class ProjectAccountingActionToolProvider implements ExecutableAiToolProvi
         }
 
         [, , $workspace] = $this->workspaceScopeOrFail($trustedContext);
-        $subject = $toolKey === 'projects.project.create'
-            ? trim((string) $arguments['title'])
-            : 'پروژه شماره '.(int) $arguments['project_id'].' — '.trim((string) $arguments['log_date']);
+        $subject = match ($toolKey) {
+            'projects.project.create' => trim((string) $arguments['title']),
+            'projects.daily_log.create' => 'پروژه شماره '.(int) $arguments['project_id'].' — '.trim((string) $arguments['log_date']),
+            'projects.stage.create' => 'مرحله «'.trim((string) $arguments['title']).'» برای پروژه شماره '.(int) $arguments['project_id'],
+            'projects.contract.draft.create' => 'قرارداد '.trim((string) $arguments['contract_number']).' برای پروژه شماره '.(int) $arguments['project_id'],
+            default => '',
+        };
 
         if ($subject === '') {
             throw ValidationException::withMessages(['title' => 'عنوان یا شرح عملیات الزامی است.']);
@@ -147,18 +192,29 @@ final class ProjectAccountingActionToolProvider implements ExecutableAiToolProvi
         $recordId = match ($toolKey) {
             'projects.project.create' => $this->projects->createProject($workspaceId, $actor, [...$arguments, 'idempotency_key' => $idempotencyKey]),
             'projects.daily_log.create' => $this->projects->createDailyLog($workspaceId, (int) $arguments['project_id'], $actor, [...$arguments, 'idempotency_key' => $idempotencyKey]),
+            'projects.stage.create' => $this->projects->createStage($workspaceId, (int) $arguments['project_id'], $actor, [...$arguments, 'idempotency_key' => $idempotencyKey]),
+            'projects.contract.draft.create' => $this->projects->createContract($workspaceId, (int) $arguments['project_id'], $actor, [...$arguments, 'idempotency_key' => $idempotencyKey]),
             default => throw new AuthorizationException('The requested project action is unavailable.'),
         };
 
-        $name = $toolKey === 'projects.project.create'
-            ? trim((string) $arguments['title'])
-            : 'گزارش روزانه پروژه شماره '.(int) $arguments['project_id'];
+        $name = match ($toolKey) {
+            'projects.project.create' => trim((string) $arguments['title']),
+            'projects.daily_log.create' => 'گزارش روزانه پروژه شماره '.(int) $arguments['project_id'],
+            'projects.stage.create' => trim((string) $arguments['title']),
+            'projects.contract.draft.create' => 'پیش‌نویس قرارداد '.trim((string) $arguments['contract_number']),
+            default => '',
+        };
 
         return [
             'record_id' => (int) $recordId,
             'name' => mb_substr($name, 0, 180, 'UTF-8'),
-            'kind' => $toolKey === 'projects.project.create' ? 'project' : 'daily_log',
-            'status' => 'created',
+            'kind' => match ($toolKey) {
+                'projects.project.create' => 'project',
+                'projects.daily_log.create' => 'daily_log',
+                'projects.stage.create' => 'stage',
+                default => 'contract',
+            },
+            'status' => in_array($toolKey, ['projects.stage.create', 'projects.contract.draft.create'], true) ? 'draft_created' : 'created',
         ];
     }
 
@@ -234,8 +290,8 @@ final class ProjectAccountingActionToolProvider implements ExecutableAiToolProvi
             'properties' => [
                 'record_id' => ['type' => 'integer', 'minimum' => 1],
                 'name' => ['type' => 'string', 'maxLength' => 180],
-                'kind' => ['type' => 'string', 'enum' => ['project', 'daily_log']],
-                'status' => ['type' => 'string', 'enum' => ['created']],
+                'kind' => ['type' => 'string', 'enum' => ['project', 'daily_log', 'stage', 'contract']],
+                'status' => ['type' => 'string', 'enum' => ['created', 'draft_created']],
             ],
         ];
     }
