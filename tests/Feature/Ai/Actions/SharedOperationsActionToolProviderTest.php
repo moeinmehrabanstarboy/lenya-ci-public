@@ -70,6 +70,7 @@ final class SharedOperationsActionToolProviderTest extends TestCase
             'operations.product.create',
             'operations.purchase.draft.create',
             'operations.sale.draft.create',
+            'operations.product.unit_conversion.set',
             'operations.category.update',
             'operations.warehouse.update',
             'operations.party.status.set',
@@ -80,6 +81,7 @@ final class SharedOperationsActionToolProviderTest extends TestCase
         ], $keys);
 
         foreach ([
+            ['operations.product.unit_conversion.set', ['product_id' => 1, 'from_unit_id' => 2, 'purpose' => 'purchase', 'factor' => 12]],
             ['operations.category.update', ['category_id' => 1, 'name' => 'دسته ویرایش‌شده']],
             ['operations.warehouse.update', ['warehouse_id' => 1, 'name' => 'انبار ویرایش‌شده', 'branch_id' => null]],
             ['operations.party.status.set', ['party_id' => 1, 'status' => 'inactive']],
@@ -93,8 +95,10 @@ final class SharedOperationsActionToolProviderTest extends TestCase
             $this->assertNotSame('', $preview['subject_name']);
             if (str_ends_with($toolKey, '.status.set')) {
                 $this->assertStringContainsString('inactive', $preview['summary']);
-            } else {
+            } elseif (str_ends_with($toolKey, '.update')) {
                 $this->assertStringContainsString('ویرایش', $preview['summary']);
+            } else {
+                $this->assertStringContainsString('ضریب تبدیل', $preview['summary']);
             }
         }
 
@@ -394,6 +398,7 @@ final class SharedOperationsActionToolProviderTest extends TestCase
         $this->assertNotContains('operations.product.create', $keys);
         $this->assertNotContains('operations.purchase.draft.create', $keys);
         $this->assertNotContains('operations.sale.draft.create', $keys);
+        $this->assertNotContains('operations.product.unit_conversion.set', $keys);
         $this->assertNotContains('operations.category.update', $keys);
         $this->assertNotContains('operations.warehouse.update', $keys);
         $this->assertNotContains('operations.party.status.set', $keys);
