@@ -176,6 +176,12 @@ final class VerticalOperationsActionToolProvider implements ExecutableAiToolProv
             'hospitality.room.create' => (string) $arguments['room_number'],
             'hospitality.housekeeping.task.create' => (string) $arguments['title'],
             'restaurant.dining_table.create' => (string) $arguments['table_number'],
+            'hospitality.rate.create' => (string) $arguments['name'],
+            'restaurant.menu_category.create' => (string) $arguments['name'],
+            'restaurant.menu_item.create' => (string) $arguments['name'],
+            'gaming.tariff.create' => (string) $arguments['name'],
+            'gaming.time_package.create' => (string) $arguments['name'],
+            'gaming.catalog_service.create' => (string) $arguments['name'],
             default => '',
         };
 
