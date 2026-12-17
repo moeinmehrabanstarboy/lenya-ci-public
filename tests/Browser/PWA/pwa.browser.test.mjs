@@ -111,12 +111,16 @@ async function handleRequest(request, response) {
         return;
     }
 
-    if (pathname === '/build/assets/app-test.js' && request.method === 'GET') {
+    if (
+        pathname.startsWith('/build/assets/') &&
+        pathname.endsWith('.js') &&
+        request.method === 'GET'
+    ) {
         send(
             response,
             200,
             'text/javascript; charset=utf-8',
-            "window.__lenyaCachedAsset = 'available';",
+            `window.__lenyaCachedAsset = ${JSON.stringify(pathname)};`,
         );
         return;
     }
@@ -353,6 +357,38 @@ void describe('Lenya PWA offline, privacy and IndexedDB browser acceptance', () 
         assert.ok(!paths.some((path) => path.includes('PRIVATE_SENTINEL')));
     });
 
+
+    void it('keeps the fingerprinted build-asset cache within its configured limit', async () => {
+        const result = await page.evaluate(async () => {
+            for (let index = 0; index < 261; index += 1) {
+                const asset = String(index).padStart(3, '0');
+                const response = await fetch(`/build/assets/cache-${asset}.js`);
+
+                if (!response.ok) {
+                    throw new Error('A fingerprinted test asset failed to load.');
+                }
+            }
+
+            const cache = await caches.open('lenya-static-v1');
+            const paths = (await cache.keys()).map((request) =>
+                new URL(request.url).pathname,
+            );
+            const buildAssets = paths.filter((path) =>
+                path.startsWith('/build/assets/'),
+            );
+
+            return {
+                count: buildAssets.length,
+                oldest: buildAssets.includes('/build/assets/cache-000.js'),
+                newest: buildAssets.includes('/build/assets/cache-260.js'),
+            };
+        });
+
+        assert.equal(result.count, 256);
+        assert.equal(result.oldest, false);
+        assert.equal(result.newest, true);
+    });
+
     void it('shows only the data-free fallback on offline navigation and serves cached static assets', async () => {
         await page.evaluate(() => fetch('/build/assets/app-test.js'));
         await context.setOffline(true);
@@ -514,6 +550,74 @@ void describe('Lenya PWA offline, privacy and IndexedDB browser acceptance', () 
 
         assert.equal(result.retainedCount, 50);
         assert.equal(result.expiredCount, 0);
+    });
+
+
+    void it('broadcasts previous-user draft cleanup to another open application tab', async () => {
+        const scope = {
+            userId: 'cross-tab-user',
+            tenantId: 'cross-tab-tenant',
+            workspaceId: 'cross-tab-workspace',
+        };
+
+        await page.evaluate(async (draftScope) => {
+            await window.draftsApi.saveLocalDraft(draftScope, {
+                id: 'cross-tab-draft',
+                title: 'پیش‌نویس پیش از خروج',
+                body: 'این پیش‌نویس باید در تب دیگر هم پاک شود.',
+            });
+        }, scope);
+
+        const siblingPage = await context.newPage();
+        siblingPage.on('pageerror', (error) => pageErrors.push(error.message));
+        await siblingPage.goto(baseUrl);
+        await siblingPage.waitForFunction(
+            () => window.__serviceWorkerRegistered === true,
+        );
+        await siblingPage.evaluate(() => navigator.serviceWorker.ready);
+        await siblingPage.waitForFunction(() => Boolean(window.draftsApi));
+
+        await siblingPage.evaluate(() => {
+            window.__draftCleanupMessages = [];
+            window.__draftCleanupReceiver =
+                window.draftsApi.openDraftCleanupChannel((userId) => {
+                    window.__draftCleanupMessages.push(userId);
+                    void window.draftsApi
+                        .purgeDraftsForUser(userId)
+                        .catch(() => undefined);
+                });
+        });
+
+        await page.evaluate(() => {
+            window.__draftCleanupSender =
+                window.draftsApi.openDraftCleanupChannel(() => undefined);
+            window.__draftCleanupSender.announceUserPurge('cross-tab-user');
+        });
+
+        await siblingPage.waitForFunction(
+            () =>
+                window.__draftCleanupMessages?.includes('cross-tab-user') ===
+                true,
+        );
+        await siblingPage.waitForFunction(async (draftScope) => {
+            return (
+                (await window.draftsApi.listLocalDrafts(draftScope)).length ===
+                0
+            );
+        }, scope);
+
+        const remaining = await siblingPage.evaluate(async (draftScope) => {
+            const count = (
+                await window.draftsApi.listLocalDrafts(draftScope)
+            ).length;
+
+            window.__draftCleanupReceiver?.close();
+
+            return count;
+        }, scope);
+        await page.evaluate(() => window.__draftCleanupSender?.close());
+
+        assert.equal(remaining, 0);
     });
 
     void it('purges one user’s drafts across workspaces without deleting another user’s records', async () => {

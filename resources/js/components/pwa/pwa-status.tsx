@@ -1,6 +1,10 @@
 import { usePage } from '@inertiajs/react';
 import { useEffect, useRef, useState } from 'react';
-import { purgeDraftsForUser, purgeExpiredDrafts } from '@/pwa/drafts';
+import {
+    openDraftCleanupChannel,
+    purgeDraftsForUser,
+    purgeExpiredDrafts,
+} from '@/pwa/drafts';
 
 type InstallPromptEvent = Event & {
     prompt: () => Promise<void>;
@@ -45,6 +49,9 @@ export function PwaStatus() {
 
     useEffect(() => {
         const currentUserId = userId === null ? null : String(userId);
+        const cleanupChannel = openDraftCleanupChannel((previousUserId) => {
+            void purgeDraftsForUser(previousUserId).catch(() => undefined);
+        });
 
         try {
             const previousUserId = window.sessionStorage.getItem(
@@ -53,6 +60,7 @@ export function PwaStatus() {
 
             if (previousUserId && previousUserId !== currentUserId) {
                 void purgeDraftsForUser(previousUserId).catch(() => undefined);
+                cleanupChannel?.announceUserPurge(previousUserId);
             }
 
             if (currentUserId) {
@@ -68,6 +76,8 @@ export function PwaStatus() {
         }
 
         void purgeExpiredDrafts().catch(() => undefined);
+
+        return () => cleanupChannel?.close();
     }, [userId]);
 
     useEffect(() => {

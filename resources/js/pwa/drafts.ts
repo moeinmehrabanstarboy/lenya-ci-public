@@ -61,7 +61,68 @@ function normalizeIdentifier(
     return normalized;
 }
 
-export function createDraftScopeKey(scope: DraftScope): string {
+const DRAFT_CLEANUP_CHANNEL_NAME = 'lenya:pwa:draft-cleanup';
+
+export type DraftCleanupChannel = {
+    announceUserPurge: (userId: number | string) => void;
+    close: () => void;
+};
+
+export function openDraftCleanupChannel(
+    onUserPurge: (userId: string) => void,
+): DraftCleanupChannel | null {
+    if (typeof BroadcastChannel === 'undefined') {
+        return null;
+    }
+
+    const channel = new BroadcastChannel(DRAFT_CLEANUP_CHANNEL_NAME);
+    const handleMessage = (event: MessageEvent<unknown>): void => {
+        if (typeof event.data !== 'object' || event.data === null) {
+            return;
+        }
+
+        const message = event.data as {
+            type?: unknown;
+            userId?: unknown;
+        };
+
+        if (
+            message.type !== 'PURGE_USER_DRAFTS' ||
+            typeof message.userId !== 'string'
+        ) {
+            return;
+        }
+
+        const userId = message.userId.trim();
+
+        if (!userId || userId.length > 128) {
+            return;
+        }
+
+        onUserPurge(userId);
+    };
+
+    channel.addEventListener('message', handleMessage);
+
+    return {
+        announceUserPurge(userId) {
+            const normalizedUserId = normalizeIdentifier(userId, true);
+
+            if (normalizedUserId) {
+                channel.postMessage({
+                    type: 'PURGE_USER_DRAFTS',
+                    userId: normalizedUserId,
+                });
+            }
+        },
+        close() {
+            channel.removeEventListener('message', handleMessage);
+            channel.close();
+        },
+    };
+}
+
+export function createDraftScopeKey(scope: DraftScope) {
     const userId = normalizeIdentifier(scope.userId, true);
     const tenantId = normalizeIdentifier(scope.tenantId);
     const workspaceId = normalizeIdentifier(scope.workspaceId);

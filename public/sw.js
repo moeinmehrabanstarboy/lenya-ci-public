@@ -3,7 +3,28 @@
  * Authenticated HTML, Inertia payloads, APIs and all mutations remain network-only.
  */
 const CACHE_NAME = 'lenya-static-v1';
+const MAX_CACHED_BUILD_ASSETS = 256;
 const PRECACHE_URLS = ['/offline.html', '/manifest.webmanifest'];
+
+async function pruneBuildAssetCache(cache) {
+    const requests = await cache.keys();
+    const buildAssets = requests.filter((request) => {
+        const url = new URL(request.url);
+
+        return (
+            url.origin === self.location.origin &&
+            url.pathname.startsWith('/build/assets/')
+        );
+    });
+    const staleAssets = buildAssets.slice(
+        0,
+        Math.max(0, buildAssets.length - MAX_CACHED_BUILD_ASSETS),
+    );
+
+    await Promise.all(
+        staleAssets.map((request) => cache.delete(request)),
+    );
+}
 
 self.addEventListener('install', (event) => {
     event.waitUntil(
@@ -69,7 +90,12 @@ self.addEventListener('fetch', (event) => {
                 const response = await fetch(request);
 
                 if (response.ok && response.type === 'basic') {
-                    await cache.put(request, response.clone());
+                    try {
+                        await cache.put(request, response.clone());
+                        await pruneBuildAssetCache(cache);
+                    } catch {
+                        // Cache quota/storage errors must not block a successful network response.
+                    }
                 }
 
                 return response;
