@@ -5037,3 +5037,12 @@ All validation below ran against feature HEAD `41df52134434a293a272a589d7be479c1
 - MySQL 8.4 run `50138147773` مربوط به تغییرات backend و ویدئو هنوز queued است.
 - compare آخر: feature برابر 185 commit جلو و صفر عقب از development؛ هیچ تغییر روی development/main و هیچ merge/PR وجود ندارد.
 - اقدام بعدی: منتظر اجرای tests/security/MySQL؛ پس از آن باید formatter، TypeScript، frontend contract، OpenAPI lint، build و Feature tests و migration rollback سبز باشند. سپس QA لوکال Windows/WAMP.
+
+
+## آخرین اصلاح امنیتی و CI نهایی (2026-12-17)
+- آخرین commit کد: `90fa93eb8407146e97820679392480bd7f5fb67e`.
+- محدودیت حجم مدرک ویدئویی اکنون بر اساس MIME تشخیص‌داده‌شده توسط سرور تعیین می‌شود، نه پسوند ارسالی کاربر؛ از استفاده از سقف 20MB ویدئو برای فایل غیر ویدئویی با پسوند جعلی جلوگیری می‌کند.
+- آخرین runها روی همین commit: tests `50139226838`، MySQL 8.4 `50139226776` و security audit `50139226769`؛ همگی در زمان ثبت این checkpoint در صف/در حال اجرا هستند.
+- runهای قبلی روی commit `52bcea9...` با push اصلاح MIME لغو شدند و نتیجه نهایی محسوب نمی‌شوند.
+- آخرین compare قبلی feature برابر 187 commit جلو و صفر عقب از development بود؛ بعد از commit مستند حاضر compare نهایی دوباره بررسی شود.
+- هیچ merge/PR یا تغییری روی development/main انجام نشده است.
