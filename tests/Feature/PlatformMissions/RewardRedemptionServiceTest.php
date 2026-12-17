@@ -1,0 +1,141 @@
+<?php
+
+namespace Tests\\Feature\\PlatformMissions;
+
+use App\\Models\\Plan;
+use App\\Models\\PlanEntitlement;
+use App\\Models\\PlatformReward;
+use App\\Models\\RewardRedemption;
+use App\\Models\\SubscriptionRewardGrant;
+use App\\Models\\Tenant;
+use App\\Models\\User;
+use App\\Services\\PlatformMissions\\PointsLedgerService;
+use App\\Services\\PlatformMissions\\RewardRedemptionService;
+use App\\Services\\Subscriptions\\EntitlementService;
+use App\\Support\\Tenancy\\CurrentTenant;
+use Illuminate\\Foundation\\Testing\\RefreshDatabase;
+use Illuminate\\Validation\\ValidationException;
+use Tests\\TestCase;
+
+class RewardRedemptionServiceTest extends TestCase
+{
+    use RefreshDatabase;
+
+    public function test_redemption_debits_points_once_and_creates_a_real_temporary_entitlement_grant(): void
+    {
+        [$user, $tenant, $reward] = $this->fixture();
+        $points = app(PointsLedgerService::class);
+        $points->credit($user, 1500, 'اعتبار آزمایشی', 'test:reward:credit', 'test', expiresAt: now()->addYear());
+
+        $service = app(RewardRedemptionService::class);
+        $first = $service->redeem($user, $reward, 'test:redemption:once:0001');
+        $retry = $service->redeem($user, $reward, 'test:redemption:once:0001');
+
+        $this->assertSame($first->getKey(), $retry->getKey());
+        $this->assertSame('active', $first->status);
+        $this->assertSame(500, $points->balance($user));
+        $this->assertDatabaseCount('reward_redemptions', 1);
+        $this->assertDatabaseCount('subscription_reward_grants', 1);
+
+        app(CurrentTenant::class)->set($tenant);
+        $snapshot = app(EntitlementService::class)->snapshotForTenant($tenant);
+        $this->assertSame(1, $snapshot['features']['business_workspaces']['limit']);
+    }
+
+    public function test_insufficient_points_roll_back_redemption_and_grant_creation(): void
+    {
+        [$user, , $reward] = $this->fixture();
+        $points = app(PointsLedgerService::class);
+        $points->credit($user, 400, 'اعتبار آزمایشی', 'test:reward:small-credit', 'test');
+
+        try {
+            app(RewardRedemptionService::class)->redeem($user, $reward, 'test:redemption:insufficient');
+            $this->fail('A reward must not be redeemed without enough points.');
+        } catch (ValidationException) {
+            $this->assertSame(400, $points->balance($user));
+            $this->assertDatabaseCount('reward_redemptions', 0);
+            $this->assertDatabaseCount('subscription_reward_grants', 0);
+        }
+    }
+
+    public function test_a_user_cannot_stack_overlapping_temporary_reward_grants(): void
+    {
+        [$user, , $reward] = $this->fixture();
+        $points = app(PointsLedgerService::class);
+        $points->credit($user, 3000, 'اعتبار آزمایشی', 'test:reward:stack-credit', 'test');
+
+        $service = app(RewardRedemptionService::class);
+        $service->redeem($user, $reward, 'test:redemption:first-grant');
+        $secondReward = PlatformReward::query()->create([
+            'code' => 'second-reward-'.str()->random(8),
+            'title' => 'پاداش دوم',
+            'reward_type' => 'temporary_plan',
+            'target_plan_id' => $reward->target_plan_id,
+            'points_cost' => 1000,
+            'duration_days' => 30,
+            'max_per_user' => 1,
+            'status' => 'active',
+        ]);
+
+        $this->expectException(ValidationException::class);
+        $service->redeem($user, $secondReward, 'test:redemption:second-grant');
+    }
+
+    public function test_expired_reward_grant_is_removed_from_effective_entitlements(): void
+    {
+        [$user, $tenant, $reward] = $this->fixture();
+        app(PointsLedgerService::class)->credit($user, 1500, 'اعتبار آزمایشی', 'test:reward:expire-credit', 'test');
+
+        $redemption = app(RewardRedemptionService::class)->redeem($user, $reward, 'test:redemption:expire-grant');
+        $grant = SubscriptionRewardGrant::query()->where('source_redemption_id', $redemption->getKey())->firstOrFail();
+
+        app(CurrentTenant::class)->set($tenant);
+        $this->assertArrayHasKey('business_workspaces', app(EntitlementService::class)->snapshotForTenant($tenant)['features']);
+
+        $this->travel(31)->days();
+        $this->artisan('platform-missions:expire-reward-grants --limit=50')->assertExitCode(0);
+
+        $this->assertSame('expired', $grant->fresh()->status);
+        $this->assertSame('expired', RewardRedemption::query()->findOrFail($redemption->getKey())->status);
+        $this->assertArrayNotHasKey('business_workspaces', app(EntitlementService::class)->snapshotForTenant($tenant)['features']);
+    }
+
+    /**
+     * @return array{User, Tenant, PlatformReward}
+     */
+    private function fixture(): array
+    {
+        $user = User::factory()->create();
+        $tenant = Tenant::query()->create([
+            'name' => 'فضای شخصی آزمایشی',
+            'created_by' => $user->getKey(),
+            'personal_owner_id' => $user->getKey(),
+        ]);
+        $plan = Plan::query()->create([
+            'code' => 'business',
+            'name' => 'کسب‌وکار',
+            'tagline' => 'پلن آزمایشی',
+            'level' => 2,
+            'is_active' => true,
+            'sort_order' => 2,
+        ]);
+        PlanEntitlement::query()->create([
+            'plan_id' => $plan->getKey(),
+            'feature_key' => 'business_workspaces',
+            'value' => ['limit' => 1],
+        ]);
+
+        $reward = PlatformReward::query()->create([
+            'code' => 'business-month-'.str()->random(8),
+            'title' => 'یک ماه پلن کسب‌وکار',
+            'reward_type' => 'temporary_plan',
+            'target_plan_id' => $plan->getKey(),
+            'points_cost' => 1000,
+            'duration_days' => 30,
+            'max_per_user' => 1,
+            'status' => 'active',
+        ]);
+
+        return [$user, $tenant, $reward];
+    }
+}
