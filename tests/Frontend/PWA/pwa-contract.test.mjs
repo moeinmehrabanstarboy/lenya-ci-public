@@ -80,6 +80,8 @@ void test('service worker limits cache writes to fingerprinted build assets', ()
     assert.match(serviceWorker, /BUILD_ASSET_PATH_PATTERN/);
     assert.match(serviceWorker, /function isFingerprintBuildAsset/);
     assert.match(serviceWorker, /url\\.search === ''/);
+    assert.match(serviceWorker, /invalidBuildAssets/);
+    assert.match(serviceWorker, /assetsToDelete/);
     assert.match(serviceWorker, /cache\.put\(request, response\.clone\(\)\)/);
     assert.match(serviceWorker, /fetch\(request\)\.catch/);
 });

@@ -432,6 +432,15 @@ void describe('Lenya PWA offline, privacy and IndexedDB browser acceptance', () 
         await page.evaluate(async () => {
             await fetch('/build/assets/runtime.js');
             await fetch('/build/assets/private-deadbeef.js?preview=1');
+
+            // Simulate an entry written by the previous, broader Service Worker.
+            const cache = await caches.open('lenya-static-v1');
+            await cache.put(
+                '/build/assets/legacy-unversioned.js',
+                new Response('legacy cache entry'),
+            );
+
+            await fetch('/build/assets/cleanup-probe-deadbeef.js');
         });
 
         const cachedPaths = await page.evaluate(async () => {
@@ -444,6 +453,10 @@ void describe('Lenya PWA offline, privacy and IndexedDB browser acceptance', () 
 
         assert.ok(!cachedPaths.includes('/build/assets/runtime.js'));
         assert.ok(!cachedPaths.includes('/build/assets/private-deadbeef.js'));
+        assert.ok(!cachedPaths.includes('/build/assets/legacy-unversioned.js'));
+        assert.ok(
+            cachedPaths.includes('/build/assets/cleanup-probe-deadbeef.js'),
+        );
     });
 
     void it('shows only the data-free fallback on offline navigation and serves cached static assets', async () => {

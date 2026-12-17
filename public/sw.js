@@ -25,17 +25,30 @@ let buildAssetPruneQueue = Promise.resolve();
 function pruneBuildAssetCache(cache) {
     const nextPrune = buildAssetPruneQueue.then(async () => {
         const requests = await cache.keys();
-        const buildAssets = requests.filter((request) => {
+        const buildAssetRequests = requests.filter((request) => {
             const url = new URL(request.url);
 
-            return isFingerprintBuildAsset(url);
+            return (
+                url.origin === self.location.origin &&
+                url.pathname.startsWith('/build/assets/')
+            );
         });
-        const staleAssets = buildAssets.slice(
-            0,
-            Math.max(0, buildAssets.length - MAX_CACHED_BUILD_ASSETS),
+        const validBuildAssets = buildAssetRequests.filter((request) =>
+            isFingerprintBuildAsset(new URL(request.url)),
         );
+        const invalidBuildAssets = buildAssetRequests.filter(
+            (request) => !isFingerprintBuildAsset(new URL(request.url)),
+        );
+        const overLimitBuildAssets = validBuildAssets.slice(
+            0,
+            Math.max(0, validBuildAssets.length - MAX_CACHED_BUILD_ASSETS),
+        );
+        const assetsToDelete = [
+            ...invalidBuildAssets,
+            ...overLimitBuildAssets,
+        ];
 
-        await Promise.all(staleAssets.map((request) => cache.delete(request)));
+        await Promise.all(assetsToDelete.map((request) => cache.delete(request)));
     });
 
     buildAssetPruneQueue = nextPrune.catch(() => undefined);
