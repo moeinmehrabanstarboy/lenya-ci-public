@@ -6,24 +6,31 @@
 - Workflow regression: success.
 - SQLite migration rollback/reapply: success.
 - Security audit: success.
-- Static quality: failure due six warnings (unused type alias + five node:test promise warnings); fixed in the next commit.
+- Static quality: failed due six warnings (unused type alias + five node:test promise warnings); fixed in the next commit.
 - Frontend contract tests/build: skipped because static quality exited nonzero.
-- MySQL run `50117452436`: cancelled after the next branch commit; not a pass.
 
-## PWA static-quality correction `a981fe939111c66a3e25d473b4affcb27244b0e6`
-- Removed the unused alias and explicitly marked node:test registrations as intentional.
-- Added PNG signature and dimension contract assertions.
-- Security audit run `50118253114`: success.
-- Tests run `50118253097`: in progress at last poll. Exact completion status must be checked.
+## Scoped IndexedDB draft-store commit `dad62ed0c7e91719776908d281c574167de7c084`
+- SQLite PHPUnit suite and related receipt/workflow/migration steps: success.
+- Static lint/check: success.
+- Changed-file formatting: failed on three PWA files; formatter workflow subsequently corrected those files.
+- Security audit: success.
+- MySQL run `50119115324`: success.
+- Frontend contracts/build: skipped because formatting returned nonzero.
 
-## Scoped IndexedDB draft-store commit
-- Static contracts expanded to verify versioned IndexedDB stores, composite user/tenant/workspace scope, expiry and size/count bounds, and account-transition cleanup.
-- Awaiting CI on the exact commit after push.
-- Local/browser tests not executed in this environment.
+## PWA formatter commit `358d3361396304e7d10beb96917480c56e45a37b`
+- Formatter workflow `50120337585`: success.
+- SQLite PHPUnit, receipt integrity, workflow regressions, migrations: success.
+- Static lint/format: success.
+- OpenAPI lint: success.
+- Security run `50120399500`: success.
+- Frontend contract suite: 416 passed / 1 failed. The only failure was a regex expecting `navigator.serviceWorker.register` on one line; Oxfmt correctly split the chained call across lines. Assertion updated to allow whitespace between `serviceWorker` and `.register`.
+- Frontend build skipped because the contract command exited nonzero.
+- MySQL 8.4 run `50120395509`: success for migrations, full Laravel suite and migration rollback/reapply.
 
-## Not yet tested
-- Real IndexedDB CRUD and quota behavior in target browsers.
-- Logout/account-switch cleanup across multiple tabs.
-- Tenant/workspace boundary acceptance.
-- PWA installation, offline navigation and update activation on Android, iOS/iPadOS, Chrome and Edge.
-- Actual low-risk form draft persistence and restore.
+## New real-browser coverage
+- Added Playwright Chromium tests for install manifest/icons, static-only cache, private HTML/API/Inertia cache exclusion, offline fallback, cached static asset access, no offline mutation replay, IndexedDB scope-separated CRUD, count/TTL limits and user purge.
+- Exact-head browser workflow and corrected frontend suite must complete before marking acceptance passed.
+
+## Environment limitations
+- Local tests not run: no mounted repository checkout or local dependencies in this execution environment.
+- Actual Android/iOS/Desktop installation and offline acceptance remain outstanding.

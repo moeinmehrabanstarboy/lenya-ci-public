@@ -9,6 +9,8 @@ on:
       - resources/js/pwa/drafts.ts
       - resources/js/components/pwa/pwa-status.tsx
       - tests/Frontend/PWA/pwa-contract.test.mjs
+      - tests/Browser/PWA/pwa.browser.test.mjs
+      - package.json
       - .github/workflows/assistant-1-pwa-formatter.yml
   workflow_dispatch:
 
@@ -49,6 +51,8 @@ jobs:
             resources/js/pwa/drafts.ts
             resources/js/components/pwa/pwa-status.tsx
             tests/Frontend/PWA/pwa-contract.test.mjs
+            tests/Browser/PWA/pwa.browser.test.mjs
+            package.json
           )
           ./node_modules/.bin/vp fmt "${files[@]}"
           ./node_modules/.bin/vp fmt --check "${files[@]}"
@@ -59,19 +63,20 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          if git diff --quiet --             resources/js/pwa/register.ts             resources/js/pwa/drafts.ts             resources/js/components/pwa/pwa-status.tsx             tests/Frontend/PWA/pwa-contract.test.mjs; then
+          if git diff --quiet --             resources/js/pwa/register.ts             resources/js/pwa/drafts.ts             resources/js/components/pwa/pwa-status.tsx             tests/Frontend/PWA/pwa-contract.test.mjs             tests/Browser/PWA/pwa.browser.test.mjs             package.json; then
             echo "changed=false" >> "$GITHUB_OUTPUT"
             echo "All PWA files are already formatted."
           else
             git config user.name "github-actions[bot]"
             git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-            git add --               resources/js/pwa/register.ts               resources/js/pwa/drafts.ts               resources/js/components/pwa/pwa-status.tsx               tests/Frontend/PWA/pwa-contract.test.mjs
+            git add --               resources/js/pwa/register.ts               resources/js/pwa/drafts.ts               resources/js/components/pwa/pwa-status.tsx               tests/Frontend/PWA/pwa-contract.test.mjs               tests/Browser/PWA/pwa.browser.test.mjs               package.json
             git commit -m "style(pwa): format Assistant 1 frontend files"
             git push origin HEAD:refs/heads/feature/lenya-spa-pwa-platform
             echo "changed=true" >> "$GITHUB_OUTPUT"
           fi
 
       - name: Dispatch exact-head validation
+        if: steps.format.outputs.changed == 'true'
         env:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}

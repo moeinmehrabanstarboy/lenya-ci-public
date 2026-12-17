@@ -5,9 +5,8 @@ Legend: [x] complete, [~] in progress, [ ] not started, [!] blocked / owner-side
 ## Git and governance
 - [x] Inspect development/main HEADs and compare history.
 - [x] Create `feature/lenya-spa-pwa-platform` from exact development SHA.
-- [x] Verify no branch with this exact name existed.
-- [x] Keep all task commits on the dedicated feature branch only.
-- [x] Re-read remote refs and checkpoint on resume; no changes to development/main.
+- [x] Keep commits on the dedicated feature branch only.
+- [x] Re-read refs and checkpoint on resume; development/main remain read-only.
 
 ## Architecture / Inventory
 - [x] Confirm Laravel 13 + Inertia 3 + React 19 + Vite Plus baseline.
@@ -28,17 +27,18 @@ Legend: [x] complete, [~] in progress, [ ] not started, [!] blocked / owner-side
 - [x] IndexedDB schema v1 with scope/user/expiry indexes.
 - [x] Scoped local draft CRUD and expiration cleanup.
 - [x] Per-scope cap of 50 drafts and 20,000-character body limit.
-- [x] Logout/account-change cleanup based on the observed Inertia identity.
-- [ ] Integrate draft storage into selected low-risk forms after product ownership review.
-- [ ] Queue lifecycle and idempotency model (design only until safe server contracts exist).
-- [ ] Explicit server sync handlers and conflict contract.
-- [ ] online/manual retry paths for individually approved operations.
-- [ ] Tenant/workspace switch acceptance in browser.
+- [x] Account-transition cleanup for the observed prior user.
 - [x] No credentials, payment data, financial records or business mutations are queued.
+- [ ] Integrate draft storage into selected low-risk forms after product ownership review.
+- [ ] Validate account logout and identity cleanup across multiple tabs.
+- [ ] Tenant/workspace switch browser acceptance.
+- [ ] Queue lifecycle/idempotency and sync handlers only after server contracts are reviewed.
 
 ## Validation / Handoff
-- [ ] Frontend lint/typecheck/build and frontend contract tests on the exact latest SHA.
-- [ ] PHPUnit/Feature/Authorization/Tenant isolation tests.
-- [ ] Browser PWA and offline tests.
-- [ ] Android/iOS/Desktop acceptance.
+- [x] SQLite and MySQL regression suites passed on preceding exact commit.
+- [x] Security audit passed on preceding exact commit.
+- [ ] Corrected frontend contract suite on latest exact SHA.
+- [ ] Frontend build on latest exact SHA.
+- [ ] New Chromium PWA/IndexedDB browser workflow.
+- [ ] Android/iOS/Desktop installation acceptance.
 - [ ] Windows/WAMP handoff and safe test DB instructions.

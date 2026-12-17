@@ -19,20 +19,21 @@
 ## Phase 2 — Installable PWA / App Shell
 - [x] manifest کامل (fa-IR, RTL, standalone, start_url/scope)
 - [x] آیکون PNG 192/512 و maskable مطابق هویت Lenya
-- [x] service worker با versioned static asset cache
+- [x] service worker با static cache allowlist
 - [x] offline document fallback فاقد داده خصوصی
 - [x] registration، update lifecycle و prompt قابل‌کنترل
 - [ ] راهنمای نصب Android، iOS/iPadOS و Desktop
 
 ## Phase 3 — Offline-safe local data
-- [x] IndexedDB schema versioning و migration foundation
+- [x] IndexedDB schema versioning
 - [x] scope اجباری user + tenant + workspace
 - [x] expiry و سقف داده per scope
 - [x] ذخیره draft/note متنی کم‌حساس
-- [x] cleanup امن در logout/account change (در همان تب و پس از redirect)
+- [x] cleanup کاربر قبلی در transition مشاهده‌شده
 - [x] عدم ذخیره token/session/password/secret در مدل Draft
+- [ ] browser acceptance واقعی برای CRUD، scope، TTL، quota و account cleanup
 - [ ] اتصال UX پیش‌نویس به فرم‌های کم‌خطر با تأیید مالک محصول
-- [ ] multi-tab logout cleanup و Browser acceptance
+- [ ] multi-tab logout cleanup
 
 ## Phase 4 — Queue and synchronization
 - [ ] مدل وضعیت‌های Draft/Pending/Syncing/Synced/Failed/Conflict/Cancelled
@@ -54,10 +55,10 @@
 - [ ] tests for install/update/cache/logout/tenant switch
 
 ## Phase 6 — Acceptance and handoff
-- [ ] frontend + backend regression suites
+- [ ] frontend + backend regression suites on final exact SHA
 - [ ] Android Chrome / iOS Safari / desktop Chrome+Edge checks as environment permits
 - [ ] exact results attached to commit SHA
-- [ ] WAMP setup and isolated test database instructions
+- [ ] WAMP setup and isolated test DB instructions
 - [ ] restore/rollback guide
 - [ ] final inventory and unresolved limitations
 - [ ] branch ready for owner review; no merge without explicit permission
