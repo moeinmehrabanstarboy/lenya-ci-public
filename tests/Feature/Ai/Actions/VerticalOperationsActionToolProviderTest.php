@@ -4,8 +4,8 @@ namespace Tests\Feature\Ai\Actions;
 
 use App\Ai\Actions\ActionLifecycleService;
 use App\Ai\Actions\ActionsServiceProvider;
-use App\Ai\Actions\ToolRegistry;
 use App\Ai\Actions\Providers\VerticalOperationsActionToolProvider;
+use App\Ai\Actions\ToolRegistry;
 use App\Models\Plan;
 use App\Models\User;
 use App\Services\Gaming\GamingCenterService;
@@ -267,7 +267,6 @@ final class VerticalOperationsActionToolProviderTest extends TestCase
         }
     }
 
-
     public function test_housekeeping_transition_requires_approval_and_revision_checked_replay(): void
     {
         [$owner, $tenant, $workspace, $branch, $context] = $this->createBusinessContext('hotel');
@@ -420,7 +419,6 @@ final class VerticalOperationsActionToolProviderTest extends TestCase
     }
 
     /** @return array{0: User, 1: object, 2: object, 3: object, 4: array<string, mixed>} */
-
     public function test_vertical_transitions_reject_records_from_another_branch(): void
     {
         $cases = [
