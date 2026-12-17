@@ -102,6 +102,26 @@ class MissionSubmissionServiceTest extends TestCase
         $this->assertSame('شرح اصلاح‌شده', $second->evidence_text);
     }
 
+    public function test_per_user_limit_is_rechecked_when_multiple_periods_are_pending(): void
+    {
+        $user = User::factory()->create();
+        $reviewer = User::factory()->create();
+        $mission = $this->mission([
+            'recurrence' => 'daily',
+            'per_user_limit' => 1,
+        ]);
+        $service = app(MissionSubmissionService::class);
+
+        $first = $service->submit($user, $mission, 'ارسال روز اول', null, false);
+        $this->travel(1)->days();
+        $second = $service->submit($user, $mission, 'ارسال روز دوم', null, false);
+
+        $service->review($first, $reviewer, 'approve');
+
+        $this->expectException(ValidationException::class);
+        $service->review($second, $reviewer, 'approve');
+    }
+
     public function test_duplicate_submission_for_the_same_period_is_rejected(): void
     {
         $user = User::factory()->create();
