@@ -872,6 +872,7 @@ export default function HospitalityLiveOperations() {
         [props.tasks],
     );
 
+    // The server remains authoritative; this only hides rooms with existing active work.
     const roomsAvailableForHousekeeping = useMemo(
         () =>
             props.rooms.filter(

@@ -4531,3 +4531,9 @@ All validation below ran against feature HEAD `41df52134434a293a272a589d7be479c1
 - No production/database migration was run. Manual WAMP visual acceptance for two-step task creation, filters, room eligibility, assignment, inspection and completion remains pending.
 - `main` remains `6f878f5185a94fc7e0757593202f8948fccdd7bd`; no PR or merge operation was performed.
 - Next: inspect corrected-head tests and MySQL run results; fix only evidence-backed failures, update this checkpoint, then perform manual WAMP acceptance.
+
+
+### Formatter recovery on the latest development tree
+- The previous formatter run `50106822417` completed Oxfmt and per-target checks, then failed only because its local commit was based on the earlier SHA `03ca56f` while the remote branch had advanced. The stale formatter commit was rejected as non-fast-forward; no formatter changes were pushed.
+- Added a harmless code comment to the current housekeeping page to trigger the same formatter workflow against the current development tree. Oxfmt will commit only via the repository workflow's normal fast-forward push.
+- No reset, force push, or merge was used. `main` remains unchanged.
