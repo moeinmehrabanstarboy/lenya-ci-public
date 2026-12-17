@@ -1,13 +1,13 @@
 <?php
 
-namespace Tests\\Feature\\PlatformMissions;
+namespace Tests\Feature\PlatformMissions;
 
-use App\\Models\\PlatformMission;
-use App\\Models\\User;
-use App\\Services\\PlatformMissions\\PointsLedgerService;
-use App\\Services\\Tenancy\\ProvisionPersonalTenant;
-use Illuminate\\Foundation\\Testing\\RefreshDatabase;
-use Tests\\TestCase;
+use App\Models\PlatformMission;
+use App\Models\User;
+use App\Services\PlatformMissions\PointsLedgerService;
+use App\Services\Tenancy\ProvisionPersonalTenant;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Tests\TestCase;
 
 class PersonalWorkspaceMissionLifecycleTest extends TestCase
 {
