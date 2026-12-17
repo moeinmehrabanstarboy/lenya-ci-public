@@ -4518,3 +4518,16 @@ All validation below ran against feature HEAD `41df52134434a293a272a589d7be479c1
 - Review caught that the test incorrectly expected the page to concatenate the base URL at the call site; the page intentionally uses the shared `post()` helper, which prefixes the workspace/branch base URL.
 - The assertion now checks the `post('/housekeeping/tasks')` call and the shared `router.post(base + path)` helper separately.
 - Correction commit: pending CI; no test pass is claimed until the new exact development head completes validation.
+
+### CI progress after route-contract correction — 2026-12-17
+- Current development HEAD: `5fdd55e055ca2a2dddf7edd1fe2574fecadf4239`; application UX commit: `03ca56f61833b60d4ab55b017adfb510a800b1df`; route-contract assertion correction: `5fdd55e055ca2a2dddf7edd1fe2574fecadf4239`.
+- The new frontend contract initially asserted a literal `base + '/housekeeping/tasks'` at the page call site. Review confirmed the page intentionally uses its shared `post('/housekeeping/tasks')` helper, which prefixes `base + path`. The test now checks the helper call and URL-prefix behavior separately.
+- Exact corrected-head security audit run `50106994242`: **success**.
+- Exact corrected-head tests run `50106994385`: **pending** at checkpoint time.
+- Exact corrected-head operations MySQL run `50106994300`: **in progress** at checkpoint time.
+- Older application-head tests run `50106822432`: still in progress at checkpoint time; results are not used to declare the corrected HEAD green. Older MySQL run `50106822500` was cancelled after the branch advanced.
+- WAMP AI setup contracts on application commit `03ca56f` (run `50106822433`) and Growth validation (run `50106822498`) completed successfully; these are supporting workflows and do not replace the exact corrected-head tests/MySQL validation.
+- Frontend formatter run `50106822417`: pinned Oxfmt formatting step succeeded. Its formatter-only local commit was rejected by Git as non-fast-forward after newer commits reached `development`; no formatter commit was pushed and no remote code was changed by that failed step.
+- No production/database migration was run. Manual WAMP visual acceptance for two-step task creation, filters, room eligibility, assignment, inspection and completion remains pending.
+- `main` remains `6f878f5185a94fc7e0757593202f8948fccdd7bd`; no PR or merge operation was performed.
+- Next: inspect corrected-head tests and MySQL run results; fix only evidence-backed failures, update this checkpoint, then perform manual WAMP acceptance.
