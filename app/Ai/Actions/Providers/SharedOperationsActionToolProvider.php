@@ -270,11 +270,11 @@ final class SharedOperationsActionToolProvider implements ExecutableAiToolProvid
                 $actor,
                 [...$arguments, 'idempotency_key' => $this->actionIdempotencyKey($trustedContext)],
             ),
-            'operations.party.status.set' => $this->operations->setPartyStatus($workspaceId, (int) $arguments['party_id'], $actor, (string) $arguments['status']),
-            'operations.category.status.set' => $this->operations->setCategoryStatus($workspaceId, (int) $arguments['category_id'], $actor, (string) $arguments['status']),
-            'operations.warehouse.status.set' => $this->operations->setWarehouseStatus($workspaceId, (int) $arguments['warehouse_id'], $actor, (string) $arguments['status']),
-            'operations.unit.status.set' => $this->operations->setUnitStatus($workspaceId, (int) $arguments['unit_id'], $actor, (string) $arguments['status']),
-            'operations.product.status.set' => $this->operations->setProductStatus($workspaceId, (int) $arguments['product_id'], $actor, (string) $arguments['status']),
+            'operations.party.status.set' => (function () use ($workspaceId, $actor, $arguments): int { $this->operations->setPartyStatus($workspaceId, (int) $arguments['party_id'], $actor, (string) $arguments['status']); return (int) $arguments['party_id']; })(),
+            'operations.category.status.set' => (function () use ($workspaceId, $actor, $arguments): int { $this->operations->setCategoryStatus($workspaceId, (int) $arguments['category_id'], $actor, (string) $arguments['status']); return (int) $arguments['category_id']; })(),
+            'operations.warehouse.status.set' => (function () use ($workspaceId, $actor, $arguments): int { $this->operations->setWarehouseStatus($workspaceId, (int) $arguments['warehouse_id'], $actor, (string) $arguments['status']); return (int) $arguments['warehouse_id']; })(),
+            'operations.unit.status.set' => (function () use ($workspaceId, $actor, $arguments): int { $this->operations->setUnitStatus($workspaceId, (int) $arguments['unit_id'], $actor, (string) $arguments['status']); return (int) $arguments['unit_id']; })(),
+            'operations.product.status.set' => (function () use ($workspaceId, $actor, $arguments): int { $this->operations->setProductStatus($workspaceId, (int) $arguments['product_id'], $actor, (string) $arguments['status']); return (int) $arguments['product_id']; })(),
             default => throw new AuthorizationException('The requested operations action is unavailable.'),
         };
 
