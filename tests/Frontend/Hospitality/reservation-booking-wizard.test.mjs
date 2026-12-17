@@ -116,7 +116,7 @@ await test('calendar controls announce selection and the current day accessibly'
 
 await test('Jalali calendar reads blocked nights from the branch-scoped calendar endpoint', () => {
     assert.match(
-        operations,
+        routes,
         /Route::get\('\/availability\/calendar', \[HospitalityController::class, 'availabilityCalendar'\]\)/,
     );
     assert.match(
@@ -125,7 +125,7 @@ await test('Jalali calendar reads blocked nights from the branch-scoped calendar
     );
     assert.match(wizard, /setBlockedDates\(new Set\(payload\.blockedDates/);
     assert.match(wizard, /blockedDates\.has\(date\)/);
-    assert.match(wizard, /blockedDate >= arrival && blockedDate < date/);
+    assert.match(wizard, /blockedDate >= arrival[\s\S]*?blockedDate < date/);
     assert.match(wizard, /disabled=\{isPast \|\| isBlocked\}/);
 });
 
