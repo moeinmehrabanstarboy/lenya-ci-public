@@ -128,7 +128,7 @@ void test('page-aware PWA status is rendered under the Inertia page context', ()
     assert.match(app, /<Toaster\s*\/>/);
     assert.doesNotMatch(app, /<PwaStatus\s*\/>/);
     assert.match(appLayout, /<PwaStatus\s*\/>/);
-    assert.match(appLayout, /from '@\/components\/pwa\/pwa-status'/);
+    assert.match(appLayout, /import \\{ PwaStatus \\} from '@\\/components\\/pwa\\/pwa-status'/);
     assert.match(pwaStatus, /usePage/);
     assert.match(app, /AssistantShell/);
     assert.match(
