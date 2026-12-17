@@ -624,26 +624,6 @@ Schedule::command('loyalty:expire-points')
     ->dailyAt('02:15')
     ->withoutOverlapping(120);
 
-Schedule::command('platform-missions:expire-points --limit=500')
-    ->dailyAt('02:30')
-    ->timezone(config('platform_missions.timezone', 'Asia/Tehran'))
-    ->withoutOverlapping(120);
-
-Schedule::command('platform-missions:expire-reward-grants --limit=500')
-    ->hourly()
-    ->timezone(config('platform_missions.timezone', 'Asia/Tehran'))
-    ->withoutOverlapping(55);
-
-Schedule::command('platform-missions:purge-expired-evidence --limit=500')
-    ->dailyAt('03:45')
-    ->timezone(config('platform_missions.timezone', 'Asia/Tehran'))
-    ->withoutOverlapping(120);
-
-Schedule::command('platform-missions:notify-expiring-points --limit=1000')
-    ->dailyAt('09:00')
-    ->timezone(config('platform_missions.timezone', 'Asia/Tehran'))
-    ->withoutOverlapping(60);
-
 Schedule::command('financial:send-due-reminders')
     ->everyFifteenMinutes()
     ->withoutOverlapping(14);
