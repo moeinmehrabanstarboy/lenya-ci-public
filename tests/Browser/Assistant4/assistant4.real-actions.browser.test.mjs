@@ -235,36 +235,73 @@ void test('browser completes real workspace tool and form preview-approval-execu
             .getByLabel('نام جدید شعبه')
             .fill('شعبه بروزرسانی‌شده از فرم مرورگر');
 
-        const updateDraftPromise = page.waitForResponse((response) => {
-            const path = new URL(response.url()).pathname;
-
-            return (
-                response.request().method() === 'PATCH' &&
-                path.startsWith('/api/ai/v1/form-drafts/') &&
-                !path.endsWith('/preview')
-            );
+        const previewButton = formCard.getByRole('button', {
+            name: 'بررسی و پیش‌نمایش',
         });
-        const formPreviewPromise = page.waitForResponse((response) => {
-            const path = new URL(response.url()).pathname;
+        const visibleFormErrors = await formCard
+            .getByRole('alert')
+            .allTextContents();
+        assert.equal(
+            await previewButton.isEnabled(),
+            true,
+            'Form preview is disabled. Visible errors: ' +
+                JSON.stringify(visibleFormErrors),
+        );
 
-            return (
-                response.request().method() === 'POST' &&
-                path.startsWith('/api/ai/v1/form-drafts/') &&
-                path.endsWith('/preview')
-            );
-        });
-        await formCard
-            .getByRole('button', { name: 'بررسی و پیش‌نمایش' })
-            .click();
+        const updateDraftPromise = page
+            .waitForResponse(
+                (response) => {
+                    const path = new URL(response.url()).pathname;
 
-        const updateDraftResponse = await updateDraftPromise;
+                    return (
+                        response.request().method() === 'PATCH' &&
+                        path.startsWith('/api/ai/v1/form-drafts/') &&
+                        !path.endsWith('/preview')
+                    );
+                },
+                { timeout: 15000 },
+            )
+            .then((response) => ({ response, error: null }))
+            .catch((error) => ({ response: null, error }));
+        const formPreviewPromise = page
+            .waitForResponse(
+                (response) => {
+                    const path = new URL(response.url()).pathname;
+
+                    return (
+                        response.request().method() === 'POST' &&
+                        path.startsWith('/api/ai/v1/form-drafts/') &&
+                        path.endsWith('/preview')
+                    );
+                },
+                { timeout: 15000 },
+            )
+            .then((response) => ({ response, error: null }))
+            .catch((error) => ({ response: null, error }));
+
+        await previewButton.click();
+
+        const updateDraftResult = await updateDraftPromise;
+        assert.ok(
+            updateDraftResult.response,
+            'Form draft update request did not complete: ' +
+                String(updateDraftResult.error),
+        );
+        const updateDraftResponse = updateDraftResult.response;
         assert.equal(
             updateDraftResponse.status(),
             200,
             'Form draft update failed: ' +
                 JSON.stringify(await updateDraftResponse.json()),
         );
-        const formPreviewResponse = await formPreviewPromise;
+
+        const formPreviewResult = await formPreviewPromise;
+        assert.ok(
+            formPreviewResult.response,
+            'Form preview request did not complete: ' +
+                String(formPreviewResult.error),
+        );
+        const formPreviewResponse = formPreviewResult.response;
         assert.equal(
             formPreviewResponse.status(),
             200,
