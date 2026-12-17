@@ -4,6 +4,7 @@ namespace Tests\Feature\Ai;
 
 use App\Ai\Knowledge\NavigationTargetRegistry;
 use App\Models\User;
+use App\Models\Workspace;
 use App\Services\Tenancy\ProvisionPersonalTenant;
 use App\Support\Tenancy\CurrentTenant;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -39,7 +40,11 @@ final class OpenPersonalAccountPageNavigationTest extends TestCase
         $this->assertSame((int) $tenant->getKey(), (int) session('current_tenant_id'));
         $this->assertDatabaseHas('audit_events', [
             'tenant_id' => $tenant->getKey(),
-            'workspace_id' => $tenant->personalWorkspace()->value('id'),
+            'workspace_id' => Workspace::withoutGlobalScopes()
+                ->where('tenant_id', $tenant->getKey())
+                ->where('personal_tenant_id', $tenant->getKey())
+                ->where('type', 'personal')
+                ->value('id'),
             'actor_user_id' => $owner->getKey(),
             'event_key' => 'tenant.switched',
         ]);
