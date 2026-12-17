@@ -51,3 +51,18 @@ Permission booleans and tenant/workspace identity must remain server-derived and
 - Switching tenant/workspace must not retain data from the previous context.
 - Partial reloads must not silently preserve stale permission or ownership data.
 - Performance improvements must include before/after measurements from the same environment.
+
+
+## Consumer mapping continuation — 2026-12-17
+
+A source-backed first-pass matrix is now recorded in TENANCY-CONSUMER-MATRIX.md. Confirmed consumers include the persistent app top navigation, dashboard, tenant/workspace switchers, ownership-transfer inbox and business workspace creation. All nine tenancy fields have identified primary page/component consumers in this first pass. The matrix is not yet a repository-wide proof; a complete scan of all 225 React page/component modules remains outstanding.
+
+Added two feature tests in tests/Feature/DashboardTest.php:
+- Full dashboard contract assertion for the shared tenancy payload.
+- Inertia partial reload assertion requesting the tenancy shared prop.
+
+These are committed in de84cfc324c306ca45663d569b4a180e0ea61a3e. The GitHub Actions API currently reports no workflow run for that commit, so these new tests are pending execution and are not claimed as passed.
+
+Existing tenant/workspace switch and isolation tests already cover membership rejection, cross-tenant workspace selection, stale/inactive/archived workspace fallback, and clearing workspace selection on tenant switch. See tests/Feature/Security/TenantSwitchTest.php, tests/Feature/Workspaces/WorkspaceSwitchTest.php, and tests/Feature/Security/TenantIsolationTest.php.
+
+No shared-prop delivery semantics have been changed. No numeric performance claim is made; baseline measurements remain open.
