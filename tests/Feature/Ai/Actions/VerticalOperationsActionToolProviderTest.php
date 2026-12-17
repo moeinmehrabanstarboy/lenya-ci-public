@@ -175,6 +175,18 @@ final class VerticalOperationsActionToolProviderTest extends TestCase
                 'branch_id' => $branch->getKey(),
                 'status' => 'waiting',
             ]);
+
+            $replayed = app(ActionLifecycleService::class)->execute(
+                (string) $action->public_id,
+                (string) $action->snapshot_hash,
+                $context,
+            );
+            $this->assertSame('completed', $replayed->status);
+            $this->assertSame(1, DB::table($case['table'])
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->where('branch_id', $branch->getKey())
+                ->count(), 'Replaying a completed action must not create a duplicate waitlist entry.');
         }
     }
 
