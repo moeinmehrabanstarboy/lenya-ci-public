@@ -1,0 +1,73 @@
+# Flame AI — Application Operation Coverage Matrix
+
+**Updated:** 2026-12-17  
+**Work branch:** feature/flame-full-application-intelligence  
+**Purpose:** Track every application domain and prevent navigation coverage from being mistaken for operational capability.
+
+## Coverage rules
+
+A page being reachable through navigation.open does **not** mean its underlying operations are available to Flame. Every operation must be registered as one of:
+
+- **Read:** bounded output, real domain service, permission and tenant/workspace/branch scope.
+- **Write:** deterministic domain service, strict input schema, preview snapshot, explicit approval, authorization recheck, idempotency, audit and failure semantics.
+- **Human-only / externally confirmed:** destructive, legally binding, payment-provider, credential, security, or otherwise high-risk transitions that cannot yet pass the existing risk policy.
+- **Not integrated:** no model-facing tool yet.
+
+Never create an unrestricted route dispatcher, SQL executor, shell executor, or arbitrary controller invocation to inflate coverage.
+
+## Existing application inventory baseline
+
+- Existing route inventory records **29 route files**, **545 direct route declarations**, and **131 React pages**. These are source-level counts, not a promise that every route or page has an AI action.
+- The AI navigation allowlist currently registers **69 destinations** (Workspace and private-account destinations combined).
+- Before this tranche, the action catalog contained 24 model-facing source-level tool keys and 3 executable writes.
+- This tranche adds 3 executable write tools through the existing ActionLifecycleService; current catalog is therefore 27 source-level keys and 6 executable writes, pending exact-head CI.
+
+## Domain matrix
+
+| Domain | Existing AI capability | Current gap / remaining operation families |
+|---|---|---|
+| AI core, memory, knowledge, voice | Chat, local inference, memory/knowledge APIs, voice, navigation and form-draft discovery | AI configuration, memory/knowledge source management and user-owned data operations need explicit tool contracts; do not expose internal runtime/session endpoints as generic tools. |
+| Navigation and workspace context | 69 allowlisted destinations; private-account signed navigation; branch directory/staff read; branch create/update | Complete the remaining page destinations and workspace settings, archive/restore, invitations, membership/roles, ownership transfers and tenant/workspace switching with explicit confirmation where context changes. |
+| Personal finance | Private-conversation summary read with owner-only personal-tenant checks | Account create/update/status; transaction create/category/reversal; budgets; saving goals; recurring rules and occurrence generation; calendar/report exports. These require a personal-scope action lifecycle, not the current workspace-only ToolPermissionGuard. |
+| Business finance and accounting | Workspace financial summary, analytics, budget read, project period report and audit read | Accounts/categories/cost centers; journal and transaction posting/reversal; financial documents; payables/receivables and settlement; bank reconciliation; cheque book/cheque lifecycle, reminders, allocations and reversals. Financial posting remains unavailable until risk and approval semantics are proven. |
+| Shared operations and inventory | Inventory read, catalog-product read, operations inventory read | Party, unit and product creation added in this tranche. Still missing product/category/unit/warehouse updates and status changes; conversions; inventory adjustment/transfer/stocktake; purchase/sale lifecycle; POS; cash shifts and movements. |
+| Store and commerce | Store inventory and product catalogue read | Store sales/purchases/returns, variants, price lists, reservations, customer operations and payments. Separate store permissions/profile gates must be preserved. |
+| Hospitality | Hotel overview and bounded room/rate/reservation/stay/housekeeping reads | Room/type/rate creation; reservation create/date change/cancel/refund; check-in/out; folio items and settlement; housekeeping task create/assign/transition. Guest identity/contact/private notes and payment details must remain protected. |
+| Restaurant | Restaurant overview and bounded menu/table/order/reservation/inventory reads | Menu/category/modifier/recipe management; dining areas/tables; reservations/waitlist; order create/status/kitchen transitions; bills, settlement and payments. Payment capture and irreversible settlement need stronger risk review. |
+| Gaming center | Gaming overview and bounded station/session/catalog reads | Tariff/time package/service/station configuration; reservation/waitlist; session start/end/settlement; bill payment; result correction. Financial and result-correction transitions need stronger risk review. |
+| Manufacturing | Bounded production-order read | BOM/work-center/station setup; costing policy and ledger mappings; order create/reserve/schedule/transition; material consumption; output/WIP issue and reversal; time logs and direct costs. |
+| Project accounting | Project list, period report and project creation | Contracts/revisions/guarantees; WBS revisions and stage weights; daily logs/progress reports; project transactions/ledger allocations; valuations/approvals/settlements/retention; documents. Financial and approval transitions need explicit per-step policies. |
+| Payroll and HR | Bounded payroll-run read | Employees, contracts/revisions/termination, rule sets, periods, time entries, corrections, run calculation/approval/posting and payslip data. Payroll PII and compensation require field-level output policy and independent reviewer checks. |
+| Tax and fiscal memory | Bounded tax submission status read | Fiscal memory/credential lifecycle, taxpayer and schema verification, invoice snapshots/revisions, dispatch/reconciliation/cancellation. Secrets, certificate material and legally binding submissions remain human-controlled unless a dedicated secure policy is approved. |
+| Loyalty | No dedicated model-facing operation provider yet | Program configuration, tiers, member enrollment/status, reward and campaign lifecycle, point award/expiry/reversal/redemption. Point-ledger immutability and idempotency are mandatory. |
+| Growth / admin | No dedicated model-facing operation provider | Leads, assignments, notes, reminders, conversions/reversals, campaigns/spend/receipts, content version/review/publish, experiments and media. Admin and public-facing actions need separate trust boundaries. |
+| Integrations: API tokens, webhooks, SMS, data exchange | Navigation only | Token issue/revoke; webhook create/activate/rotate/delete/retry; SMS consent/template/send; import mapping/confirm and export creation/download. Secret rotation, external messaging, imports and exports require explicit approval and scoped confirmation. |
+| Subscription and payment providers | Navigation / existing user-facing flows only | Plan changes/cancellation/resume, checkout, refunds, direct debit and provider callbacks. External financial movement is not eligible for generic AI execution. |
+| User profile and security | Navigation only | Profile/security/password/session/passkey operations must remain user-authenticated, explicit and protected from AI impersonation. |
+
+## Newly delivered in this tranche
+
+| Tool key | Operation | Permission | Approval | Domain service |
+|---|---|---|---|---|
+| operations.party.create | Create customer/supplier/both | operations.manage | Required | SharedOperationsService::storeParty |
+| operations.unit.create | Create measurement unit | operations.manage | Required | SharedOperationsService::storeUnit |
+| operations.product.create | Create product/service | operations.manage | Required | SharedOperationsService::storeProduct |
+
+All three are restricted to an active business Workspace and use the existing preview → explicit approval → snapshot verification → execute lifecycle. Product idempotency is derived from the trusted action UUID. No route/controller dispatch is performed.
+
+## Implementation order
+
+1. **Foundation and simple operational setup:** party, unit, product, category and warehouse operations; add exact tests and audit/authorization checks.
+2. **Operational documents:** purchase/sale drafts, receipts, returns and non-final status transitions. Keep posting, stock mutation and financial settlement separate.
+3. **Vertical workflows:** Hospitality, Restaurant and Gaming CRUD/workflow actions with profile and branch authorization.
+4. **Manufacturing and Projects:** dependency-aware draft/approval workflows, revision checks and compensating actions.
+5. **Finance, Payroll, Tax and Loyalty:** field-level privacy, independent approval, immutable ledger semantics and high-risk human confirmation.
+6. **Personal finance and user settings:** a separate personal-scope lifecycle with owner-only isolation.
+7. **Integrations and Growth:** external side effects, secrets, bulk operations and admin publishing behind dedicated confirmation and audit boundaries.
+8. **Closeout:** compare the complete runtime route inventory to this matrix, add automated tool-catalog coverage tests, full SQLite/MySQL/voice/browser CI and owner-side WAMP acceptance.
+
+## Definition of complete
+
+The mission is not complete until every supported business operation is explicitly mapped to a tool or intentionally marked human-only, every exposed operation has an automated positive/negative authorization test, every write uses the correct domain service and approval policy, every output is bounded and privacy-reviewed, and the complete route/page inventory has no unexplained gaps. A route merely appearing in the navigation catalog does not count.
+
+**Current status: partial.** The three newly added operations are implemented but awaiting exact-head CI. The matrix deliberately records the remaining work rather than claiming unrestricted full-app control.
