@@ -524,6 +524,81 @@ void describe('Lenya AI Assistant 4 browser and accessibility QA', () => {
         await context?.close();
     });
 
+    void it('drags the floating flame, restores its position after reload and keeps click activation', async () => {
+        await openFixture({ showLauncher: true });
+
+        const launcher = page.locator('.flame-assistant-launcher');
+        const flameButton = launcher.locator(
+            '.flame-assistant-visual__stage',
+        );
+        await flameButton.waitFor({ state: 'visible' });
+
+        const initial = await launcher.boundingBox();
+        assert.ok(initial, 'The floating flame launcher must be visible.');
+
+        await page.mouse.move(
+            initial.x + initial.width / 2,
+            initial.y + initial.height / 2,
+        );
+        await page.mouse.down();
+        await page.mouse.move(
+            initial.x + initial.width / 2 - 180,
+            initial.y + initial.height / 2 - 140,
+            { steps: 12 },
+        );
+        await page.waitForFunction(
+            () =>
+                document
+                    .querySelector('.flame-assistant-launcher')
+                    ?.getAttribute('data-dragging') === 'true',
+        );
+        await page.mouse.up();
+        await page.waitForFunction(
+            () =>
+                document
+                    .querySelector('.flame-assistant-launcher')
+                    ?.getAttribute('data-dragging') === 'false',
+        );
+
+        const moved = await launcher.boundingBox();
+        assert.ok(moved, 'The moved launcher must remain visible.');
+        assert.ok(
+            moved.x < initial.x - 100 && moved.y < initial.y - 80,
+            'Dragging must move the launcher to the dropped location.',
+        );
+        assert.equal(
+            await flameButton.getAttribute('aria-expanded'),
+            'false',
+            'A drag must not be interpreted as a click that opens the assistant.',
+        );
+
+        const savedPosition = await page.evaluate(() => {
+            const value = window.localStorage.getItem(
+                'lenya.ai.flame-launcher.position.v1',
+            );
+            return value ? JSON.parse(value) : null;
+        });
+        assert.ok(savedPosition);
+        assert.ok(Math.abs(savedPosition.x - moved.x) < 1.5);
+        assert.ok(Math.abs(savedPosition.y - moved.y) < 1.5);
+
+        await page.reload();
+        await launcher.waitFor({ state: 'visible' });
+        const restored = await launcher.boundingBox();
+        assert.ok(restored);
+        assert.ok(Math.abs(restored.x - moved.x) < 1.5);
+        assert.ok(Math.abs(restored.y - moved.y) < 1.5);
+
+        await flameButton.click();
+        assert.equal(
+            await page
+                .locator('.flame-assistant-overlay')
+                .getAttribute('data-open'),
+            'true',
+            'A normal click after dragging must still open the assistant.',
+        );
+    });
+
     void it('clearly discloses externally approved API processing', async () => {
         await openFixture({ runtimeMode: 'external' });
 

@@ -539,3 +539,9 @@ The repository has been merged and CI-tested, but the user's own Windows machine
 
 - Launcher-specific drag title/keyboard hints are omitted from the non-draggable full-page hero variant.
 - The frontend contract checks `touch-action: none` against the visual CSS file.
+
+
+### Real-browser drag acceptance — 2026-12-17
+
+- Added Playwright coverage for moving the floating flame, click suppression after drag, persisted localStorage coordinates, reload restoration and normal click activation after repositioning.
+- Exact-head CI is pending; WAMP desktop/mobile visual acceptance remains owner-side.

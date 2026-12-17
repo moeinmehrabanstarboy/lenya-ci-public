@@ -4310,3 +4310,9 @@ Gated live staging inference/load checks were skipped by their workflow guards; 
 
 - Accessibility hint and keyboard shortcuts are now exposed only for the floating launcher variant; the full-page hero flame is not advertised as draggable.
 - Corrected the regression contract to read the touch-action declaration from the visual stylesheet rather than the TSX source.
+
+
+### Browser coverage follow-up — 2026-12-17
+
+- Added a real Playwright regression test for the floating flame: drag to a new viewport location, verify that a drag does not activate the launcher, confirm the localStorage position, reload and verify the restored coordinates, then confirm a normal click still opens the assistant.
+- The exact-head browser, frontend, build, MySQL and security workflows must be checked before declaring this work CI-green.
