@@ -34,7 +34,6 @@ Route::middleware([...$dashboardMiddleware, 'workspace.profile:*'])->prefix('/wo
         Route::post('/catalog/products', [SharedOperationsController::class, 'storeProduct'])->middleware('throttle:30,1')->name('workspaces.operations.products.store');
         Route::patch('/catalog/products/{product}', [SharedOperationsController::class, 'updateProduct'])->middleware('throttle:20,1')->name('workspaces.operations.products.update');
         Route::patch('/catalog/products/{product}/status', [SharedOperationsController::class, 'productStatus'])->middleware('throttle:20,1')->name('workspaces.operations.products.status');
-        Route::post('/catalog/products/{product}/unit-conversions', [SharedOperationsController::class, 'storeProductUnitConversion'])->middleware('throttle:20,1')->name('workspaces.operations.products.unit-conversions.store');
         Route::post('/catalog/categories', [SharedOperationsController::class, 'storeCategory'])->middleware('throttle:20,1')->name('workspaces.operations.categories.store');
         Route::patch('/catalog/categories/{category}', [SharedOperationsController::class, 'updateCategory'])->middleware('throttle:20,1')->name('workspaces.operations.categories.update');
         Route::patch('/catalog/categories/{category}/status', [SharedOperationsController::class, 'categoryStatus'])->middleware('throttle:20,1')->name('workspaces.operations.categories.status');
