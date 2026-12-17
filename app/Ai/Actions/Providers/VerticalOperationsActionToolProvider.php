@@ -13,7 +13,9 @@ use App\Support\Tenancy\CurrentTenant;
 use App\Support\Workspaces\CurrentWorkspace;
 use App\Support\Workspaces\WorkspaceProfileAccess;
 use Illuminate\Auth\Access\AuthorizationException;
+use Illuminate\Database\Eloquent\ModelNotFoundException;
 use Illuminate\Validation\ValidationException;
+use Symfony\Component\HttpKernel\Exception\HttpExceptionInterface;
 
 final class VerticalOperationsActionToolProvider implements ExecutableAiToolProvider
 {
@@ -54,7 +56,7 @@ final class VerticalOperationsActionToolProvider implements ExecutableAiToolProv
                 if ($this->branchId($tool['service'], (int) $workspace->getKey(), $actor) === null) {
                     continue;
                 }
-            } catch (\Throwable) {
+            } catch (AuthorizationException|ModelNotFoundException|HttpExceptionInterface) {
                 continue;
             }
 
