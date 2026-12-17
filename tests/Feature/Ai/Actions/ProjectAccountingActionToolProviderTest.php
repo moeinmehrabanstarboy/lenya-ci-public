@@ -98,6 +98,8 @@ final class ProjectAccountingActionToolProviderTest extends TestCase
 
         $this->assertNotContains('projects.project.create', $keys);
         $this->assertNotContains('projects.daily_log.create', $keys);
+        $this->assertNotContains('projects.stage.create', $keys);
+        $this->assertNotContains('projects.contract.draft.create', $keys);
     }
 
     /** @return array{0: User, 1: object, 2: object, 3: array<string, mixed>} */
