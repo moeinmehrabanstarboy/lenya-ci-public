@@ -20,7 +20,7 @@ Never create an unrestricted route dispatcher, SQL executor, shell executor, or 
 - Existing route inventory records **29 route files**, **545 direct route declarations**, and **131 React pages**. These are source-level counts, not a promise that every route or page has an AI action.
 - The AI navigation allowlist currently registers **69 destinations** (Workspace and private-account destinations combined).
 - Before the Shared Operations expansion, the action catalog contained 24 model-facing source-level tool keys and 3 executable writes.
-- The Shared Operations setup tranche adds five executable writes; the subsequent draft-document tranche adds two more. The current catalog is therefore 69 source-level keys and 48 executable writes, pending exact-head CI.
+- The Shared Operations setup tranche adds five executable writes; the subsequent draft-document tranche adds two more. The current catalog is therefore 71 source-level keys and 50 executable writes, pending exact-head CI.
 
 ## Domain matrix
 
@@ -80,8 +80,10 @@ Campaign creation is draft-only; bulk award/activation and membership status cha
 |---|---|---|---|
 | `projects.project.create` | `ProjectAccountingService::createProject` | `projects.manage` | Required |
 | `projects.daily_log.create` | `ProjectAccountingService::createDailyLog` | `projects.manage` | Required |
+| `projects.stage.create` | `ProjectAccountingService::createStage` | `projects.manage` (+ finance.manage for positive budget) | Required |
+| `projects.contract.draft.create` | `ProjectAccountingService::createContract` | `projects.manage` | Required |
 
-Project budget remains metadata; financial posting, contract revision approval, guarantees, valuation approval/settlement remain separate.
+Project budget remains metadata; stages and contracts are draft-only. WBS approval, contract revision approval/signature, guarantees, valuation approval/settlement remain separate.
 
 ## Newly exposed Manufacturing writes
 
