@@ -133,3 +133,45 @@ Only Security Audit is currently verified green. Do not mark the branch fully va
 5. Keep the Flame visual invariant; continue on this feature branch only. No PR, merge, rebase, force-push, reset or branch deletion.
 
 **Status:** partial implementation. Navigation and selected read/write tools are real and scoped; full application coverage, remaining actions, final CI and WAMP acceptance are not complete.
+
+## Resume update — bounded vertical detail reads and local preview preparation (2026-12-17)
+
+### Authoritative branch state
+- Work branch: feature/flame-full-application-intelligence.
+- Current branch HEAD after the documentation-only handoff: c2e9252c75e4997da98004f28930aea787bc3b26.
+- Latest application/test candidate: 8ea8d4f581a578fb5769ccf0f2e0b893050f4278. The later commit adds only the local testing handoff document; no application code changed after the candidate.
+- Base: development at 0339f608ea3055254128e7008210a1311838a14d; comparison reports 51 commits ahead, 0 behind.
+- main and development were not written by this workstream. No PR, merge, rebase, force-push, reset or branch deletion was performed.
+
+### New implementation tranche
+- Added vertical.records.read for bounded record-level reads in the active Hotel, Restaurant and Gaming Center profiles.
+- It accepts only the exact active module/section combination, validates branch name and disambiguation, bounds returned records to 1–50, and reuses the existing profile and branch authorization services.
+- DTO mapping omits guest/player identity, contact details, private notes, internal record IDs and individual financial amounts. It reports when the underlying source sample may be truncated.
+- Extended the AI system prompt so list/detail requests select the exact registered module/section, use bounded limits, resolve branches by visible names rather than asking users for internal IDs, disclose truncation and preserve privacy and approval boundaries.
+- Added feature coverage for valid detail reads across all three verticals, cross-profile section rejection, output bounds/privacy and branch authorization.
+- Added tests/Unit/Ai/Core/Orchestration/PromptComposerVerticalGuidanceTest.php to guard the new prompt guidance and existing approval/privacy instructions.
+- No Flame visual, animation, color, microphone, launcher or panel file was changed.
+
+### CI for application/test candidate 8ea8d4f581a578fb5769ccf0f2e0b893050f4278
+- Security audit run 50127283714: success.
+- Tests run 50127283721: in progress at last poll; full SQLite PHPUnit suite was running. Frontend contracts and build had not completed.
+- MySQL 8.4 run 50127283812: in progress at last poll; complete Laravel suite was running after container initialization.
+- The general tests workflow skips Live Qwen, Persian voice, staging load and Assistant4 browser jobs under its current branch conditions; skipped jobs are not passed.
+- A dedicated real AI browser/API/action run has not yet been confirmed for this exact application candidate.
+- Owner-side Windows/WAMP browser acceptance has not been run.
+
+### Local test handoff
+- Added docs/ai-execution/flame-assistant/FULL-APPLICATION-INTELLIGENCE-LOCAL-TESTING.md.
+- It uses a separate C:\wamp64\www\lenya-flame-ai-preview Git worktree so the owner's existing C:\wamp64\www\lenya development checkout and local database remain untouched.
+- It includes isolated database setup, focused backend/frontend commands, local server startup and acceptance checks.
+- Do not use the older feature/flame-ai-assistant preview instructions in the historical handoff file for this mission.
+
+### Remaining work
+1. Poll runs 50127283721 and 50127283812 to completion; inspect exact failing job logs and fix only evidenced failures.
+2. If a failure requires a code fix, make it on this feature branch and rerun exact-head validation. Do not update the checkpoint with a green result until it is actually green.
+3. Confirm dedicated browser/API/action coverage for private navigation, private-finance isolation, vertical read tool calls and the existing action/form approval lifecycle.
+4. Continue inventorying modules against existing domain services, policies, form requests and permissions. Add write tools only when deterministic service execution, tenant/branch authorization, idempotency, audit, explicit approval and failure semantics are proven.
+5. The current write catalog remains limited to three executable writes. There is no durable multi-step workflow planner, dependency graph, compensation engine or full application write coverage. Do not describe the current implementation as unrestricted full-app control.
+6. After CI is green, use the separate WAMP worktree handoff for owner-side testing. Keep development and main untouched until explicit authorization.
+
+**Current status:** testable feature candidate prepared; security audit green; SQLite and MySQL validation still running; dedicated AI browser and owner-side WAMP acceptance outstanding.
