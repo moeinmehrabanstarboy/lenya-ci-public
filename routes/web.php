@@ -58,15 +58,6 @@ if (config('auth.email_verification_required', true)) {
 
 Route::middleware($dashboardMiddleware)->group(function () {
     Route::inertia('dashboard', 'dashboard')->name('dashboard');
-
-
-    Route::prefix('missions')->name('missions.')->group(function (): void {
-        Route::get('/', [PlatformMissionsController::class, 'index'])->name('index');
-        Route::post('/{mission}/submit', [PlatformMissionsController::class, 'submit'])
-            ->whereNumber('mission')->middleware('throttle:10,1')->name('submit');
-        Route::post('/rewards/{reward}/redeem', [\\App\\Http\\Controllers\\PlatformMissionsController::class, 'redeem'])
-            ->whereNumber('reward')->middleware('throttle:5,1')->name('rewards.redeem');
-    });
     Route::middleware('entitlement.personal-finance')->group(function () {
         Route::get('/personal-finance', ShowPersonalFinanceDashboardController::class)->name('personal-finance.index');
         Route::get('/personal-finance/accounts', [PersonalFinanceAccountController::class, 'index'])->name('personal-finance.accounts.index');
