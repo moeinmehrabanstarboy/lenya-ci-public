@@ -128,9 +128,17 @@ final class ToolSchemaValidator
 
             if (($schema['format'] ?? null) === 'date-time') {
                 $dateTimePattern = '/^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(?:\\.\\d+)?(?:Z|[+-]\\d{2}:\\d{2})$/D';
-                $dateTime = preg_match($dateTimePattern, $value) === 1
-                    ? new \\DateTimeImmutable($value)
-                    : false;
+                $dateTime = false;
+                if (preg_match($dateTimePattern, $value) === 1) {
+                    try {
+                        $parsedDateTime = new \DateTimeImmutable($value);
+                        $dateTime = $parsedDateTime->format('Y-m-d\\TH:i:s') === substr($value, 0, 19)
+                            ? $parsedDateTime
+                            : false;
+                    } catch (\\Throwable) {
+                        $dateTime = false;
+                    }
+                }
 
                 if ($dateTime === false) {
                     $errors[$path] = 'Expected a valid RFC 3339 date-time.';
