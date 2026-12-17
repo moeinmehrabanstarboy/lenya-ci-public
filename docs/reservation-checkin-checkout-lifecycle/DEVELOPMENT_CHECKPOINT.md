@@ -5,19 +5,21 @@
 **Work branch:** `feature/reservation-checkin-checkout-lifecycle`  
 **Base branch:** `development`  
 **Checkpoint parent HEAD:** `ec937f34b77dc608534de9186883441ac51812eb`
-**Current branch HEAD:** use `git rev-parse HEAD` when resuming (the checkpoint commit is created after this file content).
+**Preserved feature branch HEAD at integration:** `9f1f5f5e054eb4d7d49c2ff343df5a689a671028`. The workstream branch remains available for audit/recovery.
 **Latest fully validated application-code HEAD:** `f38aa2e35b46508680c2b7d0607a30395669c05f` (all required CI checks successful).  
 **Previous fully green application-code HEAD:** `b59c6183a3207d301f1d52a52695c847732c4d84`  
 **Base SHA at branch creation:** `f09302e96c3c4c9c4998e4ff9d6117b58664fc75`  
-**Current development HEAD (verified):** `bb76ade874a4b9d08e62ba0cee5b72af07856ae3`  
+**Integration merge commit on development:** `3f6ae81d42145e1f4b211dde3770d4eb9fe556bd` (two subsequent documentation-only commits were added to development).  
 **Current main HEAD (verified):** `6f878f5185a94fc7e0757593202f8948fccdd7bd`
 
 ## حاکمیت Git
 
 - تمام تغییرات این مأموریت فقط روی `feature/reservation-checkin-checkout-lifecycle` انجام شده‌اند.
-- هیچ commit یا push مستقیمی روی `main` یا `development` انجام نشده است.
-- هیچ PR یا Merge ایجاد/اجرا نشده و هیچ اجازه‌ای برای ادغام وجود ندارد.
-- شاخهٔ مأموریت را force-push، reset، rebase یا حذف نکن.
+- شاخهٔ `feature/reservation-checkin-checkout-lifecycle` با merge commit واقعی `3f6ae81d42145e1f4b211dde3770d4eb9fe556bd` در `development` ادغام شد؛ commit دارای دو والد و تاریخچهٔ هر دو شاخه حفظ شده است.
+- هیچ PR لازم نبود؛ ادغام مستقیم با اجازهٔ صریح مالک انجام شد.
+- شاخهٔ feature با HEAD `9f1f5f5e054eb4d7d49c2ff343df5a689a671028` برای audit/recovery حفظ شده است.
+- `main` در SHA `6f878f5185a94fc7e0757593202f8948fccdd7bd` باقی ماند و تغییر نکرد.
+- هیچ force-push، reset، rebase یا حذف شاخه‌ای انجام نشده است.
 - شاخه `development` پس از ایجاد این مأموریت به‌صورت مستقل جلو رفته و مستندات خود را تغییر داده است؛ برای حفظ جدایی شاخه مأموریت، هیچ sync یا ادغامی با آن انجام نشده است.
 - سوابق مهمان، رزرو، اقامت، فاکتور، پرداخت، refund، audit و ledger حفظ می‌شوند.
 
@@ -181,8 +183,8 @@ php artisan serve --host=127.0.0.1 --port=8001
 
 ## اقدام بعدی
 
-- دریافت clone مستقل و کپی دیتابیس به `lenya_hospitality_test`.
+- برای تست روی سیستم کاربر، شاخهٔ `development` را با آخرین HEAD دریافت کن؛ اجرای تست بصری دسکتاپ/موبایل روی clone مستقل و دیتابیس آزمایشی `lenya_hospitality_test` انجام شود.
 - آزمایش سناریوهای پذیرش، تمدید، پرداخت جزئی/کامل، بازپرداخت رزرو لغوشده/منقضی و خروج روی مرورگر دسکتاپ و موبایل.
 - خطاهای محلی را بدون ارسال اطلاعات محرمانه روی همین شاخه اصلاح کن.
 
-**وضعیت تحویل:** کد و تمام CIهای لازم روی SHA `f38aa2e35b46508680c2b7d0607a30395669c05f` موفق‌اند و شاخه از نظر کد آمادهٔ بازبینی/ادغام است. بازبینی مرورگر محلی هنوز انجام نشده و هنگام ادغام باید محتوای مستقل دو نسخهٔ `docs/DEVELOPMENT_CHECKPOINT.md` حفظ شود. هیچ PR یا Merge انجام نشده است.
+**وضعیت تحویل:** کد و تمام CIهای لازم روی SHA `f38aa2e35b46508680c2b7d0607a30395669c05f` موفق‌اند. ادغام در `development` با commit `3f6ae81d42145e1f4b211dde3770d4eb9fe556bd` انجام شد؛ بخش David و Performance Baseline در root Checkpoint هر دو حفظ شده‌اند. بازبینی مرورگر محلی روی WAMP باقی مانده است. `main` تغییر نکرده است.
