@@ -1,6 +1,24 @@
 import assert from 'node:assert/strict';
-import { readFile } from 'node:fs/promises';
+import { readdir, readFile } from 'node:fs/promises';
 import test from 'node:test';
+
+
+
+async function collectTypeScriptFiles(directory) {
+    const entries = await readdir(directory, { withFileTypes: true });
+    const nested = await Promise.all(
+        entries.map(async (entry) => {
+            const path = new URL(entry.name, directory);
+            if (entry.isDirectory()) {
+                return collectTypeScriptFiles(new URL('./', path));
+            }
+
+            return entry.isFile() && /\.tsx?$/.test(entry.name) ? [path] : [];
+        }),
+    );
+
+    return nested.flat();
+}
 
 const [
     appContent,
@@ -130,4 +148,40 @@ void test('secondary workspace and assistant navigation stay inside the Inertia 
     assert.ok(loyaltyIndex.includes('href={link.url}'));
     assert.ok(loyaltyMember.includes('/loyalty'));
     assert.ok(loyaltyMember.includes('href={link.url}'));
+});
+
+
+void test('page and component modules do not use native anchors for internal navigation', async () => {
+    const roots = [
+        new URL('../../../resources/js/pages/', import.meta.url),
+        new URL('../../../resources/js/components/', import.meta.url),
+    ];
+    const files = (await Promise.all(roots.map(collectTypeScriptFiles))).flat();
+
+    for (const file of files) {
+        const source = await readFile(file, 'utf8');
+        const anchors = [...source.matchAll(/<a\b[^>]*>/gs)].map(([tag]) => tag);
+
+        for (const anchor of anchors) {
+            if (!/\bhref\s*=/.test(anchor)) {
+                continue;
+            }
+
+            const isFragment = /\bhref\s*=\s*(?:"\#|'#|\{\s*["']#)/.test(anchor);
+            const isDownload = /\bdownload(?:\s|=|>)/.test(anchor);
+            const opensExternal = /\btarget\s*=\s*["']_blank["']/.test(anchor);
+            const explicitExternal = /\bhref\s*=\s*["'](?:https?:|mailto:|tel:)/.test(anchor);
+
+            assert.ok(
+                isFragment || isDownload || opensExternal || explicitExternal,
+                file.pathname + ' contains a native anchor for a possible internal route: ' + anchor,
+            );
+        }
+
+        assert.doesNotMatch(
+            source,
+            /window\.location\.(?:assign|replace)/,
+            file.pathname + ' must use the Inertia router for internal navigation.',
+        );
+    }
 });
