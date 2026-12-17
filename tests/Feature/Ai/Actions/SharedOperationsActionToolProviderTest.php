@@ -659,5 +659,4 @@ final class SharedOperationsActionToolProviderTest extends TestCase
             ->where('purchase_order_id', $orderId)
             ->count());
     }
-
 }
