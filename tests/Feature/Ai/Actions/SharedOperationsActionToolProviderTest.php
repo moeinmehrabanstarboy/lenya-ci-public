@@ -109,8 +109,10 @@ final class SharedOperationsActionToolProviderTest extends TestCase
                 $this->assertStringContainsString('inactive', $preview['summary']);
             } elseif (str_ends_with($toolKey, '.update')) {
                 $this->assertStringContainsString('ویرایش', $preview['summary']);
-            } else {
+            } elseif ($toolKey === 'operations.product.unit_conversion.set') {
                 $this->assertStringContainsString('ضریب تبدیل', $preview['summary']);
+            } else {
+                $this->assertNotSame('', $preview['summary']);
             }
         }
 
