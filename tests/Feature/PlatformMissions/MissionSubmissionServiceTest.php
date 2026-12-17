@@ -122,6 +122,27 @@ class MissionSubmissionServiceTest extends TestCase
         $service->review($second, $reviewer, 'approve');
     }
 
+    public function test_cooldown_is_rechecked_when_multiple_periods_are_pending(): void
+    {
+        $user = User::factory()->create();
+        $reviewer = User::factory()->create();
+        $mission = $this->mission([
+            'recurrence' => 'daily',
+            'per_user_limit' => 0,
+            'cooldown_hours' => 24,
+        ]);
+        $service = app(MissionSubmissionService::class);
+
+        $first = $service->submit($user, $mission, 'ارسال اول', null, false);
+        $this->travel(25)->hours();
+        $second = $service->submit($user, $mission, 'ارسال دوم', null, false);
+
+        $service->review($first, $reviewer, 'approve');
+
+        $this->expectException(ValidationException::class);
+        $service->review($second, $reviewer, 'approve');
+    }
+
     public function test_duplicate_submission_for_the_same_period_is_rejected(): void
     {
         $user = User::factory()->create();
