@@ -137,3 +137,15 @@ HEAD کد در حال اعتبارسنجی: edab29eec1015b75367596f89472ed690c35
 - تست مرورگر واقعی و QA بصری RTL/mobile/desktop/keyboard/screen-reader هنوز انجام نشده است.
 - main روی `6f878f5185a94fc7e0757593202f8948fccdd7bd` و development روی `cad7bb05e3c98a4560d5e224953330982dc0d569` باقی مانده‌اند؛ no PR/merge.
 - اقدام بعدی: تکمیل خواندن خروجی دو run فوق، اصلاح failureها در همین شاخه و اجرای مجدد تست‌های مربوطه. سپس وضعیت merge-readiness گزارش شود؛ ادغام نیازمند اجازه صریح است.
+
+
+## Final integration record — 2026-12-17
+
+- PR #162, `feature/reservation-booking-wizard` → `development`: **merged and closed**.
+- Merge commit: `9ede1fc921502ef63c73a1ddd15968cbadbdf12e`.
+- Parents: development `6ec57265bf56caa450bdcb7f1a45fceb544165ba`; feature `abc7f5ca25efa4a792e468bc54107be052487ead`.
+- The feature branch remains preserved for audit/recovery. The merge retains the independent housekeeping updates and both frontend contract suites.
+- Source-head validation: SQLite/full quality, MySQL 8.4 full suite and migration rollback/reapply, and Composer/npm dependency audit all passed (runs `50104027055`, `50104026875`, `50104027047`).
+- Post-merge exact-head validation on `9ede1fc`: tests `50109896545` queued; MySQL `50109896358`, security audit `50109896207`, frontend formatter `50109896234`, WAMP AI setup validation `50109896356`, and Growth validation `50109896354` in progress. Do not mark the integrated branch fully validated until these conclude.
+- Manual browser acceptance remains pending: Jalali arrival/departure selection and checkout-day boundary, blocked nights, capacity/rates, validation recovery, idempotency, RTL/mobile/desktop, keyboard and screen-reader.
+- `main` remains unchanged at `6f878f5185a94fc7e0757593202f8948fccdd7bd`; source branch remains available.
