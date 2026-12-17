@@ -165,16 +165,6 @@ async function handleRequest(request, response) {
     send(response, 404, 'text/plain; charset=utf-8', 'Not Found');
 }
 
-function cachePaths(caches) {
-    return Promise.all(
-        caches.map(async (name) => {
-            const cache = await window.caches.open(name);
-            const requests = await cache.keys();
-
-            return requests.map((request) => new URL(request.url).pathname);
-        }),
-    ).then((groups) => groups.flat());
-}
 
 void describe('Lenya PWA offline, privacy and IndexedDB browser acceptance', () => {
     before(async () => {
@@ -287,7 +277,9 @@ void describe('Lenya PWA offline, privacy and IndexedDB browser acceptance', () 
     void it('serves the installable Persian RTL manifest and both PNG icons', async () => {
         const manifest = await page.evaluate(async () => {
             const response = await fetch('/manifest.webmanifest');
-            assertResponse(response);
+            if (!response.ok) {
+                throw new Error('Unexpected HTTP status: ' + response.status);
+            }
             return response.json();
         });
 
@@ -339,7 +331,18 @@ void describe('Lenya PWA offline, privacy and IndexedDB browser acceptance', () 
             });
 
             const names = await caches.keys();
-            return cachePaths(names);
+            const paths = [];
+
+            for (const name of names) {
+                const cache = await caches.open(name);
+                const requests = await cache.keys();
+
+                for (const request of requests) {
+                    paths.push(new URL(request.url).pathname);
+                }
+            }
+
+            return paths;
         });
 
         assert.ok(paths.includes('/offline.html'));
@@ -569,8 +572,3 @@ void describe('Lenya PWA offline, privacy and IndexedDB browser acceptance', () 
     });
 });
 
-function assertResponse(response) {
-    if (!response.ok) {
-        throw new Error(`Unexpected HTTP status: ${response.status}`);
-    }
-}

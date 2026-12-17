@@ -104,7 +104,7 @@ void test('React entrypoint registers PWA enhancement without replacing Inertia 
     assert.match(app, /AssistantShell/);
     assert.match(
         registration,
-        /navigator\.serviceWorker\.register\('\/sw\.js'/,
+        /navigator\.serviceWorker\s*\.register\('\/sw\.js'/,
     );
     assert.match(registration, /updateViaCache:\s*'none'/);
 });
