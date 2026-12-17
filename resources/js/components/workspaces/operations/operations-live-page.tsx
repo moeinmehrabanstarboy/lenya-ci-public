@@ -3244,12 +3244,22 @@ export default function OperationsLivePage({
                                         label: 'مانده سیستم',
                                     },
                                     {
+                                        key: 'entered_quantity',
+                                        label: 'مقدار ثبت‌شده',
+                                        render: (row) => row.entered_quantity ?? row.counted_quantity,
+                                    },
+                                    {
+                                        key: 'entered_unit_name',
+                                        label: 'واحد شمارش',
+                                        render: (row) => row.entered_unit_symbol || row.entered_unit_name || 'واحد پایه',
+                                    },
+                                    {
                                         key: 'counted_quantity',
-                                        label: 'شمارش واقعی',
+                                        label: 'شمارش (واحد پایه)',
                                     },
                                     {
                                         key: 'difference_quantity',
-                                        label: 'اختلاف',
+                                        label: 'اختلاف (واحد پایه)',
                                     },
                                     { key: 'note', label: 'یادداشت' },
                                 ]}
@@ -3268,6 +3278,12 @@ export default function OperationsLivePage({
                                     { key: 'sku', label: 'کد' },
                                     { key: 'warehouse_name', label: 'انبار' },
                                     { key: 'quantity', label: 'موجودی' },
+                                    {
+                                        key: 'unit_symbol',
+                                        label: 'واحد',
+                                        render: (row) => row.unit_symbol || row.unit_name || '—',
+                                    },
+                                    { key: 'available_quantity', label: 'موجودی آزاد' },
                                 ]}
                             />
                             <Pager value={records.balances} />
@@ -3292,7 +3308,17 @@ export default function OperationsLivePage({
                                         key: 'destination_warehouse_name',
                                         label: 'به انبار',
                                     },
-                                    { key: 'quantity', label: 'مقدار' },
+                                    {
+                                        key: 'entered_quantity',
+                                        label: 'مقدار ثبت‌شده',
+                                        render: (row) => row.entered_quantity ?? row.quantity,
+                                    },
+                                    {
+                                        key: 'entered_unit_name',
+                                        label: 'واحد ورودی',
+                                        render: (row) => row.entered_unit_symbol || row.entered_unit_name || 'واحد پایه',
+                                    },
+                                    { key: 'quantity', label: 'مقدار موجودی پایه' },
                                     { key: 'reason', label: 'دلیل' },
                                     { key: 'actor_name', label: 'ثبت‌کننده' },
                                 ]}
@@ -3312,7 +3338,17 @@ export default function OperationsLivePage({
                                     { key: 'product_name', label: 'کالا' },
                                     { key: 'warehouse_name', label: 'انبار' },
                                     { key: 'type', label: 'نوع گردش' },
-                                    { key: 'quantity', label: 'تغییر مقدار' },
+                                    {
+                                        key: 'entered_quantity',
+                                        label: 'مقدار ثبت‌شده',
+                                        render: (row) => row.entered_quantity ?? row.quantity,
+                                    },
+                                    {
+                                        key: 'entered_unit_name',
+                                        label: 'واحد ورودی',
+                                        render: (row) => row.entered_unit_symbol || row.entered_unit_name || row.stock_unit_symbol || row.stock_unit_name || 'واحد پایه',
+                                    },
+                                    { key: 'quantity', label: 'تغییر موجودی پایه' },
                                     { key: 'reason', label: 'دلیل' },
                                     {
                                         key: 'reference_type',

@@ -1161,6 +1161,7 @@ class SharedOperationsService
                 'operations_stocktake_items.*',
                 'operations_products.name as product_name',
                 'operations_products.sku',
+                'operations_products.unit as product_unit',
                 'entered_units.name as entered_unit_name',
                 'entered_units.symbol as entered_unit_symbol',
             )
