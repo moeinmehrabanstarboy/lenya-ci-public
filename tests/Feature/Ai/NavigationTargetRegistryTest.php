@@ -30,6 +30,7 @@ class NavigationTargetRegistryTest extends TestCase
     public function test_registry_returns_only_registered_internal_targets_for_current_workspace(): void
     {
         $owner = User::factory()->create();
+        app(ProvisionPersonalTenant::class)->execute($owner);
         $tenant = Tenant::query()->create([
             'name' => 'AI navigation tenant',
             'created_by' => $owner->getKey(),
