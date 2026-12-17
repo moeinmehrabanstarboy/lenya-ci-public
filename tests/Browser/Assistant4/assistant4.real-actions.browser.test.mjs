@@ -294,8 +294,7 @@ void test('browser completes real workspace tool and form preview-approval-execu
         );
         assert.equal(
             beforeFormApproval.branches.some(
-                (branch) =>
-                    branch.name === 'شعبه بروزرسانی‌شده از فرم مرورگر',
+                (branch) => branch.name === 'شعبه بروزرسانی‌شده از فرم مرورگر',
             ),
             false,
             'A form preview must not apply the proposed branch update.',
