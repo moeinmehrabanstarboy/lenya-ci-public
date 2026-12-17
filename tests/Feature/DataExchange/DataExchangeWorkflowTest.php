@@ -71,7 +71,7 @@ final class DataExchangeWorkflowTest extends TestCase
         $workspaceId = (int) $workspace->getKey();
 
         $smallFile = UploadedFile::fake()->create('oversized.csv', 1);
-        $oversizedFile = \\Mockery::mock($smallFile)->makePartial();
+        $oversizedFile = \Mockery::mock($smallFile)->makePartial();
         $oversizedFile->shouldReceive('getSize')
             ->once()
             ->andReturn((10 * 1024 * 1024) + 1);
