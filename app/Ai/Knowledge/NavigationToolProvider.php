@@ -78,7 +78,6 @@ final class NavigationToolProvider implements AiToolProvider
                     'target' => [
                         'id' => $targetKey,
                         'label' => (string) $target['label'],
-                        'scope' => (string) $target['scope'],
                     ],
                 ];
             }
