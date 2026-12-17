@@ -88,9 +88,13 @@ void test('service worker limits cache writes to fingerprinted build assets', ()
 
 void test('service worker validates asset MIME types before writing to Cache Storage', () => {
     assert.ok(serviceWorker.includes('BUILD_ASSET_MIME_TYPES'));
-    assert.ok(serviceWorker.includes('function hasExpectedBuildAssetContentType'));
     assert.ok(
-        serviceWorker.includes('hasExpectedBuildAssetContentType(url, response)'),
+        serviceWorker.includes('function hasExpectedBuildAssetContentType'),
+    );
+    assert.ok(
+        serviceWorker.includes(
+            'hasExpectedBuildAssetContentType(url, response)',
+        ),
     );
     assert.ok(serviceWorker.includes("css: ['text/css']"));
     assert.ok(serviceWorker.includes("js: ['text/javascript'"));

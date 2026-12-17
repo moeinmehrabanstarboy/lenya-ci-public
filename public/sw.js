@@ -14,7 +14,11 @@ const BUILD_ASSET_PATH_PATTERN =
 const BUILD_ASSET_MIME_TYPES = {
     css: ['text/css'],
     js: ['text/javascript', 'application/javascript', 'application/ecmascript'],
-    mjs: ['text/javascript', 'application/javascript', 'application/ecmascript'],
+    mjs: [
+        'text/javascript',
+        'application/javascript',
+        'application/ecmascript',
+    ],
     woff: ['font/woff', 'application/font-woff'],
     woff2: ['font/woff2', 'application/font-woff2'],
     ttf: ['font/ttf', 'application/x-font-ttf'],
@@ -48,9 +52,7 @@ function hasExpectedBuildAssetContentType(url, response) {
         .toLowerCase();
 
     return Boolean(
-        allowedTypes &&
-            contentType &&
-            allowedTypes.includes(contentType),
+        allowedTypes && contentType && allowedTypes.includes(contentType),
     );
 }
 
