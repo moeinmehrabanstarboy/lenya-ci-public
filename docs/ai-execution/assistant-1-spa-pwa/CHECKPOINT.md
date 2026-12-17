@@ -126,3 +126,14 @@ Latest observed GitHub Actions state:
 - Exact new-head GitHub combined status is empty and Actions workflow run list is empty; all three newly added tests remain pending validation.
 - Current compare after code/test commits: feature 78 ahead / 5 behind development; merge base remains dde626971bcd499065f0e8e3212116a949aecd3e.
 - development and main remain untouched. No merge/rebase/cherry-pick or PR.
+
+
+## Resume checkpoint — 2026-12-17 (local handoff and branch verification)
+- Verified live refs through GitHub branch endpoints: feature = 52c09fdf6462fbd947252103fa254ad8ad3e1a84; development = 0339f608ea3055254128e7008210a1311838a14d; main = 0339f608ea3055254128e7008210a1311838a14d. Both development and main remain untouched.
+- Current compare to both development and main: feature 83 ahead / 5 behind; merge base dde626971bcd499065f0e8e3212116a949aecd3e.
+- Added a tenant-switch stale-prop regression assertion to TenantSwitchTest (commit 7ff37aae847606c510af47c4f1df206472ecdc88).
+- Added isolated WAMP local validation commands to LOCAL-TESTING-HANDOFF.md (commit 52c09fdf6462fbd947252103fa254ad8ad3e1a84). The handoff uses a separate detached worktree and a dedicated test database, preserving the existing C:\\wamp64\\www\\lenya checkout.
+- Three new backend tests (dashboard tenancy contract, Inertia partial tenancy reload, tenant-switch stale-workspace response) have not run. GitHub combined status is empty and Actions run list is empty for the latest test commit; no local PHPUnit run was possible. Do not mark them as passed.
+- Existing validated code SHA remains 46bb243; prior PWA/security/full SQLite/MySQL CI results are unchanged, but they do not cover the new tests.
+- Current blockers: obtain valid execution for new tests; finish repository-wide 225-module tenancy consumer scan; complete API object-level and 592-route authorization audit; measure query count/DB time/payload and browser navigation performance; verify back/forward/partial/deferred/state behavior; reconcile the five target-side commits only after explicit authorization; then run exact-head CI and owner WAMP acceptance.
+- No PR, merge, rebase or cherry-pick was created/performed.
