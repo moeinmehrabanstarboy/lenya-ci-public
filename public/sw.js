@@ -11,11 +11,46 @@ const PRECACHE_URLS = ['/offline.html', '/manifest.webmanifest'];
 const BUILD_ASSET_PATH_PATTERN =
     /^\/build\/assets\/(?:.*\/)?[^/]+-[A-Za-z0-9_-]{8}\.(?:css|js|mjs|woff2?|ttf|otf|svg|png|jpe?g|webp|avif|gif|ico|wasm)$/i;
 
+const BUILD_ASSET_MIME_TYPES = {
+    css: ['text/css'],
+    js: ['text/javascript', 'application/javascript', 'application/ecmascript'],
+    mjs: ['text/javascript', 'application/javascript', 'application/ecmascript'],
+    woff: ['font/woff', 'application/font-woff'],
+    woff2: ['font/woff2', 'application/font-woff2'],
+    ttf: ['font/ttf', 'application/x-font-ttf'],
+    otf: ['font/otf', 'application/x-font-otf'],
+    svg: ['image/svg+xml'],
+    png: ['image/png'],
+    jpg: ['image/jpeg'],
+    jpeg: ['image/jpeg'],
+    webp: ['image/webp'],
+    avif: ['image/avif'],
+    gif: ['image/gif'],
+    ico: ['image/vnd.microsoft.icon', 'image/x-icon'],
+    wasm: ['application/wasm'],
+};
+
 function isFingerprintBuildAsset(url) {
     return (
         url.origin === self.location.origin &&
         url.search === '' &&
         BUILD_ASSET_PATH_PATTERN.test(url.pathname)
+    );
+}
+
+function hasExpectedBuildAssetContentType(url, response) {
+    const extension = url.pathname.split('.').pop()?.toLowerCase();
+    const allowedTypes = extension ? BUILD_ASSET_MIME_TYPES[extension] : null;
+    const contentType = response.headers
+        .get('content-type')
+        ?.split(';', 1)[0]
+        .trim()
+        .toLowerCase();
+
+    return Boolean(
+        allowedTypes &&
+            contentType &&
+            allowedTypes.includes(contentType),
     );
 }
 
@@ -122,7 +157,11 @@ self.addEventListener('fetch', (event) => {
 
                 const response = await fetch(request);
 
-                if (response.ok && response.type === 'basic') {
+                if (
+                    response.ok &&
+                    response.type === 'basic' &&
+                    hasExpectedBuildAssetContentType(url, response)
+                ) {
                     try {
                         await cache.put(request, response.clone());
                         await pruneBuildAssetCache(cache);
