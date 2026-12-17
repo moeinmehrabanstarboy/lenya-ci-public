@@ -32,8 +32,8 @@ class MissionEvidenceStorageTest extends TestCase
             'status' => PlatformMission::STATUS_ACTIVE,
         ]);
 
-        $file = UploadedFile::fake()->createWithContent('proof.pdf', 'private mission evidence');
-        $expectedContent = $file->getContent();
+        $expectedContent = "%PDF-1.4\n1 0 obj\n<<>>\nendobj\ntrailer\n<<>>\n%%EOF";
+        $file = UploadedFile::fake()->createWithContent('proof.pdf', $expectedContent);
 
         $this->actingAs($user)->post('/missions/'.$mission->getKey().'/submissions', [
             'evidence_file' => $file,
