@@ -8,6 +8,7 @@ use App\Ai\Actions\ToolRegistry;
 use App\Ai\Actions\Providers\VerticalOperationsActionToolProvider;
 use App\Models\Plan;
 use App\Models\User;
+use App\Services\Hospitality\HospitalityService;
 use App\Services\Tenancy\ProvisionPersonalTenant;
 use App\Services\Workspaces\CreateBranch;
 use App\Services\Workspaces\CreateBusinessWorkspace;
@@ -84,6 +85,7 @@ final class VerticalOperationsActionToolProviderTest extends TestCase
                 'type' => 'hotel',
                 'actions' => [
                     ['hospitality.rate.create', ['room_type_id' => 1, 'name' => 'تعرفه پایه', 'nightly_rate' => '1000000', 'valid_from' => '2027-01-01', 'minimum_nights' => 1, 'max_occupancy' => 2]],
+                    ['hospitality.housekeeping.task.transition', ['task_id' => 1, 'expected_revision' => 1, 'next_status' => 'in_progress', 'reason' => 'شروع کار']],
                 ],
             ],
             [
@@ -93,6 +95,7 @@ final class VerticalOperationsActionToolProviderTest extends TestCase
                     ['restaurant.menu_item.create', ['category_id' => 1, 'name' => 'غذای آزمایشی', 'price' => '250000']],
                     ['restaurant.reservation.create', ['guest_name' => 'مهمان آزمایشی', 'party_size' => 3, 'starts_at' => '2027-01-03T18:00:00+03:30', 'ends_at' => '2027-01-03T19:00:00+03:30']],
                     ['restaurant.waitlist.create', ['guest_name' => 'مهمان صف آزمایشی', 'party_size' => 3]],
+                    ['restaurant.waitlist.transition', ['entry_id' => 1, 'expected_revision' => 1, 'next_status' => 'ready', 'reason' => 'میز آماده شد']],
                 ],
             ],
             [
@@ -103,6 +106,7 @@ final class VerticalOperationsActionToolProviderTest extends TestCase
                     ['gaming.catalog_service.create', ['name' => 'نوشیدنی', 'category' => 'drink', 'unit_name' => 'عدد', 'unit_price' => '30000']],
                     ['gaming.reservation.create', ['guest_name' => 'بازیکن آزمایشی', 'device_type' => 'playstation', 'party_size' => 2, 'duration_minutes' => 60, 'starts_at' => '2027-01-03T18:00:00+03:30']],
                     ['gaming.waitlist.create', ['guest_name' => 'بازیکن صف آزمایشی', 'device_type' => 'playstation', 'party_size' => 2]],
+                    ['gaming.waitlist.transition', ['entry_id' => 1, 'expected_revision' => 1, 'next_status' => 'ready', 'reason' => 'ایستگاه آماده شد']],
                 ],
             ],
         ];
@@ -133,12 +137,16 @@ final class VerticalOperationsActionToolProviderTest extends TestCase
                 'tool' => 'restaurant.waitlist.create',
                 'arguments' => ['guest_name' => 'مهمان صف چرخه', 'party_size' => 3],
                 'table' => 'restaurant_waitlist_entries',
+                'events' => 'restaurant_waitlist_events',
+                'transition_tool' => 'restaurant.waitlist.transition',
             ],
             [
                 'type' => 'gaming_center',
                 'tool' => 'gaming.waitlist.create',
                 'arguments' => ['guest_name' => 'بازیکن صف چرخه', 'device_type' => 'playstation', 'party_size' => 2],
                 'table' => 'gaming_waitlist_entries',
+                'events' => 'gaming_waitlist_events',
+                'transition_tool' => 'gaming.waitlist.transition',
             ],
         ];
 
@@ -187,7 +195,148 @@ final class VerticalOperationsActionToolProviderTest extends TestCase
                 ->where('workspace_id', $workspace->getKey())
                 ->where('branch_id', $branch->getKey())
                 ->count(), 'Replaying a completed action must not create a duplicate waitlist entry.');
+            $entry = DB::table($case['table'])
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->where('branch_id', $branch->getKey())
+                ->first();
+
+            $transition = app(ActionLifecycleService::class)->createPreview(
+                $case['transition_tool'],
+                [
+                    'entry_id' => (int) $entry->id,
+                    'expected_revision' => (int) $entry->revision,
+                    'next_status' => 'ready',
+                    'reason' => 'نوبت آماده ارائه است',
+                ],
+                'vertical-waitlist-transition-'.($index + 1).'-0001',
+                $context,
+            );
+
+            $this->assertDatabaseHas($case['table'], [
+                'tenant_id' => $tenant->getKey(),
+                'workspace_id' => $workspace->getKey(),
+                'branch_id' => $branch->getKey(),
+                'id' => $entry->id,
+                'status' => 'waiting',
+                'revision' => 1,
+            ]);
+            $this->assertDatabaseMissing($case['events'], [
+                'tenant_id' => $tenant->getKey(),
+                'workspace_id' => $workspace->getKey(),
+                'branch_id' => $branch->getKey(),
+                'idempotency_key' => 'ai-action:'.$transition->public_id,
+            ]);
+
+            app(ActionLifecycleService::class)->approve(
+                (string) $transition->public_id,
+                (string) $transition->snapshot_hash,
+                $context,
+            );
+            $completedTransition = app(ActionLifecycleService::class)->execute(
+                (string) $transition->public_id,
+                (string) $transition->snapshot_hash,
+                $context,
+            );
+
+            $this->assertSame('completed', $completedTransition->status);
+            $this->assertSame('updated', $completedTransition->result['status']);
+            $this->assertDatabaseHas($case['table'], [
+                'tenant_id' => $tenant->getKey(),
+                'workspace_id' => $workspace->getKey(),
+                'branch_id' => $branch->getKey(),
+                'id' => $entry->id,
+                'status' => 'ready',
+                'revision' => 2,
+            ]);
+
+            app(ActionLifecycleService::class)->execute(
+                (string) $transition->public_id,
+                (string) $transition->snapshot_hash,
+                $context,
+            );
+            $this->assertSame(1, DB::table($case['events'])
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->where('branch_id', $branch->getKey())
+                ->where('idempotency_key', 'ai-action:'.$transition->public_id)
+                ->count(), 'Replaying a completed transition must not duplicate the waitlist event.');
         }
+    }
+
+
+    public function test_housekeeping_transition_requires_approval_and_revision_checked_replay(): void
+    {
+        [$owner, $tenant, $workspace, $branch, $context] = $this->createBusinessContext('hotel');
+        $workspaceId = (int) $workspace->getKey();
+        $branchId = (int) $branch->getKey();
+        $hospitality = app(HospitalityService::class);
+
+        $roomTypeId = $hospitality->createRoomType($workspaceId, $branchId, $owner, [
+            'name' => 'اتاق خانه‌داری چرخه',
+            'capacity' => 2,
+        ]);
+        $roomId = $hospitality->createRoom($workspaceId, $branchId, $owner, [
+            'room_type_id' => $roomTypeId,
+            'room_number' => 'HK-101',
+        ]);
+        $taskId = $hospitality->createHousekeepingTask($workspaceId, $branchId, $owner, [
+            'room_id' => $roomId,
+            'task_type' => 'cleaning',
+            'priority' => 'normal',
+            'title' => 'نظافت اتاق آزمایشی',
+            'idempotency_key' => 'housekeeping-transition-task-0001',
+        ]);
+
+        $lifecycle = app(ActionLifecycleService::class);
+        $action = $lifecycle->createPreview(
+            'hospitality.housekeeping.task.transition',
+            [
+                'task_id' => $taskId,
+                'expected_revision' => 1,
+                'next_status' => 'in_progress',
+                'reason' => 'شروع نظافت',
+            ],
+            'housekeeping-transition-preview-0001',
+            $context,
+        );
+
+        $this->assertDatabaseHas('hospitality_housekeeping_tasks', [
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $workspaceId,
+            'branch_id' => $branchId,
+            'id' => $taskId,
+            'status' => 'pending',
+            'revision' => 1,
+        ]);
+        $this->assertDatabaseMissing('hospitality_housekeeping_events', [
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $workspaceId,
+            'branch_id' => $branchId,
+            'idempotency_key' => 'ai-action:'.$action->public_id,
+        ]);
+
+        $lifecycle->approve((string) $action->public_id, (string) $action->snapshot_hash, $context);
+        $completed = $lifecycle->execute((string) $action->public_id, (string) $action->snapshot_hash, $context);
+
+        $this->assertSame('completed', $completed->status);
+        $this->assertSame('updated', $completed->result['status']);
+        $this->assertDatabaseHas('hospitality_housekeeping_tasks', [
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $workspaceId,
+            'branch_id' => $branchId,
+            'id' => $taskId,
+            'status' => 'in_progress',
+            'revision' => 2,
+        ]);
+
+        $lifecycle->execute((string) $action->public_id, (string) $action->snapshot_hash, $context);
+        $this->assertSame(1, DB::table('hospitality_housekeeping_events')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspaceId)
+            ->where('branch_id', $branchId)
+            ->where('idempotency_key', 'ai-action:'.$action->public_id)
+            ->count());
     }
 
     public function test_vertical_write_tools_are_not_available_to_branch_members_without_manage_permission(): void
