@@ -4829,3 +4829,16 @@ All validation below ran against feature HEAD `41df52134434a293a272a589d7be479c1
 - Manual Windows/WAMP browser acceptance remains outstanding.
 - Files changed by this checkpoint-only follow-up: `docs/DEVELOPMENT_CHECKPOINT.md`. No application code changed in this follow-up.
 - Next: poll all queued runs on merge SHA `f060d3369a710d5fd2e4feca8b59902a43f3ad4d`; investigate and rerun the Faki visual login failure; record final outcomes. Keep all further development on `development`; leave `main` untouched unless separately authorized.
+
+ 
+## Dashboard blank-render resilience — 2026-12-17
+
+- Owner reported that opening the dashboard can show a blank/white page.
+- Live ref verification before the fix: `development` = `f4b3b51e8288ec749569697dc8143c33e31d2c47`; `main` = `0339f608ea3055254128e7008210a1311838a14d`. `development` is 101 commits ahead of `main`; no changes were made to `main`.
+- Source inspection found a fail-closed visual state: `.dashboard-motion-ready [data-dashboard-reveal]:not(.is-dashboard-visible)` set dashboard regions to `opacity: 0` until IntersectionObserver reported intersection. If observation stalled or failed after the global class was added, page content could remain invisible.
+- Defensive fix on `development`: reveal animation is now non-blocking and the not-yet-observed elements remain visible. Added a frontend regression assertion in `tests/Frontend/CoreWorkspace/core-workspace.test.mjs`.
+- Commits: CSS `da41cfb33cd9c1c731423fa6c42ccea1cfb340cc`; regression test `aaa9c6be80d6675d4f0eaa9975cb2f9beba91aeb`.
+- Tests have not yet been executed in this environment; no pass is claimed. Exact-head GitHub Actions must be checked after the final checkpoint update.
+- Root-cause confidence: this fixes a concrete dashboard blanking failure mode found in source; it does not yet prove it is the only cause of the owner's observed blank screen. Browser/WAMP verification remains required.
+- Next: run the Core Workspace frontend contract, TypeScript check, production build and dashboard browser test on the updated development head; then update the local WAMP checkout without touching its database.
+- `main` remains untouched. All work is directly on `development`.
