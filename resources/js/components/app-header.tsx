@@ -166,6 +166,7 @@ export function AppHeader({ breadcrumbs = [] }: Props) {
                                     >
                                         <Link
                                             href={item.href}
+                                            prefetch
                                             aria-current={
                                                 isCurrentUrl(item.href)
                                                     ? 'page'
