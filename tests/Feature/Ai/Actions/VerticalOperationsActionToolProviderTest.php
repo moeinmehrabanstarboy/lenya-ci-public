@@ -144,8 +144,6 @@ final class VerticalOperationsActionToolProviderTest extends TestCase
 
         foreach ($cases as $index => $case) {
             [, $tenant, $workspace, $branch, $context] = $this->createBusinessContext($case['type']);
-            $context['action_public_id'] = (string) \Illuminate\Support\Str::uuid();
-
             $action = app(ActionLifecycleService::class)->createPreview(
                 $case['tool'],
                 $case['arguments'],
