@@ -19,12 +19,13 @@ void test('user mission routes require the authenticated dashboard middleware an
 void test('admin mission management remains behind the platform admin middleware', () => {
     const routes = read('routes/growth.php');
     const controller = read('app/Http/Controllers/Growth/PlatformMissionsAdminController.php');
+    const submission = read('app/Services/PlatformMissions/MissionSubmissionService.php');
 
     assert.ok(routes.includes("->middleware(['auth', EnsureGrowthPlatformAdmin::class, 'throttle:growth-admin'])"));
     assert.ok(routes.includes("[PlatformMissionsAdminController::class, 'review']"));
     assert.ok(routes.includes("[PlatformMissionsAdminController::class, 'adjustPoints']"));
     assert.ok(routes.includes("[PlatformMissionsAdminController::class, 'downloadEvidence']"));
-    assert.ok(controller.includes("mission.approved"));
+    assert.ok(submission.includes("mission.approved"));
     assert.ok(controller.includes("points.manually_adjusted"));
     assert.ok(controller.includes("mission.evidence_downloaded"));
 });
