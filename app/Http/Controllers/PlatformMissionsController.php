@@ -39,7 +39,7 @@ final class PlatformMissionsController extends Controller
             ->where(fn ($query) => $query->whereNull('target_user_ids')
                 ->orWhereJsonLength('target_user_ids', 0)
                 ->orWhereJsonContains('target_user_ids', $user->getKey()))
-            ->with(['progress' => fn ($query) => $query->where('user_id', $user->getKey())->latest()->limit(1)])
+            ->with(['progress' => fn ($query) => $query->where('user_id', $user->getKey())])
             ->orderBy('category')
             ->orderBy('points_reward')
             ->get()
@@ -54,8 +54,8 @@ final class PlatformMissionsController extends Controller
                 'verification_method' => $mission->verification_method,
                 'evidence_required' => (bool) $mission->evidence_required,
                 'ends_at' => $mission->ends_at?->toIso8601String(),
-                'status' => $mission->progress->first()?->status ?? 'available',
-                'review_note' => $mission->progress->first()?->review_note,
+                'status' => $mission->progress->firstWhere('period_key', $this->periodKey($mission))?->status ?? 'available',
+                'review_note' => $mission->progress->firstWhere('period_key', $this->periodKey($mission))?->review_note,
             ]);
 
         $rewards = PlatformReward::query()
@@ -111,6 +111,18 @@ final class PlatformMissionsController extends Controller
                 ]),
             'redemptionKey' => (string) Str::uuid(),
         ]);
+    }
+
+    private function periodKey(PlatformMission $mission): string
+    {
+        $now = \\Illuminate\\Support\\Carbon::now(config('platform_missions.timezone', 'Asia/Tehran'));
+
+        return match ($mission->recurrence) {
+            'daily' => $now->format('Y-m-d'),
+            'weekly' => $now->format('o-W'),
+            'monthly' => $now->format('Y-m'),
+            default => 'once',
+        };
     }
 
     public function submit(Request $request, PlatformMission $mission, MissionSubmissionService $service): RedirectResponse
