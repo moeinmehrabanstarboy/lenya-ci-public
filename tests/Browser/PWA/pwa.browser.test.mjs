@@ -67,17 +67,32 @@ async function handleRequest(request, response) {
     }
 
     if (pathname === '/sw.js' && request.method === 'GET') {
-        send(response, 200, 'text/javascript; charset=utf-8', staticFiles.serviceWorker);
+        send(
+            response,
+            200,
+            'text/javascript; charset=utf-8',
+            staticFiles.serviceWorker,
+        );
         return;
     }
 
     if (pathname === '/offline.html' && request.method === 'GET') {
-        send(response, 200, 'text/html; charset=utf-8', staticFiles.offlinePage);
+        send(
+            response,
+            200,
+            'text/html; charset=utf-8',
+            staticFiles.offlinePage,
+        );
         return;
     }
 
     if (pathname === '/manifest.webmanifest' && request.method === 'GET') {
-        send(response, 200, 'application/manifest+json; charset=utf-8', staticFiles.manifest);
+        send(
+            response,
+            200,
+            'application/manifest+json; charset=utf-8',
+            staticFiles.manifest,
+        );
         return;
     }
 
@@ -132,7 +147,10 @@ async function handleRequest(request, response) {
             response,
             200,
             'application/json; charset=utf-8',
-            JSON.stringify({ component: 'PrivatePage', props: { secret: 'INERTIA_PRIVATE_SENTINEL' } }),
+            JSON.stringify({
+                component: 'PrivatePage',
+                props: { secret: 'INERTIA_PRIVATE_SENTINEL' },
+            }),
             { 'X-Inertia': 'true' },
         );
         return;
@@ -162,8 +180,14 @@ void describe('Lenya PWA offline, privacy and IndexedDB browser acceptance', () 
     before(async () => {
         staticFiles = {
             serviceWorker: await readFile(resolve(publicRoot, 'sw.js'), 'utf8'),
-            offlinePage: await readFile(resolve(publicRoot, 'offline.html'), 'utf8'),
-            manifest: await readFile(resolve(publicRoot, 'manifest.webmanifest'), 'utf8'),
+            offlinePage: await readFile(
+                resolve(publicRoot, 'offline.html'),
+                'utf8',
+            ),
+            manifest: await readFile(
+                resolve(publicRoot, 'manifest.webmanifest'),
+                'utf8',
+            ),
             icon192: await readFile(resolve(publicRoot, 'pwa-192.png')),
             icon512: await readFile(resolve(publicRoot, 'pwa-512.png')),
         };
@@ -181,7 +205,12 @@ void describe('Lenya PWA offline, privacy and IndexedDB browser acceptance', () 
         server = createServer((request, response) => {
             void handleRequest(request, response).catch((error) => {
                 if (!response.headersSent) {
-                    send(response, 500, 'text/plain; charset=utf-8', 'Fixture server error');
+                    send(
+                        response,
+                        500,
+                        'text/plain; charset=utf-8',
+                        'Fixture server error',
+                    );
                 } else {
                     response.destroy(error);
                 }
@@ -223,15 +252,23 @@ void describe('Lenya PWA offline, privacy and IndexedDB browser acceptance', () 
         page.on('pageerror', (error) => pageErrors.push(error.message));
 
         await page.goto(baseUrl);
-        await page.waitForFunction(() => window.__serviceWorkerRegistered === true);
+        await page.waitForFunction(
+            () => window.__serviceWorkerRegistered === true,
+        );
         await page.evaluate(() => navigator.serviceWorker.ready);
 
-        if (!(await page.evaluate(() => Boolean(navigator.serviceWorker.controller)))) {
+        if (
+            !(await page.evaluate(() =>
+                Boolean(navigator.serviceWorker.controller),
+            ))
+        ) {
             await page.reload();
         }
 
         await page.waitForFunction(
-            () => Boolean(navigator.serviceWorker.controller) && Boolean(window.draftsApi),
+            () =>
+                Boolean(navigator.serviceWorker.controller) &&
+                Boolean(window.draftsApi),
         );
     });
 
@@ -424,7 +461,8 @@ void describe('Lenya PWA offline, privacy and IndexedDB browser acceptance', () 
                 crossScopeRead,
                 wrongScopeDelete,
                 correctScopeDelete,
-                remainingA: (await window.draftsApi.listLocalDrafts(scopeA)).length,
+                remainingA: (await window.draftsApi.listLocalDrafts(scopeA))
+                    .length,
             };
         });
 
@@ -453,12 +491,15 @@ void describe('Lenya PWA offline, privacy and IndexedDB browser acceptance', () 
                 });
             }
 
-            const retainedCount = (await window.draftsApi.listLocalDrafts(scope)).length;
+            const retainedCount = (
+                await window.draftsApi.listLocalDrafts(scope)
+            ).length;
             const originalNow = Date.now;
 
             try {
                 Date.now = () => originalNow() + 8 * 24 * 60 * 60 * 1000;
-                const afterExpiry = await window.draftsApi.listLocalDrafts(scope);
+                const afterExpiry =
+                    await window.draftsApi.listLocalDrafts(scope);
 
                 return {
                     retainedCount,
@@ -512,8 +553,10 @@ void describe('Lenya PWA offline, privacy and IndexedDB browser acceptance', () 
             return {
                 deleted,
                 firstUserRemaining:
-                    (await window.draftsApi.listLocalDrafts(firstUserScopeA)).length +
-                    (await window.draftsApi.listLocalDrafts(firstUserScopeB)).length,
+                    (await window.draftsApi.listLocalDrafts(firstUserScopeA))
+                        .length +
+                    (await window.draftsApi.listLocalDrafts(firstUserScopeB))
+                        .length,
                 secondUserRemaining: (
                     await window.draftsApi.listLocalDrafts(secondUserScope)
                 ).length,
