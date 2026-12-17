@@ -71,6 +71,11 @@ export function AppSidebar() {
                   icon: ClipboardList,
               },
               {
+                  title: 'مدیریت مأموریت‌ها',
+                  href: '/admin/growth/missions',
+                  icon: ClipboardList,
+              },
+              {
                   title: 'بازاریابی',
                   href: '/admin/growth',
                   icon: Megaphone,
