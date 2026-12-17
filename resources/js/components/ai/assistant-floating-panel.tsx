@@ -1,4 +1,4 @@
-import { useEffect, useRef, type ReactNode } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
 import { Link } from '@inertiajs/react';
 import { X } from 'lucide-react';
@@ -32,9 +32,14 @@ export default function AssistantFloatingPanel({
 }) {
     const dialogRef = useRef<HTMLDivElement>(null);
     const panelRef = useRef<HTMLElement>(null);
+    const [portalReady, setPortalReady] = useState(false);
 
     useEffect(() => {
-        if (!open) return;
+        setPortalReady(true);
+    }, []);
+
+    useEffect(() => {
+        if (!open || !portalReady) return;
 
         const dialog = dialogRef.current;
         const panel = panelRef.current;
@@ -85,7 +90,9 @@ export default function AssistantFloatingPanel({
             window.removeEventListener('keydown', handleKeyDown);
             document.body.style.overflow = previousOverflow;
         };
-    }, [open, onClose]);
+    }, [open, onClose, portalReady]);
+
+    if (!portalReady) return null;
 
     return createPortal(
         <div

@@ -102,6 +102,8 @@ void test('full AI page uses the flame and retains text, voice-message and live-
 void test('floating modal uses a persistent accessible portal and transitions without unmounting the flame', () => {
     assert.ok(panel.includes('createPortal('));
     assert.ok(panel.includes('document.body'));
+    assert.ok(panel.includes('setPortalReady(true)'));
+    assert.ok(panel.includes('if (!portalReady) return null;'));
     assert.ok(panel.includes("role={open ? 'dialog' : undefined}"));
     assert.ok(panel.includes('aria-modal={open ? true : undefined}'));
     assert.ok(panel.includes('aria-hidden={!open}'));
