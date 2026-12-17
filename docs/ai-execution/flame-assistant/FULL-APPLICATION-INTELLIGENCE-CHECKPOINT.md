@@ -524,3 +524,12 @@ No pass is recorded for these exact-head runs. Earlier failures and cancelled/sk
 3. Re-run the complete test, MySQL, security and browser/API/action checks against a stable exact head.
 4. Continue remaining operation coverage only after recording these results.
 5. The 104-commit divergence from `development` remains an integration blocker; require explicit owner direction before any merge/rebase strategy. Keep PR #166 Draft/unmerged and `main` untouched.
+
+
+## Live status correction — repository advanced during CI queue (2026-12-17)
+- Latest feature branch HEAD before this note: `24ff72f13438ca6ae9eaea96bcccff8fcc2e1074` (checkpoint-only commit after code/test HEAD `69a3d0a14a35f54eba6fbea211d1cc93b73d3d91`).
+- `development` advanced again to `c6f6ccb587f9d1df15deeed2cee580907248e0c0`; `main` remains `0339f608ea3055254128e7008210a1311838a14d`.
+- Compare at this poll: **186 ahead / 106 behind**, still diverged; merge base remains `0339f608ea3055254128e7008210a1311838a14d`.
+- PR #166 remains Draft/open/unmerged. GitHub currently reports `mergeable: null`, `mergeable_state: unknown`; no mergeability conclusion can be drawn.
+- Exact code/test HEAD `69a3d0a...`: MySQL run `50143004977` is in progress (container initialization passed; checkout is running). Security run `50143005056` remains queued. Full tests run `50143005218` remains pending with no jobs exposed. No pass/fail conclusion yet.
+- Do not interpret the documentation-only checkpoint commit as a new code candidate. Continue to report CI against `69a3d0a...` until another source/test change is made.
