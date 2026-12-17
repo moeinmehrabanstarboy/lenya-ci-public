@@ -153,6 +153,26 @@ final class Decimal
         return self::formatScaled($quotient, $sign);
     }
 
+    private static function multiplyDigits(string $leftValue, string $rightValue): string
+    {
+        $left = str_split($leftValue);
+        $right = str_split($rightValue);
+        $digits = array_fill(0, count($left) + count($right), 0);
+
+        for ($i = count($left) - 1; $i >= 0; $i--) {
+            for ($j = count($right) - 1; $j >= 0; $j--) {
+                $digits[$i + $j + 1] += (int) $left[$i] * (int) $right[$j];
+            }
+        }
+
+        for ($i = count($digits) - 1; $i > 0; $i--) {
+            $digits[$i - 1] += intdiv($digits[$i], 10);
+            $digits[$i] %= 10;
+        }
+
+        return ltrim(implode('', $digits), '0') ?: '0';
+    }
+
     private static function multiplySmallDigits(string $value, int $factor): string
     {
         if ($factor < 0 || $factor > 9) {
@@ -192,6 +212,69 @@ final class Decimal
         }
 
         return [ltrim($quotient, '0') ?: '0', $remainder];
+    }
+
+    /**
+     * Divide exact 4-decimal inputs while retaining a caller-selected result scale.
+     * Used for conversion factors, which may be smaller than the stock quantity precision.
+     */
+    public static function divideToPrecision(
+        string|int|float $a,
+        string|int|float $b,
+        int $precision = 10,
+    ): string {
+        if ($precision < 0 || $precision > 10) {
+            throw new InvalidArgumentException('Requested decimal precision is outside the supported range.');
+        }
+
+        [$leftSign, $left] = self::scaled($a);
+        [$rightSign, $right] = self::scaled($b);
+        if ($right === '0') {
+            throw new InvalidArgumentException('Division by zero.');
+        }
+
+        [$quotient, $remainder] = self::divideDigits($left.str_repeat('0', $precision), $right);
+        if (self::compareDigits(self::multiplySmallDigits($remainder, 2), $right) >= 0) {
+            $quotient = self::addDigits($quotient, '1');
+        }
+
+        $quotient = str_pad($quotient, $precision + 1, '0', STR_PAD_LEFT);
+        $integer = $precision === 0 ? $quotient : substr($quotient, 0, -$precision);
+        $fraction = $precision === 0 ? '' : '.'.substr($quotient, -$precision);
+        if (strlen(ltrim($integer, '0') ?: '0') > (20 - $precision)) {
+            throw new InvalidArgumentException('Decimal conversion factor exceeds its storage range.');
+        }
+
+        return ($leftSign * $rightSign < 0 && trim($quotient, '0') !== '' ? '-' : '')
+            .(ltrim($integer, '0') ?: '0')
+            .$fraction;
+    }
+
+    /**
+     * Calculate value × numerator ÷ denominator with one final 4-place rounding.
+     * This avoids losing small ratios by rounding an intermediate conversion factor.
+     */
+    public static function multiplyDivide(
+        string|int|float $value,
+        string|int|float $numerator,
+        string|int|float $denominator,
+    ): string {
+        [$valueSign, $valueDigits] = self::scaled($value);
+        [$numeratorSign, $numeratorDigits] = self::scaled($numerator);
+        [$denominatorSign, $denominatorDigits] = self::scaled($denominator);
+
+        if ($denominatorDigits === '0') {
+            throw new InvalidArgumentException('Division by zero.');
+        }
+
+        $product = self::multiplyDigits($valueDigits, $numeratorDigits);
+        [$quotient, $remainder] = self::divideDigits($product, $denominatorDigits);
+
+        if (self::compareDigits(self::multiplySmallDigits($remainder, 2), $denominatorDigits) >= 0) {
+            $quotient = self::addDigits($quotient, '1');
+        }
+
+        return self::formatScaled($quotient, $valueSign * $numeratorSign * $denominatorSign);
     }
 
     public static function divide(string|int|float $a, string|int|float $b): string
@@ -236,22 +319,7 @@ final class Decimal
     {
         [$leftSign, $leftValue] = self::scaled($a);
         [$rightSign, $rightValue] = self::scaled($b);
-        $left = str_split($leftValue);
-        $right = str_split($rightValue);
-        $digits = array_fill(0, count($left) + count($right), 0);
-
-        for ($i = count($left) - 1; $i >= 0; $i--) {
-            for ($j = count($right) - 1; $j >= 0; $j--) {
-                $digits[$i + $j + 1] += (int) $left[$i] * (int) $right[$j];
-            }
-        }
-
-        for ($i = count($digits) - 1; $i > 0; $i--) {
-            $digits[$i - 1] += intdiv($digits[$i], 10);
-            $digits[$i] %= 10;
-        }
-
-        $product = ltrim(implode('', $digits), '0') ?: '0';
+        $product = self::multiplyDigits($leftValue, $rightValue);
         if (strlen($product) <= 4) {
             $rounded = self::compareDigits($product, '5000') >= 0 ? '1' : '0';
 

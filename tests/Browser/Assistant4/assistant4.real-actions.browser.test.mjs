@@ -164,7 +164,7 @@ void test('browser completes real workspace tool and form preview-approval-execu
         // The isolated QA model only requests the tool. Laravel performs all real
         // authorization, preview, approval, execution, audit and database writes.
         await page
-            .getByLabel('پیام خود را بنویسید')
+            .getByLabel('نوشتن پیام برای فاکی')
             .fill('__AI_BROWSER_QA_CREATE_BRANCH__');
 
         const directMessagePromise = page.waitForResponse(
@@ -209,8 +209,8 @@ void test('browser completes real workspace tool and form preview-approval-execu
             `The approved tool action must persist the actual branch. Records: ${JSON.stringify(afterDirectExecution)}; execution: ${JSON.stringify(directExecution)}`,
         );
 
-        // Form path: load the server catalog, create a draft, edit it in the UI,
-        // receive a server preview and approve the generated action from the form card.
+        // Form path: load the server catalog, edit the branch created above,
+        // receive a server preview and approve the generated update action.
         await page.getByRole('button', { name: 'گفتگوی جدید' }).click();
         await page
             .locator('select[aria-label="محدوده گفتگو"]')
@@ -219,7 +219,7 @@ void test('browser completes real workspace tool and form preview-approval-execu
             .getByRole('button', { name: 'نمایش فرم‌های قابل استفاده' })
             .click();
         const branchFormButton = page.getByRole('button', {
-            name: 'ایجاد شعبه',
+            name: 'ویرایش مشخصات شعبه',
         });
         await branchFormButton.waitFor({ state: 'visible' });
         await branchFormButton.click();
@@ -229,12 +229,85 @@ void test('browser completes real workspace tool and form preview-approval-execu
             .last();
         await formCard.waitFor({ state: 'visible' });
         await formCard
-            .getByLabel('نام شعبه')
-            .fill('شعبه ایجادشده از فرم مرورگر');
-
+            .getByLabel('نام شعبه از فهرست مجاز')
+            .fill('شعبه آزمون ابزار مرورگر');
         await formCard
-            .getByRole('button', { name: 'بررسی و پیش‌نمایش' })
-            .click();
+            .getByLabel('نام جدید شعبه')
+            .fill('شعبه بروزرسانی‌شده از فرم مرورگر');
+
+        const previewButton = formCard.getByRole('button', {
+            name: 'بررسی و پیش‌نمایش',
+        });
+        const visibleFormErrors = await formCard
+            .getByRole('alert')
+            .allTextContents();
+        assert.equal(
+            await previewButton.isEnabled(),
+            true,
+            'Form preview is disabled. Visible errors: ' +
+                JSON.stringify(visibleFormErrors),
+        );
+
+        const updateDraftPromise = page
+            .waitForResponse(
+                (response) => {
+                    const path = new URL(response.url()).pathname;
+
+                    return (
+                        response.request().method() === 'PATCH' &&
+                        path.startsWith('/api/ai/v1/form-drafts/') &&
+                        !path.endsWith('/preview')
+                    );
+                },
+                { timeout: 15000 },
+            )
+            .then((response) => ({ response, error: null }))
+            .catch((error) => ({ response: null, error }));
+        const formPreviewPromise = page
+            .waitForResponse(
+                (response) => {
+                    const path = new URL(response.url()).pathname;
+
+                    return (
+                        response.request().method() === 'POST' &&
+                        path.startsWith('/api/ai/v1/form-drafts/') &&
+                        path.endsWith('/preview')
+                    );
+                },
+                { timeout: 15000 },
+            )
+            .then((response) => ({ response, error: null }))
+            .catch((error) => ({ response: null, error }));
+
+        await previewButton.click();
+
+        const updateDraftResult = await updateDraftPromise;
+        assert.ok(
+            updateDraftResult.response,
+            'Form draft update request did not complete: ' +
+                String(updateDraftResult.error),
+        );
+        const updateDraftResponse = updateDraftResult.response;
+        assert.equal(
+            updateDraftResponse.status(),
+            200,
+            'Form draft update failed: ' +
+                JSON.stringify(await updateDraftResponse.json()),
+        );
+
+        const formPreviewResult = await formPreviewPromise;
+        assert.ok(
+            formPreviewResult.response,
+            'Form preview request did not complete: ' +
+                String(formPreviewResult.error),
+        );
+        const formPreviewResponse = formPreviewResult.response;
+        assert.equal(
+            formPreviewResponse.status(),
+            200,
+            'Form server preview failed: ' +
+                JSON.stringify(await formPreviewResponse.json()),
+        );
 
         const serverPreview = formCard.getByRole('region', {
             name: 'نتیجه پیش‌نمایش سرور',
@@ -247,12 +320,21 @@ void test('browser completes real workspace tool and form preview-approval-execu
 
         const beforeFormApproval = await branchRecords(page);
         assert.equal(beforeFormApproval.status, 200);
+        const originalBranch = beforeFormApproval.branches.find(
+            (branch) => branch.name === 'شعبه آزمون ابزار مرورگر',
+        );
+        assert.ok(
+            originalBranch &&
+                originalBranch.code.startsWith('BR-') &&
+                Number.isSafeInteger(Number(originalBranch.code.slice(3))),
+            'A form draft and preview must not modify the business database.',
+        );
         assert.equal(
             beforeFormApproval.branches.some(
-                (branch) => branch.name === 'شعبه ایجادشده از فرم مرورگر',
+                (branch) => branch.name === 'شعبه بروزرسانی‌شده از فرم مرورگر',
             ),
             false,
-            'A form draft and preview must not write to the business database.',
+            'A form preview must not apply the proposed branch update.',
         );
 
         await approveAndExecute(page, formActionCard);
@@ -262,12 +344,11 @@ void test('browser completes real workspace tool and form preview-approval-execu
         assert.ok(
             afterFormExecution.branches.some(
                 (branch) =>
-                    branch.name === 'شعبه ایجادشده از فرم مرورگر' &&
-                    /^BR-\d+$/.test(branch.code),
+                    branch.name === 'شعبه بروزرسانی‌شده از فرم مرورگر' &&
+                    branch.code === originalBranch.code,
             ),
-            'The approved form action must persist the actual branch in the workspace database.',
+            'The approved form update must persist the actual branch in the workspace database.',
         );
-
         await context.close();
     } finally {
         await browser.close();

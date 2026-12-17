@@ -1,0 +1,617 @@
+# Flame AI Assistant — Development Checkpoint
+
+**Updated:** 2026-12-16  
+**Repository:** `moeinmehrabanstarboy/lenya-ci-public`  
+**Work branch:** `feature/flame-ai-assistant`  
+**Base branch:** `development`  
+**Verified base SHA:** `f09302e96c3c4c9c4998e4ff9d6117b58664fc75`  
+**Current code status:** implementation in progress; no PR opened; no merge performed.
+
+## Assignment
+
+Integrate the owner-approved transparent Glyph Flame into Lenya's global AI launcher and align the existing `/ai` experience and floating chat panel with that visual identity. The final reference asset is `glyph_flame_energy_orbit_gentle_wakeup.html`. Preserve its sleeping eyes, gentle wake/blinks, travelling orbit, delayed halo, glyph flame, color cycle, microphone and voice waves.
+
+## Repository state verified before implementation
+
+- Repository and write access verified through GitHub.
+- Read `AGENTS.md`, `docs/coordination/branch-governance.md`, and the root development checkpoint.
+- The previous FAKI AI experience already provides authenticated chat, local runtime status, tools, memory, conversation history, text, voice-message and live-voice flows. Reuse these contracts; do not create a second AI runtime.
+- The global launcher is `resources/js/components/ai/assistant-host.tsx`; its chat panel is `assistant-floating-panel.tsx`.
+- The full experience is `resources/js/components/ai/lenya-ai-experience.tsx` with styles in the matching `.css` file.
+- The existing AI page uses `AssistantChat`, `AssistantComposer`, `useAiChat`, `usePushToTalk` and `useLiveVoice`.
+- Branch governance was updated first on `development` to register this owner-assigned, narrowly-scoped workstream. Those commits are part of the branch base; no application code was changed on `development`.
+- Created `feature/flame-ai-assistant` from the exact latest `development` HEAD after the governance updates. GitHub compare reported identical refs (0 ahead / 0 behind).
+- `main` was not modified.
+
+## Completed
+
+- [x] Verified current GitHub repository, branch and root checkpoint.
+- [x] Registered the exact owner-assigned branch and scope in `AGENTS.md` and `docs/coordination/branch-governance.md` on `development`.
+- [x] Created `feature/flame-ai-assistant` from the verified latest `development`.
+- [x] Inspected the existing launcher, floating chat, AI page, chat component, composer, and final flame source.
+
+## In progress / next
+
+1. Port the final canvas flame into a reusable React component with cleanup, responsive sizing, reduced-motion handling, keyboard interaction, transparent background and the original wake/orbit/halo/mic timing.
+2. Replace only the actual AI launcher MessageCircle icon in `assistant-host.tsx`; keep other message icons untouched.
+3. Connect the flame microphone control to the existing voice-message composer and preserve its explicit user-initiated microphone permission flow.
+4. Redesign the floating panel around the flame while preserving the existing `AssistantChat` backend and history.
+5. Replace the old character visual in `/ai` with the flame while retaining navigation, tools, memory, all three chat modes and workspace scope.
+6. Connect the flame's visual state to actual runtime, chat, voice recording, processing and speaking status, rather than decorative timers.
+7. Add focused frontend contract tests and perform repository-supported type/build/contract/browser checks. Record only commands actually run and their actual results.
+
+## Files expected to change
+
+- `resources/js/components/ai/flame-assistant-visual.tsx` (new)
+- `resources/js/components/ai/assistant-host.tsx`
+- `resources/js/components/ai/assistant-floating-panel.tsx`
+- `resources/js/components/ai/assistant-chat.tsx`
+- `resources/js/components/ai/assistant-composer.tsx`
+- `resources/js/components/ai/lenya-ai-experience.tsx`
+- `resources/js/components/ai/lenya-ai-experience.css`
+- focused tests under `tests/Frontend` and/or `tests/Browser`
+- this checkpoint and `docs/DEVELOPMENT_CHECKPOINT.md`
+
+## Test and validation log
+
+- GitHub branch comparison at creation: `development...feature/flame-ai-assistant` — identical, 0 ahead / 0 behind.
+- Automated code tests: not yet run (implementation not yet started).
+- Browser/WAMP manual verification: not run.
+- Security review: pending.
+
+## Constraints / safeguards
+
+- All feature implementation and its recovery records stay on `feature/flame-ai-assistant`.
+- Do not commit implementation directly to `development` or `main`.
+- Do not alter unrelated FAKI work, other assistant branches, non-AI MessageCircle icons or AI backend contracts.
+- Do not use paid/external inference services or commit credentials.
+- No hidden microphone activation; audio capture begins only through the user's explicit control.
+- Preserve all existing branch refs. No force-push, reset, rebase or history rewrite.
+- Do not open or merge a PR unless the owner explicitly requests that next step. Never merge without explicit owner approval.
+- Keep `main` untouched.
+
+**Exact next action:** implement the reusable React flame component from the final HTML reference, then wire it into the existing launcher and chat status callbacks.
+
+
+## Implementation progress — 2026-12-16
+
+**Last functional implementation commit:** `9554ff86166b694d24fd9f4316c72e9663cd0709`.
+
+### Implemented on this branch
+
+- [x] New reusable, transparent React canvas flame visual derived from the final owner-provided HTML.
+- [x] Preserved the glyph fire, live color cycle, sleeping eyes, soft wake/blinks, travelling energy orbit, delayed halo and animated microphone waves.
+- [x] Added animation cleanup, ResizeObserver cleanup, page-visibility pause/resume and reduced-motion behavior.
+- [x] Replaced only the global AI launcher icon; unrelated MessageCircle icons are unchanged.
+- [x] Floating flame opens the existing chat panel; clicking it again closes the panel and returns the flame to sleep.
+- [x] Floating panel uses the existing AssistantChat and offers text, voice-message and live-voice modes.
+- [x] Microphone under the flame now sends hold/release/cancel events to the existing usePushToTalk hook. Recording starts only from the user's press gesture; release finishes capture and uses the existing local transcription/submission path.
+- [x] Runtime availability, chat sending, voice recording, transcription, live thinking/speaking and errors are forwarded to the flame's visual status.
+- [x] Replaced the previous illustrated character in `/ai` with the same flame component; preserved the existing navigation and AssistantChat implementation.
+- [x] Added six frontend integration contract tests and included them in `test:frontend:contracts`.
+
+### Changed files
+
+- `resources/js/components/ai/flame-assistant-visual.tsx` (new)
+- `resources/js/components/ai/flame-assistant-visual.css` (new)
+- `resources/js/components/ai/assistant-host.tsx`
+- `resources/js/components/ai/assistant-floating-panel.tsx`
+- `resources/js/components/ai/assistant-floating-panel.css` (new)
+- `resources/js/components/ai/assistant-chat.tsx`
+- `resources/js/components/ai/assistant-composer.tsx`
+- `resources/js/components/ai/lenya-ai-experience.tsx`
+- `tests/Frontend/AI/flame-assistant-contract.test.mjs` (new)
+- `package.json`
+- `docs/DEVELOPMENT_CHECKPOINT.md`
+- `docs/ai-execution/flame-assistant/DEVELOPMENT_CHECKPOINT.md`
+
+### Actual validation state
+
+- GitHub compare: feature branch is 16 commits ahead of its recorded `development` base and 0 commits behind at the last comparison before the microphone refinements. Re-check after checkpoint updates.
+- Initial push-triggered `tests` / `security-audit` runs were cancelled by later pushes while implementation was still changing; they are not passing results.
+- The latest microphone and contract-test commits have not yet been validated by a completed CI run.
+- Browser/WAMP interaction, microphone permissions and laptop-local model behavior have not been manually verified.
+- No tests are claimed as passed.
+
+### Next actions
+
+1. Re-check exact feature HEAD and compare against `development`.
+2. Run the full push/PR checks on a stable head, including the dedicated AI browser/accessibility workflow.
+3. Fix any concrete failures and rerun checks on the final exact head.
+4. Update this checkpoint with actual results and prepare the feature branch for owner-side local testing.
+
+**Governance:** no PR has been merged. Do not merge this branch or change `main` without explicit owner approval.
+
+
+## Verification and handoff update — 2026-12-16
+
+**Validated implementation HEAD:** `532f6f24b9c3b99238301a253583ad1ac6101b3b`  
+**Feature base:** `development` at `f09302e96c3c4c9c4998e4ff9d6117b58664fc75`  
+**Latest GitHub compare at this validation point:** 49 commits ahead, 0 behind.  
+**PR:** #159, draft, open, not merged.
+
+### Full implementation scope confirmed
+
+- Reusable canvas flame copied from the supplied final HTML behavior, preserving the glyph fire, blue/violet/magenta/red/orange color cycle, sleeping eyes, the gentle 2.38 s wake/blink sequence, 1.15 s travelling orbit, delayed halo, rotating energy rings, particles and microphone waves.
+- Transparent background is preserved. The glow remains in the flame itself; the orbit's colored halo starts only after the orbit reaches its resting position.
+- Reduced-motion handling now skips the animated wake/orbit, freezes rotating nodes, softens flame motion and disables CSS voice waves; renderer pauses offscreen tabs and releases its animation frame, observer and event listeners.
+- Only the global AI launcher is replaced. Other chat/message icons are untouched. The full `/ai` page does not display a duplicate global launcher and begins in the sleeping state.
+- Floating panel is RTL, responsive and glass-styled; retains the existing AI chat, text / voice-message / live-voice selectors, history and existing routes.
+- Flame microphone pointer/keyboard hold and release are bridged into the established `usePushToTalk` hook. The composer selects voice-message mode before recording starts, and the actual permission/error path remains with the existing hook.
+- Real runtime readiness, initial loading, chat sending, voice capture/transcription, live thinking/speaking and error states propagate to the visual flame.
+- No second AI runtime, new API or new permission path was introduced.
+
+### Changed application and test files
+
+- `resources/js/components/ai/flame-assistant-visual.tsx` (new)
+- `resources/js/components/ai/flame-assistant-visual.css` (new)
+- `resources/js/components/ai/assistant-host.tsx`
+- `resources/js/components/ai/assistant-floating-panel.tsx`
+- `resources/js/components/ai/assistant-floating-panel.css` (new)
+- `resources/js/components/ai/assistant-chat.tsx`
+- `resources/js/components/ai/assistant-composer.tsx`
+- `resources/js/components/ai/lenya-ai-experience.tsx`
+- `tests/Frontend/AI/flame-assistant-contract.test.mjs` (new, six contracts)
+- `package.json`
+- root and detailed checkpoints
+
+### Actual CI results at validated implementation HEAD
+
+**Passed**
+- `assistant-4-validation`: owned frontend formatter and remaining scoped checks — success.
+- `assistant1-core-validation`: AI Core static/frontend checks — success.
+- `assistant1-core-validation`: AI Core SQLite regression tests — success.
+- Security audit (push and PR) — success.
+- `assistant1-non-moadian-review`: non-Moadian feature suites on SQLite — success.
+- `wamp-ai-setup-validation`: PowerShell and WAMP setup/contracts — success.
+- `assistant-2-validation`: static quality (PHP, ESLint, TypeScript, Oxfmt) and security jobs — success.
+
+**Still running / not yet confirmed**
+- `ai-browser-validation`: real Laravel AI browser and approval lifecycle; currently reached Assistant 4 browser/accessibility tests, no final conclusion captured yet.
+- `ai-persian-voice-validation`: live Piper + Faster-Whisper round trip; dependency setup has not completed in the last poll.
+- Full `tests` push/PR quality workflow; current PR quality job has started, no final conclusion captured yet.
+
+**Infrastructure failures, not application test failures**
+- MySQL and payment workflow jobs fail during container initialization, before checkout or test execution. The CI log identifies Docker image/container pull authentication/rate-limit setup as the blocker. Their dependent migrations/payment tests therefore did not execute.
+- Do not record those jobs as application tests passing.
+
+### Design references consulted
+
+- Apple HIG — Motion: https://developer.apple.com/design/human-interface-guidelines/motion
+- Apple HIG — Accessibility: https://developer.apple.com/design/human-interface-guidelines/accessibility
+- OpenAI Voice experience: https://help.openai.com/en/articles/20001274-chatgpt-voice
+- Raycast settings / keyboard-first quick access: https://manual.raycast.com/settings
+
+Applied decisions: keep custom motion purposeful and gesture-consistent; let users cancel; communicate runtime state through more than motion alone; honor reduced-motion settings; keep text and voice modes inside the same conversation experience.
+
+### Remaining work / owner acceptance
+
+1. Poll the current browser, live Persian voice and PR quality checks; address any concrete new failure.
+2. Run the final tests again if code changes are required and refresh this checkpoint with their exact results.
+3. Manual acceptance on the owner's local WAMP machine remains necessary for visual fit, real microphone permissions, local Qwen/Ollama availability, conversation continuity and small-screen layout. CI's WAMP setup contract passing does not substitute for this local acceptance.
+4. Once the branch is ready, owner may pull `feature/flame-ai-assistant` for local testing. Do not merge this PR unless explicitly requested.
+
+### Governance confirmation
+
+- Implementation stayed on `feature/flame-ai-assistant`.
+- Its base remains the latest recorded `development` commit `f09302e96c3c4c9c4998e4ff9d6117b58664fc75`; no commits were made to `main`.
+- PR #159 is draft/open and unmerged.
+- No branch was merged, rebased, force-pushed, deleted or history-rewritten.
+
+
+## Floating FAKI modal and flame visual refinement — 2026-12-16
+
+### Current source state
+- **Branch:** `feature/flame-ai-assistant`
+- **Application/test code HEAD:** `f7da6c89209de9df0199fb38cb858c061cdafecf`
+- **Base:** `development` at `f09302e96c3c4c9c4998e4ff9d6117b58664fc75`
+- **PR:** #159, Draft, open, not merged.
+- **Compare at this checkpoint:** 93 commits ahead of `development`, 0 behind.
+
+### Work completed
+- Flame slightly enlarged; launcher composition now gives the flame/orbit and microphone dedicated vertical breathing room, including a mobile-specific layout.
+- Rebuilt both eyes from one mirrored canvas path, adjusted their position and proportions for launcher/hero sizes, refined the cool-white/cyan iris treatment, and added a calm curved sleeping expression. Existing wake/sleep animation lifecycle remains.
+- Floating assistant is rendered through a React portal attached to `document.body`, with a full-viewport dim/blur overlay and a high stacking layer so it covers the application navbar, menu and page elements.
+- Dialog is centered with safe-area padding on mobile and desktop, body scroll is locked while open, Escape closes it, and keyboard focus is constrained to the modal.
+- Removed the duplicate toolbar from the floating chat only. The standalone `/ai` page retains its normal toolbar and features.
+- Message history uses the available panel height; the composer starts at one line and expands as text is typed, with internal scrolling after its 176px limit.
+- Added frontend contract coverage for modal stacking/centering, toolbar visibility, responsive flame/eye geometry, and the expanding composer.
+
+### Files changed in this refinement
+- `resources/js/components/ai/flame-assistant-visual.tsx`
+- `resources/js/components/ai/flame-assistant-visual.css`
+- `resources/js/components/ai/assistant-floating-panel.tsx`
+- `resources/js/components/ai/assistant-floating-panel.css`
+- `resources/js/components/ai/assistant-chat.tsx`
+- `resources/js/components/ai/assistant-composer.tsx`
+- `tests/Frontend/AI/flame-assistant-contract.test.mjs`
+
+### CI and test evidence
+- At preceding candidate `d712af1024c219196b51211b9ffe10339009d888`, security audit completed successfully (run `49912044970`); the full SQLite test workflow and dedicated AI browser/voice/WAMP workflows were still running when newer commits superseded that candidate.
+- Candidate `9a65fe144b3d155fcce0635b25f9369ef4183014` exposed Oxfmt differences in changed AI files. Those formatter diffs were applied in subsequent commits (`56f40cf`, `656d0cc`, `c6b346f`, `746462b`), and the adaptive-composer contract was corrected to assert `textarea.scrollHeight`.
+- **Current code HEAD `f7da6c89209de9df0199fb38cb858c061cdafecf`:** push-triggered `tests` run `49912909516` pending; `operations-mysql` run `49912909557` queued; `security-audit` run `49912909694` pending at the last poll. These are not passes yet.
+- No local WAMP/browser execution was available from this environment. Owner-side visual acceptance, mobile positioning, actual local model availability and microphone permissions remain unverified.
+
+### Next action
+1. Poll the three workflows for exact HEAD `f7da6c89209de9df0199fb38cb858c061cdafecf`; fix any actionable failure and rerun checks on the final head.
+2. Confirm dedicated FAKI browser, TypeScript/build, frontend-contract, responsive visual and AI voice checks on the final head.
+3. Refresh this checkpoint and the local handoff with final CI results.
+4. Owner can then pull `feature/flame-ai-assistant` for WAMP testing. Do not merge PR #159 without explicit permission.
+
+**Governance:** edits remained on `feature/flame-ai-assistant`; `development` and `main` were not changed. PR #159 remains Draft/open/unmerged.
+
+
+## Audio and live-voice contrast refinement — 2026-12-16
+
+### Source state
+- **Branch:** `feature/flame-ai-assistant`
+- **Application/test code HEAD:** `b8fc38b3c8ab7b29f351a71be2c824ec55eff8f9`
+- **Base:** `development` at `f09302e96c3c4c9c4998e4ff9d6117b58664fc75`
+- **PR:** #159, Draft, open, not merged.
+- **Compare before this checkpoint:** 101 commits ahead, 0 behind.
+
+### Work completed
+- The floating dialog now carries its own `.dark` root class. This matters because the dialog is rendered in a portal under `document.body`, outside the application's normal dark-theme wrapper; Tailwind dark variants now apply inside the portal.
+- Audio-message bubbles have separate, high-contrast user/assistant surfaces, readable status text and native audio controls configured for dark color-scheme.
+- Voice-message mode has a distinct blue/cyan identity; recording switches to a clear rose/red state, and transcription/requesting gets a violet state.
+- Live-voice stage has a dedicated dark-blue surface and readable foregrounds, with cyan for ready/listening, rose for user recording and violet for FAKI speaking/thinking. Transcript editor, stage labels and action buttons have explicit high-contrast colors.
+- Added stable data attributes for experience mode, recorder status, live-voice status and audio message role so styles target the actual interaction state.
+- Added regression contracts for audio message surfaces, native player scheme and live/recording state colors.
+
+### Files changed in this refinement
+- `resources/js/components/ai/assistant-floating-panel.tsx`
+- `resources/js/components/ai/assistant-floating-panel.css`
+- `resources/js/components/ai/assistant-composer.tsx`
+- `resources/js/components/ai/assistant-message.tsx`
+- `tests/Frontend/AI/flame-assistant-contract.test.mjs`
+
+### Validation state at last poll for exact code HEAD
+- `tests` push run `49913667007`: pending.
+- `operations-mysql` push run `49913666832`: queued.
+- `security-audit` push run `49913666914`: in progress.
+- PR validation: browser run `49913680170` in progress; AI Persian voice run `49913680248` queued; FAKI frontend and responsive/MySQL jobs in run `49913680255` queued; Assistant 4 formatter run `49913681668` queued; payment run `49913680323` in progress.
+- These results are not passes yet. No local browser/WAMP or actual-screen color acceptance is claimed.
+
+### Next action
+1. Poll the current code SHA workflows and address any formatter, frontend-contract, TypeScript, build, browser or visual failure.
+2. Update this checkpoint and local handoff with results from the final tested head.
+3. Keep PR #159 Draft and unmerged until the owner explicitly directs otherwise.
+
+**Governance:** this work remains on `feature/flame-ai-assistant`; `development` and `main` were not changed.
+
+
+## Inner toolbar removal and compact composer — 2026-12-16
+
+**Latest code candidate:** `2ca0c47a6018fbdccbdaa070c6d49757996c3def` on `feature/flame-ai-assistant`.
+
+### Completed
+- Set `hideHeader` on the full `/ai` page AssistantChat, matching the floating-panel implementation. The repeated model-status toolbar, scope selector, refresh, memory, forms, history and new-conversation controls are no longer rendered inside this chat surface.
+- Preserved the outer floating panel identity/mode/close header; this is a separate header and was not in the supplied redundant toolbar.
+- Reduced welcome top offset from a fixed 96px to a responsive clamp to use the message viewport more effectively.
+- Refined composer with a smaller translucent surface, 40px initial textarea, 144px auto-grow cap, internal textarea scrolling, 36px mic/send buttons and smaller helper text.
+- Existing text send, keyboard shortcuts, microphone hold/release, audio-message and live-voice state paths were retained.
+- Updated `tests/Frontend/AI/flame-assistant-contract.test.mjs` to cover both header suppression paths and the responsive composer.
+
+### Commits and files
+- UI commit: `3682f996911a0467840608110302c83a12edec6d`.
+- Test-regex correction: `b340c078da6abb249717b91a5fa07d4e9b564185`.
+- Oxfmt correction: `2ca0c47a6018fbdccbdaa070c6d49757996c3def`.
+- Files: `resources/js/components/ai/lenya-ai-experience.tsx`, `resources/js/components/ai/assistant-composer.tsx`, `resources/js/components/ai/assistant-floating-panel.css`, `resources/js/components/ai/lenya-ai-experience.css`, `tests/Frontend/AI/flame-assistant-contract.test.mjs`.
+
+### Validation status
+- Fifteen focused static source assertions passed when reviewing the changed contract/source.
+- Current exact-head jobs at time of this update: `tests` run `49922741119`, `operations-mysql` run `49922741106`, `security-audit` run `49922741048` — still running; check final outcomes before calling this slice CI-complete.
+- Earlier candidate `3682f99` had a malformed regex in its new test; fixed in `b340c07`. The b340 candidate exposed one Oxfmt formatting issue in the test file; fixed in `2ca0c47`.
+- Older AI browser run `49916609888` failed on fixture composer mounting and has not been rerun against this code. Current `tests` push workflow skips its Assistant4 browser job because the branch is not in that workflow's allowlist.
+- Manual WAMP, microphone permission and local Qwen/Ollama tests are still pending.
+
+**Governance:** feature work only on `feature/flame-ai-assistant`; latest verified `development` SHA `e83adac55c9f29788949b6dc11d39f3e59a690e9`; `main` SHA `6f878f5185a94fc7e0757593202f8948fccdd7bd`. Neither branch was changed; PR #159 remains Draft/open/unmerged.
+
+
+## Focus keyboard contract correction and validation — 2026-12-16
+
+**Application/test code commit:** `540fcf7db37f47558c0f137af5233439434e289d` on `feature/flame-ai-assistant`.
+
+- Updated the old Assistant4 frontend contract to assert the real `handleKeyDown` keyboard listener in the floating modal. The prior assertion referenced `closeOnEscape`, which is not the callback name used by the current panel.
+- The contract verifies initial composer focus, focusable controls and disabled-state filtering, Escape handling, focus wrapping at first/last item, cleanup listener registration, and focus restoration to the launcher.
+- Exact-head CI: security run `49925016145` passed. Tests run `49925016077` was still in full SQLite PHPUnit stage; MySQL run `49925016084` was still in the complete Laravel/MySQL suite. Await final outcomes.
+- The earlier `ca2c9d4` frontend contract run exposed the stale listener-name assertion; corrected on `540fcf7`. The current tests workflow skips AI browser validation for this branch; previous browser fixture failure `49916609888` is still not revalidated.
+- Toolbar removal and compact composer changes remain as recorded above; application code was not changed in this focus-test correction.
+- PR #159 remains Draft/open/unmerged. `development` and `main` were not changed.
+
+**Next:** finish exact-head CI, then owner-side isolated WAMP/browser acceptance before merge review.
+
+
+## Exact-head CI results — 2026-12-16
+
+**Application/test code:** `540fcf7db37f47558c0f137af5233439434e289d`.
+
+- Tests run `49925016077`: **success** — full SQLite PHPUnit, receipt integrity, workflow regression, migration rollback/reapply, static quality/format check, OpenAPI lint, frontend contracts, build, and SQLite loyalty regression.
+- MySQL run `49925016084`: **success** — MySQL 8.4 migrations, full Laravel suite and rollback/reapply.
+- Security audit `49925016145`: **success**.
+- AI browser validation remains open: the Assistant4 browser job was skipped on this feature branch; older run `49916609888` failed to find the fixture composer. Local browser/WAMP acceptance is required.
+- PR #159 remains Draft/open/unmerged; `development` and `main` are unchanged. No merge authorized or performed.
+
+**Next:** user-side isolated preview and manual visual/mic/local-model acceptance.
+
+
+## Persistent flame launcher and angular visor eyes — 2026-12-16
+
+### Source state
+- Branch: `feature/flame-ai-assistant`.
+- Parent HEAD before this change: `39b73b49e355f9cff4211c9282d9db84e26fe506`.
+- PR #159 remains Draft/open/unmerged and targets `development`.
+- This update does not modify `development` or `main`.
+
+### Changes
+- The same flame launcher is now rendered inside the floating dialog overlay while the dialog is open, at the same fixed viewport coordinates as the normal launcher (bottom-right). It is layered above the panel and backdrop.
+- Clicking that flame invokes the existing close/toggle path, closes the dialog and restores the application without requiring the header X button. The X button, Escape and backdrop dismissal remain as fallbacks.
+- The dialog's accessible root now contains both the chat panel and the flame launcher; the keyboard focus cycle includes the launcher so the visible close control is reachable by keyboard as well.
+- The backdrop blur is painted by a non-interactive pseudo-layer, not the overlay ancestor, so it does not capture fixed-position descendants or shift the launcher's established position.
+- Replaced rounded white cartoon eyes and circular pupils with narrow angular cyan visor slits, sharper brow geometry and matching sharp sleeping eyelids. Wake/sleep timing and reduced-motion behavior are preserved.
+- Added regression contracts for the persistent launcher, focus containment and the angular eye treatment.
+
+### Files changed
+- `resources/js/components/ai/assistant-host.tsx`
+- `resources/js/components/ai/assistant-floating-panel.tsx`
+- `resources/js/components/ai/assistant-floating-panel.css`
+- `resources/js/components/ai/flame-assistant-visual.tsx`
+- `tests/Frontend/AI/flame-assistant-contract.test.mjs`
+- `tests/Frontend/Assistant4/vertical-ux-contract.test.mjs`
+- `docs/DEVELOPMENT_CHECKPOINT.md`
+- `docs/ai-execution/flame-assistant/DEVELOPMENT_CHECKPOINT.md`
+- `docs/ai-execution/flame-assistant/LOCAL-TESTING-HANDOFF.md`
+
+### Validation
+- Source transformation guards passed: all expected change anchors were found and rewritten.
+- Repository Node contract suite, Oxfmt, TypeScript/Vite build and GitHub CI: pending on the resulting branch commit.
+- Manual Windows/WAMP visual test remains necessary to confirm the launcher stays at the exact familiar screen position with the owner’s page chrome and zoom settings.
+
+### Next action
+1. Run the new exact-head tests and formatting/build checks; fix any real failure on this branch.
+2. On WAMP, open FAKI, close it by clicking the flame in the bottom-right, then reopen it. Verify the flame stays at its established bottom-right position, is not dimmed by the backdrop, and both pointer and keyboard focus work.
+3. Keep PR #159 Draft and unmerged until the owner explicitly decides otherwise.
+
+
+## Fixed launcher baseline while the dialog is open — 2026-12-16
+
+- Follow-up to the persistent-launcher change: the launcher microphone rail is collapsed while the modal is open. This keeps the canvas stage at the same fixed bottom-right viewport coordinates and prevents the expanded voice control from lifting the flame by its own height.
+- The standard composer and the three in-panel modes remain available; the launcher microphone remains available again when the panel closes.
+- The visibility prop is accessibility-aware: the hidden launcher mic is removed from keyboard focus and the accessibility tree while the dialog is open.
+- Parent HEAD: `4bdeb3c4f8a2c344970924d237e39448f72556e0`. Exact resulting branch HEAD and CI conclusions are recorded after the update.
+- Manual WAMP visual acceptance is still required for actual viewport/safe-area behavior.
+
+
+## JSX formatting and launcher layer contract — 2026-12-16
+
+- Normalized the AssistantLauncher JSX indentation after the two UI slices and replaced the conditional utility-class string with an explicit numeric zIndex style (2 above the modal while open, 80 in its normal closed state).
+- Added a stable frontend contract for the open/closed launcher stacking level.
+- Source parent: e93d94d71abb7e89aea3a3304fc02fbc8a8ce944.
+- Exact-head formatting, frontend contracts, build, MySQL and security validation remain pending on the resulting commit. Earlier exact-head CI from 540fcf7 is green but does not validate these changes.
+- Manual WAMP visual acceptance remains open. PR #159 remains Draft/open/unmerged; no changes to development or main.
+
+
+## Latest recorded state — 2026-12-16
+
+- Feature branch: feature/flame-ai-assistant.
+- Latest application/test code commit: 1fcb3cbfed62b4ea5d535e696538e20ed281a354.
+- Changes since 39b73b49: persistent flame launcher in the floating modal, accessible dialog/focus scope including the launcher, blur pseudo-layer, angular cyan visor eyes, launcher microphone rail collapsed while open to preserve exact flame position, normalized JSX formatting and expanded regression assertions.
+- Exact-head CI snapshot for code commit 1fcb3cbfed62b4ea5d535e696538e20ed281a354:
+  - tests run 49936204764: pending (the prior run on e93d94d is still executing quality/SQLite PHPUnit; this latest run has not started its quality job yet).
+  - operations-mysql run 49936204730: in progress.
+  - security-audit run 49936204766: success.
+  - AI browser validation remains skipped by the branch filter; do not treat as passed.
+- Manual Windows/WAMP visual and interaction acceptance is still outstanding. Required acceptance: flame remains at bottom-right at the same position while FAKI is open; clicking it closes the panel; X/Escape/backdrop remain available; the visor eyes read clearly at launcher size.
+- Governance: PR #159 remains Draft/open/unmerged and targets development. development SHA e83adac55c9f29788949b6dc11d39f3e59a690e9 and main SHA 6f878f5185a94fc7e0757593202f8948fccdd7bd were unchanged in this review. No merge or main/development write was performed.
+- Next: wait for exact-head tests and MySQL run conclusions; repair only concrete failures on feature/flame-ai-assistant; then pull the latest feature branch into the owner's local checkout for WAMP confirmation. Never merge PR #159 without explicit permission.
+
+
+
+
+## FAKI wake/sleep transition refinement — 2026-12-17
+
+**Application/test commit:** `b2fb20f7c73ae13eb9ad62aa3e6af3964a9f9f2b` on `feature/flame-ai-assistant`.
+
+### Implementation
+- The floating panel and flame launcher are now kept mounted in the same portal tree. Opening/closing changes visibility and interaction state instead of unmounting and recreating the canvas; the flame can therefore finish its wake and sleep animation without a visual reset.
+- Opening the panel animates the backdrop and panel with opacity/transform transitions; closing reverses them smoothly. The flame remains fixed in its established bottom-right position and above the panel.
+- Keyboard Escape, backdrop and X close paths remain available. While closed, dialog semantics, focus handling and body scroll locking are inactive; the hidden panel is inert and excluded from accessibility navigation.
+- Reduced-motion preferences use short transitions; canvas animation still respects the existing reduced-motion behavior.
+- Wake sequence now reaches the awake state over about 1.22 seconds and sleep eases over 820ms.
+- Eye geometry is larger and more legible at launcher size, with a higher-contrast cyan visor edge, defined inner aperture/core and a sharper sleeping eyelid.
+- Backdrop blur is lighter to reduce the transition's rendering cost.
+
+### Files changed
+- `resources/js/components/ai/assistant-host.tsx`
+- `resources/js/components/ai/assistant-floating-panel.tsx`
+- `resources/js/components/ai/assistant-floating-panel.css`
+- `resources/js/components/ai/flame-assistant-visual.tsx`
+- `tests/Frontend/AI/flame-assistant-contract.test.mjs`
+
+### Validation snapshot
+- GitHub Actions for code commit `b2fb20f7c73ae13eb9ad62aa3e6af3964a9f9f2b` at checkpoint creation: tests run `49937789489` — in progress; operations-MySQL run `49937789412` — in progress; security-audit run `49937789488` — in progress.
+- No exact-head job is reported as passed until GitHub reports success.
+- Dedicated AI browser automation remains unverified on this branch; owner-side WAMP interaction/visual acceptance is still required.
+
+### Governance and next action
+- PR #159 remains Draft/open/unmerged and targets `development`.
+- Last verified `development` SHA: `e83adac55c9f29788949b6dc11d39f3e59a690e9`; `main` SHA: `6f878f5185a94fc7e0757593202f8948fccdd7bd`. Neither branch was changed.
+- Poll exact-head CI, repair only concrete failures on this feature branch, then update the owner's isolated WAMP preview for manual acceptance. Never merge without explicit owner approval.
+
+
+## SSR-safe persistent portal follow-up — 2026-12-17
+
+**Application/test correction:** `6f763a70ca20eced49172495770460d73fbb445a`.
+- Added a client-mount readiness guard before creating the `document.body` portal. This preserves the always-mounted flame/panel behavior after hydration while avoiding a server-render reference to `document`.
+- Added a static regression assertion for the hydration guard.
+- Exact-head push workflows: tests run `49937995553` pending; operations-MySQL run `49937995456` pending; security-audit run `49937995525` in progress. Recheck their completed conclusions before reporting.
+- The previous code commit `b2fb20f7c73ae13eb9ad62aa3e6af3964a9f9f2b` had full tests and MySQL runs still executing at last poll; its security audit passed. It is superseded by this correction.
+- Manual WAMP visual/interaction acceptance and dedicated AI browser validation are still not completed.
+- PR #159 remains Draft/open/unmerged. `development` and `main` remain unchanged.
+
+
+## Final focus-contract alignment for SSR-safe portal — 2026-12-17
+
+- Test-only follow-up commit: `314d39b016b51600fdbea41618bc9022246719ed`.
+- Updated the frontend contract to assert the current focus-effect guard `if (!open || !portalReady) return;` after the client-hydration safeguard was introduced.
+- This commit contains no application behavior change; the animation and persistent portal code remain at `6f763a70ca20eced49172495770460d73fbb445a`.
+- Exact-head push workflows for `314d39b016b51600fdbea41618bc9022246719ed` had not appeared in the Actions listing at the time of this checkpoint update. The previous application commit's runs: tests `49937995553` pending; MySQL `49937995456` in progress; security audit `49937995525` success. Check the latest head for newly registered workflows before reporting final validation.
+- PR #159 remains Draft/open/unmerged. Latest verified `development` SHA `e83adac55c9f29788949b6dc11d39f3e59a690e9`; `main` SHA `6f878f5185a94fc7e0757593202f8948fccdd7bd`. Neither branch was changed.
+- Manual WAMP acceptance and AI browser validation remain open.
+
+
+## CI poll update — 2026-12-17
+
+- Exact application/test commit: `314d39b016b51600fdbea41618bc9022246719ed`.
+- Security audit run `49938160244`: **success**.
+- Tests run `49938160324`: **in progress**; quality job `153919310655` is currently running the full SQLite PHPUnit suite. Purchase/workflow/migration checks, static quality, OpenAPI lint, frontend contracts and build have not started yet in this job.
+- MySQL run `49938160212`: **in progress**; MySQL 8.4 migrations are currently running. Complete Laravel suite and rollback/reapply checks have not started yet.
+- AI browser job is **skipped** by branch filter, so it remains an owner-side WAMP acceptance item.
+- At this poll, no test or MySQL conclusion is available. Do not mark the branch CI-complete yet.
+- No branch governance changes: PR #159 remains Draft/open/unmerged; development SHA `e83adac55c9f29788949b6dc11d39f3e59a690e9` and main SHA `6f878f5185a94fc7e0757593202f8948fccdd7bd` remain unchanged.
+
+
+## Synchronization and browser QA recovery — 2026-12-17
+
+- Feature source HEAD before synchronization: `9f106e97a4fa4faa1fe62120a8648acc72931a75`.
+- Latest development HEAD merged into the candidate: `8a1e3cb34df6353b6d6f3d6cf56e535425a8da96`.
+- Development has 74 commits since the prior Flame base `bb76ade874a4b9d08e62ba0cee5b72af07856ae3`; all Hospitality/Reservation lifecycle implementation, tests, migration, scheduler, and performance documentation are retained.
+- Both overlapping files were reconciled: `docs/DEVELOPMENT_CHECKPOINT.md` preserves the full append-only histories from both branches; `tests/Frontend/Assistant4/vertical-ux-contract.test.mjs` combines the development-side Hospitality refresh/folio tests and the feature-side focus-management assertions.
+- Browser QA failure on prior candidate `3012ee1cfdc0d3780e51f5d37a50b35305b9b1f4` was a stale fixture locator/name assumption: the test queried a duplicate composer ID globally although the full AI page and hidden floating panel are both mounted in this fixture; it also expected the hidden label text despite the textarea's explicit accessible name `نوشتن پیام برای فاکی`. The test now scopes to `.lenya-ai-experience__chat-panel` and uses the actual textbox accessible name.
+- Latest pre-sync validations on `3012ee1`: SQLite full suite/build/contracts/static/OpenAPI/loyalty success; security success; core AI SQLite/static checks success; non-Moadian success; payment success; live Persian Piper/Whisper/WebSocket replay-protection success; FAKI frontend/type/contracts/build, 1680x936 visual SSIM, private-voice isolation and MySQL 8.4 voice/chat tests success. Browser validation failed only for the fixture assumptions above.
+- Full MySQL 8.4 operations suite was still running at synchronization time. Re-run all affected CI on the synchronized candidate before merging.
+- Owner-side Windows/WAMP visual test, microphone permission and local Qwen/Ollama inference are still outstanding.
+- `main` remains unchanged at `6f878f5185a94fc7e0757593202f8948fccdd7bd`.
+
+**Next:** complete CI on the synchronized candidate, fix any remaining actual failures, then merge PR #159 into `development` using the verified head SHA.
+
+
+## Latest development synchronization — 2026-12-17
+
+- Feature source immediately before synchronization: `ca31f58b4a973a2c6ccb49684f5da2e8ccf972b9`.
+- Latest development incorporated: `e6c1c17d56ab5e86c1cedae1afa7f201335f1dd4`.
+- Two-parent synchronization commit on this feature branch: `291b6036d80bac308de8773845f3f595f233f5af`; first parent is the Flame feature and second parent is latest development.
+- Development-side paths explicitly retained: `app/Http/Controllers/Workspaces/ShowWorkspaceBranchesController.php`, `resources/js/pages/workspaces/branches/index.tsx`, and `tests/Frontend/CoreWorkspace/core-workspace.test.mjs`.
+- Root checkpoint histories were merged append-only from the common ancestor; no development or feature history was discarded.
+- PR #159 now targets the current development tip. The compare is `ahead 180 / behind 0`, and GitHub reports the PR mergeable after synchronization.
+- The latest development change includes the merged branch-management UI and its tests/checkpoint. `main` remains unchanged at `6f878f5185a94fc7e0757593202f8948fccdd7bd`.
+
+## Browser QA findings and current candidate — 2026-12-17
+
+- The full Assistant 4 browser/accessibility job succeeded on candidate `c013120d8a896add42a98c795e2c2166a721e152`.
+- The first real action/form browser attempt revealed the isolated QA server's 30-request AI throttle was exhausted by the single full-flow test. Only the Laravel test-server step in `.github/workflows/ai-browser-validation.yml` now sets `AI_RATE_LIMIT_PER_USER=120`; the production default (30) is unchanged.
+- The form lifecycle now validates an approved update of the branch created by the preceding step, rather than trying to create a second branch in a quota-limited workspace. It checks that preview does not mutate data, then verifies persistence after explicit approval and execution.
+- The real API browser test now navigates with Playwright's `domcontentloaded` event (and explicit 60-second timeout) and separately waits for the required UI controls; this avoids the observed flaky wait for the full `load` event while Vite optimizes dependencies.
+- Candidate `c013120` passed WAMP setup/contracts, Core AI, Non-Moadian, security, payment and several frontend/visual suites; its API browser navigation still timed out. That test correction is included in `291b603`.
+- **Current validation target:** the final documented candidate produced after this checkpoint update. Do not mark CI complete until the full SQLite, MySQL 8.4, security, real API/action browser, frontend/type/build, WAMP-contract and dependent feature workflows finish successfully.
+- Owner-side Windows/WAMP visual review, microphone permission and local Qwen/Ollama inference remain manual acceptance items.
+- PR #159 is open, ready for review, not yet merged. Owner has explicitly authorized this specific merge into `development`; no authorization exists to merge anything into `main`.
+
+**Next:** complete CI on the documented candidate; fix only evidence-backed failures; then merge PR #159 into the current `development` SHA and verify the resulting merge commit.
+
+## Final merge and CI verification — 2026-12-17
+
+- PR #159 merged successfully into `development`.
+- Feature head: `28d46c5392e4522cffc6f073928e1f8f06666c3b`.
+- Latest development baseline integrated: `e6c1c17d56ab5e86c1cedae1afa7f201335f1dd4`.
+- Verified merge commit: `2d0c1ea66f7355d1d7625806d95c84475ac6a1bf`.
+- Final current-head CI is green across SQLite, MySQL 8.4, security, payment, AI browser/API/form lifecycle, WAMP setup/contracts, Persian voice/WebSocket, Assistant 2, FAKI, Juliet, Core AI and Non-Moadian.
+- Exact run identifiers and detailed suite results are recorded in `docs/DEVELOPMENT_CHECKPOINT.md`.
+- `main` remains untouched at `6f878f5185a94fc7e0757593202f8948fccdd7bd`.
+- No merge, rebase or direct update was performed on `main`.
+
+### Manual acceptance still required
+
+The repository has been merged and CI-tested, but the user's own Windows machine has not been accessed from this session. The remaining local checks are: visual review of the Flame launcher/panel on WAMP, microphone permission and audio capture, and local Ollama/Qwen inference. The current WAMP database must remain intact; do not copy it into a new preview database or run destructive migrations.
+
+**Local branch update:** follow the PowerShell handoff in `LOCAL-TESTING-HANDOFF.md` to fast-forward `C:\\wamp64\\www\\lenya` to `origin/development`.
+
+## Launcher drag, expression and ember treatment — 2026-12-17
+
+- Added persistent free-position Drag & Drop to the floating Flame launcher; the browser stores the last location and restores it after reload/navigation. Movement is clamped so the launcher stays within viewport margins. Pointer capture keeps a simple click working, and a completed drag cannot accidentally open the assistant.
+- Added Alt + arrow keyboard movement (Shift for a larger step) and a restrained wiggle while dragging; reduced-motion users do not receive the wiggle.
+- Replaced the heavy angular visor with two smooth cyan light slits and a minimal highlight, keeping wake/sleep behavior intact.
+- Replaced the fixed glyph matrix with rising ember glyphs. Characters are emitted close to the flame core, travel upward, fan out laterally, rotate slightly, then shrink and fade.
+- Updated the frontend contract test. Exact-head CI and owner-side WAMP visual acceptance are pending; do not infer success before those results are available.
+
+
+### Drag affordance follow-up — 2026-12-17
+
+- Launcher-specific drag title/keyboard hints are omitted from the non-draggable full-page hero variant.
+- The frontend contract checks `touch-action: none` against the visual CSS file.
+
+
+### Real-browser drag acceptance — 2026-12-17
+
+- Added Playwright coverage for moving the floating flame, click suppression after drag, persisted localStorage coordinates, reload restoration and normal click activation after repositioning.
+- Exact-head CI is pending; WAMP desktop/mobile visual acceptance remains owner-side.
+
+
+### Frontend assertion correction — 2026-12-17
+
+- The keyboard shortcut assertion now checks the FlameVisual source, not the launcher host, matching the runtime declaration.
+
+
+### Playwright reload fixture correction — 2026-12-17
+
+- Corrected the drag persistence test's reload sequence: Inertia rewrites the fixture URL to `/dashboard`, so the test restores the static fixture URL with `launcher=true` before the full document reload.
+- This addresses a test harness routing issue; verify the drag/reload assertion again on the resulting exact commit.
+
+
+### Static-quality cleanup — 2026-12-17
+
+- Removed the now-unused `flameTime` variable left behind after the old glyph matrix was replaced by the ember particle stream. This resolves the single `eslint(no-unused-vars)` failure seen on the first full exact-candidate quality run.
+- Re-run static checks, frontend contracts/build, and exact-head CI after this change.
+- Browser regression evidence on the immediately preceding app-code candidate: all 13 Assistant 4 browser/accessibility tests passed, including the drag/reload/click scenario; the real Laravel AI API and action/form lifecycle tests passed. Security and Persian voice workflows passed. MySQL full suite and the overall tests workflow were still pending/in progress at checkpoint time.
+
+
+## Current development/WAMP handoff — 2026-12-17
+
+- Application HEAD: `80edf02be98feafc30e96ca14b8326f47430119c` on `development`.
+- Removed obsolete `flameTime` after CI static quality found the no-unused-vars warning. Drag implementation, simplified eyes and ember particle stream are present at this HEAD.
+- The previous exact app candidate passed 13 browser/accessibility tests including drag persistence, real Laravel AI API/form/action lifecycle, Persian voice and security. The MySQL 8.4 full suite passed on the prior candidate. The exact-head test workflow following the lint cleanup was in progress at the time this note was written; confirm its conclusion before treating the full build as green.
+- The owner should fast-forward the existing `C:\\wamp64\\www\\lenya` checkout from `origin/development` using the clean-tree guard and `git pull --ff-only` in `LOCAL-TESTING-HANDOFF.md`. Do not clone over the existing project, overwrite uncommitted changes, switch `main`, or alter the local database.
+- Manual WAMP drag/touch/viewport/reload testing remains pending. Exact local acceptance result and local HEAD should be recorded after the owner tests.
+
+
+## Flame launcher inertia and wall-bounce physics — 2026-12-17
+
+- Implemented on `development` from the previously verified persistent drag-and-drop launcher.
+- Commit sequence: `d137454c76d2f97dcc5d20d0ca61aee5d35058d4` (velocity sampling and inertia), `7cb31aa13e3383ae8c78d202ee19c9838fe304a4` (cancel active throw when grabbed), `2c3f23eb5af2e512748852f391aa8ff3d2208cbb` (flight styling), `13822a0beee89e4ec0d66ca0e1361cffa56d5fca` (frontend contract).
+- Pointer movement now records smoothed velocity in CSS pixels/second. Release below 520 px/s settles in place. Faster releases are capped at 2200 px/s, animate with requestAnimationFrame, bounce from viewport bounds using 0.58 restitution and lose speed through frame-rate-adjusted friction. Motion preference disables throwing; a pointer grab cancels the current animation. The settled location is written to the existing persistent-position key.
+- Added a restrained glow/tilt while in flight and a reduced-motion CSS fallback.
+- Changed files: `resources/js/components/ai/assistant-host.tsx`, `resources/js/components/ai/assistant-floating-panel.css`, `tests/Frontend/AI/flame-assistant-contract.test.mjs`.
+- Exact-head CI: tests `49961297816` pending, security `49961297854` in progress, MySQL `49961297900` in progress at the time of this note. Do not mark validation complete until all relevant checks conclude successfully.
+- Manual Windows/WAMP review still required: slow drop, high-speed release, wall/corner bounces, interruption by re-grabbing, reload persistence, touch and reduced-motion behavior.
+- Latest branch state at this note: `development` = `13822a0beee89e4ec0d66ca0e1361cffa56d5fca`; `main` = `6f878f5185a94fc7e0757593202f8948fccdd7bd` (unchanged). No merge was performed.
+- Next: poll exact-head CI, fix only concrete failures, and then hand off the updated development branch for WAMP testing.
+
+
+## Flame launcher microphone cleanup and verified local-test candidate — 2026-12-17
+
+- Removed the decorative horizontal mic-stand path segment \`M51 58h18\` from \`resources/js/components/ai/flame-assistant-visual.tsx\`. The curved holder and vertical stem remain; the colored line below the microphone is gone.
+- Corrected launcher pointer-up state so \`setDragging(false)\` always runs, including when a fast release starts inertia.
+- Updated the browser drag test to wait for \`data-throwing='false'\` before checking the final resting position and its localStorage value.
+- Updated the frontend contract for the current z-index rule while dragging and added a regression assertion that the SVG no longer contains \`M51 58h18\`.
+- App/test commit sequence: \`688485e58844b2e62c783bcd65f20c1fa4fc028a\` (pointer-up state), \`e3227245bc2c2473865bbea9e0dc3f8a53e6c64c\` (mic underline removal), \`7bb32f702603c91e62053615e9c519ee212fd7e3\` (contract), \`493068c822b78ecc3fc985f5c05918716e059ee3\` (z-index contract), \`a15417d2eb8d643458abafe8d206cd8d9e434684\` (wait for inertia settlement).
+- The first complete test run exposed an isolated CI-only 429 in the real action/form browser lifecycle. Added \`AI_RATE_LIMIT_PER_USER: '120'\` only to the test workflow's isolated Laravel API server in \`.github/workflows/tests.yml\`; production throttling and runtime application configuration are unchanged. Initial run \`49962308642\` failed; corrected full run on \`0258b54d4c673f2b15fc3cfeb542e9a765a66bb5\`, run \`49962932820\`, completed **successfully**.
+- Corrected full tests \`49962932820\`: quality/SQLite full suite, purchase receipt, workflow regression, SQLite migration rollback/reapply, static quality, OpenAPI lint, frontend contracts, frontend build and loyalty regression — **success**; Assistant 4 browser/axe tests **13/13**, real API/action/form lifecycle **success**; live Qwen3.5 inference **success**; Persian Piper/Faster-Whisper round trip **success**.
+- Related successful validations on application candidate \`a15417d2eb8d643458abafe8d206cd8d9e434684\`: AI browser \`49962308632\`, Persian voice \`49962308635\`, security audit \`49962308696\`, frontend format \`49962308646\`, and operations MySQL 8.4 \`49962308652\` — all **success**. Staging load testing was skipped by its explicit workflow guard and is not reported as passed.
+- Latest branch head when this checkpoint was prepared: \`0258b54d4c673f2b15fc3cfeb542e9a765a66bb5\` on \`development\`. \`main\` remains unchanged at \`6f878f5185a94fc7e0757593202f8948fccdd7bd\`. No PR/branch merge was performed.
+- No database migration or production rate-limit change was made. Manual owner-side WAMP visual acceptance remains pending.
+- Next: fast-forward the existing Windows checkout from \`origin/development\` using the clean-tree guard and \`git pull --ff-only\`; then verify the mic underline is gone after waking the flame and test slow/fast drag, wall bounces, interruption by re-grabbing, reload persistence, touch and reduced-motion behavior. Preserve the existing local database.
+
+
+## Flame launcher mic visibility regression and fix — 2026-12-17
+
+- Root cause: \`AssistantLauncher\` passed \`showMicrophone={!open}\` into \`FlameAssistantVisual\`. The first flame click sets both \`awake=true\` and \`open=true\`, so the microphone visibility condition became false immediately even though the flame was awake. The second click closes the assistant and sets \`awake=false\`.
+- Fixed by binding \`showMicrophone={awake}\`, matching the existing visual visibility contract \`active && showMicrophone\`. First flame click wakes the flame, opens the assistant and reveals the microphone rail; the next flame click closes/sleeps the assistant and hides the microphone again. Existing panel open/close and mic push-to-talk callbacks are preserved.
+- Added frontend contract coverage for the awake-state binding and toggle path.
+- Added real Playwright browser coverage: \`shows the microphone after waking the flame and hides it on the next flame click\`.
+- Code/test commits: \`c2ada06270ac34616d25b6fe93b9e9290262c15d\` (runtime fix), \`7d3a09a79f6c506d31fc3d6df766dfa39e0f78f8\` (frontend contract), \`b9ecd25d654a16b85647e07cbc6b7f3d83496fa3\` (browser regression). The development frontend formatter completed successfully and produced formatting-only commit \`faaa07f334cb80309382277e8a7c64a918b4c9ef\`.
+- Browser workflow run \`49963909976\` on code candidate \`b9ecd25d654a16b85647e07cbc6b7f3d83496fa3\`: Assistant 4 browser/axe **14 passed, 0 failed**; the newly added microphone toggle test passed; real browser-to-Laravel API and action/form lifecycle passed. The entire AI browser workflow completed successfully.
+- Security audit \`49963909654\`, Persian voice workflow \`49963909686\`, and development frontend format \`49963909846\` on the same candidate completed successfully.
+- Full tests workflow \`49964172593\` on formatter-updated head \`faaa07f334cb80309382277e8a7c64a918b4c9ef\` is in progress; the quality job is running the full SQLite PHPUnit suite. Operations MySQL 8.4 run \`49963909668\` has passed migrations and is still running the full Laravel suite. Do not report either full-suite workflow as green until completed.
+- Latest branch state when checkpoint was written: \`development\` = \`faaa07f334cb80309382277e8a7c64a918b4c9ef\`; \`main\` remains unchanged at \`6f878f5185a94fc7e0757593202f8948fccdd7bd\`. No merge or PR operation was performed.
+- No database migration or production configuration change was made. Manual Windows/WAMP verification remains pending.
+- Next: verify completion of the full SQLite and MySQL runs, then fast-forward the existing Windows checkout from \`origin/development\` using the clean-tree guard and \`git pull --ff-only\`. Test: click Flame once to show the mic, click again to hide it, and confirm the mic control can still invoke push-to-talk when shown. Preserve the existing local database.

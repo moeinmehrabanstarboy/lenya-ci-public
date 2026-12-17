@@ -18,7 +18,7 @@ Only the following branches may receive new assistant development work:
 | 3 — Growth | Platform acquisition, campaigns, CRM, analytics, experiments, demos and content | `feature/lenya-growth-platform` | Not opened; owner approval required |
 | 4 | Shared operations, Store, Restaurant, Gaming, Hospitality and UX | `assistant-4-operations-vertical-ux-2026-12-10` | Merged PR #105 (2026-12-10) |
 | Jack | Lenya Home, specialized business dashboards, owner/operator experiences, and scoped Gaming customer payments | `feature/lenya-business-dashboards-jack` | Not opened; owner approval required |
-| FAKI | Lenya AI assistant identity and `/ai` experience continuation, three-mode interaction, reference regression and recovery records | `feature/lenya-ai-experience-faki` | Not opened; owner-assigned 2026-12-13 |
+| FAKI | Lenya AI assistant identity and `/ai` experience continuation, three-mode interaction, reference regression and recovery records | `feature/lenya-ai-experience-faki` | Not opened; owner-assigned 2026-12-13 |\n| Flame AI Assistant | Transparent glyph flame, global AI launcher and flame-aligned `/ai` presentation using existing AI contracts | `feature/flame-ai-assistant` | Owner-assigned 2026-12-16; no PR requested |
 | Fakap | Workspace families, shared pricing/subscriptions, entitlements, billing lifecycle and unified workspace dashboard | `feature/lenya-pricing-dashboard-fakap-2026-12-13` | Not opened; owner approval required |
 
 The four workstream branches are distinct and must not be used by another assistant.
@@ -199,3 +199,42 @@ Keep all work on the exact branch above. Do not commit directly to `development`
 ## 18. Owner-directed Apple HIG redesign continuation directly on development (2026-12-14)
 
 The project owner explicitly directed that the product-wide Lenya Apple HIG redesign continue directly on `development`, and the attached execution mandate confirms this target. This is a narrow owner-authorized supersession of the prior branch/PR route for this workstream only. Keep all further Apple HIG UI, design-system, inventory, test and checkpoint changes on `development`; do not commit additional mission work to the historical source branch `feature/lenya-apple-hig-design-system-2026-12-13`. Preserve that source branch and its commit history as audit/recovery material. Do not merge any branch or PR. Never modify `main`. Maintain `docs/DEVELOPMENT_CHECKPOINT.md` as the root recovery source and keep the design-system mission records under `docs/design-system/apple-hig/` synchronized.
+
+
+## Owner-assigned Flame AI Assistant workstream (2026-12-16)
+
+The project owner explicitly assigned the Flame AI visual assistant workstream to `feature/flame-ai-assistant`, based on the latest `development` branch. This is a narrow exception to the general frozen-`feature/*` rule and applies only to the new Flame visual identity, global floating launcher, and its presentation on `/ai`.
+
+Scope:
+- Use the owner-provided `glyph_flame_energy_orbit_gentle_wakeup.html` as the visual source of truth; preserve the transparent glyph flame, gentle sleeping/waking eyes, travelling energy orbit, delayed halo, and voice-wave microphone.
+- Integrate the flame with the existing authenticated Lenya AI interfaces and existing chat, history, tools, memory, voice and workspace authorization; do not create a parallel AI runtime.
+- Keep microphone activation explicitly user-initiated and preserve existing local-first voice and audio privacy behavior.
+- Keep the work visually scoped to the AI launcher and AI experience. Do not modify unrelated application icons or other assistant workstreams.
+- Maintain `docs/ai-execution/flame-assistant/DEVELOPMENT_CHECKPOINT.md` and the root `docs/DEVELOPMENT_CHECKPOINT.md` on this workstream branch.
+
+Keep all new work on `feature/flame-ai-assistant`. Do not push commits directly to `development` or `main` for feature implementation. Do not open or merge a PR unless the owner explicitly requests the next integration step. Preserve all existing branch histories, including `feature/lenya-ai-experience-faki`. Never force-push, rewrite history, delete branches, commit secrets, or change unrelated workstreams.
+
+
+## Owner-assigned David guest lifecycle workstream (2026-12-16)
+
+| David | Hospitality reservation, check-in, stay extension, folio settlement and guest check-out lifecycle | `feature/reservation-checkin-checkout-lifecycle` | Merged into `development` (2026-12-17; merge `3f6ae81d`) |
+
+## David lifecycle integration result (2026-12-17)
+
+The owner explicitly authorized and completed a direct two-parent merge of `feature/reservation-checkin-checkout-lifecycle` into `development` at `3f6ae81d42145e1f4b211dde3770d4eb9fe556bd`. The source feature branch is preserved at `9f1f5f5e054eb4d7d49c2ff343df5a689a671028` for audit/recovery. The merge retained both independent sections of `docs/DEVELOPMENT_CHECKPOINT.md` (David lifecycle and development performance baseline). No change was made to `main` (`6f878f5185a94fc7e0757593202f8948fccdd7bd`). The merged code's required CI passed on application-code SHA `f38aa2e35b46508680c2b7d0607a30395669c05f`; local WAMP/browser acceptance remains outstanding.
+
+The owner explicitly authorized this exact branch from `development` HEAD `f09302e96c3c4c9c4998e4ff9d6117b58664fc75`. This narrow exception permits only reservation confirmation/readiness, check-in, active-stay and due-for-checkout status, stay extension history and pricing, folio pre-checkout settlement, audited final checkout, room/housekeeping transition, and their tests/documentation. Continue only on `feature/reservation-checkin-checkout-lifecycle`. Do not modify `development` or `main`, do not create/merge a PR without a separate explicit request, and preserve all payment/guest history. Maintain the root and workstream checkpoints. No branch deletion, force-push or history rewrite is permitted.
+
+
+## 17. Owner-assigned Choslo reservation booking wizard workstream (2026-12-17)
+
+The project owner explicitly assigned Choslo to `feature/reservation-booking-wizard`, created from verified `development` HEAD `cad7bb05e3c98a4560d5e224953330982dc0d569`. This is a narrow exception to the general freeze of new `feature/*` branches and applies only to the user-facing Hospitality booking-creation journey.
+
+Scope and boundaries:
+- Deliver a five-stage, responsive reservation wizard: Jalali range calendar; guest count plus currently supported one-room/one-rate selection; reserver contact details; review with server-backed availability/rate and clearly identified price estimate; and success confirmation.
+- Reuse the current Hospitality availability endpoint and `HospitalityService::createReservation`. Keep its tenant/workspace/branch scoping, rate validity, occupancy, date checks, lock ordering, half-open overlap protection, exact-decimal server price calculation, ledger permissions, payload hash and idempotency enforcement.
+- Respect current data-model capability: one `guest_count`, one room and one rate per reservation. Do not fabricate children ages, separate adults, additional rooms, room categories or price data not supported by the domain.
+- Keep sensitive personal information in component memory only; never put it in query strings, local storage or logs. Keep the existing single-form UI behind a secondary disclosure until the wizard has passed validation.
+- Maintain `docs/reservation-booking-wizard/DEVELOPMENT_CHECKPOINT.md` and update `docs/DEVELOPMENT_CHECKPOINT.md` on each logical implementation slice.
+
+The owner explicitly authorized integration of `feature/reservation-booking-wizard` into `development` on 2026-12-17. After integration, follow-up implementation and fixes for this workstream must be made only on `development`. The original feature branch is preserved for audit/recovery. Keep `main` untouched; never force-push, rewrite history, delete branches, commit secrets or modify unrelated workstreams.

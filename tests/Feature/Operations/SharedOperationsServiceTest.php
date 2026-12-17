@@ -11,6 +11,7 @@ use App\Services\Financial\CreateFinancialAccount;
 use App\Services\Financial\CreateFinancialCategory;
 use App\Services\Financial\FinancialDocumentService;
 use App\Services\Manufacturing\ManufacturingLedgerAccountMappingService;
+use App\Services\Operations\MeasurementUnitConversionService;
 use App\Services\Operations\SharedOperationsService;
 use App\Services\Operations\StoreCatalogExtensionService;
 use App\Services\Tenancy\ProvisionPersonalTenant;
@@ -18,6 +19,7 @@ use App\Services\Workspaces\CreateBranch;
 use App\Services\Workspaces\CreateBusinessWorkspace;
 use App\Services\Workspaces\ManageBranchMembers;
 use App\Support\Operations\Decimal;
+use App\Support\Operations\MeasurementUnitCatalog;
 use App\Support\Tenancy\CurrentTenant;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Database\Eloquent\ModelNotFoundException;
@@ -104,7 +106,7 @@ class SharedOperationsServiceTest extends TestCase
             'id' => $unitId,
             'tenant_id' => $tenant->getKey(),
             'workspace_id' => $workspace->getKey(),
-            'code' => 'UNIT-01',
+            'code' => 'SYS-COUNT-EACH',
         ]);
         $this->assertDatabaseHas('operations_parties', [
             'id' => $partyId,
@@ -1390,12 +1392,22 @@ class SharedOperationsServiceTest extends TestCase
     {
         [$owner, $tenant, $workspace] = $this->business('واحدهای سازگار');
         $service = app(SharedOperationsService::class);
+        $legacyCountId = (int) DB::table('operations_units')->insertGetId([
+            'tenant_id' => $tenant->id,
+            'workspace_id' => $workspace->id,
+            'code' => 'legacy-count-each',
+            'name' => 'عدد',
+            'status' => 'active',
+            'created_at' => now(),
+            'updated_at' => now(),
+        ]);
+
         $payload = [
             'idempotency_key' => 'legacy-unit-product-once',
             'sku' => 'LEGACY-UNIT-1',
             'name' => 'کالای دارای واحد قدیمی',
             'type' => 'product',
-            'unit' => 'عدد',
+            'unit' => 'واحد سفارشی',
             'track_inventory' => true,
         ];
 
@@ -1414,7 +1426,7 @@ class SharedOperationsServiceTest extends TestCase
             'sku' => 'LEGACY-UNIT-1',
             'name' => 'کالای دارای واحد قدیمی',
             'type' => 'product',
-            'unit' => 'عدد',
+            'unit' => 'واحد سفارشی',
             'description' => 'توضیح ثبت‌شده با واحد قدیمی',
             'track_inventory' => true,
         ];
@@ -1424,11 +1436,21 @@ class SharedOperationsServiceTest extends TestCase
         $this->assertSame($productId, $replayedId);
         $this->assertGreaterThan(0, $unitId);
         $this->assertDatabaseHas('operations_units', [
+            'id' => $legacyCountId,
+            'tenant_id' => $tenant->id,
+            'workspace_id' => $workspace->id,
+            'code' => 'SYS-COUNT-EACH',
+            'name' => 'عدد',
+            'is_system' => true,
+            'status' => 'active',
+        ]);
+        $this->assertDatabaseHas('operations_units', [
             'id' => $unitId,
             'tenant_id' => $tenant->id,
             'workspace_id' => $workspace->id,
-            'name' => 'عدد',
+            'name' => 'واحد سفارشی',
             'status' => 'inactive',
+            'is_system' => false,
         ]);
         $this->assertDatabaseCount('operations_product_catalog_events', 2);
         $this->assertDatabaseHas('operations_products', [
@@ -1847,7 +1869,14 @@ class SharedOperationsServiceTest extends TestCase
     {
         [$owner, $tenant, $workspace] = $this->business('حفظ وابستگی تاریخی کالا');
         $service = app(SharedOperationsService::class);
-        $unitId = $service->storeUnit($workspace->id, $owner, ['code' => 'BOX', 'name' => 'بسته']);
+        $unitId = $service->storeUnit($workspace->id, $owner, [
+            'name' => 'بسته سفارشی تاریخی',
+            'category' => 'packaging',
+            'symbol' => 'HIST-BOX',
+            'ucum_code' => null,
+            'description' => 'واحد بسته‌بندی سفارشی برای حفظ سابقه',
+            'factor_to_base' => null,
+        ]);
         $categoryId = $service->storeCategory($workspace->id, $owner, 'دسته قدیمی');
         $productId = $service->storeProduct($workspace->id, $owner, [
             'idempotency_key' => 'historical-catalog-create',
@@ -2110,14 +2139,18 @@ class SharedOperationsServiceTest extends TestCase
 
         $this->actingAs($owner)->withSession($session)
             ->post(route('workspaces.operations.units.store', ['workspace' => $workspace->id]), [
-                'code' => 'PKG',
-                'name' => 'بسته',
-            ])->assertRedirect();
+                'name' => 'بسته آزمایشی',
+                'symbol' => 'PKG-HTTP',
+                'category' => 'packaging',
+                'ucum_code' => null,
+                'description' => 'واحد بسته‌بندی آزمون مسیر HTTP',
+                'factor_to_base' => null,
+            ])->assertRedirect()->assertSessionHasNoErrors();
 
         $unitId = (int) DB::table('operations_units')
             ->where('tenant_id', $tenant->id)
             ->where('workspace_id', $workspace->id)
-            ->where('name', 'بسته')
+            ->where('name', 'بسته آزمایشی')
             ->value('id');
         $this->assertGreaterThan(0, $unitId);
 
@@ -2828,7 +2861,225 @@ class SharedOperationsServiceTest extends TestCase
             'unit_id' => $unitId,
             'unit' => 'عدد',
         ]);
-        $this->assertDatabaseCount('operations_units', 1);
+        $this->assertDatabaseHas('operations_units', [
+            'id' => $unitId,
+            'code' => 'SYS-COUNT-EACH',
+            'is_system' => true,
+            'dimension' => 'count',
+        ]);
+        $this->assertSame(
+            count(MeasurementUnitCatalog::defaults()),
+            DB::table('operations_units')
+                ->where('tenant_id', $tenant->id)
+                ->where('workspace_id', $workspace->id)
+                ->count(),
+        );
+    }
+
+    public function test_system_measurement_units_remain_active_and_immutable(): void
+    {
+        [$owner, $tenant, $workspace] = $this->business('واحدهای استاندارد محافظت‌شده');
+        $service = app(SharedOperationsService::class);
+        $unitId = $service->storeUnit($workspace->getKey(), $owner, ['name' => 'عدد']);
+
+        try {
+            $service->setUnitStatus($workspace->getKey(), $unitId, $owner, 'inactive');
+            $this->fail('A standard system unit must remain active.');
+        } catch (ValidationException $exception) {
+            $this->assertArrayHasKey('status', $exception->errors());
+        }
+
+        try {
+            $service->updateUnit($workspace->getKey(), $unitId, $owner, [
+                'name' => 'قطعه',
+                'category' => 'count',
+                'symbol' => 'قطعه',
+                'ucum_code' => null,
+                'description' => null,
+                'factor_to_base' => '1',
+            ]);
+            $this->fail('A standard system unit must not be editable.');
+        } catch (ValidationException $exception) {
+            $this->assertArrayHasKey('unit', $exception->errors());
+        }
+
+        $this->assertDatabaseHas('operations_units', [
+            'id' => $unitId,
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $workspace->getKey(),
+            'code' => 'SYS-COUNT-EACH',
+            'status' => 'active',
+            'is_system' => true,
+            'name' => 'عدد',
+        ]);
+    }
+
+    public function test_legacy_unit_abbreviation_retries_against_the_canonical_system_unit(): void
+    {
+        [$owner, $tenant, $workspace] = $this->business('تکرار واحد قدیمی');
+        $service = app(SharedOperationsService::class);
+        $payload = [
+            'idempotency_key' => 'legacy-kg-product-once',
+            'sku' => 'LEGACY-KG-01',
+            'name' => 'کالای واحد کیلوگرم',
+            'type' => 'product',
+            'unit' => 'kg',
+            'track_inventory' => true,
+        ];
+
+        $productId = $service->storeProduct($workspace->getKey(), $owner, $payload);
+        $replayedId = $service->storeProduct($workspace->getKey(), $owner, $payload);
+        $unitId = (int) DB::table('operations_products')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('id', $productId)
+            ->value('unit_id');
+
+        $this->assertSame($productId, $replayedId);
+        $this->assertDatabaseHas('operations_units', [
+            'id' => $unitId,
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $workspace->getKey(),
+            'code' => 'SYS-MASS-KG',
+            'name' => 'کیلوگرم',
+            'ucum_code' => 'kg',
+            'is_system' => true,
+            'status' => 'active',
+        ]);
+    }
+
+    public function test_standard_and_product_specific_unit_conversions_preserve_workspace_scope(): void
+    {
+        [$owner, $tenant, $workspace] = $this->business('تبدیل واحدها');
+        $service = app(SharedOperationsService::class);
+        $service->storeUnit($workspace->getKey(), $owner, ['name' => 'عدد']);
+
+        $each = DB::table('operations_units')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('code', 'SYS-COUNT-EACH')
+            ->first();
+        $kilogram = DB::table('operations_units')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('code', 'SYS-MASS-KG')
+            ->first();
+        $milligram = DB::table('operations_units')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('code', 'SYS-MASS-MG')
+            ->first();
+
+        $massProductId = $service->storeProduct($workspace->getKey(), $owner, [
+            'idempotency_key' => 'measurement-mass-product-create',
+            'sku' => 'UNIT-MASS-01',
+            'name' => 'محصول جرمی',
+            'type' => 'product',
+            'unit_id' => $kilogram->id,
+            'track_inventory' => true,
+        ]);
+        $massProduct = DB::table('operations_products')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('id', $massProductId)
+            ->first();
+
+        $metric = app(MeasurementUnitConversionService::class)->toStockUnit(
+            (int) $tenant->getKey(),
+            (int) $workspace->getKey(),
+            $massProduct,
+            '1000000',
+            (int) $milligram->id,
+            'purchase',
+        );
+
+        $this->assertSame('1.0000', $metric['quantity']);
+        $this->assertSame('0.0000010000', $metric['factor']);
+
+        $carton = $service->storeUnit($workspace->getKey(), $owner, [
+            'name' => 'کارتن آزمایشی',
+            'category' => 'packaging',
+            'symbol' => 'CTN-TEST',
+            'ucum_code' => null,
+            'description' => 'واحد بسته‌بندی مخصوص آزمایش',
+            'factor_to_base' => null,
+        ]);
+        $countProductId = $service->storeProduct($workspace->getKey(), $owner, [
+            'idempotency_key' => 'measurement-count-product-create',
+            'sku' => 'UNIT-COUNT-01',
+            'name' => 'محصول شمارشی',
+            'type' => 'product',
+            'unit_id' => $each->id,
+            'track_inventory' => true,
+        ]);
+
+        $service->storeProductUnitConversion($workspace->getKey(), $countProductId, $owner, [
+            'from_unit_id' => $carton,
+            'purpose' => 'purchase',
+            'factor' => '24',
+        ]);
+
+        $countProduct = DB::table('operations_products')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('id', $countProductId)
+            ->first();
+        $pack = app(MeasurementUnitConversionService::class)->toStockUnit(
+            (int) $tenant->getKey(),
+            (int) $workspace->getKey(),
+            $countProduct,
+            '2',
+            $carton,
+            'purchase',
+        );
+
+        $this->assertSame('48.0000', $pack['quantity']);
+        $this->assertSame('24.0000', $pack['factor']);
+
+        $hand = $service->storeUnit($workspace->getKey(), $owner, [
+            'name' => 'دست آزمایشی',
+            'category' => 'count',
+            'symbol' => 'HAND-TEST',
+            'ucum_code' => null,
+            'description' => 'واحد شمارشی با ضریب اختصاصی محصول',
+            'factor_to_base' => null,
+        ]);
+        $service->storeProductUnitConversion($workspace->getKey(), $countProductId, $owner, [
+            'from_unit_id' => $hand,
+            'purpose' => 'consumption',
+            'factor' => '5',
+        ]);
+        $handConversion = app(MeasurementUnitConversionService::class)->toStockUnit(
+            (int) $tenant->getKey(),
+            (int) $workspace->getKey(),
+            $countProduct,
+            '3',
+            $hand,
+            'consumption',
+        );
+        $this->assertSame('15.0000', $handConversion['quantity']);
+
+        $this->assertDatabaseHas('operations_product_unit_conversions', [
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $workspace->getKey(),
+            'product_id' => $countProductId,
+            'from_unit_id' => $carton,
+            'to_unit_id' => $each->id,
+            'factor' => '24.0000000000',
+            'purpose' => 'purchase',
+            'status' => 'active',
+        ]);
+
+        [$otherOwner, $otherTenant, $otherWorkspace] = $this->business('فضای کاری جداگانه');
+        $this->expectException(ValidationException::class);
+        app(MeasurementUnitConversionService::class)->toStockUnit(
+            (int) $otherTenant->getKey(),
+            (int) $otherWorkspace->getKey(),
+            $countProduct,
+            '1',
+            $carton,
+            'purchase',
+        );
     }
 
     public function test_store_catalog_base_and_variant_identity_cannot_change_after_variant_inventory_history(): void

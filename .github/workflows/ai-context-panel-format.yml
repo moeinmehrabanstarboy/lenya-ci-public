@@ -41,6 +41,7 @@ on:
       - resources/js/pages/verticals/restaurant/orders/index.tsx
       - resources/js/pages/workspaces/manufacturing/order.tsx
       - tests/Frontend/Workspaces/live-elapsed-time.test.mjs
+      - tests/Frontend/Hospitality/housekeeping-ux.test.mjs
       - .github/workflows/ai-context-panel-format.yml
       - resources/js/components/workspaces/core/BusinessTaskCard.tsx
       - resources/js/components/ui/card.tsx
@@ -147,6 +148,7 @@ jobs:
             "resources/js/pages/verticals/restaurant/orders/index.tsx"
             "resources/js/pages/workspaces/manufacturing/order.tsx"
             "tests/Frontend/Workspaces/live-elapsed-time.test.mjs"
+            "tests/Frontend/Hospitality/housekeeping-ux.test.mjs"
             "package.json"
             "resources/js/components/workspaces/core/BusinessTaskCard.tsx"
             "resources/js/components/workspaces/core/OrganizationSection.tsx"
@@ -237,6 +239,7 @@ jobs:
             "resources/js/pages/verticals/restaurant/orders/index.tsx"
             "resources/js/pages/workspaces/manufacturing/order.tsx"
             "tests/Frontend/Workspaces/live-elapsed-time.test.mjs"
+            "tests/Frontend/Hospitality/housekeeping-ux.test.mjs"
             "package.json"
             "resources/js/components/workspaces/core/BusinessTaskCard.tsx"
             "resources/js/pages/verticals/gaming/reservations/index.tsx"

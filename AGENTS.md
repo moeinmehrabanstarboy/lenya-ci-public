@@ -102,3 +102,46 @@ All new work must stay on `feature/lenya-pricing-dashboard-fakap-2026-12-13`, ba
 ## Owner-directed Apple HIG redesign continuation on development (2026-12-14)
 
 The project owner explicitly directs the product-wide Lenya Apple HIG redesign to continue directly on the `development` branch, as documented in `docs/DEVELOPMENT_CHECKPOINT.md`. This is a narrow superseding instruction for this mission only; it does not reassign any other assistant workstream or authorize use of another branch. All further Apple HIG implementation and recovery updates belong on `development`. Keep `main` untouched, do not merge any branch or pull request, and preserve the historical source branch `feature/lenya-apple-hig-design-system-2026-12-13`. Update the root checkpoint and design-system status after each logical slice.
+
+
+## Owner-assigned Flame AI Assistant workstream (2026-12-16)
+
+The project owner explicitly assigned the Flame AI visual assistant workstream to `feature/flame-ai-assistant`, based on the latest `development` branch. This is a narrow exception to the general frozen-`feature/*` rule and applies only to the new Flame visual identity, global floating launcher, and its presentation on `/ai`.
+
+Scope:
+- Use the owner-provided `glyph_flame_energy_orbit_gentle_wakeup.html` as the visual source of truth; preserve the transparent glyph flame, gentle sleeping/waking eyes, travelling energy orbit, delayed halo, and voice-wave microphone.
+- Integrate the flame with the existing authenticated Lenya AI interfaces and existing chat, history, tools, memory, voice and workspace authorization; do not create a parallel AI runtime.
+- Keep microphone activation explicitly user-initiated and preserve existing local-first voice and audio privacy behavior.
+- Keep the work visually scoped to the AI launcher and AI experience. Do not modify unrelated application icons or other assistant workstreams.
+- Maintain `docs/ai-execution/flame-assistant/DEVELOPMENT_CHECKPOINT.md` and the root `docs/DEVELOPMENT_CHECKPOINT.md` on this workstream branch.
+
+Keep all new work on `feature/flame-ai-assistant`. Do not push commits directly to `development` or `main` for feature implementation. Do not open or merge a PR unless the owner explicitly requests the next integration step. Preserve all existing branch histories, including `feature/lenya-ai-experience-faki`. Never force-push, rewrite history, delete branches, commit secrets, or change unrelated workstreams.
+
+
+## Owner-assigned Reservation, Check-in and Guest Lifecycle workstream (2026-12-16)
+
+The project owner explicitly assigned the guest lifecycle mission to `feature/reservation-checkin-checkout-lifecycle`, created from the verified `development` HEAD `f09302e96c3c4c9c4998e4ff9d6117b58664fc75`. This is a narrow owner-authorized exception to the general frozen-`feature/*` rule and applies only to the hospitality reservation, check-in, stay extension, folio settlement and check-out lifecycle.
+
+Scope:
+- Use the existing Hospitality domain services, reservation/stay/folio tables, accounting ledger, permissions and UI contracts; do not create a parallel booking or payment ledger.
+- Enforce date/time eligibility, one-time check-in, room availability, auditable stay ownership, and safe stay-extension history.
+- Keep scheduled due-for-checkout processing independent of an open browser; never treat time expiry as actual guest departure.
+- Require the real folio balance to be settled before actual checkout unless a separately authorized and audited exception is implemented.
+- Preserve all historical guest, reservation, folio, payment, refund and ledger records.
+- Maintain `docs/reservation-checkin-checkout-lifecycle/DEVELOPMENT_CHECKPOINT.md` and the root `docs/DEVELOPMENT_CHECKPOINT.md` after every logical implementation slice.
+
+Keep all new work on `feature/reservation-checkin-checkout-lifecycle`. Do not commit or push mission changes to `development` or `main`. Do not create or merge a PR unless the owner explicitly requests the integration step. Preserve all branch histories; never force-push, rewrite history, delete branches, commit secrets or change unrelated workstreams.
+
+
+## Owner-assigned Choslo reservation booking wizard workstream (2026-12-17)
+
+The project owner explicitly assigned Choslo the hospitality reservation booking-wizard redesign on the exact branch `feature/reservation-booking-wizard`, created from the verified `development` HEAD `cad7bb05e3c98a4560d5e224953330982dc0d569`. This is a narrow exception to the general frozen-`feature/*` rule and applies only to the booking-creation experience for the existing Hospitality reservation domain.
+
+Scope:
+- Replace the default single-form booking journey with a mobile-first five-stage wizard: Persian date-range selection, stay details/guest count/available room and valid rate, reserver details, review/price summary, and final confirmation.
+- Reuse the existing Persian calendar helpers, HospitalityController, HospitalityService, availability endpoint, reservation storage contract, branch/workspace scoping, price snapshots, financial permission checks, transaction locks, overlap checks and idempotency. Do not introduce parallel reservation, availability, rate, guest, payment or ledger models.
+- Respect the existing schema: a reservation currently stores one room and one total guest_count; do not pretend adult/child breakdown or multi-room booking is supported unless a separate, reviewed domain change is justified.
+- Preserve the existing one-page form only as a hidden fallback while the wizard becomes the primary booking entry point. Do not persist sensitive reserver data in localStorage, URL parameters or client logs.
+- Maintain a dedicated recovery checkpoint under `docs/reservation-booking-wizard/DEVELOPMENT_CHECKPOINT.md` and append accurate progress to the root `docs/DEVELOPMENT_CHECKPOINT.md` after each logical slice.
+
+The owner explicitly authorized integration of `feature/reservation-booking-wizard` into `development` on 2026-12-17. This workstream is now maintained on `development`; use only `development` for all follow-up implementation and fixes. Preserve the source branch as an audit/recovery reference. Never modify `main`, force-push, rewrite history, delete branches, commit secrets or change unrelated workstreams.

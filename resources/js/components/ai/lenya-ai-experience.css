@@ -412,7 +412,7 @@ body:has(.lenya-ai-experience) {
     align-items: flex-start;
     justify-content: flex-start;
     gap: 12px;
-    padding-top: 96px;
+    padding-top: clamp(1.5rem, 5vh, 3.25rem);
     direction: rtl;
 }
 

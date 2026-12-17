@@ -40,6 +40,14 @@ class HospitalityController extends Controller
         );
     }
 
+    public function reservationWizardPage(Request $request, int $workspace, int $branch, HospitalityService $hospitality): Response
+    {
+        return Inertia::render(
+            'verticals/hospitality/reservations/create',
+            $hospitality->reservationWizardData($workspace, $branch, $request->user()),
+        );
+    }
+
     public function reservationsPage(Request $request, int $workspace, int $branch, HospitalityService $hospitality): Response
     {
         return Inertia::render('verticals/hospitality/reservations/index', array_merge(
@@ -86,6 +94,28 @@ class HospitalityController extends Controller
             $data['departure_date'],
             (int) ($data['guest_count'] ?? 1),
             isset($data['room_type_id']) ? (int) $data['room_type_id'] : null,
+        ));
+    }
+
+    public function availabilityCalendar(
+        Request $request,
+        int $workspace,
+        int $branch,
+        HospitalityService $hospitality,
+    ): JsonResponse {
+        $data = $request->validate([
+            'start_date' => ['required', 'date_format:Y-m-d'],
+            'end_date' => ['required', 'date_format:Y-m-d', 'after_or_equal:start_date'],
+            'guest_count' => ['required', 'integer', 'min:1', 'max:300'],
+        ]);
+
+        return response()->json($hospitality->calendarAvailability(
+            $workspace,
+            $branch,
+            $request->user(),
+            $data['start_date'],
+            $data['end_date'],
+            (int) $data['guest_count'],
         ));
     }
 
@@ -141,6 +171,8 @@ class HospitalityController extends Controller
         $data = $request->validate([
             'arrival_date' => ['required', 'date_format:Y-m-d'],
             'departure_date' => ['required', 'date_format:Y-m-d', 'after:arrival_date'],
+            'arrival_time' => ['nullable', 'date_format:H:i'],
+            'departure_time' => ['nullable', 'date_format:H:i'],
             'guest_count' => ['required', 'integer', 'min:1', 'max:300'],
             'room_id' => ['required', 'integer', 'min:1'],
             'rate_id' => ['required', 'integer', 'min:1'],
@@ -166,6 +198,9 @@ class HospitalityController extends Controller
             'expected_revision' => ['required', 'integer', 'min:1'],
             'arrival_date' => ['required', 'date_format:Y-m-d'],
             'departure_date' => ['required', 'date_format:Y-m-d', 'after:arrival_date'],
+            'arrival_time' => ['nullable', 'date_format:H:i'],
+            'departure_time' => ['nullable', 'date_format:H:i'],
+            'reason' => ['nullable', 'string', 'max:500'],
             'idempotency_key' => ['required', 'string', 'min:16', 'max:64', 'regex:/^[A-Za-z0-9._:-]+$/'],
         ]);
 
@@ -178,6 +213,9 @@ class HospitalityController extends Controller
             $data['arrival_date'],
             $data['departure_date'],
             $data['idempotency_key'],
+            $data['arrival_time'] ?? null,
+            $data['departure_time'] ?? null,
+            $data['reason'] ?? null,
         );
 
         return back()->with('status', 'hospitality-reservation-dates-updated');
@@ -215,7 +253,6 @@ class HospitalityController extends Controller
     ): RedirectResponse {
         $data = $request->validate([
             'financial_account_id' => ['required', 'integer', 'min:1'],
-            'amount' => ['required', 'numeric', 'gt:0', 'decimal:0,4'],
             'idempotency_key' => ['required', 'string', 'min:16', 'max:64', 'regex:/^[A-Za-z0-9._:-]+$/'],
         ]);
 
@@ -225,7 +262,6 @@ class HospitalityController extends Controller
             $reservation,
             $request->user(),
             (int) $data['financial_account_id'],
-            (string) $data['amount'],
             $data['idempotency_key'],
         );
 

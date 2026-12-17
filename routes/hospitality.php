@@ -13,10 +13,13 @@ Route::middleware($dashboardMiddleware)
         Route::get('/', [HospitalityController::class, 'show'])->name('workspaces.hospitality.show');
         Route::get('/data', [HospitalityController::class, 'data'])->name('workspaces.hospitality.data');
         Route::get('/availability', [HospitalityController::class, 'availability'])->name('workspaces.hospitality.availability');
+        Route::get('/availability/calendar', [HospitalityController::class, 'availabilityCalendar'])->name('workspaces.hospitality.availability.calendar');
 
         // Dedicated operational subpages reuse the persisted, branch-scoped contract.
         Route::get('/reservations', [HospitalityController::class, 'reservationsPage'])
             ->name('workspaces.hospitality.reservations');
+        Route::get('/reservations/new', [HospitalityController::class, 'reservationWizardPage'])
+            ->name('workspaces.hospitality.reservations.create');
         Route::get('/folio', [HospitalityController::class, 'folioPage'])
             ->name('workspaces.hospitality.folio');
         Route::get('/housekeeping', [HospitalityController::class, 'housekeepingPage'])
@@ -28,35 +31,35 @@ Route::middleware($dashboardMiddleware)
         }
 
         Route::post('/room-types', [HospitalityController::class, 'storeRoomType'])
-            ->middleware('throttle:20,1')->name('workspaces.hospitality.room-types.store');
+            ->middleware('throttle:hospitality-write')->name('workspaces.hospitality.room-types.store');
         Route::post('/rooms', [HospitalityController::class, 'storeRoom'])
-            ->middleware('throttle:20,1')->name('workspaces.hospitality.rooms.store');
+            ->middleware('throttle:hospitality-write')->name('workspaces.hospitality.rooms.store');
         Route::post('/rates', [HospitalityController::class, 'storeRate'])
-            ->middleware('throttle:20,1')->name('workspaces.hospitality.rates.store');
+            ->middleware('throttle:hospitality-write')->name('workspaces.hospitality.rates.store');
 
         Route::post('/reservations', [HospitalityController::class, 'storeReservation'])
-            ->middleware('throttle:20,1')->name('workspaces.hospitality.reservations.store');
+            ->middleware('throttle:hospitality-write')->name('workspaces.hospitality.reservations.store');
         Route::patch('/reservations/{reservation}/dates', [HospitalityController::class, 'updateReservationDates'])
-            ->middleware('throttle:20,1')->name('workspaces.hospitality.reservations.dates');
+            ->middleware('throttle:hospitality-write')->name('workspaces.hospitality.reservations.dates');
         Route::post('/reservations/{reservation}/cancel', [HospitalityController::class, 'cancelReservation'])
-            ->middleware('throttle:10,1')->name('workspaces.hospitality.reservations.cancel');
+            ->middleware('throttle:hospitality-critical')->name('workspaces.hospitality.reservations.cancel');
         Route::post('/reservations/{reservation}/deposit-refunds', [HospitalityController::class, 'refundReservationDeposit'])
-            ->middleware('throttle:10,1')->name('workspaces.hospitality.reservations.deposit-refunds');
+            ->middleware('throttle:hospitality-critical')->name('workspaces.hospitality.reservations.deposit-refunds');
         Route::post('/reservations/{reservation}/check-in', [HospitalityController::class, 'checkIn'])
-            ->middleware('throttle:10,1')->name('workspaces.hospitality.reservations.check-in');
+            ->middleware('throttle:hospitality-critical')->name('workspaces.hospitality.reservations.check-in');
         Route::post('/stays/{stay}/check-out', [HospitalityController::class, 'checkOut'])
-            ->middleware('throttle:10,1')->name('workspaces.hospitality.stays.check-out');
+            ->middleware('throttle:hospitality-critical')->name('workspaces.hospitality.stays.check-out');
 
         Route::post('/stays/{stay}/folio-items', [HospitalityController::class, 'addFolioItem'])
-            ->middleware('throttle:20,1')->name('workspaces.hospitality.folio-items.store');
+            ->middleware('throttle:hospitality-write')->name('workspaces.hospitality.folio-items.store');
         Route::post('/folios/{folio}/settlement', [HospitalityController::class, 'settleFolio'])
-            ->middleware('throttle:10,1')->name('workspaces.hospitality.folios.settlement');
+            ->middleware('throttle:hospitality-critical')->name('workspaces.hospitality.folios.settlement');
 
         Route::post('/housekeeping/tasks', [HospitalityController::class, 'storeHousekeepingTask'])
-            ->middleware('throttle:20,1')->name('workspaces.hospitality.housekeeping.store');
+            ->middleware('throttle:hospitality-write')->name('workspaces.hospitality.housekeeping.store');
 
         Route::patch('/housekeeping/tasks/{task}/assignee', [HospitalityController::class, 'assignHousekeepingTask'])
-            ->middleware('throttle:20,1')->name('workspaces.hospitality.housekeeping.assignee');
+            ->middleware('throttle:hospitality-write')->name('workspaces.hospitality.housekeeping.assignee');
         Route::patch('/housekeeping/tasks/{task}/status', [HospitalityController::class, 'transitionHousekeepingTask'])
-            ->middleware('throttle:20,1')->name('workspaces.hospitality.housekeeping.status');
+            ->middleware('throttle:hospitality-write')->name('workspaces.hospitality.housekeeping.status');
     });
