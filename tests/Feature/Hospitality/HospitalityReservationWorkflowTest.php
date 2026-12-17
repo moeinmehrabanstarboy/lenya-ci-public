@@ -213,6 +213,145 @@ class HospitalityReservationWorkflowTest extends TestCase
         ]);
     }
 
+    public function test_future_reservations_can_use_occupied_rooms_without_allowing_early_check_in_or_overlapping_extensions(): void
+    {
+        $fixture = $this->hospitalityFixture('هتل آزمون رزرو آتی اتاق اشغال');
+        $owner = $fixture['owner'];
+        $tenant = $fixture['tenant'];
+        $workspace = $fixture['workspace'];
+        $branch = $fixture['branch'];
+        $rooms = $fixture['rooms'];
+        $rateId = $fixture['rateId'];
+        $session = $fixture['session'];
+        $base = $fixture['base'];
+
+        Carbon::setTestNow('2026-12-05 13:00:00');
+
+        $this->actingAs($owner)
+            ->withSession($session)
+            ->post(route('workspaces.hospitality.reservations.store', $base), [
+                'arrival_date' => '2026-12-05',
+                'departure_date' => '2026-12-07',
+                'guest_count' => 2,
+                'room_id' => $rooms['101']->id,
+                'rate_id' => $rateId,
+                'guest_name' => 'مهمان اول',
+                'tax_rate' => '0.0000',
+                'deposit_amount' => '0.0000',
+                'idempotency_key' => 'hotel-occupied-first-reservation-001',
+            ])
+            ->assertRedirect()
+            ->assertSessionHasNoErrors();
+
+        $firstReservation = DB::table('hospitality_reservations')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('branch_id', $branch->getKey())
+            ->where('idempotency_key', 'hotel-occupied-first-reservation-001')
+            ->firstOrFail();
+
+        $this->actingAs($owner)
+            ->withSession($session)
+            ->post(route('workspaces.hospitality.reservations.check-in', [
+                ...$base,
+                $firstReservation->id,
+            ]), [
+                'expected_revision' => 1,
+                'idempotency_key' => 'hotel-occupied-first-checkin-001',
+            ])
+            ->assertRedirect()
+            ->assertSessionHasNoErrors();
+
+        $this->assertDatabaseHas('hospitality_rooms', [
+            'id' => $rooms['101']->id,
+            'operational_status' => 'occupied',
+        ]);
+
+        // The current room state must not hide a date range that starts after the active booking.
+        $this->actingAs($owner)
+            ->withSession($session)
+            ->get(route('workspaces.hospitality.availability', [
+                ...$base,
+                'arrival_date' => '2026-12-07',
+                'departure_date' => '2026-12-08',
+                'guest_count' => 2,
+            ]))
+            ->assertOk()
+            ->assertJsonPath('rooms.0.roomNumber', '101');
+
+        $this->actingAs($owner)
+            ->withSession($session)
+            ->post(route('workspaces.hospitality.reservations.store', $base), [
+                'arrival_date' => '2026-12-07',
+                'departure_date' => '2026-12-08',
+                'guest_count' => 2,
+                'room_id' => $rooms['101']->id,
+                'rate_id' => $rateId,
+                'guest_name' => 'مهمان دوم',
+                'tax_rate' => '0.0000',
+                'deposit_amount' => '0.0000',
+                'idempotency_key' => 'hotel-occupied-second-reservation-001',
+            ])
+            ->assertRedirect()
+            ->assertSessionHasNoErrors();
+
+        $secondReservation = DB::table('hospitality_reservations')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('branch_id', $branch->getKey())
+            ->where('idempotency_key', 'hotel-occupied-second-reservation-001')
+            ->firstOrFail();
+
+        $this->assertSame('confirmed', $secondReservation->status);
+
+        // A booked future stay prevents the current guest's extension from overlapping it.
+        $this->actingAs($owner)
+            ->withSession($session)
+            ->patch(route('workspaces.hospitality.reservations.dates', [
+                ...$base,
+                $firstReservation->id,
+            ]), [
+                'expected_revision' => 2,
+                'arrival_date' => '2026-12-05',
+                'departure_date' => '2026-12-08',
+                'idempotency_key' => 'hotel-occupied-block-extension-001',
+            ])
+            ->assertRedirect()
+            ->assertSessionHasErrors('departure_date');
+
+        $this->assertDatabaseHas('hospitality_reservations', [
+            'id' => $firstReservation->id,
+            'departure_date' => '2026-12-07',
+            'revision' => 2,
+        ]);
+
+        // On the next arrival date, check-in still waits for the room to be physically ready.
+        Carbon::setTestNow('2026-12-07 13:00:00');
+
+        $this->actingAs($owner)
+            ->withSession($session)
+            ->post(route('workspaces.hospitality.reservations.check-in', [
+                ...$base,
+                $secondReservation->id,
+            ]), [
+                'expected_revision' => 1,
+                'idempotency_key' => 'hotel-occupied-second-checkin-001',
+            ])
+            ->assertRedirect()
+            ->assertSessionHasErrors('room');
+
+        $this->assertDatabaseMissing('hospitality_stays', [
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $workspace->getKey(),
+            'branch_id' => $branch->getKey(),
+            'reservation_id' => $secondReservation->id,
+        ]);
+        $this->assertDatabaseHas('hospitality_rooms', [
+            'id' => $rooms['101']->id,
+            'operational_status' => 'occupied',
+        ]);
+    }
+
     public function test_extending_a_checked_in_stay_updates_open_and_recognized_folios_without_rewriting_payments(): void
     {
         $fixture = $this->hospitalityFixture('هتل آزمون تمدید اقامت');
