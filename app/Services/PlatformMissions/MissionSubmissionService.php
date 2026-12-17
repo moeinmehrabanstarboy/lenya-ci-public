@@ -106,8 +106,10 @@ final class MissionSubmissionService
                 'evidence_size_bytes' => $evidence['size_bytes'] ?? null,
                 'evidence_consent_at' => $evidence !== null ? now() : null,
                 'evidence_consent_version' => $evidence !== null ? config('platform_missions.evidence_consent_version') : null,
-                'evidence_retention_until' => $evidence !== null
-                    ? now()->addDays((int) $lockedMission->evidence_retention_days)
+                'evidence_retention_until' => ($evidence !== null || filled($evidenceText))
+                    ? Carbon::now(config('platform_missions.timezone', 'Asia/Tehran'))
+                        ->addDays((int) $lockedMission->evidence_retention_days)
+                        ->utc()
                     : null,
                 'evidence_purged_at' => null,
                 'reviewer_id' => null,
@@ -171,12 +173,20 @@ final class MissionSubmissionService
                 }
             }
             $status = $decision === 'approve' ? 'completed' : 'rejected';
+            $reviewedAt = Carbon::now(config('platform_missions.timezone', 'Asia/Tehran'));
+            $hasEvidence = $lockedProgress->evidence_path !== null || filled($lockedProgress->evidence_text);
+            $retentionUntil = $hasEvidence
+                ? $reviewedAt->copy()->addDays((int) $mission->evidence_retention_days)->utc()
+                : null;
+            $reviewedAtUtc = $reviewedAt->copy()->utc();
+
             $lockedProgress->forceFill([
                 'status' => $status,
                 'reviewer_id' => $reviewer->getKey(),
                 'review_note' => $reason,
-                'reviewed_at' => now(),
-                'completed_at' => $decision === 'approve' ? now() : null,
+                'reviewed_at' => $reviewedAtUtc,
+                'completed_at' => $decision === 'approve' ? $reviewedAtUtc : null,
+                'evidence_retention_until' => $retentionUntil,
             ])->save();
 
             if ($decision === 'approve') {
