@@ -189,7 +189,16 @@ return new class extends Migration
                 'operations_purchase_order_items' => 'ops_poi_entered_unit_fk',
             ] as $tableName => $foreignName) {
                 Schema::table($tableName, function (Blueprint $table) use ($foreignName, $tableName): void {
-                    $table->dropForeign($foreignName);
+                    if (DB::connection()->getDriverName() === 'sqlite') {
+                        // SQLite cannot drop a foreign key by its declared name.
+                        // Supplying the local columns lets SQLiteGrammar rebuild
+                        // the table and remove the matching composite constraint.
+                        $table->dropForeign(['tenant_id', 'workspace_id', 'entered_unit_id']);
+                    } else {
+                        // MySQL uses the explicit names assigned in up().
+                        $table->dropForeign($foreignName);
+                    }
+
                     $columns = ['entered_quantity', 'entered_unit_id', 'unit_conversion_factor'];
                     if (in_array($tableName, ['operations_purchase_order_items', 'operations_sales_order_items'], true)) {
                         $columns[] = 'entered_unit_price';
