@@ -104,7 +104,7 @@ return new class extends Migration
                                 ->where('tenant_id', $workspace->tenant_id)
                                 ->where('workspace_id', $workspace->id)
                                 ->where('id', $existing->id)
-                                ->update($values);
+                                ->update([...$values, 'code' => $definition['code']]);
                         } else {
                             DB::table('operations_units')->insertOrIgnore([
                                 'tenant_id' => $workspace->tenant_id,

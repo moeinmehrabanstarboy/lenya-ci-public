@@ -2023,7 +2023,7 @@ export default function OperationsLivePage({
                                                     set('unit_factor_to_base', display(row.factor_to_base) === '—' ? '' : display(row.factor_to_base));
                                                     set('unit_description', display(row.description) === '—' ? '' : display(row.description));
                                                 }}>ویرایش</Button>
-                                                <Button size="sm" variant="outline" disabled={!canManage || processing} onClick={() => confirmAndSend(
+                                                <Button size="sm" variant="outline" disabled={!canManage || processing || Boolean(row.is_system)} onClick={() => confirmAndSend(
                                                     'وضعیت این واحد تغییر کند؟ سابقه کالاها و اسناد حفظ می‌شود.',
                                                     '/catalog/units/' + row.id + '/status',
                                                     { status: row.status === 'active' ? 'inactive' : 'active' },

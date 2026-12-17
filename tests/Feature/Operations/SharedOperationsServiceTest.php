@@ -1390,12 +1390,22 @@ class SharedOperationsServiceTest extends TestCase
     {
         [$owner, $tenant, $workspace] = $this->business('واحدهای سازگار');
         $service = app(SharedOperationsService::class);
+        $legacyCountId = (int) DB::table('operations_units')->insertGetId([
+            'tenant_id' => $tenant->id,
+            'workspace_id' => $workspace->id,
+            'code' => 'legacy-count-each',
+            'name' => 'عدد',
+            'status' => 'active',
+            'created_at' => now(),
+            'updated_at' => now(),
+        ]);
+
         $payload = [
             'idempotency_key' => 'legacy-unit-product-once',
             'sku' => 'LEGACY-UNIT-1',
             'name' => 'کالای دارای واحد قدیمی',
             'type' => 'product',
-            'unit' => 'عدد',
+            'unit' => 'واحد سفارشی',
             'track_inventory' => true,
         ];
 
@@ -1414,7 +1424,7 @@ class SharedOperationsServiceTest extends TestCase
             'sku' => 'LEGACY-UNIT-1',
             'name' => 'کالای دارای واحد قدیمی',
             'type' => 'product',
-            'unit' => 'عدد',
+            'unit' => 'واحد سفارشی',
             'description' => 'توضیح ثبت‌شده با واحد قدیمی',
             'track_inventory' => true,
         ];
@@ -1424,11 +1434,21 @@ class SharedOperationsServiceTest extends TestCase
         $this->assertSame($productId, $replayedId);
         $this->assertGreaterThan(0, $unitId);
         $this->assertDatabaseHas('operations_units', [
+            'id' => $legacyCountId,
+            'tenant_id' => $tenant->id,
+            'workspace_id' => $workspace->id,
+            'code' => 'SYS-COUNT-EACH',
+            'name' => 'عدد',
+            'is_system' => true,
+            'status' => 'active',
+        ]);
+        $this->assertDatabaseHas('operations_units', [
             'id' => $unitId,
             'tenant_id' => $tenant->id,
             'workspace_id' => $workspace->id,
-            'name' => 'عدد',
+            'name' => 'واحد سفارشی',
             'status' => 'inactive',
+            'is_system' => false,
         ]);
         $this->assertDatabaseCount('operations_product_catalog_events', 2);
         $this->assertDatabaseHas('operations_products', [
@@ -2841,6 +2861,44 @@ class SharedOperationsServiceTest extends TestCase
                 ->where('workspace_id', $workspace->id)
                 ->count(),
         );
+    }
+
+    public function test_system_measurement_units_remain_active_and_immutable(): void
+    {
+        [$owner, $tenant, $workspace] = $this->business('واحدهای استاندارد محافظت‌شده');
+        $service = app(SharedOperationsService::class);
+        $unitId = $service->storeUnit($workspace->getKey(), $owner, ['name' => 'عدد']);
+
+        try {
+            $service->setUnitStatus($workspace->getKey(), $unitId, $owner, 'inactive');
+            $this->fail('A standard system unit must remain active.');
+        } catch (ValidationException $exception) {
+            $this->assertArrayHasKey('status', $exception->errors());
+        }
+
+        try {
+            $service->updateUnit($workspace->getKey(), $unitId, $owner, [
+                'name' => 'قطعه',
+                'category' => 'count',
+                'symbol' => 'قطعه',
+                'ucum_code' => null,
+                'description' => null,
+                'factor_to_base' => '1',
+            ]);
+            $this->fail('A standard system unit must not be editable.');
+        } catch (ValidationException $exception) {
+            $this->assertArrayHasKey('unit', $exception->errors());
+        }
+
+        $this->assertDatabaseHas('operations_units', [
+            'id' => $unitId,
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $workspace->getKey(),
+            'code' => 'SYS-COUNT-EACH',
+            'status' => 'active',
+            'is_system' => true,
+            'name' => 'عدد',
+        ]);
     }
 
     public function test_standard_and_product_specific_unit_conversions_preserve_workspace_scope(): void

@@ -819,9 +819,6 @@ class SharedOperationsService
                 'operations_units.category as unit_category',
                 'operations_units.dimension as unit_dimension',
                 'operations_units.ucum_code as unit_ucum_code',
-                'operations_units.symbol as unit_symbol',
-                'operations_units.category as unit_category',
-                'operations_units.dimension as unit_dimension',
             )
             ->when($status, fn ($query) => $query->where('operations_products.status', $status))
             ->when($search !== '', fn ($query) => $query->where(fn ($nested) => $nested
@@ -1557,7 +1554,7 @@ class SharedOperationsService
                     ->where('tenant_id', $tenantId)
                     ->where('workspace_id', $workspaceId)
                     ->where('id', $existing->id)
-                    ->update($values);
+                    ->update([...$values, 'code' => $definition['code']]);
             } else {
                 DB::table('operations_units')->insertOrIgnore([
                     'tenant_id' => $tenantId,
@@ -1923,6 +1920,14 @@ class SharedOperationsService
             $unit = DB::table('operations_units')->where('tenant_id', $tenant->id)
                 ->where('workspace_id', $workspace->id)->where('id', $unitId)->lockForUpdate()->first();
             abort_unless($unit, 404);
+            if ((bool) ($unit->is_system ?? false) && $status !== (string) $unit->status) {
+                throw ValidationException::withMessages([
+                    'status' => 'واحدهای استاندارد سیستم همیشه فعال می‌مانند؛ برای محدودکردن استفاده، واحد سفارشی بسازید.',
+                ]);
+            }
+            if ($status === (string) $unit->status) {
+                return;
+            }
             DB::table('operations_units')->where('tenant_id', $tenant->id)->where('workspace_id', $workspace->id)
                 ->where('id', $unitId)->update(['status' => $status, 'updated_at' => now()]);
             $this->audit($tenant->id, $workspace->id, $actor->id, 'operations.unit.status_changed', 'operations_unit', $unitId, [
@@ -2107,11 +2112,17 @@ class SharedOperationsService
                     'idempotency_key' => 'واحد ثبت‌شده برای درخواست قبلی پیدا نشد؛ از کلید جدید استفاده کنید.',
                 ]);
             }
-            if ($existingEvent && ! array_key_exists('unit_id', $data)
-                && trim((string) ($data['unit'] ?? '')) !== (string) $existingUnit->name) {
-                throw ValidationException::withMessages([
-                    'idempotency_key' => 'این کلید برای کالایی با واحد دیگری ثبت شده است.',
-                ]);
+            if ($existingEvent && ! array_key_exists('unit_id', $data)) {
+                $requestedUnit = trim((string) ($data['unit'] ?? ''));
+                $requestedMeaning = MeasurementUnitCatalog::canonicalNameForLegacyName($requestedUnit) ?? $requestedUnit;
+                $existingMeaning = MeasurementUnitCatalog::canonicalNameForLegacyName((string) $existingUnit->name)
+                    ?? (string) $existingUnit->name;
+
+                if ($requestedMeaning !== $existingMeaning) {
+                    throw ValidationException::withMessages([
+                        'idempotency_key' => 'این کلید برای کالایی با واحد دیگری ثبت شده است.',
+                    ]);
+                }
             }
 
             $attributes = $data['attributes'] ?? [];
