@@ -238,6 +238,32 @@ final class PlatformMissionsAdminController extends Controller
         return back()->with('success', 'پاداش ایجاد شد.');
     }
 
+    public function updateReward(Request $request, PlatformReward $reward): RedirectResponse
+    {
+        $data = $request->validate([
+            'title' => ['required', 'string', 'max:180'],
+            'description' => ['nullable', 'string', 'max:5000'],
+            'target_plan_id' => ['required', 'integer', 'exists:plans,id'],
+            'points_cost' => ['required', 'integer', 'min:1', 'max:100000000'],
+            'duration_days' => ['required', 'integer', 'min:1', 'max:365'],
+            'max_total_redemptions' => ['nullable', 'integer', 'min:1'],
+            'max_per_user' => ['required', 'integer', 'min:1', 'max:100'],
+            'starts_at' => ['nullable', 'date'],
+            'ends_at' => ['nullable', 'date', 'after:starts_at'],
+        ]);
+
+        $plan = Plan::query()->findOrFail($data['target_plan_id']);
+        if ($plan->code !== 'business' || ! $plan->is_active) {
+            return back()->withErrors(['target_plan_id' => 'فقط پلن فعال کسب‌وکار برای پاداش موقت پشتیبانی می‌شود.']);
+        }
+
+        $reward->fill([...$data, 'updated_by' => $request->user()->getKey()]);
+        $reward->save();
+        $this->audit($request, 'reward.updated', $reward);
+
+        return back()->with('success', 'پاداش به‌روزرسانی شد.');
+    }
+
     public function updateRewardStatus(Request $request, PlatformReward $reward): RedirectResponse
     {
         $data = $request->validate(['status' => ['required', Rule::in(['draft', 'active', 'paused', 'archived'])]]);
