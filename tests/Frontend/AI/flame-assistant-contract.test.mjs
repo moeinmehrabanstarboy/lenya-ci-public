@@ -263,6 +263,23 @@ void test('chat viewport styling follows the selected voice mode', () => {
 });
 
 void test(
+    'launcher microphone rail hides and leaves focus order while open',
+    () => {
+        assert.ok(visual.includes('showMicrophone = true'));
+        assert.ok(
+            visual.includes(
+                "data-visible={active && showMicrophone ? 'true' : 'false'}",
+            ),
+        );
+        assert.ok(visual.includes('!showMicrophone'));
+        assert.ok(host.includes('showMicrophone={!open}'));
+        assert.ok(
+            visual.includes('tabIndex={active && showMicrophone ? 0 : -1}'),
+        );
+    },
+);
+
+void test(
     'launcher remains above the floating panel and keeps its normal stacking level after close',
     () => {
         assert.match(host, /style=\{\{ zIndex: open \? 2 : 80 \}\}/);

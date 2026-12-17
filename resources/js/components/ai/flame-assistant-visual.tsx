@@ -15,6 +15,7 @@ export type FlameAssistantStatus =
 
 type FlameAssistantVisualProps = {
     active: boolean;
+    showMicrophone?: boolean;
     status?: FlameAssistantStatus;
     variant?: 'launcher' | 'hero';
     label?: string;
@@ -76,6 +77,7 @@ type Particle = {
 
 export default function FlameAssistantVisual({
     active,
+    showMicrophone = true,
     status = active ? 'ready' : 'sleeping',
     variant = 'launcher',
     label = 'شعله دستیار هوشمند فاکی',
@@ -866,14 +868,14 @@ export default function FlameAssistantVisual({
             <div
                 id={voiceId}
                 className="flame-assistant-visual__voice-area"
-                data-visible={active ? 'true' : 'false'}
+                data-visible={active && showMicrophone ? 'true' : 'false'}
             >
                 <button
                     type="button"
                     className="flame-assistant-visual__voice-button"
                     onClick={onMicrophoneClick}
                     onPointerDown={(event) => {
-                        if (!active || !onMicrophoneClick) return;
+                        if (!active || !showMicrophone || !onMicrophoneClick) return;
                         event.preventDefault();
                         event.currentTarget.setPointerCapture(event.pointerId);
                         window.dispatchEvent(
@@ -895,6 +897,7 @@ export default function FlameAssistantVisual({
                             (event.key === ' ' || event.key === 'Enter') &&
                             !event.repeat &&
                             active &&
+                            showMicrophone &&
                             onMicrophoneClick
                         ) {
                             event.preventDefault();
@@ -904,17 +907,20 @@ export default function FlameAssistantVisual({
                         }
                     }}
                     onKeyUp={(event) => {
-                        if (event.key === ' ' || event.key === 'Enter') {
+                        if (
+                            showMicrophone &&
+                            (event.key === ' ' || event.key === 'Enter')
+                        ) {
                             event.preventDefault();
                             window.dispatchEvent(
                                 new Event('lenya-ai:flame-voice-stop'),
                             );
                         }
                     }}
-                    disabled={!active || !onMicrophoneClick || microphoneBusy}
+                    disabled={!active || !showMicrophone || !onMicrophoneClick || microphoneBusy}
                     aria-label="برای ضبط نگه دارید و برای پایان رها کنید"
                     title="برای ضبط نگه دارید؛ برای پایان رها کنید"
-                    tabIndex={active ? 0 : -1}
+                    tabIndex={active && showMicrophone ? 0 : -1}
                 >
                     <svg
                         className="flame-assistant-visual__voice-icon"
