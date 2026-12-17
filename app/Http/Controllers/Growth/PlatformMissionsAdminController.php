@@ -1,23 +1,23 @@
 <?php
 
-namespace App\\Http\\Controllers\\Growth;
+namespace App\Http\Controllers\Growth;
 
-use App\\Http\\Controllers\\Controller;
-use App\\Models\\PlatformMission;
-use App\\Models\\PlatformMissionAuditEvent;
-use App\\Models\\PlatformReward;
-use App\\Models\\Plan;
-use App\\Models\\User;
-use App\\Models\\UserMissionProgress;
-use App\\Services\\PlatformMissions\\MissionSubmissionService;
-use App\\Services\\PlatformMissions\\PointsLedgerService;
-use Illuminate\\Http\\RedirectResponse;
-use Illuminate\\Http\\Request;
-use Illuminate\\Support\\Facades\\Storage;
-use Illuminate\\Support\\Str;
-use Illuminate\\Validation\\Rule;
-use Inertia\\Inertia;
-use Inertia\\Response;
+use App\Http\Controllers\Controller;
+use App\Models\PlatformMission;
+use App\Models\PlatformMissionAuditEvent;
+use App\Models\PlatformReward;
+use App\Models\Plan;
+use App\Models\User;
+use App\Models\UserMissionProgress;
+use App\Services\PlatformMissions\MissionSubmissionService;
+use App\Services\PlatformMissions\PointsLedgerService;
+use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Str;
+use Illuminate\Validation\Rule;
+use Inertia\Inertia;
+use Inertia\Response;
 
 final class PlatformMissionsAdminController extends Controller
 {
@@ -47,7 +47,8 @@ final class PlatformMissionsAdminController extends Controller
             'missions' => $missions,
             'rewards' => $rewards,
             'submissions' => $submissions,
-            'plans' => Plan::query()->where('code', 'business')->where('is_active', true)->orderBy('level')->get(['id', 'name', 'code']),\n            'eventKeys' => \\App\\Services\\PlatformMissions\\MissionEvaluator::EVENT_KEYS,
+            'plans' => Plan::query()->where('code', 'business')->where('is_active', true)->orderBy('level')->get(['id', 'name', 'code']),
+            'eventKeys' => \App\Services\PlatformMissions\MissionEvaluator::EVENT_KEYS,
             'stats' => [
                 'missions' => PlatformMission::query()->count(),
                 'active_missions' => PlatformMission::query()->where('status', 'active')->count(),
@@ -180,7 +181,8 @@ final class PlatformMissionsAdminController extends Controller
         $data = $request->validate([
             'points' => ['required', 'integer', 'not_in:0', 'between:-100000000,100000000'],
             'reason' => ['required', 'string', 'min:5', 'max:500'],
-            'expires_at' => ['nullable', 'date', 'after:now'],\n            'operation_key' => ['required', 'string', 'min:12', 'max:120', 'regex:/^[A-Za-z0-9._:-]+$/'],
+            'expires_at' => ['nullable', 'date', 'after:now'],
+            'operation_key' => ['required', 'string', 'min:12', 'max:120', 'regex:/^[A-Za-z0-9._:-]+$/'],
         ]);
 
         $key = $data['operation_key'];

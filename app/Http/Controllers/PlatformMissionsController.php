@@ -1,20 +1,20 @@
 <?php
 
-namespace App\\Http\\Controllers;
+namespace App\Http\Controllers;
 
-use App\\Models\\PlatformMission;
-use App\\Models\\PlatformReward;
-use App\\Models\\UserPointsLedger;
-use App\\Services\\PlatformMissions\\MissionSubmissionService;
-use App\\Services\\PlatformMissions\\PointsLedgerService;
-use App\\Services\\PlatformMissions\\RewardRedemptionService;
-use Illuminate\\Http\\RedirectResponse;
-use Illuminate\\Http\\Request;
-use Illuminate\\Support\\Facades\\Storage;
-use Illuminate\\Support\\Str;
-use Illuminate\\Validation\\ValidationException;
-use Inertia\\Inertia;
-use Inertia\\Response;
+use App\Models\PlatformMission;
+use App\Models\PlatformReward;
+use App\Models\UserPointsLedger;
+use App\Services\PlatformMissions\MissionSubmissionService;
+use App\Services\PlatformMissions\PointsLedgerService;
+use App\Services\PlatformMissions\RewardRedemptionService;
+use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Str;
+use Illuminate\Validation\ValidationException;
+use Inertia\Inertia;
+use Inertia\Response;
 
 final class PlatformMissionsController extends Controller
 {
@@ -115,7 +115,7 @@ final class PlatformMissionsController extends Controller
 
     private function periodKey(PlatformMission $mission): string
     {
-        $now = \\Illuminate\\Support\\Carbon::now(config('platform_missions.timezone', 'Asia/Tehran'));
+        $now = \Illuminate\Support\Carbon::now(config('platform_missions.timezone', 'Asia/Tehran'));
 
         return match ($mission->recurrence) {
             'daily' => $now->format('Y-m-d'),
@@ -166,7 +166,7 @@ final class PlatformMissionsController extends Controller
                 $evidence,
                 (bool) ($data['evidence_consent'] ?? false),
             );
-        } catch (\\Throwable $exception) {
+        } catch (\Throwable $exception) {
             if ($evidence !== null) {
                 Storage::disk('local')->delete($evidence['path']);
             }
