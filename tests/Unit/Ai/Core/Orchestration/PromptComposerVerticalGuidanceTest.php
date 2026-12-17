@@ -9,7 +9,7 @@ final class PromptComposerVerticalGuidanceTest extends TestCase
 {
     public function test_system_prompt_guides_bounded_vertical_reads_without_weakening_privacy_or_approval_rules(): void
     {
-        $messages = (new PromptComposer())->compose([], 'گزارش رزروها را نمایش بده.');
+        $messages = (new PromptComposer)->compose([], 'گزارش رزروها را نمایش بده.');
         $system = $messages[0]['content'];
 
         self::assertSame('system', $messages[0]['role']);
