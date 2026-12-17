@@ -4570,9 +4570,9 @@ class RestaurantService
             'workspace' => ['id' => $workspace->getKey(), 'name' => $workspace->name],
             'branch' => ['id' => (int) $branch->id, 'name' => $branch->name],
             'entries' => DB::table('restaurant_waitlist_entries')
-                ->where('tenant_id', $tenant->getKey())
-                ->where('workspace_id', $workspace->getKey())
-                ->where('branch_id', $branch->id)
+                ->where('restaurant_waitlist_entries.tenant_id', $tenant->getKey())
+                ->where('restaurant_waitlist_entries.workspace_id', $workspace->getKey())
+                ->where('restaurant_waitlist_entries.branch_id', $branch->id)
                 ->leftJoin('restaurant_dining_areas', function ($join): void {
                     $join->on('restaurant_dining_areas.id', '=', 'restaurant_waitlist_entries.area_id')
                         ->on('restaurant_dining_areas.tenant_id', '=', 'restaurant_waitlist_entries.tenant_id')
