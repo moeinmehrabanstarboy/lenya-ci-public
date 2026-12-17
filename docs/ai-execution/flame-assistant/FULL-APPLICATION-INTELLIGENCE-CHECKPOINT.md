@@ -533,3 +533,43 @@ No pass is recorded for these exact-head runs. Earlier failures and cancelled/sk
 - PR #166 remains Draft/open/unmerged. GitHub currently reports `mergeable: null`, `mergeable_state: unknown`; no mergeability conclusion can be drawn.
 - Exact code/test HEAD `69a3d0a...`: MySQL run `50143004977` is in progress (container initialization passed; checkout is running). Security run `50143005056` remains queued. Full tests run `50143005218` remains pending with no jobs exposed. No pass/fail conclusion yet.
 - Do not interpret the documentation-only checkpoint commit as a new code candidate. Continue to report CI against `69a3d0a...` until another source/test change is made.
+
+
+## Resume update — CI failure diagnosis and project tool de-duplication (2026-12-17)
+
+### Verified repository state
+- Working branch: `feature/flame-full-application-intelligence`.
+- Code/test fix commit: `3f0c14c7b82502e585d817d2a57befc8dabae1c5`.
+- PR #166 remains open, Draft, unmerged, and targets `development`.
+- Latest observed `development`: `3b762344293a273d4a8435c3db04bc5477011ff0`.
+- Latest observed `main`: `0339f608ea3055254128e7008210a1311838a14d`.
+- Compare: 189 ahead / 111 behind, diverged; merge base remains `0339f608ea3055254128e7008210a1311838a14d`.
+- No merge, rebase, force-push, or change to `development` or `main`.
+
+### CI diagnosis from prior exact test candidate `69a3d0a...`
+- MySQL run `50143004977` failed in the complete Laravel suite; migration up/down/reapply succeeded.
+- Full SQLite run `50143005218` failed: 1,195 passed, 69 failed, 1 skipped.
+- Security audit run `50143005056` succeeded.
+- Logs identified duplicate registration of `projects.project.create`: it existed in both `ActionsToolProvider` and `ProjectAccountingActionToolProvider`. This caused ToolRegistry initialization failures and cascaded into unknown-tool failures in form/navigation tests.
+- Affected code paths were confirmed from the job logs; no failure was inferred from skipped jobs.
+
+### Fix committed
+- Removed the duplicate `projects.project.create` definition and execution branches from `ProjectAccountingActionToolProvider`; the established `ActionsToolProvider` remains the single owner of that existing tool.
+- Kept the new project daily-log, stage, and contract-draft tools in `ProjectAccountingActionToolProvider`.
+- Updated the provider test to expect only those three provider-owned keys, while verifying `projects.project.create` remains available through the aggregate `ToolRegistry`.
+- Commits: provider fix `94089f7672585b6e64cea7c822285cf799b72e68`; test alignment `3f0c14c7b82502e585d817d2a57befc8dabae1c5`.
+
+### Current validation
+- Security audit for exact code/test HEAD `3f0c14c...`: success (run `50146280277`).
+- MySQL 8.4 run `50146280236`: in progress at last poll.
+- Full test run `50146280343`: pending at last poll; previous queued test run for `94089f7...` is running SQLite PHPUnit.
+- Browser validation run `50146272781` is running against `94089f7...`, not the final test commit; it is not exact-head evidence.
+- No pass is claimed yet for the full suite, MySQL suite, browser validation, or WAMP acceptance.
+
+### Next actions
+1. Poll current exact-head MySQL/security/test runs; inspect all failures and fix only evidence-backed causes.
+2. Confirm whether the navigation unknown-tool failure disappears after ToolRegistry duplicate registration is fixed. If it persists, trace and repair the navigation provider registration/dispatch contract without weakening scope checks.
+3. Re-run the complete suite and browser/API/action approval validation on a stable exact head.
+4. Continue remaining operation coverage from the action catalog and coverage matrix, with scope, permission, preview non-mutation, approval, and idempotency tests.
+5. Keep PR #166 Draft/unmerged. Do not modify `development` or `main`, and do not reconcile the 111-commit divergence without explicit owner direction.
+6. Preserve Flame visuals, color, animation, microphone, launcher and panel appearance.
