@@ -1,12 +1,12 @@
 <?php
 
-namespace App\Services\PlatformMissions;
+namespace App\\Services\\PlatformMissions;
 
-use App\Models\User;
-use App\Models\UserPointsLedger;
-use Illuminate\Support\Collection;
-use Illuminate\Support\Facades\DB;
-use Illuminate\Validation\ValidationException;
+use App\\Models\\User;
+use App\\Models\\UserPointsLedger;
+use Illuminate\\Support\\Collection;
+use Illuminate\\Support\\Facades\\DB;
+use Illuminate\\Validation\\ValidationException;
 
 final class PointsLedgerService
 {
@@ -37,7 +37,7 @@ final class PointsLedgerService
         string $sourceType,
         ?int $sourceId = null,
         ?User $actor = null,
-        ?\DateTimeInterface $expiresAt = null,
+        ?\\DateTimeInterface $expiresAt = null,
         string $entryType = 'mission_award',
         array $metadata = [],
     ): UserPointsLedger {
@@ -53,11 +53,14 @@ final class PointsLedgerService
                 ->first();
 
             if ($existing) {
+                $sameExpiry = ($existing->expires_at?->getTimestamp()) === ($expiresAt ? \\Illuminate\\Support\\Carbon::instance($expiresAt)->getTimestamp() : null);
                 abort_unless(
                     (int) $existing->points_delta === $points
                     && $existing->entry_type === $entryType
                     && $existing->source_type === $sourceType
-                    && (int) $existing->source_id === (int) $sourceId,
+                    && $existing->source_id === $sourceId
+                    && $existing->reason === $reason
+                    && $sameExpiry,
                     409,
                 );
 
@@ -114,7 +117,10 @@ final class PointsLedgerService
             if ($existing->isNotEmpty()) {
                 abort_unless(
                     -1 * (int) $existing->sum('points_delta') === $points
-                    && $existing->every(fn (UserPointsLedger $row): bool => $row->entry_type === $entryType),
+                    && $existing->every(fn (UserPointsLedger $row): bool => $row->entry_type === $entryType
+                        && $row->source_type === $sourceType
+                        && $row->source_id === $sourceId
+                        && $row->reason === $reason),
                     409,
                 );
 
@@ -201,20 +207,33 @@ final class PointsLedgerService
             ->pluck('id');
 
         foreach ($candidateIds as $candidateId) {
-            DB::transaction(function () use ($candidateId, &$expiredCount): void {
-                $lot = UserPointsLedger::query()->whereKey($candidateId)->lockForUpdate()->first();
-                if (! $lot || $lot->expires_at === null || $lot->expires_at->isFuture()) {
-                    return;
-                }
+            $candidate = UserPointsLedger::query()->select(['id', 'user_id'])->find($candidateId);
+            if (! $candidate) {
+                continue;
+            }
 
-                $lockedUser = User::query()->whereKey($lot->user_id)->lockForUpdate()->first();
+            DB::transaction(function () use ($candidate, &$expiredCount): void {
+                // All balance mutations lock the user first. Keep the same lock order
+                // here to avoid a user/lot deadlock with a concurrent redemption.
+                $lockedUser = User::query()->whereKey($candidate->user_id)->lockForUpdate()->first();
                 if (! $lockedUser) {
                     return;
                 }
 
+                $lot = UserPointsLedger::query()
+                    ->whereKey($candidate->getKey())
+                    ->where('user_id', $lockedUser->getKey())
+                    ->lockForUpdate()
+                    ->first();
+
+                if (! $lot || $lot->expires_at === null || $lot->expires_at->isFuture()) {
+                    return;
+                }
+
+                $operationKey = 'expiry:lot:'.$lot->getKey();
                 $existing = UserPointsLedger::query()
                     ->where('user_id', $lockedUser->getKey())
-                    ->where('operation_key', 'expiry:lot:'.$lot->getKey())
+                    ->where('operation_key', $operationKey)
                     ->exists();
                 if ($existing) {
                     return;
@@ -233,8 +252,8 @@ final class PointsLedgerService
                     'entry_type' => 'expiry',
                     'points_delta' => -$remaining,
                     'balance_after' => $this->balance($lockedUser),
-                    'operation_key' => 'expiry:lot:'.$lot->getKey(),
-                    'idempotency_key' => 'expiry:lot:'.$lot->getKey(),
+                    'operation_key' => $operationKey,
+                    'idempotency_key' => $operationKey,
                     'source_type' => 'points_lot',
                     'source_id' => $lot->getKey(),
                     'source_ledger_id' => $lot->getKey(),
