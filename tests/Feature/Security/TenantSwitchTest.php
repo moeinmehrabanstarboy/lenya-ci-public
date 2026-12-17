@@ -43,12 +43,6 @@ class TenantSwitchTest extends TestCase
             'personal_tenant_id' => $targetTenant->getKey(),
         ]);
 
-        $targetWorkspace->users()->attach($user->getKey(), [
-            'tenant_id' => $targetTenant->getKey(),
-            'role' => 'owner',
-            'status' => 'active',
-        ]);
-
         $this->actingAs($user)
             ->withSession(['current_tenant_id' => $firstTenant->getKey()])
             ->from(route('dashboard'))
@@ -66,7 +60,8 @@ class TenantSwitchTest extends TestCase
             ->assertInertia(fn (AssertableInertia $page) => $page
                 ->component('dashboard')
                 ->where('tenancy.currentTenant.id', $targetTenant->getKey())
-                ->where('tenancy.currentWorkspaceId', $targetWorkspace->getKey())
+                ->where('tenancy.currentWorkspaceId', null)
+                ->where('tenancy.currentWorkspace', null)
                 ->has('tenancy.workspaces', 1)
                 ->where('tenancy.workspaces.0.id', $targetWorkspace->getKey())
                 ->missing('tenancy.workspaces.1')

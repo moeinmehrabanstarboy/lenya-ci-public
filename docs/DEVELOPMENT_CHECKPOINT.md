@@ -4881,6 +4881,18 @@ All validation below ran against feature HEAD `41df52134434a293a272a589d7be479c1
 - Next: inspect all page/component internal-navigation patterns, add authenticated Inertia history/back-forward browser coverage where the test harness supports it, run exact-HEAD CI, and complete owner-side WAMP acceptance. Continue only on `development`; leave `main` untouched.
 
 
+## SPA/Inertia navigation regression fixes — 2026-12-17
+
+- Resume audit confirmed the live `development` branch now contains the SPA/PWA feature via PR #167; current working ref at this checkpoint update: `ae4755f0e404d22dc3416cabf7367c3f44782753`. The current `main` ref remains `0339f608ea3055254128e7008210a1311838a14d`; no operation was made on `main`.
+- The user-provided DevTools screenshot had the `Doc` filter selected and showed `0 / 5 requests`: the five recorded requests were not Document requests. This is consistent with Inertia/XHR navigation, but the screenshot alone does not prove all navigation paths or history behavior.
+- Source review: authenticated shared navigation uses Inertia `Link` components; `AppContent` animates the existing content region on URL changes without keying/remounting page content and respects reduced-motion preference. The SPA contract test exists and is included in `npm run test:frontend:contracts`.
+- Exact-head CI on prior development SHA `ec40f558cca37fbdd217f2655d99bde005cef83b` exposed: (1) a partial reload test passed request headers as GET data instead of HTTP headers; (2) tenant-switch test expected an active workspace even though the request never selected one and `CurrentWorkspace` is request-scoped; (3) PWA contract regex was over-escaped; (4) PHP/MySQL runs therefore had two feature-test failures and frontend lint failed on the regex.
+- Corrections committed only on `development`: `a4687fc34bf066c0f3265e9e1f92e22a1fde3c43` (send Inertia partial headers via `withHeaders`), `ebf0c2bde413c4cc874b459834b7e6f1b30216c3` (assert no workspace is active until selected while still checking target tenant workspace isolation), `009582b199d25c6fcaef28ecec102ff32c60852e` and `ae4755f0e404d22dc3416cabf7367c3f44782753` (correct PWA import assertion escaping).
+- The latest source/test SHA `ae4755f0e404d22dc3416cabf7367c3f44782753` currently has no GitHub check runs returned yet. Do not mark the fixes validated or CI green until a fresh exact-head run completes. The earlier failed run had 1,246 passed / 2 failed / 1 skipped in one SQLite workflow, and the MySQL run showed the same two failures; frontend build itself completed before lint stopped the quality job.
+- Runtime application code for SPA navigation was not changed in this correction slice; only regression tests were corrected. Existing SPA acceptance remains incomplete: full 132-page/93-component link audit, authenticated browser Back/Forward + preserve-state/scroll checks, tenant/workspace navigation stress, accessibility/responsive/RTL checks, and owner-side WAMP acceptance.
+- Next actions: (1) obtain exact-head CI for `ae4755f` (PHP/SQLite, MySQL, frontend lint/contracts/build, security and browser); (2) fix any real failures; (3) build authenticated browser coverage that counts document navigations versus Inertia XHR visits and exercises Back/Forward; (4) audit all internal anchors and route links; (5) complete the page/component acceptance inventory and local WAMP handoff.
+- Governance: continue only on `development`; leave `main` untouched; no merge/PR or branch reconciliation without explicit authorization.
+
 ## دستیار سوم — مأموریت Platform Missions & Rewards (2026-12-17)
 
 - مخزن: `moeinmehrabanstarboy/lenya-ci-public`.
@@ -5185,3 +5197,13 @@ All validation below ran against feature HEAD `41df52134434a293a272a589d7be479c1
 - تغییرات دفاعی مأموریت در HEAD فعلی حفظ شده‌اند: حذف replay lifecycle reward روی Login، تراکنش اتمی و idempotent تعدیل امتیاز، و تست‌های رگرسیون متناظر.
 - پس از این sync، runهای CI قبلی مربوط به HEAD قدیمی هستند؛ exact HEAD جدید باید جداگانه سبز شود. PR #168 فقط پس از تکمیل CI merge شود.
 - `main` همچنان روی `0339f608ea3055254128e7008210a1311838a14d` باقی می‌ماند و نباید تغییر کند.
+
+
+## بازهمگام‌سازی مأموریت با توسعهٔ هم‌زمان — 2026-12-17
+
+- development هنگام این reconciliation روی `3204fa059a546287d1ed52c1cd6687b37ee1ec16` قرار داشت؛ source feature پیش از reconciliation روی `21c1e22291adb7b6ac459a141c99074567875bc7` بود.
+- شش commit جدید development نسبت به پایهٔ قبلی بررسی شد. تغییرات فایل‌های `tests/Feature/DashboardTest.php`، `tests/Feature/Security/TenantSwitchTest.php` و `tests/Frontend/PWA/pwa-contract.test.mjs` از development نگه داشته شد؛ checkpoint جدید development حفظ و سوابق مأموریت به انتهای آن اضافه شد.
+- `package.json` از development گرفته شد و فقط تست `tests/Frontend/PlatformMissions/contract.test.mjs` به اسکریپت قراردادهای frontend اضافه شد؛ تست‌های PWA و SPA navigation باقی مانده‌اند.
+- برای اجرای Oxfmt روی هفت فایل فرانت‌اند، workflow موقت و محدود به همین شاخه اضافه شده است؛ پس از ثبت commit قالب‌بندی حذف می‌شود.
+- نتیجه‌های CI مربوط به HEAD قبلی برای HEAD ادغام‌شده معتبر نیستند. CI کامل، MySQL، security، payment، WAMP و validationهای وابسته باید روی HEAD نهایی اجرا و ارزیابی شوند.
+- وضعیت main همچنان `0339f608ea3055254128e7008210a1311838a14d` است و در این مأموریت نباید تغییر کند.
