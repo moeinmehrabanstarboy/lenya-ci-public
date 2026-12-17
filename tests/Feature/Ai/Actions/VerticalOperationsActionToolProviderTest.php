@@ -113,6 +113,10 @@ final class VerticalOperationsActionToolProviderTest extends TestCase
                 $preview = $provider->preview($toolKey, $arguments, $context);
                 $this->assertSame($toolKey, $preview['operation']);
                 $this->assertNotSame('', $preview['subject_name']);
+                if (isset($arguments['guest_name'])) {
+                    $this->assertStringNotContainsString($arguments['guest_name'], $preview['subject_name']);
+                    $this->assertStringNotContainsString($arguments['guest_name'], $preview['summary']);
+                }
             }
         }
     }
