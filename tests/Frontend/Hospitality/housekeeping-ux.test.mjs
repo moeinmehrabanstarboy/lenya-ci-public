@@ -18,7 +18,7 @@ void test('housekeeping task creation is a two-step, accessible flow', () => {
     assert.match(page, /aria-current=\{\s*taskCreateStep === 2\s*\?\s*'step'/);
     assert.match(page, /roomsAvailableForHousekeeping/);
     assert.match(page, /!taskTitle\.trim\(\)/);
-    assert.match(page, /taskType === 'maintenance' &&/);
+    assert.match(page, /taskType ===\s*'maintenance'\s*&&/);
     assert.match(page, /setTaskCreateStep\(1\)/);
 });
 
