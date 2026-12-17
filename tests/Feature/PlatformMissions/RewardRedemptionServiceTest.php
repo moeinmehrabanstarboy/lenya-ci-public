@@ -111,14 +111,14 @@ class RewardRedemptionServiceTest extends TestCase
         $grant = SubscriptionRewardGrant::query()->where('source_redemption_id', $redemption->getKey())->firstOrFail();
 
         app(CurrentTenant::class)->set($tenant);
-        $this->assertArrayHasKey('business_workspaces', app(EntitlementService::class)->snapshotForTenant($tenant)['features']);
+        $this->assertSame(1, app(EntitlementService::class)->snapshotForTenant($tenant)['features']['business_workspaces']['limit']);
 
         $this->travel(31)->days();
         $this->artisan('platform-missions:expire-reward-grants --limit=50')->assertExitCode(0);
 
         $this->assertSame('expired', $grant->fresh()->status);
         $this->assertSame('expired', RewardRedemption::query()->findOrFail($redemption->getKey())->status);
-        $this->assertArrayNotHasKey('business_workspaces', app(EntitlementService::class)->snapshotForTenant($tenant)['features']);
+        $this->assertSame(0, app(EntitlementService::class)->snapshotForTenant($tenant)['features']['business_workspaces']['limit']);
     }
 
     /**
@@ -132,6 +132,17 @@ class RewardRedemptionServiceTest extends TestCase
             'created_by' => $user->getKey(),
             'personal_owner_id' => $user->getKey(),
         ]);
+        $personalPlan = Plan::query()->where('code', 'personal')->where('is_active', true)->firstOrFail();
+        Subscription::query()->create([
+            'tenant_id' => $tenant->getKey(),
+            'plan_id' => $personalPlan->getKey(),
+            'status' => 'active',
+            'starts_at' => now()->subDay(),
+            'ends_at' => null,
+            'cancel_at_period_end' => false,
+            'canceled_at' => null,
+        ]);
+
         $plan = Plan::query()
             ->with('entitlements')
             ->where('code', 'business')
