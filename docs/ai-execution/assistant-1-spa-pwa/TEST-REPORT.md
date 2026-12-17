@@ -74,3 +74,14 @@ Source commit: `1e7e3b0aa371e1c05e48484c3bbbfb849c9a807c`.
 - New test: every legacy tax-registry compatibility route must retain `auth` middleware.
 - Existing PWA Chromium result remains 13/13 on unchanged code SHA `46bb243` (run `50131875240`). This does not replace the exact-head backend tests.
 - No exact-head workflow result is yet marked pass/fail. Do not merge while runs are pending or PR mergeability is false.
+
+## Current exact source/test head — 2026-12-17
+
+Source/test commit: `f741cb3ee27872e6f8d8145750782c5661f06814`.
+
+- Tests workflow `50138156797`: pending/queued; jobs not yet returned by the Actions API.
+- MySQL 8.4 workflow `50138156777`: queued.
+- Security audit workflow `50138157179`: queued.
+- New route test assertions require authentication on every legacy tax-registry compatibility route and throttling on every mutation route.
+- Existing PWA browser result remains 13 passed / 0 failed on unchanged PWA code SHA `46bb243`, run `50131875240`.
+- No exact source/test-head workflow is currently reported successful or failed. Await completion before decision.
