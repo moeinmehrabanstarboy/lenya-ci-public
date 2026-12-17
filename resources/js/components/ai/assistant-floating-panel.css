@@ -1,0 +1,581 @@
+.flame-assistant-overlay {
+    position: fixed;
+    z-index: 2147483000;
+    inset: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: max(12px, env(safe-area-inset-top))
+        max(12px, env(safe-area-inset-right))
+        max(12px, env(safe-area-inset-bottom))
+        max(12px, env(safe-area-inset-left));
+    isolation: isolate;
+    background: transparent;
+    pointer-events: none;
+}
+
+.flame-assistant-overlay[data-open='true'] {
+    pointer-events: auto;
+}
+
+.flame-assistant-overlay::before {
+    position: absolute;
+    z-index: 0;
+    inset: 0;
+    background: rgba(2, 7, 18, 0.68);
+    backdrop-filter: blur(8px) saturate(108%);
+    -webkit-backdrop-filter: blur(8px) saturate(108%);
+    opacity: 0;
+    transition: opacity 460ms cubic-bezier(0.2, 0.75, 0.25, 1);
+    content: '';
+    pointer-events: none;
+}
+
+.flame-assistant-overlay[data-open='true']::before {
+    opacity: 1;
+}
+
+.flame-assistant-launcher {
+    pointer-events: auto;
+}
+
+.flame-assistant-panel {
+    position: relative;
+    z-index: 1;
+    width: min(100%, 680px);
+    height: min(88dvh, 52rem);
+    max-height: calc(100dvh - 24px);
+    min-height: 0;
+    margin: auto;
+    --background: #071025;
+    --foreground: #edf4ff;
+    --card: #0b1730;
+    --card-foreground: #edf4ff;
+    --popover: #0b1730;
+    --popover-foreground: #edf4ff;
+    --muted: #13213d;
+    --muted-foreground: #9cacc9;
+    --primary: #63baff;
+    --primary-foreground: #071025;
+    --secondary: #172a4a;
+    --secondary-foreground: #e7f2ff;
+    --accent: #192f54;
+    --accent-foreground: #ffffff;
+    --border: rgba(122, 161, 220, 0.2);
+    --input: rgba(122, 161, 220, 0.26);
+    --ring: #72c4ff;
+    color: var(--foreground);
+    border-color: rgba(105, 159, 235, 0.28);
+    background:
+        radial-gradient(
+            ellipse at 82% 0%,
+            rgba(35, 122, 218, 0.16),
+            transparent 48%
+        ),
+        linear-gradient(155deg, rgba(7, 16, 37, 0.985), rgba(4, 10, 25, 0.99));
+    box-shadow:
+        0 24px 80px rgba(0, 0, 0, 0.48),
+        0 0 38px rgba(40, 119, 223, 0.12),
+        inset 0 1px 0 rgba(255, 255, 255, 0.06);
+    color-scheme: dark;
+    backdrop-filter: blur(12px) saturate(115%);
+    opacity: 0;
+    visibility: hidden;
+    pointer-events: none;
+    transform: translateY(12px) scale(0.987);
+    transition:
+        opacity 420ms ease,
+        transform 520ms cubic-bezier(0.2, 0.8, 0.2, 1),
+        visibility 520ms;
+}
+
+.flame-assistant-overlay[data-open='true'] .flame-assistant-panel {
+    opacity: 1;
+    visibility: visible;
+    pointer-events: auto;
+    transform: translateY(0) scale(1);
+}
+
+.flame-assistant-panel__header {
+    position: relative;
+    z-index: 3;
+    display: flex;
+    min-height: 78px;
+    flex: 0 0 auto;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 12px 14px 40px;
+    border-bottom: 1px solid rgba(126, 158, 211, 0.15);
+    background: linear-gradient(
+        120deg,
+        rgba(12, 27, 55, 0.96),
+        rgba(7, 18, 40, 0.9)
+    );
+}
+
+.flame-assistant-panel__identity,
+.flame-assistant-panel__header-actions {
+    display: flex;
+    min-width: 0;
+    align-items: center;
+    gap: 10px;
+}
+
+.flame-assistant-panel__mark {
+    position: relative;
+    display: grid;
+    width: 35px;
+    height: 35px;
+    flex: 0 0 auto;
+    place-items: center;
+    border: 1px solid rgba(107, 190, 255, 0.42);
+    border-radius: 12px 6px 12px 6px;
+    background: radial-gradient(
+        circle at 50% 68%,
+        rgba(28, 144, 255, 0.42),
+        rgba(9, 29, 68, 0.84) 72%
+    );
+    box-shadow: 0 0 20px rgba(52, 151, 255, 0.2);
+}
+
+.flame-assistant-panel__mark span {
+    width: 12px;
+    height: 19px;
+    border-radius: 70% 20% 65% 35%;
+    background: linear-gradient(180deg, #ffffff 0%, #83e2ff 42%, #3288ff 100%);
+    box-shadow: 0 0 14px rgba(90, 195, 255, 0.95);
+    transform: rotate(12deg);
+}
+
+.flame-assistant-panel__title {
+    display: flex;
+    min-width: 0;
+    flex-direction: column;
+    gap: 3px;
+}
+
+.flame-assistant-panel__title strong {
+    color: #f4f8ff;
+    font-size: 13px;
+    font-weight: 800;
+}
+
+.flame-assistant-panel__title small {
+    color: #95a9c9;
+    font-size: 10px;
+}
+
+.flame-assistant-panel__header-actions {
+    gap: 8px;
+}
+
+.flame-assistant-panel__full-page {
+    color: #a9d8ff;
+    font-size: 10px;
+    text-decoration: none;
+    white-space: nowrap;
+}
+
+.flame-assistant-panel__full-page:hover {
+    color: #ffffff;
+    text-decoration: underline;
+    text-underline-offset: 3px;
+}
+
+.flame-assistant-panel__close {
+    display: grid;
+    width: 32px;
+    height: 32px;
+    flex: 0 0 auto;
+    place-items: center;
+    border: 1px solid rgba(143, 166, 207, 0.18);
+    border-radius: 11px;
+    background: rgba(24, 42, 72, 0.72);
+    color: #dceaff;
+    cursor: pointer;
+}
+
+.flame-assistant-panel__modes {
+    position: absolute;
+    right: 12px;
+    bottom: 7px;
+    left: 12px;
+    display: flex;
+    gap: 4px;
+    padding: 3px;
+    border: 1px solid rgba(116, 154, 216, 0.17);
+    border-radius: 12px;
+    background: rgba(4, 13, 30, 0.72);
+}
+
+.flame-assistant-panel__mode {
+    min-height: 25px;
+    flex: 1 1 0;
+    padding: 3px 8px;
+    border: 1px solid transparent;
+    border-radius: 8px;
+    background: transparent;
+    color: #a9bad4;
+    font-size: 10px;
+    font-weight: 700;
+    cursor: pointer;
+    transition:
+        color 150ms ease,
+        background 150ms ease,
+        border-color 150ms ease;
+}
+
+.flame-assistant-panel__mode[aria-pressed='true'] {
+    border-color: rgba(103, 189, 255, 0.32);
+    background: linear-gradient(
+        110deg,
+        rgba(37, 113, 190, 0.35),
+        rgba(45, 70, 155, 0.32)
+    );
+    color: #e9f7ff;
+    box-shadow: inset 0 0 12px rgba(77, 174, 255, 0.1);
+}
+
+.flame-assistant-panel__chat {
+    min-width: 0;
+    min-height: 0;
+    flex: 1 1 auto;
+    overflow: hidden;
+}
+
+.flame-assistant-panel__chat > section {
+    display: flex;
+    height: 100%;
+    min-height: 0;
+    flex-direction: column;
+    border: 0;
+    background: transparent;
+    color: #edf4ff;
+}
+
+.flame-assistant-panel__chat header {
+    border-color: rgba(126, 158, 211, 0.12);
+    background: rgba(8, 19, 42, 0.78);
+}
+
+.flame-assistant-panel__chat form {
+    padding: 0.5rem 0.65rem;
+    border-color: rgba(126, 158, 211, 0.15);
+    background: rgba(5, 14, 32, 0.96);
+}
+
+.flame-assistant-panel__chat [data-chat-messages] {
+    min-height: 0;
+    flex: 1 1 auto;
+    overscroll-behavior: contain;
+}
+
+.flame-assistant-panel__chat #ai-message-composer {
+    height: 40px;
+    min-height: 40px;
+    max-height: 144px;
+    overflow-y: hidden;
+    line-height: 1.6;
+}
+
+.flame-assistant-panel .flame-assistant-panel__chat select {
+    color: #94a3b8;
+}
+
+.flame-assistant-panel__chat textarea,
+.flame-assistant-panel__chat input {
+    border-color: rgba(126, 158, 211, 0.2);
+    background: rgba(8, 19, 42, 0.82);
+    color: #edf4ff;
+}
+
+.flame-assistant-panel__chat :where(button, a, textarea, input):focus-visible {
+    outline: 2px solid #78c8ff;
+    outline-offset: 2px;
+}
+
+@keyframes flame-panel-enter {
+    from {
+        opacity: 0;
+        transform: translateY(10px) scale(0.985);
+    }
+
+    to {
+        opacity: 1;
+        transform: translateY(0) scale(1);
+    }
+}
+
+@media (max-width: 520px) {
+    .flame-assistant-panel {
+        width: 100%;
+        height: min(92dvh, 52rem);
+        max-height: calc(100dvh - 16px);
+        border-radius: 1.35rem;
+    }
+
+    .flame-assistant-panel__header {
+        min-height: 72px;
+        padding-right: 10px;
+        padding-left: 10px;
+    }
+
+    .flame-assistant-overlay {
+        padding: max(8px, env(safe-area-inset-top))
+            max(8px, env(safe-area-inset-right))
+            max(8px, env(safe-area-inset-bottom))
+            max(8px, env(safe-area-inset-left));
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .flame-assistant-overlay::before,
+    .flame-assistant-panel {
+        transition-duration: 120ms;
+        transition-delay: 0ms;
+    }
+
+    .flame-assistant-panel__mode {
+        transition: none;
+    }
+}
+
+/* Audio modes use a dedicated high-contrast palette inside the portal.
+   The portal lives under document.body, outside the app's .dark wrapper. */
+.flame-assistant-panel.dark {
+    --background: #071326;
+    --foreground: #edf5ff;
+    --card: #0d1d35;
+    --card-foreground: #edf5ff;
+    --popover: #10213d;
+    --popover-foreground: #edf5ff;
+    --muted: #1b2d49;
+    --muted-foreground: #b6c8e4;
+    --primary: #67c7ff;
+    --primary-foreground: #071326;
+    --secondary: #1a3152;
+    --secondary-foreground: #e7f2ff;
+    --accent: #203b61;
+    --accent-foreground: #f5f9ff;
+    --border: rgba(148, 181, 226, 0.26);
+    --input: rgba(148, 181, 226, 0.32);
+    --ring: #83d2ff;
+}
+
+/* Voice-message bubbles and native audio controls. */
+.flame-assistant-panel__chat
+    article[data-display-mode='audio']
+    > div:last-child {
+    min-width: min(100%, 14rem);
+    border-color: rgba(130, 176, 230, 0.3);
+}
+
+.flame-assistant-panel__chat
+    article[data-display-mode='audio'][data-message-role='user']
+    > div:last-child {
+    border: 1px solid rgba(75, 156, 255, 0.42);
+    background: linear-gradient(
+        145deg,
+        rgba(30, 93, 166, 0.48),
+        rgba(19, 53, 105, 0.72)
+    ) !important;
+    color: #f0f7ff !important;
+}
+
+.flame-assistant-panel__chat
+    article[data-display-mode='audio'][data-message-role='assistant']
+    > div:last-child {
+    border: 1px solid rgba(116, 166, 224, 0.26);
+    background: linear-gradient(
+        145deg,
+        rgba(17, 36, 66, 0.98),
+        rgba(10, 23, 45, 0.98)
+    ) !important;
+    color: #edf5ff !important;
+}
+
+.flame-assistant-panel__chat article[data-display-mode='audio'] p {
+    color: #c4d5ec;
+}
+
+.flame-assistant-panel__chat article[data-display-mode='audio'] audio {
+    display: block;
+    width: 100%;
+    max-width: 24rem;
+    min-width: 0;
+    height: 46px;
+    margin-top: 7px;
+    padding: 5px;
+    border: 1px solid rgba(115, 174, 237, 0.34);
+    border-radius: 12px;
+    background: rgba(5, 15, 32, 0.98);
+    color-scheme: dark;
+    accent-color: #67c7ff;
+}
+
+/* The voice-message composer receives a blue/cyan identity, with recording
+   and transcription states remaining easy to distinguish. */
+.flame-assistant-panel__chat
+    form[data-experience-mode='voice-message']
+    > div:first-of-type {
+    border-color: rgba(103, 199, 255, 0.38);
+    background: linear-gradient(
+        135deg,
+        rgba(18, 49, 83, 0.96),
+        rgba(9, 25, 48, 0.98)
+    );
+}
+
+.flame-assistant-panel__chat
+    form[data-experience-mode='voice-message']
+    [data-voice-status-active='true'] {
+    color: #c5d8f1;
+}
+
+.flame-assistant-panel__chat [data-voice-control='message'] {
+    border-color: rgba(103, 199, 255, 0.42);
+    background: rgba(40, 117, 180, 0.18);
+    color: #8bd8ff;
+}
+
+.flame-assistant-panel__chat
+    [data-voice-control='message'][data-voice-status='recording'] {
+    border-color: rgba(251, 113, 133, 0.78);
+    background: rgba(190, 24, 93, 0.24);
+    color: #ffb7c4;
+    box-shadow: 0 0 0 3px rgba(244, 63, 94, 0.1);
+}
+
+.flame-assistant-panel__chat
+    [data-voice-control='message'][data-voice-status='transcribing'],
+.flame-assistant-panel__chat
+    [data-voice-control='message'][data-voice-status='requesting'] {
+    border-color: rgba(167, 139, 250, 0.58);
+    background: rgba(124, 92, 220, 0.2);
+    color: #d3c4ff;
+}
+
+/* Live-voice stage: cyan = ready/listening, rose = user recording,
+   violet = FAKI speaking/thinking. */
+.flame-assistant-panel__chat #lenya-live-voice-stage {
+    border-color: rgba(103, 199, 255, 0.34) !important;
+    background:
+        radial-gradient(
+            ellipse at 12% 0%,
+            rgba(61, 138, 220, 0.18),
+            transparent 58%
+        ),
+        linear-gradient(145deg, #102746 0%, #0b1a31 54%, #091529 100%) !important;
+    color: #edf5ff !important;
+}
+
+.flame-assistant-panel__chat
+    #lenya-live-voice-stage[data-live-voice-status='recording'] {
+    border-color: rgba(251, 113, 133, 0.48) !important;
+}
+
+.flame-assistant-panel__chat
+    #lenya-live-voice-stage[data-live-voice-status='speaking'],
+.flame-assistant-panel__chat
+    #lenya-live-voice-stage[data-live-voice-status='thinking'] {
+    border-color: rgba(167, 139, 250, 0.48) !important;
+}
+
+.flame-assistant-panel__chat
+    #lenya-live-voice-stage
+    [class*='text-muted-foreground'] {
+    color: #b8cbe6 !important;
+}
+
+.flame-assistant-panel__chat
+    #lenya-live-voice-stage
+    [class*='text-foreground'] {
+    color: #f0f6ff !important;
+}
+
+.flame-assistant-panel__chat #lenya-live-voice-stage [class*='text-primary'] {
+    color: #83d7ff !important;
+}
+
+.flame-assistant-panel__chat #lenya-live-voice-stage [class*='bg-background'] {
+    background-color: rgba(7, 22, 43, 0.88) !important;
+}
+
+.flame-assistant-panel__chat #lenya-live-voice-stage [class*='bg-muted'] {
+    background-color: rgba(35, 57, 88, 0.82) !important;
+    color: #d7e5f7 !important;
+}
+
+.flame-assistant-panel__chat #lenya-live-voice-stage [class*='text-rose-700'],
+.flame-assistant-panel__chat #lenya-live-voice-stage [class*='text-rose-600'] {
+    color: #ffb7c4 !important;
+}
+
+.flame-assistant-panel__chat
+    #lenya-live-voice-stage
+    [class*='text-violet-600'] {
+    color: #d1c2ff !important;
+}
+
+.flame-assistant-panel__chat #lenya-live-voice-stage textarea {
+    min-height: 7rem;
+    border-color: rgba(132, 178, 232, 0.36);
+    background: #07172d !important;
+    color: #f4f8ff !important;
+    caret-color: #83d7ff;
+}
+
+.flame-assistant-panel__chat #lenya-live-voice-stage textarea::placeholder {
+    color: #9eb4d4;
+}
+
+.flame-assistant-panel__chat
+    #lenya-live-voice-stage
+    button[class*='bg-primary'] {
+    border: 1px solid rgba(118, 211, 255, 0.62);
+    background: linear-gradient(135deg, #81d8ff, #4ba9ed) !important;
+    color: #06172c !important;
+}
+
+.flame-assistant-panel__chat
+    #lenya-live-voice-stage
+    button[class*='border-rose-500'] {
+    border-color: rgba(251, 113, 133, 0.68) !important;
+    background: rgba(190, 24, 93, 0.22) !important;
+    color: #ffc0ca !important;
+}
+
+.flame-assistant-panel__chat
+    #lenya-live-voice-stage
+    button[class*='border-violet-500'] {
+    border-color: rgba(167, 139, 250, 0.65) !important;
+    background: rgba(124, 92, 220, 0.22) !important;
+    color: #d9ccff !important;
+}
+
+.flame-assistant-panel__chat
+    > section[data-experience-mode='voice-message']
+    [data-chat-messages] {
+    background:
+        radial-gradient(
+            ellipse at 80% 0%,
+            rgba(33, 99, 166, 0.13),
+            transparent 58%
+        ),
+        rgba(5, 16, 32, 0.36);
+}
+
+.flame-assistant-panel__chat
+    > section[data-experience-mode='live-voice']
+    [data-chat-messages] {
+    background: rgba(5, 16, 32, 0.28);
+}
+
+.flame-assistant-panel__chat form[data-experience-mode='live-voice'] {
+    background: linear-gradient(
+        180deg,
+        rgba(8, 24, 46, 0.98),
+        rgba(5, 15, 30, 0.99)
+    );
+}

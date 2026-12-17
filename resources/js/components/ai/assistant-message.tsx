@@ -279,6 +279,8 @@ export default function AssistantMessage({
             className={`flex w-full gap-3 ${isUser ? 'justify-start' : 'justify-end'}`}
             dir="rtl"
             aria-label={isUser ? 'پیام شما' : 'پاسخ فاکی'}
+            data-display-mode={displayMode}
+            data-message-role={isUser ? 'user' : 'assistant'}
         >
             {!isUser ? (
                 <div className="mt-1 flex size-8 shrink-0 items-center justify-center rounded-full bg-primary/10 text-primary">

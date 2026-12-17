@@ -391,19 +391,26 @@ async function openFixture(options = {}) {
             `[Assistant 4 browser page error] ${error.stack ?? error.message}`,
         );
     });
-    await page.goto(fixtureUrl);
+    await page.goto(
+        options.showLauncher ? `${fixtureUrl}?launcher=true` : fixtureUrl,
+    );
     await page
         .getByRole('region', { name: 'گفتگوی فاکی، دستیار هوشمند Lenya' })
         .waitFor({ state: 'visible' });
     await page.getByRole('button', { name: 'متن', exact: true }).click();
+    const pageChatPanel = page.locator('.lenya-ai-experience__chat-panel');
+    const pageComposer = pageChatPanel.locator('#ai-message-composer');
+
     try {
-        await page.locator('#ai-message-composer').waitFor({
+        await pageComposer.waitFor({
             state: 'visible',
             timeout: 60000,
         });
     } catch (error) {
         const diagnostic = await page.evaluate(() => {
-            const composer = document.querySelector('#ai-message-composer');
+            const composer = document.querySelector(
+                '.lenya-ai-experience__chat-panel #ai-message-composer',
+            );
             const rect = composer?.getBoundingClientRect();
 
             return {
@@ -437,7 +444,9 @@ async function openFixture(options = {}) {
         );
         throw error;
     }
-    const accessibleComposer = page.getByLabel('پیام خود را بنویسید');
+    const accessibleComposer = pageChatPanel.getByRole('textbox', {
+        name: 'نوشتن پیام برای فاکی',
+    });
 
     try {
         await accessibleComposer.waitFor({
@@ -535,6 +544,37 @@ void describe('Lenya AI Assistant 4 browser and accessibility QA', () => {
             1,
         );
         assert.equal(await page.getByText(/مدل محلی آماده/).count(), 0);
+    });
+
+    void it('compact chat preserves external-processing disclosure and mobile history access', async () => {
+        await openFixture({ runtimeMode: 'external' });
+
+        const compactChat = page.locator('.lenya-ai-experience__chat-panel');
+
+        assert.equal(
+            await compactChat
+                .getByText(
+                    'سرویس ابری رایگان فعال · پردازش گفتگو بیرون از دستگاه انجام می‌شود',
+                )
+                .count(),
+            1,
+        );
+        assert.equal(
+            await compactChat
+                .getByText(
+                    'طبق تنظیم مدیر، متن گفتگو برای پاسخ‌گویی به ارائه‌دهنده بیرونی ارسال می‌شود.',
+                )
+                .count(),
+            1,
+        );
+
+        const historyButton = compactChat.getByRole('button', {
+            name: 'نمایش گفتگوهای قبلی',
+        });
+        assert.equal(await historyButton.count(), 1);
+
+        await page.setViewportSize({ width: 375, height: 812 });
+        assert.ok(await historyButton.isVisible());
     });
 
     void it('renders RTL on desktop and mobile without horizontal overflow', async () => {
@@ -643,7 +683,7 @@ void describe('Lenya AI Assistant 4 browser and accessibility QA', () => {
     void it('streams chat and verifies citation, action, and form safety', async () => {
         await openFixture();
 
-        const composer = page.getByLabel('پیام خود را بنویسید');
+        const composer = page.getByLabel('نوشتن پیام برای فاکی');
         await composer.fill('برای ایجاد شعبه چه اطلاعاتی لازم است؟');
         await page.getByRole('button', { name: 'ارسال پیام' }).click();
 
@@ -725,7 +765,7 @@ void describe('Lenya AI Assistant 4 browser and accessibility QA', () => {
     void it('stops an in-flight response when the user presses Stop', async () => {
         await openFixture({ messageMode: 'stall' });
 
-        await page.getByLabel('پیام خود را بنویسید').fill('پاسخ طولانی بده');
+        await page.getByLabel('نوشتن پیام برای فاکی').fill('پاسخ طولانی بده');
         await page.getByRole('button', { name: 'ارسال پیام' }).click();
 
         const stopButton = page.getByRole('button', { name: 'توقف پاسخ' });
@@ -1294,7 +1334,7 @@ void describe('Lenya AI Assistant 4 browser and accessibility QA', () => {
         await page.mouse.up();
 
         await page
-            .getByLabel('پیام خود را بنویسید')
+            .getByLabel('نوشتن پیام برای فاکی')
             .waitFor({ state: 'visible' });
 
         await page.waitForFunction(
@@ -1331,6 +1371,7 @@ void describe('Lenya AI Assistant 4 browser and accessibility QA', () => {
             'The full Assistant 4 page must not introduce axe accessibility violations.',
         );
 
+        await openFixture({ showLauncher: true });
         await page
             .getByRole('button', { name: 'باز کردن دستیار هوشمند' })
             .click();
@@ -1358,7 +1399,7 @@ void describe('Lenya AI Assistant 4 browser and accessibility QA', () => {
     });
 
     void it('returns focus to the launcher after Escape', async () => {
-        await openFixture();
+        await openFixture({ showLauncher: true });
 
         const launcher = page.getByRole('button', {
             name: 'باز کردن دستیار هوشمند',
