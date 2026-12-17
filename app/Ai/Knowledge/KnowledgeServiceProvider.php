@@ -28,7 +28,6 @@ class KnowledgeServiceProvider extends ServiceProvider
             [MemoryContextProvider::class, KnowledgeContextProvider::class],
             'lenya.ai.context-providers',
         );
-        $this->app->tag([NavigationToolProvider::class], 'lenya.ai.tool-providers');
         $this->commands([PruneExpiredAiKnowledge::class, RecoverStaleAiKnowledge::class]);
 
         $this->app->afterResolving(Handler::class, function (Handler $handler): void {
