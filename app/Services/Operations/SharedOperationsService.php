@@ -5392,6 +5392,7 @@ class SharedOperationsService
                         $orderId,
                         null,
                         null,
+                        null,
                         $line->entered_quantity !== null ? (string) $line->entered_quantity : (string) $line->quantity,
                         $line->entered_unit_id !== null ? (int) $line->entered_unit_id : (int) $product->unit_id,
                         $line->unit_conversion_factor !== null ? (string) $line->unit_conversion_factor : '1.0000',
