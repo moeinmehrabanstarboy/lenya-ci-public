@@ -21,6 +21,11 @@ final class OpenPersonalAccountPageNavigationTest extends TestCase
             'email_verified_at' => now(),
         ]);
         $tenant = app(ProvisionPersonalTenant::class)->execute($owner);
+        $businessTenant = Tenant::query()->create([
+            'name' => 'AI navigation business tenant',
+            'created_by' => $owner->getKey(),
+        ]);
+        $businessTenant->users()->attach($owner->getKey(), ['role' => 'owner']);
 
         $targets = app(NavigationTargetRegistry::class)->forPrivateUser($owner)['targets'];
         $financeTarget = collect($targets)->firstWhere('key', 'personal.finance');
@@ -29,11 +34,12 @@ final class OpenPersonalAccountPageNavigationTest extends TestCase
         $this->assertStringStartsWith('/personal-account/open/personal.finance?', $financeTarget['url']);
         $this->assertStringContainsString('signature=', $financeTarget['url']);
 
-        // A private chat does not carry the browser's active Tenant context.
-        app(CurrentTenant::class)->set(null);
+        // The user begins in a business tenant; the signed navigation must switch
+        // to the owner's personal tenant and record that actual context change.
+        app(CurrentTenant::class)->set($businessTenant);
 
         $response = $this->actingAs($owner)
-            ->withSession([])
+            ->withSession(['current_tenant_id' => $businessTenant->getKey()])
             ->get($financeTarget['url']);
 
         $response->assertRedirect(route('personal-finance.index'));
