@@ -82,3 +82,6 @@
 - ممیزی اولیه مرز امنیتی Public API در PUBLIC-API-AUTHORIZATION-REVIEW.md ثبت شد: token binding به Tenant/Workspace، scope checks، permission gate و fail-closed branch scope.
 - تست‌های موجود tenant/workspace switch، isolation و stale selection بررسی شدند؛ ممیزی همه 592 route و تمام object-level checks همچنان باز است.
 - شاخه فقط روی feature تغییر کرده؛ development و main untouched.
+
+- تست جدید پس از تغییر Tenant بررسی می‌کند پاسخ بعدی داشبورد فقط Workspace متعلق به Tenant مقصد را برگرداند؛ Commit: 7ff37aae. برای این Commit هنوز هیچ Check یا Workflow run از GitHub دریافت نشده و تست pending است.
+- آخرین مقایسه شاخه: 78 کامیت جلو و 5 کامیت عقب از development؛ merge base بدون تغییر است.
