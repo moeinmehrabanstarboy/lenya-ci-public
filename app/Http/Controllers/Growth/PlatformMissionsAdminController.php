@@ -77,7 +77,7 @@ final class PlatformMissionsAdminController extends Controller
             'points_reward' => ['required', 'integer', 'min:1', 'max:100000000'],
             'recurrence' => ['required', Rule::in(['once', 'daily', 'weekly', 'monthly'])],
             'cooldown_hours' => ['nullable', 'integer', 'min:0', 'max:8760'],
-            'per_user_limit' => ['required', 'integer', 'min:0', 'max:1000'],
+            'per_user_limit' => ['nullable', 'integer', 'min:0', 'max:100000'],
             'max_completions' => ['nullable', 'integer', 'min:1'],
             'points_expire_days' => ['nullable', 'integer', 'min:1', 'max:3650'],
             'evidence_required' => ['required', 'boolean'],
@@ -96,10 +96,6 @@ final class PlatformMissionsAdminController extends Controller
         if ($data['mission_type'] === 'event' && (! filled($data['event_key']) || $data['verification_method'] !== 'automatic')) {
             return back()->withErrors(['event_key' => 'مأموریت رویدادی باید رویداد معتبر و تأیید خودکار داشته باشد.']);
         }
-        if ($data['mission_type'] === 'event' && $data['recurrence'] !== 'once') {
-            return back()->withErrors(['recurrence' => 'رویدادهای چرخه عمر حساب فقط یک‌بار قابل پاداش‌دهی هستند.']);
-        }
-
         if ($data['mission_type'] === 'manual' && $data['verification_method'] === 'automatic') {
             return back()->withErrors(['verification_method' => 'تأیید خودکار فقط برای رویدادهای معتبر سیستمی فعال است.']);
         }
@@ -108,6 +104,7 @@ final class PlatformMissionsAdminController extends Controller
             ...$data,
             'code' => Str::slug($data['title']).'-'.Str::lower(Str::random(8)),
             'target_user_ids' => $data['target_user_ids'] ?? null,
+            'per_user_limit' => (int) ($data['per_user_limit'] ?? ($data['recurrence'] === 'once' ? 1 : 0)),
             'published_at' => $data['status'] === 'active' ? now() : null,
             'created_by' => $request->user()->getKey(),
             'updated_by' => $request->user()->getKey(),
