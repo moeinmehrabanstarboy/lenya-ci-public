@@ -33,7 +33,10 @@ void test('authenticated browser chat reaches the real Laravel AI API and persis
             }
         });
 
-        await page.goto(new URL('/login', baseUrl).toString());
+        await page.goto(new URL('/login', baseUrl).toString(), {
+            waitUntil: 'domcontentloaded',
+            timeout: 60000,
+        });
         await page.locator('input[name="email"]').fill(email);
         await page.locator('input[name="password"]').fill(password);
 
@@ -49,7 +52,10 @@ void test('authenticated browser chat reaches the real Laravel AI API and persis
             `Laravel login failed with HTTP ${loginResponse.status()}`,
         );
 
-        await page.goto(new URL('/ai', baseUrl).toString());
+        await page.goto(new URL('/ai', baseUrl).toString(), {
+            waitUntil: 'domcontentloaded',
+            timeout: 60000,
+        });
         await page
             .getByRole('region', { name: 'گفتگوی فاکی، دستیار هوشمند Lenya' })
             .waitFor({ state: 'visible' });
