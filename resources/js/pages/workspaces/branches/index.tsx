@@ -208,7 +208,6 @@ export default function WorkspaceBranches({
         const refreshBranchCapacity = () => {
             router.reload({
                 only: ['branchQuota', 'activeBranchCount'],
-                preserveState: true,
                 preserveScroll: true,
             });
         };

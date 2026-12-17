@@ -3773,3 +3773,15 @@ Set-Location $target
 - تاریخچه شامل چند Commit موقت برای اجرای formatter از GitHub Actions است؛ درخت نهایی باید فقط تغییرات چهار فایل مأموریت را داشته باشد. هیچ PR یا ادغامی ساخته نشده است.
 
 **محدودیت دائمی:** فقط `feature/branches-management-polish`؛ هیچ تغییری روی `development` یا `main`؛ بدون PR یا merge بدون اجازه صریح؛ بدون force push، reset، rebase یا حذف شاخه‌ها.
+
+
+### اصلاح خطای TypeScript پیش از ادغام — 2026-12-16
+
+- در CI روی HEAD قبلی `d3065c0032fc152f74cb2748d47b3eb689296192`:
+  - MySQL 8.4 کامل: موفق (run `49948646310`).
+  - Oxfmt و lint scanner: موفق.
+  - TypeScript `tsc --noEmit`: ناموفق با `TS2353` در `resources/js/pages/workspaces/branches/index.tsx:211`؛ گزینه `preserveState` عضو نوع `ReloadOptions<RequestPayload>` برای `router.reload` نیست.
+  - full SQLite PHPUnit و migration rollback/reapply قبل از رسیدن به static quality موفق شدند؛ frontend contract و build به علت fail شدن static quality اجرا نشدند.
+  - security audit همچنان به advisory High در `guzzlehttp/guzzle 8.7.0` شکست خورد؛ وابستگی در baseline شاخه پایه است و در این اصلاح UI تغییر داده نمی‌شود.
+- اصلاح: گزینه ناسازگار `preserveState` از `router.reload` حذف شد. Inertia `reload` برای reload جاری state صفحه را حفظ می‌کند؛ `preserveScroll` و partial reload محدود به `branchQuota` و `activeBranchCount` باقی مانده‌اند.
+- این اصلاح لازم است تا خطای TypeScript رفع شود؛ ادغام به `development` تا تأیید exact-head CI بعد از همین Commit انجام نمی‌شود.
