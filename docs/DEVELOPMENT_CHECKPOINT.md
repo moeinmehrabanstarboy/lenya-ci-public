@@ -3502,7 +3502,7 @@ php artisan serve --host=127.0.0.1 --port=8000
 - **شاخه مبنا در زمان ایجاد:** `development` از SHA `f09302e96c3c4c9c4998e4ff9d6117b58664fc75`
 - **HEAD فعلی development در زمان ثبت:** `bb76ade874a4b9d08e62ba0cee5b72af07856ae3`
 - **HEAD فعلی main در زمان ثبت:** `6f878f5185a94fc7e0757593202f8948fccdd7bd`
-- **مقایسه شاخه‌ها:** شاخه مأموریت 51 commit جلوتر و 2 commit عقب‌تر از development دیده می‌شود؛ دو commit عقب‌افتاده در development فقط مستندات baseline عملکرد و checkpoint آن هستند. هیچ sync یا merge انجام نشده است.
+- **مقایسه شاخه‌ها:** شاخه development پس از ایجاد مأموریت چند commit مستندسازی مستقل داشته است؛ این تغییرات به شاخه مأموریت منتقل نشده‌اند. برای حفظ استقلال شاخه، sync یا merge انجام نشده است.
 - **حاکمیت:** تمام تغییرات مأموریت فقط روی شاخه feature انجام شده‌اند. هیچ commit/push مستقیمی روی `main` یا `development` و هیچ Merge یا PR انجام نشده است.
 
 ### قابلیت‌های تحویل‌شده
