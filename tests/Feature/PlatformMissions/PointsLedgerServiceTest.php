@@ -60,11 +60,11 @@ class PointsLedgerServiceTest extends TestCase
     {
         $user = User::factory()->create();
         $service = app(PointsLedgerService::class);
-        $lot = $service->credit($user, 75, 'اعتبار زمان‌دار', 'test:credit:expiry', 'test', expiresAt: now()->addDay());
+        $lot = $service->credit($user, 75, 'اعتبار زمان‌دار', 'test:credit:expiry', 'test', expiresAt: now()->addDay());\n        $service->credit($user, 50, 'اعتبار بدون انقضا', 'test:credit:permanent', 'test');
 
         $this->travel(2)->days();
 
-        $this->assertSame(0, $service->balance($user));
+        $this->assertSame(50, $service->balance($user));
         $this->assertSame(1, $service->expireDuePoints());
         $this->assertSame(0, $service->expireDuePoints());
         $this->assertDatabaseHas('user_points_ledger', [
@@ -72,7 +72,7 @@ class PointsLedgerServiceTest extends TestCase
             'source_ledger_id' => $lot->getKey(),
             'entry_type' => 'expiry',
             'points_delta' => -75,
-            'balance_after' => 0,
+            'balance_after' => 50,
         ]);
     }
 
