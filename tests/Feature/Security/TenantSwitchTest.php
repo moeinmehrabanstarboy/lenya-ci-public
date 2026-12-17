@@ -53,6 +53,24 @@ class TenantSwitchTest extends TestCase
             ->assertSessionHas('current_tenant_id', $targetTenant->getKey())
             ->assertSessionHasNoErrors();
 
+        $firstPersonalWorkspaceId = $firstTenant->personalWorkspace()->value('id');
+
+        $this->get(route('dashboard'))
+            ->assertOk()
+            ->assertInertia(fn (AssertableInertia $page) => $page
+                ->component('dashboard')
+                ->where('tenancy.currentTenant.id', $targetTenant->getKey())
+                ->where('tenancy.currentWorkspaceId', $targetWorkspace->getKey())
+                ->has('tenancy.workspaces', 1)
+                ->where('tenancy.workspaces.0.id', $targetWorkspace->getKey())
+                ->missing('tenancy.workspaces.1')
+            );
+
+        $this->assertNotSame(
+            (int) $firstPersonalWorkspaceId,
+            (int) $targetWorkspace->getKey(),
+        );
+
         $auditEvent = DB::table('audit_events')
             ->where('tenant_id', $targetTenant->getKey())
             ->where('workspace_id', $targetWorkspace->getKey())
