@@ -12,6 +12,7 @@ use App\Services\Workspaces\CreateBusinessWorkspace;
 use App\Support\Tenancy\CurrentTenant;
 use App\Support\Workspaces\CurrentWorkspace;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\DB;
 use Tests\TestCase;
 
 final class SharedOperationsActionToolProviderTest extends TestCase
@@ -27,7 +28,7 @@ final class SharedOperationsActionToolProviderTest extends TestCase
         app()->register(ActionsServiceProvider::class);
     }
 
-    public function test_party_unit_and_product_creation_require_the_approved_action_lifecycle(): void
+    public function test_shared_operations_drafts_and_setup_require_the_approved_action_lifecycle(): void
     {
         $owner = User::factory()->create();
         $tenant = app(ProvisionPersonalTenant::class)->execute($owner);
@@ -67,6 +68,8 @@ final class SharedOperationsActionToolProviderTest extends TestCase
             'operations.warehouse.create',
             'operations.unit.create',
             'operations.product.create',
+            'operations.purchase.draft.create',
+            'operations.sale.draft.create',
         ], $keys);
 
         $partyArguments = [
@@ -217,6 +220,105 @@ final class SharedOperationsActionToolProviderTest extends TestCase
             'name' => $productArguments['name'],
             'type' => 'product',
         ]);
+
+        $warehouseId = (int) DB::table('operations_warehouses')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('name', $warehouseArguments['name'])
+            ->value('id');
+        $productId = (int) DB::table('operations_products')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('name', $productArguments['name'])
+            ->value('id');
+        $supplierId = (int) DB::table('operations_parties')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('name', $partyArguments['name'])
+            ->value('id');
+
+        $purchaseArguments = [
+            'warehouse_id' => $warehouseId,
+            'party_id' => $supplierId,
+            'currency' => 'IRR',
+            'items' => [[
+                'product_id' => $productId,
+                'quantity' => 2,
+                'unit_price' => 12000,
+            ]],
+        ];
+        $purchaseAction = app(ActionLifecycleService::class)->createPreview(
+            'operations.purchase.draft.create',
+            $purchaseArguments,
+            'operations-purchase-draft-create-0001',
+            $context,
+        );
+        app(ActionLifecycleService::class)->approve(
+            (string) $purchaseAction->public_id,
+            (string) $purchaseAction->snapshot_hash,
+            $context,
+        );
+        $completedPurchase = app(ActionLifecycleService::class)->execute(
+            (string) $purchaseAction->public_id,
+            (string) $purchaseAction->snapshot_hash,
+            $context,
+        );
+
+        $this->assertSame('completed', $completedPurchase->status);
+        $this->assertDatabaseHas('operations_purchase_orders', [
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $workspace->getKey(),
+            'warehouse_id' => $warehouseId,
+            'status' => 'draft',
+            'currency' => 'IRR',
+        ]);
+        $this->assertDatabaseHas('operations_purchase_order_items', [
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $workspace->getKey(),
+            'product_id' => $productId,
+            'quantity' => '2.0000',
+        ]);
+
+        $saleArguments = [
+            'warehouse_id' => $warehouseId,
+            'currency' => 'IRR',
+            'items' => [[
+                'product_id' => $productId,
+                'quantity' => 1,
+                'unit_price' => 15000,
+            ]],
+        ];
+        $saleAction = app(ActionLifecycleService::class)->createPreview(
+            'operations.sale.draft.create',
+            $saleArguments,
+            'operations-sale-draft-create-0001',
+            $context,
+        );
+        app(ActionLifecycleService::class)->approve(
+            (string) $saleAction->public_id,
+            (string) $saleAction->snapshot_hash,
+            $context,
+        );
+        $completedSale = app(ActionLifecycleService::class)->execute(
+            (string) $saleAction->public_id,
+            (string) $saleAction->snapshot_hash,
+            $context,
+        );
+
+        $this->assertSame('completed', $completedSale->status);
+        $this->assertDatabaseHas('operations_sales_orders', [
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $workspace->getKey(),
+            'warehouse_id' => $warehouseId,
+            'status' => 'draft',
+            'currency' => 'IRR',
+        ]);
+        $this->assertDatabaseHas('operations_sales_order_items', [
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $workspace->getKey(),
+            'product_id' => $productId,
+            'quantity' => '1.0000',
+        ]);
     }
 
     public function test_shared_operations_actions_are_not_available_without_operations_manage_permission(): void
@@ -264,5 +366,7 @@ final class SharedOperationsActionToolProviderTest extends TestCase
         $this->assertNotContains('operations.party.create', $keys);
         $this->assertNotContains('operations.unit.create', $keys);
         $this->assertNotContains('operations.product.create', $keys);
+        $this->assertNotContains('operations.purchase.draft.create', $keys);
+        $this->assertNotContains('operations.sale.draft.create', $keys);
     }
 }
