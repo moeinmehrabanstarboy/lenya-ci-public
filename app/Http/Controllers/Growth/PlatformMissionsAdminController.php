@@ -125,7 +125,8 @@ final class PlatformMissionsAdminController extends Controller
             'target_user_ids.*' => ['integer', 'distinct', 'exists:users,id'],
         ]);
 
-        $mission->fill([...$data, 'target_user_ids' => $data['target_user_ids'] ?? null, 'updated_by' => $request->user()->getKey()]);
+        $targetUserIds = array_key_exists('target_user_ids', $data) ? $data['target_user_ids'] : $mission->target_user_ids;
+        $mission->fill([...$data, 'target_user_ids' => $targetUserIds, 'updated_by' => $request->user()->getKey()]);
         $mission->save();
         $this->audit($request, 'mission.updated', $mission);
 
