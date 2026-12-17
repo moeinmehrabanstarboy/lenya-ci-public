@@ -4987,3 +4987,35 @@ All validation below ran against feature HEAD `41df52134434a293a272a589d7be479c1
 5. پس از سبز شدن CI، راهنمای checkout همین feature branch برای تست لوکال ارائه شود؛ هیچ merge یا تغییر روی `development`/ `main` بدون اجازه صریح انجام نشود.
 
 **وضعیت فعلی:** پیاده‌سازی feature برای آزمایش محلی نزدیک است، اما تا پایان CI و QA، «آماده ادغام» یا «نسخه نهایی تأییدشده» محسوب نمی‌شود.
+
+
+## دستیار سوم — پشتیبانی ویدئوی مدرک مأموریت و رفع خطای TypeScript (2026-12-17)
+
+### آخرین نقطه واقعی
+- شاخه: `feature/mission-rewards-points-system-2026-12-17`.
+- آخرین commit کد: `c40a0d25a69937b6e9529b308916db95c6b70296`.
+- آخرین commit مستند محصول: `7eb57fe1a0fe9d3eb3aac90eedf5321b536aea12`.
+- feature در آخرین compare برابر 181 commit جلو و صفر commit عقب از `development` با SHA مبنای `0339f608ea3055254128e7008210a1311838a14d` بود.
+- `development` و `main` دست‌نخورده‌اند؛ merge/PR ایجاد نشده است.
+
+### تکمیل دامنه مأموریت‌ها
+- [x] پشتیبانی مدرک PDF/تصویر تا 5MB.
+- [x] پشتیبانی ویدئوی MP4/WebM/MOV تا 20MB؛ محدودیت جداگانه سمت سرور و accept مناسب در رابط کاربر.
+- [x] ویدئو نیز مانند سایر مدارک با Crypt رمزگذاری و روی دیسک خصوصی ذخیره می‌شود؛ دانلود فقط مدیر پلتفرم با audit؛ مهلت نگهداری پس از review آغاز می‌شود.
+- [x] نسخه رضایت مدرک به `2026-12-17-v2` ارتقا یافت.
+- [x] تست Feature برای ارسال و رمزگذاری ویدئو و تست قرارداد frontend برای فرمت/حد حجم افزوده شد.
+- [x] خطای TypeScript ورودی تاریخ در صفحه جزئیات کاربر با native input و `event.target.value` اصلاح شد (commit `8b07181c1818f89c3dfa521a7bb64b62f0863b2d`).
+
+### CI
+- run `50136244362` روی commit `c9b57c...`: full SQLite PHPUnit، purchase integrity، workflow regression و SQLite migration rollback/reapply موفق؛ static quality lint بدون هشدار بود، اما TypeScript به‌علت event handler ورودی تاریخ شکست خورد. این مورد در commit `8b07181...` اصلاح شد.
+- پس از افزودن ویدئو، runهای جدید روی commit `c40a0d25...`: tests `50138147804`، MySQL `50138147773` و security audit `50138147834` ایجاد شده‌اند؛ در زمان این checkpoint هنوز در صف/در حال اجرا و بدون نتیجه نهایی‌اند.
+- اجرای موفق TypeScript، frontend contract suite، OpenAPI lint، build و MySQL 8.4 روی آخرین کد هنوز تأیید نشده است.
+
+### اقدام بعدی
+1. پیگیری runهای `50138147804`, `50138147773`, `50138147834` تا نتیجه نهایی.
+2. رفع هر خطای تازه از لاگ همان commit و اجرای مجدد.
+3. پس از سبز شدن CI، راهنمای checkout شاخه feature برای تست محلی Windows/WAMP و URLهای پنل کاربر/مدیر آماده شود.
+4. QA مرورگر واقعی و تست داده/جریان‌های mission, evidence, approval, points expiry, reward redemption و grant expiry.
+5. تا اجازه صریح، هیچ ادغامی به `development` یا `main` انجام نشود.
+
+**وضعیت:** دامنه مأموریت و مدرک ویدئویی اکنون با مثال احراز هویت ویدیویی پوشش داده شده است؛ هنوز منتظر CI نهایی و QA لوکال است و آماده ادغام اعلام نمی‌شود.
