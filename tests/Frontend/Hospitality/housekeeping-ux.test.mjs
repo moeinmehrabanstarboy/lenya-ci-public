@@ -47,7 +47,8 @@ void test('housekeeping submenu exposes the current page and preserves scoped wr
 
     assert.match(page, /aria-label="زیرمنوهای اقامتگاه"/);
     assert.match(page, /aria-current={pageMode === 'housekeeping' \? 'page'/);
-    assert.match(page, /base \+ '\/housekeeping\/tasks'/);
+    assert.match(page, /post\(\s*'\/housekeeping\/tasks'/);
+    assert.match(page, /router\.post\(base \+ path/);
     assert.match(routes, /Route::post\('\/housekeeping\/tasks'/);
     assert.match(routes, /Route::patch\('\/housekeeping\/tasks\/\{task\}\/assignee'/);
     assert.match(routes, /Route::patch\('\/housekeeping\/tasks\/\{task\}\/status'/);

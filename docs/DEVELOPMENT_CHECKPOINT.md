@@ -4512,3 +4512,9 @@ All validation below ran against feature HEAD `41df52134434a293a272a589d7be479c1
 - Tests: not yet executed in this environment; exact-head GitHub Actions validation must be inspected after the commit. No local browser/WAMP test is claimed.
 - Next: inspect Actions for the new exact development HEAD; correct any formatter/type/frontend contract failure, then run WAMP browser acceptance for two-step creation, room eligibility, filters, assignment, inspection and completion.
 - Governance: `main` unchanged; no branches deleted, no force push/reset, no merge/PR.
+
+
+### Contract-test correction after initial commit review
+- Review caught that the test incorrectly expected the page to concatenate the base URL at the call site; the page intentionally uses the shared `post()` helper, which prefixes the workspace/branch base URL.
+- The assertion now checks the `post('/housekeeping/tasks')` call and the shared `router.post(base + path)` helper separately.
+- Correction commit: pending CI; no test pass is claimed until the new exact development head completes validation.
