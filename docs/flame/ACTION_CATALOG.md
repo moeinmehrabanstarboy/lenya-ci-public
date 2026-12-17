@@ -96,8 +96,10 @@ All require `operations.manage` and explicit approval. Membership status changes
 |---|---|---|
 | `projects.project.create` | `ProjectAccountingService::createProject` | Creates project metadata; budget is not posted to finance |
 | `projects.daily_log.create` | `ProjectAccountingService::createDailyLog` | Creates auditable daily log; does not approve progress or post costs |
+| `projects.stage.create` | `ProjectAccountingService::createStage` | Draft WBS stage only; positive budget additionally requires `finance.manage`; no WBS approval or cost posting |
+| `projects.contract.draft.create` | `ProjectAccountingService::createContract` | Draft contract only; no approval, signature, activation or financial posting |
 
-Both require `projects.manage`, contracting profile support, workspace scope and server-derived idempotency.
+All four require `projects.manage`, contracting profile support, workspace scope and server-derived idempotency. Positive stage budgets are independently checked for `finance.manage` by the domain service.
 
 ## Manufacturing actions
 
@@ -131,7 +133,7 @@ All require `manufacturing.manage`, industrial profile support, preview, approva
 | `restaurant.waitlist.create` | `RestaurantService::createWaitlistEntry` | `restaurant.manage` | Creates waiting entry; branch/area constraints enforced; guest PII excluded from preview/result |
 | `gaming.waitlist.create` | `GamingCenterService::createWaitlistEntry` | `gaming.manage` | Creates waiting entry; device/capacity constraints enforced; guest PII excluded from preview/result |
 
-These six tools appear only when the matching business profile and an accessible branch are active. They use preview/approval and the existing domain services; no guest/player PII is included in tool output.
+These sixteen tools appear only when the matching business profile and an accessible branch are active. They use preview/approval and the existing domain services; no guest/player PII is included in tool output.
 
 ## Scoped catalog updates
 
