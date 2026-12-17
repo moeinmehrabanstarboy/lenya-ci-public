@@ -4755,3 +4755,15 @@ All validation below ran against feature HEAD `41df52134434a293a272a589d7be479c1
 - آخرین refs هنگام تهیه این checkpoint: `main` روی `1e5ca76d96fc9560a16201c2b561f6b1aaee6737`. `development` شامل commitهای مستنداتی بعدی است؛ compare فعلی فقط مسیرهای مستنداتی را نشان می‌دهد و هیچ فایل اجرایی‌ای جلوتر از main ندارد. سند طراحی `docs/product/platform-missions-and-rewards.md` در commit جداگانه پس از promotion ایجاد شده و عمداً در این ادغام به main منتقل نشده است.
 - کاربر پذیرش دستی UI در Windows/WAMP (رزرو، تقویم، RTL، responsive و جریان‌های عملیاتی) را هنوز باید انجام دهد؛ CI جایگزین این پذیرش نیست.
 - وضعیت ادغام: **تکمیل‌شده**. PR یا merge دیگری برای انتقال کد این مجموعه باز نیست. `main` با force-push/rebase/reset تغییر نکرده است.
+
+
+## نتیجه بررسی‌های پس از ادغام PR #163 — وضعیت دقیق (2026-12-17)
+
+- main اکنون روی `1e5ca76d96fc9560a16201c2b561f6b1aaee6737` قرار دارد؛ merge commit ادغام `17131a8ca855bab4df546c1dd823e725ec40f938` و commit formatter پس از آن `1e5ca76d96fc9560a16201c2b561f6b1aaee6737` است.
+- اجرای tests روی merge commit اولیه 17131a8 با شکست static-format متوقف شد: سه فایل assistant-floating-panel.css، assistant-host.tsx، flame-assistant-visual.tsx از Oxfmt عبور نکردند. این سه فایل در commit formatter 1e5ca76 قالب‌بندی شدند.
+- تکرار تست روی HEAD قالب‌بندی‌شده 1e5ca76، run 50113019491، هنگام آخرین poll هنوز در مرحله static quality بود؛ تا اتمام run نتیجه نهایی ادعا نمی‌شود.
+- اجرای MySQL 8.4 روی merge commit 17131a8، run 50112694982، در آخرین بررسی هنوز در تست کامل Laravel بود؛ اجرای دوباره روی 1e5ca76، run 50113019601، نیز هنوز در تست کامل Laravel بود. migration آغازین هر دو اجرا موفق بود؛ rollback/reapply تا پایان suite pending است.
+- امنیت روی 17131a8 و 1e5ca76 موفق است (runs 50112694929, 50113019471). روی 1e5ca76، Settings browser، Growth validation و Persian voice موفق شدند (runs 50113019473, 50113019480, 50113019458). AI browser نیز در اجرای tests موفق شد.
+- FAKAP workspace browser run 50113019742 روی 1e5ca76 failure دارد: axe تضاد رنگی متن‌های بسیار روشن با پس‌زمینه سفید را در کارت‌های Workspace داشبورد گزارش کرده است (حدود 1.01–1.09 در برابر حداقل 4.5). این یک ایراد دسترس‌پذیری واقعی در داشبورد است؛ نباید به‌عنوان pass ثبت شود و نیازمند اصلاح مستقل روی development و اجرای مجدد browser QA است.
+- آخرین توسعه در checkpoint فعلی `e0bb5390bbe1c88c5362ac1789d208fb404026bc` است. اختلاف development با main صرفاً مستندات بعد از ترویج است؛ کد اجرایی ادغام‌شده در main موجود است. سند طراحی مأموریت‌ها نیز به‌صورت مستند جدا در development باقی مانده و در محدوده PR #163 نبود.
+- وضعیت ادغام: PR #163 merged/closed و تمام کد application از SHA مبدا 36cc1e31e772d5d6213330295d54806328aa9cba به main منتقل شده است. کار باقیمانده، تکمیل بررسی‌های CI پس از merge و رسیدگی جداگانه به ایراد کنتراست داشبورد است؛ نه خود ادغام.
