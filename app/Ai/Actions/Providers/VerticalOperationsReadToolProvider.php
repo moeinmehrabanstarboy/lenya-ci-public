@@ -43,7 +43,7 @@ final class VerticalOperationsReadToolProvider implements AiToolProvider
             'permission' => 'restaurant.view',
             'service' => 'restaurant',
             'sample_limit' => 100,
-            'sections' => ['menu', 'tables', 'orders', 'reservations', 'inventory'],
+            'sections' => ['menu', 'menu_categories', 'modifier_groups', 'modifiers', 'areas', 'tables', 'orders', 'reservations', 'inventory'],
         ],
         'gaming.overview.read' => [
             'module' => 'gaming',
@@ -674,6 +674,28 @@ final class VerticalOperationsReadToolProvider implements AiToolProvider
                     'revision' => (int) data_get($item, 'revision', 0),
                 ];
             })->values()->all(),
+            ['restaurant', 'menu_categories'] => $source->take($limit)->map(fn (mixed $category): array => [
+                'name' => $this->safeLabel(data_get($category, 'name')),
+                'sort_order' => (int) data_get($category, 'sort_order', 0),
+                'status' => $this->safeLabel(data_get($category, 'status')),
+                'revision' => (int) data_get($category, 'revision', 0),
+            ])->values()->all(),
+            ['restaurant', 'modifier_groups'] => $source->take($limit)->map(fn (mixed $group): array => [
+                'name' => $this->safeLabel(data_get($group, 'name')),
+                'min_selections' => (int) data_get($group, 'min_selections', 0),
+                'max_selections' => (int) data_get($group, 'max_selections', 0),
+                'status' => $this->safeLabel(data_get($group, 'status')),
+                'revision' => (int) data_get($group, 'revision', 0),
+            ])->values()->all(),
+            ['restaurant', 'modifiers'] => $source->take($limit)->map(fn (mixed $modifier): array => [
+                'name' => $this->safeLabel(data_get($modifier, 'name')),
+                'group_status' => $this->safeLabel(data_get($modifier, 'group_status')),
+                'is_available' => (bool) data_get($modifier, 'is_available', false),
+                'revision' => (int) data_get($modifier, 'revision', 0),
+            ])->values()->all(),
+            ['restaurant', 'areas'] => $source->take($limit)->map(fn (mixed $area): array => [
+                'name' => $this->safeLabel(data_get($area, 'name')),
+            ])->values()->all(),
             ['restaurant', 'tables'] => $source->take($limit)->map(fn (mixed $table): array => [
                 'table_number' => $this->safeLabel(data_get($table, 'table_number')),
                 'capacity' => (int) data_get($table, 'capacity', 0),
@@ -744,6 +766,10 @@ final class VerticalOperationsReadToolProvider implements AiToolProvider
             ['hospitality', 'stays'] => $data['stays'] ?? [],
             ['hospitality', 'housekeeping'] => $data['tasks'] ?? [],
             ['restaurant', 'menu'] => $data['menuItems'] ?? [],
+            ['restaurant', 'menu_categories'] => $data['menuCategories'] ?? [],
+            ['restaurant', 'modifier_groups'] => $data['modifierGroups'] ?? [],
+            ['restaurant', 'modifiers'] => $data['modifiers'] ?? [],
+            ['restaurant', 'areas'] => $data['areas'] ?? [],
             ['restaurant', 'tables'] => $data['tables'] ?? [],
             ['restaurant', 'orders'] => $data['orders'] ?? [],
             ['restaurant', 'reservations'] => $data['arrivedReservations'] ?? [],
