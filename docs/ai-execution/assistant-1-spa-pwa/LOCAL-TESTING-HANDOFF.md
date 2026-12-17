@@ -75,3 +75,27 @@ Open `http://127.0.0.1:8000`. Keep the test environment's DB and credentials sep
 - Switch the original checkout only if it was intentionally changed; this handoff does not require that.
 - Unregister only the Lenya Service Worker in the dedicated test browser profile.
 - Do not remove the test database or worktree until their contents and Git status have been checked. Never alter the original checkout's database.
+
+
+## Local validation commands
+
+Run these only from the isolated worktree after confirming its .env points to the dedicated test database:
+
+```powershell
+# Focused Inertia / tenant isolation regression tests
+php artisan test tests/Feature/DashboardTest.php tests/Feature/Security/TenantSwitchTest.php tests/Feature/Workspaces/WorkspaceSwitchTest.php tests/Feature/Security/TenantIsolationTest.php
+
+# Frontend checks and production bundle
+npm run check
+npm run types:check
+npm run test:frontend:contracts
+npm run build
+
+# Full backend regression suite
+php artisan test
+
+# PWA browser suite (requires the browser test dependencies installed by CI)
+npm run test:browser:pwa
+```
+
+Record the exact feature commit SHA, PHP/Node versions, database driver, command and exit code. Do not mark any check successful unless it was actually executed in this isolated worktree. If the local environment differs from CI, preserve both results separately.
