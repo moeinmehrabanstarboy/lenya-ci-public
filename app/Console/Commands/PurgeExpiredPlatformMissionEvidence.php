@@ -32,19 +32,7 @@ final class PurgeExpiredPlatformMissionEvidence extends Command
 
         $purged = 0;
         foreach ($candidates as $candidate) {
-            $path = $candidate->evidence_path;
-            if ($path !== null && (! Str::startsWith($path, 'platform-missions/evidence/') || str_contains($path, '..'))) {
-                continue;
-            }
-
-            $deleted = $path === null
-                || ! Storage::disk('local')->exists($path)
-                || Storage::disk('local')->delete($path);
-            if (! $deleted) {
-                continue;
-            }
-
-            $didPurge = DB::transaction(function () use ($candidate, $path): bool {
+            $didPurge = DB::transaction(function () use ($candidate): bool {
                 $progress = UserMissionProgress::query()
                     ->whereKey($candidate->getKey())
                     ->lockForUpdate()
@@ -52,13 +40,23 @@ final class PurgeExpiredPlatformMissionEvidence extends Command
 
                 if (
                     ! $progress
-                    || $progress->evidence_path !== $path
                     || ! in_array($progress->status, ['completed', 'rejected'], true)
                     || $progress->evidence_purged_at !== null
                     || $progress->evidence_retention_until === null
                     || $progress->evidence_retention_until->isFuture()
                 ) {
                     return false;
+                }
+
+                $path = $progress->evidence_path;
+                if ($path !== null) {
+                    if (! Str::startsWith($path, 'platform-missions/evidence/') || str_contains($path, '..')) {
+                        return false;
+                    }
+
+                    if (Storage::disk('local')->exists($path) && ! Storage::disk('local')->delete($path)) {
+                        return false;
+                    }
                 }
 
                 $progress->forceFill([
