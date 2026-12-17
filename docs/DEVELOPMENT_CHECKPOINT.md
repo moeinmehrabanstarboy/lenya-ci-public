@@ -3797,3 +3797,67 @@ Set-Location $target
   - MySQL و تست‌های PR همچنان در حال اجرا بودند؛ نتیجه نهایی exact-head پس از این اصلاح دوباره بررسی می‌شود.
 - Security audit مستقل همچنان به advisory High برای Guzzle 8.7.0 (وابستگی baseline) شکست می‌خورد و npm audit در همان job اجرا نمی‌شود.
 - Commit پیش از اصلاح: `6974d434d2a30d19f5bec4f4aeeccf15c99b91cf`.
+
+---
+
+## نتیجه نهایی مأموریت مدیریت شعب — ادغام در development
+
+- مخزن: `moeinmehrabanstarboy/lenya-ci-public`
+- شاخه کاری: `feature/branches-management-polish`
+- Commit نهایی شاخه کاری: `28cb1fc05fafd10cb71ce57183affa18e54c453d`
+- PR: [#160](https://github.com/moeinmehrabanstarboy/lenya-ci-public/pull/160)
+- روش ادغام: Squash
+- وضعیت PR: `closed / merged`
+- SHA ادغام: `3546793c86cd521714489aac82d2e8818b636d1d`
+- HEAD فعلی `development`: `3546793c86cd521714489aac82d2e8818b636d1d`
+- HEAD فعلی `main`: `6f878f5185a94fc7e0757593202f8948fccdd7bd`؛ دست‌نخورده باقی مانده است.
+- شاخه کاری `feature/branches-management-polish` پس از ادغام حذف نشده و برای مرجع حفظ شده است.
+
+### نتیجه نهایی CI روی Commit شاخه کاری `28cb1fc...`
+
+- workflow اصلی Tests روی Push، run `49952198006`: **success**.
+  - Full SQLite PHPUnit: موفق
+  - SQLite purchase receipt integrity: موفق
+  - SQLite workflow regression: موفق
+  - SQLite migration rollback/reapply: موفق
+  - Frontend dependencies و Wayfinder: موفق
+  - PHP lint / ESLint و static checks: موفق
+  - TypeScript `tsc --noEmit`: موفق
+  - Oxfmt changed-files check: موفق
+  - OpenAPI lint: موفق
+  - Frontend contract tests: موفق
+  - Frontend build: موفق
+  - SQLite loyalty regression: موفق
+- تست‌های PR، run `49952206429`: **success**.
+- اعتبارسنجی Assistant 2، run `49952206285`:
+  - Quality (شامل frontend contract و build): **success**
+  - Payment gateway: **success**
+  - MySQL 8.4: **success**
+  - Security: **failure** به‌علت advisory ثبت‌شده در بخش زیر.
+- MySQL operations، run `49952206283`: **success**.
+  - MySQL 8.4 migrations: موفق
+  - Complete Laravel suite against MySQL 8.4: موفق
+  - Latest MySQL migrations rollback/reapply: موفق
+- Payment gateway workflow، run `49952206653`: **success**.
+- Non-Moadian feature suites، run `49952206803`: **success**.
+
+### مورد امنیتی باز
+
+- Security audit، runهای `49952198086` و `49952206280`: **failure** در مرحله Composer audit.
+- علت: advisory با شدت High برای `guzzlehttp/guzzle 8.7.0`، شناسه `PKSA-m2sm-vwsc-j9wy` / `GHSA-jxpx-53gf-mvvw`؛ این نسخه در dependency baseline موجود بوده و در مأموریت مدیریت شعب تغییر نکرده است.
+- به‌دلیل توقف Composer audit، مرحله npm audit در همان job اجرا نشده است؛ در نصب frontend با `npm ci` گزارش zero vulnerabilities ثبت شد.
+- این هشدار عمداً suppress نشده و باید جداگانه با نسخهٔ واقعاً patched و تست سازگاری رفع شود. این مورد مانع موفقیت functional CI نیست، اما وضعیت security audit را سبز نمی‌کند.
+
+### محدودیت QA دستی
+
+- QA دستی مرورگر برای کلیک بیرون، Escape، رفتار reduced-motion، صفحه‌خوان و اندازه‌های موبایل/تبلت/دسکتاپ در این محیط انجام نشده است. هیچ‌یک به‌عنوان تست موفق اعلام نمی‌شوند و بهتر است در نسخهٔ محلی کاربر بررسی شوند.
+
+### وضعیت نهایی
+
+- قابلیت مدیریت شعب در `development` ادغام شده است.
+- PR شمارهٔ 160 بسته و ادغام‌شده است.
+- تمام تست‌های کاربردی/Frontend و suite کامل SQLite و MySQL روی Commit نهایی شاخه موفق شدند.
+- هشدار High مربوط به Guzzle و QA دستی مرورگر همچنان موارد پیگیری هستند.
+- `main` بدون تغییر باقی مانده است.
+
+**ادامه کار:** هر توسعه بعدی فقط طبق مأموریت جدید و پس از بررسی Checkpoint و HEAD فعلی انجام شود. برای این مأموریت ادغام دیگری باقی نمانده است.
