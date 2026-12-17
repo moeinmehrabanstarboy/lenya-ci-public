@@ -46,6 +46,7 @@ class PurgeExpiredPlatformMissionEvidenceTest extends TestCase
             'evidence_original_name' => 'evidence.pdf',
             'evidence_mime_type' => 'application/pdf',
             'evidence_size_bytes' => 16,
+            'evidence_text' => 'متن مدرک خصوصی',
             'evidence_consent_at' => now()->subDays(2),
             'evidence_consent_version' => 'v1',
             'evidence_retention_until' => now()->subDay(),
@@ -58,6 +59,7 @@ class PurgeExpiredPlatformMissionEvidenceTest extends TestCase
         $this->assertFalse(Storage::disk('local')->exists($path));
         $this->assertNull($progress->fresh()->evidence_path);
         $this->assertNull($progress->fresh()->evidence_original_name);
+        $this->assertNull($progress->fresh()->evidence_text);
         $this->assertNotNull($progress->fresh()->evidence_purged_at);
         $this->assertDatabaseHas('platform_mission_audit_events', [
             'subject_user_id' => $user->getKey(),
