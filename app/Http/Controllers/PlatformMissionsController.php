@@ -144,8 +144,8 @@ final class PlatformMissionsController extends Controller
     public function submit(Request $request, PlatformMission $mission, MissionSubmissionService $service): RedirectResponse
     {
         $file = $request->file('evidence_file');
-        $extension = strtolower((string) $file?->getClientOriginalExtension());
-        $isVideoEvidence = in_array($extension, ['mp4', 'webm', 'mov'], true);
+        $mimeType = strtolower((string) $file?->getMimeType());
+        $isVideoEvidence = str_starts_with($mimeType, 'video/');
         $maxKilobytes = (int) config(
             $isVideoEvidence ? 'platform_missions.evidence_video_max_kilobytes' : 'platform_missions.evidence_max_kilobytes',
             $isVideoEvidence ? 20480 : 5120,
