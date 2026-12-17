@@ -1,0 +1,43 @@
+name: Branch management formatter export
+
+on:
+  push:
+    branches:
+      - feature/branches-management-polish
+
+permissions:
+  contents: read
+
+jobs:
+  format-export:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Checkout assigned branch
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+
+      - name: Setup Node
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1
+        with:
+          node-version: '22'
+          cache: npm
+
+      - name: Install exact lockfile dependencies
+        run: npm ci
+
+      - name: Apply repository Oxfmt to the two changed files
+        run: |
+          ./node_modules/.bin/vp fmt resources/js/pages/workspaces/branches/index.tsx tests/Frontend/CoreWorkspace/core-workspace.test.mjs
+          ./node_modules/.bin/vp fmt --check resources/js/pages/workspaces/branches/index.tsx tests/Frontend/CoreWorkspace/core-workspace.test.mjs
+
+      - name: Export formatter output
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: branch-management-oxfmt-${{ github.run_id }}
+          path: |
+            resources/js/pages/workspaces/branches/index.tsx
+            tests/Frontend/CoreWorkspace/core-workspace.test.mjs
+          if-no-files-found: error
+          retention-days: 1
