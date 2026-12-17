@@ -3,12 +3,13 @@
 ## Current snapshot
 - Mission date: 2026-12-17.
 - Dedicated branch: `feature/lenya-spa-pwa-platform`.
-- Last verified application/code SHA: `80ac8c6b692ffb86cd040d474d733ea0f04c3e21`.
-- This checkpoint is a documentation-only follow-up commit with parent `80ac8c6b692ffb86cd040d474d733ea0f04c3e21`; no app code changed after the passing code SHA.
+- Current feature HEAD after the latest code/test commit: `e824345a993198ce8fdf17843b9d2d1529cf774d`.
+- Latest code changes in this continuation: `cdec0c69bd7265b7583ff10bc8f6b0cf4c06e24b` (Service Worker MIME validation), `c1e7db961594798ef12331dcec79f2ce56db3fa6` (browser test), `e824345a993198ce8fdf17843b9d2d1529cf774d` (frontend contract test).
+- Last previously fully CI-verified application SHA: `80ac8c6b692ffb86cd040d474d733ea0f04c3e21`. Do not extend its pass result to the newer code.
 - Mission base: `development` @ `dde626971bcd499065f0e8e3212116a949aecd3e`.
-- Last observed `development`: `0339f608ea3055254128e7008210a1311838a14d`.
-- Last observed `main`: `0339f608ea3055254128e7008210a1311838a14d`.
-- The feature branch remains based on the earlier development snapshot and intentionally diverges from later development/main. Do not merge, rebase or cherry-pick without a separate explicit owner instruction. No ref or commit was written to development or main.
+- Last observed `development` and `main`: both `0339f608ea3055254128e7008210a1311838a14d`.
+- Last comparison: feature is 38 commits ahead / 5 behind development; merge base remains `dde626971bcd499065f0e8e3212116a949aecd3e`.
+- No write, merge, rebase or cherry-pick was made to development or main.
 
 ## Delivered
 - PWA manifest in Persian/RTL with standalone display, dashboard start URL and 192x192/512x512 PNG icons.
@@ -18,65 +19,50 @@
   - Caches only same-origin fingerprinted Vite files under `/build/assets/`.
   - Leaves authenticated HTML, Inertia responses, API/Sanctum, third-party requests and all non-GET traffic network-only.
   - Does not queue or replay business mutations.
+  - Limits fingerprinted build-asset cache to 256 entries and serializes pruning.
+  - Removes invalid/legacy asset paths during pruning.
+  - Newly validates response MIME type against the asset extension before Cache Storage writes, preventing a successful HTML fallback from being cached as JavaScript/CSS/image/font.
 - React PWA registration, online/offline indicator, install prompt, iOS/iPadOS Add to Home Screen guidance and service-worker update UI.
 - Versioned IndexedDB draft schema v1 with strict composite user/tenant/workspace scope.
 - Draft save/list/get/delete and purge operations; 7-day TTL, 50-record per-scope cap, 120-character title cap and 20,000-character body cap.
-- PWA root observes Inertia user identity and performs best-effort previous-user draft cleanup on account/logout transition.
-- Static frontend contract tests and Playwright Chromium browser acceptance tests.
+- PWA root observes Inertia user identity and performs best-effort previous-user draft cleanup; BroadcastChannel propagates cleanup across tabs.
+- Frontend contract coverage for MIME validation.
+- Chromium browser coverage for bounded/concurrent cache pruning, legacy-entry cleanup and rejection of HTML fallback content from the static asset cache.
 - Dedicated formatter and Chromium acceptance workflows.
 
-## Exact-head CI — application SHA `80ac8c6b692ffb86cd040d474d733ea0f04c3e21`
-All current checks listed below completed successfully on this exact code SHA:
-- GitHub Actions `tests` run `50122770622`: success.
-  - Full SQLite PHPUnit suite: success.
-  - Purchase receipt integrity: success.
-  - Workflow regression tests: success.
-  - SQLite migration rollback/reapply: success.
-  - Static quality checks: success.
-  - OpenAPI lint: success.
-  - Frontend contract suite: success.
-  - Frontend build: success.
-  - SQLite loyalty regression suite: success.
-- GitHub Actions `operations-mysql` run `50122775992`: success.
-  - MySQL 8.4 migrations: success.
-  - Complete Laravel suite against MySQL 8.4: success.
-  - MySQL migration rollback/reapply: success.
-- GitHub Actions `security-audit` run `50122781112`: success.
-- GitHub Actions `assistant-1-pwa-browser` run `50122786298`: success; **7/7 Playwright Chromium tests passed, zero failed/skipped**.
-  - Persian RTL manifest and icons.
-  - Static-only cache; private HTML/API/Inertia cache exclusion.
-  - Offline fallback and cached static assets.
-  - No offline API/Inertia/mutation replay.
-  - IndexedDB scoped CRUD and cross-scope isolation.
-  - Draft count/TTL limits.
-  - Per-user purge without deleting another user's data.
-- Formatter workflow `50122721156`: success.
-- Earlier failing CI runs are historical and fixed; do not treat them as current failures.
-- No local WAMP/device tests were performed in this execution environment. CI evidence above is remote GitHub Actions, not local validation.
+## Exact-head CI state — feature HEAD `e824345a993198ce8fdf17843b9d2d1529cf774d`
+The following GitHub Actions runs were observed queued/pending at checkpoint time; no result is claimed yet:
+- `assistant-1-pwa-browser` run `50130561598` — queued.
+- `assistant-1-pwa-formatter` run `50130561605` — queued.
+- `tests` run `50130561679` — pending.
+- `security-audit` run `50130561927` — queued.
+- `operations-mysql` run `50130561942` — pending.
+- Browser test source now contains 12 Playwright cases; frontend PWA contract source contains 12 contract cases. These counts describe source tests, not passing test results.
+- Previous exact-head CI on SHA `80ac8c6` passed (SQLite, MySQL 8.4, security, frontend, build and 7/7 Chromium). See TEST-REPORT.md; those results do not validate the latest MIME guard.
 
-## Files changed to date
-- PWA/public: `public/manifest.webmanifest`, `public/sw.js`, `public/offline.html`, `public/pwa-192.png`, `public/pwa-512.png`.
-- React/Laravel: `resources/js/pwa/register.ts`, `resources/js/pwa/drafts.ts`, `resources/js/components/pwa/pwa-status.tsx`, `resources/js/app.tsx`, `resources/views/app.blade.php`.
-- Tests: `tests/Frontend/PWA/pwa-contract.test.mjs`, `tests/Browser/PWA/pwa.browser.test.mjs`.
-- Package: `package.json` (PWA browser test script).
-- Workflows: `.github/workflows/assistant-1-pwa-formatter.yml`, `.github/workflows/assistant-1-pwa-browser.yml`.
-- Mission docs: `docs/ai-execution/assistant-1-spa-pwa/`.
+## Files changed in this continuation
+- `public/sw.js`
+- `tests/Browser/PWA/pwa.browser.test.mjs`
+- `tests/Frontend/PWA/pwa-contract.test.mjs`
+- `docs/ai-execution/assistant-1-spa-pwa/STATUS.md`
+- `docs/ai-execution/assistant-1-spa-pwa/TASKS.md`
+- `docs/ai-execution/assistant-1-spa-pwa/ROADMAP.md`
+- This checkpoint, test report and changelog are being reconciled with the latest code state.
 
 ## Remaining / known limitations
 - IndexedDB is persistent browser storage, not encrypted storage. It is restricted to low-sensitivity plain-text drafts; never store credentials, session tokens, financial/payment data, reservations or sensitive business payloads.
 - IndexedDB scope is a client-side isolation mechanism only; server authorization remains authoritative.
-- Logout cleanup currently observes identity transitions in the current app instance. Multi-tab BroadcastChannel propagation and browser logout acceptance remain open.
 - No business mutation queue/sync exists by design. Booking/payment/stock/finance/admin mutations stay online until server idempotency, authorization revalidation and conflict contracts are explicitly proven.
 - Draft storage is not yet attached to actual user forms; integrate only after identifying a safe low-risk form and confirming its semantics.
-- Service Worker build-asset cache currently has no explicit maximum-entry cap; add bounded pruning and test it before wider deployment.
 - SPA performance measurement, runtime route:list/API/policy inventory and update/navigation stress tests remain open.
 - Android Chrome, iOS/iPadOS Safari and desktop install/update acceptance remain owner-device checks.
 - WAMP owner-side run at `http://127.0.0.1:8000` remains outstanding; no destructive database actions allowed.
+- Feature/development divergence is unresolved. Review the five newer development commits and the complete diff before any integration. The current request is continuation only, not permission to merge/rebase/cherry-pick.
 
 ## Next action after Resume
-1. Read exact latest refs for this branch, development and main; check whether any newer commit exists.
-2. Start with Service Worker bounded asset-cache pruning plus a real-browser eviction test.
-3. Add cross-tab user-draft purge notification and a two-page Chromium acceptance test.
-4. Re-run formatter, exact-head SQLite/frontend/build, MySQL, security and PWA browser CI.
-5. Continue runtime route inventory and Inertia SPA navigation/performance audit.
-6. Keep all work on this feature branch; do not merge to development or main without explicit permission.
+1. Re-read branch refs and this checkpoint; compare development/main again.
+2. Poll all five exact-head workflows above and record actual results.
+3. Fix any failures and rerun affected workflows on the resulting exact SHA.
+4. Continue runtime route/API/policy inventory and Inertia SPA navigation/performance audit.
+5. Integrate safe draft restore only into a verified low-risk form.
+6. Keep all work on this feature branch; do not merge to development or main without separate explicit authorization.
