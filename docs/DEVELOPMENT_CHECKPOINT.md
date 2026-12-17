@@ -4534,3 +4534,20 @@ All validation below ran against feature HEAD `41df52134434a293a272a589d7be479c1
 - فایل‌های این برش: HospitalityService, HospitalityController, routes/hospitality.php, HospitalityReservationWorkflowTest و هر دو Checkpoint.
 - CI اجرای این تست روی commit این برش هنوز در انتظار است؛ اجرای محلی در این محیط انجام نشده است.
 - main در SHA `6f878f5185a94fc7e0757593202f8948fccdd7bd` دست‌نخورده است؛ هیچ commit روی development یا ادغام انجام نشده است.
+
+
+## Choslo — blocked-night calendar integration (2026-12-17)
+
+- Current feature branch code/documentation HEAD before checkpoint refresh: 4310c082cd2dc7cf62e9bfecca2fda6eb2a75354. Base: development cad7bb05e3c98a4560d5e224953330982dc0d569. Compare: 36 commits ahead, 0 behind.
+- Owner-authored commit c1ef4084ce4a095e481e4c7413c045c81b527a59 added GET /hospitality/availability/calendar and HospitalityService::calendarAvailability, plus a Feature test. Changes were preserved and integrated with the Wizard.
+- Wizard Jalali range calendar now fetches blocked nights from the branch-scoped endpoint using visible two-month interval and current guest count. Fully booked nights are disabled; the final checkout date may still be selected when the prior stay nights are available, respecting half-open reservation semantics.
+- Calendar displays loading/error status and a distinct visual legend for blocked nights. The final complete-stay availability endpoint remains authoritative before room/rate selection and the reservation create transaction remains authoritative at submit.
+- Added frontend contract tests for the new route, payload, disabled state and checkout-day semantics. Corrected the route assertion to read routes/hospitality.php rather than the UI page.
+- Oxfmt workflow run 50099503847: success; it formatted/verified reservation wizard source and contract test. Temporary formatter workflow was removed in commit 4310c082cd2dc7cf62e9bfecca2fda6eb2a75354.
+- Security audit run 50099443603 on test/code commit dc26db5d72d1d8a783f9b373b24376faf4b3c4fe: success.
+- Full tests run 50099443145 on dc26db5d72d1d8a783f9b373b24376faf4b3c4fe: in progress; full SQLite PHPUnit step still executing. Static quality, frontend contracts, build and later stages have not been verified yet.
+- MySQL run 50099443237 on the same code/test commit: in progress; MySQL 8.4 migrations executing. Full MySQL suite and rollback/reapply remain pending.
+- No local browser/device, visual RTL, responsive, keyboard or screen-reader QA has been performed.
+- Current feature branch HEAD 4310c082 contains the same functional code/test content as dc26 plus formatter verification and removal of the temporary workflow. main remains 6f878f5185a94fc7e0757593202f8948fccdd7bd; development remains cad7bb05e3c98a4560d5e224953330982dc0d569. Neither has been changed. No PR or merge.
+- Current changed files include AGENTS.md, HospitalityController.php, HospitalityService.php, root and mission checkpoints, branch-governance.md, package.json, Hospitality live page, new reservation wizard page, routes/hospitality.php, HospitalityReservationWorkflowTest.php and the new frontend contract test.
+- Next: collect final quality/frontend contract/build and MySQL results from runs 50099443145 and 50099443237; fix failures if any; rerun affected CI on the final code. Then do browser QA (or report honestly if unavailable). Do not merge without explicit owner approval.
