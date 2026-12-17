@@ -1,11 +1,12 @@
 <?php
 
-namespace App\Console\Commands;
+namespace App\\Console\\Commands;
 
-use App\Models\PlatformMissionAuditEvent;
-use App\Models\RewardRedemption;
-use App\Models\SubscriptionRewardGrant;
-use Illuminate\Console\Command;
+use App\\Models\\PlatformMissionAuditEvent;
+use App\\Models\\RewardRedemption;
+use App\\Models\\SubscriptionRewardGrant;
+use Illuminate\\Console\\Command;
+use Illuminate\\Support\\Facades\\DB;
 
 final class ExpirePlatformRewardGrants extends Command
 {
@@ -15,19 +16,36 @@ final class ExpirePlatformRewardGrants extends Command
 
     public function handle(): int
     {
-        $count = 0;
-        SubscriptionRewardGrant::query()
+        $limit = max(1, min(2000, (int) $this->option('limit')));
+        $candidateIds = SubscriptionRewardGrant::query()
             ->where('status', 'active')
             ->where('ends_at', '<=', now())
             ->orderBy('id')
-            ->limit(max(1, min(2000, (int) $this->option('limit'))))
-            ->get()
-            ->each(function (SubscriptionRewardGrant $grant) use (&$count): void {
-                $grant->forceFill(['status' => 'expired'])->save();
-                RewardRedemption::query()
+            ->limit($limit)
+            ->pluck('id');
+
+        $count = 0;
+        foreach ($candidateIds as $candidateId) {
+            DB::transaction(function () use ($candidateId, &$count): void {
+                $grant = SubscriptionRewardGrant::query()
+                    ->whereKey($candidateId)
+                    ->lockForUpdate()
+                    ->first();
+
+                if (! $grant || $grant->status !== 'active' || $grant->ends_at->isFuture()) {
+                    return;
+                }
+
+                $redemption = RewardRedemption::query()
                     ->whereKey($grant->source_redemption_id)
-                    ->where('status', 'active')
-                    ->update(['status' => 'expired', 'updated_at' => now()]);
+                    ->lockForUpdate()
+                    ->first();
+
+                $grant->forceFill(['status' => 'expired'])->save();
+                if ($redemption && $redemption->status === 'active') {
+                    $redemption->forceFill(['status' => 'expired'])->save();
+                }
+
                 PlatformMissionAuditEvent::query()->create([
                     'actor_user_id' => null,
                     'subject_user_id' => $grant->user_id,
@@ -37,8 +55,10 @@ final class ExpirePlatformRewardGrants extends Command
                     'metadata' => ['redemption_id' => $grant->source_redemption_id],
                     'occurred_at' => now(),
                 ]);
+
                 $count++;
-            });
+            }, 3);
+        }
 
         $this->info("Expired {$count} platform reward grant(s).");
 
