@@ -20,7 +20,7 @@ Never create an unrestricted route dispatcher, SQL executor, shell executor, or 
 - Existing route inventory records **29 route files**, **545 direct route declarations**, and **131 React pages**. These are source-level counts, not a promise that every route or page has an AI action.
 - The AI navigation allowlist currently registers **69 destinations** (Workspace and private-account destinations combined).
 - Before this tranche, the action catalog contained 24 model-facing source-level tool keys and 3 executable writes.
-- This tranche adds 3 executable write tools through the existing ActionLifecycleService; current catalog is therefore 27 source-level keys and 6 executable writes, pending exact-head CI.
+- This tranche adds 3 executable write tools through the existing ActionLifecycleService; current catalog is therefore 29 source-level keys and 8 executable writes, pending exact-head CI.
 
 ## Domain matrix
 
@@ -30,7 +30,7 @@ Never create an unrestricted route dispatcher, SQL executor, shell executor, or 
 | Navigation and workspace context | 69 allowlisted destinations; private-account signed navigation; branch directory/staff read; branch create/update | Complete the remaining page destinations and workspace settings, archive/restore, invitations, membership/roles, ownership transfers and tenant/workspace switching with explicit confirmation where context changes. |
 | Personal finance | Private-conversation summary read with owner-only personal-tenant checks | Account create/update/status; transaction create/category/reversal; budgets; saving goals; recurring rules and occurrence generation; calendar/report exports. These require a personal-scope action lifecycle, not the current workspace-only ToolPermissionGuard. |
 | Business finance and accounting | Workspace financial summary, analytics, budget read, project period report and audit read | Accounts/categories/cost centers; journal and transaction posting/reversal; financial documents; payables/receivables and settlement; bank reconciliation; cheque book/cheque lifecycle, reminders, allocations and reversals. Financial posting remains unavailable until risk and approval semantics are proven. |
-| Shared operations and inventory | Inventory read, catalog-product read, operations inventory read | Party, unit and product creation added in this tranche. Still missing product/category/unit/warehouse updates and status changes; conversions; inventory adjustment/transfer/stocktake; purchase/sale lifecycle; POS; cash shifts and movements. |
+| Shared operations and inventory | Inventory read, catalog-product read, operations inventory read | Party, category, warehouse, unit and product creation added in this tranche. Still missing product/category/unit/warehouse updates and status changes; conversions; inventory adjustment/transfer/stocktake; purchase/sale lifecycle; POS; cash shifts and movements. |
 | Store and commerce | Store inventory and product catalogue read | Store sales/purchases/returns, variants, price lists, reservations, customer operations and payments. Separate store permissions/profile gates must be preserved. |
 | Hospitality | Hotel overview and bounded room/rate/reservation/stay/housekeeping reads | Room/type/rate creation; reservation create/date change/cancel/refund; check-in/out; folio items and settlement; housekeeping task create/assign/transition. Guest identity/contact/private notes and payment details must remain protected. |
 | Restaurant | Restaurant overview and bounded menu/table/order/reservation/inventory reads | Menu/category/modifier/recipe management; dining areas/tables; reservations/waitlist; order create/status/kitchen transitions; bills, settlement and payments. Payment capture and irreversible settlement need stronger risk review. |
@@ -57,7 +57,7 @@ All three are restricted to an active business Workspace and use the existing pr
 
 ## Implementation order
 
-1. **Foundation and simple operational setup:** party, unit, product, category and warehouse operations; add exact tests and audit/authorization checks.
+1. **Foundation and simple operational setup:** party, category, warehouse, unit and product operations; add exact tests and audit/authorization checks.
 2. **Operational documents:** purchase/sale drafts, receipts, returns and non-final status transitions. Keep posting, stock mutation and financial settlement separate.
 3. **Vertical workflows:** Hospitality, Restaurant and Gaming CRUD/workflow actions with profile and branch authorization.
 4. **Manufacturing and Projects:** dependency-aware draft/approval workflows, revision checks and compensating actions.
