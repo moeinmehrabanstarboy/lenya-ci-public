@@ -119,3 +119,10 @@ Latest observed GitHub Actions state:
 - No local performance measurements, WAMP validation or device acceptance was performed.
 - Next: complete frontend source scan and API object-level audit; establish reproducible query/payload and browser navigation metrics; get a valid CI execution for the new tests; then proceed to exact-head full CI and local WAMP handoff.
 - No PR, merge, rebase or cherry-pick; development and main remain untouched.
+
+
+## Follow-up — tenant switch stale-prop regression
+- Added a post-tenant-switch dashboard assertion in tests/Feature/Security/TenantSwitchTest.php. It verifies the next Inertia response identifies the target tenant and selected workspace and excludes any second workspace entry from the prior tenant. Commit: 7ff37aae847606c510af47c4f1df206472ecdc88.
+- Exact new-head GitHub combined status is empty and Actions workflow run list is empty; all three newly added tests remain pending validation.
+- Current compare after code/test commits: feature 78 ahead / 5 behind development; merge base remains dde626971bcd499065f0e8e3212116a949aecd3e.
+- development and main remain untouched. No merge/rebase/cherry-pick or PR.
