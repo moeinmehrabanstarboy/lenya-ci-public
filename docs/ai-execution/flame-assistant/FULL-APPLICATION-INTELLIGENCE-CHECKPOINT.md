@@ -4,7 +4,7 @@
 **Repository:** \`moeinmehrabanstarboy/lenya-ci-public\`  
 **Work branch:** \`feature/flame-full-application-intelligence\`  
 **Base SHA:** \`0339f608ea3055254128e7008210a1311838a14d\`  
-**Branch HEAD before this checkpoint refresh:** \`81ae7994229a0fc00d2bf7d893c4ebd71589c7d2\`  
+**Branch HEAD before this checkpoint refresh:** \`7de918a86de736cef0cc0fc52903c48b40081f72\`  
 **Last application-code HEAD:** \`8970a7f8dc920d6b972ca83238b4c3d568aa3362\`  
 **PR / merge:** Draft PR #166 is open against development; no merge performed.
 
@@ -356,3 +356,11 @@ All require operations.manage, active business Workspace scope and explicit appr
 - Full coverage requires positive and negative authorization tests per operation, exact-head SQLite/MySQL/voice/browser CI, complete route/page reconciliation and owner-side WAMP acceptance.
 
 **Status:** five new approved Shared Operations writes are implemented and covered by tests, but exact-head CI is pending and full application operation coverage remains incomplete. Not merge-ready.
+
+
+## CI refresh — latest PR head (2026-12-17)
+- The full PR validation run set started for implementation commit 8970a7f8dc920d6b972ca83238b4c3d568aa3362 was cancelled when documentation-only commits advanced the branch; cancelled runs are not passes.
+- Current PR head before this checkpoint refresh is 7de918a86de736cef0cc0fc52903c48b40081f72. It contains the same application/test source as 8970a7f8dc920d6b972ca83238b4c3d568aa3362; commits after the latter are documentation/checkpoint-only.
+- Latest PR checks observed for the current head: tests 50131887370 (pending; no jobs exposed yet), security audit 50131887557 (queued), browser/API/action 50131887503 (queued), AI Core static/SQLite 50131887371 (queued), Assistant 2 quality/MySQL/payment/security 50131887284 (queued), Assistant 3 memory/RAG 50131887242 (pending), Juliet validation 50131887352 (pending). No current-head green result is recorded.
+- Current head still has 29 source-level tools and 8 approved writes. Exact-head test of all five Shared Operations actions is pending.
+- Do not infer pass from older candidate runs or from skipped/cancelled jobs. Keep PR #166 Draft and unmerged.
