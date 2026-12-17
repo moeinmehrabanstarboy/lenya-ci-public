@@ -56,6 +56,29 @@
     will-change: transform;
 }
 
+.flame-assistant-launcher[data-throwing='true'] {
+    filter:
+        drop-shadow(0 0 20px rgba(89, 205, 255, 0.42))
+        drop-shadow(0 10px 24px rgba(0, 0, 0, 0.24));
+}
+
+.flame-assistant-launcher[data-throwing='true']
+    .flame-assistant-visual__stage {
+    transform-origin: 50% 76%;
+    animation: flame-launcher-flight 260ms ease-in-out infinite alternate;
+    will-change: transform;
+}
+
+@keyframes flame-launcher-flight {
+    from {
+        transform: rotate(-1.2deg) scale(0.985);
+    }
+
+    to {
+        transform: rotate(1.2deg) scale(1.015);
+    }
+}
+
 @keyframes flame-launcher-drag-wiggle {
     0%,
     100% {
@@ -364,8 +387,11 @@
         transition-delay: 0ms;
     }
 
-    .flame-assistant-panel__mode {
+    .flame-assistant-panel__mode,
+    .flame-assistant-launcher[data-throwing='true']
+        .flame-assistant-visual__stage {
         transition: none;
+        animation: none;
     }
 }
 

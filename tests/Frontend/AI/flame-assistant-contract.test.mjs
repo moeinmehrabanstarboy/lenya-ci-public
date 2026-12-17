@@ -264,3 +264,19 @@ void test('launcher microphone rail hides and leaves focus order while open', ()
 void test('launcher remains above the floating panel and keeps its normal stacking level after close', () => {
     assert.match(host, /style=\{\{ zIndex: open \? 2 : 80 \}\}/);
 });
+
+
+void test('flame launcher uses release velocity, damped wall bounce and reduced-motion fallback', () => {
+    assert.match(host, /velocityX:\s*0/);
+    assert.match(host, /velocityY:\s*0/);
+    assert.match(host, /launchWithInertia/);
+    assert.match(host, /requestAnimationFrame\(animate\)/);
+    assert.match(host, /const restitution = 0\.58/);
+    assert.match(host, /const friction = Math\.pow\(0\.982/);
+    assert.match(host, /speed < 520/);
+    assert.match(host, /prefers-reduced-motion:\s*reduce/);
+    assert.match(host, /physicsAnimatingRef\.current/);
+    assert.match(host, /data-throwing=\{throwing \? 'true' : 'false'\}/);
+    assert.match(panelStyles, /flame-launcher-flight/);
+    assert.match(panelStyles, /data-throwing='true'/);
+});

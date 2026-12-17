@@ -4347,43 +4347,50 @@ Gated live staging inference/load checks were skipped by their workflow guards; 
 - `main` remains unchanged at `6f878f5185a94fc7e0757593202f8948fccdd7bd`. No merge/rebase/write was made to `main`.
 
 
-## Measurement units catalog — 2026-12-17
+## Flame launcher inertia and wall-bounce physics — 2026-12-17
 
-**Feature branch:** `feature/measurement-units-catalog`  
-**Feature head before latest development synchronization:** `968530a30797c1566fe38c1158630a6d56b00bc5`  
-**Latest development head integrated:** `38a1d62c9c6775c9cbd3e77c3546328a7f58a6fe`  
-**Main:** `6f878f5185a94fc7e0757593202f8948fccdd7bd` — unchanged.
+- Implemented on `development`, based on the verified launcher drag implementation at `38a1d62c9c6775c9cbd3e77c3546328a7f58a6fe`.
+- New application commit: `d137454c76d2f97dcc5d20d0ca61aee5d35058d4`; follow-up grab-interruption fix: `7cb31aa13e3383ae8c78d202ee19c9838fe304a4`; flight feedback CSS: `2c3f23eb5af2e512748852f391aa8ff3d2208cbb`; frontend contract: `13822a0beee89e4ec0d66ca0e1361cffa56d5fca`.
+- Drag samples are smoothed into a release velocity. A low-speed release remains in place; a faster release starts bounded inertia, clamps to viewport edges, bounces with restitution 0.58 and slows through frame-rate-adjusted friction. Reduced-motion preference disables the throw. Grabbing a moving launcher cancels the active physics frame. Final resting position is persisted using the existing localStorage key.
+- Added a subtle flight glow/tilt and disabled it for reduced-motion users.
+- Files changed: `resources/js/components/ai/assistant-host.tsx`, `resources/js/components/ai/assistant-floating-panel.css`, `tests/Frontend/AI/flame-assistant-contract.test.mjs`.
+- Exact-head CI for `13822a0beee89e4ec0d66ca0e1361cffa56d5fca`: tests run `49961297816` pending; security audit `49961297854` in progress; operations MySQL `49961297900` in progress at checkpoint time. No suite is reported green until completed. Prior candidate `80edf02` had a failing quality job and Assistant 4 action/form E2E step; those findings are separate from this new candidate and must be inspected if they recur.
+- Local WAMP visual acceptance (slow drop, fast toss, repeated edge bounces, grab-during-flight, reload persistence, mobile/reduced-motion) remains pending.
+- Current `development` HEAD: `13822a0beee89e4ec0d66ca0e1361cffa56d5fca`. `main` remains unchanged at `6f878f5185a94fc7e0757593202f8948fccdd7bd`. No PR was merged and no main operation was performed.
+- Next: verify exact-head CI, correct any evidence-backed formatting/test failures, then provide the owner the updated WAMP fast-forward instructions.
 
-### Scope implemented on the feature branch
-- Added a workspace-scoped SI/UCUM unit catalog with 29 initial entries across mass, count, packaging, volume, length and area.
-- Added dimension/category, symbols, UCUM codes, descriptions, standard conversion factors and system-unit protection.
-- Added exact-decimal conversion and per-product conversion mappings for packaging, local units and count units without safe universal ratios.
-- Preserved existing unit IDs and all product/history foreign keys; legacy abbreviations are resolved to canonical units and archived without rewriting historical records.
-- Canonical unit codes are assigned in place when a legacy Persian row already exists, so the existing product references retain their IDs.
-- Integrated units with product create/edit, purchase/sales lines, stock adjustment, warehouse transfers, stocktakes and inventory/order reports.
-- Added immutable source quantity/unit/conversion-factor snapshots to order lines, receipts, stocktakes, transfers and movements.
-- Added workspace-scoped validation, duplicate checks, unit-meaning locks after use, UCUM-aware gram/kilogram weight handling, and legacy idempotent retry compatibility.
-- Standard system units cannot be edited or deactivated; custom units remain manageable.
 
-### Migration and principal files
-- `database/migrations/2026_12_16_230000_add_standard_measurement_units.php`
-- `app/Support/Operations/MeasurementUnitCatalog.php`
-- `app/Services/Operations/MeasurementUnitConversionService.php`
-- `app/Services/Operations/SharedOperationsService.php`
-- `app/Support/Operations/Decimal.php`
-- `app/Http/Controllers/Workspaces/Operations/SharedOperationsController.php`
-- `routes/operations.php`
-- `resources/js/components/workspaces/operations/operations-live-page.tsx`
-- `tests/Unit/Operations/MeasurementUnitCatalogTest.php`
-- `tests/Feature/Operations/SharedOperationsServiceTest.php`
-- `tests/Frontend/SharedOperations/contract.test.mjs`
+## Measurement units catalog — latest sync and CI investigation (2026-12-17)
 
-### Verification status
-- Added tests for SI conversion factors, packaging/count product-specific conversion, workspace isolation, preserved legacy unit IDs, system unit immutability and idempotent legacy abbreviation retries.
-- PHP, database migrations, frontend contract, TypeScript/build and browser suites have not been executed in this environment.
-- CI must be checked against the exact synchronized head. No passing result is claimed until required GitHub Actions complete successfully.
-- Remaining verification: execute full SQLite and MySQL migrations/test suites, frontend contracts/build/static checks, security audit and relevant browser tests. Fix any real failures before merge.
+**Branch:** `feature/measurement-units-catalog`  
+**Feature head before synchronization:** `cc1cabbe28b5b34ce8ec3931584ad22aef98aaaf`  
+**Latest development head integrated:** `562a32c916f4718488cb58fdce426de427f205e5`  
+**main:** `6f878f5185a94fc7e0757593202f8948fccdd7bd` — unchanged.  
+**Pull request:** #161 — `feature/measurement-units-catalog` → `development`, open and unmerged.
+
+### Latest fixes based on actual CI evidence
+- Closed the missing `up()` method brace in `2026_12_16_230000_add_standard_measurement_units.php`.
+- SQLite rebuilds tables when adding/removing foreign-key columns. The migration now snapshots the exact SQL for all SQLite triggers attached to or referencing affected tables, drops them only for the schema rebuild, and restores them in a `finally` block. The same protection is used for rollback.
+- Corrected an extra closing parenthesis in the `unitConversions` read-model query.
+- Reworked the DataExchange oversized-upload test to use a sparse temporary file sized to 10 MiB + 1 byte. This preserves the actual boundary test while avoiding an unnecessary 10 MiB PHP memory allocation in constrained CI runners.
+
+### CI evidence and current status
+- Previous CI run on `9829cc1` failed at migration parsing; fixed in `8376913`.
+- The next SQLite run exposed an existing receipt snapshot trigger dependency during SQLite table rebuild; fixed by temporary trigger preservation in `576a89e`.
+- The same run then exposed an extra parenthesis in the `SharedOperationsService::pageData()` conversions query; fixed in `f6c3d35`.
+- The Non-Moadian SQLite job on `f6c3d35` stopped when the 10 MiB upload fixture exhausted/terminated its PHP process; the fixture now uses a sparse file in `cc1cabbe`.
+- These are fixes to observed CI failures, not passing test results. CI must complete against the latest synchronized head before merge.
+- Local PHP, MySQL, SQLite, frontend/build and browser suites have not been executed in this environment.
+
+### Latest development work preserved
+- Synchronized the 39-commit development advance without replacing the measurement-units feature work.
+- Preserved latest root and Flame checkpoints, floating-panel styles, flame launcher host and browser contract updates.
+- No other branch was merged by this synchronization.
 
 ### Next action
-Review required CI checks on the synchronized branch. Once all required checks are green, merge the pull request into `development` as explicitly requested. Do not modify or merge into `main`.
+1. Inspect CI on the newly synchronized feature head and resolve any remaining real failures.
+2. Confirm MySQL migrations, full SQLite/feature suites, frontend contracts/build, static quality and security checks are green.
+3. Recheck that `development` has not advanced before merging PR #161.
+4. Merge PR #161 into `development` only after all required checks are green and record the resulting SHA here.
+5. Keep `main` untouched.
 
