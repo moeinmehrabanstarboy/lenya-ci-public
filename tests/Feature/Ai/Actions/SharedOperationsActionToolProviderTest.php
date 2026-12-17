@@ -63,6 +63,8 @@ final class SharedOperationsActionToolProviderTest extends TestCase
 
         $this->assertSame([
             'operations.party.create',
+            'operations.category.create',
+            'operations.warehouse.create',
             'operations.unit.create',
             'operations.product.create',
         ], $keys);
@@ -132,6 +134,56 @@ final class SharedOperationsActionToolProviderTest extends TestCase
             'tenant_id' => $tenant->getKey(),
             'workspace_id' => $workspace->getKey(),
             'name' => $unitArguments['name'],
+        ]);
+
+        $categoryArguments = ['name' => 'دسته‌بندی آزمایشی'];
+        $categoryAction = app(ActionLifecycleService::class)->createPreview(
+            'operations.category.create',
+            $categoryArguments,
+            'operations-category-create-0001',
+            $context,
+        );
+        app(ActionLifecycleService::class)->approve(
+            (string) $categoryAction->public_id,
+            (string) $categoryAction->snapshot_hash,
+            $context,
+        );
+        $completedCategory = app(ActionLifecycleService::class)->execute(
+            (string) $categoryAction->public_id,
+            (string) $categoryAction->snapshot_hash,
+            $context,
+        );
+
+        $this->assertSame('completed', $completedCategory->status);
+        $this->assertDatabaseHas('operations_categories', [
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $workspace->getKey(),
+            'name' => $categoryArguments['name'],
+        ]);
+
+        $warehouseArguments = ['name' => 'انبار آزمایشی دستیار'];
+        $warehouseAction = app(ActionLifecycleService::class)->createPreview(
+            'operations.warehouse.create',
+            $warehouseArguments,
+            'operations-warehouse-create-0001',
+            $context,
+        );
+        app(ActionLifecycleService::class)->approve(
+            (string) $warehouseAction->public_id,
+            (string) $warehouseAction->snapshot_hash,
+            $context,
+        );
+        $completedWarehouse = app(ActionLifecycleService::class)->execute(
+            (string) $warehouseAction->public_id,
+            (string) $warehouseAction->snapshot_hash,
+            $context,
+        );
+
+        $this->assertSame('completed', $completedWarehouse->status);
+        $this->assertDatabaseHas('operations_warehouses', [
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $workspace->getKey(),
+            'name' => $warehouseArguments['name'],
         ]);
 
         $productArguments = [
