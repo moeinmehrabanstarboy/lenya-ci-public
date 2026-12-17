@@ -217,6 +217,10 @@ Keep all new work on `feature/flame-ai-assistant`. Do not push commits directly 
 
 ## Owner-assigned David guest lifecycle workstream (2026-12-16)
 
-| David | Hospitality reservation, check-in, stay extension, folio settlement and guest check-out lifecycle | `feature/reservation-checkin-checkout-lifecycle` | Owner-assigned 2026-12-16; no PR requested |
+| David | Hospitality reservation, check-in, stay extension, folio settlement and guest check-out lifecycle | `feature/reservation-checkin-checkout-lifecycle` | Merged into `development` (2026-12-17; merge `3f6ae81d`) |
+
+## David lifecycle integration result (2026-12-17)
+
+The owner explicitly authorized and completed a direct two-parent merge of `feature/reservation-checkin-checkout-lifecycle` into `development` at `3f6ae81d42145e1f4b211dde3770d4eb9fe556bd`. The source feature branch is preserved at `9f1f5f5e054eb4d7d49c2ff343df5a689a671028` for audit/recovery. The merge retained both independent sections of `docs/DEVELOPMENT_CHECKPOINT.md` (David lifecycle and development performance baseline). No change was made to `main` (`6f878f5185a94fc7e0757593202f8948fccdd7bd`). The merged code's required CI passed on application-code SHA `f38aa2e35b46508680c2b7d0607a30395669c05f`; local WAMP/browser acceptance remains outstanding.
 
 The owner explicitly authorized this exact branch from `development` HEAD `f09302e96c3c4c9c4998e4ff9d6117b58664fc75`. This narrow exception permits only reservation confirmation/readiness, check-in, active-stay and due-for-checkout status, stay extension history and pricing, folio pre-checkout settlement, audited final checkout, room/housekeeping transition, and their tests/documentation. Continue only on `feature/reservation-checkin-checkout-lifecycle`. Do not modify `development` or `main`, do not create/merge a PR without a separate explicit request, and preserve all payment/guest history. Maintain the root and workstream checkpoints. No branch deletion, force-push or history rewrite is permitted.
