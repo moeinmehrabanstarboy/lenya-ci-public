@@ -85,3 +85,12 @@
 
 - تست جدید پس از تغییر Tenant بررسی می‌کند پاسخ بعدی داشبورد فقط Workspace متعلق به Tenant مقصد را برگرداند؛ Commit: 7ff37aae. برای این Commit هنوز هیچ Check یا Workflow run از GitHub دریافت نشده و تست pending است.
 - آخرین مقایسه شاخه: 78 کامیت جلو و 5 کامیت عقب از development؛ merge base بدون تغییر است.
+
+
+## آخرین تأیید شاخه و تحویل محلی — 2026-12-17
+- HEAD شاخه اختصاصی: `52c09fdf6462fbd947252103fa254ad8ad3e1a84`.
+- HEAD هر دو شاخه development و main: `0339f608ea3055254128e7008210a1311838a14d`؛ هیچ‌کدام تغییر نکرده‌اند.
+- اختلاف: 83 کامیت جلو و 5 کامیت عقب؛ merge base: `dde626971bcd499065f0e8e3212116a949aecd3e`.
+- راهنمای WAMP با فرمان‌های تست متمرکز، تست کامل Backend، بررسی Frontend و ساخت Production در LOCAL-TESTING-HANDOFF.md تکمیل شد.
+- سه تست جدید Inertia/Tenant هنوز اجرا نشده‌اند؛ GitHub برای آخرین SHA هیچ workflow/check گزارش نکرده است.
+- وضعیت ادغام: همچنان آماده نیست؛ توسعه روی feature ادامه دارد.
