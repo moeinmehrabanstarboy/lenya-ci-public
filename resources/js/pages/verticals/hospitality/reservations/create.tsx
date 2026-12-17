@@ -546,6 +546,7 @@ export default function HospitalityReservationWizard() {
     function chooseDate(date: string) {
         setNotice('');
         availabilitySequence.current += 1;
+        setCheckingAvailability(false);
         setAvailability(null);
         setAvailabilityGuestCount(null);
         setSelectedRoomId('');
@@ -564,6 +565,7 @@ export default function HospitalityReservationWizard() {
         const bounded = Math.min(300, Math.max(1, next));
         setGuestCount(bounded);
         availabilitySequence.current += 1;
+        setCheckingAvailability(false);
         setAvailability(null);
         setAvailabilityGuestCount(null);
         setSelectedRoomId('');
@@ -1545,6 +1547,40 @@ export default function HospitalityReservationWizard() {
                                                 </dd>
                                             </div>
                                         </dl>
+                                        {selectedRate && estimate && (
+                                            <div className="mt-4 rounded-2xl border border-primary/15 bg-primary/5 p-4">
+                                                <h3 className="font-bold">جزئیات مبلغ اقامت</h3>
+                                                <div className="mt-3 space-y-2 text-sm">
+                                                    <div className="flex items-center justify-between gap-3">
+                                                        <span className="text-muted-foreground">تعرفه هر شب</span>
+                                                        <strong className="tabular-nums">
+                                                            {formatMoney(selectedRate.nightlyRate, selectedRate.currency)}
+                                                        </strong>
+                                                    </div>
+                                                    <div className="flex items-center justify-between gap-3">
+                                                        <span className="text-muted-foreground">مبلغ پایه برای {toPersianDigits(nights)} شب</span>
+                                                        <strong className="tabular-nums">
+                                                            {formatMoney(estimate.subtotal, workspace.currency)}
+                                                        </strong>
+                                                    </div>
+                                                    <div className="flex items-center justify-between gap-3">
+                                                        <span className="text-muted-foreground">مالیات تخمینی</span>
+                                                        <strong className="tabular-nums">
+                                                            {formatMoney(estimate.tax, workspace.currency)}
+                                                        </strong>
+                                                    </div>
+                                                    <div className="flex items-center justify-between gap-3 border-t border-primary/15 pt-3">
+                                                        <span className="font-semibold">مبلغ تخمینی کل</span>
+                                                        <strong className="text-lg font-black text-primary tabular-nums">
+                                                            {formatMoney(estimate.total, workspace.currency)}
+                                                        </strong>
+                                                    </div>
+                                                </div>
+                                                <p className="mt-3 text-[0.7rem] leading-6 text-muted-foreground">
+                                                    مبلغ نهایی، مالیات و قواعد گردکردن ارز هنگام ثبت رزرو دوباره در سرور محاسبه و اعتبارسنجی می‌شوند.
+                                                </p>
+                                            </div>
+                                        )}
                                     </div>
 
                                     {props.canSettle && (
