@@ -3,7 +3,6 @@
 namespace Tests\Feature\PlatformMissions;
 
 use App\Models\PlatformMission;
-use App\Models\PlatformMissionAuditEvent;
 use App\Models\User;
 use App\Services\PlatformMissions\MissionSubmissionService;
 use App\Services\PlatformMissions\PointsLedgerService;
