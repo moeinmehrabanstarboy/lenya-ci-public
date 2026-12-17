@@ -4868,8 +4868,7 @@ All validation below ran against feature HEAD `41df52134434a293a272a589d7be479c1
 ### تست و CI — نتیجه واقعی
 - اجرای قبلی PHPUnit در commit قدیمی به خطای parse در PurgeExpiredPlatformMissionEvidenceTest.php خط 3 برخورد کرد؛ namespace در نسخه فعلی فایل بررسی و اصلاح شده است.
 - پس از اصلاح، اجرای موفق کامل PHPUnit هنوز تأیید نشده است.
-- آخرین run قابل مشاهده برای commit 73a27cda: tests با وضعیت pending و بدون job شروع‌شده؛ operations-mysql در صف است. نتیجه pass/fail در دسترس نیست.
-- یک اجرای قبلی security-audit و operations-mysql لغو شده بود؛ بنابراین security audit موفق اعلام نمی‌شود.
+- آخرین run قابل مشاهده برای commit `73a27cda78a0d35667bf002aed3881da226027ad`: هر سه workflow یعنی tests، operations-mysql و security-audit با وضعیت `cancelled` پایان یافتند؛ هیچ‌کدام نتیجه موفق ندارند.
 - هیچ اجرای محلی PHP/Composer/Node، build، formatter یا browser QA در این محیط انجام نشده است. هیچ‌یک را pass فرض نکن.
 
 ### موارد باقی‌مانده پیش از ادغام
@@ -4887,3 +4886,25 @@ All validation below ran against feature HEAD `41df52134434a293a272a589d7be479c1
 - اگر pending/cancelled شدند، یک اجرای پایدار CI روی آخرین HEAD بگیر؛ تا زمانی که PHPUnit، frontend، MySQL و security سبز نشده‌اند، شاخه را آماده ادغام اعلام نکن.
 - پس از سبز شدن CI، مرور نهایی diff با development و آماده‌سازی گزارش تحویل انجام شود.
 - فقط با اجازه صریح مالک، merge به development انجام شود؛ main همچنان ممنوع‌التغییر است.
+
+## دستیار سوم — اصلاح وضعیت CI و checkpoint اجرایی (2026-12-17)
+
+- آخرین HEAD پیش از این checkpoint: `2e90a616784d961cd41e18dca6a28a940e8aa9fa`.
+- شاخه: `feature/mission-rewards-points-system-2026-12-17`؛ مبنا: `development` در `0339f608ea3055254128e7008210a1311838a14d`. مقایسه GitHub: feature برابر ۱۵۳ commit جلو و صفر commit عقب است. هیچ merge یا تغییر مستقیمی روی development/main انجام نشده است.
+- اصلاحات مهم پس از اجرای ناموفق CI:
+  - مدل `UserPointsLedger` صریحاً به جدول واقعی `user_points_ledger` متصل شد؛ migration عمداً از نام singular استفاده می‌کند.
+  - fixture تست redemption پیش از ساخت Subscription، `CurrentTenant` را تنظیم می‌کند تا TenantScope معتبر باشد.
+  - فایل evidence پیش از ذخیره با Laravel Crypt رمزگذاری می‌شود؛ دانلود فقط از endpoint مدیر، با رمزگشایی در سرور و audit انجام می‌شود.
+  - retention مدارک و متن evidence از زمان review محاسبه می‌شود؛ درخواست‌های در انتظار بررسی purge نمی‌شوند و پس از پایان مهلت، فایل/متن پاک و audit می‌شود.
+  - رویداد provision فضای شخصی فقط هنگام ایجاد واقعی workspace اجرا می‌شود؛ login باعث اعطای retroactive امتیاز نمی‌شود.
+  - مأموریت‌های event به recurrence یک‌باره محدود شده‌اند؛ مأموریت‌های دستی می‌توانند با per-user limit برابر صفر بدون سقف تکرار شوند.
+  - محاسبه انقضای امتیاز و grant با timezone `Asia/Tehran` انجام و timestampها به UTC تبدیل می‌شوند.
+- تست‌های اضافه‌شده در شاخه: PointsLedgerService، MissionEvaluator، MissionSubmissionService، RewardRedemptionService، evidence storage، evidence purge، personal workspace lifecycle و frontend contract.
+- نتیجه واقعی CI:
+  - run شماره `50130848261` روی commit قدیمی `fab07436688765ec748f93571d76f400c359234a`: تست‌ها با ۱۸ خطا پایان یافتند؛ ۱۴ خطا از نام جدول ledger و ۴ خطا از نبود CurrentTenant در fixture تست redemption بود. اصلاح هر دو مورد پس از آن commit انجام شده است؛ این run اثبات‌کننده وضعیت فعلی نیست.
+  - runهای commit `73a27cda78a0d35667bf002aed3881da226027ad`: tests، operations-mysql و security-audit همگی `cancelled` شدند.
+  - برای HEAD پیش از این checkpoint، اجرای موفق جدیدی در GitHub Actions مشاهده نشد. هیچ تست محلی PHP/Composer/Node، build، formatter یا browser QA اجرا نشده است.
+- محدودیت‌های محصول باقی‌مانده: هدف‌گیری گروه‌های کاربری هنوز در مدل فعلی وجود ندارد و فقط user IDs پشتیبانی می‌شود؛ اعلان پیش‌دستانه انقضا هنوز به notification channel متصل نیست و فعلاً هشدار در داشبورد وجود دارد؛ تصویر/آیکون اختصاصی مأموریت و پاداش در فرم‌های مدیر تکمیل نشده؛ نوع پاداش اجرایی فعلی temporary Business plan است. مأموریت‌های هویتی/ویدئویی تا تکمیل DPIA و اتصال سرویس معتبر فعال نشوند.
+- وضعیت تحویل: پیاده‌سازی کاربردی در شاخه وجود دارد، اما تا اجرای سبز PHPUnit، MySQL migration/rollback، frontend contracts، TypeScript، formatter، production build و security audit، شاخه آماده ادغام اعلام نمی‌شود.
+- اقدام بعدی دقیق: ابتدا CI کامل را روی HEAD فعلی/این checkpoint commit اجرا و نتایج هر سه workflow را بررسی کن؛ شکست‌ها را اصلاح کن؛ سپس browser QA و بررسی نهایی diff با development را انجام بده. هیچ PR یا merge بدون اجازه صریح مالک ایجاد یا اجرا نشود.
+
