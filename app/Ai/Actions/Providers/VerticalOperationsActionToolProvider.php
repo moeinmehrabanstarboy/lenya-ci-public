@@ -53,21 +53,23 @@ final class VerticalOperationsActionToolProvider implements ExecutableAiToolProv
      */
     public function definitions(array $trustedContext = []): array
     {
-        $scope = $this->workspaceScope($trustedContext);
-        if ($scope === null) {
+        $scope = $trustedContext === [] ? null : $this->workspaceScope($trustedContext);
+        if ($trustedContext !== [] && $scope === null) {
             return [];
         }
 
-        [$actor, , $workspace] = $scope;
         $definitions = [];
         foreach (self::TOOLS as $key => $tool) {
-            try {
-                $this->profileAccess->assertSupportsModule($workspace, $tool['module']);
-                if ($this->branchId($tool['service'], (int) $workspace->getKey(), $actor) === null) {
+            if ($trustedContext !== []) {
+                [$actor, , $workspace] = $scope;
+                try {
+                    $this->profileAccess->assertSupportsModule($workspace, $tool['module']);
+                    if ($this->branchId($tool['service'], (int) $workspace->getKey(), $actor) === null) {
+                        continue;
+                    }
+                } catch (AuthorizationException|ModelNotFoundException|HttpExceptionInterface) {
                     continue;
                 }
-            } catch (AuthorizationException|ModelNotFoundException|HttpExceptionInterface) {
-                continue;
             }
 
             $definitions[] = [

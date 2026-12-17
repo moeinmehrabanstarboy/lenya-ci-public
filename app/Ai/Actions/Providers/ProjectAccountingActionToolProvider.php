@@ -34,16 +34,18 @@ final class ProjectAccountingActionToolProvider implements ExecutableAiToolProvi
      */
     public function definitions(array $trustedContext = []): array
     {
-        $scope = $this->workspaceScope($trustedContext);
-        if ($scope === null) {
+        $scope = $trustedContext === [] ? null : $this->workspaceScope($trustedContext);
+        if ($trustedContext !== [] && $scope === null) {
             return [];
         }
 
-        [, , $workspace] = $scope;
-        try {
-            $this->profileAccess->assertSupportsModule($workspace, 'projects');
-        } catch (AuthorizationException) {
-            return [];
+        if ($trustedContext !== []) {
+            [, , $workspace] = $scope;
+            try {
+                $this->profileAccess->assertSupportsModule($workspace, 'projects');
+            } catch (AuthorizationException) {
+                return [];
+            }
         }
 
         $base = [

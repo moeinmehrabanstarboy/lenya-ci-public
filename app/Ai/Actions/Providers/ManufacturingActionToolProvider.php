@@ -34,15 +34,17 @@ final class ManufacturingActionToolProvider implements ExecutableAiToolProvider
      */
     public function definitions(array $trustedContext = []): array
     {
-        if ($this->workspaceScope($trustedContext) === null) {
+        if ($trustedContext !== [] && $this->workspaceScope($trustedContext) === null) {
             return [];
         }
 
-        [, , $workspace] = $this->workspaceScope($trustedContext);
-        try {
-            $this->profileAccess->assertSupportsModule($workspace, 'manufacturing');
-        } catch (AuthorizationException) {
-            return [];
+        if ($trustedContext !== []) {
+            [, , $workspace] = $this->workspaceScope($trustedContext);
+            try {
+                $this->profileAccess->assertSupportsModule($workspace, 'manufacturing');
+            } catch (AuthorizationException) {
+                return [];
+            }
         }
 
         $base = [

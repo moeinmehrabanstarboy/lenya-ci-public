@@ -32,7 +32,7 @@ final class LoyaltyActionToolProvider implements ExecutableAiToolProvider
      */
     public function definitions(array $trustedContext = []): array
     {
-        if ($this->workspaceScope($trustedContext) === null) {
+        if ($trustedContext !== [] && $this->workspaceScope($trustedContext) === null) {
             return [];
         }
 
