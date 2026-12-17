@@ -5207,3 +5207,12 @@ All validation below ran against feature HEAD `41df52134434a293a272a589d7be479c1
 - برای اجرای Oxfmt روی هفت فایل فرانت‌اند، workflow موقت و محدود به همین شاخه اضافه شده است؛ پس از ثبت commit قالب‌بندی حذف می‌شود.
 - نتیجه‌های CI مربوط به HEAD قبلی برای HEAD ادغام‌شده معتبر نیستند. CI کامل، MySQL، security، payment، WAMP و validationهای وابسته باید روی HEAD نهایی اجرا و ارزیابی شوند.
 - وضعیت main همچنان `0339f608ea3055254128e7008210a1311838a14d` است و در این مأموریت نباید تغییر کند.
+
+
+## تکمیل قالب‌بندی و پاک‌سازی workflow موقت — 2026-12-17
+
+- workflow موقت Oxfmt روی commit ادغام‌شده `dbc6e8332b270bd45697385504637bc036824d55` با نتیجه موفق پایان یافت؛ commit قالب‌بندی `033d4c0f9f42df21b012594492966c1c3a57f4e6` ساخته شد و هفت فایل فرانت‌اند با formatter پین‌شده پروژه به‌روزرسانی شدند.
+- workflow موقت `.github/workflows/mission-rewards-format.yml` پس از تکمیل قالب‌بندی حذف می‌شود تا زیرساخت موقتی وارد development نشود.
+- اجرای CI روی HEAD قبلی `dbc6e8332b270bd45697385504637bc036824d55` متعلق به پیش از قالب‌بندی است؛ نتیجه آن جایگزین اجرای exact-head نهایی نیست.
+- HEAD فعلی کاندید پیش از این پاک‌سازی: `033d4c0f9f42df21b012594492966c1c3a57f4e6`. development هنگام ثبت این note: `3204fa059a546287d1ed52c1cd6687b37ee1ec16`. main همچنان `0339f608ea3055254128e7008210a1311838a14d` و بدون تغییر.
+- گام بعد: اجرای تست‌های pull_request روی commit پاک‌سازی‌شده، تأیید کامل quality/MySQL/security/payment/WAMP و سپس merge PR #168 به development.
