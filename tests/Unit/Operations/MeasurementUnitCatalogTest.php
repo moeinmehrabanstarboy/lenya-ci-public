@@ -3,6 +3,7 @@
 namespace Tests\Unit\Operations;
 
 use App\Support\Operations\MeasurementUnitCatalog;
+use App\Support\Operations\Decimal;
 use Illuminate\Validation\ValidationException;
 use Tests\TestCase;
 
@@ -41,15 +42,15 @@ final class MeasurementUnitCatalogTest extends TestCase
     {
         $this->assertSame(
             '0.0010',
-            \\App\\Support\\Operations\\Decimal::multiplyDivide('1000', '0.001', '1000'),
+            Decimal::multiplyDivide('1000', '0.001', '1000'),
         );
         $this->assertSame(
             '0.0003',
-            \\App\\Support\\Operations\\Decimal::multiplyDivide('250', '0.001', '1000'),
+            Decimal::multiplyDivide('250', '0.001', '1000'),
         );
         $this->assertSame(
             '1000000.0000',
-            \\App\\Support\\Operations\\Decimal::multiplyDivide('1000', '1000', '1'),
+            Decimal::multiplyDivide('1000', '1000', '1'),
         );
     }
 
