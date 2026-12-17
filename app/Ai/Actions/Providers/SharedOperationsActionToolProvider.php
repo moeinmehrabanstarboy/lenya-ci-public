@@ -208,6 +208,11 @@ final class SharedOperationsActionToolProvider implements ExecutableAiToolProvid
         $subject = trim((string) ($arguments['name'] ?? match ($toolKey) {
             'operations.purchase.draft.create' => 'پیش‌نویس خرید',
             'operations.sale.draft.create' => 'پیش‌نویس فروش',
+            'operations.party.status.set' => 'طرف تجاری شماره '.(int) $arguments['party_id'],
+            'operations.category.status.set' => 'دسته‌بندی شماره '.(int) $arguments['category_id'],
+            'operations.warehouse.status.set' => 'انبار شماره '.(int) $arguments['warehouse_id'],
+            'operations.unit.status.set' => 'واحد شماره '.(int) $arguments['unit_id'],
+            'operations.product.status.set' => 'کالا شماره '.(int) $arguments['product_id'],
             default => '',
         }));
 
@@ -297,6 +302,11 @@ final class SharedOperationsActionToolProvider implements ExecutableAiToolProvid
         $name = trim((string) ($arguments['name'] ?? match ($toolKey) {
             'operations.purchase.draft.create' => 'پیش‌نویس خرید',
             'operations.sale.draft.create' => 'پیش‌نویس فروش',
+            'operations.party.status.set' => 'طرف تجاری شماره '.(int) $arguments['party_id'],
+            'operations.category.status.set' => 'دسته‌بندی شماره '.(int) $arguments['category_id'],
+            'operations.warehouse.status.set' => 'انبار شماره '.(int) $arguments['warehouse_id'],
+            'operations.unit.status.set' => 'واحد شماره '.(int) $arguments['unit_id'],
+            'operations.product.status.set' => 'کالا شماره '.(int) $arguments['product_id'],
             default => '',
         }));
 
