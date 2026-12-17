@@ -397,6 +397,7 @@ export default function DataImportReview({
                                 record.id +
                                 '/errors'
                             }
+                            download
                             className="rounded-md border px-4 py-2 text-sm"
                         >
                             دانلود گزارش خطاها (CSV)
