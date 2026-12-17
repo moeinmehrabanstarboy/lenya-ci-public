@@ -326,7 +326,7 @@ void describe('Lenya PWA offline, privacy and IndexedDB browser acceptance', () 
 
     void it('caches fingerprinted build assets but never private HTML, API or Inertia responses', async () => {
         const paths = await page.evaluate(async () => {
-            await fetch('/build/assets/app-test.js');
+            await fetch('/build/assets/app-test-deadbeef.js');
             await fetch('/private/page');
             await fetch('/api/private');
             await fetch('/inertia/private', {
@@ -350,7 +350,7 @@ void describe('Lenya PWA offline, privacy and IndexedDB browser acceptance', () 
 
         assert.ok(paths.includes('/offline.html'));
         assert.ok(paths.includes('/manifest.webmanifest'));
-        assert.ok(paths.includes('/build/assets/app-test.js'));
+        assert.ok(paths.includes('/build/assets/app-test-deadbeef.js'));
         assert.ok(!paths.includes('/private/page'));
         assert.ok(!paths.includes('/api/private'));
         assert.ok(!paths.includes('/inertia/private'));
@@ -361,7 +361,7 @@ void describe('Lenya PWA offline, privacy and IndexedDB browser acceptance', () 
         const result = await page.evaluate(async () => {
             for (let index = 0; index < 261; index += 1) {
                 const asset = String(index).padStart(3, '0');
-                const response = await fetch(`/build/assets/cache-${asset}.js`);
+                const response = await fetch(`/build/assets/cache-${asset}-deadbeef.js`);
 
                 if (!response.ok) {
                     throw new Error(
@@ -380,8 +380,8 @@ void describe('Lenya PWA offline, privacy and IndexedDB browser acceptance', () 
 
             return {
                 count: buildAssets.length,
-                oldest: buildAssets.includes('/build/assets/cache-000.js'),
-                newest: buildAssets.includes('/build/assets/cache-260.js'),
+                oldest: buildAssets.includes('/build/assets/cache-000-deadbeef.js'),
+                newest: buildAssets.includes('/build/assets/cache-260-deadbeef.js'),
             };
         });
 
@@ -395,7 +395,7 @@ void describe('Lenya PWA offline, privacy and IndexedDB browser acceptance', () 
             const paths = Array.from({ length: 300 }, (_, index) => {
                 const asset = String(index).padStart(3, '0');
 
-                return `/build/assets/parallel-${asset}.js`;
+                return `/build/assets/parallel-${asset}-c0ffee00.js`;
             });
             const responses = await Promise.all(
                 paths.map((path) => fetch(path)),
@@ -411,7 +411,7 @@ void describe('Lenya PWA offline, privacy and IndexedDB browser acceptance', () 
             return {
                 allSuccessful: responses.every((response) => response.ok),
                 count: buildAssets.length,
-                newest: buildAssets.includes('/build/assets/parallel-299.js'),
+                newest: buildAssets.includes('/build/assets/parallel-299-c0ffee00.js'),
             };
         });
 
@@ -420,8 +420,26 @@ void describe('Lenya PWA offline, privacy and IndexedDB browser acceptance', () 
         assert.equal(result.newest, true);
     });
 
+    void it('does not cache arbitrary or query-varied paths under the build assets directory', async () => {
+        await page.evaluate(async () => {
+            await fetch('/build/assets/runtime.js');
+            await fetch('/build/assets/private-deadbeef.js?preview=1');
+        });
+
+        const cachedPaths = await page.evaluate(async () => {
+            const cache = await caches.open('lenya-static-v1');
+
+            return (await cache.keys()).map(
+                (request) => new URL(request.url).pathname,
+            );
+        });
+
+        assert.ok(!cachedPaths.includes('/build/assets/runtime.js'));
+        assert.ok(!cachedPaths.includes('/build/assets/private-deadbeef.js'));
+    });
+
     void it('shows only the data-free fallback on offline navigation and serves cached static assets', async () => {
-        await page.evaluate(() => fetch('/build/assets/app-test.js'));
+        await page.evaluate(() => fetch('/build/assets/app-test-deadbeef.js'));
         await context.setOffline(true);
 
         await page.goto(`${baseUrl}/private/page`);
@@ -433,7 +451,7 @@ void describe('Lenya PWA offline, privacy and IndexedDB browser acceptance', () 
         assert.ok(!(await page.locator('text=PRIVATE_PAGE_SENTINEL').count()));
 
         const cachedAsset = await page.evaluate(async () => {
-            const response = await fetch('/build/assets/app-test.js');
+            const response = await fetch('/build/assets/app-test-deadbeef.js');
 
             return {
                 status: response.status,

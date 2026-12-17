@@ -77,10 +77,9 @@ void test('service worker limits cache writes to fingerprinted build assets', ()
     assert.match(serviceWorker, /request\.method !== 'GET'/);
     assert.match(serviceWorker, /request\.headers\.has\('X-Inertia'\)/);
     assert.match(serviceWorker, /url\.pathname\.startsWith\('\/api\/'\)/);
-    assert.match(
-        serviceWorker,
-        /url\.pathname\.startsWith\('\/build\/assets\/'\)/,
-    );
+    assert.match(serviceWorker, /BUILD_ASSET_PATH_PATTERN/);
+    assert.match(serviceWorker, /function isFingerprintBuildAsset/);
+    assert.match(serviceWorker, /url\\.search === ''/);
     assert.match(serviceWorker, /cache\.put\(request, response\.clone\(\)\)/);
     assert.match(serviceWorker, /fetch\(request\)\.catch/);
 });

@@ -6,6 +6,19 @@ const CACHE_NAME = 'lenya-static-v1';
 const MAX_CACHED_BUILD_ASSETS = 256;
 const PRECACHE_URLS = ['/offline.html', '/manifest.webmanifest'];
 
+// Vite's default production output uses an eight-character hash before supported
+// static asset extensions. Reject arbitrary and query-varied paths in this directory.
+const BUILD_ASSET_PATH_PATTERN =
+    /^\/build\/assets\/(?:.*\/)?[^/]+-[A-Za-z0-9_-]{8}\.(?:css|js|mjs|woff2?|ttf|otf|svg|png|jpe?g|webp|avif|gif|ico|wasm)$/i;
+
+function isFingerprintBuildAsset(url) {
+    return (
+        url.origin === self.location.origin &&
+        url.search === '' &&
+        BUILD_ASSET_PATH_PATTERN.test(url.pathname)
+    );
+}
+
 // CacheStorage.keys() preserves insertion order; evict the oldest build entries first.
 let buildAssetPruneQueue = Promise.resolve();
 
@@ -15,10 +28,7 @@ function pruneBuildAssetCache(cache) {
         const buildAssets = requests.filter((request) => {
             const url = new URL(request.url);
 
-            return (
-                url.origin === self.location.origin &&
-                url.pathname.startsWith('/build/assets/')
-            );
+            return isFingerprintBuildAsset(url);
         });
         const staleAssets = buildAssets.slice(
             0,
@@ -87,8 +97,8 @@ self.addEventListener('fetch', (event) => {
         return;
     }
 
-    // Vite's fingerprinted assets are safe to cache because their URLs change on build.
-    if (url.pathname.startsWith('/build/assets/')) {
+    // Only Vite-generated, content-versioned asset filenames are cacheable.
+    if (isFingerprintBuildAsset(url)) {
         event.respondWith(
             (async () => {
                 const cache = await caches.open(CACHE_NAME);
