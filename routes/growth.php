@@ -107,5 +107,6 @@ Route::prefix('admin/growth')
         Route::get('/missions/users/{user}', [PlatformMissionsAdminController::class, 'userDetail'])->whereNumber('user')->name('missions.users.show');
         Route::post('/missions/users/{user}/points', [PlatformMissionsAdminController::class, 'adjustPoints'])->whereNumber('user')->middleware('throttle:10,1')->name('missions.users.points');
         Route::post('/rewards', [PlatformMissionsAdminController::class, 'storeReward'])->middleware('throttle:10,1')->name('rewards.store');
+        Route::patch('/rewards/{reward}', [PlatformMissionsAdminController::class, 'updateReward'])->whereNumber('reward')->middleware('throttle:20,1')->name('rewards.update');
         Route::patch('/rewards/{reward}/status', [PlatformMissionsAdminController::class, 'updateRewardStatus'])->whereNumber('reward')->middleware('throttle:20,1')->name('rewards.status');
     });
