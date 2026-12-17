@@ -20,7 +20,7 @@ Never create an unrestricted route dispatcher, SQL executor, shell executor, or 
 - Existing route inventory records **29 route files**, **545 direct route declarations**, and **131 React pages**. These are source-level counts, not a promise that every route or page has an AI action.
 - The AI navigation allowlist currently registers **69 destinations** (Workspace and private-account destinations combined).
 - Before the Shared Operations expansion, the action catalog contained 24 model-facing source-level tool keys and 3 executable writes.
-- The Shared Operations setup tranche adds five executable writes; the subsequent draft-document tranche adds two more. The current catalog is therefore 31 source-level keys and 10 executable writes, pending exact-head CI.
+- The Shared Operations setup tranche adds five executable writes; the subsequent draft-document tranche adds two more. The current catalog is therefore 36 source-level keys and 15 executable writes, pending exact-head CI.
 
 ## Domain matrix
 
@@ -30,7 +30,7 @@ Never create an unrestricted route dispatcher, SQL executor, shell executor, or 
 | Navigation and workspace context | 69 allowlisted destinations; private-account signed navigation; branch directory/staff read; branch create/update | Complete the remaining page destinations and workspace settings, archive/restore, invitations, membership/roles, ownership transfers and tenant/workspace switching with explicit confirmation where context changes. |
 | Personal finance | Private-conversation summary read with owner-only personal-tenant checks | Account create/update/status; transaction create/category/reversal; budgets; saving goals; recurring rules and occurrence generation; calendar/report exports. These require a personal-scope action lifecycle, not the current workspace-only ToolPermissionGuard. |
 | Business finance and accounting | Workspace financial summary, analytics, budget read, project period report and audit read | Accounts/categories/cost centers; journal and transaction posting/reversal; financial documents; payables/receivables and settlement; bank reconciliation; cheque book/cheque lifecycle, reminders, allocations and reversals. Financial posting remains unavailable until risk and approval semantics are proven. |
-| Shared operations and inventory | Inventory read, catalog-product read, operations inventory read | Party, category, warehouse, unit, product, purchase-draft and sales-draft creation added in this tranche. Purchase/sales drafts are non-final only; receipt, posting, stock movement, reservation and settlement remain separate. Still missing product/category/unit/warehouse updates and status changes; conversions; inventory adjustment/transfer/stocktake; purchase/sale lifecycle; POS; cash shifts and movements. |
+| Shared operations and inventory | Inventory read, catalog-product read, operations inventory read | Party, category, warehouse, unit, product, purchase-draft and sales-draft creation plus five status transitions are exposed. Purchase/sales drafts are non-final only; receipt, posting, stock movement, reservation and settlement remain separate. Still missing product/category/unit/warehouse updates; product-specific unit conversions; inventory adjustment/transfer/stocktake; purchase receipt/return and sales posting/return; POS; cash shifts and movements. |
 | Store and commerce | Store inventory and product catalogue read | Store sales/purchases/returns, variants, price lists, reservations, customer operations and payments. Separate store permissions/profile gates must be preserved. |
 | Hospitality | Hotel overview and bounded room/rate/reservation/stay/housekeeping reads | Room/type/rate creation; reservation create/date change/cancel/refund; check-in/out; folio items and settlement; housekeeping task create/assign/transition. Guest identity/contact/private notes and payment details must remain protected. |
 | Restaurant | Restaurant overview and bounded menu/table/order/reservation/inventory reads | Menu/category/modifier/recipe management; dining areas/tables; reservations/waitlist; order create/status/kitchen transitions; bills, settlement and payments. Payment capture and irreversible settlement need stronger risk review. |
@@ -55,6 +55,18 @@ Never create an unrestricted route dispatcher, SQL executor, shell executor, or 
 
 All three are restricted to an active business Workspace and use the existing preview → explicit approval → snapshot verification → execute lifecycle. Product idempotency is derived from the trusted action UUID. No route/controller dispatch is performed.
 
+## Newly exposed status transitions
+
+| Tool key | Domain service | Permission | Approval |
+|---|---|---|---|
+| `operations.party.status.set` | `SharedOperationsService::setPartyStatus` | `operations.manage` | Required |
+| `operations.category.status.set` | `SharedOperationsService::setCategoryStatus` | `operations.manage` | Required |
+| `operations.warehouse.status.set` | `SharedOperationsService::setWarehouseStatus` | `operations.manage` | Required |
+| `operations.unit.status.set` | `SharedOperationsService::setUnitStatus` | `operations.manage` | Required |
+| `operations.product.status.set` | `SharedOperationsService::setProductStatus` | `operations.manage` | Required |
+
+Status tools accept only `active` or `inactive`; the domain service remains authoritative for system units, warehouse stock/reservations and pending operations.
+
 ## Implementation order
 
 1. **Foundation and simple operational setup:** party, category, warehouse, unit and product operations; add exact tests and audit/authorization checks.
@@ -70,4 +82,4 @@ All three are restricted to an active business Workspace and use the existing pr
 
 The mission is not complete until every supported business operation is explicitly mapped to a tool or intentionally marked human-only, every exposed operation has an automated positive/negative authorization test, every write uses the correct domain service and approval policy, every output is bounded and privacy-reviewed, and the complete route/page inventory has no unexplained gaps. A route merely appearing in the navigation catalog does not count.
 
-**Current status: partial.** Seven Shared Operations write actions are implemented (five setup writes plus purchase/sales drafts); exact-head CI must confirm formatting, full SQLite and MySQL. The remaining matrix is still substantially incomplete. The matrix deliberately records the remaining work rather than claiming unrestricted full-app control.
+**Current status: partial.** Twelve Shared Operations write actions are implemented (five setup writes, two drafts and five status transitions); exact-head CI must confirm formatting, full SQLite and MySQL. The remaining matrix is still substantially incomplete. The matrix deliberately records the remaining work rather than claiming unrestricted full-app control.
