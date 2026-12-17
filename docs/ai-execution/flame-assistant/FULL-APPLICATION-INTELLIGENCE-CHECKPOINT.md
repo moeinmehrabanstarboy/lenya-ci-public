@@ -631,3 +631,46 @@ No pass is recorded for these exact-head runs. Earlier failures and cancelled/sk
 - MySQL 8.4 workflow `50148449771`: still **in progress** at the full Laravel suite step; migrations against MySQL 8.4 already succeeded. Do not mark the database matrix complete until the suite and migration rollback/reapply step finish.
 - Exact code/test SHA remains `4a11a8286a77ce0b909e172b7698306b93ac775e`; latest PR head is the documentation-only checkpoint commit. No application code changed after the validated candidate.
 - Next: await MySQL result, then continue with the planned inventory adjustment/transfer/stocktake action tranche. Keep all existing scope, approval, idempotency and finance authorization boundaries. No integration/merge is authorized.
+
+
+## Resume update — inventory action tranche (2026-12-17)
+
+### Verified GitHub state
+- Work branch: `feature/flame-full-application-intelligence`.
+- Latest branch HEAD after this checkpoint update: pending (this commit).
+- Inventory implementation commit: `a7fa648c81ce755d1e2628fa4a192f6f18175a72`.
+- Inventory lifecycle test commits: `1e538b309fc634e2d4f28d9a78bf6de5bec190be`, `761b2e7cc587805fa0e9fc6228d9265c57574ab4`, `caf7c55b54e1ee4fd543b65170cb4dd8fbe24b82`.
+- Latest observed `development`: `ec40f558cca37fbdd217f2655d99bde005cef83b`.
+- Latest observed `main`: `0339f608ea3055254128e7008210a1311838a14d`.
+- Compare before this checkpoint commit: feature branch **208 ahead / 112 behind**, diverged; merge base remains `0339f608ea3055254128e7008210a1311838a14d`.
+- PR #166 remains open, Draft, unmerged, and targets `development`.
+- No merge, rebase, force-push, or modification to `development` or `main`.
+
+### Inventory implementation
+Added three medium-risk, explicit-approval tools to `SharedOperationsActionToolProvider`:
+- `operations.inventory.adjust.create` → `SharedOperationsService::adjustInventory`. Only quantity/direction/warehouse/product/reason/unit are exposed. Unit cost and opening valuation are deliberately excluded; this prevents the tool from crossing into finance posting.
+- `operations.inventory.transfer.create` → `SharedOperationsService::transferInventory`. Existing service validation rejects cross-branch transfers; only active warehouses in the same authorized branch can be used.
+- `operations.inventory.stocktake.record` → `SharedOperationsService::recordStocktake`. Schema is limited to 1–100 unique products and uses the existing non-negative/reserved-stock invariants.
+
+All three use strict schemas, non-mutating previews, explicit approval, server-derived action UUID idempotency and existing domain services. The provider output schema/catalog and the permission-negative assertions were updated. No arbitrary route/controller execution was introduced.
+
+### Regression coverage added — not yet executed on this candidate
+- Provider definitions and preview contracts now include all three inventory tools.
+- New lifecycle test exercises adjustment → same-branch transfer → stocktake through preview, approval and execution; asserts no stock mutation before approval and safe replay of a completed stocktake.
+- Added permission-negative assertions to ensure users without `operations.manage` do not see these tools.
+- Test code is committed, but no CI run/check result has yet been returned for the new exact head. Do not claim these new tests pass until the run is observed.
+
+### Documentation
+- `docs/flame/ACTION_CATALOG.md`: Shared Operations count updated to 21 definitions; catalog totals updated to 74 source-level keys / 53 executable writes; inventory actions and their boundaries documented.
+- `docs/flame/OPERATION_COVERAGE_MATRIX.md`: inventory actions added to the matrix and their scope/approval boundaries recorded.
+- Full application coverage remains partial. The broader remaining work includes purchase receipt/return, sales posting/return, POS/cash operations, store, vertical lifecycle transitions, finance, personal finance action lifecycle, HR, tax, growth/admin, integrations, subscription/security and the complete route/page reconciliation.
+
+### Next actions
+1. Validate the latest exact branch head with SQLite, MySQL 8.4, security and browser/API/action workflows. Inspect logs and fix only evidence-backed failures.
+2. Continue operation inventory in bounded tranches, starting with purchase receipt and purchase/sales returns only after separately validating their domain service idempotency, stock effects, finance permission and approval risk. Keep posting/settlement/financial movement unavailable if the risk policy rejects them.
+3. Reconcile all 131 React pages and runtime route declarations against the route catalog, read services, forms and approved actions; distinguish navigation-only from real operational coverage.
+4. Add lifecycle and negative authorization tests for every new action; update this checkpoint and catalogs after each tranche.
+5. The 112-commit divergence from `development` is still an integration blocker. Do not merge/rebase or change the PR state without explicit owner approval.
+6. Keep Flame visuals, color, animation, microphone and launcher unchanged.
+
+**Status:** inventory adjustment, same-branch transfer and stocktake are now wired to the existing approved-action lifecycle. Their new regression tests are pending CI. The application is not fully covered and is not merge-ready.
