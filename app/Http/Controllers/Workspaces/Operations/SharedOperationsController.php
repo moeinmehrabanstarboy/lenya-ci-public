@@ -12,6 +12,7 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\Rule;
+use App\Support\Operations\MeasurementUnitCatalog;
 use Inertia\Inertia;
 use Inertia\Response;
 
@@ -189,16 +190,38 @@ class SharedOperationsController extends Controller
     {
         $data = $request->validate([
             'name' => ['required', 'string', 'max:32'],
+            'symbol' => ['nullable', 'string', 'max:24'],
+            'category' => ['required', Rule::in(['mass', 'count', 'packaging', 'volume', 'length', 'area', 'custom'])],
+            'ucum_code' => ['nullable', 'string', 'max:32', Rule::in(array_keys(MeasurementUnitCatalog::ucumDimensions()))],
+            'description' => ['nullable', 'string', 'max:1000'],
+            'factor_to_base' => ['nullable', 'numeric', 'gt:0', 'decimal:0,4'],
         ]);
         $this->operations->storeUnit($workspace, $request->user(), $data);
 
         return back()->with('success', 'واحد اندازه‌گیری ثبت شد.');
     }
 
+    public function storeProductUnitConversion(Request $request, int $workspace, int $product): RedirectResponse
+    {
+        $data = $request->validate([
+            'from_unit_id' => ['required', 'integer', 'min:1'],
+            'purpose' => ['required', Rule::in(['purchase', 'sales', 'consumption', 'inventory', 'all'])],
+            'factor' => ['required', 'numeric', 'gt:0', 'decimal:0,4'],
+        ]);
+        $this->operations->storeProductUnitConversion($workspace, $product, $request->user(), $data);
+
+        return back()->with('success', 'ضریب تبدیل اختصاصی کالا ذخیره شد.');
+    }
+
     public function updateUnit(Request $request, int $workspace, int $unit): RedirectResponse
     {
         $data = $request->validate([
             'name' => ['required', 'string', 'max:32'],
+            'symbol' => ['nullable', 'string', 'max:24'],
+            'category' => ['required', Rule::in(['mass', 'count', 'packaging', 'volume', 'length', 'area', 'custom'])],
+            'ucum_code' => ['nullable', 'string', 'max:32', Rule::in(array_keys(MeasurementUnitCatalog::ucumDimensions()))],
+            'description' => ['nullable', 'string', 'max:1000'],
+            'factor_to_base' => ['nullable', 'numeric', 'gt:0', 'decimal:0,4'],
         ]);
         $this->operations->updateUnit($workspace, $unit, $request->user(), $data);
 
@@ -298,6 +321,7 @@ class SharedOperationsController extends Controller
         $data = $request->validate([
             'product_id' => ['required', 'integer'],
             'warehouse_id' => ['required', 'integer'],
+            'unit_id' => ['nullable', 'integer', 'min:1'],
             'direction' => ['required', Rule::in(['in', 'out'])],
             'opening_valuation' => ['sometimes', 'boolean'],
             'quantity' => ['nullable', 'required_unless:opening_valuation,1', 'numeric', 'gt:0', 'decimal:0,4'],
@@ -362,6 +386,7 @@ class SharedOperationsController extends Controller
             'idempotency_key' => ['required', 'string', 'max:100'],
             'items' => ['required', 'array', 'min:1', 'max:100'],
             'items.*.product_id' => ['required', 'integer'],
+            'items.*.unit_id' => ['nullable', 'integer', 'min:1'],
             'items.*.quantity' => ['required_without:items.*.weight_method', 'nullable', 'numeric', 'gt:0', 'decimal:0,4'],
             'items.*.unit_price' => ['required', 'numeric', 'gte:0', 'decimal:0,4'],
             ...$this->weightRules(),
