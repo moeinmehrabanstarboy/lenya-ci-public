@@ -238,3 +238,14 @@ Keep the existing `C:\\wamp64\\www\\lenya` development checkout untouched. Conti
 - Exact-head push workflows for `314d39b016b51600fdbea41618bc9022246719ed` had not appeared in the Actions listing at the time of this checkpoint update. The previous application commit's runs: tests `49937995553` pending; MySQL `49937995456` in progress; security audit `49937995525` success. Check the latest head for newly registered workflows before reporting final validation.
 - PR #159 remains Draft/open/unmerged. Latest verified `development` SHA `e83adac55c9f29788949b6dc11d39f3e59a690e9`; `main` SHA `6f878f5185a94fc7e0757593202f8948fccdd7bd`. Neither branch was changed.
 - Manual WAMP acceptance and AI browser validation remain open.
+
+
+## CI poll update — 2026-12-17
+
+- Exact application/test commit: `314d39b016b51600fdbea41618bc9022246719ed`.
+- Security audit run `49938160244`: **success**.
+- Tests run `49938160324`: **in progress**; quality job `153919310655` is currently running the full SQLite PHPUnit suite. Purchase/workflow/migration checks, static quality, OpenAPI lint, frontend contracts and build have not started yet in this job.
+- MySQL run `49938160212`: **in progress**; MySQL 8.4 migrations are currently running. Complete Laravel suite and rollback/reapply checks have not started yet.
+- AI browser job is **skipped** by branch filter, so it remains an owner-side WAMP acceptance item.
+- At this poll, no test or MySQL conclusion is available. Do not mark the branch CI-complete yet.
+- No branch governance changes: PR #159 remains Draft/open/unmerged; development SHA `e83adac55c9f29788949b6dc11d39f3e59a690e9` and main SHA `6f878f5185a94fc7e0757593202f8948fccdd7bd` remain unchanged.
