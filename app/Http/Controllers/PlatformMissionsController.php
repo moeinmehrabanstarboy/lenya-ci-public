@@ -92,6 +92,20 @@ final class PlatformMissionsController extends Controller
                 'next_expiry' => $expiringLots->sortBy('expires_at')->first()?->expires_at?->toIso8601String(),
             ],
             'missions' => $missions,
+            'missionHistory' => $user->missionProgress()
+                ->with('mission:id,title,points_reward')
+                ->latest('updated_at')
+                ->limit(30)
+                ->get()
+                ->map(fn ($progress) => [
+                    'id' => $progress->getKey(),
+                    'title' => $progress->mission?->title,
+                    'points_reward' => (int) ($progress->mission?->points_reward ?? 0),
+                    'status' => $progress->status,
+                    'review_note' => $progress->review_note,
+                    'updated_at' => $progress->updated_at?->toIso8601String(),
+                ]),
+
             'rewards' => $rewards,
             'ledger' => $points->history($user, 50)->map(fn ($entry) => $entry->only([
                 'id', 'entry_type', 'points_delta', 'balance_after', 'reason', 'expires_at', 'occurred_at',
