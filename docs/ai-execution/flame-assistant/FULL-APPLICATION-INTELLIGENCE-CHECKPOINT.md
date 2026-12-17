@@ -102,3 +102,34 @@ Only Security Audit is currently verified green. Do not mark the branch fully va
 - No PR opened, no merge, rebase, force-push, reset, branch deletion or history rewrite.
 - No credentials or secrets added.
 - No Flame visual change.
+
+## Progress update — navigation/action catalogs and registry integration (2026-12-17)
+
+- Latest code baseline for this tranche: `c1122b266fc4eefea6650462b80640b24c24c5e6`. The application code is unchanged by the catalog/test-only tranche; no Flame visual files were touched.
+- Added `docs/flame/ROUTE_CATALOG.md`: 69 registered navigation targets (58 Workspace and 11 personal-account targets), with exact route names, permissions, profile/branch gates, route parameters, signed private navigation behavior and explicit coverage gaps. This is a catalog of registered AI destinations, not yet a full runtime route export.
+- Added `docs/flame/ACTION_CATALOG.md`: 18 definitions from `ActionsToolProvider` (15 read, 3 write), plus three vertical read tools, one private personal-finance read tool, one temporary form-draft tool and one navigation tool; 24 distinct source-level tool keys in total.
+- Confirmed that the only executable write operations currently registered are `projects.project.create`, `workspace.branch.create` and `workspace.branch.update`. Each is medium risk and uses the existing preview → explicit approval → snapshot verification → execute lifecycle. The other forms create temporary drafts only.
+- Documented the current orchestration boundary: read-only tool calls are sequential and bounded (default 3 per turn, capped at 5); multiple simultaneous tool calls in a model response are rejected; there is not yet a durable multi-step write plan with dependencies, step approvals and compensation.
+- Added `tests/Feature/Ai/Extensions/ToolProviderIntegrationTest.php` to exercise the full `AiExtensionRegistry` path for private personal-finance and a hotel Workspace, checking scope isolation and actual read previews. The test is committed but no local test command was available in this GitHub-only execution; rely on the exact-head CI result below.
+
+### Current branch and CI snapshot
+
+- Branch: `feature/flame-full-application-intelligence`.
+- Latest commit before this checkpoint refresh: `e677d97004e1c3e0c765a146b71f20d3ffd3fb56`.
+- Base: `development` at `0339f608ea3055254128e7008210a1311838a14d`; compare reports 35 commits ahead and 0 behind.
+- `main` was rechecked against the same base and is identical at `0339f608ea3055254128e7008210a1311838a14d`; `development` is also still the branch base. No updates were made to either branch.
+- Security Audit run `50126231281`: **success** on current candidate `e677d97004e1c3e0c765a146b71f20d3ffd3fb56`.
+- Tests run `50126231624`: **in progress**; full SQLite PHPUnit was running. Frontend/build and later steps had not completed at the last poll.
+- MySQL 8.4 run `50126231256`: **in progress**; migrations succeeded and the complete Laravel suite was running.
+- Dedicated real AI browser/API/action run `50126117027`: **in progress**; setup, migrations, Vite and Laravel servers succeeded, Assistant 4 browser/accessibility tests were running. Browser/API/action lifecycle steps had not completed at the last poll.
+- Live Qwen and Persian voice jobs are skipped by the general workflow conditions and are not counted as passed. Owner-side Windows/WAMP visual/microphone acceptance remains pending.
+
+### Next actions
+
+1. Poll runs `50126231624`, `50126231256` and `50126117027` to final completion. Inspect exact failing job logs and repair only evidenced failures; rerun final-head validation.
+2. Expand read-only detail only where an existing domain service and permission can produce a bounded DTO (reservations/stays/housekeeping, restaurant orders/menu, gaming active sessions/stations). Keep PII and individual financial details excluded unless explicit domain permission is established.
+3. Inventory the remaining modules/pages against their real controllers, domain services, form requests, policies and permissions. Add write tools only where a deterministic service, validation, tenant/branch authorization, idempotency, audit and explicit approval are all proven.
+4. Add multi-step write orchestration only after per-step approval, dependency, retry, failure and compensation semantics are designed and tested. Do not claim the current sequential read loop is a full business workflow engine.
+5. Keep the Flame visual invariant; continue on this feature branch only. No PR, merge, rebase, force-push, reset or branch deletion.
+
+**Status:** partial implementation. Navigation and selected read/write tools are real and scoped; full application coverage, remaining actions, final CI and WAMP acceptance are not complete.
