@@ -38,7 +38,7 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          composer update guzzlehttp/guzzle --with-dependencies --no-interaction --prefer-dist
+          composer update guzzlehttp/guzzle --with-dependencies --no-interaction --prefer-dist --no-scripts
           composer validate --strict --no-check-publish
           php -r '
           $lock = json_decode(file_get_contents("composer.lock"), true, 512, JSON_THROW_ON_ERROR);
