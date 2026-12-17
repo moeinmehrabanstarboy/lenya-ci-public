@@ -107,4 +107,16 @@ Route::prefix('admin/growth')
         Route::post('/leads/reminders/{notification}/read', [GrowthLeadController::class, 'markReminderRead'])->middleware('throttle:30,1')->name('leads.reminders.read');
         Route::patch('/leads/{lead}/stage', [GrowthLeadController::class, 'updateStage'])->middleware('throttle:30,1')->name('leads.stage');
         Route::post('/leads/{lead}/notes', [GrowthLeadController::class, 'addNote'])->middleware('throttle:20,1')->name('leads.notes.store');
+
+        Route::get('/missions', [PlatformMissionsAdminController::class, 'index'])->name('missions.index');
+        Route::post('/missions', [PlatformMissionsAdminController::class, 'storeMission'])->middleware('throttle:10,1')->name('missions.store');
+        Route::patch('/missions/{mission}', [PlatformMissionsAdminController::class, 'updateMission'])->whereNumber('mission')->middleware('throttle:20,1')->name('missions.update');
+        Route::patch('/missions/{mission}/status', [PlatformMissionsAdminController::class, 'missionStatus'])->whereNumber('mission')->middleware('throttle:20,1')->name('missions.status');
+        Route::patch('/missions/submissions/{submission}/review', [PlatformMissionsAdminController::class, 'review'])->whereNumber('submission')->middleware('throttle:30,1')->name('missions.submissions.review');
+        Route::get('/missions/submissions/{submission}/evidence', [PlatformMissionsAdminController::class, 'downloadEvidence'])->whereNumber('submission')->middleware('throttle:20,1')->name('missions.submissions.evidence');
+        Route::get('/missions/users', [PlatformMissionsAdminController::class, 'users'])->name('missions.users.index');
+        Route::get('/missions/users/{user}', [PlatformMissionsAdminController::class, 'userDetail'])->whereNumber('user')->name('missions.users.show');
+        Route::post('/missions/users/{user}/points', [PlatformMissionsAdminController::class, 'adjustPoints'])->whereNumber('user')->middleware('throttle:10,1')->name('missions.users.points');
+        Route::post('/rewards', [PlatformMissionsAdminController::class, 'storeReward'])->middleware('throttle:10,1')->name('rewards.store');
+        Route::patch('/rewards/{reward}/status', [PlatformMissionsAdminController::class, 'updateRewardStatus'])->whereNumber('reward')->middleware('throttle:20,1')->name('rewards.status');
     });
