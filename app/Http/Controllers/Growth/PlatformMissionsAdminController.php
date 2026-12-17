@@ -155,6 +155,26 @@ final class PlatformMissionsAdminController extends Controller
         return back()->with('success', $data['decision'] === 'approve' ? 'مأموریت تأیید و امتیاز ثبت شد.' : 'درخواست مأموریت رد شد.');
     }
 
+    public function evidence(Request $request, UserMissionProgress $submission)
+    {
+        abort_unless(filled($submission->evidence_path) && Storage::disk('local')->exists($submission->evidence_path), 404);
+
+        PlatformMissionAuditEvent::query()->create([
+            'actor_user_id' => $request->user()->getKey(),
+            'subject_user_id' => $submission->user_id,
+            'event_key' => 'mission.evidence_viewed',
+            'subject_type' => UserMissionProgress::class,
+            'subject_id' => $submission->getKey(),
+            'metadata' => ['evidence_mime_type' => $submission->evidence_mime_type],
+            'occurred_at' => now(),
+        ]);
+
+        $extension = pathinfo((string) $submission->evidence_original_name, PATHINFO_EXTENSION);
+        $downloadName = Str::slug(pathinfo((string) $submission->evidence_original_name, PATHINFO_FILENAME)).($extension ? '.'.Str::lower($extension) : '');
+
+        return Storage::disk('local')->download($submission->evidence_path, $downloadName ?: 'mission-evidence');
+    }
+
     public function adjustPoints(Request $request, User $user, PointsLedgerService $points): RedirectResponse
     {
         $data = $request->validate([
@@ -252,7 +272,7 @@ final class PlatformMissionsAdminController extends Controller
         ]);
     }
 
-    private function audit(Request $request, string $event, object $subject, array $metadata = []): void
+    private function audit(Request $request, string $event, Model $subject, array $metadata = []): void
     {
         PlatformMissionAuditEvent::query()->create([
             'actor_user_id' => $request->user()->getKey(),
