@@ -37,6 +37,22 @@ final class MeasurementUnitCatalogTest extends TestCase
         ));
     }
 
+    public function test_multiply_divide_preserves_small_intermediate_ratios(): void
+    {
+        $this->assertSame(
+            '0.0010',
+            \\App\\Support\\Operations\\Decimal::multiplyDivide('1000', '0.001', '1000'),
+        );
+        $this->assertSame(
+            '0.0003',
+            \\App\\Support\\Operations\\Decimal::multiplyDivide('250', '0.001', '1000'),
+        );
+        $this->assertSame(
+            '1000000.0000',
+            \\App\\Support\\Operations\\Decimal::multiplyDivide('1000', '1000', '1'),
+        );
+    }
+
     public function test_cross_dimension_conversions_are_rejected(): void
     {
         $units = collect(MeasurementUnitCatalog::defaults())->keyBy('code');

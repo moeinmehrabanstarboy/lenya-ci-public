@@ -4177,11 +4177,11 @@ class SharedOperationsService
 
             if ($unitCost !== null && (int) $conversion['source_unit']->id !== (int) $conversion['target_unit']->id) {
                 if ($conversion['source_unit']->factor_to_base !== null && $conversion['target_unit']->factor_to_base !== null) {
-                    $inverseFactor = Decimal::divide(
+                    $unitCost = Decimal::multiplyDivide(
+                        $unitCost,
                         (string) $conversion['target_unit']->factor_to_base,
                         (string) $conversion['source_unit']->factor_to_base,
                     );
-                    $unitCost = Decimal::multiply($unitCost, $inverseFactor);
                 } else {
                     $unitCost = Decimal::divide($unitCost, $conversion['factor']);
                 }
@@ -4840,11 +4840,11 @@ class SharedOperationsService
                 } else {
                     $enteredUnitPrice = (string) $line['unit_price'];
                     if ($conversion['source_unit']->factor_to_base !== null && $conversion['target_unit']->factor_to_base !== null) {
-                        $inverseFactor = Decimal::divide(
+                        $price = Decimal::multiplyDivide(
+                            $enteredUnitPrice,
                             (string) $conversion['target_unit']->factor_to_base,
                             (string) $conversion['source_unit']->factor_to_base,
                         );
-                        $price = Decimal::multiply($enteredUnitPrice, $inverseFactor);
                     } else {
                         $price = Decimal::divide($enteredUnitPrice, $conversionFactor);
                     }

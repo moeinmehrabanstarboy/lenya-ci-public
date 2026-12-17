@@ -29,6 +29,17 @@ final class DataImportService
 
     public const RECOVERY_ERROR = 'پردازش قبلی متوقف شد؛ سیستم اجرای مجدد آن را در صف قرار داد.';
 
+    public static function assertUploadSize(UploadedFile $file): void
+    {
+        $fileSize = $file->getSize();
+
+        if (! is_int($fileSize) || $fileSize < 1 || $fileSize > self::MAX_UPLOAD_BYTES) {
+            throw ValidationException::withMessages([
+                'file' => 'فایل ورودی باید بزرگ‌تر از صفر و حداکثر ۱۰ مگابایت باشد.',
+            ]);
+        }
+    }
+
     public function __construct(
         private readonly CurrentTenant $currentTenant,
         private readonly WorkspacePermission $permissions,
@@ -310,13 +321,9 @@ final class DataImportService
 
     public function upload(int $workspaceId, User $actor, UploadedFile $file, string $resourceKey, string $idempotencyKey): int
     {
-        fwrite(STDERR, "IMPORT_SERVICE_MARKER: context_begin\\n");
         [$tenant, $workspace] = $this->context($workspaceId, $actor, true);
-        fwrite(STDERR, "IMPORT_SERVICE_MARKER: context_done\\n");
         $adapter = $this->adapters->get($resourceKey);
-        fwrite(STDERR, "IMPORT_SERVICE_MARKER: adapter_done\\n");
         $extension = strtolower((string) $file->getClientOriginalExtension());
-        fwrite(STDERR, "IMPORT_SERVICE_MARKER: extension_done\\n");
 
         $format = match ($extension) {
             'csv', 'txt' => 'csv',
@@ -328,19 +335,11 @@ final class DataImportService
             throw ValidationException::withMessages(['idempotency_key' => 'کلید تکرارنشدن عملیات معتبر نیست.']);
         }
 
-        fwrite(STDERR, "IMPORT_SERVICE_MARKER: before_real_path\\n");
+        self::assertUploadSize($file);
+
         $temporaryPath = $file->getRealPath();
-        fwrite(STDERR, "IMPORT_SERVICE_MARKER: after_real_path\\n");
         if (! is_string($temporaryPath) || ! is_file($temporaryPath)) {
             throw ValidationException::withMessages(['file' => 'فایل بارگذاری‌شده قابل خواندن نیست.']);
-        }
-
-        fwrite(STDERR, "IMPORT_SERVICE_MARKER: before_get_size\\n");
-        $fileSize = $file->getSize();
-        fwrite(STDERR, "IMPORT_SERVICE_MARKER: after_get_size\\n");
-        if (! is_int($fileSize) || $fileSize < 1 || $fileSize > self::MAX_UPLOAD_BYTES) {
-            fwrite(STDERR, "IMPORT_SERVICE_MARKER: rejecting_size\\n");
-            throw ValidationException::withMessages(['file' => 'فایل ورودی باید بزرگ‌تر از صفر و حداکثر ۱۰ مگابایت باشد.']);
         }
 
         $hash = hash_file('sha256', $temporaryPath);
