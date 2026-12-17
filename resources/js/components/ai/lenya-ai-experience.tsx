@@ -122,6 +122,7 @@ export default function LenyaAiExperience() {
                                     <Link
                                         key={item.key}
                                         href={item.href}
+                                        prefetch
                                         className={className}
                                         aria-current={
                                             isActive ? 'page' : undefined
