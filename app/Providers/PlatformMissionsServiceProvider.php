@@ -20,9 +20,5 @@ final class PlatformMissionsServiceProvider extends ServiceProvider
         Schedule::command('platform-missions:purge-expired-evidence --limit=500')
             ->dailyAt('01:10')
             ->withoutOverlapping(10);
-
-        Schedule::command('platform-missions:prune-evidence --limit=100')
-            ->hourly()
-            ->withoutOverlapping();
     }
 }
