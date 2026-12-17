@@ -63,3 +63,14 @@ The full Laravel suite against MySQL 8.4 passed. Database initialization, applic
 - Added post-tenant-switch stale-workspace Inertia assertion in TenantSwitchTest (commit 7ff37aae847606c510af47c4f1df206472ecdc88). This is also pending execution.
 - Latest test-code head: 7ff37aae; GitHub reports no combined status and no workflow runs. No new test is counted as passing.
 - Local WAMP handoff now includes focused backend, frontend contract, production build, full backend and PWA browser commands; these are instructions only, not executed results.
+
+## Exact-head run started — 2026-12-17
+
+Source commit: `1e7e3b0aa371e1c05e48484c3bbbfb849c9a807c`.
+
+- Tests workflow: run `50137959639`; quality job in progress. Full SQLite PHPUnit, migration rollback/reapply, frontend contracts and production build are pending.
+- MySQL 8.4: run `50137959605`; queued.
+- Security audit: run `50137959606`; queued.
+- New test: every legacy tax-registry compatibility route must retain `auth` middleware.
+- Existing PWA Chromium result remains 13/13 on unchanged code SHA `46bb243` (run `50131875240`). This does not replace the exact-head backend tests.
+- No exact-head workflow result is yet marked pass/fail. Do not merge while runs are pending or PR mergeability is false.
