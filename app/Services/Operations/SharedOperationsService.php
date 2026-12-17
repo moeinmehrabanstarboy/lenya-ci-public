@@ -4030,8 +4030,9 @@ class SharedOperationsService
             $fromWarehouseId = (int) $data['from_warehouse_id'];
             $toWarehouseId = (int) $data['to_warehouse_id'];
             $productId = (int) $data['product_id'];
+            $sourceUnitId = isset($data['unit_id']) ? (int) $data['unit_id'] : null;
             try {
-                $quantity = Decimal::add(trim((string) $data['quantity']), '0');
+                $enteredQuantity = Decimal::add(trim((string) $data['quantity']), '0');
             } catch (\InvalidArgumentException) {
                 throw ValidationException::withMessages([
                     'quantity' => 'مقدار انتقال باید یک عدد معتبر با حداکثر چهار رقم اعشار باشد.',
@@ -4040,7 +4041,7 @@ class SharedOperationsService
             $reason = filled($data['reason'] ?? null) ? trim((string) $data['reason']) : null;
             $idempotencyKey = trim((string) $data['idempotency_key']);
 
-            if (Decimal::compare($quantity, '0') <= 0) {
+            if (Decimal::compare($enteredQuantity, '0') <= 0) {
                 throw ValidationException::withMessages(['quantity' => 'مقدار انتقال باید بیشتر از صفر باشد.']);
             }
             if ($reason !== null && mb_strlen($reason) > 255) {
@@ -4063,6 +4064,25 @@ class SharedOperationsService
             }
 
             [$tenant, $workspace] = $this->context($workspaceId, $actor, true, $branchIds);
+            $product = DB::table('operations_products')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->where('id', $productId)
+                ->where('status', 'active')
+                ->first();
+            if (! $product || ! $product->track_inventory) {
+                throw ValidationException::withMessages(['product_id' => 'کالای فعال و دارای موجودی انتخاب کنید.']);
+            }
+            $conversion = app(MeasurementUnitConversionService::class)->toStockUnit(
+                (int) $tenant->getKey(),
+                (int) $workspace->getKey(),
+                $product,
+                $enteredQuantity,
+                $sourceUnitId,
+                'inventory',
+            );
+            $quantity = $conversion['quantity'];
+
             $payloadHash = hash('sha256', json_encode([
                 'tenant_id' => (int) $tenant->id,
                 'workspace_id' => (int) $workspace->id,
@@ -4071,6 +4091,9 @@ class SharedOperationsService
                 'from_warehouse_id' => $fromWarehouseId,
                 'to_warehouse_id' => $toWarehouseId,
                 'quantity' => $quantity,
+                'entered_quantity' => $enteredQuantity,
+                'unit_id' => (int) $conversion['source_unit']->id,
+                'conversion_factor' => $conversion['factor'],
                 'reason' => $reason,
             ], JSON_THROW_ON_ERROR | JSON_UNESCAPED_UNICODE));
 
@@ -4102,6 +4125,9 @@ class SharedOperationsService
                 'from_warehouse_id' => $fromWarehouseId,
                 'to_warehouse_id' => $toWarehouseId,
                 'quantity' => $quantity,
+                'entered_quantity' => $enteredQuantity,
+                'entered_unit_id' => (int) $conversion['source_unit']->id,
+                'unit_conversion_factor' => $conversion['factor'],
                 'reason' => $reason,
                 'idempotency_key' => $idempotencyKey,
                 'payload_hash' => $payloadHash,
@@ -4124,12 +4150,14 @@ class SharedOperationsService
             $this->applyStock(
                 $tenant->id, $workspace->id, $productId, $fromWarehouseId,
                 '-'.$quantity, hash('sha256', $idempotencyKey.':out'), $actor->id,
-                'transfer_out', 'warehouse_transfer', $transferId, $reason,
+                'transfer_out', 'warehouse_transfer', $transferId, $reason, null, null,
+                $enteredQuantity, (int) $conversion['source_unit']->id, $conversion['factor'],
             );
             $this->applyStock(
                 $tenant->id, $workspace->id, $productId, $toWarehouseId,
                 $quantity, hash('sha256', $idempotencyKey.':in'), $actor->id,
                 'transfer_in', 'warehouse_transfer', $transferId, $reason, $transferUnitCost, $transferCurrency,
+                $enteredQuantity, (int) $conversion['source_unit']->id, $conversion['factor'],
             );
 
             $this->audit($tenant->id, $workspace->id, $actor->id, 'operations.inventory.transferred', 'operations_inventory_transfer', $transferId, [
@@ -4162,6 +4190,7 @@ class SharedOperationsService
                 $items = collect($data['items'])
                     ->map(static fn (array $item): array => [
                         'product_id' => (int) $item['product_id'],
+                        'unit_id' => isset($item['unit_id']) ? (int) $item['unit_id'] : null,
                         'counted_quantity' => Decimal::add(trim((string) $item['counted_quantity']), '0'),
                         'note' => filled($item['note'] ?? null) ? trim((string) $item['note']) : null,
                     ])
@@ -4233,6 +4262,30 @@ class SharedOperationsService
                     throw ValidationException::withMessages(['items' => 'یکی از کالاها فعال نیست یا کنترل موجودی ندارد.']);
                 }
             }
+
+            $items = $items->map(function (array $item) use ($lockedProducts, $tenant, $workspace): array {
+                $product = $lockedProducts->get($item['product_id']);
+                if (! $product) {
+                    throw ValidationException::withMessages(['items' => 'کالای موجودی‌گیری متعلق به این فضای کاری نیست.']);
+                }
+
+                $conversion = app(MeasurementUnitConversionService::class)->toStockUnit(
+                    (int) $tenant->getKey(),
+                    (int) $workspace->getKey(),
+                    $product,
+                    $item['counted_quantity'],
+                    $item['unit_id'],
+                    'inventory',
+                );
+
+                return [
+                    ...$item,
+                    'entered_quantity' => $item['counted_quantity'],
+                    'entered_unit_id' => (int) $conversion['source_unit']->id,
+                    'unit_conversion_factor' => $conversion['factor'],
+                    'counted_quantity' => $conversion['quantity'],
+                ];
+            });
 
             $warehouse = DB::table('operations_warehouses')
                 ->where('tenant_id', $tenant->id)
@@ -4306,6 +4359,9 @@ class SharedOperationsService
                         Decimal::compare($difference, '0') > 0 && $balance->valuation_currency !== null
                             ? (string) $balance->valuation_currency
                             : null,
+                        $difference,
+                        (int) $lockedProducts[$productId]->unit_id,
+                        '1.0000000000',
                     );
                     $adjustedCount++;
                 }
@@ -4318,6 +4374,9 @@ class SharedOperationsService
                     'system_quantity' => $systemQuantity,
                     'counted_quantity' => $countedQuantity,
                     'difference_quantity' => $difference,
+                    'entered_quantity' => $item['entered_quantity'],
+                    'entered_unit_id' => $item['entered_unit_id'],
+                    'unit_conversion_factor' => $item['unit_conversion_factor'],
                     'note' => $item['note'],
                     'created_at' => now(),
                     'updated_at' => now(),
@@ -4565,8 +4624,13 @@ class SharedOperationsService
                     if (! $sourceUnit) {
                         throw ValidationException::withMessages(['unit_id' => 'واحد پایه کالا معتبر نیست.']);
                     }
-                    $conversionFactor = '1.0000';
+                    $conversionFactor = '1.0000000000';
                     $enteredUnitId = (int) $sourceUnit->id;
+                    $conversion = [
+                        'source_unit' => $sourceUnit,
+                        'target_unit' => $sourceUnit,
+                        'factor' => $conversionFactor,
+                    ];
                 } else {
                     $conversion = app(MeasurementUnitConversionService::class)->toStockUnit(
                         (int) $tenant->getKey(),
