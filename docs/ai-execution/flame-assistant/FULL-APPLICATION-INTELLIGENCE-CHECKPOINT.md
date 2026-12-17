@@ -816,3 +816,43 @@ Each action uses strict input schemas, requires expected revision and reason, pr
 6. Preserve Flame visuals, color, animation, microphone and launcher.
 
 **Status:** purchase-return and three vertical transition actions have passed SQLite, MySQL 8.4, security and browser validation. Full application coverage is still partial and the PR is not merge-ready.
+
+
+## Resume checkpoint — cross-branch transition regression and exact-head CI (2026-12-17)
+
+### Verified repository state
+- Work branch: `feature/flame-full-application-intelligence`.
+- Exact current feature / PR #166 head before this checkpoint commit: `af9488574f5e8667585cfc8a1817f65aa4ad95e8`.
+- `development`: `239d7929a1c5bd966bb21588076471f03c807f6c`.
+- `main`: `0339f608ea3055254128e7008210a1311838a14d`.
+- Compare: **235 ahead / 161 behind**, diverged. The merge base is the current `main` SHA shown above. This is a material integration blocker; do not merge or rebase without explicit authorization.
+- PR #166: open, Draft, unmerged, base `development`, head `af948857...`.
+- No direct change, commit, push, merge or rebase to `development` or `main`.
+
+### Cross-branch security regression added
+- `tests/Feature/Ai/Actions/VerticalOperationsActionToolProviderTest.php` now creates foreign-branch records for Hospitality housekeeping, Restaurant waitlist and Gaming waitlist.
+- Each test case previews and approves through the actual `ActionLifecycleService`, attempts execution under the original branch context, expects a 404, and verifies the foreign-branch record retains its original state and revision.
+- These tests passed as part of the full exact-head SQLite and MySQL suites at `af948857...`.
+
+### Exact-head CI — `af9488574f5e8667585cfc8a1817f65aa4ad95e8`
+- Tests workflow `50161869335`: **success**. Full SQLite PHPUnit suite, workflow regression, static quality, frontend build and contract checks all passed.
+- MySQL workflow `50161869370`: **success**. MySQL 8.4 migrations, complete Laravel suite and rollback/reapply passed.
+- Security audit `50161869313`: **success**.
+- Previous candidate `2dc5760...` had a style-only Pint failure caused by import/blank-line formatting in the new cross-branch regression. The current exact head corrects it; all three workflows above passed.
+- CI jobs gated on external staging credentials/live inference were skipped by their workflow conditions; no claim is made that live external model/audio services were exercised.
+
+### Current action inventory
+- Shared Operations: **22** approved write definitions.
+- Vertical Operations: **19** approved workflow write definitions, including the three branch-scoped transitions.
+- Catalog: **78** source-level keys / **57** executable writes.
+- `docs/flame/ACTION_CATALOG.md` source revision now matches the exact validated head; coverage matrix still records 131 React pages, 69 navigation destinations, 29 route files and 545 direct route declarations as inventory baselines, not completed feature coverage.
+
+### Next work — continue page-by-page, not by inflating tool counts
+1. Inspect the remaining vertical read provider and its domain services against the Hospitality, Restaurant and Gaming pages. Add bounded read capabilities only where the underlying page exposes real data and the existing permission/branch scope can be preserved.
+2. Build an explicit page-to-capability inventory for each business vertical: page route, data displayed, user actions, corresponding domain service, permission, scope, AI read/write tool, and test coverage. Do not equate the 69 navigation destinations with completed page functionality.
+3. Prioritize safe low-impact page actions (configuration drafts, scoped updates and reversible state changes) with preview, explicit approval, revision, idempotency, permission negatives and foreign-branch tests.
+4. Keep financial posting, refunds, settlement, payroll approval/payment, tax submission, credentials, destructive deletes and external messaging human-operated until separately reviewed risk and authorization paths exist.
+5. Keep Flame visuals, color, animation, microphone and launcher unchanged.
+6. Keep PR #166 Draft and unmerged. Reconcile the 161-commit divergence only after explicit user approval; do not merge/rebase in the meantime.
+
+**Status:** the vertical transition tranche is now validated on SQLite, MySQL 8.4 and security CI, including foreign-branch denial tests. Full page/capability coverage remains incomplete; the next tranche is page-by-page vertical read and low-risk operation reconciliation.
