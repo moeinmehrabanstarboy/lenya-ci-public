@@ -58,7 +58,7 @@ final class PointsLedgerService
                     (int) $existing->points_delta === $points
                     && $existing->entry_type === $entryType
                     && $existing->source_type === $sourceType
-                    && $existing->source_id === $sourceId
+                    && (($existing->source_id === null && $sourceId === null) || (int) $existing->source_id === $sourceId)
                     && $existing->reason === $reason
                     && $sameExpiry,
                     409,
@@ -119,7 +119,7 @@ final class PointsLedgerService
                     -1 * (int) $existing->sum('points_delta') === $points
                     && $existing->every(fn (UserPointsLedger $row): bool => $row->entry_type === $entryType
                         && $row->source_type === $sourceType
-                        && $row->source_id === $sourceId
+                        && (($row->source_id === null && $sourceId === null) || (int) $row->source_id === $sourceId)
                         && $row->reason === $reason),
                     409,
                 );
