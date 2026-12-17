@@ -884,7 +884,7 @@ export default function FlameAssistantVisual({
                         />
                         <path
                             className="flame-assistant-visual__mic-base"
-                            d="M43 29v3a17 17 0 0 0 34 0v-3M60 49v9M51 58h18"
+                            d="M43 29v3a17 17 0 0 0 34 0v-3M60 49v9"
                         />
                         <path
                             className="flame-assistant-visual__voice-wave flame-assistant-visual__voice-wave--inner"

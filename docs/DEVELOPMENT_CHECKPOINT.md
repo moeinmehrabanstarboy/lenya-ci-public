@@ -4360,37 +4360,16 @@ Gated live staging inference/load checks were skipped by their workflow guards; 
 - Next: verify exact-head CI, correct any evidence-backed formatting/test failures, then provide the owner the updated WAMP fast-forward instructions.
 
 
-## Measurement units catalog — latest sync and CI investigation (2026-12-17)
+## Latest development synchronization — measurement units PR #161 (2026-12-17)
 
-**Branch:** `feature/measurement-units-catalog`  
-**Feature head before synchronization:** `cc1cabbe28b5b34ce8ec3931584ad22aef98aaaf`  
-**Latest development head integrated:** `562a32c916f4718488cb58fdce426de427f205e5`  
-**main:** `6f878f5185a94fc7e0757593202f8948fccdd7bd` — unchanged.  
-**Pull request:** #161 — `feature/measurement-units-catalog` → `development`, open and unmerged.
+- The feature branch was rechecked before synchronization: `40da43ac35999c6ff3e697f4ce55a2c07a9eba95`.
+- Latest development head: `493068c822b78ecc3fc985f5c05918716e059ee3`; four additional commits after the previous synchronization were preserved as the second parent of the new feature sync commit.
+- Copied latest development versions of `assistant-host.tsx`, `flame-assistant-visual.tsx` and `flame-assistant-contract.test.mjs`; no feature work was replaced.
+- Feature-specific upload-limit test now uses a small temporary UploadedFile with an overridden size, while the production service reads `UploadedFile::getSize()` before hash calculation or private storage. This preserves the 10 MiB guard without materializing a 10 MiB fixture.
+- The previous CI run still exposed a PHP process termination in this upload test and a separate `AiExtensionRegistryTest::test_optional_extension_discovery_handles_the_integrated_provider_set` process termination in the full PHPUnit run. The upload test fixture was simplified again after those observations; the AI registry failure remains unclassified and requires exact-head recheck.
+- Security and dependency audit were green on the prior candidate. Do not treat skipped gated browser/live-staging jobs as passed.
+- New synchronized feature head will be validated by fresh CI before PR #161 is merged.
+- `main` remains unchanged at `6f878f5185a94fc7e0757593202f8948fccdd7bd`.
 
-### Latest fixes based on actual CI evidence
-- Closed the missing `up()` method brace in `2026_12_16_230000_add_standard_measurement_units.php`.
-- SQLite rebuilds tables when adding/removing foreign-key columns. The migration now snapshots the exact SQL for all SQLite triggers attached to or referencing affected tables, drops them only for the schema rebuild, and restores them in a `finally` block. The same protection is used for rollback.
-- Corrected an extra closing parenthesis in the `unitConversions` read-model query.
-- Reworked the DataExchange oversized-upload test to use a sparse temporary file sized to 10 MiB + 1 byte. This preserves the actual boundary test while avoiding an unnecessary 10 MiB PHP memory allocation in constrained CI runners.
-
-### CI evidence and current status
-- Previous CI run on `9829cc1` failed at migration parsing; fixed in `8376913`.
-- The next SQLite run exposed an existing receipt snapshot trigger dependency during SQLite table rebuild; fixed by temporary trigger preservation in `576a89e`.
-- The same run then exposed an extra parenthesis in the `SharedOperationsService::pageData()` conversions query; fixed in `f6c3d35`.
-- The Non-Moadian SQLite job on `f6c3d35` stopped when the 10 MiB upload fixture exhausted/terminated its PHP process; the fixture now uses a sparse file in `cc1cabbe`.
-- These are fixes to observed CI failures, not passing test results. CI must complete against the latest synchronized head before merge.
-- Local PHP, MySQL, SQLite, frontend/build and browser suites have not been executed in this environment.
-
-### Latest development work preserved
-- Synchronized the 39-commit development advance without replacing the measurement-units feature work.
-- Preserved latest root and Flame checkpoints, floating-panel styles, flame launcher host and browser contract updates.
-- No other branch was merged by this synchronization.
-
-### Next action
-1. Inspect CI on the newly synchronized feature head and resolve any remaining real failures.
-2. Confirm MySQL migrations, full SQLite/feature suites, frontend contracts/build, static quality and security checks are green.
-3. Recheck that `development` has not advanced before merging PR #161.
-4. Merge PR #161 into `development` only after all required checks are green and record the resulting SHA here.
-5. Keep `main` untouched.
+**Next:** inspect CI on the newly synchronized head; resolve the upload test and any persistent full-suite runner failure. Recheck latest `development` before merging PR #161. Merge into `development` only after all required checks are green.
 

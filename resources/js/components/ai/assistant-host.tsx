@@ -303,7 +303,7 @@ function AssistantLauncher() {
             }
 
             dragRef.current = null;
-            if (!drag.moved) setDragging(false);
+            setDragging(false);
             if (triggerRef.current?.hasPointerCapture(event.pointerId)) {
                 triggerRef.current.releasePointerCapture(event.pointerId);
             }
