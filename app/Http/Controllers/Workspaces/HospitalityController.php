@@ -44,7 +44,7 @@ class HospitalityController extends Controller
     {
         return Inertia::render(
             'verticals/hospitality/reservations/create',
-            $hospitality->pageData($workspace, $branch, $request->user()),
+            $hospitality->reservationWizardData($workspace, $branch, $request->user()),
         );
     }
 
