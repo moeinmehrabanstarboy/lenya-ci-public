@@ -91,7 +91,11 @@ final class SharedOperationsActionToolProviderTest extends TestCase
             $preview = $provider->preview($toolKey, $arguments, $context);
             $this->assertSame($toolKey, $preview['operation']);
             $this->assertNotSame('', $preview['subject_name']);
-            $this->assertStringContainsString('inactive', $preview['summary']);
+            if (str_ends_with($toolKey, '.status.set')) {
+                $this->assertStringContainsString('inactive', $preview['summary']);
+            } else {
+                $this->assertStringContainsString('ویرایش', $preview['summary']);
+            }
         }
 
         $partyArguments = [
