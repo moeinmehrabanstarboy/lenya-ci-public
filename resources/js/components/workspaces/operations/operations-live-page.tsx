@@ -503,14 +503,14 @@ function Pager({ value }: { value: unknown }) {
                 }
             ).links.map((link, i) =>
                 link.url ? (
-                    <a
+                    <Link
                         key={i}
                         href={link.url}
                         aria-current={link.active ? 'page' : undefined}
                         className={`rounded-md border px-3 py-1.5 text-xs ${link.active ? 'bg-primary text-primary-foreground' : 'hover:bg-muted'}`}
                     >
                         {safePageLabel(link.label)}
-                    </a>
+                    </Link>
                 ) : (
                     <span
                         key={i}
@@ -5828,7 +5828,7 @@ export default function OperationsLivePage({
                         className="operations-section-nav flex gap-1 overflow-x-auto rounded-2xl border p-1.5"
                     >
                         {(Object.keys(titles) as Section[]).map((item) => (
-                            <a
+                            <Link
                                 key={item}
                                 href={`/workspaces/${workspaceId}/operations/${item}`}
                                 aria-current={
@@ -5837,7 +5837,7 @@ export default function OperationsLivePage({
                                 className={`operations-section-link shrink-0 rounded-xl px-3 py-2.5 text-sm focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none ${section === item ? 'is-active bg-primary text-primary-foreground' : 'text-muted-foreground hover:bg-muted'}`}
                             >
                                 {sectionMeta[item].shortLabel}
-                            </a>
+                            </Link>
                         ))}
                     </nav>
                 </header>
