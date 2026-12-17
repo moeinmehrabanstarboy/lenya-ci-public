@@ -4856,3 +4856,14 @@ All validation below ran against feature HEAD `41df52134434a293a272a589d7be479c1
 - Previous dashboard reveal resilience fix remains in place. The Inertia exception is the confirmed cause of the current blank render.
 - Latest development before checkpoint append: `084b4951337a84be8d06834d69676ff7c7a46d39`. `main` remains `0339f608ea3055254128e7008210a1311838a14d`; no main-branch operations performed.
 - Next: verify this checkpoint commit, inspect exact-head CI, then have owner update local `development` with fast-forward only and hard-refresh dashboard. If browser still errors, capture the new first console exception.
+
+
+## PWA status named-export build correction — 2026-12-17
+
+- Owner ran local `npm run types:check` and `npm run build`; both exposed the same compile-time issue: `PwaStatus` is a named export, but `app-layout.tsx` imported it as default.
+- Fixed `resources/js/layouts/app-layout.tsx` to use `import { PwaStatus } ...` (commit `fb0e962c441ec43f108b69b490d7f12dc1a3beae`).
+- Tightened `tests/Frontend/PWA/pwa-contract.test.mjs` to assert the named import (commit `e9b4eaf62a2483c6e4c116dff7776c38d54d58c4`).
+- The original Inertia context fix remains: PwaStatus is rendered from AppLayout, not as a global sibling in `withApp`.
+- Validation: the user's reported local typecheck/build failed before this correction. They have not yet rerun either command on the corrected HEAD; do not claim a successful build.
+- Latest development code commit before this checkpoint update: `e9b4eaf62a2483c6e4c116dff7776c38d54d58c4`. `main` remains untouched at `0339f608ea3055254128e7008210a1311838a14d`.
+- Next: owner pulls `origin/development` with fast-forward only and reruns `npm run types:check`, `npm run test:frontend:contracts`, and `npm run build`; inspect any new first error before further edits.
