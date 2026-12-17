@@ -1,0 +1,451 @@
+# Flame AI — Full Application Intelligence Checkpoint
+
+**Updated:** 2026-12-17  
+**Repository:** \`moeinmehrabanstarboy/lenya-ci-public\`  
+**Work branch:** \`feature/flame-full-application-intelligence\`  
+**Base SHA:** \`0339f608ea3055254128e7008210a1311838a14d\`  
+**Branch HEAD before this checkpoint refresh:** \`7de918a86de736cef0cc0fc52903c48b40081f72\`  
+**Last application-code HEAD:** \`8970a7f8dc920d6b972ca83238b4c3d568aa3362\`  
+**PR / merge:** Draft PR #166 is open against development; no merge performed.
+
+## Mission
+
+Extend the existing Lenya AI assistant so it can safely understand, navigate and operate across the application through the real application services, existing permission model and approved-action lifecycle. This is not a second AI engine and is not an unrestricted SQL, shell, URL or route executor.
+
+**Visual invariant:** do not change the Flame glyph, canvas rendering, eyes, orbit, halo, colors, motion, microphone appearance or launcher/panel styling as part of this mission. No Flame visual source file was changed in this workstream.
+
+## Verified baseline
+
+- \`development\` and \`main\` were both at \`0339f608ea3055254128e7008210a1311838a14d\` before this feature branch was created.
+- The work branch was created from that exact commit.
+- Existing Core ChatGateway, local model runtime, extension registry, RAG, memory, Form Registry, Tool Registry and ActionLifecycleService are reused.
+- Workspace write operations still require the existing Preview → explicit Approval → snapshot validation → authorized Execute flow. Existing backend risk policy remains fail-closed for High/Critical or unknown risk.
+- No changes were made to \`main\` or \`development\`; no PR was opened or merged.
+
+## Delivered on this branch
+
+### Permission-filtered application navigation
+
+- Expanded the registered Workspace destination catalog across finance, branches, reporting, payroll, tax, inventory, store, operations, manufacturing, projects, Hospitality, Restaurant, Gaming, API tokens, webhooks, data exchange and SMS.
+- Added specific branch-scoped destinations for Hospitality reservations/folio/housekeeping/rooms/rates/check-in; Restaurant menu/floor/billing/orders/kitchen/reservations; and Gaming sessions/stations/tariffs/reservations/waitlist.
+- Branch identifiers are resolved from the user's accessible branch through the existing vertical service. The real page/service authorization remains authoritative after navigation.
+- Navigation remains a strict server allowlist. It does not accept a model-supplied URL or route name.
+- Added private-account navigation targets. These are short-lived relative signed links; only after the user follows a link does the authenticated controller validate ownership and use the existing audited Tenant switch service. Arbitrary destination keys are rejected.
+- The navigation API now returns both available Workspace and owner-only personal-account targets. The AI chat loads that catalog even when a private conversation has no active Workspace.
+
+### Read-only operational intelligence
+
+- Added \`hospitality.overview.read\`, \`restaurant.overview.read\` and \`gaming.overview.read\`.
+- Each tool is exposed only for the selected Workspace profile and a user with an accessible active branch.
+- Tools reuse the existing vertical \`pageData()\` services and repeat the service-level branch authorization.
+- Returned summaries are bounded and omit guest/player names and contact details, stay/order notes, payment details, ledger identifiers and individual financial amounts.
+
+### Private personal-finance intelligence
+
+- Added \`personal.finance.summary.read\`, available only in the authenticated user's private conversation.
+- It verifies the current actor owns their personal Tenant and personal Workspace; rejects business Workspace context and other users.
+- It temporarily applies the user's own personal Tenant to the request-scoped context, delegates to existing financial report services, and restores the previous Tenant in a \`finally\` block.
+- It keeps currencies separate, limits the report range to 366 days, and returns bounded summary/category/monthly data without writing any records.
+
+### Regression coverage and CI
+
+- Added feature tests for vertical profile boundaries, privacy-safe summaries, branch membership, personal-finance ownership/isolation, tenant-context restoration, signed personal-account navigation and rejected arbitrary destinations.
+- Added a frontend contract that checks private navigation targets load without an active Workspace.
+- Enabled the dedicated real AI browser/API/action lifecycle workflow for this exact feature branch.
+- No Flame appearance code was touched.
+
+## Changed files
+
+- \`app/Ai/Actions/ActionsServiceProvider.php\`
+- \`app/Ai/Actions/Providers/PersonalFinanceReadToolProvider.php\` (new)
+- \`app/Ai/Actions/Providers/VerticalOperationsReadToolProvider.php\` (new)
+- \`app/Ai/Core/Orchestration/PromptComposer.php\`
+- \`app/Ai/Knowledge/NavigationTargetRegistry.php\`
+- \`app/Ai/Knowledge/NavigationToolProvider.php\`
+- \`app/Http/Controllers/Ai/Knowledge/NavigationController.php\`
+- \`app/Http/Controllers/Tenancy/OpenPersonalAccountPageController.php\` (new)
+- \`routes/web.php\`
+- \`resources/js/components/ai/assistant-chat.tsx\`
+- \`tests/Feature/Ai/Actions/PersonalFinanceReadToolTest.php\` (new)
+- \`tests/Feature/Ai/Actions/VerticalOperationsReadToolTest.php\` (new)
+- \`tests/Feature/Ai/NavigationTargetRegistryTest.php\`
+- \`tests/Feature/Ai/OpenPersonalAccountPageNavigationTest.php\` (new)
+- \`tests/Frontend/AI/flame-assistant-contract.test.mjs\`
+- \`.github/workflows/ai-browser-validation.yml\`
+- this checkpoint and the root development checkpoint
+
+## Exact validation state
+
+Latest application-code candidate: \`5d9da1e6fb9c51651d842ed60c1383c06fdd938c\`.
+
+- Security Audit run \`50125627484\`: **success** on that exact application-code SHA.
+- Full SQLite test workflow \`50125627599\`: **in progress** when checked; the full PHPUnit suite was running. No pass/fail conclusion recorded yet.
+- MySQL 8.4 run \`50125627616\`: **in progress** when checked; the complete Laravel suite was running after migrations. No pass/fail conclusion recorded yet.
+- Dedicated browser/API/action workflow \`50126117027\`: **in progress** on workflow-trigger commit \`82ab5ae15ad0a4a207ea80f2baf9c49214e365c3\`; isolated migrations/setup were running. No pass/fail conclusion recorded yet.
+- Live Qwen, Persian voice and staging-load jobs in the general tests workflow were skipped by their workflow conditions; they are not reported as passed.
+- Owner-side Windows/WAMP visual and microphone acceptance has not been run from this environment.
+
+Only Security Audit is currently verified green. Do not mark the branch fully validated until SQLite, MySQL and the dedicated browser/API/action workflow complete on their relevant latest candidate commits.
+
+## Remaining work
+
+1. Poll the exact runs above and repair any concrete failure without weakening assertions.
+2. Run/confirm the dedicated browser test for signed private navigation, private finance isolation and existing Action/Form approval lifecycle. Add a focused browser assertion for the personal navigation redirect if the current browser suite does not traverse it.
+3. Extend the read-only catalog with additional bounded vertical data where it materially helps user tasks (for example reservation/stay/housekeeping detail, Restaurant orders/menu, Gaming active sessions/stations). Reuse service authorization and return minimum necessary DTO fields; omit PII and finance detail unless an explicit finance permission is established.
+4. Inventory remaining application modules and map them to existing read services, forms, and approval-required write operations. Do not create duplicate domain logic or invent a general-purpose executor.
+5. Update this checkpoint with actual final CI results and the exact HEAD after each stable implementation tranche.
+
+## Governance
+
+- All implementation and checkpoint updates remain on \`feature/flame-full-application-intelligence\`.
+- \`development\` and \`main\` remain unchanged at \`0339f608ea3055254128e7008210a1311838a14d\` as last verified.
+- No PR opened, no merge, rebase, force-push, reset, branch deletion or history rewrite.
+- No credentials or secrets added.
+- No Flame visual change.
+
+## Progress update — navigation/action catalogs and registry integration (2026-12-17)
+
+- Latest code baseline for this tranche: `c1122b266fc4eefea6650462b80640b24c24c5e6`. The application code is unchanged by the catalog/test-only tranche; no Flame visual files were touched.
+- Added `docs/flame/ROUTE_CATALOG.md`: 69 registered navigation targets (58 Workspace and 11 personal-account targets), with exact route names, permissions, profile/branch gates, route parameters, signed private navigation behavior and explicit coverage gaps. This is a catalog of registered AI destinations, not yet a full runtime route export.
+- Added `docs/flame/ACTION_CATALOG.md`: 18 definitions from `ActionsToolProvider` (15 read, 3 write), plus three vertical read tools, one private personal-finance read tool, one temporary form-draft tool and one navigation tool; 24 distinct source-level tool keys in total.
+- Confirmed that the only executable write operations currently registered are `projects.project.create`, `workspace.branch.create` and `workspace.branch.update`. Each is medium risk and uses the existing preview → explicit approval → snapshot verification → execute lifecycle. The other forms create temporary drafts only.
+- Documented the current orchestration boundary: read-only tool calls are sequential and bounded (default 3 per turn, capped at 5); multiple simultaneous tool calls in a model response are rejected; there is not yet a durable multi-step write plan with dependencies, step approvals and compensation.
+- Added `tests/Feature/Ai/Extensions/ToolProviderIntegrationTest.php` to exercise the full `AiExtensionRegistry` path for private personal-finance and a hotel Workspace, checking scope isolation and actual read previews. The test is committed but no local test command was available in this GitHub-only execution; rely on the exact-head CI result below.
+
+### Current branch and CI snapshot
+
+- Branch: `feature/flame-full-application-intelligence`.
+- Latest commit before this checkpoint refresh: `e677d97004e1c3e0c765a146b71f20d3ffd3fb56`.
+- Base: `development` at `0339f608ea3055254128e7008210a1311838a14d`; compare reports 35 commits ahead and 0 behind.
+- `main` was rechecked against the same base and is identical at `0339f608ea3055254128e7008210a1311838a14d`; `development` is also still the branch base. No updates were made to either branch.
+- Security Audit run `50126231281`: **success** on current candidate `e677d97004e1c3e0c765a146b71f20d3ffd3fb56`.
+- Tests run `50126231624`: **in progress**; full SQLite PHPUnit was running. Frontend/build and later steps had not completed at the last poll.
+- MySQL 8.4 run `50126231256`: **in progress**; migrations succeeded and the complete Laravel suite was running.
+- Dedicated real AI browser/API/action run `50126117027`: **in progress**; setup, migrations, Vite and Laravel servers succeeded, Assistant 4 browser/accessibility tests were running. Browser/API/action lifecycle steps had not completed at the last poll.
+- Live Qwen and Persian voice jobs are skipped by the general workflow conditions and are not counted as passed. Owner-side Windows/WAMP visual/microphone acceptance remains pending.
+
+### Next actions
+
+1. Poll runs `50126231624`, `50126231256` and `50126117027` to final completion. Inspect exact failing job logs and repair only evidenced failures; rerun final-head validation.
+2. Expand read-only detail only where an existing domain service and permission can produce a bounded DTO (reservations/stays/housekeeping, restaurant orders/menu, gaming active sessions/stations). Keep PII and individual financial details excluded unless explicit domain permission is established.
+3. Inventory the remaining modules/pages against their real controllers, domain services, form requests, policies and permissions. Add write tools only where a deterministic service, validation, tenant/branch authorization, idempotency, audit and explicit approval are all proven.
+4. Add multi-step write orchestration only after per-step approval, dependency, retry, failure and compensation semantics are designed and tested. Do not claim the current sequential read loop is a full business workflow engine.
+5. Keep the Flame visual invariant; continue on this feature branch only. No PR, merge, rebase, force-push, reset or branch deletion.
+
+**Status:** partial implementation. Navigation and selected read/write tools are real and scoped; full application coverage, remaining actions, final CI and WAMP acceptance are not complete.
+
+## Resume update — bounded vertical detail reads and local preview preparation (2026-12-17)
+
+### Authoritative branch state
+- Work branch: feature/flame-full-application-intelligence.
+- Current branch HEAD after the documentation-only handoff: c2e9252c75e4997da98004f28930aea787bc3b26.
+- Latest application/test candidate: 8ea8d4f581a578fb5769ccf0f2e0b893050f4278. The later commit adds only the local testing handoff document; no application code changed after the candidate.
+- Base: development at 0339f608ea3055254128e7008210a1311838a14d; comparison reports 51 commits ahead, 0 behind.
+- main and development were not written by this workstream. No PR, merge, rebase, force-push, reset or branch deletion was performed.
+
+### New implementation tranche
+- Added vertical.records.read for bounded record-level reads in the active Hotel, Restaurant and Gaming Center profiles.
+- It accepts only the exact active module/section combination, validates branch name and disambiguation, bounds returned records to 1–50, and reuses the existing profile and branch authorization services.
+- DTO mapping omits guest/player identity, contact details, private notes, internal record IDs and individual financial amounts. It reports when the underlying source sample may be truncated.
+- Extended the AI system prompt so list/detail requests select the exact registered module/section, use bounded limits, resolve branches by visible names rather than asking users for internal IDs, disclose truncation and preserve privacy and approval boundaries.
+- Added feature coverage for valid detail reads across all three verticals, cross-profile section rejection, output bounds/privacy and branch authorization.
+- Added tests/Unit/Ai/Core/Orchestration/PromptComposerVerticalGuidanceTest.php to guard the new prompt guidance and existing approval/privacy instructions.
+- No Flame visual, animation, color, microphone, launcher or panel file was changed.
+
+### CI for application/test candidate 8ea8d4f581a578fb5769ccf0f2e0b893050f4278
+- Security audit run 50127283714: success.
+- Tests run 50127283721: in progress at last poll; full SQLite PHPUnit suite was running. Frontend contracts and build had not completed.
+- MySQL 8.4 run 50127283812: in progress at last poll; complete Laravel suite was running after container initialization.
+- The general tests workflow skips Live Qwen, Persian voice, staging load and Assistant4 browser jobs under its current branch conditions; skipped jobs are not passed.
+- A dedicated real AI browser/API/action run has not yet been confirmed for this exact application candidate.
+- Owner-side Windows/WAMP browser acceptance has not been run.
+
+### Local test handoff
+- Added docs/ai-execution/flame-assistant/FULL-APPLICATION-INTELLIGENCE-LOCAL-TESTING.md.
+- It uses a separate C:\wamp64\www\lenya-flame-ai-preview Git worktree so the owner's existing C:\wamp64\www\lenya development checkout and local database remain untouched.
+- It includes isolated database setup, focused backend/frontend commands, local server startup and acceptance checks.
+- Do not use the older feature/flame-ai-assistant preview instructions in the historical handoff file for this mission.
+
+### Remaining work
+1. Poll runs 50127283721 and 50127283812 to completion; inspect exact failing job logs and fix only evidenced failures.
+2. If a failure requires a code fix, make it on this feature branch and rerun exact-head validation. Do not update the checkpoint with a green result until it is actually green.
+3. Confirm dedicated browser/API/action coverage for private navigation, private-finance isolation, vertical read tool calls and the existing action/form approval lifecycle.
+4. Continue inventorying modules against existing domain services, policies, form requests and permissions. Add write tools only when deterministic service execution, tenant/branch authorization, idempotency, audit, explicit approval and failure semantics are proven.
+5. The current write catalog remains limited to three executable writes. There is no durable multi-step workflow planner, dependency graph, compensation engine or full application write coverage. Do not describe the current implementation as unrestricted full-app control.
+6. After CI is green, use the separate WAMP worktree handoff for owner-side testing. Keep development and main untouched until explicit authorization.
+
+**Current status:** testable feature candidate prepared; security audit green; SQLite and MySQL validation still running; dedicated AI browser and owner-side WAMP acceptance outstanding.
+
+
+## Resume update — CI failure repair and draft PR validation (2026-12-17)
+
+### Latest branch state
+- Feature branch HEAD: 820cd07ee68cbf2fcc7c18159fd3393fc4a64468.
+- Base branch development: 0339f608ea3055254128e7008210a1311838a14d; comparison is 58 commits ahead, 0 behind.
+- Draft PR #166 targets development: https://github.com/moeinmehrabanstarboy/lenya-ci-public/pull/166.
+- PR is deliberately Draft, open and unmerged. It exists to run PR-triggered validation and collect review feedback. No changes were made to development or main.
+
+### Diagnosed failures from previous exact candidate
+- SQLite quality run 50127283721 failed in full PHPUnit:
+  1. PromptComposerVerticalGuidanceTest used bare PHPUnit TestCase even though PromptComposer reads Laravel config. Corrected to extend Tests\TestCase, which boots the Laravel application.
+  2. OpenPersonalAccountPageNavigationTest expected a tenant-switch audit event while the request began with no tenant session; SetCurrentTenant middleware automatically selected the user's first tenant, so the switch service correctly observed no change and emitted no event. Updated the fixture to begin in a separate business tenant the owner belongs to, then verify the signed link switches to the personal tenant and records the audit event.
+- The MySQL 8.4 run 50127283812 was cancelled during the full suite; migration rollback/reapply was still running. It is not a pass and does not validate the fixed test candidate.
+
+### PR-triggered CI for HEAD 820cd07ee68cbf2fcc7c18159fd3393fc4a64468
+- PR run set is now active. Latest observed runs:
+  - AI browser validation 50128184587: in progress (real Laravel AI browser and approval lifecycle).
+  - AI live validation 50128184726: in progress (live Qwen inference and structured tool calls).
+  - Security audit 50128184996: in progress.
+  - AI Core validation 50128184793: SQLite regression in progress; static/frontend job queued.
+  - Assistant 2 validation 50128184712: MySQL/payment jobs in progress; quality/security queued.
+  - Non-Moadian review 50128184929: SQLite feature suites in progress.
+  - Persian voice validation 50128184646: in progress.
+  - Operations MySQL 50128185212, Juliet validation 50128185198, Faki validation 50128185089, Assistant 3 memory/RAG 50128184630, Assistant 4 validation 50128185033: queued or partially in progress.
+- No final green result has been observed for these PR runs yet. Poll to completion and inspect every failure before considering readiness.
+
+### Remaining release gates
+1. Confirm the repaired tests pass in fresh SQLite and MySQL CI runs on the current HEAD.
+2. Confirm AI browser/API approval lifecycle, live tool calls, privacy/scope isolation, voice persistence and frontend contracts/build.
+3. Review any skipped job and distinguish it from a passing job.
+4. Re-run security audit on current HEAD.
+5. Keep PR #166 Draft until all checks are green and review findings are resolved.
+6. Only after explicit user authorization may the PR be merged into development. main remains untouched.
+7. After an authorized merge, bring development to the owner's Windows/WAMP machine using a separate worktree and isolated database as documented in FULL-APPLICATION-INTELLIGENCE-LOCAL-TESTING.md; never overwrite the existing local checkout or its database.
+
+**Current status:** two test-fixture defects fixed; draft PR opened to trigger comprehensive validation; CI is running; not yet merge-ready.
+
+
+## Resume update — latest validation snapshot (2026-12-17)
+
+### Latest branch and PR
+- Latest feature branch HEAD: 7ecce58e42f4eab44cbafe7828c4a49672349f6c.
+- The latest two commits after the application/test candidate are documentation-only: this checkpoint refresh and the revised post-merge local-testing guide. No application source or test files changed after code candidate 820cd07ee68cbf2fcc7c18159fd3393fc4a64468.
+- Draft PR #166 remains open and unmerged, targeting development at base 0339f608ea3055254128e7008210a1311838a14d. Comparison is 60 commits ahead, 0 behind.
+- No changes to development or main; no merge performed.
+
+### Verified PR checks on application/test candidate 820cd07ee68cbf2fcc7c18159fd3393fc4a64468
+- AI Core SQLite regression tests (run 50128184793, job 154568022146): **success**. Both feature and unit test steps completed successfully.
+- Security dependency audit (run 50128184996, job 154568022311): **success**.
+- Live Persian Piper/Faster-Whisper round trip and WebSocket replay-protection checks (run 50128184646, job 154568020862): **success**.
+- Real Laravel AI browser and approval lifecycle (run 50128184587): still in progress at last poll; Assistant 4 browser/accessibility passed, Laravel server started, browser-to-Laravel AI API validation was running; action/form approval lifecycle still pending.
+- Live Qwen3 Persian inference and structured tool calls (run 50128184726): still in progress at last poll. Ollama started and the exact Qwen model was pulled/verified; inference/function-call tests were running.
+- AI Core static/frontend, Non-Moadian SQLite, Assistant 2 quality/MySQL/payment and other parallel jobs were cancelled or skipped during overlapping PR workflow activity. These are not passes.
+- Assistant 2 MySQL rollback job logged a missing migrations table after the preceding migration step was cancelled; the job was cancelled and this does not establish a product migration defect. A clean uninterrupted MySQL 8.4 run is still required.
+- The earlier full SQLite quality run on pre-fix candidate 8ea8d4f failed for the two test defects documented above. Both tests were corrected before candidate 820cd07, and AI Core SQLite regression tests now pass; the complete 1,251-test suite still needs a clean run.
+
+### Local test guide
+- Updated FULL-APPLICATION-INTELLIGENCE-LOCAL-TESTING.md to test the exact merged origin/development commit only after the user authorizes the merge.
+- The guide uses an isolated detached Git worktree and a separate local database; it explicitly preserves the existing C:\wamp64\www\lenya checkout, its .env and database.
+- Do not use the feature branch as a substitute for testing the merged development branch after merge.
+
+### Remaining release gates
+1. Poll browser/API/action lifecycle and live Qwen runs to completion; inspect failures.
+2. Obtain clean uninterrupted full SQLite and MySQL 8.4 suites, including migrations rollback/reapply, plus static checks, frontend contracts and production build.
+3. Review all cancelled/skipped checks; rerun where required. No cancelled or skipped job counts as passed.
+4. The action catalog remains partial: 24 source-level tool keys, with only 3 executable writes; route registry has 69 explicit destinations while the app inventory is larger. Full application action and route coverage and a durable multi-step write workflow engine remain incomplete. Keep the scope transparent; do not claim unrestricted whole-app control.
+5. Keep PR #166 Draft until all required checks and review findings are resolved. Merge into development only after explicit user authorization. main remains untouched.
+6. After authorized merge, follow the updated local-testing guide to bring the merged development build onto the user's WAMP machine.
+
+**Current status:** core AI SQLite, dependency audit and Persian voice round-trip checks passed on the application candidate; browser/API/action and live Qwen checks were still running at last poll; complete cross-database CI and full application coverage are not yet finished. Not merge-ready.
+
+
+## Validation delta — browser/API approval lifecycle completed (2026-12-17)
+
+- PR #166 browser validation run 50128184587, job 154568019414: **success**.
+- Assistant 4 browser/accessibility test passed.
+- Real browser-to-Laravel AI API validation completed.
+- Real browser test completed the workspace tool and form preview → explicit approval → execute lifecycle against Laravel and the test database: 1 test passed, 0 failed.
+- Persian Piper/Faster-Whisper voice round-trip and WebSocket replay-protection run 50128184646: **success**.
+- AI Core SQLite regression run 50128184793: **success**.
+- Security audit run 50128184996: **success**.
+- Live Qwen3 Persian generation and structured tool-call run 50128184726 remained **in progress** at the last poll; exact model pull/verification succeeded.
+- Full application quality/static/frontend and uninterrupted MySQL 8.4 validation are still not green. Do not treat cancelled jobs or skipped jobs as passes.
+
+
+## Resume update — CI formatting repair and latest-head validation (2026-12-17)
+
+### Branch state
+- Work branch: `feature/flame-full-application-intelligence`.
+- Application/test formatting repair commit: `648597eaca3faf051100ed07c4287a5d0b2966f5` (current branch head before this checkpoint update).
+- `development` base remains `0339f608ea3055254128e7008210a1311838a14d`; branch comparison is 69 commits ahead, 0 behind.
+- `main` and `development` compare identical at `0339f608ea3055254128e7008210a1311838a14d`. Neither branch was modified.
+- PR #166 remains Draft, open and unmerged.
+
+### CI failure diagnosed and repaired
+- On the prior feature head, AI Core static/frontend job failed only the changed-PHP formatting gate; the AI Core SQLite regression job passed.
+- The formatter reported seven files with style/import/type-hint issues. Applied the exact formatter-indicated corrections to:
+  - `app/Ai/Actions/Providers/PersonalFinanceReadToolProvider.php`
+  - `app/Ai/Actions/Providers/VerticalOperationsReadToolProvider.php`
+  - `app/Ai/Knowledge/NavigationToolProvider.php`
+  - `tests/Feature/Ai/Actions/PersonalFinanceReadToolTest.php`
+  - `tests/Feature/Ai/Actions/VerticalOperationsReadToolTest.php`
+  - `tests/Feature/Ai/NavigationTargetRegistryTest.php`
+  - `tests/Unit/Ai/Core/Orchestration/PromptComposerVerticalGuidanceTest.php`
+- These are formatting/import/type-hint-only changes; no business behavior or Flame visual source was changed.
+
+### Validation snapshot
+- Previous candidate Qwen3 Persian inference/function-call job: run `50128184726`, success. A new exact-head Qwen run `50129476461` is in progress.
+- Previous candidate browser/API/approval lifecycle: run `50128184587`, success. New exact-head browser validation `50129476529` is in progress.
+- Previous candidate Persian Piper/Faster-Whisper and WebSocket replay checks: run `50128184646`, success. New exact-head voice run `50129477439` is in progress.
+- Previous candidate AI Core SQLite regression: run `50128184793`, success. New exact-head AI Core run `50129476552` is queued.
+- Previous candidate security audit: run `50128184996`, success. New exact-head push audit `50129468515` completed its Composer/npm audit steps successfully; job cleanup was still in progress at last poll. A separate PR audit `50129476688` is queued.
+- Assistant 2 quality/MySQL/payment run `50129477090` is queued; its earlier candidate showed the same formatter failure in quality, while SQLite purchase receipt tests and migration rollback/reapply passed before the formatting gate. MySQL and payment had not yet completed.
+- Full general tests run `50129468436` had no jobs available at last poll; complete SQLite suite remains unverified.
+- Queued, pending, skipped or cancelled jobs are not counted as passed. No final-head green conclusion is recorded yet.
+
+### Remaining release gates
+1. Poll exact-head workflows for formatting/static/frontend, complete SQLite, MySQL 8.4 and migration rollback/reapply, browser/API/action approval lifecycle, live Qwen and Persian voice.
+2. Inspect any new failure logs and fix only evidenced defects on this feature branch; rerun validation after every code fix.
+3. Expand application read/action coverage only through existing domain services and explicit permissions. Current catalog remains partial (24 source-level tool keys, only 3 executable writes, 69 registered navigation destinations); no unrestricted database/route executor and no durable multi-step write engine exist yet.
+4. Keep Flame appearance, animation, color, microphone and launcher unchanged.
+5. Keep PR #166 Draft. No merge, rebase, force-push, reset or branch deletion. Merge to `development` only after all release gates pass and the owner explicitly authorizes it. Keep `main` untouched.
+
+**Status:** formatting repair committed; exact-head CI is queued/in progress. Not merge-ready.
+
+
+## Resume update — expanded Shared Operations action coverage (2026-12-17)
+
+### Branch and governance
+- Work branch: feature/flame-full-application-intelligence.
+- Latest implementation/test commit: 8970a7f8dc920d6b972ca83238b4c3d568aa3362.
+- Latest documentation commit before this checkpoint refresh: 81ae7994229a0fc00d2bf7d893c4ebd71589c7d2.
+- development remains at 0339f608ea3055254128e7008210a1311838a14d; feature branch is 84 commits ahead and 0 behind.
+- main and development compare identical at 0339f608ea3055254128e7008210a1311838a14d.
+- PR #166 remains Draft, open and unmerged, targeting development at that same base SHA.
+- No changes were made to development or main; no merge, rebase, force-push, reset or branch deletion.
+- No Flame visual, animation, color, microphone, launcher or panel source file was changed.
+
+### New executable operations
+Added app/Ai/Actions/Providers/SharedOperationsActionToolProvider.php and registered it in ActionsServiceProvider. It adds five specific tools, not a generic route executor:
+1. operations.party.create → SharedOperationsService::storeParty
+2. operations.category.create → SharedOperationsService::storeCategory
+3. operations.warehouse.create → SharedOperationsService::storeWarehouse
+4. operations.unit.create → SharedOperationsService::storeUnit
+5. operations.product.create → SharedOperationsService::storeProduct
+
+All require operations.manage, active business Workspace scope and explicit approval. They use strict per-tool schemas, fresh scope checks, preview snapshots and the existing ActionLifecycleService. Product idempotency is derived from the trusted action UUID. No controller dispatch, arbitrary URL, raw SQL or generic mutation endpoint is exposed.
+
+### Tests added
+- Added tests/Feature/Ai/Actions/SharedOperationsActionToolProviderTest.php.
+- It exercises party, category, warehouse, unit and product creation through Preview → explicit Approval → Execute.
+- It checks the business records are not created during preview and checks that a member without operations.manage does not see the write tools.
+- Exact-head CI is pending; these tests have not yet been reported green.
+
+### Catalog and operation matrix
+- docs/flame/ACTION_CATALOG.md now records 29 source-level keys, of which 8 are executable writes (3 existing plus 5 new).
+- Added docs/flame/OPERATION_COVERAGE_MATRIX.md, mapping the current capability and gaps across personal finance, business finance, shared operations, store, Hospitality, Restaurant, Gaming, Manufacturing, Projects, Payroll, Tax, Loyalty, Growth, integrations, subscriptions and account security.
+- Existing route inventory baseline remains 29 route files, 545 direct route declarations and 131 React pages; 69 AI navigation destinations are not equivalent to full operational coverage.
+
+### CI snapshot
+- New exact-head PR test workflow 50131666641 is pending/queued at last poll.
+- New exact-head security audit 50131666790 is queued.
+- New exact-head browser validation 50131666672 is queued.
+- New exact-head Persian voice validation 50131666648 is queued.
+- New exact-head Qwen inference validation 50131666631 is queued.
+- New exact-head payment gateway validation 50131666630 is queued.
+- New exact-head Operations MySQL validation 50131666726 is pending.
+- Earlier application candidate 05a0947c68eb3bada50e5d9353d4aa72b888eaa9 had a security audit success, but full SQLite was still running and MySQL migrations were still running when last checked. That result predates the five-action expansion and does not validate the current code.
+- Queued, skipped or cancelled jobs are not counted as passed. No exact-head green result is recorded yet.
+
+### Remaining full-coverage work
+- The five new actions cover only foundational Shared Operations setup. They do not complete all Shared Operations or all Lenya operations.
+- Still missing in Shared Operations: product/category/unit/warehouse update and status changes, unit conversions, inventory adjustment/transfer/stocktake, purchasing/sales lifecycle, receipts/returns, POS and cash-register operations.
+- Continue next with draft purchase/sale creation and other non-final operations. Keep posting, stock-impacting, financial settlement and external side effects behind separate risk policies and approval semantics; do not lower risk classifications to make them executable.
+- Then implement the remaining vertical, manufacturing, projects, finance, payroll, tax, loyalty, personal-finance and integration operation families according to docs/flame/OPERATION_COVERAGE_MATRIX.md.
+- Personal-finance writes need a dedicated personal-scope lifecycle; do not weaken the workspace-only ToolPermissionGuard.
+- Full coverage requires positive and negative authorization tests per operation, exact-head SQLite/MySQL/voice/browser CI, complete route/page reconciliation and owner-side WAMP acceptance.
+
+**Status:** five new approved Shared Operations writes are implemented and covered by tests, but exact-head CI is pending and full application operation coverage remains incomplete. Not merge-ready.
+
+
+## CI refresh — latest PR head (2026-12-17)
+- The full PR validation run set started for implementation commit 8970a7f8dc920d6b972ca83238b4c3d568aa3362 was cancelled when documentation-only commits advanced the branch; cancelled runs are not passes.
+- Current PR head before this checkpoint refresh is 7de918a86de736cef0cc0fc52903c48b40081f72. It contains the same application/test source as 8970a7f8dc920d6b972ca83238b4c3d568aa3362; commits after the latter are documentation/checkpoint-only.
+- Latest PR checks observed for the current head: tests 50131887370 (pending; no jobs exposed yet), security audit 50131887557 (queued), browser/API/action 50131887503 (queued), AI Core static/SQLite 50131887371 (queued), Assistant 2 quality/MySQL/payment/security 50131887284 (queued), Assistant 3 memory/RAG 50131887242 (pending), Juliet validation 50131887352 (pending). No current-head green result is recorded.
+- Current head still has 29 source-level tools and 8 approved writes. Exact-head test of all five Shared Operations actions is pending.
+- Do not infer pass from older candidate runs or from skipped/cancelled jobs. Keep PR #166 Draft and unmerged.
+
+
+## Resume update — CI failure repair and purchase/sales draft actions (2026-12-17)
+
+### Verified repository state before this update
+- Feature branch was at `9cfade7d5976b08e71294599e064e635a3533dc6`; PR #166 was open, Draft, unmerged and targeted `development`.
+- `development` and `main` were both at `0339f608ea3055254128e7008210a1311838a14d`; no feature changes were present on either.
+- The previous checkpoint's head and CI run references were stale. Latest observed exact-head PR runs for 9cfade7 completed with failures in formatting, full SQLite, Assistant 3 Pint and MySQL. Security audit, Assistant 4, Faki, Persian voice, AI live/browser, payment, document intelligence and Juliet validation completed successfully. Skipped jobs are not passes.
+
+### CI defects identified and corrected on feature branch
+- Pint reported two formatting defects: PHPDoc alignment in `SharedOperationsActionToolProvider.php` and a fully-qualified ToolRegistry reference in the feature test.
+- Full SQLite and Assistant 2 quality tests exposed the same fixture defect: the test used a measurement-unit symbol already seeded in the selected category. The fixture now uses a unique custom unit symbol/name and custom category; domain uniqueness enforcement was not weakened.
+- Corrective commits: `bbfcbaee97a308d5d6fab063efa147926f2f0459` (provider formatting), `581498bb0892bb17a149608af1cf5e1e6c76f95b` (fixture), `b18ad88a679140ef8e290b8bff2bf756a43cf2e1` (draft operations), `c076c0bb3b4f71a764c80f0031c6074c9f6c3da2` (tests).
+
+### New approved operations
+- `operations.purchase.draft.create` → `SharedOperationsService::createPurchase`.
+- `operations.sale.draft.create` → `SharedOperationsService::createSale`.
+- Both use strict bounded line schemas, workspace `operations.manage` permission, Preview → explicit Approval → snapshot verification → Execute, and server-derived idempotency from the trusted action UUID.
+- These actions create draft documents only. They do not receive purchases, post sales, move or reserve stock, settle accounts or capture payments.
+- Feature tests now exercise both draft paths and verify the resulting purchase/sales order records and item rows. The exact-head tests have not yet rerun after these changes.
+
+### Catalog state
+- Source-level tools: 31.
+- Executable writes: 10 (3 prior + 5 Shared Operations setup + 2 purchase/sales drafts).
+- `docs/flame/ACTION_CATALOG.md` and `docs/flame/OPERATION_COVERAGE_MATRIX.md` updated to reflect the seven Shared Operations writes and remaining gaps.
+
+### Files changed in this resume
+- `app/Ai/Actions/Providers/SharedOperationsActionToolProvider.php`
+- `tests/Feature/Ai/Actions/SharedOperationsActionToolProviderTest.php`
+- `docs/flame/ACTION_CATALOG.md`
+- `docs/flame/OPERATION_COVERAGE_MATRIX.md`
+- This checkpoint and `docs/DEVELOPMENT_CHECKPOINT.md` are being refreshed.
+- No Flame visual, animation, color, microphone, launcher or panel source files changed.
+
+### Next actions
+1. Confirm latest branch head and poll exact-head CI after the above code changes. Fix evidenced failures and rerun.
+2. Continue Shared Operations: product/category/unit/warehouse update/status, unit conversions, stock adjustments/transfers/stocktakes, receipts/returns, POS and cash shifts. Keep irreversible/financial/stock-posting actions in separately reviewed risk policies.
+3. Continue the domain matrix across Store, Hospitality, Restaurant, Gaming, Manufacturing, Projects, Finance, Payroll, Tax, Loyalty, Personal Finance, Integrations and Growth; use existing domain services and explicit scope checks only.
+4. Add positive and negative authorization, tenant/workspace/branch isolation, idempotency, preview non-mutation and approval snapshot tests for every write.
+5. Reconcile runtime routes/pages with the matrix and complete full SQLite, MySQL 8.4, security, browser/API/action, Persian voice and live inference validation.
+6. Keep PR #166 Draft and unmerged. Do not modify `development` or `main`; no merge, rebase, force-push, reset or branch deletion. Owner-side WAMP acceptance remains a release gate.
+
+**Status:** partial and not merge-ready. Exact-head CI after the latest code commits is pending. Full application coverage is still incomplete.
+
+
+## Resume update — Shared Operations expansion (2026-12-17)
+
+### Verified branch governance
+- Working branch: `feature/flame-full-application-intelligence`.
+- PR #166 remains Draft, open and unmerged, targeting `development`.
+- Last verified `development` SHA: `0339f608ea3055254128e7008210a1311838a14d`.
+- Last verified `main` SHA: `0339f608ea3055254128e7008210a1311838a14d`.
+- No changes were made to either protected branch.
+
+### New work in this tranche
+- Rebuilt `SharedOperationsActionToolProvider.php` as a clean complete PHP class after detecting malformed source content from an earlier patch. Current provider source commit: `5557295fc58100dd8780dc2700542d9bc1d546cb`; follow-up preview fix commit: `2bff5300818f6ff66b52196ff9b086958bc691da`.
+- Added five status tools: `operations.party.status.set`, `operations.category.status.set`, `operations.warehouse.status.set`, `operations.unit.status.set`, `operations.product.status.set`.
+- Added category and warehouse update tools: `operations.category.update`, `operations.warehouse.update`.
+- All use the existing `operations.manage` permission, strict schemas, Preview → explicit Approval → snapshot verification → Execute, and existing domain service authorization/history constraints. Warehouse status/update operations retain branch/stock/reservation/pending-document restrictions; standard system units cannot be disabled.
+- Purchase and sales draft actions remain draft-only and derive idempotency from trusted action UUIDs.
+
+### Test and documentation changes
+- Feature test expected catalog now includes all 14 Shared Operations writes and verifies preview contracts for the five status actions plus category/warehouse updates; it verifies these tools are not listed for a member without `operations.manage`.
+- Test file change: `23985c3d14cdd844d1e11b97ee4dbc1ea07eab38` (after the previous status test commit).
+- `ACTION_CATALOG.md` and `OPERATION_COVERAGE_MATRIX.md` now state 38 source-level tool keys and 17 executable writes, with 14 Shared Operations writes.
+- Exact-head test execution is not yet confirmed. Queued CI checks at the last poll included Laravel AI browser/approval and Persian voice; separate latest checks must be polled. Queued/skipped jobs are not passes.
+
+### Files changed
+- `app/Ai/Actions/Providers/SharedOperationsActionToolProvider.php`
+- `tests/Feature/Ai/Actions/SharedOperationsActionToolProviderTest.php`
+- `docs/flame/ACTION_CATALOG.md`
+- `docs/flame/OPERATION_COVERAGE_MATRIX.md`
+- This checkpoint and `docs/DEVELOPMENT_CHECKPOINT.md`.
+
+### Next actions
+1. Poll all exact-head check-runs and job logs. Run/repair the provider feature suite and Pint/quality checks; do not claim success until exact-head results pass.
+2. Add product/unit update and product-specific conversion actions.
+3. Expose inventory adjustment, transfer and stocktake only with separately reviewed inventory risk/approval semantics and branch/stock tests.
+4. Expose purchase receipt, sale posting, returns, POS and cash shift/movement only after separate risk and financial permission review; never downgrade critical risk to make tools available.
+5. Continue the Hospitality, Restaurant, Gaming, Manufacturing, Projects, Finance, Payroll, Tax, Loyalty, Personal Finance, Integrations and Growth operation inventories. Personal finance needs its own owner-only lifecycle.
+6. Reconcile all runtime routes/pages and complete exact-head SQLite/MySQL, security, browser/API/action, voice and local WAMP acceptance.
+7. Keep PR #166 Draft and unmerged. Do not change `development` or `main`; no merge/rebase/force-push/reset/branch deletion.
+8. Preserve Flame visuals, color, animation, microphone and launcher unchanged.
+
+**Status:** partial; 14 Shared Operations writes and 38 total source-level tools are catalogued. CI and full application coverage are not complete. Not merge-ready.

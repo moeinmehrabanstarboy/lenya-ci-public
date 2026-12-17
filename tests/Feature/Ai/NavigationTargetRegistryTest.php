@@ -7,9 +7,13 @@ use App\Ai\Core\Runtime\RuntimeChunk;
 use App\Ai\Knowledge\NavigationTargetRegistry;
 use App\Ai\Knowledge\NavigationToolProvider;
 use App\Models\AiConversation;
+use App\Models\Plan;
 use App\Models\Tenant;
 use App\Models\User;
 use App\Models\Workspace;
+use App\Services\Tenancy\ProvisionPersonalTenant;
+use App\Services\Workspaces\CreateBranch;
+use App\Services\Workspaces\CreateBusinessWorkspace;
 use App\Support\Tenancy\CurrentTenant;
 use App\Support\Workspaces\CurrentWorkspace;
 use Illuminate\Auth\Access\AuthorizationException;
@@ -26,6 +30,7 @@ class NavigationTargetRegistryTest extends TestCase
     public function test_registry_returns_only_registered_internal_targets_for_current_workspace(): void
     {
         $owner = User::factory()->create();
+        app(ProvisionPersonalTenant::class)->execute($owner);
         $tenant = Tenant::query()->create([
             'name' => 'AI navigation tenant',
             'created_by' => $owner->getKey(),
@@ -72,6 +77,14 @@ class NavigationTargetRegistryTest extends TestCase
         $this->assertContains('workspace.restaurant', $targetKeys);
         $this->assertContains('workspace.manufacturing', $targetKeys);
         $this->assertContains('workspace.tax_invoices', $targetKeys);
+        $this->assertContains('workspace.financial_accounts', $targetKeys);
+        $this->assertContains('workspace.financial_balances', $targetKeys);
+        $this->assertContains('workspace.payroll', $targetKeys);
+        $this->assertContains('workspace.payroll_reports', $targetKeys);
+        $this->assertContains('workspace.manufacturing', $targetKeys);
+        $this->assertContains('workspace.projects', $targetKeys);
+        $this->assertContains('workspace.api_tokens', $targetKeys);
+        $this->assertContains('workspace.webhooks', $targetKeys);
 
         foreach ($result['targets'] as $target) {
             $this->assertTrue(str_starts_with($target['url'], '/'));
@@ -110,10 +123,34 @@ class NavigationTargetRegistryTest extends TestCase
             ],
         ], $preview);
 
-        $this->assertSame([], $provider->definitions([
+        $privateDefinitions = $provider->definitions([
             'conversation_scope' => 'private',
             'user' => $owner,
-        ]));
+        ]);
+
+        $this->assertCount(1, $privateDefinitions);
+        $this->assertSame('navigation.open', $privateDefinitions[0]['key']);
+        $this->assertContains(
+            'personal.finance',
+            $privateDefinitions[0]['parameters']['properties']['target_key']['enum'],
+        );
+        $privatePreview = $provider->preview('navigation.open', [
+            'target_key' => 'personal.finance',
+        ], [
+            'conversation_scope' => 'private',
+            'user' => $owner,
+        ]);
+        $this->assertSame([
+            'target' => [
+                'id' => 'personal.finance',
+                'label' => 'مدیریت مالی شخصی',
+            ],
+        ], $privatePreview);
+
+        $privateCatalog = app(NavigationTargetRegistry::class)->forPrivateUser($owner);
+        $this->assertNull($privateCatalog['workspace_id']);
+        $this->assertContains('personal.finance.accounts', array_column($privateCatalog['targets'], 'key'));
+        $this->assertContains('personal.finance.transactions', array_column($privateCatalog['targets'], 'key'));
 
         $member = User::factory()->create();
         DB::table('tenant_user')->insert([
@@ -257,5 +294,47 @@ class NavigationTargetRegistryTest extends TestCase
         $this->assertSame(1, $runtime->calls);
         $this->assertNull(app(CurrentTenant::class)->get());
         $this->assertNull(app(CurrentWorkspace::class)->get());
+    }
+
+    public function test_branch_navigation_uses_only_a_branch_resolved_by_the_vertical_access_service(): void
+    {
+        $owner = User::factory()->create();
+        $tenant = app(ProvisionPersonalTenant::class)->execute($owner);
+        $tenant->subscription()->firstOrFail()->update([
+            'plan_id' => Plan::query()->where('code', 'growth')->firstOrFail()->getKey(),
+        ]);
+
+        $workspace = app(CreateBusinessWorkspace::class)->execute(
+            $owner,
+            ['name' => 'فضای کاری ناوبری هتل'],
+            [
+                'name' => 'سازمان ناوبری هتل',
+                'business_type' => 'hotel',
+            ],
+        );
+        app(CurrentWorkspace::class)->set($workspace);
+
+        $branch = app(CreateBranch::class)->execute($workspace, $owner, [
+            'name' => 'شعبه رزروهای مجاز',
+            'city' => 'تهران',
+            'is_main' => true,
+        ]);
+
+        $result = app(NavigationTargetRegistry::class)->forUser($owner);
+        $targets = collect($result['targets'])->keyBy('key');
+
+        $this->assertArrayHasKey('workspace.hospitality.reservations', $targets->all());
+        $this->assertArrayHasKey('workspace.hospitality.housekeeping', $targets->all());
+        $this->assertArrayNotHasKey('workspace.restaurant.menu', $targets->all());
+
+        $expectedUrl = route('workspaces.hospitality.reservations', [
+            'workspace' => $workspace->getKey(),
+            'branch' => $branch->getKey(),
+        ], false);
+
+        $this->assertSame(
+            $expectedUrl,
+            $targets->get('workspace.hospitality.reservations')['url'],
+        );
     }
 }

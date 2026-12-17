@@ -332,12 +332,6 @@ export default function AssistantChat({
         let active = true;
         setNavigationTargets([]);
 
-        if (!currentWorkspace?.id) {
-            return () => {
-                active = false;
-            };
-        }
-
         void aiClient
             .listNavigationTargets<unknown>()
             .then((result) => {

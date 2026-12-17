@@ -1,0 +1,419 @@
+<?php
+
+namespace Tests\Feature\Ai\Actions;
+
+use App\Ai\Actions\ActionLifecycleService;
+use App\Ai\Actions\ActionsServiceProvider;
+use App\Ai\Actions\Providers\SharedOperationsActionToolProvider;
+use App\Models\Plan;
+use App\Models\User;
+use App\Services\Tenancy\ProvisionPersonalTenant;
+use App\Services\Workspaces\CreateBusinessWorkspace;
+use App\Support\Tenancy\CurrentTenant;
+use App\Support\Workspaces\CurrentWorkspace;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\DB;
+use Tests\TestCase;
+
+final class SharedOperationsActionToolProviderTest extends TestCase
+{
+    use RefreshDatabase;
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+
+        app()->instance(CurrentTenant::class, new CurrentTenant);
+        app()->instance(CurrentWorkspace::class, new CurrentWorkspace);
+        app()->register(ActionsServiceProvider::class);
+    }
+
+    public function test_shared_operations_drafts_and_setup_require_the_approved_action_lifecycle(): void
+    {
+        $owner = User::factory()->create();
+        $tenant = app(ProvisionPersonalTenant::class)->execute($owner);
+        app(CurrentTenant::class)->set($tenant);
+
+        $growthPlan = Plan::query()->where('code', 'growth')->firstOrFail();
+        $tenant->subscription()->firstOrFail()->update([
+            'plan_id' => $growthPlan->getKey(),
+        ]);
+
+        $workspace = app(CreateBusinessWorkspace::class)->execute(
+            $owner,
+            ['name' => 'فضای کاری ابزارهای عملیات'],
+            [
+                'name' => 'سازمان ابزارهای عملیات',
+                'business_type' => 'retail',
+            ],
+        );
+        app(CurrentWorkspace::class)->set($workspace);
+
+        $context = [
+            'request_id' => 'operations-action-provider-test',
+            'user' => $owner,
+            'tenant' => $tenant,
+            'workspace' => $workspace,
+            'tenant_id' => (int) $tenant->getKey(),
+            'workspace_id' => (int) $workspace->getKey(),
+            'conversation_scope' => 'workspace',
+        ];
+
+        $provider = app(SharedOperationsActionToolProvider::class);
+        $keys = array_column($provider->definitions($context), 'key');
+
+        $this->assertSame([
+            'operations.party.create',
+            'operations.category.create',
+            'operations.warehouse.create',
+            'operations.unit.create',
+            'operations.product.create',
+            'operations.purchase.draft.create',
+            'operations.sale.draft.create',
+            'operations.product.unit_conversion.set',
+            'operations.party.update',
+            'operations.unit.update',
+            'operations.product.update',
+            'operations.category.update',
+            'operations.warehouse.update',
+            'operations.party.status.set',
+            'operations.category.status.set',
+            'operations.warehouse.status.set',
+            'operations.unit.status.set',
+            'operations.product.status.set',
+        ], $keys);
+
+        foreach ([
+            ['operations.party.update', ['party_id' => 1, 'expected_revision' => 1, 'name' => 'طرف اصلاح‌شده', 'type' => 'supplier']],
+            ['operations.unit.update', ['unit_id' => 1, 'name' => 'واحد اصلاح‌شده', 'category' => 'custom']],
+            ['operations.product.update', ['product_id' => 1, 'name' => 'کالای اصلاح‌شده', 'type' => 'product', 'unit_id' => 1, 'expected_revision' => 1, 'category_id' => null]],
+            ['operations.product.unit_conversion.set', ['product_id' => 1, 'from_unit_id' => 2, 'purpose' => 'purchase', 'factor' => 12]],
+            ['operations.category.update', ['category_id' => 1, 'name' => 'دسته ویرایش‌شده']],
+            ['operations.warehouse.update', ['warehouse_id' => 1, 'name' => 'انبار ویرایش‌شده', 'branch_id' => null]],
+            ['operations.party.status.set', ['party_id' => 1, 'status' => 'inactive']],
+            ['operations.category.status.set', ['category_id' => 1, 'status' => 'inactive']],
+            ['operations.warehouse.status.set', ['warehouse_id' => 1, 'status' => 'inactive']],
+            ['operations.unit.status.set', ['unit_id' => 1, 'status' => 'inactive']],
+            ['operations.product.status.set', ['product_id' => 1, 'status' => 'inactive']],
+        ] as [$toolKey, $arguments]) {
+            $preview = $provider->preview($toolKey, $arguments, $context);
+            $this->assertSame($toolKey, $preview['operation']);
+            $this->assertNotSame('', $preview['subject_name']);
+            if (str_ends_with($toolKey, '.status.set')) {
+                $this->assertStringContainsString('inactive', $preview['summary']);
+            } elseif (str_ends_with($toolKey, '.update')) {
+                $this->assertStringContainsString('ویرایش', $preview['summary']);
+            } else {
+                $this->assertStringContainsString('ضریب تبدیل', $preview['summary']);
+            }
+        }
+
+        $partyArguments = [
+            'name' => 'تأمین‌کننده آزمایشی',
+            'type' => 'supplier',
+        ];
+
+        $partyAction = app(ActionLifecycleService::class)->createPreview(
+            'operations.party.create',
+            $partyArguments,
+            'operations-party-create-0001',
+            $context,
+        );
+
+        $this->assertDatabaseMissing('operations_parties', [
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $workspace->getKey(),
+            'name' => $partyArguments['name'],
+        ]);
+
+        app(ActionLifecycleService::class)->approve(
+            (string) $partyAction->public_id,
+            (string) $partyAction->snapshot_hash,
+            $context,
+        );
+        $completedParty = app(ActionLifecycleService::class)->execute(
+            (string) $partyAction->public_id,
+            (string) $partyAction->snapshot_hash,
+            $context,
+        );
+
+        $this->assertSame('completed', $completedParty->status);
+        $this->assertDatabaseHas('operations_parties', [
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $workspace->getKey(),
+            'name' => $partyArguments['name'],
+            'type' => 'supplier',
+        ]);
+
+        $unitArguments = [
+            'name' => 'واحد سفارشی هوش مصنوعی',
+            'category' => 'custom',
+            'symbol' => 'ai-unit-test',
+        ];
+
+        $unitAction = app(ActionLifecycleService::class)->createPreview(
+            'operations.unit.create',
+            $unitArguments,
+            'operations-unit-create-0001',
+            $context,
+        );
+        app(ActionLifecycleService::class)->approve(
+            (string) $unitAction->public_id,
+            (string) $unitAction->snapshot_hash,
+            $context,
+        );
+        $completedUnit = app(ActionLifecycleService::class)->execute(
+            (string) $unitAction->public_id,
+            (string) $unitAction->snapshot_hash,
+            $context,
+        );
+
+        $this->assertSame('completed', $completedUnit->status);
+        $this->assertDatabaseHas('operations_units', [
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $workspace->getKey(),
+            'name' => $unitArguments['name'],
+        ]);
+
+        $categoryArguments = ['name' => 'دسته‌بندی آزمایشی'];
+        $categoryAction = app(ActionLifecycleService::class)->createPreview(
+            'operations.category.create',
+            $categoryArguments,
+            'operations-category-create-0001',
+            $context,
+        );
+        app(ActionLifecycleService::class)->approve(
+            (string) $categoryAction->public_id,
+            (string) $categoryAction->snapshot_hash,
+            $context,
+        );
+        $completedCategory = app(ActionLifecycleService::class)->execute(
+            (string) $categoryAction->public_id,
+            (string) $categoryAction->snapshot_hash,
+            $context,
+        );
+
+        $this->assertSame('completed', $completedCategory->status);
+        $this->assertDatabaseHas('operations_categories', [
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $workspace->getKey(),
+            'name' => $categoryArguments['name'],
+        ]);
+
+        $warehouseArguments = ['name' => 'انبار آزمایشی دستیار'];
+        $warehouseAction = app(ActionLifecycleService::class)->createPreview(
+            'operations.warehouse.create',
+            $warehouseArguments,
+            'operations-warehouse-create-0001',
+            $context,
+        );
+        app(ActionLifecycleService::class)->approve(
+            (string) $warehouseAction->public_id,
+            (string) $warehouseAction->snapshot_hash,
+            $context,
+        );
+        $completedWarehouse = app(ActionLifecycleService::class)->execute(
+            (string) $warehouseAction->public_id,
+            (string) $warehouseAction->snapshot_hash,
+            $context,
+        );
+
+        $this->assertSame('completed', $completedWarehouse->status);
+        $this->assertDatabaseHas('operations_warehouses', [
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $workspace->getKey(),
+            'name' => $warehouseArguments['name'],
+        ]);
+
+        $productArguments = [
+            'name' => 'کالای آزمایشی دستیار',
+            'type' => 'product',
+            'unit' => 'عدد',
+            'track_inventory' => true,
+        ];
+
+        $productAction = app(ActionLifecycleService::class)->createPreview(
+            'operations.product.create',
+            $productArguments,
+            'operations-product-create-0001',
+            $context,
+        );
+        app(ActionLifecycleService::class)->approve(
+            (string) $productAction->public_id,
+            (string) $productAction->snapshot_hash,
+            $context,
+        );
+        $completedProduct = app(ActionLifecycleService::class)->execute(
+            (string) $productAction->public_id,
+            (string) $productAction->snapshot_hash,
+            $context,
+        );
+
+        $this->assertSame('completed', $completedProduct->status);
+        $this->assertDatabaseHas('operations_products', [
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $workspace->getKey(),
+            'name' => $productArguments['name'],
+            'type' => 'product',
+        ]);
+
+        $warehouseId = (int) DB::table('operations_warehouses')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('name', $warehouseArguments['name'])
+            ->value('id');
+        $productId = (int) DB::table('operations_products')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('name', $productArguments['name'])
+            ->value('id');
+        $supplierId = (int) DB::table('operations_parties')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('name', $partyArguments['name'])
+            ->value('id');
+
+        $purchaseArguments = [
+            'warehouse_id' => $warehouseId,
+            'party_id' => $supplierId,
+            'currency' => 'IRR',
+            'items' => [[
+                'product_id' => $productId,
+                'quantity' => 2,
+                'unit_price' => 12000,
+            ]],
+        ];
+        $purchaseAction = app(ActionLifecycleService::class)->createPreview(
+            'operations.purchase.draft.create',
+            $purchaseArguments,
+            'operations-purchase-draft-create-0001',
+            $context,
+        );
+        app(ActionLifecycleService::class)->approve(
+            (string) $purchaseAction->public_id,
+            (string) $purchaseAction->snapshot_hash,
+            $context,
+        );
+        $completedPurchase = app(ActionLifecycleService::class)->execute(
+            (string) $purchaseAction->public_id,
+            (string) $purchaseAction->snapshot_hash,
+            $context,
+        );
+
+        $this->assertSame('completed', $completedPurchase->status);
+        $this->assertDatabaseHas('operations_purchase_orders', [
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $workspace->getKey(),
+            'warehouse_id' => $warehouseId,
+            'status' => 'draft',
+            'currency' => 'IRR',
+        ]);
+        $this->assertDatabaseHas('operations_purchase_order_items', [
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $workspace->getKey(),
+            'product_id' => $productId,
+            'quantity' => '2.0000',
+        ]);
+
+        $saleArguments = [
+            'warehouse_id' => $warehouseId,
+            'currency' => 'IRR',
+            'items' => [[
+                'product_id' => $productId,
+                'quantity' => 1,
+                'unit_price' => 15000,
+            ]],
+        ];
+        $saleAction = app(ActionLifecycleService::class)->createPreview(
+            'operations.sale.draft.create',
+            $saleArguments,
+            'operations-sale-draft-create-0001',
+            $context,
+        );
+        app(ActionLifecycleService::class)->approve(
+            (string) $saleAction->public_id,
+            (string) $saleAction->snapshot_hash,
+            $context,
+        );
+        $completedSale = app(ActionLifecycleService::class)->execute(
+            (string) $saleAction->public_id,
+            (string) $saleAction->snapshot_hash,
+            $context,
+        );
+
+        $this->assertSame('completed', $completedSale->status);
+        $this->assertDatabaseHas('operations_sales_orders', [
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $workspace->getKey(),
+            'warehouse_id' => $warehouseId,
+            'status' => 'draft',
+            'currency' => 'IRR',
+        ]);
+        $this->assertDatabaseHas('operations_sales_order_items', [
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $workspace->getKey(),
+            'product_id' => $productId,
+            'quantity' => '1.0000',
+        ]);
+    }
+
+    public function test_shared_operations_actions_are_not_available_without_operations_manage_permission(): void
+    {
+        $owner = User::factory()->create();
+        $tenant = app(ProvisionPersonalTenant::class)->execute($owner);
+        app(CurrentTenant::class)->set($tenant);
+
+        $growthPlan = Plan::query()->where('code', 'growth')->firstOrFail();
+        $tenant->subscription()->firstOrFail()->update([
+            'plan_id' => $growthPlan->getKey(),
+        ]);
+
+        $workspace = app(CreateBusinessWorkspace::class)->execute(
+            $owner,
+            ['name' => 'فضای کاری کنترل مجوز'],
+            [
+                'name' => 'سازمان کنترل مجوز',
+                'business_type' => 'retail',
+            ],
+        );
+        app(CurrentWorkspace::class)->set($workspace);
+
+        $member = User::factory()->create();
+        $tenant->users()->attach($member->getKey(), ['role' => 'member']);
+        $workspace->users()->attach($member->getKey(), [
+            'tenant_id' => $tenant->getKey(),
+            'role' => 'member',
+            'status' => 'active',
+        ]);
+
+        $context = [
+            'request_id' => 'operations-action-permission-test',
+            'user' => $member,
+            'tenant' => $tenant,
+            'workspace' => $workspace,
+            'tenant_id' => (int) $tenant->getKey(),
+            'workspace_id' => (int) $workspace->getKey(),
+            'conversation_scope' => 'workspace',
+        ];
+
+        $available = app(\App\Ai\Actions\ToolRegistry::class)->availableTo($context);
+        $keys = array_column($available, 'key');
+
+        $this->assertNotContains('operations.party.create', $keys);
+        $this->assertNotContains('operations.unit.create', $keys);
+        $this->assertNotContains('operations.product.create', $keys);
+        $this->assertNotContains('operations.purchase.draft.create', $keys);
+        $this->assertNotContains('operations.sale.draft.create', $keys);
+        $this->assertNotContains('operations.product.unit_conversion.set', $keys);
+        $this->assertNotContains('operations.party.update', $keys);
+        $this->assertNotContains('operations.unit.update', $keys);
+        $this->assertNotContains('operations.product.update', $keys);
+        $this->assertNotContains('operations.category.update', $keys);
+        $this->assertNotContains('operations.warehouse.update', $keys);
+        $this->assertNotContains('operations.party.status.set', $keys);
+        $this->assertNotContains('operations.category.status.set', $keys);
+        $this->assertNotContains('operations.warehouse.status.set', $keys);
+        $this->assertNotContains('operations.unit.status.set', $keys);
+        $this->assertNotContains('operations.product.status.set', $keys);
+    }
+}

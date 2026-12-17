@@ -4810,3 +4810,85 @@ All validation below ran against feature HEAD `41df52134434a293a272a589d7be479c1
 - Post-merge compare showed `development` is fully contained in `main`; `main` is one merge commit ahead solely because the merge commit is recorded on the target branch. No force-push, rebase, reset, squash or source-branch deletion occurred.
 
 **Next:** retain `development` as the working branch; verify post-merge CI when Actions results are available, complete owner-side WAMP acceptance, and continue the Platform Missions & Rewards implementation from the documented Phase 0 inventory.
+
+## Full application intelligence workstream — 2026-12-17
+
+- Dedicated branch: \`feature/flame-full-application-intelligence\`, based on \`0339f608ea3055254128e7008210a1311838a14d\`.
+- Detailed checkpoint: \`docs/ai-execution/flame-assistant/FULL-APPLICATION-INTELLIGENCE-CHECKPOINT.md\`.
+- Implemented profile/permission-filtered navigation, signed owner-only private account navigation, three privacy-bounded vertical read tools (Hospitality/Restaurant/Gaming), and an isolated personal-finance read tool built on existing report services.
+- Reused current Core AI runtime, service layer, Workspace permissions, vertical branch authorization, and Action approval lifecycle. No unrestricted DB, shell, arbitrary URL or general-purpose executor was added.
+- Flame visual files and rendering were not changed.
+- Application candidate \`5d9da1e6fb9c51651d842ed60c1383c06fdd938c\`: Security Audit run \`50125627484\` passed; SQLite Tests run \`50125627599\` and MySQL 8.4 run \`50125627616\` were still in progress at the last poll. Dedicated AI browser/API run \`50126117027\` started after the workflow was enabled for this exact feature branch and remained in progress.
+- No local WAMP acceptance yet. Full application access is still in progress; additional bounded vertical data coverage and final CI are outstanding.
+- \`development\` and \`main\` were both last verified unchanged at \`0339f608ea3055254128e7008210a1311838a14d\`. No PR/merge occurred.
+
+## Flame full-application intelligence — catalog and registry integration update (2026-12-17)
+
+- Dedicated branch: `feature/flame-full-application-intelligence`; base `0339f608ea3055254128e7008210a1311838a14d`. Current application-code baseline in this tranche: `c1122b266fc4eefea6650462b80640b24c24c5e6`.
+- Branch compare at the start of this checkpoint refresh: 35 commits ahead of `development`, 0 behind. `main` compares identical to the base SHA `0339f608ea3055254128e7008210a1311838a14d`; no changes were made to `development` or `main`.
+- Added `docs/flame/ROUTE_CATALOG.md`: all 69 destinations explicitly registered in `NavigationTargetRegistry` (58 Workspace, 11 personal-account), including permission/profile/branch constraints. This does not claim coverage of every Laravel route or all 131 React pages; runtime `php artisan route:list` export remains outstanding.
+- Added `docs/flame/ACTION_CATALOG.md`: 18 `ActionsToolProvider` definitions (15 read, 3 write), plus 6 conditional source-level tools; 24 distinct tool keys total. Only three actual business writes are currently executable and approval-gated. Other forms create temporary drafts rather than saved records.
+- Added `tests/Feature/Ai/Extensions/ToolProviderIntegrationTest.php` to exercise model-facing `AiExtensionRegistry` tool definitions and read previews in private/personal-finance and Workspace/Hospitality scopes. Test is committed; exact-head CI is the validation source.
+- Current candidate before this checkpoint refresh: `e677d97004e1c3e0c765a146b71f20d3ffd3fb56`.
+- Security Audit run `50126231281`: success. Tests run `50126231624`: in progress (SQLite PHPUnit running at last poll; subsequent frontend/build checks pending). MySQL 8.4 run `50126231256`: in progress (migrations succeeded; full Laravel suite running). Dedicated AI browser/API/action run `50126117027`: in progress (browser/accessibility step running; API/action lifecycle steps not yet run).
+- Live Qwen/Persian voice jobs skipped by workflow conditions are not counted as passes. Windows/WAMP visual and microphone acceptance remains pending.
+- The current orchestrator permits bounded sequential reads but rejects multiple tool calls in one response and does not yet provide a durable multi-step write workflow. Remaining writes for sales, purchases, customers, suppliers, invoices, payments, receipts, reservations and stock operations are not registered.
+- No Flame glyph/canvas/shape/color/animation/launcher visual source was changed in this tranche. No PR or merge was opened/performed.
+- Detailed operational handoff: `docs/ai-execution/flame-assistant/FULL-APPLICATION-INTELLIGENCE-CHECKPOINT.md`.
+
+**Next:** complete exact-head CI and browser/API/action runs; inspect and correct only evidenced failures; expand bounded read tools and inventory missing module actions from their real domain services; then design/test durable multi-step write execution. Keep all work on the dedicated feature branch.
+
+## Flame full-application intelligence resume — 2026-12-17
+- Work remains isolated on `feature/flame-full-application-intelligence`; PR #166 is Draft and unmerged.
+- Latest application/test formatting repair commit before the mission checkpoint refresh: `648597eaca3faf051100ed07c4287a5d0b2966f5`. The mission-specific checkpoint is `docs/ai-execution/flame-assistant/FULL-APPLICATION-INTELLIGENCE-CHECKPOINT.md` and is authoritative for CI run IDs, completed work and remaining release gates.
+- Formatter-only issues reported by the prior exact-head CI were corrected across seven PHP files. Exact-head CI has been re-triggered; full SQLite, MySQL, browser/API/action, live Qwen and Persian voice checks are pending or in progress. No queued/skipped/cancelled job is considered passed.
+- `development` and `main` remain unchanged at `0339f608ea3055254128e7008210a1311838a14d`; do not merge without explicit owner authorization. Flame visual source remains untouched.
+
+
+## Flame full application intelligence — resume update (2026-12-17)
+- Continue on feature/flame-full-application-intelligence only. PR #166 remains Draft and unmerged.
+- Latest implementation/test commit: 8970a7f8dc920d6b972ca83238b4c3d568aa3362. Latest operation matrix commit before this root checkpoint update: 81ae7994229a0fc00d2bf7d893c4ebd71589c7d2.
+- Added SharedOperationsActionToolProvider with five approved tools: party, category, warehouse, unit and product creation. Added lifecycle/permission tests. The action catalog now records 29 source-level keys and 8 executable writes.
+- Added docs/flame/OPERATION_COVERAGE_MATRIX.md as the domain-by-domain source of truth for remaining operations. Full application coverage is still incomplete.
+- Exact-head PR checks for SQLite, MySQL, browser/API/action, Persian voice, Qwen and security are pending/queued. Do not treat skipped/cancelled/queued as passed.
+- development remains at 0339f608ea3055254128e7008210a1311838a14d; main and development compare identical. Neither branch has been modified.
+- Keep Flame appearance untouched. Do not merge without explicit owner authorization.
+- Mission checkpoint: docs/ai-execution/flame-assistant/FULL-APPLICATION-INTELLIGENCE-CHECKPOINT.md.
+
+
+## Flame CI refresh — 2026-12-17
+- PR #166 remains Draft and unmerged. Current feature branch code is 8970a7f8dc920d6b972ca83238b4c3d568aa3362; later commits are documentation/checkpoint-only. Current PR head before this checkpoint update: 7de918a86de736cef0cc0fc52903c48b40081f72.
+- Validation run set on implementation commit 8970a7f8dc920d6b972ca83238b4c3d568aa3362 was cancelled after documentation-only branch updates; these runs are not passes.
+- Latest checks on the current PR head: tests 50131887370 pending, security audit 50131887557 queued, browser validation 50131887503 queued, AI Core 50131887371 queued, Assistant 2 50131887284 queued, Assistant 3 50131887242 pending, Juliet validation 50131887352 pending. No current-head green result is recorded.
+- Full details remain in docs/ai-execution/flame-assistant/FULL-APPLICATION-INTELLIGENCE-CHECKPOINT.md.
+
+
+## مأموریت مستقل فعال — Flame Full Application Intelligence (2026-12-17)
+
+- مخزن: `moeinmehrabanstarboy/lenya-ci-public`
+- شاخه کاری: `feature/flame-full-application-intelligence`
+- شاخه پایه PR: `development`
+- PR #166 عمداً Draft و ادغام‌نشده است.
+- در آخرین بررسی، `development` و `main` هر دو روی `0339f608ea3055254128e7008210a1311838a14d` بودند؛ این مأموریت هیچ تغییری روی آن دو شاخه نداده است.
+- آخرین commit کد/تست این tranche: `c076c0bb3b4f71a764c80f0031c6074c9f6c3da2`. آخرین checkpoint مأموریت: `16d3fd956e94333e49eecab7aba918dc38094113`.
+- وضعیت قابلیت‌ها: 31 کلید ابزار منبع، 10 عملیات نوشتنی؛ 7 عملیات Shared Operations شامل ایجاد طرف تجاری/دسته‌بندی/انبار/واحد/کالا و پیش‌نویس خرید/فروش.
+- CI قبلی روی HEAD قبلی formatting، fixture تست واحد اندازه‌گیری و در نتیجه SQLite/MySQL را شکست داد؛ دو ایراد قالب‌بندی و fixture اصلاح شده‌اند. تست‌های دقیق HEAD جدید هنوز باید اجرا و تأیید شوند؛ هیچ نتیجه‌ای پیشاپیش Pass تلقی نشود.
+- فایل‌های تغییرکرده این tranche: `app/Ai/Actions/Providers/SharedOperationsActionToolProvider.php`, `tests/Feature/Ai/Actions/SharedOperationsActionToolProviderTest.php`, `docs/flame/ACTION_CATALOG.md`, `docs/flame/OPERATION_COVERAGE_MATRIX.md`, `docs/ai-execution/flame-assistant/FULL-APPLICATION-INTELLIGENCE-CHECKPOINT.md`.
+- گام بعد: تأیید CI exact-head؛ سپس ادامه عملیات کامل Shared Operations و ماژول‌های باقی‌مانده طبق ماتریس پوشش. تست‌های مجوز مثبت/منفی، جداسازی tenant/workspace/branch، idempotency و approval برای هر عملیات لازم است.
+- ظاهر، رنگ، انیمیشن، میکروفون و لانچر شعله دست‌نخورده بماند.
+- هیچ ادغامی انجام نشود؛ `development` و `main` دست‌نخورده بمانند تا مجوز صریح مالک.
+- مرجع جزئیات و ادامه کار: `docs/ai-execution/flame-assistant/FULL-APPLICATION-INTELLIGENCE-CHECKPOINT.md`.
+
+
+## مأموریت مستقل فعال — Flame Full Application Intelligence (ادامه 2026-12-17)
+
+- شاخه کاری: `feature/flame-full-application-intelligence`؛ PR #166 باز، Draft و ادغام‌نشده.
+- آخرین وضعیت بررسی‌شده پیش از ثبت این checkpoint: `development` و `main` هر دو روی `0339f608ea3055254128e7008210a1311838a14d`؛ هیچ تغییری روی آن‌ها اعمال نشده است.
+- در این tranche ارائه‌دهنده عملیات مشترک بازسازی شد و ۷ ابزار اضافه شد: پنج تغییر وضعیت طرف تجاری/دسته‌بندی/انبار/واحد/کالا و دو ویرایش دسته‌بندی و انبار. همراه با پنج عملیات setup و دو پیش‌نویس خرید/فروش، مجموع عملیات نوشتنی Shared Operations برابر ۱۴ است.
+- مجموع فعلی کاتالوگ: ۳۸ کلید ابزار منبع و ۱۷ عملیات نوشتنی. این اعداد به معنی پوشش کامل نرم‌افزار نیستند.
+- تست‌ها به‌روزرسانی شده‌اند، اما اجرای موفق exact-head هنوز تأیید نشده است. آخرین CI مشاهده‌شده فقط چند check queued داشت؛ نتیجه queued/skipped/cancelled به معنی pass نیست.
+- فایل‌های تغییرکرده: `app/Ai/Actions/Providers/SharedOperationsActionToolProvider.php`, `tests/Feature/Ai/Actions/SharedOperationsActionToolProviderTest.php`, `docs/flame/ACTION_CATALOG.md`, `docs/flame/OPERATION_COVERAGE_MATRIX.md`, checkpoint مأموریت شعله.
+- اقدام بعدی: poll و اصلاح CI exact-head؛ سپس ابزارهای update/conversion کالا و واحد، عملیات انبارداری با سیاست ریسک مستقل، خریدوفروش و سایر ماژول‌ها طبق ماتریس.
+- ظاهر، رنگ، انیمیشن، میکروفون و لانچر شعله دست‌نخورده بماند.
+- هیچ ادغامی انجام نشود؛ `development` و `main` تا اجازه صریح مالک دست‌نخورده بمانند.
+- مرجع جزئیات: `docs/ai-execution/flame-assistant/FULL-APPLICATION-INTELLIGENCE-CHECKPOINT.md`.

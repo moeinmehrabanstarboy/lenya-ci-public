@@ -1,0 +1,196 @@
+<?php
+
+namespace Tests\Feature\Ai\Actions;
+
+use App\Ai\Actions\ActionsServiceProvider;
+use App\Ai\Actions\ToolRegistry;
+use App\Ai\Actions\Providers\VerticalOperationsActionToolProvider;
+use App\Models\Plan;
+use App\Models\User;
+use App\Services\Tenancy\ProvisionPersonalTenant;
+use App\Services\Workspaces\CreateBranch;
+use App\Services\Workspaces\CreateBusinessWorkspace;
+use App\Support\Tenancy\CurrentTenant;
+use App\Support\Workspaces\CurrentWorkspace;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\DB;
+use Tests\TestCase;
+
+final class VerticalOperationsActionToolProviderTest extends TestCase
+{
+    use RefreshDatabase;
+
+    private CurrentWorkspace $workspaceContext;
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+        app()->instance(CurrentTenant::class, new CurrentTenant);
+        $this->workspaceContext = new CurrentWorkspace;
+        app()->instance(CurrentWorkspace::class, $this->workspaceContext);
+        app()->register(ActionsServiceProvider::class);
+    }
+
+    public function test_vertical_write_tools_are_profile_scoped_and_preview_only_until_approval(): void
+    {
+        $cases = [
+            ['type' => 'hotel', 'key' => 'hospitality.room_type.create', 'other' => 'restaurant.dining_area.create', 'args' => ['name' => 'اتاق استاندارد', 'capacity' => 2]],
+            ['type' => 'restaurant', 'key' => 'restaurant.dining_area.create', 'other' => 'gaming.station.create', 'args' => ['name' => 'سالن اصلی']],
+            ['type' => 'gaming_center', 'key' => 'gaming.station.create', 'other' => 'hospitality.room.create', 'args' => ['name' => 'ایستگاه تست', 'device_type' => 'playstation', 'capacity' => 2]],
+        ];
+
+        foreach ($cases as $case) {
+            [$owner, $tenant, $workspace, $branch, $context] = $this->createBusinessContext($case['type']);
+            $provider = app(VerticalOperationsActionToolProvider::class);
+            $definitions = $provider->definitions($context);
+            $keys = array_column($definitions, 'key');
+
+            $this->assertContains($case['key'], $keys);
+            $this->assertNotContains($case['other'], $keys);
+
+            $before = [
+                'rooms' => DB::table('hospitality_rooms')->where('tenant_id', $tenant->getKey())->where('workspace_id', $workspace->getKey())->count(),
+                'room_types' => DB::table('hospitality_room_types')->where('tenant_id', $tenant->getKey())->where('workspace_id', $workspace->getKey())->count(),
+                'dining_areas' => DB::table('restaurant_dining_areas')->where('tenant_id', $tenant->getKey())->where('workspace_id', $workspace->getKey())->count(),
+                'stations' => DB::table('gaming_stations')->where('tenant_id', $tenant->getKey())->where('workspace_id', $workspace->getKey())->count(),
+                'actions' => DB::table('ai_action_runs')->where('tenant_id', $tenant->getKey())->where('workspace_id', $workspace->getKey())->count(),
+            ];
+
+            $preview = $provider->preview($case['key'], $case['args'], $context);
+            $this->assertSame($case['key'], $preview['operation']);
+            $this->assertSame($workspace->name, $preview['workspace_name']);
+            $this->assertStringContainsString((string) $branch->getKey(), $preview['summary']);
+
+            $after = [
+                'rooms' => DB::table('hospitality_rooms')->where('tenant_id', $tenant->getKey())->where('workspace_id', $workspace->getKey())->count(),
+                'room_types' => DB::table('hospitality_room_types')->where('tenant_id', $tenant->getKey())->where('workspace_id', $workspace->getKey())->count(),
+                'dining_areas' => DB::table('restaurant_dining_areas')->where('tenant_id', $tenant->getKey())->where('workspace_id', $workspace->getKey())->count(),
+                'stations' => DB::table('gaming_stations')->where('tenant_id', $tenant->getKey())->where('workspace_id', $workspace->getKey())->count(),
+                'actions' => DB::table('ai_action_runs')->where('tenant_id', $tenant->getKey())->where('workspace_id', $workspace->getKey())->count(),
+            ];
+
+            $this->assertSame($before, $after, 'Preview must not mutate business or action records.');
+        }
+    }
+
+    public function test_vertical_catalog_configuration_actions_have_profile_scoped_previews(): void
+    {
+        $cases = [
+            [
+                'type' => 'hotel',
+                'actions' => [
+                    ['hospitality.rate.create', ['room_type_id' => 1, 'name' => 'تعرفه پایه', 'nightly_rate' => '1000000', 'valid_from' => '2027-01-01', 'minimum_nights' => 1, 'max_occupancy' => 2]],
+                ],
+            ],
+            [
+                'type' => 'restaurant',
+                'actions' => [
+                    ['restaurant.menu_category.create', ['name' => 'غذاهای اصلی']],
+                    ['restaurant.menu_item.create', ['category_id' => 1, 'name' => 'غذای آزمایشی', 'price' => '250000']],
+                    ['restaurant.reservation.create', ['guest_name' => 'مهمان آزمایشی', 'party_size' => 3, 'starts_at' => '2027-01-03T18:00:00+03:30', 'ends_at' => '2027-01-03T19:00:00+03:30']],
+                ],
+            ],
+            [
+                'type' => 'gaming_center',
+                'actions' => [
+                    ['gaming.tariff.create', ['name' => 'تعرفه تست', 'device_type' => 'playstation', 'rate_amount' => '50000', 'billing_unit_minutes' => 30, 'minimum_units' => 1, 'currency' => 'IRR']],
+                    ['gaming.time_package.create', ['tariff_id' => 1, 'name' => 'بسته تست', 'included_minutes' => 60, 'package_price' => '90000']],
+                    ['gaming.catalog_service.create', ['name' => 'نوشیدنی', 'category' => 'drink', 'unit_name' => 'عدد', 'unit_price' => '30000']],
+                    ['gaming.reservation.create', ['guest_name' => 'بازیکن آزمایشی', 'device_type' => 'playstation', 'party_size' => 2, 'duration_minutes' => 60, 'starts_at' => '2027-01-03T18:00:00+03:30']],
+                ],
+            ],
+        ];
+
+        foreach ($cases as $case) {
+            [, , , , $context] = $this->createBusinessContext($case['type']);
+            $provider = app(VerticalOperationsActionToolProvider::class);
+            $keys = array_column($provider->definitions($context), 'key');
+
+            foreach ($case['actions'] as [$toolKey, $arguments]) {
+                $this->assertContains($toolKey, $keys);
+                $preview = $provider->preview($toolKey, $arguments, $context);
+                $this->assertSame($toolKey, $preview['operation']);
+                $this->assertNotSame('', $preview['subject_name']);
+            }
+        }
+    }
+
+    public function test_vertical_write_tools_are_not_available_to_branch_members_without_manage_permission(): void
+    {
+        [, $tenant, $workspace, $branch] = $this->createBusinessContext('hotel');
+        $member = User::factory()->create();
+        $tenant->users()->attach($member->getKey(), ['role' => 'member']);
+        $workspace->users()->attach($member->getKey(), [
+            'tenant_id' => $tenant->getKey(),
+            'role' => 'member',
+            'status' => 'active',
+        ]);
+        DB::table('branch_memberships')->insert([
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $workspace->getKey(),
+            'branch_id' => $branch->getKey(),
+            'user_id' => $member->getKey(),
+            'role' => 'employee',
+            'status' => 'active',
+            'is_default' => true,
+            'created_at' => now(),
+            'updated_at' => now(),
+        ]);
+
+        $context = [
+            'user' => $member,
+            'tenant' => $tenant,
+            'workspace' => $workspace,
+            'tenant_id' => (int) $tenant->getKey(),
+            'workspace_id' => (int) $workspace->getKey(),
+            'conversation_scope' => 'workspace',
+        ];
+
+        $available = app(ToolRegistry::class)->availableTo($context);
+        $keys = array_column($available, 'key');
+
+        $this->assertNotContains('hospitality.room_type.create', $keys);
+        $this->assertNotContains('hospitality.room.create', $keys);
+        $this->assertNotContains('hospitality.housekeeping.task.create', $keys);
+    }
+
+    /** @return array{0: User, 1: object, 2: object, 3: object, 4: array<string, mixed>} */
+    private function createBusinessContext(string $businessType): array
+    {
+        $owner = User::factory()->create();
+        $tenant = app(ProvisionPersonalTenant::class)->execute($owner);
+        app(CurrentTenant::class)->set($tenant);
+
+        $growthPlan = Plan::query()->where('code', 'growth')->firstOrFail();
+        $tenant->subscription()->firstOrFail()->update(['plan_id' => $growthPlan->getKey()]);
+
+        $workspace = app(CreateBusinessWorkspace::class)->execute(
+            $owner,
+            ['name' => 'فضای کاری ابزار '.$businessType],
+            ['name' => 'سازمان ابزار '.$businessType, 'business_type' => $businessType],
+        );
+        $this->workspaceContext->set($workspace);
+
+        $branch = app(CreateBranch::class)->execute($workspace, $owner, [
+            'name' => 'شعبه اصلی '.$businessType,
+            'city' => 'تهران',
+            'is_main' => true,
+        ]);
+
+        return [
+            $owner,
+            $tenant,
+            $workspace,
+            $branch,
+            [
+                'request_id' => 'vertical-action-provider-test-'.$businessType,
+                'user' => $owner,
+                'tenant' => $tenant,
+                'workspace' => $workspace,
+                'tenant_id' => (int) $tenant->getKey(),
+                'workspace_id' => (int) $workspace->getKey(),
+                'conversation_scope' => 'workspace',
+            ],
+        ];
+    }
+}

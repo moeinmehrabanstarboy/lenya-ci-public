@@ -1,0 +1,860 @@
+<?php
+
+namespace App\Ai\Actions\Providers;
+
+use App\Ai\Contracts\AiToolProvider;
+use App\Models\Branch;
+use App\Models\Tenant;
+use App\Models\User;
+use App\Models\Workspace;
+use App\Services\Gaming\GamingCenterService;
+use App\Services\Hospitality\HospitalityService;
+use App\Services\Restaurant\RestaurantService;
+use App\Support\Tenancy\CurrentTenant;
+use App\Support\Workspaces\CurrentWorkspace;
+use App\Support\Workspaces\WorkspaceProfileAccess;
+use Illuminate\Auth\Access\AuthorizationException;
+use Illuminate\Database\Eloquent\ModelNotFoundException;
+use Illuminate\Support\Collection;
+use Illuminate\Validation\ValidationException;
+use Symfony\Component\HttpKernel\Exception\HttpExceptionInterface;
+
+final class VerticalOperationsReadToolProvider implements AiToolProvider
+{
+    private const BRANCH_ARGUMENTS = [
+        'branch_name',
+        'branch_city',
+        'branch_province',
+    ];
+
+    /** @var array<string, array{module: string, label: string, permission: string, service: string, sample_limit: int, sections: list<string>}> */
+    private const MODULES = [
+        'hospitality.overview.read' => [
+            'module' => 'hospitality',
+            'label' => 'هتل و اقامتگاه',
+            'permission' => 'hospitality.view',
+            'service' => 'hospitality',
+            'sample_limit' => 200,
+            'sections' => ['rooms', 'room_types', 'rates', 'reservations', 'stays', 'housekeeping'],
+        ],
+        'restaurant.overview.read' => [
+            'module' => 'restaurant',
+            'label' => 'رستوران و کافه',
+            'permission' => 'restaurant.view',
+            'service' => 'restaurant',
+            'sample_limit' => 100,
+            'sections' => ['menu', 'tables', 'orders', 'reservations', 'inventory'],
+        ],
+        'gaming.overview.read' => [
+            'module' => 'gaming',
+            'label' => 'مرکز بازی',
+            'permission' => 'gaming.view',
+            'service' => 'gaming',
+            'sample_limit' => 100,
+            'sections' => ['stations', 'sessions', 'catalog'],
+        ],
+    ];
+
+    public function __construct(
+        private readonly CurrentTenant $tenantContext,
+        private readonly CurrentWorkspace $workspaceContext,
+        private readonly WorkspaceProfileAccess $profileAccess,
+        private readonly HospitalityService $hospitality,
+        private readonly RestaurantService $restaurant,
+        private readonly GamingCenterService $gaming,
+    ) {}
+
+    /**
+     * @param  array<string, mixed>  $trustedContext
+     * @return list<array<string, mixed>>
+     */
+    public function definitions(array $trustedContext): array
+    {
+        $scope = $this->workspaceScope($trustedContext);
+
+        if ($scope === null) {
+            return [];
+        }
+
+        [$actor, , $workspace] = $scope;
+        $definitions = [];
+        $availableModules = [];
+
+        foreach (self::MODULES as $toolKey => $module) {
+            try {
+                $this->profileAccess->assertSupportsModule($workspace, $module['module']);
+
+                if ($this->defaultBranchId($module['service'], (int) $workspace->getKey(), $actor) === null) {
+                    continue;
+                }
+            } catch (AuthorizationException|ModelNotFoundException|HttpExceptionInterface) {
+                continue;
+            }
+
+            $availableModules[$module['module']] = $module;
+            $definitions[] = [
+                'key' => $toolKey,
+                'description' => sprintf(
+                    'Read a bounded, privacy-safe operational summary for the authorized %s module in the active workspace. This is read-only. Never infer missing records, expose guest/player personal details, or claim that this tool changed anything. An optional exact branch name can narrow the summary; the server verifies branch access again.',
+                    $module['label'],
+                ),
+                'operation' => 'read',
+                'requires_approval' => false,
+                'parameters' => [
+                    'type' => 'object',
+                    'additionalProperties' => false,
+                    'required' => [],
+                    'properties' => [
+                        'branch_name' => [
+                            'type' => 'string',
+                            'minLength' => 1,
+                            'maxLength' => 150,
+                            'description' => 'Exact active branch name. Omit to use the first branch accessible to the current user.',
+                        ],
+                        'branch_city' => [
+                            'type' => 'string',
+                            'maxLength' => 100,
+                            'description' => 'Required only when the exact branch name is not unique.',
+                        ],
+                        'branch_province' => [
+                            'type' => 'string',
+                            'maxLength' => 100,
+                            'description' => 'Optional disambiguation for a repeated branch name.',
+                        ],
+                    ],
+                ],
+            ];
+        }
+
+        if ($availableModules !== []) {
+            $allowedSections = array_values(array_unique(array_merge(
+                ...array_map(
+                    static fn (array $module): array => $module['sections'],
+                    array_values($availableModules),
+                ),
+            )));
+
+            $definitions[] = [
+                'key' => 'vertical.records.read',
+                'description' => 'Read a bounded list from an authorized section of the active business module. The server verifies the selected profile, branch membership and module permissions. This read-only tool excludes guest/player identity, contact details, private notes and individual financial amounts.',
+                'operation' => 'read',
+                'requires_approval' => false,
+                'parameters' => [
+                    'type' => 'object',
+                    'additionalProperties' => false,
+                    'required' => ['module', 'section'],
+                    'properties' => [
+                        'module' => [
+                            'type' => 'string',
+                            'enum' => array_keys($availableModules),
+                            'description' => 'Exact authorized module key for the active Workspace profile.',
+                        ],
+                        'section' => [
+                            'type' => 'string',
+                            'enum' => $allowedSections,
+                            'description' => 'A section currently supported by at least one authorized module. The server checks the module/section combination.',
+                        ],
+                        'limit' => [
+                            'type' => 'integer',
+                            'minimum' => 1,
+                            'maximum' => 50,
+                            'description' => 'Maximum number of returned records; defaults to 20.',
+                        ],
+                        'branch_name' => [
+                            'type' => 'string',
+                            'minLength' => 1,
+                            'maxLength' => 150,
+                            'description' => 'Optional exact active branch name.',
+                        ],
+                        'branch_city' => [
+                            'type' => 'string',
+                            'maxLength' => 100,
+                            'description' => 'Optional branch disambiguation when its name is repeated.',
+                        ],
+                        'branch_province' => [
+                            'type' => 'string',
+                            'maxLength' => 100,
+                            'description' => 'Optional branch disambiguation when its name is repeated.',
+                        ],
+                    ],
+                ],
+            ];
+        }
+
+        return $definitions;
+    }
+
+    /**
+     * @param  array<string, mixed>  $arguments
+     * @param  array<string, mixed>  $trustedContext
+     * @return array<string, mixed>
+     */
+    public function preview(string $toolKey, array $arguments, array $trustedContext): array
+    {
+        if ($toolKey === 'vertical.records.read') {
+            return $this->previewRecords($arguments, $trustedContext);
+        }
+
+        $module = self::MODULES[$toolKey] ?? null;
+
+        if ($module === null) {
+            throw new AuthorizationException('The requested application read tool is unavailable.');
+        }
+
+        foreach (array_keys($arguments) as $key) {
+            if (! is_string($key) || ! in_array($key, self::BRANCH_ARGUMENTS, true)) {
+                throw ValidationException::withMessages([
+                    'arguments' => 'فقط فیلترهای شعبه مجاز هستند.',
+                ]);
+            }
+        }
+
+        $branchName = $arguments['branch_name'] ?? null;
+        $branchCity = $arguments['branch_city'] ?? null;
+        $branchProvince = $arguments['branch_province'] ?? null;
+
+        foreach ([
+            'branch_name' => [$branchName, 150],
+            'branch_city' => [$branchCity, 100],
+            'branch_province' => [$branchProvince, 100],
+        ] as $field => [$value, $maximum]) {
+            if ($value !== null && (! is_string($value) || trim($value) === '' || mb_strlen($value) > $maximum)) {
+                throw ValidationException::withMessages([
+                    $field => 'مقدار فیلتر شعبه معتبر نیست.',
+                ]);
+            }
+        }
+
+        if (($branchCity !== null || $branchProvince !== null) && $branchName === null) {
+            throw ValidationException::withMessages([
+                'branch_name' => 'برای استفاده از شهر یا استان، نام دقیق شعبه را نیز وارد کنید.',
+            ]);
+        }
+
+        [$actor, $tenant, $workspace] = $this->workspaceScopeOrFail($trustedContext);
+        $this->profileAccess->assertSupportsModule($workspace, $module['module']);
+
+        $branchId = $this->resolveBranchId(
+            $module['service'],
+            (int) $tenant->getKey(),
+            (int) $workspace->getKey(),
+            $actor,
+            $branchName,
+            $branchCity,
+            $branchProvince,
+        );
+
+        $data = match ($module['service']) {
+            'hospitality' => $this->hospitality->pageData((int) $workspace->getKey(), $branchId, $actor),
+            'restaurant' => $this->restaurant->pageData((int) $workspace->getKey(), $branchId, $actor),
+            'gaming' => $this->gaming->pageData((int) $workspace->getKey(), $branchId, $actor),
+            default => throw new AuthorizationException('The requested application module is unavailable.'),
+        };
+
+        return match ($module['service']) {
+            'hospitality' => $this->hospitalitySummary($data),
+            'restaurant' => $this->restaurantSummary($data),
+            'gaming' => $this->gamingSummary($data),
+            default => throw new AuthorizationException('The requested application module is unavailable.'),
+        };
+    }
+
+    /**
+     * @param  array<string, mixed>  $trustedContext
+     * @return array{0: User, 1: Tenant, 2: Workspace}|null
+     */
+    private function workspaceScope(array $trustedContext): ?array
+    {
+        if (($trustedContext['conversation_scope'] ?? null) !== 'workspace') {
+            return null;
+        }
+
+        $actor = $trustedContext['user'] ?? null;
+        $tenant = $trustedContext['tenant'] ?? null;
+        $workspace = $trustedContext['workspace'] ?? null;
+
+        if (! $actor instanceof User || ! $tenant instanceof Tenant || ! $workspace instanceof Workspace) {
+            return null;
+        }
+
+        $tenantId = (int) $tenant->getKey();
+        $workspaceId = (int) $workspace->getKey();
+
+        if (
+            $tenantId < 1
+            || $workspaceId < 1
+            || (int) $workspace->tenant_id !== $tenantId
+            || $this->tenantContext->id() !== $tenantId
+            || $this->workspaceContext->id() !== $workspaceId
+            || (isset($trustedContext['tenant_id']) && (int) $trustedContext['tenant_id'] !== $tenantId)
+            || (isset($trustedContext['workspace_id']) && (int) $trustedContext['workspace_id'] !== $workspaceId)
+        ) {
+            return null;
+        }
+
+        return [$actor, $tenant, $workspace];
+    }
+
+    /**
+     * @param  array<string, mixed>  $trustedContext
+     * @return array{0: User, 1: Tenant, 2: Workspace}
+     */
+    private function workspaceScopeOrFail(array $trustedContext): array
+    {
+        return $this->workspaceScope($trustedContext)
+            ?? throw new AuthorizationException('A trusted active workspace conversation is required.');
+    }
+
+    private function defaultBranchId(string $service, int $workspaceId, User $actor): ?int
+    {
+        $branchId = match ($service) {
+            'hospitality' => $this->hospitality->workspaceEntryBranchId($workspaceId, $actor),
+            'restaurant' => $this->restaurant->workspaceEntryBranchId($workspaceId, $actor),
+            'gaming' => $this->gaming->workspaceEntryBranchId($workspaceId, $actor),
+            default => null,
+        };
+
+        return $branchId === null ? null : (int) $branchId;
+    }
+
+    private function resolveBranchId(
+        string $service,
+        int $tenantId,
+        int $workspaceId,
+        User $actor,
+        mixed $branchName,
+        mixed $branchCity,
+        mixed $branchProvince,
+    ): int {
+        if ($branchName === null) {
+            $branchId = $this->defaultBranchId($service, $workspaceId, $actor);
+
+            if ($branchId === null) {
+                throw ValidationException::withMessages([
+                    'branch_name' => 'در این فضای کاری شعبه فعالی در محدوده دسترسی شما وجود ندارد.',
+                ]);
+            }
+
+            return $branchId;
+        }
+
+        $query = Branch::query()
+            ->where('tenant_id', $tenantId)
+            ->where('workspace_id', $workspaceId)
+            ->where('status', 'active')
+            ->where('name', trim($branchName));
+
+        if (is_string($branchCity)) {
+            $query->where('city', trim($branchCity));
+        }
+
+        if (is_string($branchProvince)) {
+            $query->where('province', trim($branchProvince));
+        }
+
+        $matches = $query->limit(2)->get(['id']);
+
+        if ($matches->count() !== 1) {
+            throw ValidationException::withMessages([
+                'branch_name' => $matches->isEmpty()
+                    ? 'شعبه فعال با این مشخصات در فضای کاری جاری پیدا نشد.'
+                    : 'نام شعبه تکراری است؛ شهر یا استان دقیق آن را نیز مشخص کنید.',
+            ]);
+        }
+
+        // Each vertical service independently rechecks branch membership,
+        // workspace membership, module state, and current tenant before returning data.
+        return (int) $matches->first()->getKey();
+    }
+
+    /**
+     * @param  array<string, mixed>  $data
+     * @return array<string, mixed>
+     */
+    private function hospitalitySummary(array $data): array
+    {
+        $rooms = collect($data['rooms'] ?? []);
+        $reservations = collect($data['reservations'] ?? []);
+        $stays = collect($data['stays'] ?? []);
+        $tasks = collect($data['tasks'] ?? []);
+
+        return [
+            'module' => 'hospitality',
+            'workspace_name' => $this->safeLabel(data_get($data, 'workspace.name')),
+            'branch_name' => $this->safeLabel(data_get($data, 'branch.name')),
+            'rooms' => [
+                'sample_count' => $rooms->count(),
+                'by_operational_status' => $this->statusCounts($rooms, 'operational_status'),
+            ],
+            'reservations' => [
+                'recent_sample_count' => $reservations->count(),
+                'by_status' => $this->statusCounts($reservations, 'status'),
+                'sample_limit' => 200,
+            ],
+            'stays' => [
+                'recent_sample_count' => $stays->count(),
+                'by_status' => $this->statusCounts($stays, 'status'),
+                'sample_limit' => 200,
+            ],
+            'housekeeping_tasks' => [
+                'recent_sample_count' => $tasks->count(),
+                'by_status' => $this->statusCounts($tasks, 'status'),
+                'sample_limit' => 200,
+            ],
+            'privacy' => 'Guest names, contact details, stay notes and individual financial amounts are intentionally excluded.',
+        ];
+    }
+
+    /**
+     * @param  array<string, mixed>  $data
+     * @return array<string, mixed>
+     */
+    private function restaurantSummary(array $data): array
+    {
+        $orders = collect($data['orders'] ?? []);
+        $menuItems = collect($data['menuItems'] ?? []);
+        $tables = collect($data['tables'] ?? []);
+        $arrivedReservations = collect($data['arrivedReservations'] ?? []);
+        $inventory = is_array($data['restaurantInventory'] ?? null) ? $data['restaurantInventory'] : [];
+        $products = collect($inventory['products'] ?? []);
+
+        return [
+            'module' => 'restaurant',
+            'workspace_name' => $this->safeLabel(data_get($data, 'workspace.name')),
+            'branch_name' => $this->safeLabel(data_get($data, 'branch.name')),
+            'orders' => [
+                'recent_sample_count' => $orders->count(),
+                'by_status' => $this->statusCounts($orders, 'status'),
+                'sample_limit' => 100,
+            ],
+            'menu' => [
+                'category_count' => collect($data['menuCategories'] ?? [])->count(),
+                'item_count' => $menuItems->count(),
+                'available_item_count' => $menuItems->filter(
+                    static fn (mixed $item): bool => (bool) data_get($item, 'is_available', false),
+                )->count(),
+            ],
+            'dining_tables' => [
+                'count' => $tables->count(),
+                'by_status' => $this->statusCounts($tables, 'status'),
+            ],
+            'currently_arrived_reservations_sample_count' => $arrivedReservations->count(),
+            'inventory' => [
+                'product_sample_count' => $products->count(),
+                'sample_limit' => 100,
+            ],
+            'privacy' => 'Guest details, order notes, employee details and individual payment data are intentionally excluded.',
+        ];
+    }
+
+    /**
+     * @param  array<string, mixed>  $data
+     * @return array<string, mixed>
+     */
+    private function gamingSummary(array $data): array
+    {
+        $stations = collect($data['stations'] ?? []);
+        $sessions = collect($data['sessions'] ?? []);
+
+        return [
+            'module' => 'gaming',
+            'workspace_name' => $this->safeLabel(data_get($data, 'workspace.name')),
+            'branch_name' => $this->safeLabel(data_get($data, 'branch.name')),
+            'stations' => [
+                'count' => $stations->count(),
+                'by_status' => $this->statusCounts($stations, 'status'),
+            ],
+            'sessions' => [
+                'recent_sample_count' => $sessions->count(),
+                'by_status' => $this->statusCounts($sessions, 'status'),
+                'active_count' => $sessions->filter(
+                    static fn (mixed $session): bool => data_get($session, 'status') === 'active',
+                )->count(),
+                'sample_limit' => 100,
+            ],
+            'catalog' => [
+                'tariff_count' => collect($data['tariffs'] ?? [])->count(),
+                'time_package_count' => collect($data['timePackages'] ?? [])->count(),
+                'service_count' => collect($data['catalogServices'] ?? [])->count(),
+            ],
+            'privacy' => 'Player details, result histories, payment records and individual financial amounts are intentionally excluded.',
+        ];
+    }
+
+    /**
+     * @param  array<string, mixed>  $arguments
+     * @param  array<string, mixed>  $trustedContext
+     * @return array<string, mixed>
+     */
+    private function previewRecords(array $arguments, array $trustedContext): array
+    {
+        $moduleKey = $arguments['module'] ?? null;
+        $section = $arguments['section'] ?? null;
+        $limit = $arguments['limit'] ?? 20;
+        $module = null;
+
+        foreach (self::MODULES as $candidate) {
+            if (($candidate['module'] ?? null) === $moduleKey) {
+                $module = $candidate;
+                break;
+            }
+        }
+
+        if (! is_array($module)
+            || ! is_string($section)
+            || ! in_array($section, $module['sections'], true)) {
+            throw new AuthorizationException('The requested module section is not available in this Workspace profile.');
+        }
+
+        if (! is_int($limit) || $limit < 1 || $limit > 50) {
+            throw ValidationException::withMessages([
+                'limit' => 'حد تعداد رکوردها باید بین ۱ تا ۵۰ باشد.',
+            ]);
+        }
+
+        $allowedArguments = [
+            'module',
+            'section',
+            'limit',
+            ...self::BRANCH_ARGUMENTS,
+        ];
+
+        foreach (array_keys($arguments) as $key) {
+            if (! is_string($key) || ! in_array($key, $allowedArguments, true)) {
+                throw ValidationException::withMessages([
+                    'arguments' => 'یکی از فیلترهای ارسالی پشتیبانی نمی‌شود.',
+                ]);
+            }
+        }
+
+        $branchName = $arguments['branch_name'] ?? null;
+        $branchCity = $arguments['branch_city'] ?? null;
+        $branchProvince = $arguments['branch_province'] ?? null;
+
+        foreach ([
+            'branch_name' => [$branchName, 150],
+            'branch_city' => [$branchCity, 100],
+            'branch_province' => [$branchProvince, 100],
+        ] as $field => [$value, $maximum]) {
+            if ($value !== null && (! is_string($value) || trim($value) === '' || mb_strlen($value) > $maximum)) {
+                throw ValidationException::withMessages([
+                    $field => 'مقدار فیلتر شعبه معتبر نیست.',
+                ]);
+            }
+        }
+
+        if (($branchCity !== null || $branchProvince !== null) && $branchName === null) {
+            throw ValidationException::withMessages([
+                'branch_name' => 'برای استفاده از شهر یا استان، نام دقیق شعبه را نیز وارد کنید.',
+            ]);
+        }
+
+        [$actor, $tenant, $workspace] = $this->workspaceScopeOrFail($trustedContext);
+        $this->profileAccess->assertSupportsModule($workspace, $module['module']);
+
+        $branchId = $this->resolveBranchId(
+            $module['service'],
+            (int) $tenant->getKey(),
+            (int) $workspace->getKey(),
+            $actor,
+            $branchName,
+            $branchCity,
+            $branchProvince,
+        );
+
+        $data = match ($module['service']) {
+            'hospitality' => $this->hospitality->pageData((int) $workspace->getKey(), $branchId, $actor),
+            'restaurant' => $this->restaurant->pageData((int) $workspace->getKey(), $branchId, $actor),
+            'gaming' => $this->gaming->pageData((int) $workspace->getKey(), $branchId, $actor),
+            default => throw new AuthorizationException('The requested application module is unavailable.'),
+        };
+
+        $sourceCount = $this->sectionSource($module['module'], $section, $data)->count();
+        $records = $this->recordsForSection($module['module'], $section, $data, $limit);
+        $sourceLimit = match ([$module['module'], $section]) {
+            ['hospitality', 'reservations'], ['hospitality', 'stays'], ['hospitality', 'housekeeping'] => 200,
+            ['restaurant', 'orders'] => 100,
+            ['gaming', 'sessions'] => 300,
+            default => null,
+        };
+
+        return [
+            'module' => $module['module'],
+            'section' => $section,
+            'workspace_name' => $this->safeLabel(data_get($data, 'workspace.name')),
+            'branch_name' => $this->safeLabel(data_get($data, 'branch.name')),
+            'loaded_sample_count' => $sourceCount,
+            'returned_count' => count($records),
+            'has_more_in_loaded_sample' => $sourceCount > count($records),
+            'requested_limit' => $limit,
+            'source_sample_limit' => $sourceLimit,
+            'source_may_be_truncated' => $sourceLimit !== null && $sourceCount >= $sourceLimit,
+            'records' => $records,
+            'privacy' => 'Identity, contact details, private notes, internal record IDs and individual financial amounts are excluded.',
+        ];
+    }
+
+    /**
+     * @param  array<string, mixed>  $data
+     * @return list<array<string, mixed>>
+     */
+    private function recordsForSection(string $module, string $section, array $data, int $limit): array
+    {
+        $source = $this->sectionSource($module, $section, $data);
+
+        return match ([$module, $section]) {
+            ['hospitality', 'rooms'] => $source->take($limit)->map(fn (mixed $room): array => [
+                'room_number' => $this->safeLabel(data_get($room, 'room_number')),
+                'floor' => data_get($room, 'floor') === null ? null : (int) data_get($room, 'floor'),
+                'room_type' => $this->safeLabel(data_get($room, 'room_type_name')),
+                'capacity' => (int) data_get($room, 'capacity', 0),
+                'operational_status' => $this->safeLabel(data_get($room, 'operational_status')),
+                'revision' => (int) data_get($room, 'revision', 0),
+            ])->values()->all(),
+            ['hospitality', 'room_types'] => $source->take($limit)->map(fn (mixed $type): array => [
+                'name' => $this->safeLabel(data_get($type, 'name')),
+                'code' => $this->safeLabel(data_get($type, 'code')),
+                'description' => $this->safeLabel(data_get($type, 'description')),
+                'capacity' => (int) data_get($type, 'capacity', 0),
+                'bed_configuration' => $this->safeLabel(data_get($type, 'bed_configuration')),
+                'amenities' => $this->safeLabel(data_get($type, 'amenities')),
+                'is_active' => (bool) data_get($type, 'is_active', false),
+            ])->values()->all(),
+            ['hospitality', 'rates'] => $source->take($limit)->map(fn (mixed $rate): array => [
+                'name' => $this->safeLabel(data_get($rate, 'name')),
+                'valid_from' => $this->safeLabel(data_get($rate, 'valid_from')),
+                'valid_until' => $this->safeLabel(data_get($rate, 'valid_until')),
+                'minimum_nights' => (int) data_get($rate, 'minimum_nights', 0),
+                'max_occupancy' => (int) data_get($rate, 'max_occupancy', 0),
+            ])->values()->all(),
+            ['hospitality', 'reservations'] => $source->take($limit)->map(fn (mixed $reservation): array => [
+                'room_number' => $this->safeLabel(data_get($reservation, 'room_number')),
+                'room_type' => $this->safeLabel(data_get($reservation, 'room_type_name')),
+                'guest_count' => (int) data_get($reservation, 'guest_count', 0),
+                'arrival_date' => $this->safeLabel(data_get($reservation, 'arrival_date')),
+                'departure_date' => $this->safeLabel(data_get($reservation, 'departure_date')),
+                'arrival_time' => $this->safeLabel(data_get($reservation, 'arrival_time')),
+                'departure_time' => $this->safeLabel(data_get($reservation, 'departure_time')),
+                'status' => $this->safeLabel(data_get($reservation, 'status')),
+                'revision' => (int) data_get($reservation, 'revision', 0),
+                'created_at' => $this->safeLabel(data_get($reservation, 'created_at')),
+            ])->values()->all(),
+            ['hospitality', 'stays'] => $source->take($limit)->map(fn (mixed $stay): array => [
+                'room_number' => $this->safeLabel(data_get($stay, 'room_number')),
+                'arrival_date' => $this->safeLabel(data_get($stay, 'arrival_date')),
+                'departure_date' => $this->safeLabel(data_get($stay, 'departure_date')),
+                'arrival_time' => $this->safeLabel(data_get($stay, 'arrival_time')),
+                'departure_time' => $this->safeLabel(data_get($stay, 'departure_time')),
+                'status' => $this->safeLabel(data_get($stay, 'status')),
+                'checked_in_at' => $this->safeLabel(data_get($stay, 'checked_in_at')),
+                'checked_out_at' => $this->safeLabel(data_get($stay, 'checked_out_at')),
+                'remaining_seconds' => (int) data_get($stay, 'remaining_seconds', 0),
+                'elapsed_seconds' => (int) data_get($stay, 'elapsed_seconds', 0),
+                'folio_status' => $this->safeLabel(data_get($stay, 'folio_status')),
+            ])->values()->all(),
+            ['hospitality', 'housekeeping'] => $source->take($limit)->map(fn (mixed $task): array => [
+                'room_number' => $this->safeLabel(data_get($task, 'room_number')),
+                'task_type' => $this->safeLabel(data_get($task, 'task_type')),
+                'priority' => $this->safeLabel(data_get($task, 'priority')),
+                'status' => $this->safeLabel(data_get($task, 'status')),
+                'revision' => (int) data_get($task, 'revision', 0),
+                'created_at' => $this->safeLabel(data_get($task, 'created_at')),
+                'completed_at' => $this->safeLabel(data_get($task, 'completed_at')),
+                'elapsed_seconds' => data_get($task, 'elapsed_seconds') === null ? null : (int) data_get($task, 'elapsed_seconds'),
+            ])->values()->all(),
+            ['restaurant', 'menu'] => $source->take($limit)->map(function (mixed $item) use ($data): array {
+                $categories = collect($data['menuCategories'] ?? [])->keyBy('id');
+                $category = $categories->get(data_get($item, 'category_id'));
+
+                return [
+                    'name' => $this->safeLabel(data_get($item, 'name')),
+                    'category' => $this->safeLabel(data_get($category, 'name')),
+                    'category_status' => $this->safeLabel(data_get($item, 'category_status')),
+                    'is_available' => (bool) data_get($item, 'is_available', false),
+                    'revision' => (int) data_get($item, 'revision', 0),
+                ];
+            })->values()->all(),
+            ['restaurant', 'tables'] => $source->take($limit)->map(fn (mixed $table): array => [
+                'table_number' => $this->safeLabel(data_get($table, 'table_number')),
+                'capacity' => (int) data_get($table, 'capacity', 0),
+                'status' => $this->safeLabel(data_get($table, 'status')),
+                'revision' => (int) data_get($table, 'revision', 0),
+            ])->values()->all(),
+            ['restaurant', 'orders'] => $source->take($limit)->map(function (mixed $order): array {
+                $items = collect(data_get($order, 'items', []))
+                    ->take(20)
+                    ->map(fn (mixed $item): array => [
+                        'item_name' => $this->safeLabel(data_get($item, 'item_name')),
+                        'quantity' => $this->safeText(data_get($item, 'quantity')),
+                        'modifiers' => collect(data_get($item, 'modifiers', []))
+                            ->take(10)
+                            ->map(fn (mixed $modifier): string => $this->safeLabel(data_get($modifier, 'modifier_name')))
+                            ->filter()
+                            ->values()
+                            ->all(),
+                    ])
+                    ->values()
+                    ->all();
+
+                return [
+                    'channel' => $this->safeLabel(data_get($order, 'channel')),
+                    'status' => $this->safeLabel(data_get($order, 'status')),
+                    'created_at' => $this->safeLabel(data_get($order, 'created_at')),
+                    'updated_at' => $this->safeLabel(data_get($order, 'updated_at')),
+                    'items' => $items,
+                ];
+            })->values()->all(),
+            ['restaurant', 'reservations'] => $source->take($limit)->map(fn (mixed $reservation): array => [
+                'table_number' => $this->safeLabel(data_get($reservation, 'tableNumber')),
+                'starts_at' => $this->safeLabel(data_get($reservation, 'startsAt')),
+                'ends_at' => $this->safeLabel(data_get($reservation, 'endsAt')),
+                'revision' => (int) data_get($reservation, 'revision', 0),
+            ])->values()->all(),
+            ['restaurant', 'inventory'] => $source->take($limit)->map(fn (mixed $product): array => [
+                'sku' => $this->safeLabel(data_get($product, 'sku')),
+                'name' => $this->safeLabel(data_get($product, 'name')),
+                'unit' => $this->safeLabel(data_get($product, 'unit')),
+                'available_quantity' => $this->safeLabel(data_get($product, 'availableQuantity')),
+            ])->values()->all(),
+            ['gaming', 'stations'] => $source->take($limit)->map(fn (mixed $station): array => [
+                'code' => $this->safeLabel(data_get($station, 'code')),
+                'name' => $this->safeLabel(data_get($station, 'name')),
+                'device_type' => $this->safeLabel(data_get($station, 'deviceType')),
+                'capacity' => (int) data_get($station, 'capacity', 0),
+                'status' => $this->safeLabel(data_get($station, 'status')),
+                'revision' => (int) data_get($station, 'revision', 0),
+            ])->values()->all(),
+            ['gaming', 'sessions'] => $this->gamingSessionRecords($source, collect(data_get($data ?? [], 'stations', [])), $limit),
+            ['gaming', 'catalog'] => $this->gamingCatalogRecords($data, $limit),
+            default => throw new AuthorizationException('The requested data section is not supported.'),
+        };
+    }
+
+    /**
+     * @param  array<string, mixed>  $data
+     * @return Collection<int, mixed>
+     */
+    private function sectionSource(string $module, string $section, array $data): Collection
+    {
+        $source = match ([$module, $section]) {
+            ['hospitality', 'rooms'] => $data['rooms'] ?? [],
+            ['hospitality', 'room_types'] => $data['roomTypes'] ?? [],
+            ['hospitality', 'rates'] => $data['rates'] ?? [],
+            ['hospitality', 'reservations'] => $data['reservations'] ?? [],
+            ['hospitality', 'stays'] => $data['stays'] ?? [],
+            ['hospitality', 'housekeeping'] => $data['tasks'] ?? [],
+            ['restaurant', 'menu'] => $data['menuItems'] ?? [],
+            ['restaurant', 'tables'] => $data['tables'] ?? [],
+            ['restaurant', 'orders'] => $data['orders'] ?? [],
+            ['restaurant', 'reservations'] => $data['arrivedReservations'] ?? [],
+            ['restaurant', 'inventory'] => data_get($data, 'restaurantInventory.products', []),
+            ['gaming', 'stations'] => $data['stations'] ?? [],
+            ['gaming', 'sessions'] => $data['sessions'] ?? [],
+            ['gaming', 'catalog'] => collect($data['tariffs'] ?? [])
+                ->concat(collect($data['timePackages'] ?? []))
+                ->concat(collect($data['catalogServices'] ?? []))
+                ->all(),
+            default => [],
+        };
+
+        return collect($source);
+    }
+
+    /**
+     * @param  iterable<mixed>  $sessions
+     * @param  iterable<mixed>  $stations
+     * @return list<array<string, mixed>>
+     */
+    private function gamingSessionRecords(iterable $sessions, iterable $stations, int $limit): array
+    {
+        $stationMap = collect($stations)->keyBy('id');
+
+        return collect($sessions)->take($limit)->map(function (mixed $session) use ($stationMap): array {
+            $station = $stationMap->get(data_get($session, 'stationId'));
+
+            return [
+                'station_code' => $this->safeLabel(data_get($station, 'code')),
+                'station_name' => $this->safeLabel(data_get($station, 'name')),
+                'status' => $this->safeLabel(data_get($session, 'status')),
+                'started_at' => $this->safeLabel(data_get($session, 'startedAt')),
+                'ended_at' => $this->safeLabel(data_get($session, 'endedAt')),
+                'elapsed_seconds' => (int) data_get($session, 'elapsedSeconds', 0),
+                'duration_seconds' => data_get($session, 'durationSeconds') === null ? null : (int) data_get($session, 'durationSeconds'),
+            ];
+        })->values()->all();
+    }
+
+    /**
+     * @param  array<string, mixed>  $data
+     * @return list<array<string, mixed>>
+     */
+    private function gamingCatalogRecords(array $data, int $limit): array
+    {
+        $records = [];
+
+        foreach (collect($data['tariffs'] ?? [])->take($limit) as $item) {
+            $records[] = [
+                'type' => 'tariff',
+                'name' => $this->safeLabel(data_get($item, 'name')),
+                'device_type' => $this->safeLabel(data_get($item, 'device_type')),
+                'is_active' => (bool) data_get($item, 'is_active', false),
+                'billing_unit_minutes' => (int) data_get($item, 'billing_unit_minutes', 0),
+                'minimum_units' => (int) data_get($item, 'minimum_units', 0),
+            ];
+        }
+
+        foreach (collect($data['timePackages'] ?? []) as $item) {
+            if (count($records) >= $limit) {
+                break;
+            }
+
+            $records[] = [
+                'type' => 'time_package',
+                'name' => $this->safeLabel(data_get($item, 'name')),
+                'device_type' => $this->safeLabel(data_get($item, 'device_type')),
+                'included_minutes' => (int) data_get($item, 'included_minutes', 0),
+            ];
+        }
+
+        foreach (collect($data['catalogServices'] ?? []) as $item) {
+            if (count($records) >= $limit) {
+                break;
+            }
+
+            $records[] = [
+                'type' => 'service',
+                'name' => $this->safeLabel(data_get($item, 'name')),
+                'category' => $this->safeLabel(data_get($item, 'category')),
+                'unit_name' => $this->safeLabel(data_get($item, 'unit_name')),
+            ];
+        }
+
+        return array_slice($records, 0, $limit);
+    }
+
+    /**
+     * @param  iterable<mixed>  $records
+     * @return array<string, int>
+     */
+    private function statusCounts(iterable $records, string $field): array
+    {
+        return collect($records)
+            ->map(static fn (mixed $record): mixed => data_get($record, $field))
+            ->filter(static fn (mixed $status): bool => is_string($status) && $status !== '')
+            ->countBy()
+            ->sortKeys()
+            ->all();
+    }
+
+    private function safeLabel(mixed $value): string
+    {
+        return is_string($value) ? mb_substr($value, 0, 180, 'UTF-8') : '';
+    }
+
+    private function safeText(mixed $value): string
+    {
+        return is_string($value) || is_int($value) || is_float($value)
+            ? mb_substr((string) $value, 0, 180, 'UTF-8')
+            : '';
+    }
+}

@@ -3,6 +3,14 @@
 namespace App\Ai\Actions;
 
 use App\Ai\Actions\Providers\ActionsToolProvider;
+use App\Ai\Actions\Providers\PersonalFinanceReadToolProvider;
+use App\Ai\Actions\Providers\SharedOperationsActionToolProvider;
+use App\Ai\Actions\Providers\LoyaltyActionToolProvider;
+use App\Ai\Actions\Providers\ProjectAccountingActionToolProvider;
+use App\Ai\Actions\Providers\ManufacturingActionToolProvider;
+use App\Ai\Actions\Providers\PayrollActionToolProvider;
+use App\Ai\Actions\Providers\VerticalOperationsReadToolProvider;
+use App\Ai\Actions\Providers\VerticalOperationsActionToolProvider;
 use App\Ai\Contracts\AiActionLifecycleProvider;
 use App\Ai\Forms\FormCatalogContextProvider;
 use App\Ai\Forms\FormDraftService;
@@ -23,10 +31,29 @@ final class ActionsServiceProvider extends ServiceProvider
         $this->app->singleton(FormRegistry::class);
         $this->app->singleton(FormDraftService::class);
         $this->app->singleton(ActionsToolProvider::class);
+        $this->app->singleton(VerticalOperationsReadToolProvider::class);
+        $this->app->singleton(VerticalOperationsActionToolProvider::class);
+        $this->app->singleton(PersonalFinanceReadToolProvider::class);
+        $this->app->singleton(SharedOperationsActionToolProvider::class);
+        $this->app->singleton(LoyaltyActionToolProvider::class);
+        $this->app->singleton(ProjectAccountingActionToolProvider::class);
+        $this->app->singleton(ManufacturingActionToolProvider::class);
+        $this->app->singleton(PayrollActionToolProvider::class);
         $this->app->singleton(FormsToolProvider::class);
         $this->app->scoped(FormCatalogContextProvider::class);
         $this->app->tag(
-            [ActionsToolProvider::class, FormsToolProvider::class],
+            [
+                ActionsToolProvider::class,
+                FormsToolProvider::class,
+                PersonalFinanceReadToolProvider::class,
+                VerticalOperationsReadToolProvider::class,
+                VerticalOperationsActionToolProvider::class,
+                SharedOperationsActionToolProvider::class,
+                LoyaltyActionToolProvider::class,
+                ProjectAccountingActionToolProvider::class,
+                ManufacturingActionToolProvider::class,
+                PayrollActionToolProvider::class,
+            ],
             ToolRegistry::PROVIDER_TAG,
         );
         $this->app->tag(

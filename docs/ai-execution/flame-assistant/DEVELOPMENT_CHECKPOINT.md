@@ -615,3 +615,14 @@ The repository has been merged and CI-tested, but the user's own Windows machine
 - Latest branch state when checkpoint was written: \`development\` = \`faaa07f334cb80309382277e8a7c64a918b4c9ef\`; \`main\` remains unchanged at \`6f878f5185a94fc7e0757593202f8948fccdd7bd\`. No merge or PR operation was performed.
 - No database migration or production configuration change was made. Manual Windows/WAMP verification remains pending.
 - Next: verify completion of the full SQLite and MySQL runs, then fast-forward the existing Windows checkout from \`origin/development\` using the clean-tree guard and \`git pull --ff-only\`. Test: click Flame once to show the mic, click again to hide it, and confirm the mic control can still invoke push-to-talk when shown. Preserve the existing local database.
+
+## Full application intelligence — implementation handoff (2026-12-17)
+
+The focused mission checkpoint is now maintained at \`docs/ai-execution/flame-assistant/FULL-APPLICATION-INTELLIGENCE-CHECKPOINT.md\`. It records the active branch/base, delivered scope, changed files, exact GitHub Actions run IDs and pending work. Resume from that document rather than repeating the navigation/provider implementation.
+
+**Latest implementation state at checkpoint:** application code \`5d9da1e6fb9c51651d842ed60c1383c06fdd938c\`; AI browser workflow configuration commit \`82ab5ae15ad0a4a207ea80f2baf9c49214e365c3\`; full mission checkpoint commit \`fa9ee729d1a9cb5343cb715fa1669a190e4c563a\`. Check the live feature branch before continuing.
+
+**Validation at last poll:** Security Audit passed on the application code SHA; SQLite, MySQL 8.4 and dedicated AI browser/API/action validation were running. No full-suite pass is claimed yet.
+
+**Governance:** remain on \`feature/flame-full-application-intelligence\`; no PR or merge; do not touch \`development\` or \`main\`; no change to any Flame visual or animation source.
+

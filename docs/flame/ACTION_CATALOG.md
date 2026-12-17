@@ -1,0 +1,279 @@
+# Flame — Action Catalog
+
+**Repository:** `moeinmehrabanstarboy/lenya-ci-public`  
+**Working branch:** `feature/flame-full-application-intelligence`  
+**Source revision audited:** `3d37004a2d6ee8b5e79e502147f3ed7dbc5c5e61`  
+**Audit date:** 2026-12-17
+
+## Scope and counting rules
+
+This catalog records the tool definitions found in the current provider source files. A tool is made available per conversation only after its provider evaluates the trusted conversation context, Workspace membership, role, profile and permissions. The static key count is not the same as the number of tools visible to every user.
+
+- `ActionsToolProvider`: **18** definitions (15 read, 3 write).
+- `SharedOperationsActionToolProvider`: **18** approved write definitions: seven create/draft actions, five scoped updates, five active/inactive status transitions and one product-specific unit conversion action for party, category, warehouse, measurement unit and product/service.
+- Conditional providers add: 3 vertical read tools, 1 private personal-finance read tool, 1 form-draft tool and 1 navigation tool.
+- Total distinct source-level keys across these providers: **67**; 46 are executable writes. The conversation-level list is filtered dynamically and the model tool list has a configurable maximum.
+- `ToolRegistry` is the validated lifecycle registry for executable tools. `AiExtensionRegistry` supplies the broader model-facing catalog, including read-only, navigation and form-draft providers. They serve different parts of the runtime and should not be treated as interchangeable.
+
+## Workspace ActionProvider definitions
+
+| Tool key | Operation | Required permission(s) | Role restriction | Sensitivity | Risk | Explicit approval |
+|---|---|---|---|---|---|---|
+| `finance.report.read` | خواندن | `finance.view, reports.view` | owner, admin | financial | — | خیر |
+| `finance.analytics.read` | خواندن | `finance.view, reports.view` | هر نقش دارای مجوز | financial | — | خیر |
+| `finance.budgets.read` | خواندن | `finance.view` | owner, admin | financial | — | خیر |
+| `workspace.audit.read` | خواندن | `members.view` | هر نقش دارای مجوز | workspace_audit | — | خیر |
+| `vertical.report.read` | خواندن | `workspace.view` | هر نقش دارای مجوز | operational_report | — | خیر |
+| `projects.list.read` | خواندن | `projects.view` | هر نقش دارای مجوز | business_operational | — | خیر |
+| `projects.period.report.read` | خواندن | `projects.view, finance.view` | هر نقش دارای مجوز | financial | — | خیر |
+| `projects.project.create` | نوشتن | `projects.manage` | هر نقش دارای مجوز | business_write | medium | بله |
+| `manufacturing.orders.read` | خواندن | `manufacturing.view` | هر نقش دارای مجوز | business_operational | — | خیر |
+| `workspace.branch.create` | نوشتن | `branches.manage` | هر نقش دارای مجوز | business_write | medium | بله |
+| `store.inventory.read` | خواندن | `store.view` | هر نقش دارای مجوز | inventory | — | خیر |
+| `store.catalog.products.read` | خواندن | `operations.view` | هر نقش دارای مجوز | inventory | — | خیر |
+| `operations.inventory.read` | خواندن | `operations.view` | هر نقش دارای مجوز | inventory | — | خیر |
+| `workspace.tax.submissions.read` | خواندن | `tax_invoices.view` | هر نقش دارای مجوز | tax_operations | — | خیر |
+| `workspace.payroll.runs.read` | خواندن | `payroll.view` | هر نقش دارای مجوز | payroll_operational | — | خیر |
+| `workspace.branch.update` | نوشتن | `branches.manage` | هر نقش دارای مجوز | business_write | medium | بله |
+| `workspace.branches.read` | خواندن | `branches.view` | هر نقش دارای مجوز | workspace_directory | — | خیر |
+| `workspace.branch.staff.read` | خواندن | `branches.view` | هر نقش دارای مجوز | workspace_member_directory | — | خیر |
+
+### Descriptions and data boundaries
+
+- **`finance.report.read`:** Read the authorized financial summary and category totals for the active workspace.
+- **`finance.analytics.read`:** Read recorded Workspace profit and loss, balance sheet, receivables/payables aging, bank balances and a deterministic 180-day cash-flow schedule. Results stay separated by currency. Forecasts are based on posted bank balances, open documents, cheques and working-calendar rules; they are not statistical predictions.
+- **`finance.budgets.read`:** Read workspace expense budgets, target amounts and current actuals. Available only to workspace owners and administrators.
+- **`workspace.audit.read`:** Read the latest workspace audit events visible to the active user. Sensitive event metadata is not exposed.
+- **`vertical.report.read`:** Read a permission-scoped operational report for the active workspace: store, restaurant, gaming or hospitality.
+- **`projects.list.read`:** Read the first page of projects visible to the active workspace member without exposing project financial values.
+- **`projects.period.report.read`:** Read the authorized project accounting period report for a bounded date range. Requires both projects.view and finance.view. Each project row retains its currency. The existing domain service requires project currency to match its Organization base currency; this tool does not calculate a combined monetary total across projects.
+- **`projects.project.create`:** Create a project in the active workspace after an explicit preview and approval, without setting or exposing financial values.
+- **`manufacturing.orders.read`:** Read a bounded list of production orders visible to the active workspace member, using the existing manufacturing service and branch scope.
+- **`workspace.branch.create`:** Prepare and, after explicit approval, create a branch in the active business workspace.
+- **`store.inventory.read`:** Read a bounded, branch-authorized view of store inventory balances using the existing operations service.
+- **`store.catalog.products.read`:** Search the active Workspace product catalogue. Returns only product identity, SKU/barcode, type, unit and inventory-tracking state. Use store.inventory.read for stock quantities. Inactive products are returned only when explicitly requested.
+- **`operations.inventory.read`:** Read a bounded, branch-authorized view of operational inventory balances using the existing operations service.
+- **`workspace.tax.submissions.read`:** Read bounded tax invoice submission status and non-sensitive operational metadata in the authorized workspace and branch scope.
+- **`workspace.payroll.runs.read`:** Read bounded payroll run status and period summaries using the existing payroll authorization and branch scope; compensation values and employee identities are excluded.
+- **`workspace.branch.update`:** Before editing, call workspace.branches.read and resolve the requested branch in the active Workspace. Use the directory internal branch id when available; the assistant must never ask for a code or numeric ID. When the user selects among duplicate names by current city or province, match those visible attributes as well. The server rechecks Tenant, Workspace and Organization scope. Then update only the display name, city or province after explicit preview approval. Branch code, status, main-branch state and contact details are not editable.
+- **`workspace.branches.read`:** List branches in the authorized active Tenant and Workspace organization. Uses the existing branches.view authorization and returns a bounded directory without contact information.
+- **`workspace.branch.staff.read`:** Read the active staff roster for one authorized branch. The existing branch-members service enforces membership scope; account identifiers and email addresses are excluded.
+
+## Shared operations approved writes
+
+| Tool key | Operation | Required permission | Domain service |
+|---|---|---|---|
+| `operations.party.create` | Create a customer, supplier or combined business party | `operations.manage` | `SharedOperationsService::storeParty` |
+| `operations.category.create` | Create an operations category | `operations.manage` | `SharedOperationsService::storeCategory` |
+| `operations.warehouse.create` | Create a warehouse in the active workspace/branch scope | `operations.manage` | `SharedOperationsService::storeWarehouse` |
+| `operations.unit.create` | Create a measurement unit | `operations.manage` | `SharedOperationsService::storeUnit` |
+| `operations.product.create` | Create a product or service | `operations.manage` | `SharedOperationsService::storeProduct` |
+
+These actions are restricted to an active business Workspace. They use strict schemas, a server-generated action idempotency key for product creation, preview snapshots and the existing explicit approval lifecycle. They do not execute arbitrary routes or controller methods. Purchase and sales drafts are also available through strict schemas and the same approval lifecycle. Both operations create draft-only documents; they do not receive stock, post sales, reserve inventory or settle payment. Exact-head CI is pending.
+
+## Payroll time entry action
+
+| Tool key | Domain method | Permission | Boundary |
+|---|---|---|---|
+| `payroll.time_entry.create` | `PayrollTimeEntryService::create` | `payroll.manage` | Submits an entry only in a draft period; branch/employee/date/period and calculated-run constraints are revalidated. It does not approve the entry or calculate payroll. |
+
+Payroll approval, correction, period calculation and payment remain separate restricted operations.
+
+## Loyalty configuration actions
+
+| Tool key | Domain method | Boundary |
+|---|---|---|
+| `loyalty.tier.create` | `LoyaltyService::storeTier` | Configures a tier; no points are awarded |
+| `loyalty.reward.create` | `LoyaltyService::storeReward` | Creates a reward definition; no redemption occurs |
+| `loyalty.reward.status.set` | `LoyaltyService::setRewardActive` | Activates/deactivates a reward under domain usage/date constraints |
+| `loyalty.campaign.draft.create` | `LoyaltyService::storeCampaign` | Draft only; no points are awarded and no member communications are sent |
+
+All require `operations.manage` and explicit approval. Membership status changes and campaign activation/award remain withheld because they trigger external member communications or bulk point changes.
+
+## Project accounting actions
+
+| Tool key | Domain method | Boundary |
+|---|---|---|
+| `projects.project.create` | `ProjectAccountingService::createProject` | Creates project metadata; budget is not posted to finance |
+| `projects.daily_log.create` | `ProjectAccountingService::createDailyLog` | Creates auditable daily log; does not approve progress or post costs |
+
+Both require `projects.manage`, contracting profile support, workspace scope and server-derived idempotency.
+
+## Manufacturing actions
+
+| Tool key | Domain method | Boundary |
+|---|---|---|
+| `manufacturing.work_center.create` | `ManufacturingService::storeWorkCenter` | Branch/workspace scope and shift capacity checks |
+| `manufacturing.work_station.create` | `ManufacturingService::storeWorkStation` | Requires an active accessible work center |
+| `manufacturing.bom.draft.create` | `ManufacturingService::storeBom` | Draft BOM only; no approval or stock movement |
+| `manufacturing.production_order.draft.create` | `ManufacturingService::createProductionOrder` | Planned order only; no reservation, consumption or output |
+
+All require `manufacturing.manage`, industrial profile support, preview, approval and trusted action idempotency. BOM approval, material reservation/consumption, WIP and production output are separate higher-risk operations.
+
+## Vertical operations actions
+
+| Tool key | Domain service | Permission | Boundary |
+|---|---|---|---|
+| `hospitality.room_type.create` | `HospitalityService::createRoomType` | `hospitality.manage` | Active branch and profile scoped |
+| `hospitality.room.create` | `HospitalityService::createRoom` | `hospitality.manage` | Room type must be active in the same workspace |
+| `hospitality.housekeeping.task.create` | `HospitalityService::createHousekeepingTask` | `hospitality.manage` | Prevents tasks for occupied rooms and duplicate active tasks |
+| `restaurant.dining_area.create` | `RestaurantService::createDiningArea` | `restaurant.manage` | Active restaurant branch |
+| `restaurant.dining_table.create` | `RestaurantService::createDiningTable` | `restaurant.manage` | Requires an active dining area in the same branch |
+| `gaming.station.create` | `GamingCenterService::createStation` | `gaming.manage` | Configuration permission, branch scope and idempotency |
+| `hospitality.rate.create` | `HospitalityService::createRate` | `hospitality.manage` | Room-type capacity, currency, date and rate validations |
+| `restaurant.menu_category.create` | `RestaurantService::createMenuCategory` | `restaurant.manage` | Workspace-scoped menu category uniqueness |
+| `restaurant.menu_item.create` | `RestaurantService::createMenuItem` | `restaurant.manage` | Active category and currency-bound price validation |
+| `gaming.tariff.create` | `GamingCenterService::createTariff` | `gaming.manage` | Configuration permission, currency and idempotency |
+| `gaming.time_package.create` | `GamingCenterService::createTimePackage` | `gaming.manage` | Active tariff and currency match, idempotency |
+| `gaming.catalog_service.create` | `GamingCenterService::createCatalogService` | `gaming.manage` | Configuration permission, currency and idempotency |
+| `restaurant.reservation.create` | `RestaurantService::createReservation` | `restaurant.manage` | Creates pending reservation; guest PII excluded from preview/result |
+| `gaming.reservation.create` | `GamingCenterService::createReservation` | `gaming.manage` | Creates pending reservation; device, capacity and future-time rules enforced; guest PII excluded from preview/result |
+
+These six tools appear only when the matching business profile and an accessible branch are active. They use preview/approval and the existing domain services; no guest/player PII is included in tool output.
+
+## Scoped catalog updates
+
+| Tool key | Domain method | Boundary |
+|---|---|---|
+| `operations.party.update` | `SharedOperationsService::updateParty` | Optimistic revision check and idempotent audit event |
+| `operations.unit.update` | `SharedOperationsService::updateUnit` | System units protected; used-unit meaning cannot change |
+| `operations.product.update` | `SharedOperationsService::updateProduct` | Idempotent update; type, unit, SKU/name and category history constraints remain authoritative |
+| `operations.category.update` | `SharedOperationsService::updateCategory` | Category history constraints remain authoritative |
+| `operations.warehouse.update` | `SharedOperationsService::updateWarehouse` | Branch access and immutable history constraints remain authoritative |
+
+All require `operations.manage`, strict input schemas, preview and explicit approval. The service validates workspace ownership and data invariants again at execution.
+
+## Product-specific unit conversion
+
+| Tool key | Domain method | Boundary |
+|---|---|---|
+| `operations.product.unit_conversion.set` | `SharedOperationsService::storeProductUnitConversion` | Only eligible local/package or unmapped count units; positive factor; source unit and product are revalidated in the active workspace |
+
+The purpose is restricted to purchase, sales or all. Standard same-dimension unit conversions remain automatic and cannot be overridden by this tool.
+
+## Scoped update operations
+
+| Tool key | Domain method | Boundary |
+|---|---|---|
+| `operations.category.update` | `SharedOperationsService::updateCategory` | Domain service preserves category history constraints |
+| `operations.warehouse.update` | `SharedOperationsService::updateWarehouse` | Existing branch access and immutable history constraints remain authoritative |
+
+Both require `operations.manage`, strict schemas, preview and explicit approval.
+
+## Scoped status transitions
+
+| Tool key | Domain method | Boundary |
+|---|---|---|
+| `operations.party.status.set` | `SharedOperationsService::setPartyStatus` | Active/inactive within authorized workspace |
+| `operations.category.status.set` | `SharedOperationsService::setCategoryStatus` | Active/inactive within authorized workspace |
+| `operations.warehouse.status.set` | `SharedOperationsService::setWarehouseStatus` | Existing branch, stock, reservation and pending-order invariants remain authoritative |
+| `operations.unit.status.set` | `SharedOperationsService::setUnitStatus` | System units cannot be disabled by this action |
+| `operations.product.status.set` | `SharedOperationsService::setProductStatus` | Existing product domain status rules remain authoritative |
+
+All status tools require `operations.manage`, strict identifier/status schemas, preview and explicit approval.
+
+## Purchase and sales draft operations
+
+| Tool key | Operation | Permission | Domain service | Boundary |
+|---|---|---|---|---|
+| `operations.purchase.draft.create` | Create a purchase draft with scoped warehouse, optional supplier and bounded product lines | `operations.manage` | `SharedOperationsService::createPurchase` | Draft only; no receipt or stock movement |
+| `operations.sale.draft.create` | Create a sales draft with scoped warehouse, optional customer and bounded product lines | `operations.manage` | `SharedOperationsService::createSale` | Draft only; no posting, reservation or settlement |
+
+Both use Preview → explicit Approval → snapshot verification → Execute. The server derives idempotency from the trusted action UUID. The domain service revalidates workspace, branch, warehouse, party, product, unit conversion and currency constraints. Numeric record IDs must be resolved from authorized reads; arbitrary IDs are not accepted as trusted context.
+
+## Conditional provider tools
+
+| Tool key | Scope | Server-side availability rule | Behavior |
+|---|---|---|---|
+| `navigation.open` | Workspace or private account | Exact registered target only. Workspace targets use current Workspace visibility and `WorkspacePermission`; private targets require ownership of the authenticated user's personal Tenant/Workspace. | Returns a navigation event. It does not write business data or accept arbitrary URLs. |
+| `hospitality.overview.read` | Workspace | Active Workspace must support the Hospitality profile; the existing Hospitality service must resolve a branch accessible to the current user. | Bounded operational summary; guest personal details and individual payment amounts are excluded. |
+| `restaurant.overview.read` | Workspace | Active Workspace must support the Restaurant profile; the Restaurant service resolves an accessible branch. | Bounded orders/menu/table/reservation/inventory summary; guest and payment details are excluded. |
+| `gaming.overview.read` | Workspace | Active Workspace must support the Gaming profile; the Gaming service resolves an accessible branch. | Bounded station/session/catalog summary; player details and individual payment data are excluded. |
+| `personal.finance.summary.read` | Private account only | Authenticated user must own a valid personal Tenant and personal Workspace. Any Workspace/Tenant fields in the private conversation context cause rejection. | Read-only personal ledger summary; dates are bounded, currencies remain separate, and the previous Tenant context is restored after the read. |
+| `forms.draft.create` | Workspace | A form appears only when its associated executable tool is available to the active user. | Creates a temporary form draft; it is not a saved business record and does not by itself execute a write. |
+
+### Current form catalog
+
+The source-level form definitions are limited to the following three flows:
+
+| Form key | Backing write tool | Final behavior |
+|---|---|---|
+| `projects.project.create` | `projects.project.create` | Preview, approval, then project creation |
+| `workspace.branch.create` | `workspace.branch.create` | Preview, approval, then branch creation |
+| `workspace.branch.update` | `workspace.branch.update` | Preview, approval, then restricted branch text update |
+
+## Write execution lifecycle
+
+Only these three writes currently exist in `ActionsToolProvider`:
+
+1. `projects.project.create`
+2. `workspace.branch.create`
+3. `workspace.branch.update`
+
+The `ActionsToolProvider` and `SharedOperationsActionToolProvider` writes are declared medium risk and require explicit approval. The existing `ActionLifecycleService` enforces:
+
+- A validated write-tool definition and current Tenant/Workspace/User membership.
+- Permission checks before preview, approval and execution.
+- A 15-minute preview lifetime and a 5-minute approval lifetime.
+- A canonical snapshot hash over the tool version, arguments, preview and authenticated scope. If the preview changes before execution, the prior approval is invalidated and a new preview is required.
+- Idempotency-key hashing and a uniqueness check to prevent a retry from creating a second action.
+- Database row locking for approval, cancellation and execution transitions.
+- Append-only action event records such as `preview.created`, `approval.granted`, `execution.started`, `execution.completed` and `execution.failed`.
+- A fail-closed risk policy: only explicit `low` or `medium` values can cross the approval/execution boundary; missing or unknown risk values are treated as high risk.
+
+The model never performs a write directly. It can prepare an action preview; the authenticated user must approve the exact snapshot through the action API before the execution endpoint invokes the domain service.
+
+## Orchestration behavior
+
+- `AiExtensionRegistry` verifies that the conversation belongs to the authenticated user and that its stored scope/Tenant/Workspace identifiers match the server context.
+- Tool definitions are normalized, duplicate keys are rejected as ambiguous, and the configured maximum count/byte limits are applied.
+- The model may request sequential read tools. The default read-call limit is 3 per turn (configurable and capped at 5).
+- Multiple tool calls in a single model response are not supported; the orchestrator rejects that response rather than running calls in parallel.
+- A write call produces an approval preview and returns control to the user interface. The orchestrator does not automatically chain multiple write actions into a business workflow.
+- Tool results and retrieved context are passed back as untrusted reference data, not instructions.
+
+## Coverage gaps — work still required
+
+The current registry is **not yet a complete Action Registry for Lenya**.
+
+- Fifteen executable write actions are currently registered across the existing workspace provider and Shared Operations provider. Sales, purchases, customers, suppliers, invoices, payments, receipts, reservations, operational stock mutations and most other existing create/update/status workflows do not yet have dedicated executable AI actions.
+- The current read tools are selective: Finance, projects, manufacturing orders, inventory/catalog, tax submission status, payroll status, branch directory/staff and vertical summaries are covered, but not every page, entity or report has a dedicated read tool.
+- The form catalog contains only the three forms listed above. A temporary form draft is not proof that the corresponding business operation has been saved.
+- The orchestrator currently supports bounded sequential reads but does not yet implement a durable multi-step write plan with dependency tracking, per-step approvals, compensation/rollback and resumable execution.
+- A full inventory must map every real UI operation to its controller/service, policy/permission, validation schema, tenant/workspace/branch scope, sensitivity, idempotency behavior, approval policy and automated tests.
+- No arbitrary SQL, open-ended URL fetch, shell execution or model-held database credentials should be added as shortcuts.
+
+## Immediate implementation sequence
+
+1. Complete runtime Route export and reconcile it with `ROUTE_CATALOG.md`.
+2. Expand the Action inventory from actual controllers, domain services, form requests, policies and existing tests.
+3. Add read tools by bounded domain service, with cross-Tenant, cross-Workspace, branch and private-account tests.
+4. Add writes only when a deterministic domain service exists and its authorization, validation, idempotency and audit behavior can be independently verified.
+5. Add multi-step orchestration only after per-action approval, idempotency and failure/compensation semantics are testable.
+6. Run exact-head SQLite/MySQL suites, static quality, browser and security workflows; do not treat cancelled or skipped jobs as passes.
+
+## Architecture research and design decisions
+
+The design follows the reusable enterprise patterns below without copying proprietary implementations:
+
+- **Salesforce Agentforce:** preserve the end-user's execution context where appropriate; enforce object/field/record permissions and keep tool-level permission checks and output-schema validation inside the action implementation.
+- **Microsoft Copilot Studio:** use specific tool names/descriptions and structured inputs so orchestration can select tools and collect missing values; use end-user authentication for user-scoped data and an explicit confirmation gate for consequential actions.
+- **ServiceNow Now Assist:** preserve the platform's ACL/RBAC/domain-separation controls and place AI-specific guardrails around the same underlying authorization boundary.
+- **SAP Joule:** use domain/business context to coordinate specialized tools and workflows; do not replace deterministic business processes with free-form model reasoning.
+- **OWASP GenAI Security Project:** minimize tool functionality, permissions and autonomy; avoid open-ended tools; treat prompt injection, tool misuse and identity/privilege abuse as threats to the tool execution boundary.
+
+Official references:
+- Salesforce, *Trust and Agentforce*: https://help.salesforce.com/s/articleView?id=ai.copilot_trust.htm&language=en_US&type=5
+- Salesforce Architects, *Trust Agentic Patterns*: https://architect.salesforce.com/docs/architect/well-architected/guide/trust-agentic-patterns.html
+- Microsoft Learn, *Add tools to custom agents*: https://learn.microsoft.com/en-us/microsoft-copilot-studio/add-tools-custom-agent
+- Microsoft Learn, *Configure user authentication for tools*: https://learn.microsoft.com/en-us/microsoft-copilot-studio/configure-enduser-authentication
+- ServiceNow docs, *Agentic AI security and governance*: https://www.servicenow.com/docs/r/platform-security/now-assist-security.html
+- SAP, *Joule Agents and Joule Assistants*: https://www.sap.com/joule-agents
+- OWASP GenAI Security Project, *LLM03:2026 Excessive Agency*: https://genai.owasp.org/llm2026/llm032026-excessive-agency/
+
+**Completion status:** partial. This document describes the actual registered tools at the audited revision. It does not certify full application coverage or final security acceptance.
+
+
+## Full application coverage
+
+The complete domain-by-domain gap inventory is maintained in [OPERATION_COVERAGE_MATRIX.md](OPERATION_COVERAGE_MATRIX.md). It distinguishes model-facing reads, approved writes, human-only operations and not-yet-integrated route families. The current 67 source-level keys are still partial coverage of the application; do not describe them as unrestricted full-app control.
