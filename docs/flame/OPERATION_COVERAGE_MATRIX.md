@@ -20,7 +20,7 @@ Never create an unrestricted route dispatcher, SQL executor, shell executor, or 
 - Existing route inventory records **29 route files**, **545 direct route declarations**, and **131 React pages**. These are source-level counts, not a promise that every route or page has an AI action.
 - The AI navigation allowlist currently registers **69 destinations** (Workspace and private-account destinations combined).
 - Before the Shared Operations expansion, the action catalog contained 24 model-facing source-level tool keys and 3 executable writes.
-- The Shared Operations setup tranche adds five executable writes; the subsequent draft-document tranche adds two more. The current catalog is therefore 48 source-level keys and 27 executable writes, pending exact-head CI.
+- The Shared Operations setup tranche adds five executable writes; the subsequent draft-document tranche adds two more. The current catalog is therefore 54 source-level keys and 33 executable writes, pending exact-head CI.
 
 ## Domain matrix
 
@@ -65,6 +65,12 @@ All three are restricted to an active business Workspace and use the existing pr
 | `restaurant.dining_area.create` | `RestaurantService::createDiningArea` | `restaurant.manage` | Required |
 | `restaurant.dining_table.create` | `RestaurantService::createDiningTable` | `restaurant.manage` | Required |
 | `gaming.station.create` | `GamingCenterService::createStation` | `gaming.manage` | Required |
+| `hospitality.rate.create` | `HospitalityService::createRate` | `hospitality.manage` | Required |
+| `restaurant.menu_category.create` | `RestaurantService::createMenuCategory` | `restaurant.manage` | Required |
+| `restaurant.menu_item.create` | `RestaurantService::createMenuItem` | `restaurant.manage` | Required |
+| `gaming.tariff.create` | `GamingCenterService::createTariff` | `gaming.manage` | Required |
+| `gaming.time_package.create` | `GamingCenterService::createTimePackage` | `gaming.manage` | Required |
+| `gaming.catalog_service.create` | `GamingCenterService::createCatalogService` | `gaming.manage` | Required |
 
 The provider is profile-gated and resolves an accessible active branch server-side. Housekeeping task creation enforces occupied-room and active-task constraints; restaurant table creation enforces active dining-area membership; Gaming station creation rechecks configuration permissions and idempotency.
 
@@ -122,4 +128,4 @@ Status tools accept only `active` or `inactive`; the domain service remains auth
 
 The mission is not complete until every supported business operation is explicitly mapped to a tool or intentionally marked human-only, every exposed operation has an automated positive/negative authorization test, every write uses the correct domain service and approval policy, every output is bounded and privacy-reviewed, and the complete route/page inventory has no unexplained gaps. A route merely appearing in the navigation catalog does not count.
 
-**Current status: partial.** Eighteen Shared Operations writes and six profile-scoped Hospitality/Restaurant/Gaming configuration writes are implemented; exact-head CI must confirm formatting, full SQLite and MySQL. The remaining matrix is still substantially incomplete. The matrix deliberately records the remaining work rather than claiming unrestricted full-app control.
+**Current status: partial.** Eighteen Shared Operations writes and twelve profile-scoped Hospitality/Restaurant/Gaming configuration writes are implemented; exact-head CI must confirm formatting, full SQLite and MySQL. The remaining matrix is still substantially incomplete. The matrix deliberately records the remaining work rather than claiming unrestricted full-app control.
