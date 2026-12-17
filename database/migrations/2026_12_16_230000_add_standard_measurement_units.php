@@ -235,7 +235,7 @@ return new class extends Migration
      * changes so receipt immutability and snapshot behavior remain unchanged.
      *
      * @param  array<int, string>  $tableNames
-     * @return  array<int, object>
+     * @return array<int, object>
      */
     private function suspendSqliteTriggersReferencing(array $tableNames): array
     {
