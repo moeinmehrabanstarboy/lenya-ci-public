@@ -64,6 +64,11 @@ class TaxRegistrationCompatibilityRoutesTest extends TestCase
 
         $this->assertNotNull($route, "Expected route [{$routeName}] to remain registered.");
         $this->assertContains($httpMethod, $route->methods());
+        $this->assertContains(
+            'auth',
+            $route->gatherMiddleware(),
+            "Legacy compatibility route [{$routeName}] must remain behind authentication.",
+        );
         $this->assertSame(
             WorkspaceTaxRegistrationController::class.'@'.$controllerMethod,
             $route->getActionName(),
