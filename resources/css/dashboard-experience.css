@@ -391,9 +391,11 @@
     direction: ltr;
 }
 
+/* Progressive enhancement only: dashboard content must remain visible
+   even if IntersectionObserver is unavailable or fails to deliver entries. */
 .dashboard-motion-ready [data-dashboard-reveal]:not(.is-dashboard-visible) {
-    opacity: 0;
-    transform: translate3d(0, 0.35rem, 0);
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
 }
 
 [data-dashboard-reveal] {
