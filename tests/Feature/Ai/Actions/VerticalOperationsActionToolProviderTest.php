@@ -3,6 +3,7 @@
 namespace Tests\Feature\Ai\Actions;
 
 use App\Ai\Actions\ActionsServiceProvider;
+use App\Ai\Actions\ToolRegistry;
 use App\Ai\Actions\Providers\VerticalOperationsActionToolProvider;
 use App\Models\Plan;
 use App\Models\User;
@@ -103,7 +104,7 @@ final class VerticalOperationsActionToolProviderTest extends TestCase
             'conversation_scope' => 'workspace',
         ];
 
-        $available = app(\\App\\Ai\\Actions\\ToolRegistry::class)->availableTo($context);
+        $available = app(ToolRegistry::class)->availableTo($context);
         $keys = array_column($available, 'key');
 
         $this->assertNotContains('hospitality.room_type.create', $keys);
