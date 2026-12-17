@@ -33,6 +33,8 @@ final class VerticalOperationsActionToolProvider implements ExecutableAiToolProv
         'gaming.tariff.create' => ['module' => 'gaming', 'permission' => 'gaming.manage', 'service' => 'gaming', 'title' => 'ایجاد تعرفه بازی'],
         'gaming.time_package.create' => ['module' => 'gaming', 'permission' => 'gaming.manage', 'service' => 'gaming', 'title' => 'ایجاد بسته زمانی'],
         'gaming.catalog_service.create' => ['module' => 'gaming', 'permission' => 'gaming.manage', 'service' => 'gaming', 'title' => 'ایجاد خدمت جانبی'],
+        'restaurant.reservation.create' => ['module' => 'restaurant', 'permission' => 'restaurant.manage', 'service' => 'restaurant', 'title' => 'ایجاد رزرو رستوران'],
+        'gaming.reservation.create' => ['module' => 'gaming', 'permission' => 'gaming.manage', 'service' => 'gaming', 'title' => 'ایجاد رزرو مرکز بازی'],
     ];
 
     public function __construct(
@@ -120,6 +122,8 @@ final class VerticalOperationsActionToolProvider implements ExecutableAiToolProv
             'gaming.tariff.create' => (string) $arguments['name'],
             'gaming.time_package.create' => (string) $arguments['name'],
             'gaming.catalog_service.create' => (string) $arguments['name'],
+            'restaurant.reservation.create' => 'رزرو برای '.(int) $arguments['party_size'].' نفر در '.(string) $arguments['starts_at'],
+            'gaming.reservation.create' => 'رزرو '.(string) $arguments['device_type'].' برای '.(int) $arguments['party_size'].' نفر در '.(string) $arguments['starts_at'],
             default => '',
         };
         $subject = trim($subject);
@@ -168,6 +172,8 @@ final class VerticalOperationsActionToolProvider implements ExecutableAiToolProv
             'gaming.tariff.create' => $this->gaming->createTariff($workspaceId, $branchId, $actor, [...$arguments, 'idempotency_key' => $key]),
             'gaming.time_package.create' => $this->gaming->createTimePackage($workspaceId, $branchId, $actor, [...$arguments, 'idempotency_key' => $key]),
             'gaming.catalog_service.create' => $this->gaming->createCatalogService($workspaceId, $branchId, $actor, [...$arguments, 'idempotency_key' => $key]),
+            'restaurant.reservation.create' => $this->restaurant->createReservation($workspaceId, $branchId, $actor, [...$arguments, 'idempotency_key' => $key]),
+            'gaming.reservation.create' => $this->gaming->createReservation($workspaceId, $branchId, $actor, [...$arguments, 'idempotency_key' => $key]),
             default => throw new AuthorizationException('The requested vertical action is unavailable.'),
         };
 
@@ -182,6 +188,8 @@ final class VerticalOperationsActionToolProvider implements ExecutableAiToolProv
             'gaming.tariff.create' => (string) $arguments['name'],
             'gaming.time_package.create' => (string) $arguments['name'],
             'gaming.catalog_service.create' => (string) $arguments['name'],
+            'restaurant.reservation.create' => 'رزرو رستوران شماره '.(int) $recordId,
+            'gaming.reservation.create' => 'رزرو مرکز بازی شماره '.(int) $recordId,
             default => '',
         };
 
@@ -303,6 +311,30 @@ final class VerticalOperationsActionToolProvider implements ExecutableAiToolProv
                     'unit_price' => ['type' => 'string', 'pattern' => '^[0-9]{1,16}(?:\\.[0-9]{1,4})?$'],
                 ],
             ],
+            'restaurant.reservation.create' => [
+                'required' => ['guest_name', 'party_size', 'starts_at', 'ends_at'],
+                'properties' => [
+                    'guest_name' => ['type' => 'string', 'minLength' => 1, 'maxLength' => 160],
+                    'contact' => ['type' => 'string', 'maxLength' => 80],
+                    'party_size' => ['type' => 'integer', 'minimum' => 1, 'maximum' => 100],
+                    'area_id' => ['type' => 'integer', 'minimum' => 1],
+                    'starts_at' => ['type' => 'string', 'format' => 'date-time'],
+                    'ends_at' => ['type' => 'string', 'format' => 'date-time'],
+                    'source' => ['type' => 'string', 'enum' => ['direct', 'web', 'phone']],
+                ],
+            ],
+            'gaming.reservation.create' => [
+                'required' => ['guest_name', 'device_type', 'party_size', 'duration_minutes', 'starts_at'],
+                'properties' => [
+                    'guest_name' => ['type' => 'string', 'minLength' => 1, 'maxLength' => 160],
+                    'contact' => ['type' => 'string', 'maxLength' => 80],
+                    'device_type' => ['type' => 'string', 'pattern' => '^[a-z][a-z0-9_-]{1,39}$'],
+                    'party_size' => ['type' => 'integer', 'minimum' => 1, 'maximum' => 50],
+                    'duration_minutes' => ['type' => 'integer', 'minimum' => 1, 'maximum' => 1440],
+                    'starts_at' => ['type' => 'string', 'format' => 'date-time'],
+                    'preferred_station_id' => ['type' => 'integer', 'minimum' => 1],
+                ],
+            ],
         ];
 
         $schema = $schemas[$key] ?? throw new AuthorizationException('The requested vertical action is unavailable.');
@@ -399,8 +431,8 @@ final class VerticalOperationsActionToolProvider implements ExecutableAiToolProv
             'properties' => [
                 'record_id' => ['type' => 'integer', 'minimum' => 1],
                 'name' => ['type' => 'string', 'maxLength' => 180],
-                'kind' => ['type' => 'string', 'enum' => ['hospitality', 'restaurant', 'gaming']],
-                'status' => ['type' => 'string', 'enum' => ['created']],
+                'kind' => ['type' => 'string', 'enum' => ['hospitality', 'restaurant', 'gaming', 'reservation']],
+                'status' => ['type' => 'string', 'enum' => ['created', 'pending']],
             ],
         ];
     }
