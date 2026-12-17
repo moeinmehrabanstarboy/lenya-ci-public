@@ -37,7 +37,12 @@ final class ProjectAccountingActionToolProviderTest extends TestCase
         $definitions = $provider->definitions($context);
         $keys = array_column($definitions, 'key');
 
-        $this->assertSame(['projects.project.create', 'projects.daily_log.create'], $keys);
+        $this->assertSame([
+            'projects.project.create',
+            'projects.daily_log.create',
+            'projects.stage.create',
+            'projects.contract.draft.create',
+        ], $keys);
         foreach ($definitions as $definition) {
             $this->assertSame(['projects.manage'], $definition['permissions']);
             $this->assertSame('medium', $definition['risk']);
@@ -57,6 +62,18 @@ final class ProjectAccountingActionToolProviderTest extends TestCase
             'work_description' => 'اجرای عملیات آزمایشی',
         ], $context);
         $this->assertSame('projects.daily_log.create', $logPreview['operation']);
+
+        $stagePreview = $provider->preview('projects.stage.create', [
+            'project_id' => 1,
+            'title' => 'مرحله آزمایشی',
+        ], $context);
+        $this->assertSame('projects.stage.create', $stagePreview['operation']);
+
+        $contractPreview = $provider->preview('projects.contract.draft.create', [
+            'project_id' => 1,
+            'contract_number' => 'DRAFT-TEST-001',
+        ], $context);
+        $this->assertSame('projects.contract.draft.create', $contractPreview['operation']);
 
         $this->assertSame(0, DB::table('project_accounting_projects')->where('tenant_id', $tenant->getKey())->where('workspace_id', $workspace->getKey())->count());
         $this->assertSame(0, DB::table('project_accounting_daily_logs')->where('tenant_id', $tenant->getKey())->where('workspace_id', $workspace->getKey())->count());
