@@ -4,11 +4,11 @@ import test from 'node:test';
 
 const read = (path) => readFileSync(new URL('../../../' + path, import.meta.url), 'utf8');
 
-void test('user mission routes require the authenticated dashboard middleware and expose only user actions', () => {
+void test('user mission routes require authentication and expose only user actions', () => {
     const routes = read('routes/web.php');
     const controller = read('app/Http/Controllers/PlatformMissionsController.php');
 
-    assert.ok(routes.includes("Route::middleware($dashboardMiddleware)->group"));
+    assert.ok(routes.includes("Route::middleware(['auth'])->group"));
     assert.ok(routes.includes("Route::get('/missions', [PlatformMissionsController::class, 'index'])"));
     assert.ok(routes.includes("Route::post('/missions/{mission}/submissions', [PlatformMissionsController::class, 'submit'])"));
     assert.ok(routes.includes("Route::post('/rewards/{reward}/redemptions', [PlatformMissionsController::class, 'redeem'])"));
