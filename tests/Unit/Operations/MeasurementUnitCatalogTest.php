@@ -89,7 +89,7 @@ final class MeasurementUnitCatalogTest extends TestCase
     {
         $this->assertSame(
             ['mass', 'count', 'packaging', 'volume', 'length', 'area'],
-            collect(MeasurementUnitCatalog::defaults())->pluck('category')->unique()->all(),
+            collect(MeasurementUnitCatalog::defaults())->pluck('category')->unique()->values()->all(),
         );
     }
 }

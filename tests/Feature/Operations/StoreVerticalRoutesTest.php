@@ -841,7 +841,8 @@ class StoreVerticalRoutesTest extends TestCase
             ->firstOrFail();
 
         $this->assertSame('active', $unit->status);
-        $this->assertStringStartsWith('legacy-', $unit->code);
+        $this->assertSame('SYS-COUNT-EACH', $unit->code);
+        $this->assertTrue((bool) $unit->is_system);
         $this->assertDatabaseHas('operations_products', [
             'tenant_id' => $tenant->id,
             'workspace_id' => $workspace->id,

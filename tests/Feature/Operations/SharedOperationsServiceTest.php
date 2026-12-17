@@ -1869,7 +1869,14 @@ class SharedOperationsServiceTest extends TestCase
     {
         [$owner, $tenant, $workspace] = $this->business('حفظ وابستگی تاریخی کالا');
         $service = app(SharedOperationsService::class);
-        $unitId = $service->storeUnit($workspace->id, $owner, ['code' => 'BOX', 'name' => 'بسته']);
+        $unitId = $service->storeUnit($workspace->id, $owner, [
+            'name' => 'بسته سفارشی تاریخی',
+            'category' => 'packaging',
+            'symbol' => 'HIST-BOX',
+            'ucum_code' => null,
+            'description' => 'واحد بسته‌بندی سفارشی برای حفظ سابقه',
+            'factor_to_base' => null,
+        ]);
         $categoryId = $service->storeCategory($workspace->id, $owner, 'دسته قدیمی');
         $productId = $service->storeProduct($workspace->id, $owner, [
             'idempotency_key' => 'historical-catalog-create',
@@ -2132,14 +2139,18 @@ class SharedOperationsServiceTest extends TestCase
 
         $this->actingAs($owner)->withSession($session)
             ->post(route('workspaces.operations.units.store', ['workspace' => $workspace->id]), [
-                'code' => 'PKG',
-                'name' => 'بسته',
-            ])->assertRedirect();
+                'name' => 'بسته آزمایشی',
+                'symbol' => 'PKG-HTTP',
+                'category' => 'packaging',
+                'ucum_code' => null,
+                'description' => 'واحد بسته‌بندی آزمون مسیر HTTP',
+                'factor_to_base' => null,
+            ])->assertRedirect()->assertSessionHasNoErrors();
 
         $unitId = (int) DB::table('operations_units')
             ->where('tenant_id', $tenant->id)
             ->where('workspace_id', $workspace->id)
-            ->where('name', 'بسته')
+            ->where('name', 'بسته آزمایشی')
             ->value('id');
         $this->assertGreaterThan(0, $unitId);
 
