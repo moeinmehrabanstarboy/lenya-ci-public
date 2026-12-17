@@ -260,3 +260,44 @@ Only Security Audit is currently verified green. Do not mark the branch fully va
 - Security audit run 50128184996: **success**.
 - Live Qwen3 Persian generation and structured tool-call run 50128184726 remained **in progress** at the last poll; exact model pull/verification succeeded.
 - Full application quality/static/frontend and uninterrupted MySQL 8.4 validation are still not green. Do not treat cancelled jobs or skipped jobs as passes.
+
+
+## Resume update — CI formatting repair and latest-head validation (2026-12-17)
+
+### Branch state
+- Work branch: `feature/flame-full-application-intelligence`.
+- Application/test formatting repair commit: `648597eaca3faf051100ed07c4287a5d0b2966f5` (current branch head before this checkpoint update).
+- `development` base remains `0339f608ea3055254128e7008210a1311838a14d`; branch comparison is 69 commits ahead, 0 behind.
+- `main` and `development` compare identical at `0339f608ea3055254128e7008210a1311838a14d`. Neither branch was modified.
+- PR #166 remains Draft, open and unmerged.
+
+### CI failure diagnosed and repaired
+- On the prior feature head, AI Core static/frontend job failed only the changed-PHP formatting gate; the AI Core SQLite regression job passed.
+- The formatter reported seven files with style/import/type-hint issues. Applied the exact formatter-indicated corrections to:
+  - `app/Ai/Actions/Providers/PersonalFinanceReadToolProvider.php`
+  - `app/Ai/Actions/Providers/VerticalOperationsReadToolProvider.php`
+  - `app/Ai/Knowledge/NavigationToolProvider.php`
+  - `tests/Feature/Ai/Actions/PersonalFinanceReadToolTest.php`
+  - `tests/Feature/Ai/Actions/VerticalOperationsReadToolTest.php`
+  - `tests/Feature/Ai/NavigationTargetRegistryTest.php`
+  - `tests/Unit/Ai/Core/Orchestration/PromptComposerVerticalGuidanceTest.php`
+- These are formatting/import/type-hint-only changes; no business behavior or Flame visual source was changed.
+
+### Validation snapshot
+- Previous candidate Qwen3 Persian inference/function-call job: run `50128184726`, success. A new exact-head Qwen run `50129476461` is in progress.
+- Previous candidate browser/API/approval lifecycle: run `50128184587`, success. New exact-head browser validation `50129476529` is in progress.
+- Previous candidate Persian Piper/Faster-Whisper and WebSocket replay checks: run `50128184646`, success. New exact-head voice run `50129477439` is in progress.
+- Previous candidate AI Core SQLite regression: run `50128184793`, success. New exact-head AI Core run `50129476552` is queued.
+- Previous candidate security audit: run `50128184996`, success. New exact-head push audit `50129468515` completed its Composer/npm audit steps successfully; job cleanup was still in progress at last poll. A separate PR audit `50129476688` is queued.
+- Assistant 2 quality/MySQL/payment run `50129477090` is queued; its earlier candidate showed the same formatter failure in quality, while SQLite purchase receipt tests and migration rollback/reapply passed before the formatting gate. MySQL and payment had not yet completed.
+- Full general tests run `50129468436` had no jobs available at last poll; complete SQLite suite remains unverified.
+- Queued, pending, skipped or cancelled jobs are not counted as passed. No final-head green conclusion is recorded yet.
+
+### Remaining release gates
+1. Poll exact-head workflows for formatting/static/frontend, complete SQLite, MySQL 8.4 and migration rollback/reapply, browser/API/action approval lifecycle, live Qwen and Persian voice.
+2. Inspect any new failure logs and fix only evidenced defects on this feature branch; rerun validation after every code fix.
+3. Expand application read/action coverage only through existing domain services and explicit permissions. Current catalog remains partial (24 source-level tool keys, only 3 executable writes, 69 registered navigation destinations); no unrestricted database/route executor and no durable multi-step write engine exist yet.
+4. Keep Flame appearance, animation, color, microphone and launcher unchanged.
+5. Keep PR #166 Draft. No merge, rebase, force-push, reset or branch deletion. Merge to `development` only after all release gates pass and the owner explicitly authorizes it. Keep `main` untouched.
+
+**Status:** formatting repair committed; exact-head CI is queued/in progress. Not merge-ready.
