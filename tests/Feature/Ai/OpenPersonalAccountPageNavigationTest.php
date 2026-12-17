@@ -3,6 +3,7 @@
 namespace Tests\Feature\Ai;
 
 use App\Ai\Knowledge\NavigationTargetRegistry;
+use App\Models\Tenant;
 use App\Models\User;
 use App\Models\Workspace;
 use App\Services\Tenancy\ProvisionPersonalTenant;
