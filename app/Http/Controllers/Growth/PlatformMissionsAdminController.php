@@ -89,6 +89,10 @@ final class PlatformMissionsAdminController extends Controller
             'target_user_ids.*' => ['integer', 'distinct', 'exists:users,id'],
         ]);
 
+        if ($data['mission_type'] === 'event' && $data['recurrence'] !== 'once') {
+            return back()->withErrors(['recurrence' => 'رویدادهای سیستمی در نسخه فعلی فقط یک‌بار برای هر کاربر پاداش می‌دهند.']);
+        }
+
         if ($data['mission_type'] === 'event' && (! filled($data['event_key']) || $data['verification_method'] !== 'automatic')) {
             return back()->withErrors(['event_key' => 'مأموریت رویدادی باید رویداد معتبر و تأیید خودکار داشته باشد.']);
         }
