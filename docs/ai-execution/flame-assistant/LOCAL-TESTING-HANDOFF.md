@@ -373,3 +373,82 @@ The status guard prevents overwriting local modifications; `--ff-only` prevents 
 ### Local acceptance status
 
 The assistant cannot access or launch the owner's Windows/WAMP environment from this session. Repository-side browser validation passed on the preceding candidate; owner-side visual/touch acceptance remains pending. Record the observed result and actual local `git rev-parse HEAD` after testing.
+
+
+---
+
+## Current WAMP acceptance handoff — Flame mic and launcher physics — 2026-12-17
+
+**Verified source:** \`development\` at CI-complete code/config commit \`0258b54d4c673f2b15fc3cfeb542e9a765a66bb5\` (the latest branch may advance by checkpoint-only commits after this note).
+
+### What is included
+- The microphone under the awakened Flame no longer has the colored horizontal foot line underneath it. The icon retains its curved holder and vertical stem.
+- Slow drag/drop leaves the launcher in place. A faster release throws it with smoothed velocity, bounded speed, damped viewport-wall bounces and friction until it settles. Grabbing the launcher during flight interrupts the current motion.
+- Its final position persists through reload/navigation using the existing localStorage key.
+- Reduced-motion preference disables the throw/flight animation.
+- The CI-only test-server rate budget adjustment does not change application or production rate limits.
+
+### Verified checks
+- Corrected full tests run \`49962932820\`: **success** — SQLite suite and migration rollback/reapply, static quality, OpenAPI, frontend contracts/build, loyalty checks, Assistant 4 browser/API/action lifecycle, live Qwen3.5, and Persian Piper/Whisper.
+- Assistant 4 browser/axe suite: **13 passed, 0 failed**.
+- Operations MySQL 8.4 run \`49962308652\`, security \`49962308696\`, Persian voice \`49962308635\`, AI browser \`49962308632\`, and formatter \`49962308646\`: **success**.
+- Gated staging load test was skipped by its workflow condition; no claim is made that it passed.
+- No database migration was introduced for this UI change. Preserve the existing WAMP database.
+
+### Safe PowerShell update
+Run in the existing Windows checkout. This stops if there are local modifications; do not bypass the guard by resetting, cleaning, or stashing local changes.
+
+\`\`\`powershell
+$ErrorActionPreference = "Stop"
+$repo = "C:\wamp64\www\lenya"
+
+Set-Location $repo
+git status --short --branch
+
+if (git status --porcelain) {
+    throw "Working tree is not clean. Stop here and preserve local changes before updating."
+}
+
+git fetch origin
+git switch development
+git pull --ff-only origin development
+
+$actual = (git rev-parse HEAD).Trim()
+git status --short --branch
+git log -1 --oneline
+Write-Host "Checked out development commit: $actual"
+\`\`\`
+
+### Build and run
+After the fast-forward succeeds:
+
+\`\`\`powershell
+composer install
+npm ci
+npm run build
+php artisan optimize:clear
+\`\`\`
+
+For local development, start Laravel in one terminal:
+
+\`\`\`powershell
+php artisan serve --host=127.0.0.1 --port=8000
+\`\`\`
+
+And Vite in another terminal:
+
+\`\`\`powershell
+npm run dev
+\`\`\`
+
+Open \`http://127.0.0.1:8000/dashboard\`.
+
+### Manual acceptance
+1. Click the flame once to wake it and confirm the colored underline below the microphone is gone.
+2. Confirm the microphone control remains visible and usable; grant microphone permission only if testing voice recording.
+3. Drop the flame slowly, then drag and release quickly; check the wall/corner bounces, gradual stop, and ability to grab it during flight.
+4. Reload and navigate between pages; confirm the final resting position persists. Also check touch and reduced-motion behavior.
+
+The Windows/WAMP machine has not been accessed from this session, so local checkout and visual acceptance are **not yet confirmed**. After running the commands, send \`git status --short --branch\` and \`git rev-parse HEAD\` so the checked-out SHA can be verified.
+
+\`main\` is unchanged at \`6f878f5185a94fc7e0757593202f8948fccdd7bd\`. No PR was merged. No migrations or production throttling settings were changed.
