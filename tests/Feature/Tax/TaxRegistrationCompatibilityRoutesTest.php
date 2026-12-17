@@ -69,6 +69,14 @@ class TaxRegistrationCompatibilityRoutesTest extends TestCase
             $route->gatherMiddleware(),
             "Legacy compatibility route [{$routeName}] must remain behind authentication.",
         );
+        if ($httpMethod !== 'GET') {
+            $this->assertTrue(
+                collect($route->gatherMiddleware())->contains(
+                    static fn (string $middleware): bool => str_starts_with($middleware, 'throttle:'),
+                ),
+                "Legacy mutation route [{$routeName}] must remain rate-limited.",
+            );
+        }
         $this->assertSame(
             WorkspaceTaxRegistrationController::class.'@'.$controllerMethod,
             $route->getActionName(),
