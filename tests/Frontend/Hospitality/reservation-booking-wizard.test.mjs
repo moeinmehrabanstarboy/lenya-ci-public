@@ -22,7 +22,7 @@ await test('Hospitality exposes a dedicated wizard page under the existing works
     );
     assert.match(
         controller,
-        /function reservationWizardPage\([\s\S]*?HospitalityService \$hospitality[\s\S]*?\$hospitality->pageData\(\$workspace, \$branch, \$request->user\(\)\)/,
+        /function reservationWizardPage\([\s\S]*?HospitalityService \$hospitality[\s\S]*?\$hospitality->reservationWizardData\(\$workspace, \$branch, \$request->user\(\)\)/,
     );
     assert.match(controller, /'verticals\/hospitality\/reservations\/create'/);
 });
@@ -50,7 +50,7 @@ await test('capacity and rates come from the existing server availability endpoi
     assert.match(wizard, /fetch\([\s\S]*?base \+ '\/availability\?'/);
     assert.match(wizard, /arrival_date: arrivalDate/);
     assert.match(wizard, /departure_date: departureDate/);
-    assert.match(wizard, /guest_count: String\(guestCount\)/);
+    assert.match(wizard, /guest_count: String\(nextGuestCount\)/);
     assert.match(wizard, /bookableRooms\.map/);
     assert.match(wizard, /room\.rates\.map/);
 });
@@ -84,7 +84,8 @@ await test('changing dates or guest count invalidates stale availability and loa
 await test('review presents the price estimate on all viewports and defers the final amount to the server', () => {
     assert.match(wizard, /جزئیات مبلغ اقامت/);
     assert.match(wizard, /مبلغ تخمینی کل/);
-    assert.match(wizard, /هنگام ثبت رزرو\\s+دوباره در سرور محاسبه و/);
+    assert.match(wizard, /مبلغ نهایی، مالیات، گردکردن ارز و مبلغ قطعی هنگام ثبت رزرو/);
+    assert.match(wizard, /دوباره در سرور محاسبه و اعتبارسنجی می‌شوند/);
     assert.match(wizard, /اعتبارسنجی می‌شوند/);
 });
 
@@ -139,4 +140,33 @@ await test('a blocked night may still be selected as the checkout date when prio
         wizard,
         /const isBlocked = isSelectingDeparture[\s\S]*?blockedNightInCandidateStay[\s\S]*?: isNightBlocked/,
     );
+});
+
+
+await test('wizard receives only the minimal branch-scoped page data it needs', () => {
+    const service = read('app/Services/Hospitality/HospitalityService.php');
+
+    assert.match(controller, /reservationWizardData\(\$workspace, \$branch, \$request->user\(\)\)/);
+    assert.match(service, /public function reservationWizardData\([\s\S]*?'financialAccounts' => \$financialAccounts/);
+});
+
+await test('the date range uses the workspace timezone rather than a fixed timezone', () => {
+    assert.match(wizard, /timezone=\{workspace\.timezone\}/);
+    assert.doesNotMatch(wizard, /Asia\/Tehran/);
+});
+
+await test('stage content transitions are animated and respect reduced-motion preferences', () => {
+    const styles = read('resources/js/pages/verticals/hospitality/reservations/create.css');
+
+    assert.match(wizard, /key=\{step\}/);
+    assert.match(wizard, /hospitality-reservation-step/);
+    assert.match(styles, /hospitality-reservation-step-enter/);
+    assert.match(styles, /prefers-reduced-motion:\s*reduce/);
+});
+
+await test('availability is checked before entering stay details and refreshed for a changed guest count', () => {
+    assert.match(wizard, /async function loadAvailability\([\s\S]*?nextGuestCount = guestCount/);
+    assert.match(wizard, /guest_count: String\(nextGuestCount\)/);
+    assert.match(wizard, /const loaded = await loadAvailability\(\)/);
+    assert.match(wizard, /void loadAvailability\(bounded\)/);
 });
