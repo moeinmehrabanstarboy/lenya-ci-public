@@ -364,3 +364,46 @@ All require operations.manage, active business Workspace scope and explicit appr
 - Latest PR checks observed for the current head: tests 50131887370 (pending; no jobs exposed yet), security audit 50131887557 (queued), browser/API/action 50131887503 (queued), AI Core static/SQLite 50131887371 (queued), Assistant 2 quality/MySQL/payment/security 50131887284 (queued), Assistant 3 memory/RAG 50131887242 (pending), Juliet validation 50131887352 (pending). No current-head green result is recorded.
 - Current head still has 29 source-level tools and 8 approved writes. Exact-head test of all five Shared Operations actions is pending.
 - Do not infer pass from older candidate runs or from skipped/cancelled jobs. Keep PR #166 Draft and unmerged.
+
+
+## Resume update — CI failure repair and purchase/sales draft actions (2026-12-17)
+
+### Verified repository state before this update
+- Feature branch was at `9cfade7d5976b08e71294599e064e635a3533dc6`; PR #166 was open, Draft, unmerged and targeted `development`.
+- `development` and `main` were both at `0339f608ea3055254128e7008210a1311838a14d`; no feature changes were present on either.
+- The previous checkpoint's head and CI run references were stale. Latest observed exact-head PR runs for 9cfade7 completed with failures in formatting, full SQLite, Assistant 3 Pint and MySQL. Security audit, Assistant 4, Faki, Persian voice, AI live/browser, payment, document intelligence and Juliet validation completed successfully. Skipped jobs are not passes.
+
+### CI defects identified and corrected on feature branch
+- Pint reported two formatting defects: PHPDoc alignment in `SharedOperationsActionToolProvider.php` and a fully-qualified ToolRegistry reference in the feature test.
+- Full SQLite and Assistant 2 quality tests exposed the same fixture defect: the test used a measurement-unit symbol already seeded in the selected category. The fixture now uses a unique custom unit symbol/name and custom category; domain uniqueness enforcement was not weakened.
+- Corrective commits: `bbfcbaee97a308d5d6fab063efa147926f2f0459` (provider formatting), `581498bb0892bb17a149608af1cf5e1e6c76f95b` (fixture), `b18ad88a679140ef8e290b8bff2bf756a43cf2e1` (draft operations), `c076c0bb3b4f71a764c80f0031c6074c9f6c3da2` (tests).
+
+### New approved operations
+- `operations.purchase.draft.create` → `SharedOperationsService::createPurchase`.
+- `operations.sale.draft.create` → `SharedOperationsService::createSale`.
+- Both use strict bounded line schemas, workspace `operations.manage` permission, Preview → explicit Approval → snapshot verification → Execute, and server-derived idempotency from the trusted action UUID.
+- These actions create draft documents only. They do not receive purchases, post sales, move or reserve stock, settle accounts or capture payments.
+- Feature tests now exercise both draft paths and verify the resulting purchase/sales order records and item rows. The exact-head tests have not yet rerun after these changes.
+
+### Catalog state
+- Source-level tools: 31.
+- Executable writes: 10 (3 prior + 5 Shared Operations setup + 2 purchase/sales drafts).
+- `docs/flame/ACTION_CATALOG.md` and `docs/flame/OPERATION_COVERAGE_MATRIX.md` updated to reflect the seven Shared Operations writes and remaining gaps.
+
+### Files changed in this resume
+- `app/Ai/Actions/Providers/SharedOperationsActionToolProvider.php`
+- `tests/Feature/Ai/Actions/SharedOperationsActionToolProviderTest.php`
+- `docs/flame/ACTION_CATALOG.md`
+- `docs/flame/OPERATION_COVERAGE_MATRIX.md`
+- This checkpoint and `docs/DEVELOPMENT_CHECKPOINT.md` are being refreshed.
+- No Flame visual, animation, color, microphone, launcher or panel source files changed.
+
+### Next actions
+1. Confirm latest branch head and poll exact-head CI after the above code changes. Fix evidenced failures and rerun.
+2. Continue Shared Operations: product/category/unit/warehouse update/status, unit conversions, stock adjustments/transfers/stocktakes, receipts/returns, POS and cash shifts. Keep irreversible/financial/stock-posting actions in separately reviewed risk policies.
+3. Continue the domain matrix across Store, Hospitality, Restaurant, Gaming, Manufacturing, Projects, Finance, Payroll, Tax, Loyalty, Personal Finance, Integrations and Growth; use existing domain services and explicit scope checks only.
+4. Add positive and negative authorization, tenant/workspace/branch isolation, idempotency, preview non-mutation and approval snapshot tests for every write.
+5. Reconcile runtime routes/pages with the matrix and complete full SQLite, MySQL 8.4, security, browser/API/action, Persian voice and live inference validation.
+6. Keep PR #166 Draft and unmerged. Do not modify `development` or `main`; no merge, rebase, force-push, reset or branch deletion. Owner-side WAMP acceptance remains a release gate.
+
+**Status:** partial and not merge-ready. Exact-head CI after the latest code commits is pending. Full application coverage is still incomplete.
