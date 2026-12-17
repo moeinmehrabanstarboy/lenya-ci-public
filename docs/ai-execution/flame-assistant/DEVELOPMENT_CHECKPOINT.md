@@ -525,3 +525,34 @@ Applied decisions: keep custom motion purposeful and gesture-consistent; let use
 The repository has been merged and CI-tested, but the user's own Windows machine has not been accessed from this session. The remaining local checks are: visual review of the Flame launcher/panel on WAMP, microphone permission and audio capture, and local Ollama/Qwen inference. The current WAMP database must remain intact; do not copy it into a new preview database or run destructive migrations.
 
 **Local branch update:** follow the PowerShell handoff in `LOCAL-TESTING-HANDOFF.md` to fast-forward `C:\\wamp64\\www\\lenya` to `origin/development`.
+
+## Launcher drag, expression and ember treatment — 2026-12-17
+
+- Added persistent free-position Drag & Drop to the floating Flame launcher; the browser stores the last location and restores it after reload/navigation. Movement is clamped so the launcher stays within viewport margins. Pointer capture keeps a simple click working, and a completed drag cannot accidentally open the assistant.
+- Added Alt + arrow keyboard movement (Shift for a larger step) and a restrained wiggle while dragging; reduced-motion users do not receive the wiggle.
+- Replaced the heavy angular visor with two smooth cyan light slits and a minimal highlight, keeping wake/sleep behavior intact.
+- Replaced the fixed glyph matrix with rising ember glyphs. Characters are emitted close to the flame core, travel upward, fan out laterally, rotate slightly, then shrink and fade.
+- Updated the frontend contract test. Exact-head CI and owner-side WAMP visual acceptance are pending; do not infer success before those results are available.
+
+
+### Drag affordance follow-up — 2026-12-17
+
+- Launcher-specific drag title/keyboard hints are omitted from the non-draggable full-page hero variant.
+- The frontend contract checks `touch-action: none` against the visual CSS file.
+
+
+### Real-browser drag acceptance — 2026-12-17
+
+- Added Playwright coverage for moving the floating flame, click suppression after drag, persisted localStorage coordinates, reload restoration and normal click activation after repositioning.
+- Exact-head CI is pending; WAMP desktop/mobile visual acceptance remains owner-side.
+
+
+### Frontend assertion correction — 2026-12-17
+
+- The keyboard shortcut assertion now checks the FlameVisual source, not the launcher host, matching the runtime declaration.
+
+
+### Playwright reload fixture correction — 2026-12-17
+
+- Corrected the drag persistence test's reload sequence: Inertia rewrites the fixture URL to `/dashboard`, so the test restores the static fixture URL with `launcher=true` before the full document reload.
+- This addresses a test harness routing issue; verify the drag/reload assertion again on the resulting exact commit.

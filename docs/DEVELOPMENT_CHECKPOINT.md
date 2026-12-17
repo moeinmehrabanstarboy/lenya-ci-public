@@ -4280,3 +4280,91 @@ Gated live staging inference/load checks were skipped by their workflow guards; 
 - The safe local Windows update instructions are in `docs/ai-execution/flame-assistant/LOCAL-TESTING-HANDOFF.md`.
 
 **Next:** update the existing WAMP checkout by fast-forwarding local `development` to `origin/development`; keep the current local database intact and perform manual AI/microphone acceptance separately.
+
+## Hospitality local schema mismatch — 2026-12-17
+
+- Symptom reported on the local hospitality landing page: MySQL error 1054 because the query selects `hospitality_reservations.arrival_time` and `departure_time`, while the connected local database does not have those columns.
+- Root cause confirmed from the current `development` tree: the original migration `2026_12_01_175000_create_hospitality_domain_tables.php` creates `arrival_date` and `departure_date`; the later additive migration `2026_12_16_230000_add_hospitality_lifecycle_audit_and_time.php` adds the two nullable time columns and the related stay lifecycle schema. The service and controller correctly depend on the newer schema; removing the fields from the query or adding a silent fallback would hide an unapplied migration and break the check-in/checkout time policy.
+- MySQL 8.4 CI on integrated code HEAD `2d0c1ea66f7355d1d7625806d95c84475ac6a1bf`: run `49954579985` succeeded for migrations, the complete Laravel MySQL suite, and migration rollback/reapply. This supports that the migration is valid on a clean MySQL database.
+- No application-code change is indicated by this error alone. Local resolution is to update the existing checkout to `origin/development`, confirm the active database name, run `php artisan migrate` (never `migrate:fresh`), clear application caches, and verify both columns exist. Do not run migration commands until the intended local database has been confirmed.
+- Local database access is not available from this repository review, so application of the migration and a browser re-test remain pending on the user's WAMP machine.
+- Separate CI note: run `49954580073` had an unrelated Assistant4 browser failure because the branch-list request returned HTTP 429 instead of 200; it does not concern Hospitality or the MySQL migration. The dedicated MySQL workflow above passed.
+- Development HEAD at the start of this diagnosis: `16334127581a63b6f0f70d206084ad1857f64887`. Main remains untouched at `6f878f5185a94fc7e0757593202f8948fccdd7bd`.
+
+
+## Flame launcher Drag & Drop, face and burning-glyph refinement — 2026-12-17
+
+- Implemented directly on `development` after re-reading the latest branch and both root/Flame checkpoints. Starting application/test HEAD: `51dc6902544528a6fa858f58c1822d8326eee72a`; current `main` remains `6f878f5185a94fc7e0757593202f8948fccdd7bd`.
+- Launcher position is stored under `lenya.ai.flame-launcher.position.v1` in browser localStorage, restored on mount, clamped to viewport gutters on drag and window resize, and preserved as the launcher moves with the existing persistent portal across panel open/close and Inertia page navigation.
+- Pointer drag starts only from the flame stage (not the microphone control), uses pointer capture on the flame button so a non-drag press still opens the assistant, suppresses the click after an actual drag, and supports keyboard repositioning using Alt + arrow keys (Shift + arrow for larger steps).
+- While dragging, the flame stage performs a restrained side-to-side wiggle; `prefers-reduced-motion` disables the wiggle. Touch input uses pointer events and the stage's `touch-action: none`.
+- Simplified both eyes to smooth cyan light slits with a minimal luminous core; retained the existing wake/sleep timing and reduced-motion behavior.
+- Replaced the rigid row/column code matrix with individual glyph embers emitted near the flame core; they rise, gain outward lateral drift, rotate gently, shift hue and shrink/fade as they burn out. Particle count is bounded.
+- Updated frontend regression contracts for persistent position, pointer/click behavior, keyboard movement, wiggle/reduced-motion, simplified eyes and ember trajectories.
+- Application paths: `resources/js/components/ai/assistant-host.tsx`, `resources/js/components/ai/flame-assistant-visual.tsx`, `resources/js/components/ai/flame-assistant-visual.css`, `resources/js/components/ai/assistant-floating-panel.css`; tests: `tests/Frontend/AI/flame-assistant-contract.test.mjs`.
+- CI validation on the resulting exact commit is pending. Local WAMP visual acceptance (drag on desktop/touch, reload persistence, mobile edge clamping and animation review) remains pending and must not be reported as passed until the owner runs it.
+- This is a direct additive update to `development`; no feature branch or PR was created. No merge operation was performed. `main` remains untouched.
+
+
+### Drag-and-drop contract follow-up — 2026-12-17
+
+- Accessibility hint and keyboard shortcuts are now exposed only for the floating launcher variant; the full-page hero flame is not advertised as draggable.
+- Corrected the regression contract to read the touch-action declaration from the visual stylesheet rather than the TSX source.
+
+
+### Browser coverage follow-up — 2026-12-17
+
+- Added a real Playwright regression test for the floating flame: drag to a new viewport location, verify that a drag does not activate the launcher, confirm the localStorage position, reload and verify the restored coordinates, then confirm a normal click still opens the assistant.
+- The exact-head browser, frontend, build, MySQL and security workflows must be checked before declaring this work CI-green.
+
+
+### Regression contract source alignment — 2026-12-17
+
+- Moved the Alt+Arrow keyboard-shortcut assertion to the FlameVisual component contract, where the launcher-only accessibility shortcut is declared. This corrects the test source reference without changing runtime behavior.
+
+
+### Drag browser fixture reload correction — 2026-12-17
+
+- The first Playwright drag run confirmed the launcher moved and stored its position, but the reload assertion timed out because the Inertia fixture replaces the static fixture URL with `/dashboard` during boot. A browser reload then requested that simulated app route instead of the static fixture file.
+- The E2E now restores the fixture URL (preserving the `launcher=true` mode) with same-origin history state before triggering a full document reload. This keeps localStorage intact while ensuring the harness reconstructs the launcher after reload.
+- The first run's 12 other Assistant 4 browser/accessibility tests passed; the new drag test failed only at the fixture reload locator. Re-run the exact-head browser test after this correction.
+
+
+## Measurement units catalog — 2026-12-17
+
+**Feature branch:** `feature/measurement-units-catalog`  
+**Feature head before development sync:** `699505cbf57f0890ca358e670efa40dfbe7c9cc9`  
+**Development head synchronized:** `6663f47f9f48c7e2ad27678bbee4cd2d0cb8e83d`  
+**Main:** `6f878f5185a94fc7e0757593202f8948fccdd7bd` — unchanged.
+
+### Scope implemented on the feature branch
+- Added a workspace-scoped SI/UCUM unit catalog with 29 initial entries across mass, count, packaging, volume, length and area.
+- Added category/dimension, symbol, UCUM code, descriptions, standard conversion factors and system-unit protection.
+- Migrated legacy unit references without deleting or rewriting existing product and transaction IDs. Recognized legacy abbreviations receive the correct dimension and are archived as aliases while canonical Persian units are used for new records.
+- Added exact-decimal conversion services and product-specific conversion factors for packaging, local units and count units without universal ratios.
+- Integrated central units with product create/edit, purchase/sales order lines, stock adjustments, warehouse transfers, stocktakes and inventory/order reports.
+- Added immutable source quantity/unit/factor snapshots to inventory movements, transfers, purchase receipts, stocktakes and order lines.
+- Added workspace-scoped validation, duplicate checks, unit-meaning locks after use, UCUM-aware gram/kilogram weight-entry compatibility and a responsive unit manager with search/category filters.
+- Added unit conversion unit tests, operations feature tests and frontend contract assertions.
+
+### Migration and principal files
+- `database/migrations/2026_12_16_230000_add_standard_measurement_units.php`
+- `app/Support/Operations/MeasurementUnitCatalog.php`
+- `app/Services/Operations/MeasurementUnitConversionService.php`
+- `app/Services/Operations/SharedOperationsService.php`
+- `app/Support/Operations/Decimal.php`
+- `app/Http/Controllers/Workspaces/Operations/SharedOperationsController.php`
+- `routes/operations.php`
+- `resources/js/components/workspaces/operations/operations-live-page.tsx`
+- `tests/Unit/Operations/MeasurementUnitCatalogTest.php`
+- `tests/Feature/Operations/SharedOperationsServiceTest.php`
+- `tests/Frontend/SharedOperations/contract.test.mjs`
+
+### Verification status
+- Local PHP, database migration, frontend and browser suites have not been executed in this environment.
+- CI results must be checked against the synchronized feature head; no passing result is claimed until the required GitHub Actions complete successfully.
+- Remaining verification: validate migration and feature suites on CI, confirm tenant/workspace isolation, review any backend/frontend/security failures and rerun checks after fixes.
+
+### Next action
+Review required CI checks on the synchronized branch. After all checks pass, merge the pull request into `development` as explicitly requested. Do not modify or merge into `main`.
+
