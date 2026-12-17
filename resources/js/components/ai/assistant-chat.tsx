@@ -657,6 +657,22 @@ export default function AssistantChat({
                                 </p>
                             ) : null}
                         </div>
+                        <select
+                            aria-label="محدوده گفتگو"
+                            value={chat.scope}
+                            onChange={(event) =>
+                                changeScope(event.target.value as AiScope)
+                            }
+                            className="max-w-36 shrink-0 rounded-lg border border-slate-700/80 bg-slate-950 px-2 py-2 text-[10px] text-slate-100"
+                        >
+                            <option value="private">گفتگوی خصوصی</option>
+                            <option
+                                value="workspace"
+                                disabled={!currentWorkspace}
+                            >
+                                فضای کاری جاری
+                            </option>
+                        </select>
                         <button
                             type="button"
                             onClick={() => {
