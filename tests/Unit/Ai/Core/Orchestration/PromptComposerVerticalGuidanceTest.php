@@ -3,7 +3,7 @@
 namespace Tests\Unit\Ai\Core\Orchestration;
 
 use App\Ai\Core\Orchestration\PromptComposer;
-use PHPUnit\Framework\TestCase;
+use Tests\TestCase;
 
 final class PromptComposerVerticalGuidanceTest extends TestCase
 {
