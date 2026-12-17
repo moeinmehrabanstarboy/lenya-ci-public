@@ -376,6 +376,44 @@ final class VerticalOperationsActionToolProviderTest extends TestCase
         $this->assertNotContains('hospitality.room_type.create', $keys);
         $this->assertNotContains('hospitality.room.create', $keys);
         $this->assertNotContains('hospitality.housekeeping.task.create', $keys);
+
+        $this->assertNotContains('hospitality.housekeeping.task.transition', $keys);
+
+        foreach ([
+            ['type' => 'restaurant', 'key' => 'restaurant.waitlist.transition'],
+            ['type' => 'gaming_center', 'key' => 'gaming.waitlist.transition'],
+        ] as $case) {
+            [, $moduleTenant, $moduleWorkspace, $moduleBranch] = $this->createBusinessContext($case['type']);
+            $moduleMember = User::factory()->create();
+            $moduleTenant->users()->attach($moduleMember->getKey(), ['role' => 'member']);
+            $moduleWorkspace->users()->attach($moduleMember->getKey(), [
+                'tenant_id' => $moduleTenant->getKey(),
+                'role' => 'member',
+                'status' => 'active',
+            ]);
+            DB::table('branch_memberships')->insert([
+                'tenant_id' => $moduleTenant->getKey(),
+                'workspace_id' => $moduleWorkspace->getKey(),
+                'branch_id' => $moduleBranch->getKey(),
+                'user_id' => $moduleMember->getKey(),
+                'role' => 'employee',
+                'status' => 'active',
+                'is_default' => true,
+                'created_at' => now(),
+                'updated_at' => now(),
+            ]);
+
+            $moduleContext = [
+                'user' => $moduleMember,
+                'tenant' => $moduleTenant,
+                'workspace' => $moduleWorkspace,
+                'tenant_id' => (int) $moduleTenant->getKey(),
+                'workspace_id' => (int) $moduleWorkspace->getKey(),
+                'conversation_scope' => 'workspace',
+            ];
+            $moduleKeys = array_column(app(ToolRegistry::class)->availableTo($moduleContext), 'key');
+            $this->assertNotContains($case['key'], $moduleKeys);
+        }
     }
 
     /** @return array{0: User, 1: object, 2: object, 3: object, 4: array<string, mixed>} */
