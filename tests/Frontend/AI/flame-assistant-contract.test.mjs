@@ -200,10 +200,9 @@ void test('launcher can be dragged, clamped to the viewport and restored after n
     assert.ok(host.includes('Math.hypot('));
     assert.ok(host.includes('clampLauncherPosition('));
     assert.ok(host.includes('suppressClickRef.current'));
-    assert.ok(
-        visual.includes(
-            "aria-keyshortcuts={variant === 'launcher' ? 'Alt+ArrowUp",
-        ),
+    assert.match(
+        visual,
+        /aria-keyshortcuts=\{\s*variant === 'launcher'\s*\?\s*'Alt\+ArrowUp/,
     );
     assert.ok(host.includes("data-dragging={dragging ? 'true' : 'false'}"));
     assert.ok(visualStyles.includes('touch-action: none'));
