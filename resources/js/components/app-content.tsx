@@ -1,3 +1,5 @@
+import { useEffect, useRef } from 'react';
+import { usePage } from '@inertiajs/react';
 import * as React from 'react';
 import { SidebarInset } from '@/components/ui/sidebar';
 import { cn } from '@/lib/utils';
@@ -13,7 +15,42 @@ export function AppContent({
     className,
     ...props
 }: Props) {
+    const { url } = usePage();
+    const previousUrl = useRef(url);
+    const pageAnimation = useRef<Animation | null>(null);
     const contentClassName = cn('lenya-app-content', className);
+
+    useEffect(() => {
+        if (previousUrl.current === url) {
+            return;
+        }
+
+        previousUrl.current = url;
+
+        const content = document.getElementById('main-content');
+
+        if (
+            !content ||
+            window.matchMedia('(prefers-reduced-motion: reduce)').matches ||
+            typeof content.animate !== 'function'
+        ) {
+            return;
+        }
+
+        pageAnimation.current?.cancel();
+        pageAnimation.current = content.animate(
+            [
+                { opacity: 0.78, transform: 'translateY(5px)' },
+                { opacity: 1, transform: 'translateY(0)' },
+            ],
+            {
+                duration: 190,
+                easing: 'cubic-bezier(0.2, 0.75, 0.25, 1)',
+            },
+        );
+
+        return () => pageAnimation.current?.cancel();
+    }, [url]);
 
     if (variant === 'sidebar') {
         return (
