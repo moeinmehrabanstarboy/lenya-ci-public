@@ -2,7 +2,7 @@
 
 **Repository:** `moeinmehrabanstarboy/lenya-ci-public`  
 **Working branch:** `feature/flame-full-application-intelligence`  
-**Source revision audited:** `8970a7f8dc920d6b972ca83238b4c3d568aa3362`  
+**Source revision audited:** `c076c0bb3b4f71a764c80f0031c6074c9f6c3da2`  
 **Audit date:** 2026-12-17
 
 ## Scope and counting rules
@@ -10,9 +10,9 @@
 This catalog records the tool definitions found in the current provider source files. A tool is made available per conversation only after its provider evaluates the trusted conversation context, Workspace membership, role, profile and permissions. The static key count is not the same as the number of tools visible to every user.
 
 - `ActionsToolProvider`: **18** definitions (15 read, 3 write).
-- `SharedOperationsActionToolProvider`: **5** approved write definitions (party, category, warehouse, measurement unit and product/service creation).
+- `SharedOperationsActionToolProvider`: **7** approved write definitions (party, category, warehouse, measurement unit, product/service, purchase draft and sales draft creation).
 - Conditional providers add: 3 vertical read tools, 1 private personal-finance read tool, 1 form-draft tool and 1 navigation tool.
-- Total distinct source-level keys across these providers: **29**; 8 are executable writes. The conversation-level list is filtered dynamically and the model tool list has a configurable maximum. The conversation-level list is filtered dynamically and the model tool list has a configurable maximum.
+- Total distinct source-level keys across these providers: **31**; 10 are executable writes. The conversation-level list is filtered dynamically and the model tool list has a configurable maximum.
 - `ToolRegistry` is the validated lifecycle registry for executable tools. `AiExtensionRegistry` supplies the broader model-facing catalog, including read-only, navigation and form-draft providers. They serve different parts of the runtime and should not be treated as interchangeable.
 
 ## Workspace ActionProvider definitions
@@ -69,7 +69,16 @@ This catalog records the tool definitions found in the current provider source f
 | `operations.unit.create` | Create a measurement unit | `operations.manage` | `SharedOperationsService::storeUnit` |
 | `operations.product.create` | Create a product or service | `operations.manage` | `SharedOperationsService::storeProduct` |
 
-These actions are restricted to an active business Workspace. They use strict schemas, a server-generated action idempotency key for product creation, preview snapshots and the existing explicit approval lifecycle. They do not execute arbitrary routes or controller methods. Their exact-head feature test is pending CI.
+These actions are restricted to an active business Workspace. They use strict schemas, a server-generated action idempotency key for product creation, preview snapshots and the existing explicit approval lifecycle. They do not execute arbitrary routes or controller methods. Purchase and sales drafts are also available through strict schemas and the same approval lifecycle. Both operations create draft-only documents; they do not receive stock, post sales, reserve inventory or settle payment. Exact-head CI is pending.
+
+## Purchase and sales draft operations
+
+| Tool key | Operation | Permission | Domain service | Boundary |
+|---|---|---|---|---|
+| `operations.purchase.draft.create` | Create a purchase draft with scoped warehouse, optional supplier and bounded product lines | `operations.manage` | `SharedOperationsService::createPurchase` | Draft only; no receipt or stock movement |
+| `operations.sale.draft.create` | Create a sales draft with scoped warehouse, optional customer and bounded product lines | `operations.manage` | `SharedOperationsService::createSale` | Draft only; no posting, reservation or settlement |
+
+Both use Preview → explicit Approval → snapshot verification → Execute. The server derives idempotency from the trusted action UUID. The domain service revalidates workspace, branch, warehouse, party, product, unit conversion and currency constraints. Numeric record IDs must be resolved from authorized reads; arbitrary IDs are not accepted as trusted context.
 
 ## Conditional provider tools
 
