@@ -25,6 +25,7 @@ use App\Support\Operations\Decimal;
 use App\Support\Tenancy\CurrentTenant;
 use App\Support\Workspaces\CurrentWorkspace;
 use App\Support\Workspaces\WorkspaceAuthorization;
+use App\Support\Workspaces\WorkspaceProfileAccess;
 use Carbon\CarbonImmutable;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Database\Eloquent\ModelNotFoundException;
@@ -52,6 +53,7 @@ final class ActionsToolProvider implements ExecutableAiToolProvider
         private readonly CurrentTenant $currentTenant,
         private readonly CurrentWorkspace $currentWorkspace,
         private readonly WorkspaceAuthorization $workspaceAuthorization,
+        private readonly WorkspaceProfileAccess $profileAccess,
         private readonly ToolPermissionGuard $permissionGuard,
     ) {}
 
@@ -898,6 +900,66 @@ final class ActionsToolProvider implements ExecutableAiToolProvider
                 ],
             ],
             [
+                'key' => 'store.variants.read',
+                'version' => '1.0.0',
+                'description' => 'Read the variants belonging to one product in the active Store workspace. Returns bounded variant names, SKU/barcode, safe attribute values, status and revision only. Does not expose stock movements, price lists, customer data or financial amounts.',
+                'operation' => 'read',
+                'permissions' => ['operations.view'],
+                'scope' => 'workspace',
+                'sensitivity' => 'inventory',
+                'requires_approval' => false,
+                'timeout_ms' => 10_000,
+                'rate_limit_per_minute' => 12,
+                'idempotency' => 'not_required',
+                'input_schema' => [
+                    'type' => 'object',
+                    'additionalProperties' => false,
+                    'required' => ['product_id'],
+                    'properties' => [
+                        'product_id' => ['type' => 'integer', 'minimum' => 1],
+                    ],
+                ],
+                'output_schema' => [
+                    'type' => 'object',
+                    'additionalProperties' => false,
+                    'required' => ['workspace_name', 'parent_product', 'variants'],
+                    'properties' => [
+                        'workspace_name' => ['type' => 'string', 'maxLength' => 180],
+                        'parent_product' => [
+                            'type' => 'object',
+                            'additionalProperties' => false,
+                            'required' => ['name', 'sku'],
+                            'properties' => [
+                                'name' => ['type' => 'string', 'maxLength' => 180],
+                                'sku' => ['type' => 'string', 'maxLength' => 80],
+                            ],
+                        ],
+                        'variants' => [
+                            'type' => 'array',
+                            'maxItems' => 50,
+                            'items' => [
+                                'type' => 'object',
+                                'additionalProperties' => false,
+                                'required' => ['id', 'name', 'sku', 'barcode', 'attributes', 'status', 'revision'],
+                                'properties' => [
+                                    'id' => ['type' => 'integer', 'minimum' => 1],
+                                    'name' => ['type' => 'string', 'maxLength' => 180],
+                                    'sku' => ['type' => 'string', 'maxLength' => 80],
+                                    'barcode' => ['type' => 'string', 'maxLength' => 100],
+                                    'attributes' => [
+                                        'type' => 'object',
+                                        'maxProperties' => 20,
+                                        'additionalProperties' => ['type' => 'string', 'maxLength' => 100],
+                                    ],
+                                    'status' => ['type' => 'string', 'enum' => ['active', 'inactive']],
+                                    'revision' => ['type' => 'integer', 'minimum' => 1],
+                                ],
+                            ],
+                        ],
+                    ],
+                ],
+            ],
+            [
                 'key' => 'operations.inventory.read',
                 'version' => '1.0.0',
                 'description' => 'Read a bounded, branch-authorized view of operational inventory balances using the existing operations service.',
@@ -1281,6 +1343,7 @@ final class ActionsToolProvider implements ExecutableAiToolProvider
             'manufacturing.orders.read' => $this->previewManufacturingOrders($trustedContext),
             'workspace.branch.create' => $this->previewBranchCreation($arguments, $trustedContext),
             'store.catalog.products.read' => $this->previewStoreCatalogProducts($arguments, $trustedContext),
+            'store.variants.read' => $this->previewStoreVariants($arguments, $trustedContext),
             'store.inventory.read', 'operations.inventory.read' => $this->previewWorkspaceInventory($trustedContext),
             'workspace.tax.submissions.read' => $this->previewWorkspaceTaxSubmissions($trustedContext),
             'workspace.payroll.runs.read' => $this->previewWorkspacePayrollRuns($trustedContext),
@@ -1697,6 +1760,67 @@ final class ActionsToolProvider implements ExecutableAiToolProvider
             $actor,
             $arguments,
         );
+    }
+
+    private function previewStoreVariants(array $arguments, array $trustedContext): array
+    {
+        [$actor, , $workspace] = $this->trustedModels($trustedContext);
+        $this->assertCurrentWorkspace($workspace);
+        $this->profileAccess->assertSupportsModule($workspace, 'store');
+
+        $productId = $arguments['product_id'] ?? null;
+        if (! is_int($productId) || $productId < 1) {
+            throw ValidationException::withMessages([
+                'product_id' => 'شناسه کالای پایه معتبر نیست.',
+            ]);
+        }
+
+        $detail = $this->storeCatalogExtension->productDetail(
+            (int) $workspace->getKey(),
+            $productId,
+            $actor,
+        );
+        $parent = is_array($detail['parent'] ?? null) ? $detail['parent'] : [];
+        $variants = collect($detail['variants'] ?? [])
+            ->take(50)
+            ->map(function (mixed $variant): array {
+                $attributes = data_get($variant, 'attributes', []);
+                if (! is_array($attributes)) {
+                    $attributes = [];
+                }
+
+                $safeAttributes = [];
+                foreach (array_slice($attributes, 0, 20, true) as $key => $value) {
+                    if (
+                        is_string($key)
+                        && trim($key) !== ''
+                        && (is_string($value) || is_int($value) || is_float($value) || is_bool($value))
+                    ) {
+                        $safeAttributes[mb_substr($key, 0, 60, 'UTF-8')] = mb_substr((string) $value, 0, 100, 'UTF-8');
+                    }
+                }
+
+                return [
+                    'id' => (int) data_get($variant, 'id', 0),
+                    'name' => mb_substr((string) data_get($variant, 'name', ''), 0, 180, 'UTF-8'),
+                    'sku' => mb_substr((string) data_get($variant, 'sku', ''), 0, 80, 'UTF-8'),
+                    'barcode' => mb_substr((string) data_get($variant, 'barcode', ''), 0, 100, 'UTF-8'),
+                    'attributes' => $safeAttributes,
+                    'status' => (string) data_get($variant, 'status', 'inactive'),
+                    'revision' => max(1, (int) data_get($variant, 'revision', 1)),
+                ];
+            })
+            ->values()
+            ->all();
+
+        return [
+            'workspace_name' => mb_substr((string) $workspace->name, 0, 180, 'UTF-8'),
+            'parent_product' => [
+                'name' => mb_substr((string) data_get($parent, 'name', ''), 0, 180, 'UTF-8'),
+                'sku' => mb_substr((string) data_get($parent, 'sku', ''), 0, 80, 'UTF-8'),
+            ],
+            'variants' => $variants,
+        ];
     }
 
     private function previewWorkspaceInventory(array $trustedContext): array
