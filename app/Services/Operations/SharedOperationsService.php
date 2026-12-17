@@ -818,6 +818,7 @@ class SharedOperationsService
                 'operations_units.symbol as unit_symbol',
                 'operations_units.category as unit_category',
                 'operations_units.dimension as unit_dimension',
+                'operations_units.ucum_code as unit_ucum_code',
                 'operations_units.symbol as unit_symbol',
                 'operations_units.category as unit_category',
                 'operations_units.dimension as unit_dimension',
@@ -944,6 +945,8 @@ class SharedOperationsService
                 'operations_inventory_movements.unit_conversion_factor',
                 'entered_units.name as entered_unit_name',
                 'entered_units.symbol as entered_unit_symbol',
+                'stock_units.symbol as product_unit_symbol',
+                'stock_units.ucum_code as product_unit_ucum_code',
                 'stock_units.name as stock_unit_name',
                 'stock_units.symbol as stock_unit_symbol',
                 'operations_inventory_movements.reference_type',
@@ -1040,6 +1043,11 @@ class SharedOperationsService
                 $join->on('entered_units.id', '=', $orderItemsTable.'.entered_unit_id')
                     ->on('entered_units.tenant_id', '=', $orderItemsTable.'.tenant_id')
                     ->on('entered_units.workspace_id', '=', $orderItemsTable.'.workspace_id');
+            })
+            ->leftJoin('operations_units as stock_units', function ($join) use ($orderItemsTable): void {
+                $join->on('stock_units.id', '=', 'operations_products.unit_id')
+                    ->on('stock_units.tenant_id', '=', $orderItemsTable.'.tenant_id')
+                    ->on('stock_units.workspace_id', '=', $orderItemsTable.'.workspace_id');
             })
             ->select([
                 $orderItemsTable.'.id',
@@ -4709,7 +4717,11 @@ class SharedOperationsService
                 if ($kind === 'sale' && $product->type === 'service' && $product->track_inventory) {
                     throw ValidationException::withMessages(['items' => 'خدمت نباید موجودی داشته باشد.']);
                 }
-                $weight = app(WeightMeasurement::class)->normalize($line, (string) $product->unit, (int) $actor->getKey());
+                $weight = app(WeightMeasurement::class)->normalize(
+                    $line,
+                    $this->weightUnitForProduct((int) $tenant->getKey(), (int) $workspace->getKey(), $product),
+                    (int) $actor->getKey(),
+                );
                 $isWeightEntry = filled($line['weight_method'] ?? null);
                 if ($isWeightEntry) {
                     $quantity = $weight['quantity'];
@@ -4824,6 +4836,27 @@ class SharedOperationsService
         });
     }
 
+    private function weightUnitForProduct(int $tenantId, int $workspaceId, object $product): string
+    {
+        if (isset($product->unit_id)) {
+            $unit = DB::table('operations_units')
+                ->where('tenant_id', $tenantId)
+                ->where('workspace_id', $workspaceId)
+                ->where('id', (int) $product->unit_id)
+                ->first(['dimension', 'ucum_code']);
+
+            if ($unit
+                && (string) $unit->dimension === 'mass'
+                && in_array((string) $unit->ucum_code, ['g', 'kg'], true)) {
+                return (string) $unit->ucum_code;
+            }
+        }
+
+        // Compatibility for historical records which still store "g" or "kg"
+        // directly in operations_products.unit.
+        return strtolower(trim((string) ($product->unit ?? '')));
+    }
+
     public function updateOrderItemWeight(int $workspaceId, int $orderId, int $itemId, User $actor, string $kind, array $data): void
     {
         if (! in_array($kind, ['sale', 'purchase'], true)) {
@@ -4879,7 +4912,11 @@ class SharedOperationsService
                 abort(404);
             }
 
-            $weight = app(WeightMeasurement::class)->normalize($data, (string) $product->unit, (int) $actor->getKey());
+            $weight = app(WeightMeasurement::class)->normalize(
+                $data,
+                $this->weightUnitForProduct((int) $tenant->getKey(), (int) $workspace->getKey(), $product),
+                (int) $actor->getKey(),
+            );
 
             DB::table($itemsTable)
                 ->where('tenant_id', $tenant->getKey())
@@ -5025,7 +5062,11 @@ class SharedOperationsService
                     throw ValidationException::withMessages(['items' => 'کالای قلم دریافت معتبر نیست.']);
                 }
 
-                $weight = app(WeightMeasurement::class)->normalize($line, (string) $product->unit, (int) $actor->getKey());
+                $weight = app(WeightMeasurement::class)->normalize(
+                    $line,
+                    $this->weightUnitForProduct((int) $tenant->getKey(), (int) $workspace->getKey(), $product),
+                    (int) $actor->getKey(),
+                );
                 $quantity = $weight['quantity'];
                 $stockUnit = DB::table('operations_units')
                     ->where('tenant_id', $tenant->getKey())
