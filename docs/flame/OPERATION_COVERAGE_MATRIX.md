@@ -205,3 +205,21 @@ Purchase receipt is deliberately not exposed yet: its current domain method also
 | `gaming.waitlist.transition` | `GamingCenterService::transitionWaitlistEntry` | `gaming.manage` | Required | Existing waitlist entry ID, expected revision, reason and trusted branch context; only `ready` and `cancelled` are exposed; station assignment remains unavailable. |
 
 Lifecycle regression tests cover preview non-mutation, explicit approval, revision increment, successful state, replay without duplicate events and module-specific permission denial. The services recheck branch ownership at execution; add explicit foreign-branch negative fixtures before broadening this transition family.
+
+
+## Restaurant menu and floor read expansion — 2026-12-17
+
+The vertical read provider now exposes four additional bounded, branch-scoped Restaurant sections sourced from the existing `RestaurantService::pageData` result:
+
+| Section | Page family | Safe fields exposed |
+|---|---|---|
+| `menu_categories` | Menu | Name, sort order, status and revision |
+| `modifier_groups` | Menu | Name, minimum/maximum selections, status and revision |
+| `modifiers` | Menu | Name, parent group status, availability and revision; price deltas are not exposed |
+| `areas` | Floor | Active dining-area name |
+
+These are read-only and use the same active-profile, branch-membership and bounded-limit checks as the existing `vertical.records.read` tool. They do not expose guest details, financial amounts or write capabilities. Regression coverage verifies each section is offered only for the Restaurant profile and returns bounded records without mutation.
+
+## Page inventory baseline
+
+See `docs/flame/PAGE_CAPABILITY_INVENTORY.md` for the exact route-page source inventory and per-domain coverage summary. The repository tree contains 132 TSX/JSX files under `resources/js/pages`; one is a shared Payroll component file, leaving 131 page modules. This inventory is a traceability baseline, not a declaration that all page actions are integrated. Each page still needs route/controller, data, action, domain service, permission, scope, privacy and test reconciliation.

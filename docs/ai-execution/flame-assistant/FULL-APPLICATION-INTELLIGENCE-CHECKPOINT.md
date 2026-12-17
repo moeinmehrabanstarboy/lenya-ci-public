@@ -856,3 +856,44 @@ Each action uses strict input schemas, requires expected revision and reason, pr
 6. Keep PR #166 Draft and unmerged. Reconcile the 161-commit divergence only after explicit user approval; do not merge/rebase in the meantime.
 
 **Status:** the vertical transition tranche is now validated on SQLite, MySQL 8.4 and security CI, including foreign-branch denial tests. Full page/capability coverage remains incomplete; the next tranche is page-by-page vertical read and low-risk operation reconciliation.
+
+
+## Resume checkpoint — Restaurant menu/floor read expansion (2026-12-17)
+
+### Repository state
+- Code/test candidate for this tranche: `1ec1123084dd7d41a277c4a24f4fb04e80b8f139`.
+- Page inventory documentation commit after that candidate: `64819a9b69bb4ca6c3457144ef78e7cc8b30d331`.
+- Work remains exclusively on `feature/flame-full-application-intelligence`; PR #166 remains Draft/open/unmerged and targets `development`.
+- Last verified `development`: `239d7929a1c5bd966bb21588076471f03c807f6c`; `main`: `0339f608ea3055254128e7008210a1311838a14d`.
+- Last comparison: feature branch 235 ahead / 161 behind, diverged. No rebase or merge is authorized.
+
+### Page inventory
+- Exact tree scan at `1ec1123...` found 132 TSX/JSX files under `resources/js/pages`; one is the reusable `workspaces/payroll/components.tsx` module, leaving 131 route page modules.
+- Added `docs/flame/PAGE_CAPABILITY_INVENTORY.md` with grouped paths, known AI coverage and the required audit fields for every page.
+- Existing inventory baseline remains 29 route files / 545 direct route declarations / 69 AI navigation destinations. Navigation does not mean that page actions are AI-enabled.
+
+### Code changes in current tranche
+- `VerticalOperationsReadToolProvider` adds Restaurant sections `menu_categories`, `modifier_groups`, `modifiers` and `areas`.
+- All four sections are sourced from the existing branch-scoped `RestaurantService::pageData` payload; no direct controller invocation or alternate query path is introduced.
+- Output is deliberately limited to safe configuration fields. Modifier price deltas and financial data are excluded.
+- `VerticalOperationsReadToolTest::test_restaurant_menu_and_floor_reference_sections_are_available_as_bounded_reads` verifies the new sections are available only in the Restaurant profile and remain read-only/bounded.
+
+### CI status
+- Previous exact code/test head `af948857...`: SQLite tests, MySQL 8.4, security audit and browser validation all succeeded.
+- Candidate `1ec1123...`:
+  - tests workflow `50185238902`: pending/queued at last poll; no result yet.
+  - MySQL 8.4 workflow `50185238958`: in progress at migration stage; no result yet.
+  - security audit `50185238821`: success.
+  - browser validation `50185222633` ran against preceding code head `8f564fe...` and was still in progress at last poll; it does not yet validate the new Restaurant read sections.
+  - A superseded MySQL run `50185222653` was cancelled during container initialization; its rollback step failed because the runner had already cancelled and removed the checkout (`artisan` unavailable). This is an infrastructure cancellation, not a migration assertion failure. The current MySQL run must complete before this tranche is called green.
+- Do not claim current tranche validation until tests and MySQL on `1ec1123...` finish successfully; rerun browser validation on the exact code candidate if needed.
+
+### Next work
+1. Poll the current candidate tests and MySQL workflow; inspect logs for any genuine failure and fix only on this feature branch.
+2. Add/confirm browser validation on the current code candidate.
+3. Continue the page-by-page audit using `PAGE_CAPABILITY_INVENTORY.md`. Next safe candidates are bounded Restaurant reservation/waitlist reads and Gaming reservation/waitlist reads, only after identifying trusted service/query scope and filtering identity/contact fields.
+4. Then reconcile Hospitality check-in/folio, Store live/operations, personal finance, Workspace accounting, payroll, tax, integrations, projects, manufacturing and growth/admin pages. Keep high-impact finance/security/external operations human-controlled until a dedicated risk and permission model exists.
+5. Keep Flame appearance, animation, color, microphone and launcher unchanged.
+6. Keep PR #166 Draft and unmerged. Do not touch `development` or `main`.
+
+**Status:** page-level inventory is now recorded; four Restaurant menu/floor read sections have been implemented but exact-candidate CI is still pending. Full 131-page feature coverage is not complete.
