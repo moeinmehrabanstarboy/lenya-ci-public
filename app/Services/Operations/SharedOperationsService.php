@@ -16,6 +16,7 @@ use App\Services\Subscriptions\EntitlementService;
 use App\Services\Workspaces\AutomaticBusinessResourceCodeGenerator;
 use App\Support\Operations\Decimal;
 use App\Support\Operations\MeasurementUnitCatalog;
+use App\Support\Operations\MeasurementUnitCatalog;
 use App\Support\Operations\WeightMeasurement;
 use App\Support\Tenancy\CurrentTenant;
 use App\Support\Workspaces\WorkspacePermission;
@@ -613,6 +614,7 @@ class SharedOperationsService
         [$tenant, $workspace] = $this->context($workspaceId, $actor, false);
         $scope = fn ($query) => $query->where('tenant_id', $tenant->id)->where('workspace_id', $workspace->id);
         $this->ensureStandardUnits((int) $tenant->getKey(), (int) $workspace->getKey());
+        $this->ensureStandardUnits((int) $tenant->getKey(), (int) $workspace->getKey());
         $workspaceRole = DB::table('workspace_user')
             ->where('tenant_id', $tenant->getKey())
             ->where('workspace_id', $workspace->getKey())
@@ -816,6 +818,9 @@ class SharedOperationsService
                 'operations_units.symbol as unit_symbol',
                 'operations_units.category as unit_category',
                 'operations_units.dimension as unit_dimension',
+                'operations_units.symbol as unit_symbol',
+                'operations_units.category as unit_category',
+                'operations_units.dimension as unit_dimension',
             )
             ->when($status, fn ($query) => $query->where('operations_products.status', $status))
             ->when($search !== '', fn ($query) => $query->where(fn ($nested) => $nested
@@ -1014,6 +1019,10 @@ class SharedOperationsService
                 $orderItemsTable.'.'.$orderKey,
                 $orderItemsTable.'.product_id',
                 $orderItemsTable.'.quantity',
+                $orderItemsTable.'.entered_quantity',
+                $orderItemsTable.'.entered_unit_id',
+                $orderItemsTable.'.unit_conversion_factor',
+                $orderItemsTable.'.entered_unit_price',
                 $orderItemsTable.'.returned_quantity',
                 ...($canViewFinancials ? [$orderItemsTable.'.unit_price'] : []),
                 $orderItemsTable.'.created_at',
@@ -1021,6 +1030,7 @@ class SharedOperationsService
                 'operations_products.name as product_name',
                 'operations_products.sku',
                 'operations_products.unit as product_unit',
+                'operations_products.unit_id as product_unit_id',
             ]);
         if ($section === 'purchasing') {
             $orderItemsQuery->addSelect(['received_quantity' => DB::table('operations_purchase_receipt_items')->selectRaw('COALESCE(SUM(quantity), 0)')->whereColumn('purchase_order_item_id', $orderItemsTable.'.id')->where('tenant_id', $tenant->id)->where('workspace_id', $workspace->id)]);
@@ -3766,7 +3776,7 @@ class SharedOperationsService
         }
     }
 
-    private function applyStock(int $tenantId, int $workspaceId, int $productId, int $warehouseId, string $delta, string $key, int $actorId, string $type, ?string $referenceType = null, ?int $referenceId = null, ?string $reason = null, ?string $unitCost = null, ?string $currency = null): void
+    private function applyStock(int $tenantId, int $workspaceId, int $productId, int $warehouseId, string $delta, string $key, int $actorId, string $type, ?string $referenceType = null, ?int $referenceId = null, ?string $reason = null, ?string $unitCost = null, ?string $currency = null, ?string $enteredQuantity = null, ?int $enteredUnitId = null, ?string $conversionFactor = null): void
     {
         if (DB::table('operations_inventory_movements')->where('tenant_id', $tenantId)->where('workspace_id', $workspaceId)->where('idempotency_key', $key)->exists()) {
             throw ValidationException::withMessages(['idempotency_key' => 'این درخواست قبلاً ثبت شده است.']);
@@ -3872,6 +3882,9 @@ class SharedOperationsService
         DB::table('operations_inventory_movements')->insert([
             'tenant_id' => $tenantId, 'workspace_id' => $workspaceId, 'warehouse_id' => $warehouseId, 'product_id' => $productId,
             'type' => $type, 'reason' => $reason, 'quantity' => $delta, 'reference_type' => $referenceType, 'reference_id' => $referenceId,
+            'entered_quantity' => $enteredQuantity,
+            'entered_unit_id' => $enteredUnitId,
+            'unit_conversion_factor' => $conversionFactor,
             'unit_cost' => $movementUnitCost, 'total_cost' => $movementTotalCost, 'valuation_currency' => $movementCurrency,
             'idempotency_key' => $key, 'created_by' => $actorId, 'created_at' => now(), 'updated_at' => now(),
         ]);
@@ -3966,10 +3979,35 @@ class SharedOperationsService
                 return;
             }
 
-            $delta = $data['direction'] === 'in' ? $data['quantity'] : '-'.$data['quantity'];
+            $product = DB::table('operations_products')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->where('id', (int) $data['product_id'])
+                ->where('status', 'active')
+                ->first();
+            if (! $product || ! $product->track_inventory) {
+                throw ValidationException::withMessages(['product_id' => 'کالای فعال و دارای کنترل موجودی انتخاب کنید.']);
+            }
+
+            $conversion = app(MeasurementUnitConversionService::class)->toStockUnit(
+                (int) $tenant->getKey(),
+                (int) $workspace->getKey(),
+                $product,
+                (string) $data['quantity'],
+                isset($data['unit_id']) ? (int) $data['unit_id'] : null,
+                'inventory',
+            );
+            $baseQuantity = $conversion['quantity'];
+
+            if ($unitCost !== null && Decimal::compare($conversion['factor'], '1.0000') !== 0) {
+                $unitCost = Decimal::divide($unitCost, $conversion['factor']);
+            }
+
+            $delta = $data['direction'] === 'in' ? $baseQuantity : '-'.$baseQuantity;
             $this->applyStock(
                 $tenant->id, $workspace->id, (int) $data['product_id'], (int) $data['warehouse_id'],
-                $delta, $data['idempotency_key'], $actor->id, 'adjustment', 'manual_adjustment', null, $reason, $unitCost, $currency,
+                $delta, $data['idempotency_key'], $actor->id, 'adjustment', 'manual_adjustment', null, $reason,
+                $unitCost, $currency, (string) $data['quantity'], (int) $conversion['source_unit']->id, $conversion['factor'],
             );
             $this->audit($tenant->id, $workspace->id, $actor->id, 'operations.inventory.adjusted', 'operations_product', (int) $data['product_id'], [
                 'branch_id' => $branchIds[0] ?? null,
@@ -4507,7 +4545,35 @@ class SharedOperationsService
                     throw ValidationException::withMessages(['items' => 'خدمت نباید موجودی داشته باشد.']);
                 }
                 $weight = app(WeightMeasurement::class)->normalize($line, (string) $product->unit, (int) $actor->getKey());
-                $quantity = $weight['quantity'];
+                $isWeightEntry = filled($line['weight_method'] ?? null);
+                if ($isWeightEntry) {
+                    $quantity = $weight['quantity'];
+                    $enteredQuantity = $quantity;
+                    $sourceUnit = DB::table('operations_units')
+                        ->where('tenant_id', $tenant->getKey())
+                        ->where('workspace_id', $workspace->getKey())
+                        ->where('id', (int) $product->unit_id)
+                        ->first();
+                    if (! $sourceUnit) {
+                        throw ValidationException::withMessages(['unit_id' => 'واحد پایه کالا معتبر نیست.']);
+                    }
+                    $conversionFactor = '1.0000';
+                    $enteredUnitId = (int) $sourceUnit->id;
+                } else {
+                    $conversion = app(MeasurementUnitConversionService::class)->toStockUnit(
+                        (int) $tenant->getKey(),
+                        (int) $workspace->getKey(),
+                        $product,
+                        (string) $line['quantity'],
+                        isset($line['unit_id']) ? (int) $line['unit_id'] : null,
+                        $kind,
+                    );
+                    $quantity = $conversion['quantity'];
+                    $enteredQuantity = Decimal::add((string) $line['quantity'], '0');
+                    $enteredUnitId = (int) $conversion['source_unit']->id;
+                    $conversionFactor = $conversion['factor'];
+                }
+
                 if ($priceList !== null) {
                     $listedPrice = $priceListItems->get($product->id);
                     if (! $listedPrice) {
@@ -4516,16 +4582,23 @@ class SharedOperationsService
                         ]);
                     }
                     $price = (string) $listedPrice->unit_price;
+                    $enteredUnitPrice = Decimal::multiply($price, $conversionFactor);
+                    $lineTotal = Decimal::multiply($quantity, $price);
                 } else {
-                    $price = (string) $line['unit_price'];
+                    $enteredUnitPrice = (string) $line['unit_price'];
+                    $price = Decimal::divide($enteredUnitPrice, $conversionFactor);
+                    $lineTotal = Decimal::multiply($enteredQuantity, $enteredUnitPrice);
                 }
 
-                $lineTotal = Decimal::multiply($quantity, $price);
                 $total = Decimal::add($total, $lineTotal);
                 $lines[] = [
                     'product_id' => $product->id,
                     'quantity' => $quantity,
                     'unit_price' => $price,
+                    'entered_quantity' => $enteredQuantity,
+                    'entered_unit_id' => $enteredUnitId,
+                    'unit_conversion_factor' => $conversionFactor,
+                    'entered_unit_price' => $enteredUnitPrice,
                     'returned_quantity' => '0.0000',
                     'gross_weight' => $weight['gross_weight'],
                     'tare_weight' => $weight['tare_weight'],
@@ -4775,6 +4848,14 @@ class SharedOperationsService
 
                 $weight = app(WeightMeasurement::class)->normalize($line, (string) $product->unit, (int) $actor->getKey());
                 $quantity = $weight['quantity'];
+                $stockUnit = DB::table('operations_units')
+                    ->where('tenant_id', $tenant->getKey())
+                    ->where('workspace_id', $workspace->getKey())
+                    ->where('id', (int) $product->unit_id)
+                    ->first();
+                if (! $stockUnit) {
+                    throw ValidationException::withMessages(['unit_id' => 'واحد پایه کالا برای دریافت پیدا نشد.']);
+                }
                 $already = DB::table('operations_purchase_receipt_items')->where('tenant_id', $tenant->id)->where('workspace_id', $workspace->id)->where('purchase_order_item_id', $item->id)->sum('quantity');
                 if (Decimal::compare(Decimal::add((string) $already, $quantity), (string) $item->quantity) > 0) {
                     throw ValidationException::withMessages(['quantity' => 'مقدار دریافت از مقدار سفارش بیشتر است.']);
@@ -4792,6 +4873,7 @@ class SharedOperationsService
                         $quantity, hash('sha256', $data['idempotency_key'].':'.$item->id),
                         $actor->id, 'purchase_receipt', 'purchase_receipt', (int) $item->id, null,
                         (string) $item->unit_price, $receiptCurrency,
+                        $quantity, (int) $stockUnit->id, '1.0000',
                     );
                 }
                 DB::table('operations_purchase_receipt_items')->insert([
@@ -4800,6 +4882,9 @@ class SharedOperationsService
                     'receipt_id' => $receiptId,
                     'purchase_order_item_id' => $item->id,
                     'quantity' => $quantity,
+                    'entered_quantity' => $quantity,
+                    'entered_unit_id' => (int) $stockUnit->id,
+                    'unit_conversion_factor' => '1.0000',
                     'gross_weight' => $weight['gross_weight'],
                     'tare_weight' => $weight['tare_weight'],
                     'net_weight' => $weight['net_weight'],
@@ -5017,6 +5102,11 @@ class SharedOperationsService
                         'sale',
                         'sale_order',
                         $orderId,
+                        null,
+                        null,
+                        $line->entered_quantity !== null ? (string) $line->entered_quantity : (string) $line->quantity,
+                        $line->entered_unit_id !== null ? (int) $line->entered_unit_id : (int) $product->unit_id,
+                        $line->unit_conversion_factor !== null ? (string) $line->unit_conversion_factor : '1.0000',
                     );
                 }
             }
