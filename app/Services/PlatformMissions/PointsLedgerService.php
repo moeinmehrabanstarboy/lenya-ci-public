@@ -41,6 +41,10 @@ final class PointsLedgerService
         string $entryType = 'mission_award',
         array $metadata = [],
     ): UserPointsLedger {
+        if ($expiresAt !== null && $expiresAt <= now()) {
+            throw ValidationException::withMessages(['expires_at' => 'تاریخ انقضای امتیاز باید در آینده باشد.']);
+        }
+
         if ($points < 1 || $operationKey === '' || $reason === '') {
             throw ValidationException::withMessages(['points' => 'مقدار امتیاز، شناسه عملیات و علت باید معتبر باشند.']);
         }
