@@ -58,7 +58,7 @@ final class VerticalOperationsActionToolProviderTest extends TestCase
             $preview = $provider->preview($case['key'], $case['args'], $context);
             $this->assertSame($case['key'], $preview['operation']);
             $this->assertSame($workspace->name, $preview['workspace_name']);
-            $this->assertStringContainsString($branch->name, $preview['summary']);
+            $this->assertStringContainsString((string) $branch->getKey(), $preview['summary']);
 
             $after = [
                 'rooms' => DB::table('hospitality_rooms')->where('tenant_id', $tenant->getKey())->where('workspace_id', $workspace->getKey())->count(),
