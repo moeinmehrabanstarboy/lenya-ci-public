@@ -4336,3 +4336,12 @@ Gated live staging inference/load checks were skipped by their workflow guards; 
 - Removed that obsolete declaration; no drawing behavior depends on it. Re-run static quality, frontend contracts, build, and the full exact-head test workflow.
 - On the app-code candidate before this cleanup, the browser suite passed all 13 tests including drag/reload/click persistence, real Laravel AI API browser validation and action approval lifecycle passed, voice validation passed, and security audit passed. MySQL 8.4 migration passed and the full Laravel suite was still running. The CI static step failed only on the unused variable warning; later dependent OpenAPI/frontend/build stages were skipped.
 - Formatter commit `1334dc91648a3e495f16827bd1cf6de672f4d767` changed only formatting in the new Playwright browser test; it did not alter application behavior.
+
+
+## Local WAMP handoff for Flame launcher — 2026-12-17
+
+- Application commit: `80edf02be98feafc30e96ca14b8326f47430119c` on `development`.
+- Implemented: persistent free-position Drag & Drop with viewport clamping, click suppression, keyboard movement, subtle drag wiggle, simplified glowing eyes, and rising ember-like glyphs. Removed the stale `flameTime` lint warning.
+- Validation evidence before this documentation update: 13/13 Assistant 4 browser/accessibility tests passed including drag/reload/click; real browser-to-Laravel API and action/form lifecycle passed; security and Persian voice passed on the predecessor. MySQL 8.4 suite passed on the previous candidate. Exact-head tests after the lint fix were running; do not mark the overall suite/build green until completed.
+- Safe WAMP update procedure, startup and manual acceptance steps are in `docs/ai-execution/flame-assistant/LOCAL-TESTING-HANDOFF.md`, section “Current WAMP test handoff”.
+- `main` remains unchanged at `6f878f5185a94fc7e0757593202f8948fccdd7bd`. No merge/rebase/write was made to `main`.
