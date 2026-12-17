@@ -192,7 +192,9 @@ final class MissionSubmissionService
             if ($decision === 'approve') {
                 $days = $mission->points_expire_days
                     ?? (int) config('platform_missions.points_expire_days', 365);
-                $expiresAt = $days > 0 ? now()->addDays($days) : null;
+                $expiresAt = $days > 0
+                    ? Carbon::now(config('platform_missions.timezone', 'Asia/Tehran'))->addDays($days)->utc()
+                    : null;
 
                 $this->points->credit(
                     $lockedUser,
