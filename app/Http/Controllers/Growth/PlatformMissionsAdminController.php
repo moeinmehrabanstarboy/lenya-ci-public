@@ -56,7 +56,7 @@ final class PlatformMissionsAdminController extends Controller
             'rewards' => $rewards,
             'submissions' => $submissions,
             'plans' => Plan::query()->where('code', 'business')->where('is_active', true)->orderBy('level')->get(['id', 'name', 'code']),
-            'eventKeys' => \App\Services\PlatformMissions\MissionEvaluator::EVENT_KEYS,
+            'eventKeys' => MissionEvaluator::EVENT_KEYS,
             'stats' => [
                 'missions' => PlatformMission::query()->count(),
                 'active_missions' => PlatformMission::query()->where('status', 'active')->count(),
