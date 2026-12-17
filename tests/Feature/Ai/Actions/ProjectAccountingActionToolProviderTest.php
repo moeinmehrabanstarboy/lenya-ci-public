@@ -52,27 +52,27 @@ final class ProjectAccountingActionToolProviderTest extends TestCase
             $this->assertTrue($definition['requires_approval']);
         }
 
-        $projectPreview = $provider->preview('projects.project.create', [
+        $projectPreview = app(ToolRegistry::class)->preview('projects.project.create', [
             'title' => 'پروژه آزمایشی',
             'budget_amount' => '0',
             'currency' => 'IRR',
         ], $context);
         $this->assertSame('projects.project.create', $projectPreview['operation']);
 
-        $logPreview = $provider->preview('projects.daily_log.create', [
+        $logPreview = app(ToolRegistry::class)->preview('projects.daily_log.create', [
             'project_id' => 1,
             'log_date' => '2027-01-02',
             'work_description' => 'اجرای عملیات آزمایشی',
         ], $context);
         $this->assertSame('projects.daily_log.create', $logPreview['operation']);
 
-        $stagePreview = $provider->preview('projects.stage.create', [
+        $stagePreview = app(ToolRegistry::class)->preview('projects.stage.create', [
             'project_id' => 1,
             'title' => 'مرحله آزمایشی',
         ], $context);
         $this->assertSame('projects.stage.create', $stagePreview['operation']);
 
-        $contractPreview = $provider->preview('projects.contract.draft.create', [
+        $contractPreview = app(ToolRegistry::class)->preview('projects.contract.draft.create', [
             'project_id' => 1,
             'contract_number' => 'DRAFT-TEST-001',
         ], $context);

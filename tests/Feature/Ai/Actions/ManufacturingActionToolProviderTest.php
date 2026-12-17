@@ -55,7 +55,7 @@ final class ManufacturingActionToolProviderTest extends TestCase
         ];
 
         foreach ($cases as [$key, $arguments]) {
-            $preview = $provider->preview($key, $arguments, $context);
+            $preview = app(ToolRegistry::class)->preview($key, $arguments, $context);
             $this->assertSame($key, $preview['operation']);
             $this->assertSame($workspace->name, $preview['workspace_name']);
             $this->assertNotSame('', $preview['subject_name']);

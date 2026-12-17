@@ -59,7 +59,7 @@ final class VerticalOperationsActionToolProviderTest extends TestCase
                 'actions' => DB::table('ai_action_runs')->where('tenant_id', $tenant->getKey())->where('workspace_id', $workspace->getKey())->count(),
             ];
 
-            $preview = $provider->preview($case['key'], $case['args'], $context);
+            $preview = app(ToolRegistry::class)->preview($case['key'], $case['args'], $context);
             $this->assertSame($case['key'], $preview['operation']);
             $this->assertSame($workspace->name, $preview['workspace_name']);
             $this->assertStringContainsString((string) $branch->getKey(), $preview['summary']);
@@ -113,7 +113,7 @@ final class VerticalOperationsActionToolProviderTest extends TestCase
 
             foreach ($case['actions'] as [$toolKey, $arguments]) {
                 $this->assertContains($toolKey, $keys);
-                $preview = $provider->preview($toolKey, $arguments, $context);
+                $preview = app(ToolRegistry::class)->preview($toolKey, $arguments, $context);
                 $this->assertSame($toolKey, $preview['operation']);
                 $this->assertNotSame('', $preview['subject_name']);
                 if (isset($arguments['guest_name'])) {

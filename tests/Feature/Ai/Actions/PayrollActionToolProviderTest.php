@@ -44,7 +44,7 @@ final class PayrollActionToolProviderTest extends TestCase
         $this->assertSame('payroll_sensitive', $definitions[0]['sensitivity']);
         $this->assertTrue($definitions[0]['requires_approval']);
 
-        $preview = $provider->preview('payroll.time_entry.create', [
+        $preview = app(ToolRegistry::class)->preview('payroll.time_entry.create', [
             'period_id' => 1,
             'employee_id' => 1,
             'entry_type' => 'attendance',
