@@ -10,9 +10,9 @@
 This catalog records the tool definitions found in the current provider source files. A tool is made available per conversation only after its provider evaluates the trusted conversation context, Workspace membership, role, profile and permissions. The static key count is not the same as the number of tools visible to every user.
 
 - `ActionsToolProvider`: **18** definitions (15 read, 3 write).
-- `SharedOperationsActionToolProvider`: **14** approved write definitions: seven create/draft actions, two scoped updates and five active/inactive status transitions for party, category, warehouse, measurement unit and product/service.
+- `SharedOperationsActionToolProvider`: **15** approved write definitions: seven create/draft actions, two scoped updates, five active/inactive status transitions and one product-specific unit conversion action for party, category, warehouse, measurement unit and product/service.
 - Conditional providers add: 3 vertical read tools, 1 private personal-finance read tool, 1 form-draft tool and 1 navigation tool.
-- Total distinct source-level keys across these providers: **38**; 17 are executable writes. The conversation-level list is filtered dynamically and the model tool list has a configurable maximum.
+- Total distinct source-level keys across these providers: **39**; 18 are executable writes. The conversation-level list is filtered dynamically and the model tool list has a configurable maximum.
 - `ToolRegistry` is the validated lifecycle registry for executable tools. `AiExtensionRegistry` supplies the broader model-facing catalog, including read-only, navigation and form-draft providers. They serve different parts of the runtime and should not be treated as interchangeable.
 
 ## Workspace ActionProvider definitions
@@ -70,6 +70,14 @@ This catalog records the tool definitions found in the current provider source f
 | `operations.product.create` | Create a product or service | `operations.manage` | `SharedOperationsService::storeProduct` |
 
 These actions are restricted to an active business Workspace. They use strict schemas, a server-generated action idempotency key for product creation, preview snapshots and the existing explicit approval lifecycle. They do not execute arbitrary routes or controller methods. Purchase and sales drafts are also available through strict schemas and the same approval lifecycle. Both operations create draft-only documents; they do not receive stock, post sales, reserve inventory or settle payment. Exact-head CI is pending.
+
+## Product-specific unit conversion
+
+| Tool key | Domain method | Boundary |
+|---|---|---|
+| `operations.product.unit_conversion.set` | `SharedOperationsService::storeProductUnitConversion` | Only eligible local/package or unmapped count units; positive factor; source unit and product are revalidated in the active workspace |
+
+The purpose is restricted to purchase, sales or all. Standard same-dimension unit conversions remain automatic and cannot be overridden by this tool.
 
 ## Scoped update operations
 
@@ -196,4 +204,4 @@ Official references:
 
 ## Full application coverage
 
-The complete domain-by-domain gap inventory is maintained in [OPERATION_COVERAGE_MATRIX.md](OPERATION_COVERAGE_MATRIX.md). It distinguishes model-facing reads, approved writes, human-only operations and not-yet-integrated route families. The current 38 source-level keys are still partial coverage of the application; do not describe them as unrestricted full-app control.
+The complete domain-by-domain gap inventory is maintained in [OPERATION_COVERAGE_MATRIX.md](OPERATION_COVERAGE_MATRIX.md). It distinguishes model-facing reads, approved writes, human-only operations and not-yet-integrated route families. The current 39 source-level keys are still partial coverage of the application; do not describe them as unrestricted full-app control.
