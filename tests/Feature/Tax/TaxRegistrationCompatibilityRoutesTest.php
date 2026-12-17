@@ -1,10 +1,10 @@
 <?php
 
-namespace Tests\\Feature\\Tax;
+namespace Tests\Feature\Tax;
 
-use App\\Http\\Controllers\\Workspaces\\WorkspaceTaxRegistrationController;
-use PHPUnit\\Framework\\Attributes\\DataProvider;
-use Tests\\TestCase;
+use App\Http\Controllers\Workspaces\WorkspaceTaxRegistrationController;
+use PHPUnit\Framework\Attributes\DataProvider;
+use Tests\TestCase;
 
 class TaxRegistrationCompatibilityRoutesTest extends TestCase
 {

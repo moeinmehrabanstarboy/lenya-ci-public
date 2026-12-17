@@ -1,21 +1,21 @@
 <?php
 
-namespace App\\Http\\Controllers\\Workspaces;
+namespace App\Http\Controllers\Workspaces;
 
-use App\\Http\\Controllers\\Controller;
-use App\\Models\\Workspace;
-use App\\Services\\Audit\\RecordAuditEvent;
-use App\\Services\\Subscriptions\\EntitlementService;
-use App\\Services\\Tax\\ApproveTaxCredential;
-use App\\Services\\Tax\\ApproveTaxFiscalMemory;
-use App\\Services\\Tax\\CreateTaxFiscalMemory;
-use App\\Services\\Tax\\DisableTaxCredential;
-use App\\Services\\Tax\\RegisterTaxCredential;
-use App\\Services\\Tenancy\\CurrentTenant;
-use App\\Support\\Workspaces\\WorkspacePermission;
-use Illuminate\\Http\\RedirectResponse;
-use Illuminate\\Http\\Request;
-use Illuminate\\Support\\Facades\\DB;
+use App\Http\Controllers\Controller;
+use App\Models\Workspace;
+use App\Services\Audit\RecordAuditEvent;
+use App\Services\Subscriptions\EntitlementService;
+use App\Services\Tax\ApproveTaxCredential;
+use App\Services\Tax\ApproveTaxFiscalMemory;
+use App\Services\Tax\CreateTaxFiscalMemory;
+use App\Services\Tax\DisableTaxCredential;
+use App\Services\Tax\RegisterTaxCredential;
+use App\Services\Tenancy\CurrentTenant;
+use App\Support\Workspaces\WorkspacePermission;
+use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 
 /**
  * Backward-compatible route adapter for the former tax registry URLs.
