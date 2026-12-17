@@ -2,6 +2,7 @@
 
 use App\Http\Controllers\Invitations\WorkspaceInvitationController;
 use App\Http\Controllers\LandingController;
+use App\Http\Controllers\PlatformMissionsController;
 use App\Http\Controllers\PersonalFinance\PersonalFinanceAccountController;
 use App\Http\Controllers\PersonalFinance\PersonalFinanceBudgetController;
 use App\Http\Controllers\PersonalFinance\PersonalFinanceCalendarController;
