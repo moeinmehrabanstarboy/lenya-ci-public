@@ -2,7 +2,7 @@
 
 **Repository:** `moeinmehrabanstarboy/lenya-ci-public`  
 **Working branch:** `feature/flame-full-application-intelligence`  
-**Source revision audited:** `a7fa648c81ce755d1e2628fa4a192f6f18175a72`  
+**Source revision audited:** `7b399754321833a75ac72ea07088fb4b7b5370ff`  
 **Audit date:** 2026-12-17
 
 ## Scope and counting rules
@@ -10,9 +10,9 @@
 This catalog records the tool definitions found in the current provider source files. A tool is made available per conversation only after its provider evaluates the trusted conversation context, Workspace membership, role, profile and permissions. The static key count is not the same as the number of tools visible to every user.
 
 - `ActionsToolProvider`: **18** definitions (15 read, 3 write).
-- `SharedOperationsActionToolProvider`: **21** approved write definitions: seven create/draft actions, five scoped updates, five active/inactive status transitions and one product-specific unit conversion action for party, category, warehouse, measurement unit and product/service.
-- Conditional providers add: 3 vertical read tools, 1 private personal-finance read tool, 1 form-draft tool and 1 navigation tool.
-- Total distinct source-level keys across these providers: **75**; 54 are executable writes. The conversation-level list is filtered dynamically and the model tool list has a configurable maximum.
+- `SharedOperationsActionToolProvider`: **22** approved write definitions: seven create/draft actions, five scoped updates, five active/inactive status transitions, one product-specific unit conversion action, three inventory actions and one inventory-only purchase-return action.
+- `VerticalOperationsActionToolProvider`: **19** approved workflow actions, including waitlist and housekeeping state transitions. Conditional read/form/navigation providers add: 3 vertical read tools, 1 private personal-finance read tool, 1 form-draft tool and 1 navigation tool.
+- Total distinct source-level keys across these providers: **78**; 57 are executable writes. The conversation-level list is filtered dynamically and the model tool list has a configurable maximum.
 - `ToolRegistry` is the validated lifecycle registry for executable tools. `AiExtensionRegistry` supplies the broader model-facing catalog, including read-only, navigation and form-draft providers. They serve different parts of the runtime and should not be treated as interchangeable.
 
 ## Workspace ActionProvider definitions
@@ -294,3 +294,14 @@ The complete domain-by-domain gap inventory is maintained in [OPERATION_COVERAGE
 
 All four actions use strict schemas, non-mutating previews, explicit approval, server-derived action idempotency and the existing audited domain methods. No financial refund, purchase receipt, sale posting, sales return, POS settlement or cash movement is exposed by this tranche. Purchase receipt remains human-operated because the domain method also creates a draft payable and queues webhook/SMS notifications. CI for the new exact head is pending.
 
+
+
+## Vertical workflow transition actions
+
+| Tool key | Domain service | Permission | Allowed transition scope | Boundary |
+|---|---|---|---|---|
+| `hospitality.housekeeping.task.transition` | `HospitalityService::transitionHousekeepingTask` | `hospitality.manage` | `in_progress`, `inspection`, `completed` | Existing task only; requires expected revision and reason; branch scope is derived from trusted context. |
+| `restaurant.waitlist.transition` | `RestaurantService::transitionWaitlistEntry` | `restaurant.manage` | `ready`, `cancelled` | Existing waitlist entry only; requires expected revision and reason; no table assignment or guest-contact side effect is exposed. |
+| `gaming.waitlist.transition` | `GamingCenterService::transitionWaitlistEntry` | `gaming.manage` | `ready`, `cancelled` | Existing waitlist entry only; requires expected revision and reason; station assignment is intentionally excluded. |
+
+All three actions use non-mutating previews, explicit approval, server-derived action idempotency and the existing branch-scoped domain services. Their lifecycle tests verify preview non-mutation, successful state transition, replay protection and module-specific permission filtering.
