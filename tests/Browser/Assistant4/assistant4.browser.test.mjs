@@ -652,7 +652,7 @@ void describe('Lenya AI Assistant 4 browser and accessibility QA', () => {
     void it('streams chat and verifies citation, action, and form safety', async () => {
         await openFixture();
 
-        const composer = page.getByLabel('پیام خود را بنویسید');
+        const composer = page.getByLabel('نوشتن پیام برای فاکی');
         await composer.fill('برای ایجاد شعبه چه اطلاعاتی لازم است؟');
         await page.getByRole('button', { name: 'ارسال پیام' }).click();
 
@@ -734,7 +734,7 @@ void describe('Lenya AI Assistant 4 browser and accessibility QA', () => {
     void it('stops an in-flight response when the user presses Stop', async () => {
         await openFixture({ messageMode: 'stall' });
 
-        await page.getByLabel('پیام خود را بنویسید').fill('پاسخ طولانی بده');
+        await page.getByLabel('نوشتن پیام برای فاکی').fill('پاسخ طولانی بده');
         await page.getByRole('button', { name: 'ارسال پیام' }).click();
 
         const stopButton = page.getByRole('button', { name: 'توقف پاسخ' });
@@ -1303,7 +1303,7 @@ void describe('Lenya AI Assistant 4 browser and accessibility QA', () => {
         await page.mouse.up();
 
         await page
-            .getByLabel('پیام خود را بنویسید')
+            .getByLabel('نوشتن پیام برای فاکی')
             .waitFor({ state: 'visible' });
 
         await page.waitForFunction(
