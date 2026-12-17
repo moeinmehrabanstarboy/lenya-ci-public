@@ -4316,3 +4316,8 @@ Gated live staging inference/load checks were skipped by their workflow guards; 
 
 - Added a real Playwright regression test for the floating flame: drag to a new viewport location, verify that a drag does not activate the launcher, confirm the localStorage position, reload and verify the restored coordinates, then confirm a normal click still opens the assistant.
 - The exact-head browser, frontend, build, MySQL and security workflows must be checked before declaring this work CI-green.
+
+
+### Regression contract source alignment — 2026-12-17
+
+- Moved the Alt+Arrow keyboard-shortcut assertion to the FlameVisual component contract, where the launcher-only accessibility shortcut is declared. This corrects the test source reference without changing runtime behavior.

@@ -545,3 +545,8 @@ The repository has been merged and CI-tested, but the user's own Windows machine
 
 - Added Playwright coverage for moving the floating flame, click suppression after drag, persisted localStorage coordinates, reload restoration and normal click activation after repositioning.
 - Exact-head CI is pending; WAMP desktop/mobile visual acceptance remains owner-side.
+
+
+### Frontend assertion correction — 2026-12-17
+
+- The keyboard shortcut assertion now checks the FlameVisual source, not the launcher host, matching the runtime declaration.
