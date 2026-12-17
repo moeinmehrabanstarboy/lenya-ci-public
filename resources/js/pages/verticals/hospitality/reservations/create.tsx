@@ -1157,8 +1157,7 @@ export default function HospitalityReservationWizard() {
                                                     </span>
                                                 </div>
 
-                                                {bookableRooms.length ===
-                                                0 ? (
+                                                {bookableRooms.length === 0 ? (
                                                     <div
                                                         role="status"
                                                         className="rounded-2xl border border-dashed border-border bg-card p-6 text-center"
