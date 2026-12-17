@@ -50,6 +50,16 @@ final class MissionSubmissionService
                 ->lockForUpdate()
                 ->first();
 
+            if ($lockedMission->max_completions !== null) {
+                $globalCompletions = UserMissionProgress::query()
+                    ->where('platform_mission_id', $lockedMission->getKey())
+                    ->where('status', 'completed')
+                    ->count();
+                if ($globalCompletions >= $lockedMission->max_completions) {
+                    throw ValidationException::withMessages(['mission' => 'ظرفیت کلی این مأموریت تکمیل شده است.']);
+                }
+            }
+
             if ($progress?->status === 'completed' || $progress?->status === 'submitted') {
                 throw ValidationException::withMessages(['mission' => 'برای این دوره، درخواست مأموریت قبلاً ثبت شده است.']);
             }
@@ -150,6 +160,15 @@ final class MissionSubmissionService
 
             if ($lockedProgress->status !== 'submitted') {
                 throw ValidationException::withMessages(['submission' => 'این درخواست قبلاً بررسی شده یا قابل بررسی نیست.']);
+            }
+            if ($decision === 'approve' && $mission->max_completions !== null) {
+                $globalCompletions = UserMissionProgress::query()
+                    ->where('platform_mission_id', $mission->getKey())
+                    ->where('status', 'completed')
+                    ->count();
+                if ($globalCompletions >= $mission->max_completions) {
+                    throw ValidationException::withMessages(['submission' => 'ظرفیت کلی مأموریت پیش از بررسی این درخواست تکمیل شده است.']);
+                }
             }
             $status = $decision === 'approve' ? 'completed' : 'rejected';
             $lockedProgress->forceFill([
