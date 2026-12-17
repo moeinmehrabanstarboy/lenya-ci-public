@@ -49,13 +49,6 @@ final class MissionEvaluator
         return $awarded;
     }
 
-    public function syncUserState(User $user): void
-    {
-        $this->evaluate($user, 'auth.user_registered');
-        $this->evaluate($user, 'auth.email_verified');
-        $this->evaluate($user, 'user.personal_workspace_provisioned');
-    }
-
     private function eventSatisfied(User $user, string $eventKey): bool
     {
         return match ($eventKey) {
