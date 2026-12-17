@@ -66,3 +66,16 @@ The only application/test change from `19a655e` to `46bb243` was formatter-only.
 - Audit the tax compatibility adapter as a separate scope item.
 - Once the owner authorizes history reconciliation, integrate only into the feature branch from the latest `development`, resolve conflicts, rerun all checks on the resulting exact SHA, then prepare a reviewable PR.
 - Keep `development` and `main` untouched until separate explicit merge authorization.
+
+## Reconciliation update — 2026-12-17
+
+- Owner has explicitly authorized merge of this branch into `development`; `main` remains excluded.
+- PR #167 is open against `development`. GitHub still reports `mergeable=false`, even after the feature branch's shared `docs/DEVELOPMENT_CHECKPOINT.md` and `docs/product/platform-missions-and-rewards.md` were made byte-identical to current development. The connector does not expose the underlying mergeability reason. No merge was attempted.
+- The shared development checkpoint was restored to the exact development blob to avoid carrying an append-only shared-file delta. SPA-specific handoff and progress are maintained in this directory's `CHECKPOINT.md`.
+- Added authentication and mutation-throttling assertions for all legacy tax-registry compatibility routes. Source review confirms delegated fiscal-memory/credential services perform tenant/workspace/member/permission/entitlement/branch checks, but this is not full end-to-end coverage.
+- Exact source/test head `f741cb3ee27872e6f8d8145750782c5661f06814`: tests run `50138156797` pending/queued, MySQL run `50138156777` queued, security run `50138157179` queued. No results claimed.
+- Prior PWA Chromium suite: 13/13 on unchanged code SHA `46bb243`.
+
+## Current decision
+
+**Do not merge yet.** The current PR mergeability flag is false and exact-head checks are not complete. Refresh the PR state and investigate any remaining merge conflict or repository-side merge restriction. Do not bypass GitHub's mergeability gate. Once GitHub reports conflict-free mergeability and all required checks pass, merge with a normal merge commit into `development` only. Keep `main` untouched.
