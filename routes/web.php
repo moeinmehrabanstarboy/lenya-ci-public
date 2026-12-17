@@ -38,7 +38,15 @@ use Illuminate\Support\Facades\Route;
 
 Route::get('/', LandingController::class)->name('home');
 
-Route::middleware(['auth'])->group(function (): void {
+$dashboardMiddleware = ['auth'];
+
+if (config('auth.email_verification_required', true)) {
+    $dashboardMiddleware[] = 'verified';
+}
+
+Route::middleware($dashboardMiddleware)->group(function () {
+    Route::inertia('dashboard', 'dashboard')->name('dashboard');
+
     Route::get('/missions', [PlatformMissionsController::class, 'index'])->name('missions.index');
     Route::post('/missions/{mission}/submissions', [PlatformMissionsController::class, 'submit'])
         ->whereNumber('mission')
@@ -48,16 +56,6 @@ Route::middleware(['auth'])->group(function (): void {
         ->whereNumber('reward')
         ->middleware('throttle:5,1')
         ->name('rewards.redemptions.store');
-});
-
-$dashboardMiddleware = ['auth'];
-
-if (config('auth.email_verification_required', true)) {
-    $dashboardMiddleware[] = 'verified';
-}
-
-Route::middleware($dashboardMiddleware)->group(function () {
-    Route::inertia('dashboard', 'dashboard')->name('dashboard');
     Route::middleware('entitlement.personal-finance')->group(function () {
         Route::get('/personal-finance', ShowPersonalFinanceDashboardController::class)->name('personal-finance.index');
         Route::get('/personal-finance/accounts', [PersonalFinanceAccountController::class, 'index'])->name('personal-finance.accounts.index');
