@@ -1,0 +1,78 @@
+<?php
+
+namespace Tests\\Feature\\PlatformMissions;
+
+use App\\Models\\PlatformMission;
+use App\\Models\\User;
+use App\\Services\\PlatformMissions\\MissionEvaluator;
+use App\\Services\\PlatformMissions\\PointsLedgerService;
+use Illuminate\\Foundation\\Testing\\RefreshDatabase;
+use Tests\\TestCase;
+
+class MissionEvaluatorTest extends TestCase
+{
+    use RefreshDatabase;
+
+    public function test_a_valid_backend_event_awards_an_active_mission_only_once(): void
+    {
+        $user = User::factory()->create();
+        PlatformMission::query()->create([
+            'code' => 'registered-once',
+            'title' => 'ثبت‌نام در لنیا',
+            'mission_type' => 'event',
+            'verification_method' => 'automatic',
+            'event_key' => 'auth.user_registered',
+            'points_reward' => 125,
+            'recurrence' => 'once',
+            'per_user_limit' => 1,
+            'status' => PlatformMission::STATUS_ACTIVE,
+        ]);
+
+        $evaluator = app(MissionEvaluator::class);
+
+        $this->assertSame(1, $evaluator->evaluate($user, 'auth.user_registered'));
+        $this->assertSame(0, $evaluator->evaluate($user, 'auth.user_registered'));
+        $this->assertSame(125, app(PointsLedgerService::class)->balance($user));
+        $this->assertDatabaseCount('user_mission_progress', 1);
+        $this->assertDatabaseCount('user_points_ledger', 1);
+    }
+
+    public function test_unapproved_or_unknown_event_keys_never_award_points(): void
+    {
+        $user = User::factory()->create();
+        PlatformMission::query()->create([
+            'code' => 'email-verified',
+            'title' => 'تأیید ایمیل',
+            'mission_type' => 'event',
+            'verification_method' => 'automatic',
+            'event_key' => 'auth.email_verified',
+            'points_reward' => 80,
+            'recurrence' => 'once',
+            'status' => PlatformMission::STATUS_ACTIVE,
+        ]);
+
+        $evaluator = app(MissionEvaluator::class);
+
+        $this->assertSame(0, $evaluator->evaluate($user, 'admin.supplied.event'));
+        $this->assertSame(0, $evaluator->evaluate($user, 'auth.email_verified'));
+        $this->assertSame(0, app(PointsLedgerService::class)->balance($user));
+    }
+
+    public function test_expired_or_paused_missions_cannot_be_completed(): void
+    {
+        $user = User::factory()->create();
+        PlatformMission::query()->create([
+            'code' => 'paused-registration',
+            'title' => 'مأموریت متوقف',
+            'mission_type' => 'event',
+            'verification_method' => 'automatic',
+            'event_key' => 'auth.user_registered',
+            'points_reward' => 90,
+            'recurrence' => 'once',
+            'status' => PlatformMission::STATUS_PAUSED,
+        ]);
+
+        $this->assertSame(0, app(MissionEvaluator::class)->evaluate($user, 'auth.user_registered'));
+        $this->assertSame(0, app(PointsLedgerService::class)->balance($user));
+    }
+}
