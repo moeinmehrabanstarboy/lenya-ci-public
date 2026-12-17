@@ -5148,3 +5148,17 @@ All validation below ran against feature HEAD `41df52134434a293a272a589d7be479c1
 - `main` در `0339f608ea3055254128e7008210a1311838a14d` باقی می‌ماند و نباید تغییر کند. شاخه منبع حفظ شود؛ بدون force-push/reset.
 
 **گام بعدی:** تثبیت merge tree با والدین feature و development، بررسی exact-head CI و سپس merge PR #168 فقط با نتیجه سبز و mergeability قطعی.
+
+## بازبینی امنیتی نهایی و رفع رگرسیون‌های مأموریت (2026-12-17)
+
+- ادغام درختی برای رفع واگرایی انجام شد: commit `f783478a7963b1ff61c60401876bebc89c804417` با والدهای `feature` قبلی و `development` در زمان `3b762344293a273d4a8435c3db04bc5477011ff0`. در نتیجه development در تاریخچه شاخه feature حضور دارد و compare اکنون 195 commit جلو / صفر عقب است؛ PR #168 همچنان باز است.
+- `package.json` هر دو قرارداد PWA و PlatformMissions را در یک script نگه می‌دارد. `docs/DEVELOPMENT_CHECKPOINT.md` بر پایه محتوای development ادغام و تاریخچه مأموریت نیز به آن افزوده شد.
+- اصلاح عدم پاداش‌دهیย้อนหลัง: listener رویداد Login که وضعیت ثبت‌نام/تأیید قبلی را دوباره ارزیابی می‌کرد، حذف شد؛ متد `syncUserState` نیز حذف شد. Registered و Verified فقط از lifecycle event واقعی پاداش می‌گیرند. تست `test_login_never_replays_registration_or_verification_missions` این قاعده را پوشش می‌دهد.
+- تعدیل دستی امتیاز در `PlatformMissionsAdminController::adjustPoints` اکنون در تراکنش اتمی دفترکل + ممیزی انجام می‌شود؛ قفل کاربر، تطبیق idempotency key/payload، و حفظ زمان انقضای قبلی در retry اعمال شده است.
+- تست `PlatformMissionsAdminAdjustPointsTest` retry با فاصله دو روز، جلوگیری از double-credit و rollback برای payload ناسازگار را می‌سنجد.
+- commits اصلاحی پس از merge-tree: `e0f4f80c0afd54e3a813d765648663bc44ab830c`, `dc7ca4ef5c1e993cc18ca8660f7374becf2a6ce0`, `93da2f921965a148ced5ccd49cf4bdef65a50fc0`, `e506fb02d63df95ee42adef28deb0cac1bb2f148`, `90c675e468d5e84b20fb6a6758ddbda5ee3f7bff`, `34dc271c96a95281e8c4015686f8a220f2750f03`.
+- آخرین HEAD کد پیش از این checkpoint update: `34dc271c96a95281e8c4015686f8a220f2750f03`. اجرای exact HEAD: tests `50148136051` pending، MySQL `50148136017` pending، security audit `50148136016` in progress. پس از این به‌روزرسانی مستندات، SHA جدید و runهای تازه باید بررسی شوند.
+- وضعیت refs هنگام این ثبت: development `3b762344293a273d4a8435c3db04bc5477011ff0`; main `0339f608ea3055254128e7008210a1311838a14d` (بدون تغییر). PR #168 قابل merge از نظر conflict است، ولی تا سبز شدن CI نهایی ادغام نکن.
+- TypeScript/build روی exact final head و browser/WAMP acceptance هنوز بدون نتیجه معتبر هستند؛ آن‌ها را موفق فرض نکن.
+
+**گام بعدی:** اجرای CI روی HEAD به‌روز را تا نتیجه نهایی بررسی کن؛ در صورت سبز بودن، PR #168 را فقط به `development` ادغام و سپس HEADهای development/main و Checkpoint را دوباره تأیید کن.
