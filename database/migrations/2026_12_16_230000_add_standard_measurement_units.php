@@ -110,7 +110,12 @@ return new class extends Migration
                                 ->where('tenant_id', $workspace->tenant_id)
                                 ->where('workspace_id', $workspace->id)
                                 ->where('id', $existing->id)
-                                ->update([...$values, 'name' => $definition['name']]);
+                                ->update([
+                                    ...$values,
+                                    'symbol' => mb_strtolower(trim((string) $existing->name)) === mb_strtolower(trim($definition['name']))
+                                        ? $definition['symbol']
+                                        : null,
+                                ]);
 
                             // A workspace may contain old duplicate abbreviations that
                             // refer to the same physical unit. Keep their IDs and data

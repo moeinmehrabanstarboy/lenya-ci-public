@@ -1521,17 +1521,24 @@ class SharedOperationsService
             ->unique()
             ->values()
             ->all();
-        $existingNames = DB::table('operations_units')
+        $existingRows = DB::table('operations_units')
             ->where('tenant_id', $tenantId)
             ->where('workspace_id', $workspaceId)
             ->whereIn(DB::raw('LOWER(TRIM(name))'), $lookupNames)
-            ->pluck('name')
-            ->map(static fn ($name): string => mb_strtolower(trim((string) $name)))
-            ->flip();
+            ->get(['name', 'category', 'dimension', 'ucum_code', 'is_system']);
         $seededDefinitions = collect($definitions)
-            ->filter(static function (array $definition) use ($existingNames): bool {
+            ->filter(static function (array $definition) use ($existingRows): bool {
                 foreach (MeasurementUnitCatalog::namesForDefinition($definition) as $candidate) {
-                    if ($existingNames->has(mb_strtolower(trim($candidate)))) {
+                    $candidateName = mb_strtolower(trim($candidate));
+                    $ready = $existingRows->first(static fn ($row): bool =>
+                        mb_strtolower(trim((string) $row->name)) === $candidateName
+                        && (bool) $row->is_system
+                        && (string) $row->category === $definition['category']
+                        && (string) $row->dimension === $definition['dimension']
+                        && (($definition['ucum_code'] ?? null) === null
+                            || (string) $row->ucum_code === (string) $definition['ucum_code'])
+                    );
+                    if ($ready) {
                         return true;
                     }
                 }
@@ -1578,10 +1585,35 @@ class SharedOperationsService
                     ->where('id', $existing->id)
                     ->update([
                         ...$values,
-                        // Canonicalize a recognized legacy abbreviation in place;
-                        // the unit id remains stable for all product/history references.
-                        'name' => $definition['name'],
+                        'symbol' => mb_strtolower(trim((string) $existing->name)) === mb_strtolower(trim($definition['name']))
+                            ? $definition['symbol']
+                            : null,
                     ]);
+
+                $duplicateRows = DB::table('operations_units')
+                    ->where('tenant_id', $tenantId)
+                    ->where('workspace_id', $workspaceId)
+                    ->whereIn(DB::raw('LOWER(TRIM(name))'), $candidateNames)
+                    ->where('id', '!=', $existing->id)
+                    ->get(['id']);
+
+                foreach ($duplicateRows as $duplicate) {
+                    DB::table('operations_units')
+                        ->where('tenant_id', $tenantId)
+                        ->where('workspace_id', $workspaceId)
+                        ->where('id', $duplicate->id)
+                        ->update([
+                            'category' => $definition['category'],
+                            'dimension' => $definition['dimension'],
+                            'symbol' => null,
+                            'ucum_code' => null,
+                            'description' => 'واحد قدیمی هم‌معنی؛ برای ثبت جدید از واحد استاندارد استفاده کنید.',
+                            'factor_to_base' => $definition['factor_to_base'],
+                            'is_system' => true,
+                            'status' => 'inactive',
+                            'updated_at' => now(),
+                        ]);
+                }
 
                 continue;
             }
@@ -1694,11 +1726,20 @@ class SharedOperationsService
                 && ! array_key_exists('factor_to_base', $data);
 
             if ($legacyContract) {
-                $canonicalName = MeasurementUnitCatalog::canonicalNameForLegacyName($name) ?? $name;
+                $definition = MeasurementUnitCatalog::definitionForLegacyName($name);
+                $canonicalName = $definition['name'] ?? $name;
+                $lookupNames = $definition
+                    ? array_map(
+                        static fn (string $candidate): string => mb_strtolower(trim($candidate)),
+                        MeasurementUnitCatalog::namesForDefinition($definition),
+                    )
+                    : [mb_strtolower(trim($canonicalName))];
                 $existing = DB::table('operations_units')
                     ->where('tenant_id', $tenant->getKey())
                     ->where('workspace_id', $workspace->getKey())
-                    ->whereRaw('LOWER(TRIM(name)) = ?', [mb_strtolower($canonicalName)])
+                    ->whereIn(DB::raw('LOWER(TRIM(name))'), $lookupNames)
+                    ->where('status', 'active')
+                    ->orderByRaw('CASE WHEN LOWER(TRIM(name)) = ? THEN 0 ELSE 1 END', [mb_strtolower(trim($canonicalName))])
                     ->orderBy('id')
                     ->first();
                 if ($existing) {
@@ -2016,11 +2057,20 @@ class SharedOperationsService
             }
         }
 
+        $legacyDefinition = MeasurementUnitCatalog::definitionForLegacyName($legacyName);
+        $legacyCandidates = $legacyDefinition
+            ? array_map(
+                static fn (string $candidate): string => mb_strtolower(trim($candidate)),
+                MeasurementUnitCatalog::namesForDefinition($legacyDefinition),
+            )
+            : [mb_strtolower(trim($canonicalLegacyName))];
+
         $activeUnit = DB::table('operations_units')
             ->where('tenant_id', $tenantId)
             ->where('workspace_id', $workspaceId)
-            ->where('name', $canonicalLegacyName)
+            ->whereIn(DB::raw('LOWER(TRIM(name))'), $legacyCandidates)
             ->where('status', 'active')
+            ->orderByRaw('CASE WHEN LOWER(TRIM(name)) = ? THEN 0 ELSE 1 END', [mb_strtolower(trim($canonicalLegacyName))])
             ->orderBy('id')
             ->first();
 

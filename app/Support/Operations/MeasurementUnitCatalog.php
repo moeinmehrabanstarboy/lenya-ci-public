@@ -95,19 +95,27 @@ final class MeasurementUnitCatalog
         ]));
     }
 
-    public static function canonicalNameForLegacyName(string $name): ?string
+    /** @return array<string, string|null>|null */
+    public static function definitionForLegacyName(string $name): ?array
     {
         $normalized = mb_strtolower(trim($name));
 
         foreach (self::defaults() as $definition) {
             foreach (self::namesForDefinition($definition) as $candidate) {
                 if ($normalized === mb_strtolower(trim($candidate))) {
-                    return (string) $definition['name'];
+                    return $definition;
                 }
             }
         }
 
         return null;
+    }
+
+    public static function canonicalNameForLegacyName(string $name): ?string
+    {
+        $definition = self::definitionForLegacyName($name);
+
+        return $definition ? (string) $definition['name'] : null;
     }
 
     /** @return array<string, string> */
