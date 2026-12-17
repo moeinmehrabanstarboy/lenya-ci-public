@@ -3498,8 +3498,8 @@ php artisan serve --host=127.0.0.1 --port=8000
 - **Repository:** `moeinmehrabanstarboy/lenya-ci-public`
 - **شاخه مأموریت:** `feature/reservation-checkin-checkout-lifecycle`
 - **والد commit نهایی Checkpoint:** `ec937f34b77dc608534de9186883441ac51812eb`
-- **HEAD جاری شاخه:** هنگام شروع مجدد با `git rev-parse HEAD` از Git خوانده شود؛ commit این به‌روزرسانی پس از محتوای فایل ساخته می‌شود.
-- **HEAD کد برنامه که CI کامل روی آن سبز است:** `b59c6183a3207d301f1d52a52695c847732c4d84`
+- **آخرین HEAD کد و آزمون:** `352c3a510e1c3be972c535e91482b2680d606e6c`؛ Checkpointهای این ثبت با commitهای بعدی جلوتر خواهند رفت.
+- **آخرین HEAD کاملاً سبز پیش از اصلاح جدید:** `b59c6183a3207d301f1d52a52695c847732c4d84`؛ CI کد جدید `352c3a510e1c3be972c535e91482b2680d606e6c` هنوز در حال تکمیل است.
 - **آخرین commit پیش از این Checkpoint:** `docs(hospitality): clarify checkpoint parent and resume HEAD source [skip ci]`
 - **HEAD فعلی development در زمان ثبت:** `bb76ade874a4b9d08e62ba0cee5b72af07856ae3`
 - **HEAD فعلی main در زمان ثبت:** `6f878f5185a94fc7e0757593202f8948fccdd7bd`
@@ -3514,6 +3514,7 @@ php artisan serve --host=127.0.0.1 --port=8000
 - پرداخت در طول اقامت، اعمال یک‌باره پیش‌پرداخت، محاسبهٔ مانده در سرور، جلوگیری از پرداخت تکراری و الزام تسویه پیش از خروج.
 - بازپرداخت خودکار کل ماندهٔ قابل‌استرداد رزرو لغوشده/منقضی‌شده؛ فرم بدون ورودی مبلغ و سابقهٔ دفترکل قابل ممیزی.
 - وضعیت‌های UI، شمارنده زمان، اطلاعات کاربر ثبت‌کننده و refresh دوره‌ای؛ محدودیت نرخ مستقل برای عملیات Hospitality.
+- رزرو بازه‌های آینده روی اتاقی که اکنون `occupied` است، فقط در صورت نداشتن هم‌پوشانی؛ check-in همچنان تا `ready` شدن عملیاتی اتاق متوقف می‌ماند و رزرو آینده مانع تمدید متداخل اقامت قبلی می‌شود.
 
 ### فایل‌های اصلی
 
@@ -3524,8 +3525,16 @@ php artisan serve --host=127.0.0.1 --port=8000
 - Tests run `49937932462`: **success** — PHPUnit SQLite، purchase integrity، Hospitality workflow regression، SQLite migration rollback/reapply، static quality، Wayfinder، OpenAPI lint، frontend contracts، frontend build و SQLite loyalty regression.
 - Operations MySQL run `49937932335`: **success** — Migration، کل Laravel suite و rollback/reapply روی MySQL 8.4.
 - Security audit run `49937932440`: **success**.
-- این سه run همگی روی HEAD دقیق `b59c6183a3207d301f1d52a52695c847732c4d84` اجرا شده‌اند.
-- آخرین commitهای پس از آن فقط Checkpoint و دستورالعمل محلی را به‌روزرسانی کرده‌اند؛ کد برنامه تغییر نکرده است.
+- این سه run همگی روی HEAD دقیق `b59c6183a3207d301f1d52a52695c847732c4d84` اجرا شده‌اند و آن SHA کاملاً سبز است.
+- اصلاح رزرو اتاق اشغال و آزمون رگرسیون آن در commitهای `0b75be666a5e291870327559a71bd6db0b59508c` و `352c3a510e1c3be972c535e91482b2680d606e6c` ثبت شده‌اند.
+- CI برای SHA جدید: Tests run `49941346776` در صف، Operations MySQL run `49941346747` در حال اجرا، Security audit run `49941346827` موفق است. نتایج نهایی پس از اتمام دو run اول باید ثبت شوند.
+
+### مقایسه با development و نکتهٔ مستنداتی پیش از ادغام
+
+- Compare فعلی: `feature/reservation-checkin-checkout-lifecycle` برابر 60 commit جلو و 3 commit عقب از `development` است؛ merge-base برابر `f09302e96c3c4c9c4998e4ff9d6117b58664fc75` است.
+- سه commit جدید development فقط مستندات baseline عملکرد و checkpoint شعله را اضافه کرده‌اند؛ کد اجرایی feature از آن‌ها عقب نیست.
+- `docs/DEVELOPMENT_CHECKPOINT.md` روی feature حاوی بخش David است؛ نسخهٔ development به‌جای آن بخش Performance Baseline را در انتهای فایل دارد. هنگام ادغام باید هر دو بخش حفظ و به‌صورت دستی تلفیق شوند. `AGENTS.md` و `docs/coordination/branch-governance.md` نیز بخش assignment دیوید را در feature ثبت کرده‌اند.
+- هیچ sync، rebase، PR یا merge انجام نشده است. `development` همچنان `bb76ade874a4b9d08e62ba0cee5b72af07856ae3` و `main` همچنان `6f878f5185a94fc7e0757593202f8948fccdd7bd` است.
 
 ### محدودیت‌های باقی‌مانده
 
@@ -3559,4 +3568,4 @@ Set-Location $target
 
 در محیط clone، دیتابیس فعلی را backup بگیر و یک دیتابیس مستقل `lenya_hospitality_test` بساز؛ backup را فقط به همان دیتابیس تست import کن. در فایل `.env` داخل clone، `DB_DATABASE=lenya_hospitality_test` و `APP_URL=http://127.0.0.1:8001` را تنظیم کن. پیش از migration، `php artisan tinker --execute="dump(DB::connection()->getDatabaseName());"` باید `lenya_hospitality_test` را برگرداند. سپس `composer install --no-interaction`، `npm ci`، `php artisan config:clear`، `php artisan migrate` و `npm run build` را اجرا کن. اجرای `migrate:fresh` ممنوع است. در دو ترمینال جدا `php artisan schedule:work` و `php artisan serve --host=127.0.0.1 --port=8001` را اجرا کن؛ آدرس آزمایش `http://127.0.0.1:8001` است.
 
-**آخرین نقطه توسعه:** پیاده‌سازی و CI کامل شده‌اند؛ گام بعدی clone مستقل، کپی دیتابیس به محیط تست و بازبینی مرورگر روی سیستم محلی است. هیچ ادغامی انجام نشده است.
+**آخرین نقطه توسعه:** قابلیت‌ها و آزمون رگرسیون رزرو اتاق اشغال ثبت شده‌اند؛ CI کامل این کد در SHA `352c3a510e1c3be972c535e91482b2680d606e6c` هنوز در حال اجراست و باید نتایج runهای فوق بررسی شوند. پس از سبزشدن CI، clone مستقل و بازبینی مرورگر محلی باقی می‌ماند. هیچ PR یا ادغامی انجام نشده است.
