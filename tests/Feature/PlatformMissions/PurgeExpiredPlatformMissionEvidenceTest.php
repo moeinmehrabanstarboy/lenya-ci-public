@@ -94,7 +94,7 @@ class PurgeExpiredPlatformMissionEvidenceTest extends TestCase
             'period_key' => 'once',
             'progress_value' => 0,
             'target_value' => 1,
-            'status' => 'submitted',
+            'status' => 'completed',
             'evidence_path' => $path,
             'evidence_retention_until' => now()->addDay(),
             'submitted_at' => now(),
