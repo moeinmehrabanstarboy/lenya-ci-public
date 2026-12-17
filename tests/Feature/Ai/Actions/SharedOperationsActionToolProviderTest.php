@@ -70,6 +70,8 @@ final class SharedOperationsActionToolProviderTest extends TestCase
             'operations.product.create',
             'operations.purchase.draft.create',
             'operations.sale.draft.create',
+            'operations.category.update',
+            'operations.warehouse.update',
             'operations.party.status.set',
             'operations.category.status.set',
             'operations.warehouse.status.set',
@@ -78,6 +80,8 @@ final class SharedOperationsActionToolProviderTest extends TestCase
         ], $keys);
 
         foreach ([
+            ['operations.category.update', ['category_id' => 1, 'name' => 'دسته ویرایش‌شده']],
+            ['operations.warehouse.update', ['warehouse_id' => 1, 'name' => 'انبار ویرایش‌شده', 'branch_id' => null]],
             ['operations.party.status.set', ['party_id' => 1, 'status' => 'inactive']],
             ['operations.category.status.set', ['category_id' => 1, 'status' => 'inactive']],
             ['operations.warehouse.status.set', ['warehouse_id' => 1, 'status' => 'inactive']],
@@ -386,6 +390,8 @@ final class SharedOperationsActionToolProviderTest extends TestCase
         $this->assertNotContains('operations.product.create', $keys);
         $this->assertNotContains('operations.purchase.draft.create', $keys);
         $this->assertNotContains('operations.sale.draft.create', $keys);
+        $this->assertNotContains('operations.category.update', $keys);
+        $this->assertNotContains('operations.warehouse.update', $keys);
         $this->assertNotContains('operations.party.status.set', $keys);
         $this->assertNotContains('operations.category.status.set', $keys);
         $this->assertNotContains('operations.warehouse.status.set', $keys);
