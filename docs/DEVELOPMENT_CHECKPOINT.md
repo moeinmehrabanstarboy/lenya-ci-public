@@ -5055,3 +5055,14 @@ All validation below ran against feature HEAD `41df52134434a293a272a589d7be479c1
 - هیچ merge، rebase، cherry-pick یا force-push انجام نشده؛ شاخه مأموریت مستقل باقی مانده و `development`/`main` دست‌نخورده‌اند.
 - برای تست محلی مستقل می‌توان feature branch را جداگانه checkout/worktree کرد؛ اما این نسخه شامل 100 commit جدید development نیست و نباید به‌عنوان build یکپارچه با HEAD فعلی development معرفی شود.
 - قبل از هر integration، اجازه صریح مالک لازم است؛ پس از اجازه، ابتدا package scripts و checkpoint را با نسخه development جدید reconcile کن و سپس migration/CI را از نو اجرا کن.
+
+
+## آخرین نتیجه CI و به‌روزرسانی مبنای توسعه (2026-12-17)
+- آخرین کد مأموریت: `90fa93eb8407146e97820679392480bd7f5fb67e`; آخرین commit checkpoint این شاخه پیش از این یادداشت: `cdd6e3482cb90f2d54027417e95e766e838e40d2`.
+- run MySQL 8.4 `50139226776`: موفق؛ migrationها، کل Laravel suite و rollback/reapply همگی success.
+- run security audit `50139226769`: موفق؛ Composer و npm audit هر دو success.
+- run tests `50139226838`: همچنان queued؛ نتیجه PHPUnit/frontend/formatter روی exact code HEAD هنوز نهایی نشده است.
+- development از `f060d3369a710d5fd2e4feca8b59902a43f3ad4d` به `f4b3b51e8288ec749569697dc8143c33e31d2c47` جلو رفته است؛ اکنون feature نسبت به development فعلی 189 commit جلو و 101 commit عقب است.
+- development checkpoint جدید بخش SPA/PWA را ثبت کرده و صراحتاً ادامه کار را روی development توصیه می‌کند؛ با این حال برای مأموریت جاری هیچ ادغام/بازپایه‌گذاری انجام نشده و feature branch مستقل باقی است.
+- main طبق آخرین checkpoint development روی `0339f608ea3055254128e7008210a1311838a14d` بوده و در این مأموریت دست‌نخورده باقی مانده است.
+- برای تست محلی مستقل از نسخه فعلی feature branch استفاده شود؛ این build هنوز 101 commit جدید development را شامل نمی‌شود. ادغام یا rebase فقط با اجازه مشخص کاربر.
