@@ -361,7 +361,9 @@ void describe('Lenya PWA offline, privacy and IndexedDB browser acceptance', () 
         const result = await page.evaluate(async () => {
             for (let index = 0; index < 261; index += 1) {
                 const asset = String(index).padStart(3, '0');
-                const response = await fetch(`/build/assets/cache-${asset}-deadbeef.js`);
+                const response = await fetch(
+                    `/build/assets/cache-${asset}-deadbeef.js`,
+                );
 
                 if (!response.ok) {
                     throw new Error(
@@ -380,8 +382,12 @@ void describe('Lenya PWA offline, privacy and IndexedDB browser acceptance', () 
 
             return {
                 count: buildAssets.length,
-                oldest: buildAssets.includes('/build/assets/cache-000-deadbeef.js'),
-                newest: buildAssets.includes('/build/assets/cache-260-deadbeef.js'),
+                oldest: buildAssets.includes(
+                    '/build/assets/cache-000-deadbeef.js',
+                ),
+                newest: buildAssets.includes(
+                    '/build/assets/cache-260-deadbeef.js',
+                ),
             };
         });
 
@@ -411,7 +417,9 @@ void describe('Lenya PWA offline, privacy and IndexedDB browser acceptance', () 
             return {
                 allSuccessful: responses.every((response) => response.ok),
                 count: buildAssets.length,
-                newest: buildAssets.includes('/build/assets/parallel-299-c0ffee00.js'),
+                newest: buildAssets.includes(
+                    '/build/assets/parallel-299-c0ffee00.js',
+                ),
             };
         });
 
