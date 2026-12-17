@@ -199,7 +199,7 @@ void test('page and component modules do not use native anchors for internal nav
 
 
 void test('payroll report GET filters use the Inertia Form component', () => {
-    assert.match(payrollReports, /import \\{ Form, Head, Link \\} from '@inertiajs\\/react'/);
-    assert.match(payrollReports, /<Form[\\s\\S]*?method="get"[\\s\\S]*?preserveScroll: true/);
-    assert.doesNotMatch(payrollReports, /<form[\\s\\S]*?method="get"/);
+    assert.match(payrollReports, /import\s*\{\s*Form,\s*Head,\s*Link\s*\}\s*from '@inertiajs\/react'/);
+    assert.match(payrollReports, /<Form[\s\S]*?method="get"[\s\S]*?preserveScroll: true/);
+    assert.doesNotMatch(payrollReports, /<form[\s\S]*?method="get"/);
 });
