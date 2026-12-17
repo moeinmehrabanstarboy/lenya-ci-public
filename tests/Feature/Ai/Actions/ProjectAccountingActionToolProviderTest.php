@@ -75,6 +75,8 @@ final class ProjectAccountingActionToolProviderTest extends TestCase
         $contractPreview = app(ToolRegistry::class)->preview('projects.contract.draft.create', [
             'project_id' => 1,
             'contract_number' => 'DRAFT-TEST-001',
+            'contract_type' => 'main',
+            'counterparty_party_id' => 1,
         ], $context);
         $this->assertSame('projects.contract.draft.create', $contractPreview['operation']);
 
