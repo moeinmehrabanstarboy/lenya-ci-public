@@ -198,3 +198,22 @@ Owner performs manual WAMP/browser acceptance with the actual local model and gr
 - Manual Windows/WAMP visual and interaction acceptance is still outstanding. Required acceptance: flame remains at bottom-right at the same position while FAKI is open; clicking it closes the panel; X/Escape/backdrop remain available; the visor eyes read clearly at launcher size.
 - Governance: PR #159 remains Draft/open/unmerged and targets development. development SHA e83adac55c9f29788949b6dc11d39f3e59a690e9 and main SHA 6f878f5185a94fc7e0757593202f8948fccdd7bd were unchanged in this review. No merge or main/development write was performed.
 - Next: wait for exact-head tests and MySQL run conclusions; repair only concrete failures on feature/flame-ai-assistant; then pull the latest feature branch into the owner's local checkout for WAMP confirmation. Never merge PR #159 without explicit permission.
+
+
+## FAKI wake/sleep interaction refinement — 2026-12-17
+
+- Code/test commit: `b2fb20f7c73ae13eb9ad62aa3e6af3964a9f9f2b`.
+- The floating panel and launcher now remain mounted in one portal. Clicking the flame toggles both the panel transition and the flame's wake/sleep state without canvas remounting.
+- Panel/backdrop animate through opacity and transform; panel transitions are reduced to 120ms for `prefers-reduced-motion`. Dialog focus trap and body scroll lock only run while open; the closed panel is inert.
+- Eyes are larger, sharper and higher contrast; waking completes over about 1.22s and sleeping eases over 820ms.
+- Exact-head CI when this note was written: tests `49937789489` in progress; MySQL `49937789412` in progress; security audit `49937789488` in progress. Recheck before reporting.
+- AI browser automation and manual WAMP interaction/visual review are still outstanding. Do not treat either as passed.
+- PR #159 remains Draft/open/unmerged. Latest known development/main SHAs remain `e83adac55c9f29788949b6dc11d39f3e59a690e9` and `6f878f5185a94fc7e0757593202f8948fccdd7bd`; neither was modified.
+
+### Manual preview acceptance checklist
+1. Click the flame: eyes should brighten/open gradually while the panel and backdrop appear softly.
+2. Click the flame again while the panel is open: the panel should fade/settle away and the eyes close smoothly, leaving the same launcher in its familiar bottom-right position.
+3. Repeat with X, Escape and backdrop dismissal; confirm the body can scroll after close and focus returns to the flame.
+4. Check the visor clarity at normal browser zoom and at a narrow viewport; verify reduced-motion preference avoids the full animation.
+
+Keep the existing `C:\\wamp64\\www\\lenya` development checkout untouched. Continue using the separate `C:\\wamp64\\www\\lenya-flame-preview` worktree only after inspecting its existing contents; do not overwrite or delete it. Use a separate preview database.

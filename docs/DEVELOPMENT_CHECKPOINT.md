@@ -3525,3 +3525,34 @@ php artisan serve --host=127.0.0.1 --port=8000
 - Manual Windows/WAMP visual and interaction acceptance is still outstanding. Required acceptance: flame remains at bottom-right at the same position while FAKI is open; clicking it closes the panel; X/Escape/backdrop remain available; the visor eyes read clearly at launcher size.
 - Governance: PR #159 remains Draft/open/unmerged and targets development. development SHA e83adac55c9f29788949b6dc11d39f3e59a690e9 and main SHA 6f878f5185a94fc7e0757593202f8948fccdd7bd were unchanged in this review. No merge or main/development write was performed.
 - Next: wait for exact-head tests and MySQL run conclusions; repair only concrete failures on feature/flame-ai-assistant; then pull the latest feature branch into the owner's local checkout for WAMP confirmation. Never merge PR #159 without explicit permission.
+
+
+## FAKI wake/sleep transition refinement — 2026-12-17
+
+**Application/test commit:** `b2fb20f7c73ae13eb9ad62aa3e6af3964a9f9f2b` on `feature/flame-ai-assistant`.
+
+### Implementation
+- The floating panel and flame launcher are now kept mounted in the same portal tree. Opening/closing changes visibility and interaction state instead of unmounting and recreating the canvas; the flame can therefore finish its wake and sleep animation without a visual reset.
+- Opening the panel animates the backdrop and panel with opacity/transform transitions; closing reverses them smoothly. The flame remains fixed in its established bottom-right position and above the panel.
+- Keyboard Escape, backdrop and X close paths remain available. While closed, dialog semantics, focus handling and body scroll locking are inactive; the hidden panel is inert and excluded from accessibility navigation.
+- Reduced-motion preferences use short transitions; canvas animation still respects the existing reduced-motion behavior.
+- Wake sequence now reaches the awake state over about 1.22 seconds and sleep eases over 820ms.
+- Eye geometry is larger and more legible at launcher size, with a higher-contrast cyan visor edge, defined inner aperture/core and a sharper sleeping eyelid.
+- Backdrop blur is lighter to reduce the transition's rendering cost.
+
+### Files changed
+- `resources/js/components/ai/assistant-host.tsx`
+- `resources/js/components/ai/assistant-floating-panel.tsx`
+- `resources/js/components/ai/assistant-floating-panel.css`
+- `resources/js/components/ai/flame-assistant-visual.tsx`
+- `tests/Frontend/AI/flame-assistant-contract.test.mjs`
+
+### Validation snapshot
+- GitHub Actions for code commit `b2fb20f7c73ae13eb9ad62aa3e6af3964a9f9f2b` at checkpoint creation: tests run `49937789489` — in progress; operations-MySQL run `49937789412` — in progress; security-audit run `49937789488` — in progress.
+- No exact-head job is reported as passed until GitHub reports success.
+- Dedicated AI browser automation remains unverified on this branch; owner-side WAMP interaction/visual acceptance is still required.
+
+### Governance and next action
+- PR #159 remains Draft/open/unmerged and targets `development`.
+- Last verified `development` SHA: `e83adac55c9f29788949b6dc11d39f3e59a690e9`; `main` SHA: `6f878f5185a94fc7e0757593202f8948fccdd7bd`. Neither branch was changed.
+- Poll exact-head CI, repair only concrete failures on this feature branch, then update the owner's isolated WAMP preview for manual acceptance. Never merge without explicit owner approval.
