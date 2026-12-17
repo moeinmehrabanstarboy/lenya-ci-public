@@ -257,7 +257,7 @@ void test('launcher microphone rail hides and leaves focus order while open', ()
         ),
     );
     assert.ok(visual.includes('!showMicrophone'));
-    assert.ok(host.includes('showMicrophone={!open}'));
+    assert.ok(host.includes('showMicrophone={awake}'));
     assert.ok(visual.includes('tabIndex={active && showMicrophone ? 0 : -1}'));
 });
 
@@ -293,5 +293,16 @@ void test(
         );
         assert.doesNotMatch(visual, /M51 58h18/);
         assert.match(host, /setDragging\(false\)/);
+    },
+);
+
+
+void test(
+    'waking and sleeping the launcher toggles the microphone rail',
+    () => {
+        assert.match(host, /setAwake\(true\)/);
+        assert.match(host, /setAwake\(false\)/);
+        assert.match(host, /showMicrophone=\{awake\}/);
+        assert.match(visual, /active && showMicrophone \? 'true' : 'false'/);
     },
 );
