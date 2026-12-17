@@ -19,5 +19,8 @@ final class PromptComposerVerticalGuidanceTest extends TestCase
         self::assertStringContainsString('never ask the user for an internal numeric ID', $system);
         self::assertStringContainsString('Do not expose guest/player identities', $system);
         self::assertStringContainsString('A tool preview is not an approval', $system);
+        self::assertStringContainsString('Never claim to have performed a business operation', $system);
+        self::assertStringContainsString('source sample may be truncated', $system);
+        self::assertStringContainsString('Use vertical overview tools for aggregate status', $system);
     }
 }
