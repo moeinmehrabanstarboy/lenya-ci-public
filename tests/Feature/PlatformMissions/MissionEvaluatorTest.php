@@ -39,7 +39,7 @@ class MissionEvaluatorTest extends TestCase
 
     public function test_unapproved_or_unknown_event_keys_never_award_points(): void
     {
-        $user = User::factory()->create();
+        $user = User::factory()->unverified()->create();
         PlatformMission::query()->create([
             'code' => 'email-verified',
             'title' => 'تأیید ایمیل',
