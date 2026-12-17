@@ -2929,6 +2929,30 @@ class SharedOperationsServiceTest extends TestCase
 
         $this->assertSame('48.0000', $pack['quantity']);
         $this->assertSame('24.0000', $pack['factor']);
+
+        $hand = $service->storeUnit($workspace->getKey(), $owner, [
+            'name' => 'دست آزمایشی',
+            'category' => 'count',
+            'symbol' => 'HAND-TEST',
+            'ucum_code' => null,
+            'description' => 'واحد شمارشی با ضریب اختصاصی محصول',
+            'factor_to_base' => null,
+        ]);
+        $service->storeProductUnitConversion($workspace->getKey(), $countProductId, $owner, [
+            'from_unit_id' => $hand,
+            'purpose' => 'consumption',
+            'factor' => '5',
+        ]);
+        $handConversion = app(\\App\\Services\\Operations\\MeasurementUnitConversionService::class)->toStockUnit(
+            (int) $tenant->getKey(),
+            (int) $workspace->getKey(),
+            $countProduct,
+            '3',
+            $hand,
+            'consumption',
+        );
+        $this->assertSame('15.0000', $handConversion['quantity']);
+
         $this->assertDatabaseHas('operations_product_unit_conversions', [
             'tenant_id' => $tenant->getKey(),
             'workspace_id' => $workspace->getKey(),

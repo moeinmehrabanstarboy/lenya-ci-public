@@ -1760,8 +1760,11 @@ class SharedOperationsService
 
             $packageOrLocal = in_array((string) $fromUnit->dimension, ['packaging', 'custom'], true)
                 || in_array((string) $toUnit->dimension, ['packaging', 'custom'], true);
-            if (! $packageOrLocal) {
-                throw ValidationException::withMessages(['from_unit_id' => 'واحدهای دارای بُعد فیزیکی نامرتبط قابل تبدیل نیستند.']);
+            $unmappedCountUnit = (string) $fromUnit->dimension === 'count'
+                && (string) $toUnit->dimension === 'count'
+                && ($fromUnit->factor_to_base === null || $toUnit->factor_to_base === null);
+            if (! $packageOrLocal && ! $unmappedCountUnit) {
+                throw ValidationException::withMessages(['from_unit_id' => 'فقط بسته‌بندی، واحد محلی یا واحد شمارشی فاقد ضریب عمومی می‌تواند تبدیل اختصاصی محصول داشته باشد.']);
             }
 
             $purpose = (string) $data['purpose'];
@@ -4670,7 +4673,7 @@ class SharedOperationsService
                         $product,
                         (string) $line['quantity'],
                         isset($line['unit_id']) ? (int) $line['unit_id'] : null,
-                        $kind,
+                        $kind === 'sale' ? 'sales' : 'purchase',
                     );
                     $quantity = $conversion['quantity'];
                     $enteredQuantity = Decimal::add((string) $line['quantity'], '0');
