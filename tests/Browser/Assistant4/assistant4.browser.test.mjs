@@ -546,41 +546,36 @@ void describe('Lenya AI Assistant 4 browser and accessibility QA', () => {
         assert.equal(await page.getByText(/مدل محلی آماده/).count(), 0);
     });
 
-    void it(
-        'compact chat preserves external-processing disclosure and mobile history access',
-        async () => {
-            await openFixture({ runtimeMode: 'external' });
+    void it('compact chat preserves external-processing disclosure and mobile history access', async () => {
+        await openFixture({ runtimeMode: 'external' });
 
-            const compactChat = page.locator(
-                '.lenya-ai-experience__chat-panel',
-            );
+        const compactChat = page.locator('.lenya-ai-experience__chat-panel');
 
-            assert.equal(
-                await compactChat
-                    .getByText(
-                        'سرویس ابری رایگان فعال · پردازش گفتگو بیرون از دستگاه انجام می‌شود',
-                    )
-                    .count(),
-                1,
-            );
-            assert.equal(
-                await compactChat
-                    .getByText(
-                        'طبق تنظیم مدیر، متن گفتگو برای پاسخ‌گویی به ارائه‌دهنده بیرونی ارسال می‌شود.',
-                    )
-                    .count(),
-                1,
-            );
+        assert.equal(
+            await compactChat
+                .getByText(
+                    'سرویس ابری رایگان فعال · پردازش گفتگو بیرون از دستگاه انجام می‌شود',
+                )
+                .count(),
+            1,
+        );
+        assert.equal(
+            await compactChat
+                .getByText(
+                    'طبق تنظیم مدیر، متن گفتگو برای پاسخ‌گویی به ارائه‌دهنده بیرونی ارسال می‌شود.',
+                )
+                .count(),
+            1,
+        );
 
-            const historyButton = compactChat.getByRole('button', {
-                name: 'نمایش گفتگوهای قبلی',
-            });
-            assert.equal(await historyButton.count(), 1);
+        const historyButton = compactChat.getByRole('button', {
+            name: 'نمایش گفتگوهای قبلی',
+        });
+        assert.equal(await historyButton.count(), 1);
 
-            await page.setViewportSize({ width: 375, height: 812 });
-            assert.ok(await historyButton.isVisible());
-        },
-    );
+        await page.setViewportSize({ width: 375, height: 812 });
+        assert.ok(await historyButton.isVisible());
+    });
 
     void it('renders RTL on desktop and mobile without horizontal overflow', async () => {
         await openFixture();
