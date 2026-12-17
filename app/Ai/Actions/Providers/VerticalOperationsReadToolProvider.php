@@ -43,7 +43,7 @@ final class VerticalOperationsReadToolProvider implements AiToolProvider
             'permission' => 'restaurant.view',
             'service' => 'restaurant',
             'sample_limit' => 100,
-            'sections' => ['menu', 'menu_categories', 'modifier_groups', 'modifiers', 'areas', 'tables', 'orders', 'reservations', 'inventory'],
+            'sections' => ['menu', 'menu_categories', 'modifier_groups', 'modifiers', 'areas', 'tables', 'orders', 'reservations', 'waitlist', 'inventory'],
         ],
         'gaming.overview.read' => [
             'module' => 'gaming',
@@ -51,7 +51,7 @@ final class VerticalOperationsReadToolProvider implements AiToolProvider
             'permission' => 'gaming.view',
             'service' => 'gaming',
             'sample_limit' => 100,
-            'sections' => ['stations', 'sessions', 'catalog'],
+            'sections' => ['stations', 'sessions', 'catalog', 'reservations', 'waitlist'],
         ],
     ];
 
@@ -564,8 +564,16 @@ final class VerticalOperationsReadToolProvider implements AiToolProvider
 
         $data = match ($module['service']) {
             'hospitality' => $this->hospitality->pageData((int) $workspace->getKey(), $branchId, $actor),
-            'restaurant' => $this->restaurant->pageData((int) $workspace->getKey(), $branchId, $actor),
-            'gaming' => $this->gaming->pageData((int) $workspace->getKey(), $branchId, $actor),
+            'restaurant' => in_array($section, ['reservations', 'waitlist'], true)
+                ? ($section === 'waitlist'
+                    ? $this->restaurant->waitlistData((int) $workspace->getKey(), $branchId, $actor)
+                    : $this->restaurant->reservationsData((int) $workspace->getKey(), $branchId, $actor))
+                : $this->restaurant->pageData((int) $workspace->getKey(), $branchId, $actor),
+            'gaming' => in_array($section, ['reservations', 'waitlist'], true)
+                ? ($section === 'waitlist'
+                    ? $this->gaming->waitlistData((int) $workspace->getKey(), $branchId, $actor)
+                    : $this->gaming->reservationsData((int) $workspace->getKey(), $branchId, $actor))
+                : $this->gaming->pageData((int) $workspace->getKey(), $branchId, $actor),
             default => throw new AuthorizationException('The requested application module is unavailable.'),
         };
 
@@ -574,6 +582,7 @@ final class VerticalOperationsReadToolProvider implements AiToolProvider
         $sourceLimit = match ([$module['module'], $section]) {
             ['hospitality', 'reservations'], ['hospitality', 'stays'], ['hospitality', 'housekeeping'] => 200,
             ['restaurant', 'orders'] => 100,
+            ['restaurant', 'reservations'], ['restaurant', 'waitlist'], ['gaming', 'reservations'], ['gaming', 'waitlist'] => 200,
             ['gaming', 'sessions'] => 300,
             default => null,
         };
@@ -732,6 +741,44 @@ final class VerticalOperationsReadToolProvider implements AiToolProvider
                 'ends_at' => $this->safeLabel(data_get($reservation, 'endsAt')),
                 'revision' => (int) data_get($reservation, 'revision', 0),
             ])->values()->all(),
+            ['restaurant', 'reservations'] => $source->take($limit)->map(fn (mixed $reservation): array => [
+                'area' => $this->safeLabel(data_get($reservation, 'area_name')),
+                'table_number' => $this->safeLabel(data_get($reservation, 'table_number')),
+                'party_size' => (int) data_get($reservation, 'party_size', 0),
+                'starts_at' => $this->safeLabel(data_get($reservation, 'starts_at')),
+                'ends_at' => $this->safeLabel(data_get($reservation, 'ends_at')),
+                'status' => $this->safeLabel(data_get($reservation, 'status')),
+                'revision' => (int) data_get($reservation, 'revision', 0),
+                'source' => $this->safeLabel(data_get($reservation, 'source')),
+            ])->values()->all(),
+            ['restaurant', 'waitlist'] => $source->take($limit)->map(fn (mixed $entry): array => [
+                'area' => $this->safeLabel(data_get($entry, 'area_name')),
+                'party_size' => (int) data_get($entry, 'party_size', 0),
+                'status' => $this->safeLabel(data_get($entry, 'status')),
+                'joined_at' => $this->safeLabel(data_get($entry, 'joined_at')),
+                'elapsed_seconds' => (int) data_get($entry, 'elapsed_seconds', 0),
+                'revision' => (int) data_get($entry, 'revision', 0),
+            ])->values()->all(),
+            ['gaming', 'reservations'] => $source->take($limit)->map(fn (mixed $reservation): array => [
+                'station_code' => $this->safeLabel(data_get($reservation, 'station_code')),
+                'station_name' => $this->safeLabel(data_get($reservation, 'station_name')),
+                'device_type' => $this->safeLabel(data_get($reservation, 'device_type')),
+                'party_size' => (int) data_get($reservation, 'party_size', 0),
+                'starts_at' => $this->safeLabel(data_get($reservation, 'starts_at')),
+                'ends_at' => $this->safeLabel(data_get($reservation, 'ends_at')),
+                'status' => $this->safeLabel(data_get($reservation, 'status')),
+                'revision' => (int) data_get($reservation, 'revision', 0),
+            ])->values()->all(),
+            ['gaming', 'waitlist'] => $source->take($limit)->map(fn (mixed $entry): array => [
+                'station_code' => $this->safeLabel(data_get($entry, 'station_code')),
+                'station_name' => $this->safeLabel(data_get($entry, 'station_name')),
+                'device_type' => $this->safeLabel(data_get($entry, 'device_type')),
+                'party_size' => (int) data_get($entry, 'party_size', 0),
+                'status' => $this->safeLabel(data_get($entry, 'status')),
+                'joined_at' => $this->safeLabel(data_get($entry, 'joined_at')),
+                'elapsed_seconds' => (int) data_get($entry, 'elapsed_seconds', 0),
+                'revision' => (int) data_get($entry, 'revision', 0),
+            ])->values()->all(),
             ['restaurant', 'inventory'] => $source->take($limit)->map(fn (mixed $product): array => [
                 'sku' => $this->safeLabel(data_get($product, 'sku')),
                 'name' => $this->safeLabel(data_get($product, 'name')),
@@ -772,10 +819,13 @@ final class VerticalOperationsReadToolProvider implements AiToolProvider
             ['restaurant', 'areas'] => $data['areas'] ?? [],
             ['restaurant', 'tables'] => $data['tables'] ?? [],
             ['restaurant', 'orders'] => $data['orders'] ?? [],
-            ['restaurant', 'reservations'] => $data['arrivedReservations'] ?? [],
+            ['restaurant', 'reservations'] => $data['reservations'] ?? $data['arrivedReservations'] ?? [],
+            ['restaurant', 'waitlist'] => $data['entries'] ?? [],
             ['restaurant', 'inventory'] => data_get($data, 'restaurantInventory.products', []),
             ['gaming', 'stations'] => $data['stations'] ?? [],
             ['gaming', 'sessions'] => $data['sessions'] ?? [],
+            ['gaming', 'reservations'] => $data['reservations'] ?? [],
+            ['gaming', 'waitlist'] => $data['entries'] ?? [],
             ['gaming', 'catalog'] => collect($data['tariffs'] ?? [])
                 ->concat(collect($data['timePackages'] ?? []))
                 ->concat(collect($data['catalogServices'] ?? []))
