@@ -46,6 +46,16 @@ void test('housekeeping submenu exposes the current page and preserves scoped wr
     );
 
     assert.match(page, /aria-label="زیرمنوهای اقامتگاه"/);
+    assert.match(
+        page,
+        /<TaskDisclosure\s+key=\{pageMode\}\s+title="ایجاد وظیفه خانه‌داری"/,
+    );
+    assert.match(page, /defaultOpen={pageMode === 'housekeeping'}/);
+    assert.match(
+        page,
+        /useEffect\(\(\) => \{\s*setTaskCreateStep\(1\);\s*setHousekeepingQuery\(''\);[\s\S]*?\}, \[pageMode\]\)/,
+    );
+
     assert.match(page, /aria-current={pageMode === 'housekeeping' \? 'page'/);
     assert.match(page, /post\(\s*'\/housekeeping\/tasks'/);
     assert.match(page, /router\.post\(base \+ path/);

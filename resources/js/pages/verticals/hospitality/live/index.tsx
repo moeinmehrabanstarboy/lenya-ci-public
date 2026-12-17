@@ -590,6 +590,7 @@ export default function HospitalityLiveOperations() {
     }, [props.errors]);
 
     useEffect(() => {
+        setTaskCreateStep(1);
         setHousekeepingQuery('');
         setHousekeepingStatusFilter(
             pageMode === 'housekeeping' ? 'open' : 'all',
@@ -3838,6 +3839,7 @@ export default function HospitalityLiveOperations() {
                 {(pageMode === 'all' || pageMode === 'housekeeping') && (
                     <section className="grid gap-4 xl:grid-cols-[minmax(0,0.8fr)_minmax(0,1.2fr)]">
                         <TaskDisclosure
+                            key={pageMode}
                             title="ایجاد وظیفه خانه‌داری"
                             description="فرم در دو گام کوتاه تکمیل می‌شود؛ وضعیت اتاق پس از ثبت وظیفه به‌روزرسانی خواهد شد."
                             icon={<ClipboardList className="size-5" />}

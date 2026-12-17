@@ -4560,3 +4560,13 @@ All validation below ran against feature HEAD `41df52134434a293a272a589d7be479c1
 - Existing booking, room, task, assignment, inspection and audit APIs remain unchanged.
 - Exact MySQL 8.4 run on the previous corrected code head `5fdd55e055ca2a2dddf7edd1fe2574fecadf4239` completed successfully, including full Laravel suite and migration rollback/reapply. Exact-head security audit also succeeded. Full SQLite/quality/frontend contract/build validation is still pending.
 - This page update intentionally triggers the repository's Oxfmt workflow again on the current development tree; its commit must be a fast-forward from the new branch head.
+
+### Housekeeping disclosure route-state fix — Chosi (2026-12-17)
+- Root cause: Hospitality subpages re-export the same live React page. The shared TaskDisclosure reads defaultOpen only during its first mount, so navigating between page modes can preserve the previous disclosure's open/closed state.
+- Fix: the housekeeping task disclosure is keyed by pageMode, so it remounts when Inertia changes between the combined operations page and the dedicated housekeeping page. The dedicated page opens the form by default; the combined page starts closed. Manual toggling remains available.
+- Also reset the two-step task form to step 1 when the page mode changes, alongside the existing search/type/status filter reset.
+- Added frontend contract assertions for the page-mode key, default-open contract and step reset. No change to TaskDisclosure shared behavior, server endpoints, authorization, idempotency, task revisions, status transitions or audit events.
+- Files changed: resources/js/pages/verticals/hospitality/live/index.tsx, tests/Frontend/Hospitality/housekeeping-ux.test.mjs, docs/DEVELOPMENT_CHECKPOINT.md.
+- Formatter baseline: Oxfmt succeeded on page and housekeeping contract test in run 50108176927; formatter commit 901f85e40242b81a4bd7e2343ad9923b20fcbabd. The formatter workflow now includes the contract test in its push trigger and both target lists (config commit b07c84effb718b5a35cc29c9f94595a43326ff09).
+- At this checkpoint, corrected-route behavior is committed to development only after CAS verification; exact-head CI must be checked before declaring the implementation complete. Manual WAMP visual acceptance remains pending.
+- main remains 6f878f5185a94fc7e0757593202f8948fccdd7bd; no PR or merge operation was performed.
