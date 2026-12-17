@@ -6,7 +6,7 @@
 **Base branch:** `development`  
 **Checkpoint parent HEAD:** `ec937f34b77dc608534de9186883441ac51812eb`
 **Current branch HEAD:** use `git rev-parse HEAD` when resuming (the checkpoint commit is created after this file content).
-**Latest application-code HEAD:** `352c3a510e1c3be972c535e91482b2680d606e6c` (tests and MySQL CI running; security audit successful).  
+**Latest application-code HEAD:** `f38aa2e35b46508680c2b7d0607a30395669c05f` (SQLite suite, workflow regressions, SQLite rollback/reapply, static quality, OpenAPI lint, frontend contracts, MySQL 8.4 suite/migrations and Security audit successful; frontend build and final loyalty regression still running).  
 **Previous fully green application-code HEAD:** `b59c6183a3207d301f1d52a52695c847732c4d84`  
 **Base SHA at branch creation:** `f09302e96c3c4c9c4998e4ff9d6117b58664fc75`  
 **Current development HEAD (verified):** `bb76ade874a4b9d08e62ba0cee5b72af07856ae3`  
@@ -92,8 +92,8 @@ Migration جدید افزایشی است و فیلدهای ساعت رزرو، a
 
 - اصلاح `0b75be666a5e291870327559a71bd6db0b59508c`: availability و ایجاد رزرو، اتاق‌های `ready` و `occupied` را می‌پذیرند؛ وضعیت‌های نظافت/تعمیر/بازرسی همچنان رزرو نمی‌شوند.
 - آزمون رگرسیون `352c3a510e1c3be972c535e91482b2680d606e6c` سناریوی رزرو مجاور روی اتاق اشغال، جلوگیری از تمدید متداخل و رد check-in تا آماده‌شدن اتاق را پوشش می‌دهد.
-- CI روی SHA `352c3a510e1c3be972c535e91482b2680d606e6c`: Tests run `49941346776` در صف، Operations MySQL run `49941346747` در حال اجرا، Security audit run `49941346827` موفق. تا پایان دو run اول، سبز بودن این commit ادعا نمی‌شود.
-- Compare با `development`: شاخه 60 commit جلو و 3 commit عقب است؛ merge-base برابر `f09302e96c3c4c9c4998e4ff9d6117b58664fc75` است. سه commit جدید development فقط مستندات baseline عملکرد و checkpoint شعله هستند؛ هیچ کد اجرایی جدیدی از development وارد شاخه نشده است.
+- CI روی SHA نهایی کد `f38aa2e35b46508680c2b7d0607a30395669c05f`: Tests run `49942015986` در مرحلهٔ Build frontend است و پس از آن SQLite loyalty regression باقی می‌ماند؛ Operations MySQL run `49942016042` **success** (migration، کل Laravel suite روی MySQL 8.4 و rollback/reapply)؛ Security audit run `49942016000` **success**. تمام مراحل SQLite PHPUnit، purchase integrity، Hospitality workflow regression، SQLite rollback/reapply، static quality، OpenAPI lint و frontend contracts موفق‌اند. خروجی نهایی build و loyalty هنوز تأیید نشده است.
+- Compare با `development` در HEAD کد `f38aa2e35b46508680c2b7d0607a30395669c05f`: شاخه 64 commit جلو و 3 commit عقب است؛ merge-base برابر `f09302e96c3c4c9c4998e4ff9d6117b58664fc75` است. سه commit جدید development فقط مستندات baseline عملکرد و checkpoint شعله هستند؛ هیچ کد اجرایی جدیدی از development وارد شاخه نشده است. commitهای بعدی Checkpoint فقط مستنداتی‌اند.
 - دو نسخهٔ `docs/DEVELOPMENT_CHECKPOINT.md` در دو شاخه محتوای پایانی مستقل دارند: feature شامل گزارش David است و development شامل Performance Baseline. هنگام ادغام باید این دو بخش مستنداتی حفظ و به‌صورت دستی کنار هم قرار گیرند؛ برای حفظ انزوای شاخه، sync/rebase/merge انجام نشده است.
 - مرورگر واقعی دسکتاپ/موبایل روی WAMP هنوز انجام نشده و به clone آزمایشی مستقل کاربر نیاز دارد. CI به‌تنهایی این پذیرش بصری را جایگزین نمی‌کند.
 - `development` در SHA `bb76ade874a4b9d08e62ba0cee5b72af07856ae3` و `main` در SHA `6f878f5185a94fc7e0757593202f8948fccdd7bd` باقی مانده‌اند؛ PR یا Merge ایجاد نشده است.
@@ -102,7 +102,7 @@ Migration جدید افزایشی است و فیلدهای ساعت رزرو، a
 - در مدل تعرفه فعلی، نرخ ساعتی خروج دیرهنگام وجود ندارد؛ تمدید چندساعته یا کمتر از یک شب کامل قابل قیمت‌گذاری نیست و عمداً رد می‌شود تا هزینهٔ ساختگی محاسبه نشود.
 - سیاست ساعت پیش‌فرض ورود/خروج در تنظیمات سازمان وجود ندارد؛ ساعت‌های رزرو اختیاری هستند و ساعت قراردادی فرضی اضافه نشده است.
 - اعلان‌ها در سیستم database notification و بنر/صفحه Hospitality ثبت و نمایش داده می‌شوند؛ مرکز اعلان عمومی سراسری با زنگ اعلان جدید در این مأموریت ساخته نشده است.
-- تست‌های CI، build و قرارداد رابط سبز هستند؛ بازبینی واقعیِ صفحات در مرورگر دسکتاپ/موبایل روی سیستم محلی هنوز باید انجام شود.
+- همهٔ تست‌های SQLite، static quality و قرارداد فرانت‌اند موفق‌اند؛ build فرانت‌اند در CI نهایی هنوز در حال اجراست. بازبینی واقعیِ صفحات در مرورگر دسکتاپ/موبایل روی سیستم محلی نیز هنوز باید انجام شود.
 
 ## تحویل محلی — Windows / WAMP
 
@@ -185,4 +185,4 @@ php artisan serve --host=127.0.0.1 --port=8001
 - آزمایش سناریوهای پذیرش، تمدید، پرداخت جزئی/کامل، بازپرداخت رزرو لغوشده/منقضی و خروج روی مرورگر دسکتاپ و موبایل.
 - خطاهای محلی را بدون ارسال اطلاعات محرمانه روی همین شاخه اصلاح کن.
 
-**وضعیت تحویل:** چرخهٔ اصلی و اصلاح رزرو آینده پیاده‌سازی شده‌اند. CI آخرین کد در SHA `352c3a510e1c3be972c535e91482b2680d606e6c` هنوز در حال تکمیل است؛ آخرین SHA کاملاً سبز `b59c6183a3207d301f1d52a52695c847732c4d84` است. مرورگر محلی و بازبینی مستندات هنگام ادغام باقی مانده‌اند. هیچ PR یا Merge انجام نشده است.
+**وضعیت تحویل:** چرخهٔ اصلی و اصلاح رزرو آینده پیاده‌سازی شده‌اند. CI روی کد `f38aa2e35b46508680c2b7d0607a30395669c05f` در مراحل پایانی است؛ MySQL و Security و آزمون‌های SQLite/Static/Contracts سبز هستند، اما build frontend و loyalty هنوز نهایی نشده‌اند. بازبینی مرورگر محلی و تلفیق دو بخش مستقل Checkpoint پیش از ادغام باقی مانده است. هیچ PR یا Merge انجام نشده است.
