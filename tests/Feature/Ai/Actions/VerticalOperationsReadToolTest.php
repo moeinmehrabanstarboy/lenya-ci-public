@@ -221,6 +221,33 @@ final class VerticalOperationsReadToolTest extends TestCase
         ], $context);
     }
 
+
+    public function test_restaurant_menu_and_floor_reference_sections_are_available_as_bounded_reads(): void
+    {
+        [, , , , $context] = $this->createBusinessContext('restaurant');
+        $provider = app(VerticalOperationsReadToolProvider::class);
+        $definitions = $provider->definitions($context);
+        $detailDefinition = collect($definitions)->firstWhere('key', 'vertical.records.read');
+
+        $this->assertIsArray($detailDefinition);
+        $allowedSections = $detailDefinition['parameters']['properties']['section']['enum'];
+
+        foreach (['menu_categories', 'modifier_groups', 'modifiers', 'areas'] as $section) {
+            $this->assertContains($section, $allowedSections);
+
+            $result = $provider->preview('vertical.records.read', [
+                'module' => 'restaurant',
+                'section' => $section,
+                'limit' => 5,
+            ], $context);
+
+            $this->assertSame('restaurant', $result['module']);
+            $this->assertSame($section, $result['section']);
+            $this->assertSame(5, $result['requested_limit']);
+            $this->assertSame([], $result['records']);
+        }
+    }
+
     /** @return array{0: User, 1: Tenant, 2: Workspace, 3: Branch, 4: array<string, mixed>} */
     private function createBusinessContext(string $businessType): array
     {
