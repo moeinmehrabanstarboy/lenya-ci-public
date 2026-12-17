@@ -194,3 +194,21 @@ Latest observed GitHub Actions state:
 - User's DevTools screenshot had Doc filter selected and 0/5 Document requests; this supports (but does not prove universally) Inertia SPA navigation.
 - Remaining: exact-head CI, authenticated browser navigation/history test, full internal-link audit, 132-page/93-component acceptance, tenant/workspace switch stress, and WAMP acceptance.
 - Continue on development only; main untouched; no merge.
+
+
+## SPA route-link audit and corrections — 2026-12-17
+
+- Resume verification: branch development was at 3204fa059a546287d1ed52c1cd6687b37ee1ec16; main remained 0339f608ea3055254128e7008210a1311838a14d. Work is restricted to development.
+- Enumerated all 132 resources/js/pages/**/*.tsx modules and 93 resources/js/components/**/*.tsx modules from the recursive Git tree and inspected navigation primitives (<a>, window.location, location.assign/replace).
+- Found and corrected internal full-document navigation in:
+  - Hospitality reservation wizard: replaced two window.location.assign calls with router.visit.
+  - Data exchange: replaced internal return/detail links and import pagination with Inertia Link.
+  - Loyalty: replaced member detail, return-to-list and pagination links with Inertia Link.
+  - AI experience: converted /ai, settings/profile and settings navigation anchors to Inertia Link.
+  - Operations live workspace: converted section navigation and pagination to Inertia Link.
+- Kept genuine file downloads/CSV exports, explicit external links/new-tab links, fragment skip links, and the PWA apply-update reload action as native browser behavior; those are not page-navigation regressions.
+- Added SPA contract assertions for the corrected route surfaces in tests/Frontend/SPA/navigation-contract.test.mjs; the existing test:frontend:contracts script already includes this contract.
+- Commits for this slice: 2cf9484, c7a81f8, b9e30f6, d6aa78a, c240141, 8bfb0c6, 4d477c3, fcf6d99, f8bf460, df4d9c3, 3051f32.
+- Exact-head CI for 3051f327b15717299e46a9a16b66ba34ab53c964 had begun; MySQL job was queued at last poll. No frontend or backend test pass is claimed yet.
+- Remaining before SPA acceptance: run exact-head typecheck/contracts/build/PHP tests and fix any failures; add or execute authenticated browser acceptance for internal navigation (zero additional Document requests), Back/Forward, persistent shell/state, scroll, tenant/workspace switches and network/error recovery; complete owner WAMP acceptance. Existing Inertia progress indicator and Link prefetch are already configured; this slice closes confirmed hard-navigation gaps rather than replacing the framework.
+- Governance: main untouched; no merge/rebase/cherry-pick performed.
