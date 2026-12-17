@@ -449,3 +449,42 @@ All require operations.manage, active business Workspace scope and explicit appr
 8. Preserve Flame visuals, color, animation, microphone and launcher unchanged.
 
 **Status:** partial; 14 Shared Operations writes and 38 total source-level tools are catalogued. CI and full application coverage are not complete. Not merge-ready.
+
+
+## Resume update — project/vertical operations and exact-head CI (2026-12-17)
+
+### Verified Git state
+- Working branch: `feature/flame-full-application-intelligence`.
+- Latest verified branch HEAD before this checkpoint update: `ef82520ef948f6eb40675ed27a41ed5ace4c5b02`.
+- PR #166 is still open, Draft, unmerged and targets `development`.
+- `development` is at `f4b3b51e8288ec749569697dc8143c33e31d2c47`; `main` is at `0339f608ea3055254128e7008210a1311838a14d`.
+- Compare reports the feature branch as **180 ahead / 101 behind** its current `development` target, with merge-base `0339f608ea3055254128e7008210a1311838a14d`. This is a material integration blocker. No merge, rebase, force-push or history rewrite was performed; do not reconcile branches without explicit owner approval.
+- No changes were made to `development` or `main`.
+
+### New implementation and test coverage since the prior checkpoint
+- Added `restaurant.waitlist.create` and `gaming.waitlist.create` to the branch-scoped vertical action provider. Both use the matching service, require the corresponding management permission and active branch/profile, use preview/approval and trusted action idempotency, and keep guest/player identity out of previews/results.
+- Added `projects.stage.create` and `projects.contract.draft.create`. Both require project management, use server-derived action idempotency and create draft records only. Positive stage budgets are additionally checked by the existing domain service for `finance.manage`; WBS approval, contract signature/activation and financial posting remain unavailable.
+- Updated `ToolRegistry::availableTo` to filter registered executable tools against each provider's definitions for the trusted conversation context, in addition to the existing permission guard. Provider base registration remains context-independent; runtime availability is context-filtered.
+- Added/extended tests to verify registry-level visibility for vertical, project, manufacturing, loyalty and payroll tools, and strict project draft preview schemas. These are source changes and test additions, not evidence of passing tests.
+
+### Current exact-head CI
+For HEAD `ef82520ef948f6eb40675ed27a41ed5ace4c5b02`, GitHub reports:
+- Tests run `50141642108`: pending; no jobs exposed at the last poll.
+- Security audit run `50141641993`: pending/queued.
+- MySQL run `50141642164`: pending/queued.
+No pass is recorded for these exact-head runs. Earlier failures and cancelled/skipped jobs are not passes. SQLite, full browser/API/action, Persian voice and owner-side Windows/WAMP acceptance remain unverified for this exact head.
+
+### Documentation reconciliation
+- Action catalog now includes the four Project Accounting operations and accurately describes the 16 vertical operations; catalog remains 71 source-level keys / 50 executable writes based on the current catalog inventory.
+- Coverage matrix still marks full application coverage as partial. Navigation destinations and tool counts are not proof that all application operations are supported.
+
+### Changed files in this update
+- `docs/flame/ACTION_CATALOG.md`
+- this checkpoint
+
+### Next actions
+1. Poll the three exact-head CI runs and inspect full job logs for any failure; repair only demonstrated causes and rerun on the new exact head.
+2. Keep expanding bounded read and approved-write coverage from the domain matrix, with positive/negative authorization, scope, idempotency, preview non-mutation and approval snapshot tests.
+3. Reconcile runtime routes/pages with the AI operation inventory.
+4. Resolve the 101-commit development divergence only after explicit authorization for the chosen integration strategy; do not merge/rebase automatically.
+5. Keep PR #166 Draft/unmerged and keep `main` untouched. Flame visuals, color, animation, microphone and launcher remain invariant.
