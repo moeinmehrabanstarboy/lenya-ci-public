@@ -52,7 +52,7 @@ void test('only the AI launcher uses the flame; the launcher retains voice and k
     assert.match(host, /url\.split\('\?'\)\[0\] === '\/ai'/);
     assert.match(host, /<AssistantLauncher \/>/);
     assert.match(host, /onMicrophoneClick=\{openVoiceComposer\}/);
-    assert.match(host, /showMicrophone=\{!open\}/);
+    assert.match(host, /showMicrophone=\{awake\}/);
     assert.match(visual, /data-visible=\{active && showMicrophone/);
     assert.match(
         visual,
