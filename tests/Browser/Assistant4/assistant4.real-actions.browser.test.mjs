@@ -235,20 +235,24 @@ void test('browser completes real workspace tool and form preview-approval-execu
             .getByLabel('نام جدید شعبه')
             .fill('شعبه بروزرسانی‌شده از فرم مرورگر');
 
-        const updateDraftPromise = page.waitForResponse(
-            (response) =>
+        const updateDraftPromise = page.waitForResponse((response) => {
+            const path = new URL(response.url()).pathname;
+
+            return (
                 response.request().method() === 'PATCH' &&
-                /\\/api\\/ai\\/v1\\/form-drafts\\/[0-9a-f-]+$/.test(
-                    new URL(response.url()).pathname,
-                ),
-        );
-        const formPreviewPromise = page.waitForResponse(
-            (response) =>
+                path.startsWith('/api/ai/v1/form-drafts/') &&
+                !path.endsWith('/preview')
+            );
+        });
+        const formPreviewPromise = page.waitForResponse((response) => {
+            const path = new URL(response.url()).pathname;
+
+            return (
                 response.request().method() === 'POST' &&
-                /\\/api\\/ai\\/v1\\/form-drafts\\/[0-9a-f-]+\\/preview$/.test(
-                    new URL(response.url()).pathname,
-                ),
-        );
+                path.startsWith('/api/ai/v1/form-drafts/') &&
+                path.endsWith('/preview')
+            );
+        });
         await formCard
             .getByRole('button', { name: 'بررسی و پیش‌نمایش' })
             .click();
@@ -257,13 +261,15 @@ void test('browser completes real workspace tool and form preview-approval-execu
         assert.equal(
             updateDraftResponse.status(),
             200,
-            `Form draft update failed: ${JSON.stringify(await updateDraftResponse.json())}`,
+            'Form draft update failed: ' +
+                JSON.stringify(await updateDraftResponse.json()),
         );
         const formPreviewResponse = await formPreviewPromise;
         assert.equal(
             formPreviewResponse.status(),
             200,
-            `Form server preview failed: ${JSON.stringify(await formPreviewResponse.json())}`,
+            'Form server preview failed: ' +
+                JSON.stringify(await formPreviewResponse.json()),
         );
 
         const serverPreview = formCard.getByRole('region', {
@@ -277,12 +283,13 @@ void test('browser completes real workspace tool and form preview-approval-execu
 
         const beforeFormApproval = await branchRecords(page);
         assert.equal(beforeFormApproval.status, 200);
+        const originalBranch = beforeFormApproval.branches.find(
+            (branch) => branch.name === 'شعبه آزمون ابزار مرورگر',
+        );
         assert.ok(
-            beforeFormApproval.branches.some(
-                (branch) =>
-                    branch.name === 'شعبه آزمون ابزار مرورگر' &&
-                    /^BR-\\d+$/.test(branch.code),
-            ),
+            originalBranch &&
+                originalBranch.code.startsWith('BR-') &&
+                Number.isSafeInteger(Number(originalBranch.code.slice(3))),
             'A form draft and preview must not modify the business database.',
         );
         assert.equal(
@@ -302,11 +309,10 @@ void test('browser completes real workspace tool and form preview-approval-execu
             afterFormExecution.branches.some(
                 (branch) =>
                     branch.name === 'شعبه بروزرسانی‌شده از فرم مرورگر' &&
-                    /^BR-\\d+$/.test(branch.code),
+                    branch.code === originalBranch.code,
             ),
             'The approved form update must persist the actual branch in the workspace database.',
         );
-
         await context.close();
     } finally {
         await browser.close();
