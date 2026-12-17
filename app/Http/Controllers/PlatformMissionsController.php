@@ -73,6 +73,7 @@ final class PlatformMissionsController extends Controller
                 'duration_days' => (int) $reward->duration_days,
                 'plan_name' => $reward->targetPlan?->name,
                 'remaining_points' => max(0, (int) $reward->points_cost - $balance),
+                'idempotency_key' => (string) Str::uuid(),
             ]);
 
         return Inertia::render('missions/index', [
