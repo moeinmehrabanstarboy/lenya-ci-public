@@ -9,6 +9,13 @@ const [
     appSidebar,
     navMain,
     dashboard,
+    aiExperience,
+    operationsLive,
+    reservationWizard,
+    dataExchangeImport,
+    dataExchangeIndex,
+    loyaltyIndex,
+    loyaltyMember,
 ] = await Promise.all([
     readFile(
         new URL('../../../resources/js/components/app-content.tsx', import.meta.url),
@@ -34,6 +41,13 @@ const [
         new URL('../../../resources/js/pages/dashboard.tsx', import.meta.url),
         'utf8',
     ),
+    readFile(new URL('../../../resources/js/components/ai/lenya-ai-experience.tsx', import.meta.url), 'utf8'),
+    readFile(new URL('../../../resources/js/components/workspaces/operations/operations-live-page.tsx', import.meta.url), 'utf8'),
+    readFile(new URL('../../../resources/js/pages/verticals/hospitality/reservations/create.tsx', import.meta.url), 'utf8'),
+    readFile(new URL('../../../resources/js/pages/workspaces/data-exchange/import.tsx', import.meta.url), 'utf8'),
+    readFile(new URL('../../../resources/js/pages/workspaces/data-exchange/index.tsx', import.meta.url), 'utf8'),
+    readFile(new URL('../../../resources/js/pages/workspaces/loyalty/index.tsx', import.meta.url), 'utf8'),
+    readFile(new URL('../../../resources/js/pages/workspaces/loyalty/member.tsx', import.meta.url), 'utf8'),
 ]);
 
 void test('primary authenticated navigation uses Inertia links for internal pages', () => {
@@ -70,4 +84,28 @@ void test('Inertia page changes animate the content area without remounting page
     assert.match(appContent, /content\.animate\(/);
     assert.match(appContent, /prefers-reduced-motion: reduce/);
     assert.doesNotMatch(appContent, /key=\{url\}/);
+});
+
+
+void test('secondary workspace and assistant navigation stay inside the Inertia router', () => {
+    assert.ok(aiExperience.includes('<Link href="/ai"'));
+    assert.ok(aiExperience.includes('href={item.href}'));
+    assert.ok(aiExperience.includes('href="/settings/profile"'));
+    assert.doesNotMatch(aiExperience, /<a\b/);
+
+    assert.ok(operationsLive.includes('href={link.url}'));
+    assert.ok(operationsLive.includes('workspaceId'));
+
+    assert.ok(reservationWizard.includes("router.visit(base + '/reservations/new')"));
+    assert.ok(reservationWizard.includes("router.visit(base + '/reservations')"));
+    assert.doesNotMatch(reservationWizard, /window\.location\.(assign|href|replace)/);
+
+    assert.ok(dataExchangeImport.includes('href={\'/workspaces/\' + workspace.id + \'/data-exchange\'}'));
+    assert.ok(dataExchangeIndex.includes('href={link.url}'));
+    assert.ok(dataExchangeIndex.includes('/data-exchange/imports/'));
+
+    assert.ok(loyaltyIndex.includes('/loyalty/members/'));
+    assert.ok(loyaltyIndex.includes('href={link.url}'));
+    assert.ok(loyaltyMember.includes('/loyalty'));
+    assert.ok(loyaltyMember.includes('href={link.url}'));
 });
