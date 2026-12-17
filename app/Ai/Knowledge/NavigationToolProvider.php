@@ -16,7 +16,7 @@ final class NavigationToolProvider implements AiToolProvider
         private readonly NavigationTargetRegistry $registry,
     ) {}
 
-    /** @param array<string, mixed> $trustedContext
+    /** @param  array<string, mixed>  $trustedContext
      * @return array<int, array<string, mixed>>
      */
     public function definitions(array $trustedContext): array
@@ -60,8 +60,8 @@ final class NavigationToolProvider implements AiToolProvider
     }
 
     /**
-     * @param array<string, mixed> $arguments
-     * @param array<string, mixed> $trustedContext
+     * @param  array<string, mixed>  $arguments
+     * @param  array<string, mixed>  $trustedContext
      * @return array<string, mixed>
      */
     public function preview(string $toolKey, array $arguments, array $trustedContext): array
@@ -86,7 +86,7 @@ final class NavigationToolProvider implements AiToolProvider
         throw new AuthorizationException('The requested navigation target is unavailable to this user.');
     }
 
-    /** @param array<string, mixed> $trustedContext
+    /** @param  array<string, mixed>  $trustedContext
      * @return array<int, array<string, mixed>>
      */
     private function authorizedTargets(array $trustedContext): array
