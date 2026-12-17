@@ -3,13 +3,20 @@
 namespace App\Ai\Knowledge;
 
 use App\Models\User;
+use App\Services\Gaming\GamingCenterService;
+use App\Services\Hospitality\HospitalityService;
+use App\Services\Restaurant\RestaurantService;
 use App\Support\Workspaces\WorkspacePermission;
+use App\Support\Workspaces\WorkspaceProfileAccess;
+use Illuminate\Auth\Access\AuthorizationException;
+use Illuminate\Database\Eloquent\ModelNotFoundException;
+use Symfony\Component\HttpKernel\Exception\HttpExceptionInterface;
 use Illuminate\Routing\Exceptions\UrlGenerationException;
 use Illuminate\Support\Facades\Route;
 
 final class NavigationTargetRegistry
 {
-    /** @var list<array{key: string, label: string, route: string, permission: string, business_only: bool, workspace_parameter: bool, route_parameters?: array<string, string>}> */
+    /** @var list<array{key: string, label: string, route: string, permission: string, business_only: bool, workspace_parameter: bool, route_parameters?: array<string, string>, branch_module?: string}> */
     private const TARGETS = [
         ['key' => 'dashboard', 'label' => 'داشبورد', 'route' => 'dashboard', 'permission' => 'workspace.view', 'business_only' => false, 'workspace_parameter' => false],
         ['key' => 'workspace.settings', 'label' => 'تنظیمات فضای کاری', 'route' => 'workspaces.settings.edit', 'permission' => 'workspace.manage', 'business_only' => true, 'workspace_parameter' => true],
@@ -47,6 +54,24 @@ final class NavigationTargetRegistry
         ['key' => 'workspace.restaurant', 'label' => 'رستوران', 'route' => 'workspaces.restaurant.entry', 'permission' => 'restaurant.view', 'business_only' => true, 'workspace_parameter' => true],
         ['key' => 'workspace.gaming', 'label' => 'مرکز بازی', 'route' => 'workspaces.gaming.entry', 'permission' => 'gaming.view', 'business_only' => true, 'workspace_parameter' => true],
         ['key' => 'workspace.hospitality', 'label' => 'هتل و اقامتگاه', 'route' => 'workspaces.hospitality.entry', 'permission' => 'hospitality.view', 'business_only' => true, 'workspace_parameter' => true],
+        ['key' => 'workspace.hospitality.reservations', 'label' => 'رزروهای اقامتگاه', 'route' => 'workspaces.hospitality.reservations', 'permission' => 'hospitality.view', 'business_only' => true, 'workspace_parameter' => true, 'branch_module' => 'hospitality'],
+        ['key' => 'workspace.hospitality.folio', 'label' => 'صورتحساب اقامت', 'route' => 'workspaces.hospitality.folio', 'permission' => 'hospitality.view', 'business_only' => true, 'workspace_parameter' => true, 'branch_module' => 'hospitality'],
+        ['key' => 'workspace.hospitality.housekeeping', 'label' => 'خانه‌داری اقامتگاه', 'route' => 'workspaces.hospitality.housekeeping', 'permission' => 'hospitality.view', 'business_only' => true, 'workspace_parameter' => true, 'branch_module' => 'hospitality'],
+        ['key' => 'workspace.hospitality.rooms', 'label' => 'اتاق‌های اقامتگاه', 'route' => 'workspaces.hospitality.rooms', 'permission' => 'hospitality.view', 'business_only' => true, 'workspace_parameter' => true, 'branch_module' => 'hospitality'],
+        ['key' => 'workspace.hospitality.room_types', 'label' => 'انواع اتاق', 'route' => 'workspaces.hospitality.room-types', 'permission' => 'hospitality.view', 'business_only' => true, 'workspace_parameter' => true, 'branch_module' => 'hospitality'],
+        ['key' => 'workspace.hospitality.rates', 'label' => 'نرخ‌های اقامت', 'route' => 'workspaces.hospitality.rates', 'permission' => 'hospitality.view', 'business_only' => true, 'workspace_parameter' => true, 'branch_module' => 'hospitality'],
+        ['key' => 'workspace.hospitality.check_in', 'label' => 'پذیرش و ورود مهمان', 'route' => 'workspaces.hospitality.check-in', 'permission' => 'hospitality.view', 'business_only' => true, 'workspace_parameter' => true, 'branch_module' => 'hospitality'],
+        ['key' => 'workspace.restaurant.menu', 'label' => 'منوی رستوران', 'route' => 'workspaces.restaurant.menu', 'permission' => 'restaurant.view', 'business_only' => true, 'workspace_parameter' => true, 'branch_module' => 'restaurant'],
+        ['key' => 'workspace.restaurant.floor', 'label' => 'سالن و میزها', 'route' => 'workspaces.restaurant.floor', 'permission' => 'restaurant.view', 'business_only' => true, 'workspace_parameter' => true, 'branch_module' => 'restaurant'],
+        ['key' => 'workspace.restaurant.billing', 'label' => 'صندوق رستوران', 'route' => 'workspaces.restaurant.billing', 'permission' => 'restaurant.view', 'business_only' => true, 'workspace_parameter' => true, 'branch_module' => 'restaurant'],
+        ['key' => 'workspace.restaurant.orders', 'label' => 'سفارش‌های رستوران', 'route' => 'workspaces.restaurant.orders.page', 'permission' => 'restaurant.view', 'business_only' => true, 'workspace_parameter' => true, 'branch_module' => 'restaurant'],
+        ['key' => 'workspace.restaurant.kitchen', 'label' => 'صف آشپزخانه', 'route' => 'workspaces.restaurant.kitchen.queue', 'permission' => 'restaurant.view', 'business_only' => true, 'workspace_parameter' => true, 'branch_module' => 'restaurant'],
+        ['key' => 'workspace.restaurant.reservations', 'label' => 'رزروهای رستوران', 'route' => 'workspaces.restaurant.reservations.page', 'permission' => 'restaurant.view', 'business_only' => true, 'workspace_parameter' => true, 'branch_module' => 'restaurant'],
+        ['key' => 'workspace.gaming.sessions', 'label' => 'جلسات مرکز بازی', 'route' => 'workspaces.gaming.sessions', 'permission' => 'gaming.view', 'business_only' => true, 'workspace_parameter' => true, 'branch_module' => 'gaming'],
+        ['key' => 'workspace.gaming.stations', 'label' => 'ایستگاه‌های بازی', 'route' => 'workspaces.gaming.stations', 'permission' => 'gaming.view', 'business_only' => true, 'workspace_parameter' => true, 'branch_module' => 'gaming'],
+        ['key' => 'workspace.gaming.tariffs', 'label' => 'تعرفه‌های مرکز بازی', 'route' => 'workspaces.gaming.tariffs', 'permission' => 'gaming.view', 'business_only' => true, 'workspace_parameter' => true, 'branch_module' => 'gaming'],
+        ['key' => 'workspace.gaming.reservations', 'label' => 'رزروهای مرکز بازی', 'route' => 'workspaces.gaming.reservations.page', 'permission' => 'gaming.view', 'business_only' => true, 'workspace_parameter' => true, 'branch_module' => 'gaming'],
+        ['key' => 'workspace.gaming.waitlist', 'label' => 'فهرست انتظار مرکز بازی', 'route' => 'workspaces.gaming.waitlist.page', 'permission' => 'gaming.view', 'business_only' => true, 'workspace_parameter' => true, 'branch_module' => 'gaming'],
         ['key' => 'workspace.api_tokens', 'label' => 'توکن‌های API', 'route' => 'workspaces.api-tokens.index', 'permission' => 'workspace.manage', 'business_only' => true, 'workspace_parameter' => true],
         ['key' => 'workspace.webhooks', 'label' => 'وب‌هوک‌ها', 'route' => 'workspaces.webhooks.index', 'permission' => 'workspace.manage', 'business_only' => true, 'workspace_parameter' => true],
         ['key' => 'workspace.data_exchange', 'label' => 'ورود و خروج داده', 'route' => 'workspaces.data-exchange.index', 'permission' => 'workspace.manage', 'business_only' => true, 'workspace_parameter' => true],
@@ -63,6 +88,7 @@ final class NavigationTargetRegistry
         ['key' => 'personal.finance.goals', 'label' => 'هدف‌های پس‌انداز', 'route' => 'personal-finance.goals.index'],
         ['key' => 'personal.finance.calendar', 'label' => 'تقویم مالی شخصی', 'route' => 'personal-finance.calendar.index'],
         ['key' => 'personal.finance.reports', 'label' => 'گزارش‌های مالی شخصی', 'route' => 'personal-finance.reports.index'],
+        ['key' => 'personal.finance.recurring', 'label' => 'تراکنش‌های دوره‌ای شخصی', 'route' => 'personal-finance.recurring.index'],
         ['key' => 'personal.plans', 'label' => 'طرح‌ها و اشتراک‌ها', 'route' => 'plans.index'],
         ['key' => 'personal.subscription', 'label' => 'اشتراک من', 'route' => 'subscription.current'],
     ];
@@ -70,6 +96,10 @@ final class NavigationTargetRegistry
     public function __construct(
         private readonly AiWorkspaceAccess $access,
         private readonly WorkspacePermission $permissions,
+        private readonly WorkspaceProfileAccess $profileAccess,
+        private readonly HospitalityService $hospitality,
+        private readonly RestaurantService $restaurant,
+        private readonly GamingCenterService $gaming,
     ) {}
 
     /** @return array{workspace_id: int, targets: list<array<string, mixed>>} */
@@ -91,6 +121,26 @@ final class NavigationTargetRegistry
             $parameters = $target['workspace_parameter']
                 ? ['workspace' => $workspace->getKey(), ...($target['route_parameters'] ?? [])]
                 : ($target['route_parameters'] ?? []);
+
+            if (isset($target['branch_module'])) {
+                try {
+                    $this->profileAccess->assertSupportsModule($workspace, $target['branch_module']);
+                    $branchId = match ($target['branch_module']) {
+                        'hospitality' => $this->hospitality->workspaceEntryBranchId((int) $workspace->getKey(), $user),
+                        'restaurant' => $this->restaurant->workspaceEntryBranchId((int) $workspace->getKey(), $user),
+                        'gaming' => $this->gaming->workspaceEntryBranchId((int) $workspace->getKey(), $user),
+                        default => null,
+                    };
+                } catch (AuthorizationException|ModelNotFoundException|HttpExceptionInterface) {
+                    continue;
+                }
+
+                if (! is_int($branchId) || $branchId < 1) {
+                    continue;
+                }
+
+                $parameters['branch'] = $branchId;
+            }
 
             try {
                 $url = route($target['route'], $parameters, false);
