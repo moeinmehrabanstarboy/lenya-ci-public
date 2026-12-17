@@ -1,4 +1,4 @@
-import { Head, router, useForm } from '@inertiajs/react';
+import { Head, Link, router, useForm } from '@inertiajs/react';
 import type { FormEvent } from 'react';
 
 import InputError from '@/components/input-error';
@@ -1274,7 +1274,7 @@ export default function LoyaltyIndex({
                                             </div>
                                         </td>
                                         <td className="px-3 py-3">
-                                            <a
+                                            <Link
                                                 className="underline underline-offset-4"
                                                 href={
                                                     '/workspaces/' +
@@ -1284,7 +1284,7 @@ export default function LoyaltyIndex({
                                                 }
                                             >
                                                 {member.member_number}
-                                            </a>
+                                            </Link>
                                         </td>
                                         <td className="px-3 py-3">
                                             {member.tier_name ?? 'بدون سطح'}
@@ -1363,7 +1363,7 @@ export default function LoyaltyIndex({
                     >
                         {members.links.map((link, index) =>
                             link.url ? (
-                                <a
+                                <Link
                                     key={index}
                                     href={link.url}
                                     aria-current={
