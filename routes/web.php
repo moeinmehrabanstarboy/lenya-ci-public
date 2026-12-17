@@ -38,15 +38,7 @@ use Illuminate\Support\Facades\Route;
 
 Route::get('/', LandingController::class)->name('home');
 
-$dashboardMiddleware = ['auth'];
-
-if (config('auth.email_verification_required', true)) {
-    $dashboardMiddleware[] = 'verified';
-}
-
-Route::middleware($dashboardMiddleware)->group(function () {
-    Route::inertia('dashboard', 'dashboard')->name('dashboard');
-
+Route::middleware(['auth'])->group(function (): void {
     Route::get('/missions', [PlatformMissionsController::class, 'index'])->name('missions.index');
     Route::post('/missions/{mission}/submissions', [PlatformMissionsController::class, 'submit'])
         ->whereNumber('mission')
@@ -56,6 +48,17 @@ Route::middleware($dashboardMiddleware)->group(function () {
         ->whereNumber('reward')
         ->middleware('throttle:5,1')
         ->name('rewards.redemptions.store');
+});
+
+$dashboardMiddleware = ['auth'];
+
+if (config('auth.email_verification_required', true)) {
+    $dashboardMiddleware[] = 'verified';
+}
+
+Route::middleware($dashboardMiddleware)->group(function () {
+    Route::inertia('dashboard', 'dashboard')->name('dashboard');
+
 
     Route::prefix('missions')->name('missions.')->group(function (): void {
         Route::get('/', [\\App\\Http\\Controllers\\PlatformMissionsController::class, 'index'])->name('index');
