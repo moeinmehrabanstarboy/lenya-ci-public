@@ -265,6 +265,7 @@ final class PlatformMissionsAdminController extends Controller
     {
         return Inertia::render('admin/missions/user', [
             'user' => $user->only(['id', 'name', 'email']),
+            'operationKey' => 'admin-adjust:'.Str::uuid(),
             'balance' => $points->balance($user),
             'ledger' => $points->history($user, 100)->map(fn ($entry) => $entry->only([
                 'id', 'entry_type', 'points_delta', 'balance_after', 'reason', 'expires_at', 'occurred_at',
