@@ -1,20 +1,20 @@
 <?php
 
-namespace Tests\\Feature\\PlatformMissions;
+namespace Tests\Feature\PlatformMissions;
 
-use App\\Models\\Plan;
-use App\\Models\\PlatformReward;
-use App\\Models\\RewardRedemption;
-use App\\Models\\SubscriptionRewardGrant;
-use App\\Models\\Tenant;
-use App\\Models\\User;
-use App\\Services\\PlatformMissions\\PointsLedgerService;
-use App\\Services\\PlatformMissions\\RewardRedemptionService;
-use App\\Services\\Subscriptions\\EntitlementService;
-use App\\Support\\Tenancy\\CurrentTenant;
-use Illuminate\\Foundation\\Testing\\RefreshDatabase;
-use Illuminate\\Validation\\ValidationException;
-use Tests\\TestCase;
+use App\Models\Plan;
+use App\Models\PlatformReward;
+use App\Models\RewardRedemption;
+use App\Models\SubscriptionRewardGrant;
+use App\Models\Tenant;
+use App\Models\User;
+use App\Services\PlatformMissions\PointsLedgerService;
+use App\Services\PlatformMissions\RewardRedemptionService;
+use App\Services\Subscriptions\EntitlementService;
+use App\Support\Tenancy\CurrentTenant;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Validation\ValidationException;
+use Tests\TestCase;
 
 class RewardRedemptionServiceTest extends TestCase
 {
