@@ -75,3 +75,15 @@ jobs:
             echo "changed=true" >> "$GITHUB_OUTPUT"
           fi
 
+      - name: Dispatch exact-head validation
+        if: steps.format.outputs.changed == 'false'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          gh workflow run tests.yml --ref feature/lenya-spa-pwa-platform
+          gh workflow run operations-mysql.yml --ref feature/lenya-spa-pwa-platform
+          gh workflow run security-audit.yml --ref feature/lenya-spa-pwa-platform
+          gh workflow run assistant-1-pwa-browser.yml --ref feature/lenya-spa-pwa-platform
