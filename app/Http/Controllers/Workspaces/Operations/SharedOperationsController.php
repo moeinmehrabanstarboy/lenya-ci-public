@@ -339,6 +339,7 @@ class SharedOperationsController extends Controller
     {
         $data = $request->validate([
             'product_id' => ['required', 'integer'],
+            'unit_id' => ['nullable', 'integer', 'min:1'],
             'from_warehouse_id' => ['required', 'integer'],
             'to_warehouse_id' => ['required', 'integer', 'different:from_warehouse_id'],
             'quantity' => ['required', 'numeric', 'gt:0', 'decimal:0,4'],

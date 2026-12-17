@@ -1452,7 +1452,18 @@ class SharedOperationsService
 
     private function ensureStandardUnits(int $tenantId, int $workspaceId): void
     {
-        foreach (MeasurementUnitCatalog::defaults() as $definition) {
+        $definitions = MeasurementUnitCatalog::defaults();
+        $standardCodes = array_column($definitions, 'code');
+        $seededCount = DB::table('operations_units')
+            ->where('tenant_id', $tenantId)
+            ->where('workspace_id', $workspaceId)
+            ->whereIn('code', $standardCodes)
+            ->count();
+        if ($seededCount === count($definitions)) {
+            return;
+        }
+
+        foreach ($definitions as $definition) {
             $existing = DB::table('operations_units')
                 ->where('tenant_id', $tenantId)
                 ->where('workspace_id', $workspaceId)
@@ -1671,6 +1682,24 @@ class SharedOperationsService
                         $query->where('from_unit_id', $unitId)->orWhere('to_unit_id', $unitId);
                     })
                     ->exists();
+
+            foreach ([
+                'operations_purchase_order_items',
+                'operations_sales_order_items',
+                'operations_purchase_receipt_items',
+                'operations_inventory_movements',
+                'operations_stocktake_items',
+                'operations_inventory_transfers',
+            ] as $snapshotTable) {
+                if (DB::table($snapshotTable)
+                    ->where('tenant_id', $tenant->getKey())
+                    ->where('workspace_id', $workspace->getKey())
+                    ->where('entered_unit_id', $unitId)
+                    ->exists()) {
+                    $isUsed = true;
+                    break;
+                }
+            }
 
             $meaningChanged = (string) $unit->name !== $definition['name']
                 || (string) ($unit->category ?? 'custom') !== $definition['category']
@@ -3999,7 +4028,7 @@ class SharedOperationsService
             );
             $baseQuantity = $conversion['quantity'];
 
-            if ($unitCost !== null && Decimal::compare($conversion['factor'], '1.0000000000') !== 0) {
+            if ($unitCost !== null && (int) $conversion['source_unit']->id !== (int) $conversion['target_unit']->id) {
                 if ($conversion['source_unit']->factor_to_base !== null && $conversion['target_unit']->factor_to_base !== null) {
                     $inverseFactor = Decimal::divide(
                         (string) $conversion['target_unit']->factor_to_base,
