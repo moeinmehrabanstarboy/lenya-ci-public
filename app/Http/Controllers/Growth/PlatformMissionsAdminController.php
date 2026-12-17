@@ -161,6 +161,150 @@ final class PlatformMissionsAdminController extends Controller
         return back()->with('success', $data['decision'] === 'approve' ? 'مأموریت تأیید و امتیاز ثبت شد.' : 'درخواست مأموریت رد شد.');
     }
 
+    public function adjustPoints(Request $request, User $user, PointsLedgerService $points): RedirectResponse
+    {
+        $data = $request->validate([
+            'points' => ['required', 'integer', 'not_in:0', 'between:-100000000,100000000'],
+            'reason' => ['required', 'string', 'min:5', 'max:500'],
+            'expires_at' => ['nullable', 'date', 'after:now'],
+            'operation_key' => ['required', 'string', 'min:12', 'max:120', 'regex:/^[A-Za-z0-9._:-]+$/'],
+        ]);
+
+        if ((int) $data['points'] > 0) {
+            $points->credit(
+                $user,
+                (int) $data['points'],
+                $data['reason'],
+                $data['operation_key'],
+                'admin_adjustment',
+                null,
+                $request->user(),
+                $data['expires_at'] ?? now()->addDays((int) config('platform_missions.points_expire_days', 365)),
+                'manual_credit',
+            );
+        } else {
+            $points->debit(
+                $user,
+                abs((int) $data['points']),
+                $data['reason'],
+                $data['operation_key'],
+                'admin_adjustment',
+                null,
+                $request->user(),
+                'manual_debit',
+            );
+        }
+
+        PlatformMissionAuditEvent::query()->create([
+            'actor_user_id' => $request->user()->getKey(),
+            'subject_user_id' => $user->getKey(),
+            'event_key' => 'points.manually_adjusted',
+            'subject_type' => User::class,
+            'subject_id' => $user->getKey(),
+            'metadata' => ['delta' => (int) $data['points'], 'reason' => $data['reason']],
+            'occurred_at' => now(),
+        ]);
+
+        return back()->with('success', 'تراکنش امتیاز ثبت شد.');
+    }
+
+    public function storeReward(Request $request): RedirectResponse
+    {
+        $data = $request->validate([
+            'title' => ['required', 'string', 'max:180'],
+            'description' => ['nullable', 'string', 'max:5000'],
+            'target_plan_id' => ['required', 'integer', 'exists:plans,id'],
+            'points_cost' => ['required', 'integer', 'min:1', 'max:100000000'],
+            'duration_days' => ['required', 'integer', 'min:1', 'max:365'],
+            'max_total_redemptions' => ['nullable', 'integer', 'min:1'],
+            'max_per_user' => ['required', 'integer', 'min:1', 'max:100'],
+            'starts_at' => ['nullable', 'date'],
+            'ends_at' => ['nullable', 'date', 'after:starts_at'],
+            'status' => ['required', Rule::in(['draft', 'active', 'paused'])],
+        ]);
+
+        $plan = Plan::query()->findOrFail($data['target_plan_id']);
+        if ($plan->code !== 'business' || ! $plan->is_active || ! $plan->entitlements()->exists()) {
+            return back()->withErrors(['target_plan_id' => 'فقط پلن فعال کسب‌وکار دارای قابلیت‌های معتبر قابل انتخاب است.']);
+        }
+
+        $reward = PlatformReward::query()->create([
+            ...$data,
+            'code' => Str::slug($data['title']).'-'.Str::lower(Str::random(8)),
+            'reward_type' => 'temporary_plan',
+            'created_by' => $request->user()->getKey(),
+            'updated_by' => $request->user()->getKey(),
+        ]);
+        $this->audit($request, 'reward.created', $reward);
+
+        return back()->with('success', 'پاداش ایجاد شد.');
+    }
+
+    public function updateReward(Request $request, PlatformReward $reward): RedirectResponse
+    {
+        $data = $request->validate([
+            'title' => ['required', 'string', 'max:180'],
+            'description' => ['nullable', 'string', 'max:5000'],
+            'target_plan_id' => ['required', 'integer', 'exists:plans,id'],
+            'points_cost' => ['required', 'integer', 'min:1', 'max:100000000'],
+            'duration_days' => ['required', 'integer', 'min:1', 'max:365'],
+            'max_total_redemptions' => ['nullable', 'integer', 'min:1'],
+            'max_per_user' => ['required', 'integer', 'min:1', 'max:100'],
+        ]);
+
+        $plan = Plan::query()->findOrFail($data['target_plan_id']);
+        if ($plan->code !== 'business' || ! $plan->is_active || ! $plan->entitlements()->exists()) {
+            return back()->withErrors(['target_plan_id' => 'فقط پلن فعال کسب‌وکار دارای قابلیت‌های معتبر قابل انتخاب است.']);
+        }
+
+        $reward->fill([...$data, 'updated_by' => $request->user()->getKey()]);
+        $reward->save();
+        $this->audit($request, 'reward.updated', $reward);
+
+        return back()->with('success', 'پاداش به‌روزرسانی شد.');
+    }
+
+    public function updateRewardStatus(Request $request, PlatformReward $reward): RedirectResponse
+    {
+        $data = $request->validate(['status' => ['required', Rule::in(['draft', 'active', 'paused', 'archived'])]]);
+        $reward->forceFill(['status' => $data['status'], 'updated_by' => $request->user()->getKey()])->save();
+        $this->audit($request, 'reward.status_changed', $reward, $data);
+
+        return back()->with('success', 'وضعیت پاداش تغییر کرد.');
+    }
+
+    public function users(Request $request): Response
+    {
+        $query = User::query()->select(['id', 'name', 'email'])->withSum([
+            'pointsLedger as earned_points' => fn ($ledger) => $ledger->where('points_delta', '>', 0),
+        ], 'points_delta');
+
+        if ($search = trim((string) $request->query('search'))) {
+            $query->where(fn ($builder) => $builder
+                ->where('name', 'like', '%'.$search.'%')
+                ->orWhere('email', 'like', '%'.$search.'%'));
+        }
+
+        return Inertia::render('admin/missions/users', [
+            'users' => $query->orderBy('name')->paginate(20)->withQueryString(),
+            'filters' => $request->only('search'),
+        ]);
+    }
+
+    public function userDetail(User $user, PointsLedgerService $points): Response
+    {
+        return Inertia::render('admin/missions/user', [
+            'operationKey' => 'admin-adjust:'.Str::uuid(),
+            'user' => $user->only(['id', 'name', 'email']),
+            'balance' => $points->balance($user),
+            'ledger' => $points->history($user, 100)->map(fn ($entry) => $entry->only([
+                'id', 'entry_type', 'points_delta', 'balance_after', 'reason', 'expires_at', 'occurred_at',
+            ])),
+            'progress' => $user->missionProgress()->with('mission:id,title,points_reward')->latest()->limit(50)->get(),
+            'redemptions' => $user->rewardRedemptions()->with('reward:id,title,points_cost')->latest()->limit(50)->get(),
+        ]);
+    }
+
     public function downloadEvidence(Request $request, UserMissionProgress $submission): StreamedResponse
     {
         $path = (string) $submission->evidence_path;
