@@ -452,7 +452,9 @@ export default function HospitalityReservationWizard() {
     } | null>(null);
 
     const nights = nightsBetween(arrivalDate, departureDate);
-    const selectedRoom = availability?.rooms.find(
+    const bookableRooms =
+        availability?.rooms.filter((room) => room.rates.length > 0) ?? [];
+    const selectedRoom = bookableRooms.find(
         (room) => String(room.id) === selectedRoomId,
     );
     const selectedRate = selectedRoom?.rates.find(
@@ -1155,7 +1157,7 @@ export default function HospitalityReservationWizard() {
                                                     </span>
                                                 </div>
 
-                                                {availability.rooms.length ===
+                                                {bookableRooms.length ===
                                                 0 ? (
                                                     <div
                                                         role="status"
@@ -1184,7 +1186,7 @@ export default function HospitalityReservationWizard() {
                                                     </div>
                                                 ) : (
                                                     <div className="grid gap-3">
-                                                        {availability.rooms.map(
+                                                        {bookableRooms.map(
                                                             (room) => {
                                                                 const isSelected =
                                                                     selectedRoomId ===
