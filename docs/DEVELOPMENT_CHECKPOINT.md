@@ -4931,3 +4931,13 @@ All validation below ran against feature HEAD `41df52134434a293a272a589d7be479c1
 - Exact-head workflows for c5b3fdc are pending: tests run 50155212448, frontend format run 50155212599, security audit 50155212578. No result is claimed yet.
 - Browser acceptance for real authenticated navigation/history and WAMP acceptance are still outstanding. Continue fixing any scanner/CI failures before declaring SPA completion.
 - main remains 0339f608ea3055254128e7008210a1311838a14d and untouched; all changes remain on development.
+
+
+## SPA form navigation sweep — 2026-12-17
+
+- Additional sweep of all 132 page modules for native forms found one true full-document GET navigation: resources/js/pages/workspaces/payroll/reports/index.tsx.
+- Converted that form to the Inertia Form component with GET, preserveScroll and preserveState so report filtering updates the Inertia page instead of performing a document reload.
+- Added a contract test to protect this behavior. The wider SPA contract now scans page/component modules for native internal anchors and hard location.assign/replace navigations; explicit downloads, external/new-tab links and fragment anchors remain native.
+- Source/test commit: b51f9daac5cb89a809b156bf4faf0e0fcb9c87ee.
+- Exact-head workflows started: tests 50155782419 (quality queued), MySQL 50155782445 (in progress), security audit 50155782553 (in progress). No green test/build claim until all complete.
+- main remains unchanged; only development is modified.
