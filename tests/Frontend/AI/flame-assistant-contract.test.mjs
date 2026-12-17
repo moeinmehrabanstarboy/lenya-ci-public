@@ -21,106 +21,127 @@ const experienceStyles = read(
     'resources/js/components/ai/lenya-ai-experience.css',
 );
 
-void test('flame visual keeps the transparent canvas and the original wake/orbit states', () => {
-    assert.match(visual, /getContext\('2d', \{ alpha: true \}\)/);
-    assert.match(visual, /flame-active-change/);
-    assert.match(visual, /orbitMode = next \? 'entering' : 'exiting'/);
-    assert.match(visual, /eyeMode = 'waking'/);
-    assert.match(visual, /eyeMode = 'sleeping'/);
-    assert.match(visual, /haloProgress = 0/);
-    assert.match(visual, /orbitMode === 'visible'/);
-    assert.match(
-        visualStyles,
-        /\.flame-assistant-visual\s*\{[\s\S]*?background:\s*transparent/,
-    );
-});
+void test(
+    'flame visual keeps the transparent canvas and the original wake/orbit states',
+    () => {
+        assert.match(visual, /getContext\('2d', \{ alpha: true \}\)/);
+        assert.match(visual, /flame-active-change/);
+        assert.match(visual, /orbitMode = next \? 'entering' : 'exiting'/);
+        assert.match(visual, /eyeMode = 'waking'/);
+        assert.match(visual, /eyeMode = 'sleeping'/);
+        assert.match(visual, /haloProgress = 0/);
+        assert.match(visual, /orbitMode === 'visible'/);
+        assert.match(
+            visualStyles,
+            /\.flame-assistant-visual\s*\{[\s\S]*?background:\s*transparent/,
+        );
+    },
+);
 
-void test('canvas animation releases browser resources and respects reduced motion', () => {
-    assert.match(visual, /cancelAnimationFrame\(animationFrame\)/);
-    assert.match(visual, /observer\?\.disconnect\(\)/);
-    assert.match(visual, /prefers-reduced-motion:\s*reduce/);
-    assert.match(visualStyles, /prefers-reduced-motion:\s*reduce/);
-    assert.match(visual, /visibilitychange/);
-});
+void test(
+    'canvas animation releases browser resources and respects reduced motion',
+    () => {
+        assert.match(visual, /cancelAnimationFrame\(animationFrame\)/);
+        assert.match(visual, /observer\?\.disconnect\(\)/);
+        assert.match(visual, /prefers-reduced-motion:\s*reduce/);
+        assert.match(visualStyles, /prefers-reduced-motion:\s*reduce/);
+        assert.match(visual, /visibilitychange/);
+    },
+);
 
-void test('only the AI launcher uses the flame; the launcher retains voice and keyboard access', () => {
-    assert.match(host, /FlameAssistantVisual/);
-    assert.doesNotMatch(host, /MessageCircle/);
-    assert.match(host, /onFlameClick=\{toggleAssistant\}/);
-    assert.ok(host.includes("'باز کردن دستیار هوشمند'"));
-    assert.ok(host.includes("'بستن دستیار هوشمند'"));
-    assert.match(host, /url\.split\('\?'\)\[0\] === '\/ai'/);
-    assert.match(host, /<AssistantLauncher \/>/);
-    assert.match(host, /onMicrophoneClick=\{openVoiceComposer\}/);
-    assert.match(host, /showMicrophone=\{!open\}/);
-    assert.match(visual, /data-visible=\{active && showMicrophone/);
-    assert.match(visual, /disabled=\{!active \|\| !showMicrophone/);
-    assert.match(visual, /lenya-ai:flame-voice-start/);
-    assert.match(visual, /lenya-ai:flame-voice-stop/);
-    assert.match(visual, /onPointerDown=/);
-    assert.match(visual, /onPointerUp=/);
-    assert.match(composer, /lenya-ai:flame-voice-start/);
-    assert.match(composer, /lenya-ai:flame-voice-stop/);
-    assert.match(composer, /voice\.startRecording\(\)/);
-    assert.match(composer, /voice\.stopRecording\(\)/);
-    assert.match(host, /focus\(\{ preventScroll: true \}\)/);
-});
+void test(
+    'only the AI launcher uses the flame; the launcher retains voice and keyboard access',
+    () => {
+        assert.match(host, /FlameAssistantVisual/);
+        assert.doesNotMatch(host, /MessageCircle/);
+        assert.match(host, /onFlameClick=\{toggleAssistant\}/);
+        assert.ok(host.includes("'باز کردن دستیار هوشمند'"));
+        assert.ok(host.includes("'بستن دستیار هوشمند'"));
+        assert.match(host, /url\.split\('\?'\)\[0\] === '\/ai'/);
+        assert.match(host, /<AssistantLauncher \/>/);
+        assert.match(host, /onMicrophoneClick=\{openVoiceComposer\}/);
+        assert.match(host, /showMicrophone=\{!open\}/);
+        assert.match(visual, /data-visible=\{active && showMicrophone/);
+        assert.match(visual, /disabled=\{!active \|\| !showMicrophone/);
+        assert.match(visual, /lenya-ai:flame-voice-start/);
+        assert.match(visual, /lenya-ai:flame-voice-stop/);
+        assert.match(visual, /onPointerDown=/);
+        assert.match(visual, /onPointerUp=/);
+        assert.match(composer, /lenya-ai:flame-voice-start/);
+        assert.match(composer, /lenya-ai:flame-voice-stop/);
+        assert.match(composer, /voice\.startRecording\(\)/);
+        assert.match(composer, /voice\.stopRecording\(\)/);
+        assert.match(host, /focus\(\{ preventScroll: true \}\)/);
+    },
+);
 
-void test('floating panel reuses the established AI chat and its three interaction modes', () => {
-    assert.match(panel, /<AssistantChat/);
-    assert.match(panel, /experienceMode=\{experienceMode\}/);
-    assert.match(panel, /onAssistantStatusChange=\{onStatusChange\}/);
-    assert.match(panel, /'voice-message'/);
-    assert.match(panel, /'live-voice'/);
-});
+void test(
+    'floating panel reuses the established AI chat and its three interaction modes',
+    () => {
+        assert.match(panel, /<AssistantChat/);
+        assert.match(panel, /experienceMode=\{experienceMode\}/);
+        assert.match(panel, /onAssistantStatusChange=\{onStatusChange\}/);
+        assert.match(panel, /'voice-message'/);
+        assert.match(panel, /'live-voice'/);
+    },
+);
 
-void test('flame status is sourced from real runtime, text and voice activity', () => {
-    assert.match(
-        chat,
-        /runtimeStatus === 'error' \|\| runtimeStatus === 'unavailable'/,
-    );
-    assert.match(chat, /chat\.sending/);
-    assert.match(chat, /onAssistantStatusChange=\{setComposerStatus\}/);
-    assert.match(composer, /liveVoice\.status === 'recording'/);
-    assert.match(composer, /liveVoice\.status === 'speaking'/);
-    assert.match(composer, /voice\.status === 'transcribing'/);
-    assert.match(
-        composer,
-        /onAssistantStatusChange\?\.\(assistantVisualStatus\)/,
-    );
-});
+void test(
+    'flame status is sourced from real runtime, text and voice activity',
+    () => {
+        assert.match(
+            chat,
+            /runtimeStatus === 'error' \|\| runtimeStatus === 'unavailable'/,
+        );
+        assert.match(chat, /chat\.sending/);
+        assert.match(chat, /onAssistantStatusChange=\{setComposerStatus\}/);
+        assert.match(composer, /liveVoice\.status === 'recording'/);
+        assert.match(composer, /liveVoice\.status === 'speaking'/);
+        assert.match(composer, /voice\.status === 'transcribing'/);
+        assert.match(
+            composer,
+            /onAssistantStatusChange\?\.\(assistantVisualStatus\)/,
+        );
+    },
+);
 
-void test('full AI page uses the flame and retains text, voice-message and live-voice chat', () => {
-    assert.match(experience, /<FlameAssistantVisual/);
-    assert.match(experience, /<AssistantChat/);
-    assert.match(experience, /'voice-message'/);
-    assert.match(experience, /'live-voice'/);
-    assert.match(experience, /onAssistantStatusChange=\{setAssistantStatus\}/);
-    assert.match(experience, /navigationSection=\{navigationSection\}/);
-});
+void test(
+    'full AI page uses the flame and retains text, voice-message and live-voice chat',
+    () => {
+        assert.match(experience, /<FlameAssistantVisual/);
+        assert.match(experience, /<AssistantChat/);
+        assert.match(experience, /'voice-message'/);
+        assert.match(experience, /'live-voice'/);
+        assert.match(experience, /onAssistantStatusChange=\{setAssistantStatus\}/);
+        assert.match(experience, /navigationSection=\{navigationSection\}/);
+    },
+);
 
-void test('floating modal uses a persistent accessible portal and transitions without unmounting the flame', () => {
-    assert.ok(panel.includes('createPortal('));
-    assert.ok(panel.includes('document.body'));
-    assert.ok(panel.includes('setPortalReady(true)'));
-    assert.ok(panel.includes('if (!portalReady) return null;'));
-    assert.ok(panel.includes("role={open ? 'dialog' : undefined}"));
-    assert.ok(panel.includes('aria-modal={open ? true : undefined}'));
-    assert.ok(panel.includes('aria-hidden={!open}'));
-    assert.ok(panel.includes('inert={!open}'));
-    assert.ok(panel.includes("data-open={open ? 'true' : 'false'}"));
-    assert.ok(panel.includes('event.target === event.currentTarget'));
-    assert.ok(panel.includes('if (!open || !portalReady) return;'));
-    assert.ok(panelStyles.includes('.flame-assistant-overlay {'));
-    assert.ok(panelStyles.includes('z-index: 2147483000;'));
-    assert.ok(panelStyles.includes('pointer-events: none;'));
-    assert.ok(panelStyles.includes('transition: opacity 460ms'));
-    assert.ok(panelStyles.includes('transform 520ms cubic-bezier'));
-    assert.ok(panelStyles.includes('visibility: hidden;'));
-    assert.ok(panelStyles.includes('height: min(92dvh, 52rem);'));
-    assert.match(host, /<AssistantFloatingPanel\s+open=\{open\}/);
-    assert.ok(host.includes('launcher={launcher}'));
-});
+void test(
+    'floating modal uses a persistent accessible portal and transitions without unmounting the flame',
+    () => {
+        assert.ok(panel.includes('createPortal('));
+        assert.ok(panel.includes('document.body'));
+        assert.ok(panel.includes('setPortalReady(true)'));
+        assert.ok(panel.includes('if (!portalReady) return null;'));
+        assert.ok(panel.includes("role={open ? 'dialog' : undefined}"));
+        assert.ok(panel.includes('aria-modal={open ? true : undefined}'));
+        assert.ok(panel.includes('aria-hidden={!open}'));
+        assert.ok(panel.includes('inert={!open}'));
+        assert.ok(panel.includes("data-open={open ? 'true' : 'false'}"));
+        assert.ok(panel.includes('event.target === event.currentTarget'));
+        assert.ok(panel.includes('if (!open || !portalReady) return;'));
+        assert.ok(panelStyles.includes('.flame-assistant-overlay {'));
+        assert.ok(panelStyles.includes('z-index: 2147483000;'));
+        assert.ok(panelStyles.includes('pointer-events: none;'));
+        assert.ok(panelStyles.includes('transition: opacity 460ms'));
+        assert.ok(panelStyles.includes('transform 520ms cubic-bezier'));
+        assert.ok(panelStyles.includes('visibility: hidden;'));
+        assert.ok(panelStyles.includes('height: min(92dvh, 52rem);'));
+        assert.match(host, /<AssistantFloatingPanel\s+open=\{open\}/);
+        assert.ok(host.includes('launcher={launcher}'));
+    },
+);
 
 void test('AI chat surfaces hide the redundant inner toolbar', () => {
     assert.ok(chat.includes('hideHeader = false'));
@@ -144,41 +165,50 @@ void test('launcher flame and microphone have separate spacing', () => {
     assert.ok(visualStyles.includes('margin-top: 8px;'));
 });
 
-void test('text composer stays compact and expands without growing past its limit', () => {
-    assert.ok(composer.includes('rows={1}'));
-    assert.ok(composer.includes('textarea.scrollHeight'));
-    assert.ok(composer.includes('min-h-10'));
-    assert.ok(composer.includes('max-h-36'));
-    const resizeLogic = composer.slice(
-        composer.indexOf('const nextHeight'),
-        composer.indexOf('textarea.style.overflowY'),
-    );
-    assert.ok(resizeLogic.includes('144'));
-    assert.ok(panelStyles.includes('height: 40px;'));
-    assert.ok(panelStyles.includes('max-height: 144px;'));
-    assert.ok(composer.includes('rounded-[1.25rem]'));
-    assert.ok(composer.includes('text-[13px]'));
-    assert.ok(composer.includes('size-9'));
-});
+void test(
+    'text composer stays compact and expands without growing past its limit',
+    () => {
+        assert.ok(composer.includes('rows={1}'));
+        assert.ok(composer.includes('textarea.scrollHeight'));
+        assert.ok(composer.includes('min-h-10'));
+        assert.ok(composer.includes('max-h-36'));
+        const resizeLogic = composer.slice(
+            composer.indexOf('const nextHeight'),
+            composer.indexOf('textarea.style.overflowY'),
+        );
+        assert.ok(resizeLogic.includes('144'));
+        assert.ok(panelStyles.includes('height: 40px;'));
+        assert.ok(panelStyles.includes('max-height: 144px;'));
+        assert.ok(composer.includes('rounded-[1.25rem]'));
+        assert.ok(composer.includes('text-[13px]'));
+        assert.ok(composer.includes('size-9'));
+    },
+);
 
-void test('welcome content uses the extra vertical room left by the removed toolbar', () => {
-    assert.ok(
-        experienceStyles.includes('padding-top: clamp(1.5rem, 5vh, 3.25rem);'),
-    );
-});
+void test(
+    'welcome content uses the extra vertical room left by the removed toolbar',
+    () => {
+        assert.ok(
+            experienceStyles.includes('padding-top: clamp(1.5rem, 5vh, 3.25rem);'),
+        );
+    },
+);
 
-void test('flame eyes use a larger high-contrast angular visor with a readable inner core', () => {
-    assert.ok(visual.includes('Larger mirrored visor geometry'));
-    assert.ok(visual.includes('scale * 0.17'));
-    assert.ok(visual.includes('eyeWidth * 0.5'));
-    assert.ok(visual.includes("eyeFill.addColorStop(0, '#061729')"));
-    assert.ok(visual.includes("eyeFill.addColorStop(1, '#69eaff')"));
-    assert.ok(visual.includes('eyeWidth * 0.2, -eyeHeight * 0.34'));
-    assert.ok(visual.includes("context.strokeStyle = '#d6fcff'"));
-    assert.ok(!visual.includes('const irisRadius'));
-    assert.ok(visual.includes("eyeMode === 'sleeping'"));
-    assert.ok(visual.includes('[1220, 1]'));
-});
+void test(
+    'flame eyes use a larger high-contrast angular visor with a readable inner core',
+    () => {
+        assert.ok(visual.includes('Larger mirrored visor geometry'));
+        assert.ok(visual.includes('scale * 0.17'));
+        assert.ok(visual.includes('eyeWidth * 0.5'));
+        assert.ok(visual.includes("eyeFill.addColorStop(0, '#061729')"));
+        assert.ok(visual.includes("eyeFill.addColorStop(1, '#69eaff')"));
+        assert.ok(visual.includes('eyeWidth * 0.2, -eyeHeight * 0.34'));
+        assert.ok(visual.includes("context.strokeStyle = '#d6fcff'"));
+        assert.ok(!visual.includes('const irisRadius'));
+        assert.ok(visual.includes("eyeMode === 'sleeping'"));
+        assert.ok(visual.includes('[1220, 1]'));
+    },
+);
 
 void test('audio messages and media controls have readable contrast', () => {
     assert.ok(panel.includes('flame-assistant-panel dark'));
@@ -195,22 +225,25 @@ void test('audio messages and media controls have readable contrast', () => {
     assert.ok(panelStyles.includes('color-scheme: dark'));
 });
 
-void test('voice-message and live-voice controls use distinct state colors', () => {
-    assert.ok(composer.includes('data-experience-mode={experienceMode}'));
-    assert.ok(composer.includes('data-voice-control="message"'));
-    assert.ok(composer.includes('data-live-voice-status={liveVoice.status}'));
-    assert.ok(
-        panelStyles.includes(
-            "[data-voice-control='message'][data-voice-status='recording']",
-        ),
-    );
-    assert.ok(
-        panelStyles.includes(
-            "#lenya-live-voice-stage[data-live-voice-status='speaking']",
-        ),
-    );
-    assert.ok(panelStyles.includes('background: #07172d !important;'));
-});
+void test(
+    'voice-message and live-voice controls use distinct state colors',
+    () => {
+        assert.ok(composer.includes('data-experience-mode={experienceMode}'));
+        assert.ok(composer.includes('data-voice-control="message"'));
+        assert.ok(composer.includes('data-live-voice-status={liveVoice.status}'));
+        assert.ok(
+            panelStyles.includes(
+                "[data-voice-control='message'][data-voice-status='recording']",
+            ),
+        );
+        assert.ok(
+            panelStyles.includes(
+                "#lenya-live-voice-stage[data-live-voice-status='speaking']",
+            ),
+        );
+        assert.ok(panelStyles.includes('background: #07172d !important;'));
+    },
+);
 
 void test('chat viewport styling follows the selected voice mode', () => {
     assert.ok(chat.includes('data-experience-mode={experienceMode}'));
@@ -222,6 +255,9 @@ void test('chat viewport styling follows the selected voice mode', () => {
     );
 });
 
-void test('launcher remains above the floating panel and keeps its normal stacking level after close', () => {
-    assert.match(host, /style=\{\{ zIndex: open \? 2 : 80 \}\}/);
-});
+void test(
+    'launcher remains above the floating panel and keeps its normal stacking level after close',
+    () => {
+        assert.match(host, /style=\{\{ zIndex: open \? 2 : 80 \}\}/);
+    },
+);
