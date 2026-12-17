@@ -44,18 +44,21 @@ final class VerticalOperationsReadToolTest extends TestCase
                 'tool_key' => 'hospitality.overview.read',
                 'module' => 'hospitality',
                 'expected_key' => 'rooms',
+                'detail_section' => 'reservations',
             ],
             [
                 'business_type' => 'restaurant',
                 'tool_key' => 'restaurant.overview.read',
                 'module' => 'restaurant',
                 'expected_key' => 'orders',
+                'detail_section' => 'menu',
             ],
             [
                 'business_type' => 'gaming_center',
                 'tool_key' => 'gaming.overview.read',
                 'module' => 'gaming',
                 'expected_key' => 'sessions',
+                'detail_section' => 'stations',
             ],
         ];
 
@@ -68,7 +71,19 @@ final class VerticalOperationsReadToolTest extends TestCase
             $keys = array_column($definitions, 'key');
 
             $this->assertContains($case['tool_key'], $keys);
-            $this->assertCount(1, $definitions, 'Only the current business profile may expose its vertical summary tool.');
+            $this->assertContains('vertical.records.read', $keys);
+            $this->assertCount(2, $definitions, 'Only the current business profile may expose its own summary and detail tools.');
+
+            $detailDefinition = collect($definitions)->firstWhere('key', 'vertical.records.read');
+            $this->assertIsArray($detailDefinition);
+            $this->assertSame(
+                [$case['module']],
+                $detailDefinition['parameters']['properties']['module']['enum'],
+            );
+            $this->assertContains(
+                $case['detail_section'],
+                $detailDefinition['parameters']['properties']['section']['enum'],
+            );
 
             $before = [
                 'branches' => DB::table('branches')
@@ -93,7 +108,21 @@ final class VerticalOperationsReadToolTest extends TestCase
             $this->assertArrayHasKey($case['expected_key'], $summary);
             $this->assertArrayHasKey('privacy', $summary);
 
-            $encoded = json_encode($summary, JSON_THROW_ON_ERROR | JSON_UNESCAPED_UNICODE);
+            $details = $provider->preview('vertical.records.read', [
+                'module' => $case['module'],
+                'section' => $case['detail_section'],
+                'limit' => 7,
+            ], $context);
+            $this->assertSame($case['module'], $details['module']);
+            $this->assertSame($case['detail_section'], $details['section']);
+            $this->assertSame(7, $details['requested_limit']);
+            $this->assertLessThanOrEqual(7, count($details['records']));
+            $this->assertArrayHasKey('source_may_be_truncated', $details);
+
+            $encoded = json_encode([
+                'summary' => $summary,
+                'details' => $details,
+            ], JSON_THROW_ON_ERROR | JSON_UNESCAPED_UNICODE);
             foreach ([
                 'guest_email',
                 'guest_phone',
@@ -124,6 +153,17 @@ final class VerticalOperationsReadToolTest extends TestCase
 
             $this->assertSame($before, $after, 'Operational read tools must not write business, audit or action records.');
         }
+    }
+
+    public function test_detail_read_rejects_a_section_from_another_vertical_profile(): void
+    {
+        [, , , , $context] = $this->createBusinessContext('hotel');
+
+        $this->expectException(AuthorizationException::class);
+        app(VerticalOperationsReadToolProvider::class)->preview('vertical.records.read', [
+            'module' => 'hospitality',
+            'section' => 'orders',
+        ], $context);
     }
 
     public function test_vertical_read_tool_rechecks_branch_membership_when_a_branch_is_explicitly_selected(): void
