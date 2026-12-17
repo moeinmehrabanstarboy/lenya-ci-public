@@ -1479,7 +1479,7 @@ void test('the shared Card primitive collapses form-bearing cards across every I
     );
     assert.doesNotMatch(disclosure, /from ['"]@\/components\/ui\/card['"]/);
     assert.match(financeKit, /export function SectionCard/);
-    assert.match(financeKit, /return <Card/);
+    assert.match(financeKit, /return\s*\(\s*<Card/);
     assert.match(
         organizationSection,
         /<Card\s+forceCollapsible/,
@@ -1699,7 +1699,7 @@ void test('personal finance form cards use the shared disclosure-aware SectionCa
         'resources/js/components/verticals/personal-finance/finance-kit.tsx',
     );
     assert.match(financeKit, /export function SectionCard/);
-    assert.match(financeKit, /return <Card/);
+    assert.match(financeKit, /return\s*\(\s*<Card/);
 });
 
 void test('payables payment form remains inside the shared disclosure-aware Card', () => {
