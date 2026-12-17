@@ -568,7 +568,7 @@ function Lines({
                 const selectedProduct = availableProducts.find(
                     (product) => Number(product.id) === Number(line.product_id),
                 );
-                const productUnit = scalarString(selectedProduct?.unit);
+                const productUnit = scalarString(selectedProduct?.unit_ucum_code ?? selectedProduct?.unit).toLowerCase();
                 const stockUnitId = scalarString(selectedProduct?.unit_id);
                 const allowedUnitIds = new Set<string>(stockUnitId ? [stockUnitId] : []);
                 if (selectedProduct && allowAlternateUnits) {
@@ -637,7 +637,7 @@ function Lines({
                                         unit_price: usesPriceList
                                             ? (priceMap?.[Number(v)] ?? '')
                                             : line.unit_price,
-                                        weight_unit: scalarString(product?.unit),
+                                        weight_unit: scalarString(product?.unit_ucum_code ?? product?.unit),
                                         unit_id: scalarString(product?.unit_id),
                                     });
                                 }}
@@ -835,7 +835,7 @@ function WeightEditCard({
     item: Row;
     kind: 'purchase' | 'sale';
 }) {
-    const productUnit = scalarString(item.product_unit).toLowerCase();
+    const productUnit = scalarString(item.product_unit_ucum_code ?? item.product_unit).toLowerCase();
     const [expanded, setExpanded] = useState(false);
     const form = useForm({
         weight_method:
@@ -3671,7 +3671,7 @@ export default function OperationsLivePage({
                                                     (line) =>
                                                         ['g', 'kg'].includes(
                                                             scalarString(
-                                                                line.product_unit,
+                                                                line.product_unit_ucum_code ?? line.product_unit,
                                                             ).toLowerCase(),
                                                         ),
                                                 ) ? (
@@ -3689,7 +3689,7 @@ export default function OperationsLivePage({
                                                                             'kg',
                                                                         ].includes(
                                                                             scalarString(
-                                                                                line.product_unit,
+                                                                                line.product_unit_ucum_code ?? line.product_unit,
                                                                             ).toLowerCase(),
                                                                         ),
                                                                 )
@@ -3748,7 +3748,7 @@ export default function OperationsLivePage({
                                                                 const prefix = `receipt_${row.id}_${line.id}`;
                                                                 const productUnit =
                                                                     scalarString(
-                                                                        line.product_unit,
+                                                                        line.product_unit_ucum_code ?? line.product_unit,
                                                                     ).toLowerCase();
                                                                 const weightEnabled =
                                                                     [
@@ -4035,7 +4035,7 @@ export default function OperationsLivePage({
                                                                                                           prefix +
                                                                                                               '_unit',
                                                                                                           scalarString(
-                                                                                                              line.product_unit,
+                                                                                                              line.product_unit_ucum_code ?? line.product_unit,
                                                                                                           ),
                                                                                                       ),
                                                                                                   gross_weight:
