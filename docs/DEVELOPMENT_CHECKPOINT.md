@@ -5046,3 +5046,12 @@ All validation below ran against feature HEAD `41df52134434a293a272a589d7be479c1
 - runهای قبلی روی commit `52bcea9...` با push اصلاح MIME لغو شدند و نتیجه نهایی محسوب نمی‌شوند.
 - آخرین compare قبلی feature برابر 187 commit جلو و صفر عقب از development بود؛ بعد از commit مستند حاضر compare نهایی دوباره بررسی شود.
 - هیچ merge/PR یا تغییری روی development/main انجام نشده است.
+
+
+## تغییر مبنای development پس از پیشرفت PWA (2026-12-17)
+- شاخه `development` اکنون روی `f060d3369a710d5fd2e4feca8b59902a43f3ad4d` است و نسبت به merge-base مأموریت (`0339f608ea3055254128e7008210a1311838a14d`) صد commit جلو رفته است؛ آخرین promotion مربوط به PR #167 و ادغام SPA/PWA است.
+- شاخه مأموریت نسبت به development فعلی 188 commit جلو و 100 commit عقب است؛ وضعیت compare: diverged.
+- تغییرات جدید development عمدتاً PWA، runtime route inventory، اصلاحات Dashboard/Tenant switching و UI inventory هستند. فایل‌های هم‌پوشان مستقیم در compare شامل `package.json` و `docs/DEVELOPMENT_CHECKPOINT.md` هستند؛ ادغام احتمالی نیازمند تطبیق این دو فایل و اجرای مجدد CI است.
+- هیچ merge، rebase، cherry-pick یا force-push انجام نشده؛ شاخه مأموریت مستقل باقی مانده و `development`/`main` دست‌نخورده‌اند.
+- برای تست محلی مستقل می‌توان feature branch را جداگانه checkout/worktree کرد؛ اما این نسخه شامل 100 commit جدید development نیست و نباید به‌عنوان build یکپارچه با HEAD فعلی development معرفی شود.
+- قبل از هر integration، اجازه صریح مالک لازم است؛ پس از اجازه، ابتدا package scripts و checkpoint را با نسخه development جدید reconcile کن و سپس migration/CI را از نو اجرا کن.
