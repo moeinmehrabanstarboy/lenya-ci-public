@@ -4,7 +4,7 @@
 **Repository:** `moeinmehrabanstarboy/lenya-ci-public`  
 **Work branch:** `feature/reservation-checkin-checkout-lifecycle`  
 **Base branch:** `development`  
-**Branch HEAD:** `c4cc8ae4280bb1df38d47d4cdf1487d6704696ad`
+**Branch HEAD:** `72a6ea54e388c037cb225a0c0647191f3f23d7a6`
 **Last application-code HEAD validated by CI:** `b59c6183a3207d301f1d52a52695c847732c4d84`  
 **Base SHA at branch creation:** `f09302e96c3c4c9c4998e4ff9d6117b58664fc75`  
 **Current development HEAD (verified):** `bb76ade874a4b9d08e62ba0cee5b72af07856ae3`  
@@ -94,71 +94,83 @@ Migration جدید افزایشی است و فیلدهای ساعت رزرو، a
 
 ## تحویل محلی — Windows / WAMP
 
-مسیر پروژه فعلی شناخته‌شده: `C:\\wamp64\\www\\lenya`. برای حفظ شاخه‌ها و worktreeهای موجود، نسخه آزمایشی را در clone مستقل `C:\\wamp64\\www\\lenya-hospitality-test` دریافت کن؛ پوشه قبلی را تغییر نده.
+**روش نصب:** clone جداگانه؛ پوشهٔ فعلی، شاخه‌ها و worktreeهای موجود در `C:\\wamp64\\www\\lenya` تغییر نکنند.
 
-**۱. دریافت شاخه**  
-ابتدا در PowerShell:
+**۱. Clone شاخهٔ آزمایشی**
+
+ابتدا مطمئن شو مقصد وجود ندارد؛ پوشهٔ موجود را overwrite نکن:
 
 ```powershell
-Set-Location C:\\wamp64\\www\\lenya
-
-if ((git status --porcelain).Length -ne 0) {
-    throw "Working tree is not clean. Inspect and commit or stash local changes before switching."
-}
-
-git fetch origin
-
+$repo = "https://github.com/moeinmehrabanstarboy/lenya-ci-public.git"
 $branch = "feature/reservation-checkin-checkout-lifecycle"
-$localBranch = git branch --list $branch
+$target = "C:\\wamp64\\www\\lenya-hospitality-test"
+$source = "C:\\wamp64\\www\\lenya"
 
-if ($localBranch) {
-    git switch $branch
-    git pull --ff-only origin $branch
-} else {
-    git switch --track -c $branch "origin/$branch"
+if (Test-Path $target) {
+    throw "Destination already exists. Do not overwrite it."
 }
 
-git rev-parse HEAD
+git clone --single-branch --branch $branch $repo $target
+if ($LASTEXITCODE -ne 0) {
+    throw "Git clone failed."
+}
+
+if (!(Test-Path "$source\\.env")) {
+    throw "Source .env not found. Configure a local .env for the test clone before continuing."
+}
+
+Copy-Item "$source\\.env" "$target\\.env"
+Set-Location $target
 ```
 
-خروجی HEAD مورد انتظار: `b59c6183a3207d301f1d52a52695c847732c4d84`.
+**۲. پایگاه دادهٔ آزمایشی مستقل**
 
-**۲. پایگاه داده آزمایشی جداگانه**
+- از دیتابیس فعلی با phpMyAdmin یا ابزار MySQL یک SQL backup بگیر.
+- دیتابیس مستقلی با نام `lenya_hospitality_test` بساز و backup را در همان دیتابیس import کن.
+- فایل `.env` داخل clone آزمایشی را باز کن؛ فقط همان فایل را تغییر بده:
+  - `DB_DATABASE=lenya_hospitality_test`
+  - `APP_URL=http://127.0.0.1:8001`
+  - `DB_CONNECTION`، `DB_HOST`، `DB_PORT` و اعتبارنامه‌ها را با تنظیم درست WAMP هماهنگ کن.
+- قبل از migration، در PowerShell نام دیتابیس فعال را بررسی کن:
 
-- پیش از هر migration از دیتابیس فعلی SQL backup بگیر.
-- یک دیتابیس آزمایشی جدا مانند `lenya_hospitality_test` بساز و در صورت نیاز یک کپی از backup به آن وارد کن.
-- فقط تنظیم `DB_DATABASE` در محیط آزمایشی را به دیتابیس تست تغییر بده؛ اعتبارنامه‌ها را در چت یا لاگ قرار نده.
-- قبل از اجرای migration، اتصال برنامه را با نام دیتابیس آزمایشی بررسی کن.
-- اجرای `php artisan migrate:fresh` روی داده‌های کاربر ممنوع است.
+```powershell
+php artisan config:clear
+php artisan tinker --execute="dump(DB::connection()->getDatabaseName());"
+```
 
-**۳. نصب و اجرا**
+خروجی باید دقیقاً `lenya_hospitality_test` باشد. اگر نام دیگری بود، migration را اجرا نکن.
+
+**۳. نصب و build**
 
 ```powershell
 composer install --no-interaction
 npm ci
-php artisan config:clear
 php artisan migrate
 npm run build
 ```
 
-در ترمینال جدا برای زمان‌بند محلی:
+اجرای `php artisan migrate:fresh` روی این پروژه یا دیتابیس کاربر ممنوع است.
+
+**۴. اجرا**
+
+در ترمینال اول:
 
 ```powershell
 php artisan schedule:work
 ```
 
-در ترمینال دیگر برای وب:
+در ترمینال دوم:
 
 ```powershell
 php artisan serve --host=127.0.0.1 --port=8001
 ```
 
-نشانی محلی: `http://127.0.0.1:8001`. از داخل workspace و branch موردنظر وارد بخش Hospitality، رزروها و پرونده اقامت شو.
+نسخهٔ آزمایشی در `http://127.0.0.1:8001` باز می‌شود؛ برنامهٔ قبلی روی پورت ۸۰۰۰ دست‌نخورده می‌ماند.
 
 ## اقدام بعدی
 
-- دریافت شاخه روی سیستم محلی، تهیهٔ backup و اجرای migration فقط روی دیتابیس آزمایشی.
+- دریافت clone مستقل و کپی دیتابیس به `lenya_hospitality_test`.
 - آزمایش سناریوهای پذیرش، تمدید، پرداخت جزئی/کامل، بازپرداخت رزرو لغوشده/منقضی و خروج روی مرورگر دسکتاپ و موبایل.
-- هر خطای محلی را با متن خطا و بدون اطلاعات محرمانه ثبت و روی همین شاخه اصلاح کن.
+- خطاهای محلی را بدون ارسال اطلاعات محرمانه روی همین شاخه اصلاح کن.
 
-**وضعیت تحویل:** شاخهٔ مستقل push شده و تمام CIهای دقیق HEAD سبز هستند؛ آمادهٔ انتقال به محیط آزمایشی محلی است. هیچ Merge انجام نشده است.
+**وضعیت تحویل:** CI روی کد برنامهٔ `b59c6183a3207d301f1d52a52695c847732c4d84` سبز است؛ آخرین HEAD شاخه شامل Checkpointهای به‌روز است. هیچ Merge انجام نشده است.
