@@ -5276,3 +5276,14 @@ All validation below ran against feature HEAD `41df52134434a293a272a589d7be479c1
 - Remaining: exact-head PHP/SQLite, MySQL 8.4, security, frontend contracts/build/typecheck, payment/WAMP validation and owner-side Windows/WAMP browser acceptance.
 
 **Next:** inspect exact-head CI and resolve every remaining failure before declaring the branch release-ready.
+
+
+## Post-merge verification — Platform Missions & Rewards — 2026-12-17
+- PR #168 was merged into `development` with GitHub reporting merge commit `2703ee8816833fed5ec946f0149e1ed25e50749b`; the merge commit parents are the previously recorded development HEAD and feature HEAD `b3b41ceb0ac43fb450fd2c1cf626772a00b8abca`.
+- `development` after merge: `2703ee8816833fed5ec946f0149e1ed25e50749b`. `main` verified unchanged at `0339f608ea3055254128e7008210a1311838a14d`.
+- PR #168 is closed with `merged=true`. Feature branch is an ancestor of development (44 commits ahead, 0 behind); no force update or branch deletion was used.
+- Exact merge-head CI at last poll: tests run `50185137292` in progress (SQLite full PHPUnit stage); MySQL 8.4 run `50185137439` in progress; security audit `50185137374` in progress; frontend formatter `50185137361` in progress; Growth validation `50185137367` in progress; WAMP/AI setup validation `50185137609` in progress. No success is claimed while these are pending.
+- Two test fixes were included in the merge tree: partial Inertia response contract assertion and tenant-switch fixture workspace membership. They require exact-head CI confirmation.
+- Owner-side Windows/WAMP browser acceptance, final TypeScript/build verification on the local machine, and any remaining MySQL failures are still outstanding.
+
+**Next:** poll the listed workflows, fix any failures only on `development`, update this checkpoint with final results, and keep `main` untouched.
