@@ -217,3 +217,14 @@ Owner performs manual WAMP/browser acceptance with the actual local model and gr
 4. Check the visor clarity at normal browser zoom and at a narrow viewport; verify reduced-motion preference avoids the full animation.
 
 Keep the existing `C:\\wamp64\\www\\lenya` development checkout untouched. Continue using the separate `C:\\wamp64\\www\\lenya-flame-preview` worktree only after inspecting its existing contents; do not overwrite or delete it. Use a separate preview database.
+
+
+## SSR-safe persistent portal follow-up — 2026-12-17
+
+**Application/test correction:** `6f763a70ca20eced49172495770460d73fbb445a`.
+- Added a client-mount readiness guard before creating the `document.body` portal. This preserves the always-mounted flame/panel behavior after hydration while avoiding a server-render reference to `document`.
+- Added a static regression assertion for the hydration guard.
+- Exact-head push workflows: tests run `49937995553` pending; operations-MySQL run `49937995456` pending; security-audit run `49937995525` in progress. Recheck their completed conclusions before reporting.
+- The previous code commit `b2fb20f7c73ae13eb9ad62aa3e6af3964a9f9f2b` had full tests and MySQL runs still executing at last poll; its security audit passed. It is superseded by this correction.
+- Manual WAMP visual/interaction acceptance and dedicated AI browser validation are still not completed.
+- PR #159 remains Draft/open/unmerged. `development` and `main` remain unchanged.
