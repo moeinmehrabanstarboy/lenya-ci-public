@@ -192,7 +192,7 @@ void test('flame glyphs rise from the core, scatter outward and fade like burnin
 });
 
 void test('launcher can be dragged, clamped to the viewport and restored after navigation or reload', () => {
-    assert.ok(host.includes("lenya.ai.flame-launcher.position.v1"));
+    assert.ok(host.includes('lenya.ai.flame-launcher.position.v1'));
     assert.ok(host.includes('window.localStorage.getItem'));
     assert.ok(host.includes('window.localStorage.setItem'));
     assert.ok(host.includes('setPointerCapture(event.pointerId)'));
@@ -200,7 +200,11 @@ void test('launcher can be dragged, clamped to the viewport and restored after n
     assert.ok(host.includes('Math.hypot('));
     assert.ok(host.includes('clampLauncherPosition('));
     assert.ok(host.includes('suppressClickRef.current'));
-    assert.ok(visual.includes('aria-keyshortcuts={variant === \'launcher\' ? \'Alt+ArrowUp'));
+    assert.ok(
+        visual.includes(
+            "aria-keyshortcuts={variant === 'launcher' ? 'Alt+ArrowUp",
+        ),
+    );
     assert.ok(host.includes("data-dragging={dragging ? 'true' : 'false'}"));
     assert.ok(visualStyles.includes('touch-action: none'));
     assert.ok(panelStyles.includes('flame-launcher-drag-wiggle'));
@@ -265,44 +269,30 @@ void test('launcher remains above the floating panel and keeps its normal stacki
     assert.match(host, /zIndex: dragging \? 2147483001 : open \? 2 : 80/);
 });
 
+void test('flame launcher uses release velocity, damped wall bounce and reduced-motion fallback', () => {
+    assert.match(host, /velocityX:\s*0/);
+    assert.match(host, /velocityY:\s*0/);
+    assert.match(host, /launchWithInertia/);
+    assert.match(host, /requestAnimationFrame\(animate\)/);
+    assert.match(host, /const restitution = 0\.58/);
+    assert.match(host, /const friction = Math\.pow\(0\.982/);
+    assert.match(host, /speed < 520/);
+    assert.match(host, /prefers-reduced-motion:\s*reduce/);
+    assert.match(host, /physicsAnimatingRef\.current/);
+    assert.match(host, /data-throwing=\{throwing \? 'true' : 'false'\}/);
+    assert.match(panelStyles, /flame-launcher-flight/);
+    assert.match(panelStyles, /data-throwing='true'/);
+});
 
-void test(
-    'flame launcher uses release velocity, damped wall bounce and reduced-motion fallback',
-    () => {
-        assert.match(host, /velocityX:\s*0/);
-        assert.match(host, /velocityY:\s*0/);
-        assert.match(host, /launchWithInertia/);
-        assert.match(host, /requestAnimationFrame\(animate\)/);
-        assert.match(host, /const restitution = 0\.58/);
-        assert.match(host, /const friction = Math\.pow\(0\.982/);
-        assert.match(host, /speed < 520/);
-        assert.match(host, /prefers-reduced-motion:\s*reduce/);
-        assert.match(host, /physicsAnimatingRef\.current/);
-        assert.match(host, /data-throwing=\{throwing \? 'true' : 'false'\}/);
-        assert.match(panelStyles, /flame-launcher-flight/);
-        assert.match(panelStyles, /data-throwing='true'/);
-    },
-);
+void test('launcher microphone icon omits the decorative horizontal foot line', () => {
+    assert.match(visual, /M43 29v3a17 17 0 0 0 34 0v-3M60 49v9/);
+    assert.doesNotMatch(visual, /M51 58h18/);
+    assert.match(host, /setDragging\(false\)/);
+});
 
-void test(
-    'launcher microphone icon omits the decorative horizontal foot line',
-    () => {
-        assert.match(
-            visual,
-            /M43 29v3a17 17 0 0 0 34 0v-3M60 49v9/,
-        );
-        assert.doesNotMatch(visual, /M51 58h18/);
-        assert.match(host, /setDragging\(false\)/);
-    },
-);
-
-
-void test(
-    'waking and sleeping the launcher toggles the microphone rail',
-    () => {
-        assert.match(host, /setAwake\(true\)/);
-        assert.match(host, /setAwake\(false\)/);
-        assert.match(host, /showMicrophone=\{awake\}/);
-        assert.match(visual, /active && showMicrophone \? 'true' : 'false'/);
-    },
-);
+void test('waking and sleeping the launcher toggles the microphone rail', () => {
+    assert.match(host, /setAwake\(true\)/);
+    assert.match(host, /setAwake\(false\)/);
+    assert.match(host, /showMicrophone=\{awake\}/);
+    assert.match(visual, /active && showMicrophone \? 'true' : 'false'/);
+});

@@ -2193,7 +2193,10 @@ export default function OperationsLivePage({
                                                         );
                                                         set(
                                                             'unit_category',
-                                                            scalarString(row.category, 'custom'),
+                                                            scalarString(
+                                                                row.category,
+                                                                'custom',
+                                                            ),
                                                         );
                                                         set(
                                                             'unit_ucum_code',
@@ -3701,7 +3704,8 @@ export default function OperationsLivePage({
                                         label: 'مقدار ثبت‌شده',
                                         render: (row) =>
                                             display(
-                                                row.entered_quantity ?? row.quantity,
+                                                row.entered_quantity ??
+                                                    row.quantity,
                                             ),
                                     },
                                     {
@@ -3742,7 +3746,8 @@ export default function OperationsLivePage({
                                         label: 'مقدار ثبت‌شده',
                                         render: (row) =>
                                             display(
-                                                row.entered_quantity ?? row.quantity,
+                                                row.entered_quantity ??
+                                                    row.quantity,
                                             ),
                                     },
                                     {
