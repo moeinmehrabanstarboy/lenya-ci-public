@@ -9,6 +9,7 @@ use App\Models\PlatformReward;
 use App\Models\Plan;
 use App\Models\User;
 use App\Models\UserMissionProgress;
+use App\Models\UserPointsLedger;
 use App\Services\PlatformMissions\MissionSubmissionService;
 use App\Services\PlatformMissions\PointsLedgerService;
 use Illuminate\Http\RedirectResponse;
@@ -170,6 +171,11 @@ final class PlatformMissionsAdminController extends Controller
             'operation_key' => ['required', 'string', 'min:12', 'max:120', 'regex:/^[A-Za-z0-9._:-]+$/'],
         ]);
 
+        $alreadyProcessed = UserPointsLedger::query()
+            ->where('user_id', $user->getKey())
+            ->where('operation_key', $data['operation_key'])
+            ->exists();
+
         if ((int) $data['points'] > 0) {
             $points->credit(
                 $user,
@@ -193,6 +199,10 @@ final class PlatformMissionsAdminController extends Controller
                 $request->user(),
                 'manual_debit',
             );
+        }
+
+        if ($alreadyProcessed) {
+            return back()->with('success', 'این تراکنش قبلاً ثبت شده است.');
         }
 
         PlatformMissionAuditEvent::query()->create([
