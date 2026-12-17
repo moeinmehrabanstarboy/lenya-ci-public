@@ -481,6 +481,7 @@ export default function DataExchangeIndex({
                                     '/data-exchange/imports/' +
                                     item.id
                                 }
+                                prefetch
                                 className="flex flex-wrap items-center justify-between gap-3 p-4 transition hover:bg-muted/30"
                             >
                                 <div>
