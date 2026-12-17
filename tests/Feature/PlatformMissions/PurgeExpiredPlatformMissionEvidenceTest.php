@@ -1,15 +1,14 @@
 <?php
 
-namespace Tests\\Feature\\PlatformMissions;
+namespace Tests\Feature\PlatformMissions;
 
-use App\\Models\\PlatformMission;
-use App\\Models\\PlatformMissionAuditEvent;
-use App\\Models\\User;
-use App\\Models\\UserMissionProgress;
-use Illuminate\\Foundation\\Testing\\RefreshDatabase;
-use Illuminate\\Support\\Facades\\Crypt;
-use Illuminate\\Support\\Facades\\Storage;
-use Tests\\TestCase;
+use App\Models\PlatformMission;
+use App\Models\User;
+use App\Models\UserMissionProgress;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Crypt;
+use Illuminate\Support\Facades\Storage;
+use Tests\TestCase;
 
 class PurgeExpiredPlatformMissionEvidenceTest extends TestCase
 {
