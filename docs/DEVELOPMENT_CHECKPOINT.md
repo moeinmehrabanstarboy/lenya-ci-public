@@ -4495,3 +4495,20 @@ All validation below ran against feature HEAD `41df52134434a293a272a589d7be479c1
 - Development push validation was started on the merge commit: tests `49973883316` (queued at checkpoint time), operations MySQL `49973883381` (in progress), security audit `49973883309` (in progress), and development frontend format `49973883335` (in progress). These post-merge runs must be inspected to completion; pre-merge exact-head CI evidence is recorded separately above.
 - Preserve the existing local database. No local or production migration was run by this GitHub merge operation.
 - Next: verify post-merge development CI and give the owner the fast-forward commands for the existing Windows checkout; then run the manual WAMP acceptance steps for catalog creation, product-specific conversions and purchase/sale/stocktake snapshots.
+
+
+## Housekeeping UX redesign — Chosi (2026-12-17)
+
+- Scope: hospitality housekeeping form, task queue and vertical subnavigation. All writes are on `development`; no PR or merge operation was performed.
+- Base development HEAD: `cad7bb05e3c98a4560d5e224953330982dc0d569`.
+- Base `main`: `6f878f5185a94fc7e0757593202f8948fccdd7bd` (unchanged).
+- Frontend change: task creation now uses two explicit steps (room/type, then title/description/priority); server validation errors return the user to the relevant step.
+- Frontend change: rooms already occupied or carrying an active housekeeping task are excluded from the new-task room picker, preventing avoidable duplicate-task submissions. Backend validation remains authoritative.
+- Frontend change: queue now supports text search, task-type filter, status filters and count summaries; empty filtered results include a one-click filter reset. The combined operations page retains the all-status default; the dedicated housekeeping page opens on active tasks.
+- Frontend change: housekeeping/reservation/folio navigation is grouped as a semantic nav and marks the active subpage with `aria-current`.
+- Preserved: existing POST/PATCH endpoints, idempotency keys, optimistic revision checks, branch/tenant scoping, assignment membership validation, task status transitions, inspection reason requirement, and task event history.
+- Added frontend contract test: `tests/Frontend/Hospitality/housekeeping-ux.test.mjs`; wired into `test:frontend:contracts`.
+- Files changed: `resources/js/pages/verticals/hospitality/live/index.tsx`, `package.json`, `tests/Frontend/Hospitality/housekeeping-ux.test.mjs`, `docs/DEVELOPMENT_CHECKPOINT.md`.
+- Tests: not yet executed in this environment; exact-head GitHub Actions validation must be inspected after the commit. No local browser/WAMP test is claimed.
+- Next: inspect Actions for the new exact development HEAD; correct any formatter/type/frontend contract failure, then run WAMP browser acceptance for two-step creation, room eligibility, filters, assignment, inspection and completion.
+- Governance: `main` unchanged; no branches deleted, no force push/reset, no merge/PR.

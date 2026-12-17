@@ -362,6 +362,12 @@ const taskStatus: Record<string, string> = {
     inspection: 'منتظر بازرسی',
     completed: 'تکمیل‌شده',
 };
+const taskPriorityLabels: Record<string, string> = {
+    low: 'کم',
+    normal: 'عادی',
+    high: 'زیاد',
+    urgent: 'فوری',
+};
 
 function StayCountdown({
     initialSeconds,
@@ -535,6 +541,12 @@ export default function HospitalityLiveOperations() {
     const [taskTitle, setTaskTitle] = useState('');
     const [taskDescription, setTaskDescription] = useState('');
     const [taskPriority, setTaskPriority] = useState('normal');
+    const [taskCreateStep, setTaskCreateStep] = useState<1 | 2>(1);
+    const [housekeepingQuery, setHousekeepingQuery] = useState('');
+    const [housekeepingStatusFilter, setHousekeepingStatusFilter] = useState(
+        pageMode === 'housekeeping' ? 'open' : 'all',
+    );
+    const [housekeepingTypeFilter, setHousekeepingTypeFilter] = useState('all');
     const [taskReasons, setTaskReasons] = useState<Record<number, string>>({});
     const [taskAssignees, setTaskAssignees] = useState<Record<number, string>>(
         {},
@@ -564,6 +576,18 @@ export default function HospitalityLiveOperations() {
             );
         });
     }, [props.rates, props.roomTypes, rateSearch, rateRoomTypeFilter]);
+
+    useEffect(() => {
+        if (props.errors?.room_id || props.errors?.task_type) {
+            setTaskCreateStep(1);
+        } else if (
+            props.errors?.title ||
+            props.errors?.description ||
+            props.errors?.priority
+        ) {
+            setTaskCreateStep(2);
+        }
+    }, [props.errors]);
 
     const errors = Object.values(props.errors ?? {}).filter(Boolean);
     const availableRooms = availabilityRooms ?? [];
@@ -831,6 +855,70 @@ export default function HospitalityLiveOperations() {
         }),
         [props.rooms, props.reservations, props.stays, props.tasks],
     );
+
+    const housekeepingCounts = useMemo(
+        () => ({
+            all: props.tasks.length,
+            open: props.tasks.filter((task) =>
+                ['pending', 'in_progress'].includes(task.status),
+            ).length,
+            inspection: props.tasks.filter(
+                (task) => task.status === 'inspection',
+            ).length,
+            completed: props.tasks.filter(
+                (task) => task.status === 'completed',
+            ).length,
+        }),
+        [props.tasks],
+    );
+
+    const roomsAvailableForHousekeeping = useMemo(
+        () =>
+            props.rooms.filter(
+                (room) =>
+                    room.operational_status !== 'occupied' &&
+                    !props.tasks.some(
+                        (task) =>
+                            task.room_id === room.id &&
+                            ['pending', 'in_progress', 'inspection'].includes(
+                                task.status,
+                            ),
+                    ),
+            ),
+        [props.rooms, props.tasks],
+    );
+
+    const filteredHousekeepingTasks = useMemo(() => {
+        const query = housekeepingQuery.trim().toLocaleLowerCase();
+        return props.tasks.filter((task) => {
+            const matchesStatus =
+                housekeepingStatusFilter === 'all' ||
+                (housekeepingStatusFilter === 'open'
+                    ? ['pending', 'in_progress'].includes(task.status)
+                    : task.status === housekeepingStatusFilter);
+            const matchesType =
+                housekeepingTypeFilter === 'all' ||
+                task.task_type === housekeepingTypeFilter;
+            const searchable = [
+                task.title,
+                task.room_number,
+                task.description ?? '',
+                task.task_type === 'cleaning' ? 'نظافت' : 'تعمیرات',
+            ]
+                .join(' ')
+                .toLocaleLowerCase();
+            return (
+                matchesStatus &&
+                matchesType &&
+                (!query || searchable.includes(query))
+            );
+        });
+    }, [
+        props.tasks,
+        housekeepingQuery,
+        housekeepingStatusFilter,
+        housekeepingTypeFilter,
+    ]);
 
     function post(
         path: string,
@@ -1334,6 +1422,7 @@ export default function HospitalityLiveOperations() {
                 setTaskDescription('');
                 setTaskRoom('');
                 setTaskPriority('normal');
+                setTaskCreateStep(1);
             },
         );
     }
@@ -1437,30 +1526,50 @@ export default function HospitalityLiveOperations() {
                             vertical="hospitality"
                             branches={props.availableBranches}
                         />
-                        <Button
-                            size="sm"
-                            type="button"
-                            variant="outline"
-                            asChild
+                        <nav
+                            aria-label="زیرمنوهای اقامتگاه"
+                            className="flex flex-wrap items-center gap-1 rounded-2xl border border-border/70 bg-muted/30 p-1"
                         >
-                            <Link href={base + '/reservations'}>رزروها</Link>
-                        </Button>
-                        <Button
-                            size="sm"
-                            type="button"
-                            variant="outline"
-                            asChild
-                        >
-                            <Link href={base + '/folio'}>صورتحساب</Link>
-                        </Button>
-                        <Button
-                            size="sm"
-                            type="button"
-                            variant="outline"
-                            asChild
-                        >
-                            <Link href={base + '/housekeeping'}>خانه‌داری</Link>
-                        </Button>
+                            <Button
+                                size="sm"
+                                type="button"
+                                variant={pageMode === 'reservations' ? 'default' : 'ghost'}
+                                asChild
+                            >
+                                <Link
+                                    href={base + '/reservations'}
+                                    aria-current={pageMode === 'reservations' ? 'page' : undefined}
+                                >
+                                    رزروها
+                                </Link>
+                            </Button>
+                            <Button
+                                size="sm"
+                                type="button"
+                                variant={pageMode === 'folio' ? 'default' : 'ghost'}
+                                asChild
+                            >
+                                <Link
+                                    href={base + '/folio'}
+                                    aria-current={pageMode === 'folio' ? 'page' : undefined}
+                                >
+                                    صورتحساب
+                                </Link>
+                            </Button>
+                            <Button
+                                size="sm"
+                                type="button"
+                                variant={pageMode === 'housekeeping' ? 'default' : 'ghost'}
+                                asChild
+                            >
+                                <Link
+                                    href={base + '/housekeeping'}
+                                    aria-current={pageMode === 'housekeeping' ? 'page' : undefined}
+                                >
+                                    خانه‌داری
+                                </Link>
+                            </Button>
+                        </nav>
                         <Button type="button" variant="outline" asChild>
                             <Link href={base + '/reports'}>گزارش‌های هتل</Link>
                         </Button>
@@ -3651,11 +3760,56 @@ export default function HospitalityLiveOperations() {
                     </Card>
                 )}
 
+                {pageMode === 'housekeeping' && (
+                    <section
+                        aria-label="خلاصه وضعیت خانه‌داری"
+                        className="grid grid-cols-2 gap-3 md:grid-cols-4"
+                    >
+                        {[
+                            {
+                                label: 'وظایف فعال',
+                                value: housekeepingCounts.open,
+                                detail: 'در انتظار یا در حال انجام',
+                            },
+                            {
+                                label: 'در انتظار بازرسی',
+                                value: housekeepingCounts.inspection,
+                                detail: 'نیازمند تأیید سرپرست',
+                            },
+                            {
+                                label: 'تکمیل‌شده',
+                                value: housekeepingCounts.completed,
+                                detail: 'آماده‌سازی تأییدشده',
+                            },
+                            {
+                                label: 'کل وظایف',
+                                value: housekeepingCounts.all,
+                                detail: 'ثبت‌شده در این شعبه',
+                            },
+                        ].map((item) => (
+                            <article
+                                key={item.label}
+                                className="rounded-2xl border border-border/70 bg-card/80 p-4 shadow-sm"
+                            >
+                                <p className="text-xs text-muted-foreground">
+                                    {item.label}
+                                </p>
+                                <p className="mt-2 text-2xl font-semibold tabular-nums">
+                                    {item.value.toLocaleString('fa-IR')}
+                                </p>
+                                <p className="mt-1 text-[11px] text-muted-foreground">
+                                    {item.detail}
+                                </p>
+                            </article>
+                        ))}
+                    </section>
+                )}
+
                 {(pageMode === 'all' || pageMode === 'housekeeping') && (
                     <section className="grid gap-4 xl:grid-cols-[minmax(0,0.8fr)_minmax(0,1.2fr)]">
                         <TaskDisclosure
                             title="ایجاد وظیفه خانه‌داری"
-                            description="اتاق، نوع کار و اولویت را مشخص کنید؛ تکمیل نهایی پس از بازرسی ثبت می‌شود."
+                            description="فرم در دو گام کوتاه تکمیل می‌شود؛ وضعیت اتاق پس از ثبت وظیفه به‌روزرسانی خواهد شد."
                             icon={<ClipboardList className="size-5" />}
                             meta={`${counts.openTasks.toLocaleString('fa-IR')} وظیفه باز`}
                             forceOpen={Boolean(
@@ -3665,395 +3819,522 @@ export default function HospitalityLiveOperations() {
                                 props.errors?.title ||
                                 props.errors?.description,
                             )}
+                            defaultOpen={pageMode === 'housekeeping'}
+                            className="rounded-2xl"
+                            contentClassName="space-y-4"
                         >
-                            <form onSubmit={createTask} className="space-y-3">
-                                <label className="grid gap-1 text-sm">
-                                    اتاق
-                                    <select
-                                        required
-                                        value={taskRoom}
-                                        onChange={(event) =>
-                                            setTaskRoom(event.target.value)
-                                        }
-                                        className="h-10 rounded-md border bg-background px-3"
-                                    >
-                                        <option value="">
-                                            انتخاب اتاق غیر اشغال
-                                        </option>
-                                        {props.rooms
-                                            .filter(
-                                                (room) =>
-                                                    room.operational_status !==
-                                                    'occupied',
-                                            )
-                                            .map((room) => (
-                                                <option
-                                                    key={room.id}
-                                                    value={room.id}
-                                                >
-                                                    اتاق {room.room_number} ·{' '}
-                                                    {
-                                                        roomStatus[
-                                                            room
-                                                                .operational_status
-                                                        ]
-                                                    }
-                                                </option>
-                                            ))}
-                                    </select>
-                                </label>
-                                <label className="grid gap-1 text-sm">
-                                    نوع وظیفه
-                                    <select
-                                        value={taskType}
-                                        onChange={(event) =>
-                                            setTaskType(event.target.value)
-                                        }
-                                        className="h-10 rounded-md border bg-background px-3"
-                                    >
-                                        <option value="cleaning">نظافت</option>
-                                        <option value="maintenance">
-                                            تعمیرات / نگهداری
-                                        </option>
-                                    </select>
-                                </label>
-                                <label className="grid gap-1 text-sm">
-                                    عنوان
-                                    <input
-                                        required
-                                        maxLength={160}
-                                        value={taskTitle}
-                                        onChange={(event) =>
-                                            setTaskTitle(event.target.value)
-                                        }
-                                        className="h-10 rounded-md border bg-background px-3"
-                                    />
-                                </label>
-                                <label className="grid gap-1 text-sm">
-                                    شرح
-                                    {taskType === 'maintenance'
-                                        ? ' · الزامی'
-                                        : ' · اختیاری'}
-                                    <textarea
-                                        maxLength={4000}
-                                        rows={3}
-                                        required={taskType === 'maintenance'}
-                                        value={taskDescription}
-                                        onChange={(event) =>
-                                            setTaskDescription(
-                                                event.target.value,
-                                            )
-                                        }
-                                        className="rounded-md border bg-background px-3 py-2"
-                                    />
-                                </label>
-                                <label className="grid gap-1 text-sm">
-                                    اولویت
-                                    <select
-                                        value={taskPriority}
-                                        onChange={(event) =>
-                                            setTaskPriority(event.target.value)
-                                        }
-                                        className="h-10 rounded-md border bg-background px-3"
-                                    >
-                                        <option value="low">کم</option>
-                                        <option value="normal">عادی</option>
-                                        <option value="high">زیاد</option>
-                                        <option value="urgent">فوری</option>
-                                    </select>
-                                </label>
-                                <Button
-                                    type="submit"
-                                    disabled={
-                                        busy || !props.canManage || !taskRoom
-                                    }
+                            <form onSubmit={createTask} className="space-y-4">
+                                <ol
+                                    aria-label="مراحل ثبت وظیفه"
+                                    className="grid grid-cols-2 gap-2"
                                 >
-                                    <Plus className="size-4" /> ثبت وظیفه
-                                </Button>
+                                    <li
+                                        aria-current={taskCreateStep === 1 ? 'step' : undefined}
+                                        className={`rounded-xl border p-3 text-xs transition-colors ${
+                                            taskCreateStep === 1
+                                                ? 'border-primary/50 bg-primary/5 text-foreground'
+                                                : 'border-border/70 bg-muted/20 text-muted-foreground'
+                                        }`}
+                                    >
+                                        <span className="block font-semibold">گام ۱</span>
+                                        <span className="mt-1 block">اتاق و نوع کار</span>
+                                    </li>
+                                    <li
+                                        aria-current={taskCreateStep === 2 ? 'step' : undefined}
+                                        className={`rounded-xl border p-3 text-xs transition-colors ${
+                                            taskCreateStep === 2
+                                                ? 'border-primary/50 bg-primary/5 text-foreground'
+                                                : 'border-border/70 bg-muted/20 text-muted-foreground'
+                                        }`}
+                                    >
+                                        <span className="block font-semibold">گام ۲</span>
+                                        <span className="mt-1 block">جزئیات و اولویت</span>
+                                    </li>
+                                </ol>
+
+                                {taskCreateStep === 1 ? (
+                                    <div className="space-y-4">
+                                        <label className="grid gap-2 text-sm">
+                                            <span className="font-medium">اتاق موردنظر</span>
+                                            <select
+                                                required
+                                                value={taskRoom}
+                                                onChange={(event) => setTaskRoom(event.target.value)}
+                                                className="h-11 rounded-xl border border-border/70 bg-background px-3"
+                                            >
+                                                <option value="">انتخاب اتاق</option>
+                                                {roomsAvailableForHousekeeping.map((room) => (
+                                                    <option key={room.id} value={room.id}>
+                                                        اتاق {room.room_number} ·{' '}
+                                                        {roomStatus[room.operational_status] ??
+                                                            room.operational_status}
+                                                    </option>
+                                                ))}
+                                            </select>
+                                            {roomsAvailableForHousekeeping.length === 0 && (
+                                                <span className="text-xs text-muted-foreground">
+                                                    در حال حاضر اتاق آزادی برای ثبت وظیفه جدید وجود ندارد.
+                                                </span>
+                                            )}
+                                        </label>
+
+                                        <fieldset className="space-y-2">
+                                            <legend className="text-sm font-medium">نوع عملیات</legend>
+                                            <div className="grid gap-2 sm:grid-cols-2">
+                                                <button
+                                                    type="button"
+                                                    aria-pressed={taskType === 'cleaning'}
+                                                    onClick={() => setTaskType('cleaning')}
+                                                    className={`rounded-xl border p-3 text-start transition-colors focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none ${
+                                                        taskType === 'cleaning'
+                                                            ? 'border-primary/50 bg-primary/5'
+                                                            : 'border-border/70 bg-background hover:bg-muted/40'
+                                                    }`}
+                                                >
+                                                    <span className="block text-sm font-semibold">نظافت</span>
+                                                    <span className="mt-1 block text-xs text-muted-foreground">
+                                                        آماده‌سازی و مرتب‌سازی اتاق
+                                                    </span>
+                                                </button>
+                                                <button
+                                                    type="button"
+                                                    aria-pressed={taskType === 'maintenance'}
+                                                    onClick={() => setTaskType('maintenance')}
+                                                    className={`rounded-xl border p-3 text-start transition-colors focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none ${
+                                                        taskType === 'maintenance'
+                                                            ? 'border-primary/50 bg-primary/5'
+                                                            : 'border-border/70 bg-background hover:bg-muted/40'
+                                                    }`}
+                                                >
+                                                    <span className="block text-sm font-semibold">
+                                                        تعمیرات و نگهداری
+                                                    </span>
+                                                    <span className="mt-1 block text-xs text-muted-foreground">
+                                                        رفع ایراد و ثبت درخواست فنی
+                                                    </span>
+                                                </button>
+                                            </div>
+                                        </fieldset>
+
+                                        <div className="flex justify-end">
+                                            <Button
+                                                type="button"
+                                                disabled={
+                                                    !props.canManage ||
+                                                    busy ||
+                                                    !taskRoom ||
+                                                    roomsAvailableForHousekeeping.length === 0
+                                                }
+                                                onClick={() => setTaskCreateStep(2)}
+                                            >
+                                                ادامه
+                                                <span aria-hidden="true">←</span>
+                                            </Button>
+                                        </div>
+                                    </div>
+                                ) : (
+                                    <div className="space-y-4">
+                                        <div className="rounded-xl bg-muted/30 p-3 text-sm">
+                                            <p className="font-medium">
+                                                اتاق{' '}
+                                                {roomsAvailableForHousekeeping.find(
+                                                    (room) => String(room.id) === taskRoom,
+                                                )?.room_number ?? taskRoom}
+                                            </p>
+                                            <p className="mt-1 text-xs text-muted-foreground">
+                                                {taskType === 'cleaning'
+                                                    ? 'وظیفه نظافت'
+                                                    : 'وظیفه تعمیرات و نگهداری'}
+                                            </p>
+                                        </div>
+
+                                        <label className="grid gap-2 text-sm">
+                                            <span className="font-medium">عنوان وظیفه</span>
+                                            <input
+                                                required
+                                                maxLength={160}
+                                                autoFocus
+                                                value={taskTitle}
+                                                onChange={(event) => setTaskTitle(event.target.value)}
+                                                placeholder={
+                                                    taskType === 'cleaning'
+                                                        ? 'مثلاً نظافت کامل اتاق'
+                                                        : 'مثلاً بررسی سیستم سرمایش'
+                                                }
+                                                className="h-11 rounded-xl border border-border/70 bg-background px-3"
+                                            />
+                                        </label>
+
+                                        <label className="grid gap-2 text-sm">
+                                            <span className="font-medium">
+                                                شرح کار
+                                                {taskType === 'maintenance'
+                                                    ? ' · الزامی'
+                                                    : ' · اختیاری'}
+                                            </span>
+                                            <textarea
+                                                maxLength={2000}
+                                                rows={3}
+                                                required={taskType === 'maintenance'}
+                                                value={taskDescription}
+                                                onChange={(event) =>
+                                                    setTaskDescription(event.target.value)
+                                                }
+                                                placeholder="جزئیات موردنیاز برای انجام کار را بنویسید."
+                                                className="min-h-24 rounded-xl border border-border/70 bg-background px-3 py-2"
+                                            />
+                                        </label>
+
+                                        <label className="grid gap-2 text-sm">
+                                            <span className="font-medium">اولویت انجام</span>
+                                            <select
+                                                value={taskPriority}
+                                                onChange={(event) => setTaskPriority(event.target.value)}
+                                                className="h-11 rounded-xl border border-border/70 bg-background px-3"
+                                            >
+                                                <option value="low">کم</option>
+                                                <option value="normal">عادی</option>
+                                                <option value="high">زیاد</option>
+                                                <option value="urgent">فوری</option>
+                                            </select>
+                                        </label>
+
+                                        <div className="flex flex-wrap items-center justify-between gap-2">
+                                            <Button
+                                                type="button"
+                                                variant="outline"
+                                                disabled={busy}
+                                                onClick={() => setTaskCreateStep(1)}
+                                            >
+                                                بازگشت
+                                            </Button>
+                                            <Button
+                                                type="submit"
+                                                disabled={
+                                                    busy ||
+                                                    !props.canManage ||
+                                                    !taskRoom ||
+                                                    !taskTitle.trim() ||
+                                                    (taskType === 'maintenance' &&
+                                                        !taskDescription.trim())
+                                                }
+                                            >
+                                                <Plus className="size-4" />
+                                                ثبت وظیفه
+                                            </Button>
+                                        </div>
+                                    </div>
+                                )}
                             </form>
                         </TaskDisclosure>
 
-                        <Card>
+                        <Card className="min-w-0 overflow-hidden rounded-2xl border-border/70 shadow-sm">
                             <CardHeader>
                                 <CardTitle>
                                     <ShieldCheck className="ml-2 inline size-5" />
                                     صف و تاریخچه وظایف
                                 </CardTitle>
                                 <CardDescription>
-                                    اتاق تا پایان بازرسی آماده رزرو نمی‌شود.
+                                    وظایف را جست‌وجو کنید، وضعیت آن‌ها را فیلتر کنید و روند اجرا تا بازرسی را دنبال کنید.
                                 </CardDescription>
                             </CardHeader>
-                            <CardContent className="space-y-3">
-                                {props.tasks.length === 0 ? (
-                                    <p className="rounded-lg border border-dashed p-8 text-center text-sm text-muted-foreground">
-                                        وظیفه‌ای ثبت نشده است.
-                                    </p>
-                                ) : (
-                                    props.tasks.map((task) => {
-                                        const next = (
-                                            {
-                                                pending: 'in_progress',
-                                                in_progress: 'inspection',
-                                                inspection: 'completed',
-                                            } as Record<string, string>
-                                        )[task.status];
-                                        return (
-                                            <article
-                                                key={task.id}
-                                                className="space-y-2 rounded-lg border p-3"
+                            <CardContent className="space-y-4">
+                                <div className="grid gap-3 sm:grid-cols-[minmax(0,1fr)_auto]">
+                                    <label className="grid gap-1 text-xs">
+                                        <span className="font-medium">جست‌وجوی وظیفه</span>
+                                        <Input
+                                            value={housekeepingQuery}
+                                            onChange={(event) =>
+                                                setHousekeepingQuery(event.target.value)
+                                            }
+                                            placeholder="عنوان، شماره اتاق یا شرح کار"
+                                            aria-label="جست‌وجوی وظایف خانه‌داری"
+                                            className="h-10 rounded-xl"
+                                        />
+                                    </label>
+                                    <label className="grid gap-1 text-xs">
+                                        <span className="font-medium">نوع کار</span>
+                                        <select
+                                            value={housekeepingTypeFilter}
+                                            onChange={(event) =>
+                                                setHousekeepingTypeFilter(event.target.value)
+                                            }
+                                            aria-label="فیلتر نوع وظیفه"
+                                            className="h-10 min-w-36 rounded-xl border border-border/70 bg-background px-3 text-sm"
+                                        >
+                                            <option value="all">همه انواع</option>
+                                            <option value="cleaning">نظافت</option>
+                                            <option value="maintenance">تعمیرات</option>
+                                        </select>
+                                    </label>
+                                </div>
+
+                                <div
+                                    role="group"
+                                    aria-label="فیلتر وضعیت وظایف"
+                                    className="flex flex-wrap gap-2"
+                                >
+                                    {[
+                                        {
+                                            value: 'all',
+                                            label: 'همه',
+                                            count: housekeepingCounts.all,
+                                        },
+                                        {
+                                            value: 'open',
+                                            label: 'فعال',
+                                            count: housekeepingCounts.open,
+                                        },
+                                        {
+                                            value: 'inspection',
+                                            label: 'بازرسی',
+                                            count: housekeepingCounts.inspection,
+                                        },
+                                        {
+                                            value: 'completed',
+                                            label: 'تکمیل‌شده',
+                                            count: housekeepingCounts.completed,
+                                        },
+                                    ].map((filter) => (
+                                        <Button
+                                            key={filter.value}
+                                            type="button"
+                                            size="sm"
+                                            variant={
+                                                housekeepingStatusFilter === filter.value
+                                                    ? 'default'
+                                                    : 'outline'
+                                            }
+                                            aria-pressed={
+                                                housekeepingStatusFilter === filter.value
+                                            }
+                                            onClick={() =>
+                                                setHousekeepingStatusFilter(filter.value)
+                                            }
+                                        >
+                                            {filter.label}
+                                            <span className="mr-1 tabular-nums opacity-75">
+                                                {filter.count.toLocaleString('fa-IR')}
+                                            </span>
+                                        </Button>
+                                    ))}
+                                </div>
+
+                                {filteredHousekeepingTasks.length === 0 ? (
+                                    <div className="rounded-2xl border border-dashed border-border/80 px-5 py-10 text-center">
+                                        <p className="font-medium">
+                                            {props.tasks.length === 0
+                                                ? 'هنوز وظیفه‌ای ثبت نشده است.'
+                                                : 'وظیفه‌ای با این فیلترها پیدا نشد.'}
+                                        </p>
+                                        <p className="mt-1 text-xs text-muted-foreground">
+                                            عبارت جست‌وجو یا فیلترها را تغییر دهید.
+                                        </p>
+                                        {(housekeepingQuery ||
+                                            housekeepingStatusFilter !==
+                                                (pageMode === 'housekeeping' ? 'open' : 'all') ||
+                                            housekeepingTypeFilter !== 'all') && (
+                                            <Button
+                                                type="button"
+                                                size="sm"
+                                                variant="ghost"
+                                                className="mt-3"
+                                                onClick={() => {
+                                                    setHousekeepingQuery('');
+                                                    setHousekeepingStatusFilter(
+                                                        pageMode === 'housekeeping'
+                                                            ? 'open'
+                                                            : 'all',
+                                                    );
+                                                    setHousekeepingTypeFilter('all');
+                                                }}
                                             >
-                                                <div className="flex flex-wrap items-start justify-between gap-2">
-                                                    <div>
-                                                        <p className="font-medium">
-                                                            {task.title}
-                                                        </p>
-                                                        <p className="text-xs text-muted-foreground">
-                                                            اتاق{' '}
-                                                            {task.room_number} ·{' '}
-                                                            {task.task_type ===
-                                                            'cleaning'
-                                                                ? 'نظافت'
-                                                                : 'تعمیرات'}{' '}
-                                                            · اولویت{' '}
-                                                            {task.priority}
-                                                        </p>
-                                                        {task.description && (
-                                                            <p className="mt-1 text-xs text-muted-foreground">
-                                                                {
-                                                                    task.description
-                                                                }
-                                                            </p>
-                                                        )}
-                                                        {task.elapsed_seconds !==
-                                                            null && (
-                                                            <p className="mt-1 flex flex-wrap items-center gap-1 text-xs text-muted-foreground">
-                                                                زمان اجرای
-                                                                وظیفه:{' '}
-                                                                <LiveElapsedTime
-                                                                    initialSeconds={
-                                                                        task.elapsed_seconds
-                                                                    }
-                                                                    running={
-                                                                        task.status ===
-                                                                            'in_progress' ||
-                                                                        task.status ===
-                                                                            'inspection'
-                                                                    }
-                                                                />
-                                                            </p>
-                                                        )}
-                                                    </div>
-                                                    <Badge variant="outline">
-                                                        {taskStatus[
-                                                            task.status
-                                                        ] ?? task.status}
-                                                    </Badge>
-                                                </div>
-                                                {props.canManage &&
-                                                    [
-                                                        'pending',
-                                                        'in_progress',
-                                                        'inspection',
-                                                    ].includes(task.status) && (
-                                                        <div className="grid gap-2 rounded-lg bg-muted/30 p-3 sm:grid-cols-[1fr_auto]">
-                                                            <label className="grid gap-1 text-xs">
-                                                                <span>
-                                                                    مسئول وظیفه
+                                                پاک‌کردن فیلترها
+                                            </Button>
+                                        )}
+                                    </div>
+                                ) : (
+                                    <div className="space-y-3">
+                                        {filteredHousekeepingTasks.map((task) => {
+                                            const next = (
+                                                {
+                                                    pending: 'in_progress',
+                                                    in_progress: 'inspection',
+                                                    inspection: 'completed',
+                                                } as Record<string, string>
+                                            )[task.status];
+                                            const priorityLabel =
+                                                taskPriorityLabels[task.priority] ??
+                                                task.priority;
+                                            return (
+                                                <article
+                                                    key={task.id}
+                                                    className="space-y-3 rounded-2xl border border-border/70 bg-background p-4 shadow-sm"
+                                                >
+                                                    <div className="flex flex-wrap items-start justify-between gap-3">
+                                                        <div className="min-w-0">
+                                                            <h3 className="font-semibold leading-6">
+                                                                {task.title}
+                                                            </h3>
+                                                            <div className="mt-2 flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
+                                                                <span className="rounded-full bg-muted px-2.5 py-1">
+                                                                    اتاق {task.room_number}
                                                                 </span>
-                                                                <select
-                                                                    value={
-                                                                        taskAssignees[
-                                                                            task
-                                                                                .id
-                                                                        ] ??
-                                                                        (task.assignee_user_id ===
-                                                                        null
-                                                                            ? ''
-                                                                            : String(
-                                                                                  task.assignee_user_id,
-                                                                              ))
-                                                                    }
-                                                                    onChange={(
-                                                                        event,
-                                                                    ) =>
-                                                                        setTaskAssignees(
-                                                                            (
-                                                                                current,
-                                                                            ) => ({
+                                                                <span>
+                                                                    {task.task_type === 'cleaning'
+                                                                        ? 'نظافت'
+                                                                        : 'تعمیرات و نگهداری'}
+                                                                </span>
+                                                                <span aria-hidden="true">·</span>
+                                                                <span>اولویت: {priorityLabel}</span>
+                                                            </div>
+                                                            {task.description && (
+                                                                <p className="mt-2 text-sm leading-6 text-muted-foreground">
+                                                                    {task.description}
+                                                                </p>
+                                                            )}
+                                                            {task.elapsed_seconds !== null && (
+                                                                <p className="mt-2 flex flex-wrap items-center gap-1 text-xs text-muted-foreground">
+                                                                    زمان اجرای وظیفه:
+                                                                    <LiveElapsedTime
+                                                                        initialSeconds={task.elapsed_seconds}
+                                                                        running={
+                                                                            task.status === 'in_progress' ||
+                                                                            task.status === 'inspection'
+                                                                        }
+                                                                    />
+                                                                </p>
+                                                            )}
+                                                        </div>
+                                                        <Badge
+                                                            variant={
+                                                                task.status === 'completed'
+                                                                    ? 'secondary'
+                                                                    : task.status === 'inspection'
+                                                                      ? 'default'
+                                                                      : 'outline'
+                                                            }
+                                                        >
+                                                            {taskStatus[task.status] ?? task.status}
+                                                        </Badge>
+                                                    </div>
+                                                    {props.canManage &&
+                                                        ['pending', 'in_progress', 'inspection'].includes(
+                                                            task.status,
+                                                        ) && (
+                                                            <div className="grid gap-2 rounded-xl bg-muted/30 p-3 sm:grid-cols-[minmax(0,1fr)_auto]">
+                                                                <label className="grid gap-1 text-xs">
+                                                                    <span>مسئول وظیفه</span>
+                                                                    <select
+                                                                        value={
+                                                                            taskAssignees[task.id] ??
+                                                                            (task.assignee_user_id === null
+                                                                                ? ''
+                                                                                : String(task.assignee_user_id))
+                                                                        }
+                                                                        onChange={(event) =>
+                                                                            setTaskAssignees((current) => ({
                                                                                 ...current,
-                                                                                [task.id]:
-                                                                                    event
-                                                                                        .target
-                                                                                        .value,
-                                                                            }),
-                                                                        )
-                                                                    }
-                                                                    className="h-9 rounded-md border bg-background px-3 text-sm"
-                                                                >
-                                                                    <option value="">
-                                                                        بدون
-                                                                        مسئول
-                                                                    </option>
-                                                                    {props.assignees.map(
-                                                                        (
-                                                                            assignee,
-                                                                        ) => (
+                                                                                [task.id]: event.target.value,
+                                                                            }))
+                                                                        }
+                                                                        className="h-10 rounded-xl border border-border/70 bg-background px-3 text-sm"
+                                                                    >
+                                                                        <option value="">بدون مسئول</option>
+                                                                        {props.assignees.map((assignee) => (
                                                                             <option
-                                                                                key={
-                                                                                    assignee.id
-                                                                                }
-                                                                                value={
-                                                                                    assignee.id
-                                                                                }
+                                                                                key={assignee.id}
+                                                                                value={assignee.id}
                                                                             >
-                                                                                {
-                                                                                    assignee.name
-                                                                                }
+                                                                                {assignee.name}
                                                                             </option>
-                                                                        ),
-                                                                    )}
-                                                                </select>
-                                                            </label>
+                                                                        ))}
+                                                                    </select>
+                                                                </label>
+                                                                <Button
+                                                                    type="button"
+                                                                    size="sm"
+                                                                    variant="outline"
+                                                                    className="self-end"
+                                                                    disabled={
+                                                                        busy ||
+                                                                        (props.assignees.length === 0 &&
+                                                                            !task.assignee_user_id) ||
+                                                                        (taskAssignees[task.id] ??
+                                                                            (task.assignee_user_id === null
+                                                                                ? ''
+                                                                                : String(task.assignee_user_id))) ===
+                                                                            (task.assignee_user_id === null
+                                                                                ? ''
+                                                                                : String(task.assignee_user_id))
+                                                                    }
+                                                                    onClick={() => assignTask(task)}
+                                                                >
+                                                                    ثبت مسئول
+                                                                </Button>
+                                                            </div>
+                                                        )}
+                                                    {next && props.canManage && (
+                                                        <div className="flex flex-wrap gap-2">
+                                                            {next === 'completed' && (
+                                                                <input
+                                                                    maxLength={500}
+                                                                    required
+                                                                    aria-label={`نتیجه بازرسی وظیفه ${task.title}`}
+                                                                    value={taskReasons[task.id] ?? ''}
+                                                                    onChange={(event) =>
+                                                                        setTaskReasons((current) => ({
+                                                                            ...current,
+                                                                            [task.id]: event.target.value,
+                                                                        }))
+                                                                    }
+                                                                    placeholder="نتیجه بازرسی"
+                                                                    className="h-10 min-w-[12rem] flex-1 rounded-xl border border-border/70 bg-background px-3 text-xs"
+                                                                />
+                                                            )}
                                                             <Button
-                                                                type="button"
                                                                 size="sm"
-                                                                variant="outline"
-                                                                className="self-end"
                                                                 disabled={
                                                                     busy ||
-                                                                    (props
-                                                                        .assignees
-                                                                        .length ===
-                                                                        0 &&
-                                                                        !task.assignee_user_id) ||
-                                                                    (taskAssignees[
-                                                                        task.id
-                                                                    ] ??
-                                                                        (task.assignee_user_id ===
-                                                                        null
-                                                                            ? ''
-                                                                            : String(
-                                                                                  task.assignee_user_id,
-                                                                              ))) ===
-                                                                        (task.assignee_user_id ===
-                                                                        null
-                                                                            ? ''
-                                                                            : String(
-                                                                                  task.assignee_user_id,
-                                                                              ))
+                                                                    (next === 'completed' &&
+                                                                        !(taskReasons[task.id] ?? '').trim())
                                                                 }
-                                                                onClick={() =>
-                                                                    assignTask(
-                                                                        task,
-                                                                    )
-                                                                }
+                                                                onClick={() => transitionTask(task, next)}
                                                             >
-                                                                ثبت مسئول
+                                                                {next === 'in_progress'
+                                                                    ? 'شروع کار'
+                                                                    : next === 'inspection'
+                                                                      ? 'ارجاع برای بازرسی'
+                                                                      : 'تأیید بازرسی و آماده‌سازی'}
                                                             </Button>
                                                         </div>
                                                     )}
-                                                {next && props.canManage && (
-                                                    <div className="flex flex-wrap gap-2">
-                                                        {next ===
-                                                            'completed' && (
-                                                            <input
-                                                                maxLength={500}
-                                                                required
-                                                                aria-label={`نتیجه بازرسی وظیفه ${task.title}`}
-                                                                value={
-                                                                    taskReasons[
-                                                                        task.id
-                                                                    ] ?? ''
-                                                                }
-                                                                onChange={(
-                                                                    event,
-                                                                ) =>
-                                                                    setTaskReasons(
-                                                                        (
-                                                                            current,
-                                                                        ) => ({
-                                                                            ...current,
-                                                                            [task.id]:
-                                                                                event
-                                                                                    .target
-                                                                                    .value,
-                                                                        }),
-                                                                    )
-                                                                }
-                                                                placeholder="نتیجه بازرسی"
-                                                                className="h-9 min-w-[12rem] flex-1 rounded-md border bg-background px-3 text-xs"
-                                                            />
-                                                        )}
-                                                        <Button
-                                                            size="sm"
-                                                            disabled={
-                                                                busy ||
-                                                                (next ===
-                                                                    'completed' &&
-                                                                    !(
-                                                                        taskReasons[
-                                                                            task
-                                                                                .id
-                                                                        ] ?? ''
-                                                                    ).trim())
-                                                            }
-                                                            onClick={() =>
-                                                                transitionTask(
-                                                                    task,
-                                                                    next,
+                                                    {task.events?.length > 0 && (
+                                                        <details className="rounded-xl bg-muted/30 p-3 text-xs">
+                                                            <summary className="cursor-pointer font-medium">
+                                                                تاریخچه (
+                                                                {task.events.length.toLocaleString('fa-IR')}
                                                                 )
-                                                            }
-                                                        >
-                                                            {next ===
-                                                            'in_progress'
-                                                                ? 'شروع کار'
-                                                                : next ===
-                                                                    'inspection'
-                                                                  ? 'ارجاع برای بازرسی'
-                                                                  : 'تأیید بازرسی و آماده‌سازی'}
-                                                        </Button>
-                                                    </div>
-                                                )}
-                                                {task.events?.length > 0 && (
-                                                    <details className="rounded-md bg-muted/30 p-2 text-xs">
-                                                        <summary className="cursor-pointer">
-                                                            تاریخچه (
-                                                            {task.events.length}
-                                                            )
-                                                        </summary>
-                                                        <ol className="mt-2 space-y-1">
-                                                            {task.events.map(
-                                                                (event) => (
-                                                                    <li
-                                                                        key={
-                                                                            event.id
-                                                                        }
-                                                                    >
-                                                                        {taskStatus[
-                                                                            event
-                                                                                .toStatus
-                                                                        ] ??
-                                                                            event.toStatus}{' '}
-                                                                        ·{' '}
-                                                                        {formatPersianDateTime(
-                                                                            event.occurredAt,
-                                                                        )}{' '}
-                                                                        ·{' '}
-                                                                        {event.actorName ??
-                                                                            'کاربر'}
-                                                                        {event.reason
-                                                                            ? ' · ' +
-                                                                              event.reason
-                                                                            : ''}
+                                                            </summary>
+                                                            <ol className="mt-2 space-y-2 border-r pr-3">
+                                                                {task.events.map((event) => (
+                                                                    <li key={event.id} className="leading-6">
+                                                                        {taskStatus[event.toStatus] ??
+                                                                            event.toStatus}
+                                                                        {' · '}
+                                                                        {formatPersianDateTime(event.occurredAt)}
+                                                                        {' · '}
+                                                                        {event.actorName ?? 'کاربر'}
+                                                                        {event.reason ? ' · ' + event.reason : ''}
                                                                     </li>
-                                                                ),
-                                                            )}
-                                                        </ol>
-                                                    </details>
-                                                )}
-                                            </article>
-                                        );
-                                    })
+                                                                ))}
+                                                            </ol>
+                                                        </details>
+                                                    )}
+                                                </article>
+                                            );
+                                        })}
+                                    </div>
                                 )}
                             </CardContent>
                         </Card>
