@@ -1,3 +1,4 @@
+# One-time FAKI contract formatter trigger; removed after canonical format.
 name: tests
 # Validate the merged development head on every development push.
 # Revalidate the exact final commit after IRR payment expectation correction.
