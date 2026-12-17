@@ -108,7 +108,7 @@ final class SharedOperationsActionToolProvider implements ExecutableAiToolProvid
                 ...$base,
                 'key' => 'operations.purchase.draft.create',
                 'title' => 'ایجاد پیش‌نویس خرید',
-                'description' => 'Create a non-final purchase draft in the active workspace. This never receives stock or posts financial entries. Requires explicit preview and approval.',
+                'description' => 'Create a non-final purchase draft. No stock receipt, posting or settlement occurs. Requires explicit preview and approval.',
                 'input_schema' => [
                     'type' => 'object',
                     'additionalProperties' => false,
@@ -116,6 +116,7 @@ final class SharedOperationsActionToolProvider implements ExecutableAiToolProvid
                     'properties' => [
                         'warehouse_id' => ['type' => 'integer', 'minimum' => 1],
                         'party_id' => ['type' => 'integer', 'minimum' => 1],
+                        
                         'currency' => ['type' => 'string', 'pattern' => '^[A-Za-z]{3}
                 'title' => 'ثبت کالا یا خدمت',
                 'description' => 'Create a product or service in the active operations workspace. The server supplies the idempotency key and enforces product, unit and inventory rules. Requires explicit preview and approval.',
@@ -143,8 +144,8 @@ final class SharedOperationsActionToolProvider implements ExecutableAiToolProvid
     }
 
     /** @param array<string, mixed> $arguments
-     * @param  array<string, mixed>  $trustedContext
-     * @return array<string, mixed>
+     *  @param array<string, mixed> $trustedContext
+     *  @return array<string, mixed>
      */
     public function preview(string $toolKey, array $arguments, array $trustedContext): array
     {
@@ -167,8 +168,8 @@ final class SharedOperationsActionToolProvider implements ExecutableAiToolProvid
             'operations.category.create' => 'ثبت دسته‌بندی «'.$subject.'»',
             'operations.warehouse.create' => 'ثبت انبار «'.$subject.'»',
             'operations.product.create' => 'ثبت '.(($arguments['type'] ?? null) === 'service' ? 'خدمت' : 'کالا').' «'.$subject.'»',
-            'operations.purchase.draft.create' => 'ایجاد پیش‌نویس خرید با '.count($arguments['items']).' ردیف در انبار شماره '.(int) $arguments['warehouse_id'],
-            'operations.sale.draft.create' => 'ایجاد پیش‌نویس فروش با '.count($arguments['items']).' ردیف در انبار شماره '.(int) $arguments['warehouse_id'],
+            'operations.purchase.draft.create' => 'ایجاد پیش‌نویس خرید با '.count($arguments['items']).' ردیف',
+            'operations.sale.draft.create' => 'ایجاد پیش‌نویس فروش با '.count($arguments['items']).' ردیف',
             default => throw new AuthorizationException('The requested operations action is unavailable.'),
         };
 
@@ -181,8 +182,8 @@ final class SharedOperationsActionToolProvider implements ExecutableAiToolProvid
     }
 
     /** @param array<string, mixed> $arguments
-     * @param  array<string, mixed>  $trustedContext
-     * @return array<string, mixed>
+     *  @param array<string, mixed> $trustedContext
+     *  @return array<string, mixed>
      */
     public function execute(string $toolKey, array $arguments, array $trustedContext): array
     {
@@ -197,18 +198,12 @@ final class SharedOperationsActionToolProvider implements ExecutableAiToolProvid
             'operations.purchase.draft.create' => $this->operations->createPurchase(
                 $workspaceId,
                 $actor,
-                [
-                    ...$arguments,
-                    'idempotency_key' => $this->actionIdempotencyKey($trustedContext),
-                ],
+                [...$arguments, 'idempotency_key' => $this->actionIdempotencyKey($trustedContext)],
             ),
             'operations.sale.draft.create' => $this->operations->createSale(
                 $workspaceId,
                 $actor,
-                [
-                    ...$arguments,
-                    'idempotency_key' => $this->actionIdempotencyKey($trustedContext),
-                ],
+                [...$arguments, 'idempotency_key' => $this->actionIdempotencyKey($trustedContext)],
             ),
             'operations.product.create' => $this->operations->storeProduct(
                 $workspaceId,
@@ -234,7 +229,7 @@ final class SharedOperationsActionToolProvider implements ExecutableAiToolProvid
 
         return [
             'record_id' => (int) $recordId,
-            'name' => mb_substr(trim((string) $arguments['name']), 0, 180, 'UTF-8'),
+            'name' => mb_substr(trim((string) ($arguments['name'] ?? ($toolKey === 'operations.purchase.draft.create' ? 'پیش‌نویس خرید' : 'پیش‌نویس فروش'))), 0, 180, 'UTF-8'),
             'kind' => $kind,
             'status' => str_ends_with($toolKey, '.draft.create') ? 'draft_created' : 'created',
         ];
@@ -334,7 +329,7 @@ final class SharedOperationsActionToolProvider implements ExecutableAiToolProvid
                 ...$base,
                 'key' => 'operations.sale.draft.create',
                 'title' => 'ایجاد پیش‌نویس فروش',
-                'description' => 'Create a non-final sales draft in the active workspace. This does not post stock, reserve inventory or settle payment. Requires explicit preview and approval.',
+                'description' => 'Create a non-final sales draft. No stock posting, reservation or settlement occurs. Requires explicit preview and approval.',
                 'input_schema' => [
                     'type' => 'object',
                     'additionalProperties' => false,
@@ -343,6 +338,7 @@ final class SharedOperationsActionToolProvider implements ExecutableAiToolProvid
                         'warehouse_id' => ['type' => 'integer', 'minimum' => 1],
                         'party_id' => ['type' => 'integer', 'minimum' => 1],
                         'price_list_id' => ['type' => 'integer', 'minimum' => 1],
+                        
                         'currency' => ['type' => 'string', 'pattern' => '^[A-Za-z]{3}
                 'title' => 'ثبت کالا یا خدمت',
                 'description' => 'Create a product or service in the active operations workspace. The server supplies the idempotency key and enforces product, unit and inventory rules. Requires explicit preview and approval.',
@@ -370,8 +366,8 @@ final class SharedOperationsActionToolProvider implements ExecutableAiToolProvid
     }
 
     /** @param array<string, mixed> $arguments
-     * @param  array<string, mixed>  $trustedContext
-     * @return array<string, mixed>
+     *  @param array<string, mixed> $trustedContext
+     *  @return array<string, mixed>
      */
     public function preview(string $toolKey, array $arguments, array $trustedContext): array
     {
@@ -402,8 +398,8 @@ final class SharedOperationsActionToolProvider implements ExecutableAiToolProvid
     }
 
     /** @param array<string, mixed> $arguments
-     * @param  array<string, mixed>  $trustedContext
-     * @return array<string, mixed>
+     *  @param array<string, mixed> $trustedContext
+     *  @return array<string, mixed>
      */
     public function execute(string $toolKey, array $arguments, array $trustedContext): array
     {
@@ -562,8 +558,8 @@ final class SharedOperationsActionToolProvider implements ExecutableAiToolProvid
     }
 
     /** @param array<string, mixed> $arguments
-     * @param  array<string, mixed>  $trustedContext
-     * @return array<string, mixed>
+     *  @param array<string, mixed> $trustedContext
+     *  @return array<string, mixed>
      */
     public function preview(string $toolKey, array $arguments, array $trustedContext): array
     {
@@ -594,8 +590,8 @@ final class SharedOperationsActionToolProvider implements ExecutableAiToolProvid
     }
 
     /** @param array<string, mixed> $arguments
-     * @param  array<string, mixed>  $trustedContext
-     * @return array<string, mixed>
+     *  @param array<string, mixed> $trustedContext
+     *  @return array<string, mixed>
      */
     public function execute(string $toolKey, array $arguments, array $trustedContext): array
     {
