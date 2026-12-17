@@ -27,7 +27,9 @@ class ProvisionPersonalTenant
      */
     public function execute(User $user): Tenant
     {
-        $tenant = DB::transaction(function () use ($user): Tenant {
+        $createdPersonalWorkspace = false;
+
+        $tenant = DB::transaction(function () use ($user, &$createdPersonalWorkspace): Tenant {
             $lockedUser = User::query()
                 ->whereKey($user->getKey())
                 ->lockForUpdate()
@@ -75,6 +77,8 @@ class ProvisionPersonalTenant
                 'personal_owner_id' => $lockedUser->getKey(),
             ]);
 
+            $createdPersonalWorkspace = true;
+
             $tenant->users()->attach($lockedUser->getKey(), [
                 'role' => 'owner',
             ]);
@@ -100,7 +104,9 @@ class ProvisionPersonalTenant
             return $tenant;
         });
 
-        app(MissionEvaluator::class)->evaluate($user, 'user.personal_workspace_provisioned', (int) $tenant->getKey());
+        if ($createdPersonalWorkspace) {
+            app(MissionEvaluator::class)->evaluate($user, 'user.personal_workspace_provisioned', (int) $tenant->getKey());
+        }
 
         return $tenant;
     }
