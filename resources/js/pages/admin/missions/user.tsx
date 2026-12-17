@@ -142,7 +142,9 @@ export default function MissionsUserDetail({ user, balance, ledger, progress, re
                                     className="flex items-center justify-between gap-3 border-b pb-3 last:border-0"
                                 >
                                     <div className="min-w-0">
-                                        <p className="truncate text-sm font-medium">{entry.reason || entry.entry_type}</p>
+                                        <p className="truncate text-sm font-medium">
+                                            {entry.reason || entry.entry_type}
+                                        </p>
                                         <p className="text-xs text-muted-foreground">
                                             {new Intl.DateTimeFormat('fa-IR', {
                                                 dateStyle: 'medium',
@@ -152,7 +154,8 @@ export default function MissionsUserDetail({ user, balance, ledger, progress, re
                                     </div>
                                     <span
                                         className={
-                                            'font-bold ' + (entry.points_delta > 0 ? 'text-emerald-600' : 'text-rose-600')
+                                            'font-bold ' +
+                                                (entry.points_delta > 0 ? 'text-emerald-600' : 'text-rose-600')
                                         }
                                     >
                                         {entry.points_delta > 0 ? '+' : ''}
@@ -174,7 +177,9 @@ export default function MissionsUserDetail({ user, balance, ledger, progress, re
                                     <p className="mt-1 text-xs text-muted-foreground">
                                         {item.status} · {item.mission?.points_reward || 0} امتیاز
                                     </p>
-                                    {item.review_note && <p className="text-xs text-muted-foreground">{item.review_note}</p>}
+                                    {item.review_note && (
+                                        <p className="text-xs text-muted-foreground">{item.review_note}</p>
+                                    )}
                                 </div>
                             ))}
                         </CardContent>
