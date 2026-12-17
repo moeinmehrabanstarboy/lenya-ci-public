@@ -309,14 +309,31 @@ final class PlatformMissionsAdminController extends Controller
         abort_unless($path !== '' && Str::startsWith($path, 'platform-missions/evidence/') && ! str_contains($path, '..'), 404);
         abort_unless(Storage::disk('local')->exists($path), 404);
 
+        try {
+            $content = Crypt::decryptString(Storage::disk('local')->get($path));
+        } catch (\\Throwable) {
+            abort(404);
+        }
+
         $this->audit($request, 'mission.evidence_downloaded', $submission, [
             'mission_id' => $submission->platform_mission_id,
             'evidence_size_bytes' => $submission->evidence_size_bytes,
         ]);
 
-        return Storage::disk('local')->download(
-            $path,
-            $submission->evidence_original_name ?: 'mission-evidence',
+        $downloadName = Str::of($submission->evidence_original_name ?: 'mission-evidence')
+            ->replaceMatches('/[\\r\\n"\\\\]/', '_')
+            ->toString();
+
+        return response()->streamDownload(
+            static function () use ($content): void {
+                echo $content;
+            },
+            $downloadName,
+            [
+                'Content-Type' => $submission->evidence_mime_type ?: 'application/octet-stream',
+                'Cache-Control' => 'private, no-store',
+                'X-Content-Type-Options' => 'nosniff',
+            ],
         );
     }
 
