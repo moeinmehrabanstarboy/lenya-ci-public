@@ -3439,6 +3439,261 @@ php artisan serve --host=127.0.0.1 --port=8000
 - توسعه بعدی فقط روی `development`؛ `main` بدون اجازهٔ ادغام صریح دست‌نخورده بماند. PR #159 ادغام نشود.
 
 
+## مأموریت دیوید — چرخه کامل رزرو تا خروج میهمان (2026-12-16)
+
+- **شاخه اختصاصی:** `feature/reservation-checkin-checkout-lifecycle`
+- **شاخه مبنا:** `development`
+- **HEAD مبنا هنگام ایجاد شاخه:** `f09302e96c3c4c9c4998e4ff9d6117b58664fc75`
+- **HEAD اولیه شاخه مأموریت:** `f09302e96c3c4c9c4998e4ff9d6117b58664fc75`
+- **شاخه main هنگام شروع:** `6f878f5185a94fc7e0757593202f8948fccdd7bd`
+- **وضعیت حاکمیتی:** فقط شاخه مأموریت مجاز به تغییر است. `development` و `main` نباید تغییر کنند؛ PR یا ادغام بدون اجازه جداگانه ممنوع است.
+- **وضعیت شروع:** شاخه ایجاد و تأیید شد. بررسی معماری واقعی Hospitality، Controller/Routes، schema جداول اقامت، پرداخت و فاکتور، UI مشترک، migrationها و تست‌های موجود انجام شد.
+- **یافته ریشه‌ای اولیه:** `checkOut()` در حال حاضر پیش از تسویه نهایی، اقامت را completed می‌کند و اتاق را به cleaning می‌برد؛ سپس فقط پس از خروج، اجازه پرداخت به `settleFolio()` داده می‌شود. این ترتیب با الزام تسویه پیش از خروج تعارض دارد و اولویت اصلاح است.
+- **قابلیت‌های موجود که باید حفظ شوند:** تراکنش و قفل ردیف رزرو/اتاق/فاکتور، revision و idempotency، نرخ snapshot، تمدید فعلی که اقلام accommodation در folio باز را به‌روزرسانی می‌کند، ثبت پرداخت در `hospitality_folio_payments`، دفترکل دوبل، Audit، Tenant/Workspace/Branch scoping و صفحه React مشترک.
+- **کارهای انجام‌شده:** ایجاد شاخه؛ ثبت مأموریت در `AGENTS.md` و `docs/coordination/branch-governance.md`؛ بررسی اولیه Checkpoint و ساختار پروژه.
+- **کارهای نیمه‌تمام:** طراحی و اجرای تغییر ترتیب شناسایی درآمد/تسویه/خروج، اصلاح پرداخت قبل از خروج، وضعیت due-for-checkout زمان‌بندی‌شده، ثبت عامل پذیرش/خروج و تاریخچه تمدید، UI و تست رگرسیون.
+- **کارهای شروع‌نشده:** migrationهای سازگار با داده قدیمی، command و Scheduler، UI کامل، audit امنیتی نهایی و تست دقیق تمام سناریوها.
+- **فایل‌های تغییرکرده:** `AGENTS.md`، `docs/coordination/branch-governance.md`، `docs/DEVELOPMENT_CHECKPOINT.md` و checkpoint اختصاصی این مأموریت.
+- **Migration:** هنوز هیچ Migration اجرایی ساخته نشده است.
+- **تست‌ها:** هنوز اجرا نشده‌اند؛ هیچ نتیجه موفقی ادعا نمی‌شود.
+- **وضعیت Git:** تغییرات فقط روی شاخه مأموریت Commit می‌شوند؛ Push شاخه مأموریت در صورت امکان. هیچ تغییری روی main/development انجام نشده است.
+- **آخرین نقطه توقف:** بررسی ترتیب فعلی عملیات `checkOut()` و `settleFolio()` و شناسایی نقص تسویه بعد از خروج.
+- **اقدام دقیق بعدی:** schema و جزئیات کامل `HospitalityService` و تست‌های Billing را دوباره از همین branch بخوان؛ سپس helper مشترک شناسایی فاکتور را طراحی کن تا پرداخت در زمان اقامت بتواند بدهی را در دفترکل ثبت و تسویه کند و خروج تنها پس از مانده صفر، رزرو معتبر و تأیید مجاز انجام شود. هم‌زمان lock order و idempotency را با تست رقابت پوشش بده.
+- **محدودیت‌های باز:** مدل تاریخ ورود/خروج فعلاً date-only است؛ سیاست ساعت ورود/خروج هتل در تنظیمات فعلی هنوز مشخص نشده و نباید ساعت یا تعرفه قراردادی از طرف خود فرض شود. Scheduler فعلی Hospitality وجود ندارد.
+
+
+## به‌روزرسانی میان‌دوره‌ای دیوید — 2026-12-16
+
+### وضعیت واقعی شاخه
+- شاخهٔ مأموریت: `feature/reservation-checkin-checkout-lifecycle`
+- شاخهٔ مبنا: `development` در `f09302e96c3c4c9c4998e4ff9d6117b58664fc75`
+- آخرین commit عملیاتی پیش از این checkpoint: `e72533a5a350a2e0d5444a6c4ac9f4995a6616ba`
+- HEAD شاخهٔ `development` در آخرین بررسی: `f09302e96c3c4c9c4998e4ff9d6117b58664fc75`
+- HEAD شاخهٔ `main` در آخرین بررسی: `6f878f5185a94fc7e0757593202f8948fccdd7bd`
+- هیچ commit، push یا merge روی `main` یا `development` انجام نشده است.
+
+### پیاده‌سازی انجام‌شده
+- سرویس تشخیص فاکتور اقامت از مسیر خروج جدا و قابل استفاده در مسیر پرداخت شد.
+- پرداخت فاکتور برای اقامت فعال و پیش از خروج قابل ثبت است؛ ارقام از ماندهٔ واقعی فاکتور و دفترکل سرور محاسبه می‌شوند.
+- خروج نهایی تا تسویهٔ کامل ماندهٔ فاکتور رد می‌شود و ردشدن در همان تراکنش، تغییر وضعیت اتاق/اقامت ایجاد نمی‌کند.
+- زمان ورود/خروج رزرو، عامل ثبت پذیرش و خروج و ساختار تاریخچهٔ رویداد/تمدید به migration افزوده شد.
+- پذیرش بر اساس تاریخ/زمان محلی سازمان بررسی می‌شود؛ سابقهٔ پذیرش و تمدید در ساختار قابل ممیزی نگهداری می‌شود.
+- اصلاح کاربر برای بازپرداخت لغو رزرو انجام شد: ورودی مبلغ در رابط حذف شده، مبلغ قابل استرداد read-only نشان داده می‌شود و سرور کل ماندهٔ ثبت‌شده را بازپرداخت می‌کند.
+- API دیگر مبلغ بازپرداخت را از کلاینت نمی‌پذیرد. مبلغ کل از `deposit_refundable_amount` خوانده شده و پس از موفقیت صفر می‌شود. کلید تکرارپذیری بدون وابستگی به مبلغ محاسبه می‌شود تا replay همان درخواست امن باقی بماند.
+- تست Billing به سناریوی مبلغ کل خودکار، نادیده‌گرفتن مبلغ ارسالی قدیمی/دستکاری‌شده، جلوگیری از بازپرداخت دوم و حفظ مبلغ در Inertia تغییر کرد.
+
+### فایل‌های تغییرکرده
+- `app/Services/Hospitality/HospitalityService.php`
+- `app/Http/Controllers/Workspaces/HospitalityController.php`
+- `database/migrations/2026_12_16_230000_add_hospitality_lifecycle_audit_and_time.php`
+- `resources/js/pages/verticals/hospitality/live/index.tsx`
+- `tests/Feature/Hospitality/HospitalityBillingWorkflowTest.php`
+- `AGENTS.md`
+- `docs/coordination/branch-governance.md`
+- `docs/DEVELOPMENT_CHECKPOINT.md`
+- `docs/reservation-checkin-checkout-lifecycle/DEVELOPMENT_CHECKPOINT.md`
+
+### Migration و تست
+- Migration افزوده شده؛ روی محیط واقعی یا CI هنوز اجرای موفق آن تأیید نشده است.
+- تست Billing اصلاح شده اما نتیجهٔ نهایی تست روی HEAD عملیاتی هنوز تأیید نشده است.
+- اجراهای CI مربوط به commitهای قبل‌تر به علت pushهای متوالی لغو شدند؛ این لغو، شکست تست محسوب نمی‌شود و موفقیت هم نیست.
+- برای HEAD `e72533a5a350a2e0d5444a6c4ac9f4995a6616ba` در زمان ثبت این checkpoint:
+  - tests run: `49917582388` — pending
+  - security-audit run: `49917582286` — in_progress
+  - operations-mysql run: `49917582291` — in_progress
+- هیچ تستی تا این لحظه موفق اعلام نمی‌شود.
+
+### باقی‌مانده و اقدام بعدی
+1. اجرای کامل تست‌ها و Migration روی دقیق‌ترین HEAD و بررسی لاگ هر شکست.
+2. تکمیل و تست scheduler منطقه‌زمان‌آگاه برای تبدیل وضعیت به `checkout_due` و `awaiting_settlement` بدون ثبت خروج واقعی.
+3. تکمیل وضعیت‌های UI، اطلاعات زمان باقی‌مانده، عامل پذیرش/خروج و نمایش سابقهٔ تمدید.
+4. بررسی مجدد ترتیب قفل‌ها، وضعیت folio پس از اعمال پیش‌پرداخت و ماندهٔ واقعی قابل پرداخت، سپس تست سناریوهای هم‌زمان.
+5. تکمیل تست تمدید از هر دو مسیر رزرو و پذیرش، تداخل، مجوز، replay و فاکتور.
+6. اجرای نهایی formatter، PHP tests، MySQL tests، frontend type/build و security audit؛ فقط نتایج واقعی ثبت شوند.
+
+**آخرین نقطهٔ توسعه:** اصلاح بازپرداخت پیش‌پرداخت لغو رزرو و حذف ورودی مبلغ از UI/API؛ پس از تثبیت checkpoint، ابتدا CI مربوط به HEAD جدید را بررسی کن و بر اساس اولین شکست واقعی ادامه بده.
+
+
+## Checkpoint تازه — مأموریت دیوید / چرخه رزرو تا خروج (2026-12-16، وضعیت موقت CI)
+
+- مخزن: `moeinmehrabanstarboy/lenya-ci-public`
+- شاخه اختصاصی: `feature/reservation-checkin-checkout-lifecycle`
+- HEAD کد در زمان این checkpoint: `4bf2d95b2f7df4ae252191ab0b907d7a3a841776`
+- شاخه مبنا: `development`؛ merge-base هنگام ایجاد شاخه: `f09302e96c3c4c9c4998e4ff9d6117b58664fc75`
+- HEAD فعلی `development`: `bb76ade874a4b9d08e62ba0cee5b72af07856ae3`
+- HEAD فعلی `main`: `6f878f5185a94fc7e0757593202f8948fccdd7bd`
+- وضعیت ادغام: هیچ PR یا merge انجام نشده؛ شاخه‌های `development` و `main` مستقیماً تغییر نکرده‌اند.
+
+### پیاده‌سازی موجود روی شاخه
+- پرداخت فاکتور در طول اقامت فعال است؛ خروج واقعی فقط پس از شناسایی مالی فاکتور، تسویه کامل مانده و تأیید مسئول مجاز ثبت می‌شود.
+- پیش‌پرداخت رزرو هنگام شناسایی فاکتور فقط یک‌بار اعمال می‌شود؛ مانده از مقادیر واقعی دفترکل/فاکتور سمت سرور محاسبه می‌شود.
+- پرداخت‌های جزئی، replay/idempotency و افزودن خدمت یا تمدید پس از پرداخت با سند افزایشی دفترکل پوشش داده شده‌اند؛ سوابق پرداخت قبلی بازنویسی نمی‌شوند.
+- پذیرش و خروج، عامل ثبت‌کننده و سوابق رخداد دارند؛ ساعت ورود/خروج با منطقه زمانی سازمان اعتبارسنجی می‌شود.
+- تمدید تاریخ خروج، تداخل رزرو و تعرفه شبانه را اعتبارسنجی می‌کند و سابقه زمان قبلی/جدید، علت و کاربر ثبت‌کننده را نگه می‌دارد.
+- زمان‌بند سرور هر دقیقه رزرو پذیرش‌نشده منقضی و اقامت سررسیدشده را به `checkout_due` یا `awaiting_settlement` می‌برد؛ هرگز خروج واقعی، آزادسازی اتاق یا تسویه خودکار انجام نمی‌دهد.
+- برای کارکنان فعال شعبه و مدیران مجاز فضای کاری، اعلان پایدار دیتابیسی زمان خروج ذخیره می‌شود؛ صفحه رزرو/اقامت نیز وضعیت را هر ۶۰ ثانیه تازه می‌کند.
+- بازپرداخت رزرو لغوشده یا منقضی‌شده مبلغ دستی نمی‌خواهد؛ سرور تمام مانده قابل‌استرداد را از رکورد معتبر می‌خواند و پرداخت تکراری را idempotent رد می‌کند.
+- نرخ محدودسازی درخواست‌ها برای هر عملیات Hospitality مستقل است تا درخواست پرداخت، پذیرش و خروج در یک bucket مشترک یکدیگر را مسدود نکنند.
+
+### فایل‌های تغییرکرده
+- `AGENTS.md` و `docs/coordination/branch-governance.md`
+- `app/Http/Controllers/Workspaces/HospitalityController.php`
+- `app/Notifications/HospitalityCheckoutDueNotification.php` (جدید)
+- `app/Providers/AppServiceProvider.php`
+- `app/Services/Hospitality/HospitalityService.php`
+- `database/migrations/2026_12_16_230000_add_hospitality_lifecycle_audit_and_time.php` (جدید و additive)
+- `resources/js/pages/verticals/hospitality/live/index.tsx`
+- `routes/console.php` و `routes/hospitality.php`
+- `tests/Feature/Hospitality/HospitalityBillingWorkflowTest.php`
+- `tests/Feature/Hospitality/HospitalityReservationWorkflowTest.php`
+- `tests/Frontend/Assistant4/vertical-ux-contract.test.mjs`
+- این دو فایل Checkpoint.
+
+### نتیجه واقعی CI تا زمان ثبت
+- روی HEAD `4bf2d95b2f7df4ae252191ab0b907d7a3a841776`:
+  - `tests` run `49928196908`: در حال اجرا؛ هنوز موفق/ناموفق نهایی نیست.
+  - `operations-mysql` run `49928196808`: در حال اجرا؛ هنوز موفق/ناموفق نهایی نیست.
+  - `security-audit` run `49928196813`: موفق.
+- تأییدهای قبلی که نباید با CI فعلی اشتباه شوند:
+  - روی HEAD `e9caec9dd580a1b29a5cec4a347d46154dc8473f`: کل PHPUnit و تست‌های workflow/SQLite migration rollback-reapply موفق شدند؛ Static فقط به‌دلیل فرمت فایل React متوقف شد.
+  - Oxfmt رسمی مخزن در run `49927918999` موفق شد و UI و تست قرارداد را قالب‌بندی کرد؛ commit قالب‌بندی `a44fd41ba0c2805e5a675ac689c6fcde96a51e92` است.
+  - اجرای کامل MySQL 8.4 و rollback/reapply روی commit بک‌اند `0f69f514ff8828b075557b1a5a88ee088ff27107` در run `49925892578` موفق بود؛ اجرای جدید برای HEAD فعلی در حال انجام است.
+- در نتیجه، تا پایان runهای فعلی، شاخه هنوز به‌عنوان تحویل نهایی/سبز اعلام نمی‌شود.
+
+### محدودیت‌های شناخته‌شده
+- در مدل فعلی تعرفه، نرخ ساعتی خروج دیرهنگام تعریف نشده است؛ تمدید صرفاً به‌اندازه چند ساعت/در همان شب پذیرفته نمی‌شود و برای جلوگیری از قیمت‌گذاری ساختگی، تمدید باید حداقل یک شب کاملِ قابل تعرفه اضافه کند.
+- تنظیمات سیاست ساعت پیش‌فرض ورود/خروج هتل در معماری فعلی وجود ندارد؛ ساعت‌های اختیاری رزرو استفاده می‌شوند و ساعت فرضی قراردادی ساخته نشده است.
+- اعلان خروج در جدول اعلان‌های Laravel و کارت/بنر Hospitality ذخیره و نمایش داده می‌شود؛ مرکز اعلان عمومی سراسری با زنگ اعلان جدیدی در این مأموریت ساخته نشده است.
+- تست CI جایگزین تست بصری واقعی در مرورگر محلی روی موبایل/دسکتاپ نیست.
+
+### اقدام بعدی دقیق
+1. وضعیت نهایی runهای `49928196908` و `49928196808` را بررسی کن؛ در صورت شکست، فقط اولین خطای واقعی را از log بخوان و روی همین شاخه اصلاح کن.
+2. نتیجه TypeScript/Oxfmt، تست قرارداد فرانت‌اند و `npm run build` را از CI تأیید کن.
+3. پس از سبزشدن همه بررسی‌ها، همین Checkpoint و root checkpoint را با commit نهایی/نتایج به‌روزرسانی کن.
+4. سپس دستور دریافت شاخه در سیستم محلی را اجرا کن؛ قبل از migration از دیتابیس نسخه پشتیبان بگیر و برای آزمون از کپی دیتابیس/نام دیتابیس جدا استفاده کن؛ از `migrate:fresh` استفاده نکن.
+
+### دستورالعمل ادامه روی سیستم محلی Windows/WAMP
+- مسیر شناخته‌شده مخزن محلی: `C:\\wamp64\\www\\lenya`.
+- ابتدا `git status --porcelain` را بررسی کن؛ اگر تغییر محلی وجود دارد، قبل از switch/pull آن را commit یا stash کن.
+- سپس `git fetch origin` و شاخه اختصاصی بالا را checkout کن و فقط با `git pull --ff-only origin feature/reservation-checkin-checkout-lifecycle` به‌روز کن.
+- قبل از تغییر دیتابیس، از دیتابیس فعلی SQL backup بگیر و یک دیتابیس آزمایشی جدا بساز؛ `.env` آزمایشی را به همان دیتابیس کپی‌شده متصل کن.
+- سپس `composer install --no-interaction`، `npm ci`، `php artisan migrate` و `npm run build` را اجرا کن. migration روی دیتابیس واقعی/اصلی بدون backup و انتخاب صریح دیتابیس آزمایشی اجرا نشود.
+- برای آزمودن scheduler در ترمینال جداگانه `php artisan schedule:work` را اجرا کن؛ برنامه وب در `http://127.0.0.1:8000` با `php artisan serve --host=127.0.0.1 --port=8000` بالا می‌آید.
+
+**آخرین نقطه توسعه:** پیاده‌سازی و regression contract polling انجام شده؛ کد فرانت‌اند به‌وسیله Oxfmt رسمی قالب‌بندی شده؛ CI دقیق commit `4bf2d95b2f7df4ae252191ab0b907d7a3a841776` در جریان است. ادامه کار باید با بررسی همین runها باشد، نه شروع دوباره از ابتدا.
+
+
+## دیوید — نقطه تحویل نهایی و آماده‌سازی نسخه محلی (2026-12-17)
+
+این بخش جدیدترین وضعیت معتبر مأموریت است و گزارش‌های قدیمی‌تر را برای وضعیت فعلی جایگزین می‌کند.
+
+- **Repository:** `moeinmehrabanstarboy/lenya-ci-public`
+- **شاخه مأموریت:** `feature/reservation-checkin-checkout-lifecycle`
+- **والد commit نهایی Checkpoint:** `ec937f34b77dc608534de9186883441ac51812eb`
+- **آخرین HEAD کد و آزمون:** `f38aa2e35b46508680c2b7d0607a30395669c05f`؛ Checkpointهای این ثبت با commitهای بعدی جلوتر خواهند رفت.
+- **آخرین HEAD کاملاً سبز پیش از اصلاح جدید:** `b59c6183a3207d301f1d52a52695c847732c4d84`؛ CI کد جدید `352c3a510e1c3be972c535e91482b2680d606e6c` هنوز در حال تکمیل است.
+- **آخرین commit پیش از این Checkpoint:** `docs(hospitality): clarify checkpoint parent and resume HEAD source [skip ci]`
+- **Integration merge commit:** `3f6ae81d42145e1f4b211dde3770d4eb9fe556bd` — دارای دو والد (HEAD پیشین development و HEAD شاخه David).
+- **HEAD فعلی main در زمان ثبت:** `6f878f5185a94fc7e0757593202f8948fccdd7bd`
+- شاخهٔ David با merge commit واقعی `3f6ae81d42145e1f4b211dde3770d4eb9fe556bd` در `development` ادغام شد.
+- root Checkpoint در merge، هم بخش David و هم Performance Baseline شاخه development را حفظ کرده است؛ دو گزارش مستقل بعدی performance نیز روی development ثبت شده‌اند.
+- شاخهٔ feature با HEAD `9f1f5f5e054eb4d7d49c2ff343df5a689a671028` برای audit/recovery حفظ شده است.
+- `main` در SHA `6f878f5185a94fc7e0757593202f8948fccdd7bd` باقی ماند و تغییر نکرد. هیچ force-push، rebase، reset یا حذف شاخه‌ای انجام نشده است.
+
+### قابلیت‌های تحویل‌شده
+
+- چرخهٔ پذیرش و اقامت با اعتبارسنجی منطقه زمانی و ثبت عامل.
+- زمان‌بند سرور برای انقضای رزرو پذیرش‌نشده و علامت‌گذاری پایان زمان اقامت؛ بدون خروج خودکار و بدون آزادسازی خودکار اتاق.
+- تمدید با کنترل تداخل و تاریخچه؛ ثبت هزینه‌های جدید پس از پرداخت‌های قبلی به‌صورت سند افزایشی.
+- پرداخت در طول اقامت، اعمال یک‌باره پیش‌پرداخت، محاسبهٔ مانده در سرور، جلوگیری از پرداخت تکراری و الزام تسویه پیش از خروج.
+- بازپرداخت خودکار کل ماندهٔ قابل‌استرداد رزرو لغوشده/منقضی‌شده؛ فرم بدون ورودی مبلغ و سابقهٔ دفترکل قابل ممیزی.
+- وضعیت‌های UI، شمارنده زمان، اطلاعات کاربر ثبت‌کننده و refresh دوره‌ای؛ محدودیت نرخ مستقل برای عملیات Hospitality.
+- رزرو بازه‌های آینده روی اتاقی که اکنون `occupied` است، فقط در صورت نداشتن هم‌پوشانی؛ check-in همچنان تا `ready` شدن عملیاتی اتاق متوقف می‌ماند و رزرو آینده مانع تمدید متداخل اقامت قبلی می‌شود.
+
+### فایل‌های اصلی
+
+`AGENTS.md`, `app/Http/Controllers/Workspaces/HospitalityController.php`, `app/Notifications/HospitalityCheckoutDueNotification.php`, `app/Providers/AppServiceProvider.php`, `app/Services/Hospitality/HospitalityService.php`, `database/migrations/2026_12_16_230000_add_hospitality_lifecycle_audit_and_time.php`, `docs/coordination/branch-governance.md`, `docs/reservation-checkin-checkout-lifecycle/DEVELOPMENT_CHECKPOINT.md`, `resources/js/pages/verticals/hospitality/live/index.tsx`, `routes/console.php`, `routes/hospitality.php`, `tests/Feature/Hospitality/HospitalityBillingWorkflowTest.php`, `tests/Feature/Hospitality/HospitalityReservationWorkflowTest.php`, `tests/Frontend/Assistant4/vertical-ux-contract.test.mjs`.
+
+### نتیجهٔ نهایی CI روی HEAD کد دقیق
+
+- Tests run `49937932462`: **success** — PHPUnit SQLite، purchase integrity، Hospitality workflow regression، SQLite migration rollback/reapply، static quality، Wayfinder، OpenAPI lint، frontend contracts، frontend build و SQLite loyalty regression.
+- Operations MySQL run `49937932335`: **success** — Migration، کل Laravel suite و rollback/reapply روی MySQL 8.4.
+- Security audit run `49937932440`: **success**.
+- این سه run همگی روی HEAD دقیق `b59c6183a3207d301f1d52a52695c847732c4d84` اجرا شده‌اند و آن SHA کاملاً سبز است.
+- اصلاح رزرو اتاق اشغال و آزمون رگرسیون آن در commitهای `0b75be666a5e291870327559a71bd6db0b59508c` و `352c3a510e1c3be972c535e91482b2680d606e6c` ثبت شده‌اند.
+- CI روی SHA دقیق `f38aa2e35b46508680c2b7d0607a30395669c05f` کاملاً **success** است: Tests run `49942015986` (کل SQLite PHPUnit، purchase integrity، Hospitality workflow regression، SQLite rollback/reapply، static quality/Pint، Wayfinder، OpenAPI lint، frontend contracts، Vite build و SQLite loyalty regression)؛ Operations MySQL run `49942016042` (migration، کل Laravel suite روی MySQL 8.4 و rollback/reapply)؛ Security audit run `49942016000`. هر سه run روی همین SHA اجرا و با موفقیت تمام شده‌اند.
+
+### مقایسه با development و نکتهٔ مستنداتی پیش از ادغام
+
+- مقایسهٔ قبل از ادغام: feature در برابر development برابر 68 commit جلو و 3 commit عقب بود؛ merge-base برابر `f09302e96c3c4c9c4998e4ff9d6117b58664fc75` بود. اختلاف سه commit صرفاً مستنداتی بود و در merge، مستندات performance و گزارش David هر دو حفظ شدند.
+- سه commit جدید development فقط مستندات baseline عملکرد و checkpoint شعله را اضافه کرده‌اند؛ کد اجرایی feature از آن‌ها عقب نیست.
+- `docs/DEVELOPMENT_CHECKPOINT.md` در merge با تلفیق هر دو گزارش مستقل، هم بخش David و هم Performance Baseline را حفظ کرد. `AGENTS.md` و `docs/coordination/branch-governance.md` نیز assignment دیوید را در development ثبت دارند.
+- ادغام مستقیم با اجازهٔ صریح مالک انجام شد؛ PR ساخته نشد. `main` همچنان `6f878f5185a94fc7e0757593202f8948fccdd7bd` است و دست‌نخورده باقی مانده است.
+
+### محدودیت‌های باقی‌مانده
+
+- تعرفه ساعتی late checkout در تنظیمات فعلی وجود ندارد؛ تمدید کمتر از یک شب کامل پذیرفته نمی‌شود.
+- ساعات پیش‌فرض ورود/خروج در سازمان تعریف نشده‌اند؛ زمان‌ها اختیاری باقی مانده‌اند.
+- مرکز اعلان عمومی سراسری در محدوده این مأموریت توسعه داده نشده است.
+- بازبینی بصری مرورگر روی سیستم محلی هنوز باید انجام شود.
+
+### تحویل امن روی Windows / WAMP
+
+برای دست‌نخوردن پروژه و worktreeهای فعلی در `C:\\wamp64\\www\\lenya`، شاخهٔ آزمایشی را در مسیر مستقل زیر clone کن:
+
+`C:\\wamp64\\www\\lenya-hospitality-test`
+
+```powershell
+$repo = "https://github.com/moeinmehrabanstarboy/lenya-ci-public.git"
+$branch = "feature/reservation-checkin-checkout-lifecycle"
+$target = "C:\\wamp64\\www\\lenya-hospitality-test"
+$source = "C:\\wamp64\\www\\lenya"
+
+if (Test-Path $target) {
+    throw "Destination already exists. Do not overwrite it."
+}
+
+git clone --single-branch --branch $branch $repo $target
+if ($LASTEXITCODE -ne 0) { throw "Git clone failed." }
+
+Copy-Item "$source\\.env" "$target\\.env"
+Set-Location $target
+```
+
+در محیط clone، دیتابیس فعلی را backup بگیر و یک دیتابیس مستقل `lenya_hospitality_test` بساز؛ backup را فقط به همان دیتابیس تست import کن. در فایل `.env` داخل clone، `DB_DATABASE=lenya_hospitality_test` و `APP_URL=http://127.0.0.1:8001` را تنظیم کن. پیش از migration، `php artisan tinker --execute="dump(DB::connection()->getDatabaseName());"` باید `lenya_hospitality_test` را برگرداند. سپس `composer install --no-interaction`، `npm ci`، `php artisan config:clear`، `php artisan migrate` و `npm run build` را اجرا کن. اجرای `migrate:fresh` ممنوع است. در دو ترمینال جدا `php artisan schedule:work` و `php artisan serve --host=127.0.0.1 --port=8001` را اجرا کن؛ آدرس آزمایش `http://127.0.0.1:8001` است.
+
+**آخرین نقطه توسعه:** چرخهٔ رزرو تا خروج با merge commit `3f6ae81d42145e1f4b211dde3770d4eb9fe556bd` در development ادغام شد. CI روی HEAD کد `f38aa2e35b46508680c2b7d0607a30395669c05f` کاملاً سبز است. هر دو بخش David و Performance Baseline در root Checkpoint حفظ شده‌اند. اقدام بعدی دریافت آخرین `development` در clone مستقل و بازبینی روی WAMP است. شاخه `main` تغییر نکرده است.
+
+
+## بررسی راهکارهای انتقال سریع‌تر داده — 2026-12-16
+
+**Commit مبنای بررسی:** `bb76ade874a4b9d08e62ba0cee5b72af07856ae3`  
+**Commit ثبت گزارش:** `ca8446a2f0cccec8c305b64f108e18fc18b965fd` — فقط روی `development`.  
+**main هنگام بررسی:** `6f878f5185a94fc7e0757593202f8948fccdd7bd`؛ بدون تغییر.
+
+### یافته‌های تأییدشده
+- نسخه‌های lock‌شده Inertia: React/Core `3.11.0` و Laravel adapter `v3.8.0`.
+- `HandleInertiaRequests::share()` چندین بخش داده شامل tenant/workspace/عضویت/permission/entitlement/transfer را قبل از return آماده می‌کند؛ `tenancy` یک prop سطح‌بالای بزرگ است.
+- Import/Export API از پاسخ `202 Accepted`، status URL و مسیر download مستقل استفاده می‌کند؛ download خصوصی با `private, no-store` محافظت شده است.
+- `public/.htaccess` در repo فقط rewrite rules دارد؛ وضعیت Gzip/Brotli و cache در وب‌سرور یا CDN واقعی هنوز نامعلوم است.
+- cache پیش‌فرض config برابر database است؛ env نمونه نیز cache/session/queue را database و broadcast را log نشان می‌دهد. runtime مقصد باید مستقل بررسی شود.
+- پنل دستیار در `assistant-host.tsx` import ایستا دارد و نامزد dynamic import است.
+- `@laravel/multiplex` ابزار TUI اجرای هم‌زمان commandهای ترمینال است، نه بهینه‌ساز انتقال شبکه.
+
+### تغییرات و تست‌ها
+- فقط سند `docs/performance/DATA_TRANSFER_OPTIMIZATION_REVIEW_2026-12-16.md` اضافه شد.
+- کد اجرایی، dependency، migration، تنظیم runtime، route behavior، permissions یا data flow تغییر نکرد.
+- تست اپلیکیشن اجرا نشد؛ این برش مستندسازی/ممیزی است. اعداد runtime هنوز ثبت نشده‌اند چون WAMP محلی در محیط ممیزی قابل دسترسی نبود.
+
+### اقدام بعدی
+1. baseline واقعی bytes/TTFB/query/build روی WAMP کاربر ثبت شود.
+2. در صورت شروع پیاده‌سازی، ابتدا shared props و lazy/deferred/partial reload روی `development` با تست tenant isolation و permission invalidation اصلاح شود.
+3. سپس compression/cache/code splitting به‌صورت مرحله‌ای با before/after benchmark اجرا شود.
+4. SSE/Broadcasting فقط وقتی اضافه شود که polling واقعی برای وضعیت Export/Import اندازه‌گیری و تأیید شود.
+
+**قواعد:** فقط `development`؛ `main` دست‌نخورده؛ هیچ PR یا شاخه‌ای ادغام نشود؛ حفظ شاخه‌های تاریخی؛ عدم force push/reset مخرب.
+
+
 ## Owner-assigned Flame AI Assistant workstream — 2026-12-16
 
 - **Feature branch:** `feature/flame-ai-assistant`, created from `development` after the branch registry and `AGENTS.md` were updated for this owner-assigned scope.
@@ -3788,3 +4043,17 @@ php artisan serve --host=127.0.0.1 --port=8000
 - `main` remains unchanged at `6f878f5185a94fc7e0757593202f8948fccdd7bd`.
 
 **Current action:** create a two-parent synchronization commit with `feature/flame-ai-assistant` as first parent and `development` as second parent; after CI, complete PR #159 into `development`.
+
+
+## Flame AI Assistant — synchronization with latest development before PR #159 merge — 2026-12-17
+
+- Owner explicitly authorized completing PR #159 into `development`.
+- Latest development parent brought into this candidate: `8a1e3cb34df6353b6d6f3d6cf56e535425a8da96` (74 commits after prior base `bb76ade874a4b9d08e62ba0cee5b72af07856ae3`).
+- Feature source parent: `9f106e97a4fa4faa1fe62120a8648acc72931a75`; feature work and all 74 newer development commits are preserved.
+- The current overlapping source paths were reconciled without dropping either side: root checkpoint retains the full development and Flame append-only histories; `tests/Frontend/Assistant4/vertical-ux-contract.test.mjs` retains both the development hospitality refresh regression and the Flame focus-management regression assertions.
+- Browser CI on prior candidate exposed stale Assistant 4 fixture assumptions; browser helper was corrected on the feature branch to scope composer lookup to the full-page chat and use its actual accessible textbox name. This corrected fixture is included in this candidate.
+- All SQLite tests/build, static/frontend/OpenAPI checks, security, payment, core AI, non-Moadian, FAKI frontend/visual/accessibility snapshot, FAKI MySQL voice/chat checks and live Persian voice round-trip were green on the pre-sync feature candidate. Re-run validation against the synchronized candidate before merging.
+- Manual owner-side WAMP, microphone-permission and local Qwen/Ollama acceptance remain outstanding.
+- `main` remains untouched at `6f878f5185a94fc7e0757593202f8948fccdd7bd`.
+
+**Next:** run current-head SQLite/MySQL/security/AI browser/FAKI checks, address only actual failures, then merge PR #159 into `development`.

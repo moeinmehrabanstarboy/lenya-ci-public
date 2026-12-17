@@ -122,6 +122,8 @@ type Reservation = {
     guest_count: number;
     arrival_date: string;
     departure_date: string;
+    arrival_time: string | null;
+    departure_time: string | null;
     status: string;
     revision: number;
     nightly_rate_snapshot: string | null;
@@ -171,6 +173,26 @@ type Stay = {
     elapsed_seconds: number;
     arrival_date: string;
     departure_date: string;
+    arrival_time: string | null;
+    departure_time: string | null;
+    departure_at: string;
+    remaining_seconds: number;
+    checked_in_by: number | null;
+    checked_out_by: number | null;
+    checked_in_by_name: string | null;
+    checked_out_by_name: string | null;
+    extensions: {
+        id: number;
+        previousDepartureDate: string;
+        previousDepartureTime: string | null;
+        newDepartureDate: string;
+        newDepartureTime: string | null;
+        extensionAmount: string | null;
+        currency: string;
+        reason: string | null;
+        extendedAt: string;
+        actorName: string | null;
+    }[];
     room_number: string;
     folio_id: number | null;
     folio_status: string | null;
@@ -230,6 +252,8 @@ type ReservationFormDraft = {
     guestCount: string;
     arrivalDate: string;
     departureDate: string;
+    arrivalTime?: string;
+    departureTime?: string;
 };
 
 type Props = {
@@ -292,7 +316,11 @@ function isReservationFormDraft(value: unknown): value is ReservationFormDraft {
     return (
         typeof draft.savedAt === 'number' &&
         Number.isFinite(draft.savedAt) &&
-        stringFields.every((key) => typeof draft[key] === 'string')
+        stringFields.every((key) => typeof draft[key] === 'string') &&
+        (draft.arrivalTime === undefined ||
+            typeof draft.arrivalTime === 'string') &&
+        (draft.departureTime === undefined ||
+            typeof draft.departureTime === 'string')
     );
 }
 
@@ -326,6 +354,7 @@ const reservationStatus: Record<string, string> = {
     checked_in: 'پذیرش‌شده',
     completed: 'خروج تکمیل‌شده',
     cancelled: 'لغوشده',
+    expired: 'منقضی‌شده',
 };
 const taskStatus: Record<string, string> = {
     pending: 'در انتظار',
@@ -334,9 +363,71 @@ const taskStatus: Record<string, string> = {
     completed: 'تکمیل‌شده',
 };
 
+function StayCountdown({
+    initialSeconds,
+    running,
+}: {
+    initialSeconds: number;
+    running: boolean;
+}) {
+    const [remaining, setRemaining] = useState(
+        Math.max(0, Math.floor(initialSeconds)),
+    );
+
+    useEffect(() => {
+        setRemaining(Math.max(0, Math.floor(initialSeconds)));
+        if (!running) return;
+
+        const interval = window.setInterval(() => {
+            setRemaining((current) => Math.max(0, current - 1));
+        }, 1000);
+
+        return () => window.clearInterval(interval);
+    }, [initialSeconds, running]);
+
+    const days = Math.floor(remaining / 86400);
+    const hours = Math.floor((remaining % 86400) / 3600);
+    const minutes = Math.floor((remaining % 3600) / 60);
+    const seconds = remaining % 60;
+    const clock = [hours, minutes, seconds]
+        .map((part) => String(part).padStart(2, '0'))
+        .join(':');
+
+    return (
+        <span
+            role="timer"
+            dir="ltr"
+            className="font-mono font-semibold tabular-nums"
+        >
+            {days > 0 ? `${days.toLocaleString('fa-IR')} روز ` : ''}
+            {clock}
+        </span>
+    );
+}
+
 export default function HospitalityLiveOperations() {
     const props = usePage().props as unknown as Props;
     const { workspace, branch } = props;
+
+    useEffect(() => {
+        const hasOpenReservations = props.reservations.some(
+            (reservation) => reservation.status === 'confirmed',
+        );
+        const hasOpenStays = props.stays.some(
+            (stay) => stay.status !== 'completed',
+        );
+
+        if (!hasOpenReservations && !hasOpenStays) return;
+
+        const refreshInterval = window.setInterval(() => {
+            router.reload({
+                only: ['reservations', 'stays'],
+            });
+        }, 60_000);
+
+        return () => window.clearInterval(refreshInterval);
+    }, [props.reservations, props.stays]);
+
     const pageMode = props.pageMode ?? 'all';
     const pageTitle =
         pageMode === 'reservations'
@@ -393,21 +484,28 @@ export default function HospitalityLiveOperations() {
         getTehranTodayGregorianDate(),
     );
     const [departureDate, setDepartureDate] = useState('');
+    const [arrivalTime, setArrivalTime] = useState('');
+    const [departureTime, setDepartureTime] = useState('');
     const [availabilityRooms, setAvailabilityRooms] = useState<
         AvailabilityRoom[] | null
     >(null);
     const [checkingAvailability, setCheckingAvailability] = useState(false);
 
     const [dateChanges, setDateChanges] = useState<
-        Record<number, { arrival: string; departure: string }>
+        Record<
+            number,
+            {
+                arrival: string;
+                departure: string;
+                arrivalTime: string;
+                departureTime: string;
+            }
+        >
     >({});
     const [cancelReasons, setCancelReasons] = useState<Record<number, string>>(
         {},
     );
     const [cancelPenalties, setCancelPenalties] = useState<
-        Record<number, string>
-    >({});
-    const [depositRefundAmounts, setDepositRefundAmounts] = useState<
         Record<number, string>
     >({});
     const [depositRefundAccounts, setDepositRefundAccounts] = useState<
@@ -584,6 +682,8 @@ export default function HospitalityLiveOperations() {
         restoredReservationDraft.current = true;
         setArrivalDate(draft.arrivalDate);
         setDepartureDate(draft.departureDate);
+        setArrivalTime(draft.arrivalTime ?? '');
+        setDepartureTime(draft.departureTime ?? '');
         setGuestCount(draft.guestCount);
         setGuestName(draft.guestName);
         setGuestEmail(draft.guestEmail);
@@ -720,8 +820,11 @@ export default function HospitalityLiveOperations() {
             upcoming: props.reservations.filter(
                 (reservation) => reservation.status === 'confirmed',
             ).length,
-            activeStays: props.stays.filter((stay) => stay.status === 'active')
-                .length,
+            activeStays: props.stays.filter((stay) =>
+                ['active', 'checkout_due', 'awaiting_settlement'].includes(
+                    stay.status,
+                ),
+            ).length,
             openTasks: props.tasks.filter((task) =>
                 ['pending', 'in_progress', 'inspection'].includes(task.status),
             ).length,
@@ -901,6 +1004,8 @@ export default function HospitalityLiveOperations() {
             guestCount,
             arrivalDate,
             departureDate,
+            arrivalTime,
+            departureTime,
         };
         const key =
             'lenya:hospitality:reservation-draft:' +
@@ -988,6 +1093,8 @@ export default function HospitalityLiveOperations() {
                 guest_count: Number(guestCount),
                 arrival_date: arrivalDate,
                 departure_date: departureDate,
+                arrival_time: arrivalTime || null,
+                departure_time: departureTime || null,
                 idempotency_key: requestKey(),
             },
             'رزرو پس از کنترل ظرفیت و تعارض زمانی ثبت شد.',
@@ -1001,6 +1108,8 @@ export default function HospitalityLiveOperations() {
                 setReservationRoom('');
                 setReservationRate('');
                 setGuestCount('1');
+                setArrivalTime('');
+                setDepartureTime('');
                 setAvailabilityRooms(null);
             },
         );
@@ -1010,6 +1119,8 @@ export default function HospitalityLiveOperations() {
         const dates = dateChanges[reservation.id] ?? {
             arrival: reservation.arrival_date,
             departure: reservation.departure_date,
+            arrivalTime: reservation.arrival_time?.slice(0, 5) ?? '',
+            departureTime: reservation.departure_time?.slice(0, 5) ?? '',
         };
         patch(
             '/reservations/' + reservation.id + '/dates',
@@ -1017,6 +1128,8 @@ export default function HospitalityLiveOperations() {
                 expected_revision: reservation.revision,
                 arrival_date: dates.arrival,
                 departure_date: dates.departure,
+                arrival_time: dates.arrivalTime || null,
+                departure_time: dates.departureTime || null,
                 idempotency_key: requestKey(),
             },
             'بازه رزرو با حفظ Snapshot تعرفه به‌روزرسانی شد.',
@@ -1052,25 +1165,21 @@ export default function HospitalityLiveOperations() {
     }
 
     function refundReservationDeposit(reservation: Reservation) {
-        const amount = (depositRefundAmounts[reservation.id] ?? '').trim();
         const accountId = depositRefundAccounts[reservation.id] ?? '';
-        const amountComparedToZero = compareDecimalAmounts(amount, '0');
-        const amountComparedToRemaining = compareDecimalAmounts(
-            amount,
+        const refundableBalance = compareDecimalAmounts(
             reservation.deposit_refundable_amount ?? '0',
+            '0',
         );
 
         if (
             !props.canSettle ||
             !accountId ||
-            amountComparedToZero === null ||
-            amountComparedToZero <= 0 ||
-            amountComparedToRemaining === null ||
-            amountComparedToRemaining > 0 ||
+            refundableBalance === null ||
+            refundableBalance <= 0 ||
             busy
         ) {
             setNotice(
-                'حساب بازپرداخت و مبلغ معتبر تا سقف مانده قابل‌استرداد را انتخاب کنید.',
+                'حساب مالی بازپرداخت را انتخاب کنید؛ مبلغ کامل مانده قابل‌استرداد به‌صورت خودکار محاسبه می‌شود.',
             );
             return;
         }
@@ -1080,7 +1189,6 @@ export default function HospitalityLiveOperations() {
             base + '/reservations/' + reservation.id + '/deposit-refunds',
             {
                 financial_account_id: Number(accountId),
-                amount,
                 idempotency_key: requestKey(),
             },
             {
@@ -1089,10 +1197,6 @@ export default function HospitalityLiveOperations() {
                     setNotice(
                         'سند بازپرداخت در دفترکل ثبت شد و مانده قابل‌استرداد به‌روزرسانی شد.',
                     );
-                    setDepositRefundAmounts((current) => ({
-                        ...current,
-                        [reservation.id]: '',
-                    }));
                     setDepositRefundAccounts((current) => ({
                         ...current,
                         [reservation.id]: '',
@@ -1370,6 +1474,39 @@ export default function HospitalityLiveOperations() {
                     </div>
                 </header>
 
+                {props.stays.some((stay) =>
+                    ['checkout_due', 'awaiting_settlement'].includes(
+                        stay.status,
+                    ),
+                ) && (
+                    <div
+                        role="status"
+                        aria-live="polite"
+                        className="space-y-2 rounded-xl border border-amber-500/40 bg-amber-500/5 p-3 text-sm"
+                    >
+                        <p className="font-semibold">
+                            زمان خروج تعدادی از مهمانان فرارسیده است.
+                        </p>
+                        <ul className="space-y-1">
+                            {props.stays
+                                .filter((stay) =>
+                                    [
+                                        'checkout_due',
+                                        'awaiting_settlement',
+                                    ].includes(stay.status),
+                                )
+                                .map((stay) => (
+                                    <li key={stay.id}>
+                                        {stay.guest_name} · اتاق{' '}
+                                        {stay.room_number} ·{' '}
+                                        {stay.status === 'awaiting_settlement'
+                                            ? 'در انتظار تسویه'
+                                            : 'آماده ثبت خروج'}
+                                    </li>
+                                ))}
+                        </ul>
+                    </div>
+                )}
                 {notice && (
                     <p
                         role="status"
@@ -1414,7 +1551,7 @@ export default function HospitalityLiveOperations() {
                     <Card>
                         <CardContent className="p-4">
                             <p className="text-sm text-muted-foreground">
-                                در حال اقامت
+                                اقامت‌های باز
                             </p>
                             <p className="mt-1 text-2xl font-bold tabular-nums">
                                 {counts.activeStays.toLocaleString('fa-IR')}
@@ -2028,6 +2165,28 @@ export default function HospitalityLiveOperations() {
                                     />
                                 </label>
                                 <label className="grid gap-1 text-sm">
+                                    ساعت ورود (اختیاری)
+                                    <Input
+                                        type="time"
+                                        value={arrivalTime}
+                                        onChange={(event) =>
+                                            setArrivalTime(event.target.value)
+                                        }
+                                        className="h-10 rounded-md border bg-background px-3"
+                                    />
+                                </label>
+                                <label className="grid gap-1 text-sm">
+                                    ساعت خروج (اختیاری)
+                                    <Input
+                                        type="time"
+                                        value={departureTime}
+                                        onChange={(event) =>
+                                            setDepartureTime(event.target.value)
+                                        }
+                                        className="h-10 rounded-md border bg-background px-3"
+                                    />
+                                </label>
+                                <label className="grid gap-1 text-sm">
                                     تعداد مهمان
                                     <input
                                         required
@@ -2323,11 +2482,23 @@ export default function HospitalityLiveOperations() {
                                     ] ?? {
                                         arrival: reservation.arrival_date,
                                         departure: reservation.departure_date,
+                                        arrivalTime:
+                                            reservation.arrival_time?.slice(
+                                                0,
+                                                5,
+                                            ) ?? '',
+                                        departureTime:
+                                            reservation.departure_time?.slice(
+                                                0,
+                                                5,
+                                            ) ?? '',
                                     };
-                                    const canEdit = [
-                                        'confirmed',
-                                        'checked_in',
-                                    ].includes(reservation.status);
+                                    const canEdit =
+                                        ['confirmed', 'checked_in'].includes(
+                                            reservation.status,
+                                        ) &&
+                                        (reservation.status !== 'checked_in' ||
+                                            props.canSettle);
                                     return (
                                         <article
                                             key={reservation.id}
@@ -2372,6 +2543,9 @@ export default function HospitalityLiveOperations() {
                                                             reservation.departure_date,
                                                         )}{' '}
                                                         شب
+                                                        {(reservation.arrival_time ||
+                                                            reservation.departure_time) &&
+                                                            ` · ${reservation.arrival_time?.slice(0, 5) ?? '—'} تا ${reservation.departure_time?.slice(0, 5) ?? '—'}`}
                                                     </p>
                                                 </div>
                                                 <div className="text-left">
@@ -2468,6 +2642,60 @@ export default function HospitalityLiveOperations() {
                                                             className="h-9 rounded-md border bg-background px-2 text-sm"
                                                         />
                                                     </label>
+                                                    <label className="grid gap-1 text-xs">
+                                                        ساعت ورود
+                                                        <Input
+                                                            type="time"
+                                                            value={
+                                                                draft.arrivalTime
+                                                            }
+                                                            onChange={(event) =>
+                                                                setDateChanges(
+                                                                    (
+                                                                        current,
+                                                                    ) => ({
+                                                                        ...current,
+                                                                        [reservation.id]:
+                                                                            {
+                                                                                ...draft,
+                                                                                arrivalTime:
+                                                                                    event
+                                                                                        .target
+                                                                                        .value,
+                                                                            },
+                                                                    }),
+                                                                )
+                                                            }
+                                                            className="h-9 rounded-md border bg-background px-2 text-sm"
+                                                        />
+                                                    </label>
+                                                    <label className="grid gap-1 text-xs">
+                                                        ساعت خروج
+                                                        <Input
+                                                            type="time"
+                                                            value={
+                                                                draft.departureTime
+                                                            }
+                                                            onChange={(event) =>
+                                                                setDateChanges(
+                                                                    (
+                                                                        current,
+                                                                    ) => ({
+                                                                        ...current,
+                                                                        [reservation.id]:
+                                                                            {
+                                                                                ...draft,
+                                                                                departureTime:
+                                                                                    event
+                                                                                        .target
+                                                                                        .value,
+                                                                            },
+                                                                    }),
+                                                                )
+                                                            }
+                                                            className="h-9 rounded-md border bg-background px-2 text-sm"
+                                                        />
+                                                    </label>
                                                     <Button
                                                         type="button"
                                                         size="sm"
@@ -2478,7 +2706,17 @@ export default function HospitalityLiveOperations() {
                                                             (draft.arrival ===
                                                                 reservation.arrival_date &&
                                                                 draft.departure ===
-                                                                    reservation.departure_date)
+                                                                    reservation.departure_date &&
+                                                                draft.arrivalTime ===
+                                                                    (reservation.arrival_time?.slice(
+                                                                        0,
+                                                                        5,
+                                                                    ) ?? '') &&
+                                                                draft.departureTime ===
+                                                                    (reservation.departure_time?.slice(
+                                                                        0,
+                                                                        5,
+                                                                    ) ?? ''))
                                                         }
                                                         onClick={() =>
                                                             updateDates(
@@ -2597,8 +2835,12 @@ export default function HospitalityLiveOperations() {
                                                     </div>
                                                 )}
                                             {props.canSettle &&
-                                                reservation.status ===
-                                                    'cancelled' &&
+                                                [
+                                                    'cancelled',
+                                                    'expired',
+                                                ].includes(
+                                                    reservation.status,
+                                                ) &&
                                                 compareDecimalAmounts(
                                                     reservation.deposit_refundable_amount ??
                                                         '0',
@@ -2611,45 +2853,21 @@ export default function HospitalityLiveOperations() {
                                                                 reservation,
                                                             );
                                                         }}
-                                                        className="grid gap-2 rounded-lg border border-dashed p-3 sm:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_auto]"
+                                                        className="grid gap-2 rounded-lg border border-dashed p-3 sm:grid-cols-[minmax(0,1.1fr)_minmax(0,1fr)_auto]"
                                                     >
-                                                        <label className="grid gap-1 text-xs">
-                                                            مبلغ بازپرداخت
-                                                            <MoneyInput
-                                                                value={
-                                                                    depositRefundAmounts[
-                                                                        reservation
-                                                                            .id
-                                                                    ] ?? ''
-                                                                }
-                                                                onValueChange={(
-                                                                    value,
-                                                                ) =>
-                                                                    setDepositRefundAmounts(
-                                                                        (
-                                                                            current,
-                                                                        ) => ({
-                                                                            ...current,
-                                                                            [reservation.id]:
-                                                                                value,
-                                                                        }),
-                                                                    )
-                                                                }
-                                                                currency={
-                                                                    reservation.currency
-                                                                }
-                                                                min="0"
-                                                                density="compact"
-                                                                aria-label={
-                                                                    'مبلغ بازپرداخت رزرو ' +
-                                                                    reservation.id
-                                                                }
-                                                                placeholder={
+                                                        <div className="flex min-h-9 items-center justify-between gap-3 rounded-md bg-muted/40 px-3 py-2 text-xs">
+                                                            <span className="text-muted-foreground">
+                                                                مبلغ کامل
+                                                                قابل‌استرداد
+                                                            </span>
+                                                            <strong className="font-semibold tabular-nums">
+                                                                {money(
                                                                     reservation.deposit_refundable_amount ??
-                                                                    '0'
-                                                                }
-                                                            />
-                                                        </label>
+                                                                        '0',
+                                                                    reservation.currency,
+                                                                )}
+                                                            </strong>
+                                                        </div>
                                                         <label className="grid gap-1 text-xs">
                                                             حساب پرداخت
                                                             <select
@@ -2723,15 +2941,10 @@ export default function HospitalityLiveOperations() {
                                                             </Button>
                                                         </div>
                                                         <p className="text-xs text-muted-foreground sm:col-span-3">
-                                                            مانده قابل‌استرداد:{' '}
-                                                            {money(
-                                                                reservation.deposit_refundable_amount ??
-                                                                    '0',
-                                                                reservation.currency,
-                                                            )}{' '}
-                                                            · پس از پاسخ موفق
-                                                            سرور و ثبت سند
-                                                            دفترکل کاهش می‌یابد.
+                                                            مبلغ کامل از مانده
+                                                            ثبت‌شده در سرور
+                                                            محاسبه می‌شود؛ نیازی
+                                                            به ورود مبلغ نیست.
                                                         </p>
                                                     </form>
                                                 )}
@@ -2831,8 +3044,8 @@ export default function HospitalityLiveOperations() {
                         <CardHeader>
                             <CardTitle>اقامت و پرونده مهمان</CardTitle>
                             <CardDescription>
-                                در خروج، فاکتور، مالیات و پیش‌پرداخت در دفترکل
-                                شناسایی می‌شوند؛ مانده با یک یا چند پرداخت دریافت
+                                صورتحساب در زمان اقامت قابل پرداخت است؛ خروج
+                                واقعی پس از تسویه کامل و تأیید مسئول پذیرش ثبت
                                 می‌شود.
                             </CardDescription>
                         </CardHeader>
@@ -2867,15 +3080,37 @@ export default function HospitalityLiveOperations() {
                                                     )}
                                                 </p>
                                                 <p className="text-xs text-muted-foreground">
+                                                    خروج برنامه‌ریزی‌شده:{' '}
+                                                    {stay.departure_time?.slice(
+                                                        0,
+                                                        5,
+                                                    ) ?? 'زمان ثبت نشده'}
+                                                </p>
+                                                {stay.status !==
+                                                    'completed' && (
+                                                    <p className="mt-1 flex flex-wrap items-center gap-1 text-xs text-muted-foreground">
+                                                        زمان باقی‌مانده:{' '}
+                                                        <StayCountdown
+                                                            initialSeconds={
+                                                                stay.remaining_seconds
+                                                            }
+                                                            running={
+                                                                stay.status ===
+                                                                'active'
+                                                            }
+                                                        />
+                                                    </p>
+                                                )}
+                                                <p className="text-xs text-muted-foreground">
                                                     پذیرش:{' '}
                                                     {formatPersianDateTime(
                                                         stay.checked_in_at,
                                                     )}
+                                                    {stay.checked_in_by_name
+                                                        ? ` · ثبت‌کننده: ${stay.checked_in_by_name}`
+                                                        : ''}
                                                     {stay.checked_out_at
-                                                        ? ' · خروج: ' +
-                                                          formatPersianDateTime(
-                                                              stay.checked_out_at,
-                                                          )
+                                                        ? ` · خروج: ${formatPersianDateTime(stay.checked_out_at)}${stay.checked_out_by_name ? ` · ثبت‌کننده: ${stay.checked_out_by_name}` : ''}`
                                                         : ''}
                                                 </p>
                                                 <p className="mt-1 flex flex-wrap items-center gap-1 text-xs text-muted-foreground">
@@ -2885,8 +3120,8 @@ export default function HospitalityLiveOperations() {
                                                             stay.elapsed_seconds
                                                         }
                                                         running={
-                                                            stay.status ===
-                                                            'active'
+                                                            stay.status !==
+                                                            'completed'
                                                         }
                                                     />
                                                 </p>
@@ -2895,7 +3130,16 @@ export default function HospitalityLiveOperations() {
                                                 <Badge variant="outline">
                                                     {stay.status === 'active'
                                                         ? 'در حال اقامت'
-                                                        : 'خروج تکمیل‌شده'}
+                                                        : stay.status ===
+                                                            'checkout_due'
+                                                          ? 'زمان خروج فرا رسیده'
+                                                          : stay.status ===
+                                                              'awaiting_settlement'
+                                                            ? 'در انتظار تسویه'
+                                                            : stay.status ===
+                                                                'completed'
+                                                              ? 'خروج تکمیل‌شده'
+                                                              : stay.status}
                                                 </Badge>
                                                 {stay.folio_id && (
                                                     <p className="mt-2 text-sm font-semibold tabular-nums">
@@ -2907,6 +3151,69 @@ export default function HospitalityLiveOperations() {
                                                 )}
                                             </div>
                                         </div>
+                                        {stay.extensions?.length > 0 && (
+                                            <details className="rounded-lg border p-3 text-xs">
+                                                <summary className="cursor-pointer font-medium">
+                                                    سابقه تمدید اقامت (
+                                                    {stay.extensions.length.toLocaleString(
+                                                        'fa-IR',
+                                                    )}
+                                                    )
+                                                </summary>
+                                                <ol className="mt-2 space-y-2 border-r pr-3">
+                                                    {stay.extensions.map(
+                                                        (extension) => (
+                                                            <li
+                                                                key={
+                                                                    extension.id
+                                                                }
+                                                                className="space-y-1"
+                                                            >
+                                                                <p>
+                                                                    {formatPersianDate(
+                                                                        extension.previousDepartureDate,
+                                                                    )}{' '}
+                                                                    {extension.previousDepartureTime?.slice(
+                                                                        0,
+                                                                        5,
+                                                                    ) ?? ''}
+                                                                    {' ← '}
+                                                                    {formatPersianDate(
+                                                                        extension.newDepartureDate,
+                                                                    )}{' '}
+                                                                    {extension.newDepartureTime?.slice(
+                                                                        0,
+                                                                        5,
+                                                                    ) ?? ''}
+                                                                </p>
+                                                                <p className="text-muted-foreground">
+                                                                    {extension.actorName ??
+                                                                        'کاربر'}{' '}
+                                                                    ·{' '}
+                                                                    {formatPersianDateTime(
+                                                                        extension.extendedAt,
+                                                                    )}
+                                                                    {extension.reason
+                                                                        ? ` · ${extension.reason}`
+                                                                        : ''}
+                                                                </p>
+                                                                {extension.extensionAmount !==
+                                                                    null && (
+                                                                    <p className="font-semibold tabular-nums">
+                                                                        هزینه
+                                                                        تغییر:{' '}
+                                                                        {money(
+                                                                            extension.extensionAmount,
+                                                                            extension.currency,
+                                                                        )}
+                                                                    </p>
+                                                                )}
+                                                            </li>
+                                                        ),
+                                                    )}
+                                                </ol>
+                                            </details>
+                                        )}
                                         {stay.folioItems?.length > 0 && (
                                             <div className="divide-y rounded-lg border">
                                                 {stay.folioItems.map((item) => (
@@ -2929,8 +3236,15 @@ export default function HospitalityLiveOperations() {
                                                 ))}
                                             </div>
                                         )}
-                                        {stay.status === 'active' &&
-                                            props.canManage && (
+                                        {[
+                                            'active',
+                                            'checkout_due',
+                                            'awaiting_settlement',
+                                        ].includes(stay.status) &&
+                                            props.canManage &&
+                                            (stay.folio_recognized_at ===
+                                                null ||
+                                                props.canSettle) && (
                                                 <div className="space-y-3">
                                                     <form
                                                         onSubmit={(event) =>
@@ -3074,8 +3388,7 @@ export default function HospitalityLiveOperations() {
                                                                 checkOut(stay)
                                                             }
                                                         >
-                                                            ثبت خروج و شناسایی
-                                                            مالی فاکتور
+                                                            ثبت خروج نهایی
                                                         </Button>
                                                     )}
                                                 </div>
@@ -3160,14 +3473,24 @@ export default function HospitalityLiveOperations() {
                                                         )}
                                                     </div>
                                                 )}
-                                                {stay.status === 'completed' &&
+                                                {[
+                                                    'active',
+                                                    'checkout_due',
+                                                    'awaiting_settlement',
+                                                    'completed',
+                                                ].includes(stay.status) &&
                                                     [
                                                         'open',
                                                         'partial',
                                                     ].includes(
                                                         stay.folio_status ?? '',
                                                     ) &&
-                                                    props.canSettle && (
+                                                    props.canSettle &&
+                                                    (compareDecimalAmounts(
+                                                        stay.folio_remaining ??
+                                                            '0',
+                                                        '0',
+                                                    ) ?? 0) > 0 && (
                                                         <div className="grid gap-2 sm:grid-cols-[1fr_9rem_auto]">
                                                             <select
                                                                 aria-label={
@@ -3292,6 +3615,24 @@ export default function HospitalityLiveOperations() {
                                                                 ثبت پرداخت
                                                             </Button>
                                                         </div>
+                                                    )}
+                                                {stay.status !== 'completed' &&
+                                                    stay.folio_id !== null &&
+                                                    props.canSettle &&
+                                                    (compareDecimalAmounts(
+                                                        stay.folio_remaining ??
+                                                            '0',
+                                                        '0',
+                                                    ) ?? 0) <= 0 &&
+                                                    stay.folio_status !==
+                                                        'settled' && (
+                                                        <p className="rounded-lg bg-muted/40 p-2 text-sm">
+                                                            پیش‌پرداخت هزینه
+                                                            فاکتور را پوشش
+                                                            می‌دهد؛ خروج نهایی را
+                                                            می‌توان پس از شناسایی
+                                                            مالی فاکتور ثبت کرد.
+                                                        </p>
                                                     )}
                                                 {stay.folio_status ===
                                                     'settled' && (
@@ -3721,8 +4062,10 @@ export default function HospitalityLiveOperations() {
 
                 <p className="text-xs leading-5 text-muted-foreground">
                     اتاق‌ها، رزروها، نشست اقامت و وظایف با Tenant، Workspace و
-                    Branch جاری محدود شده‌اند. پذیرش و خروج از زمان سرور استفاده
-                    می‌کنند؛ تسویه فقط پس از خروج و با مجوز مالی انجام می‌شود.
+                    Branch جاری محدود شده‌اند. ساعت ورود و خروج براساس منطقه
+                    زمانی سازمان محاسبه می‌شود؛ زمان‌بندی فقط وضعیت را به
+                    خروج/تسویه معوق تغییر می‌دهد و خروج واقعی هرگز خودکار ثبت
+                    نمی‌شود.
                 </p>
             </div>
 

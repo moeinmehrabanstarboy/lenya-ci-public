@@ -208,14 +208,52 @@ class HospitalityBillingWorkflowTest extends TestCase
 
         Carbon::setTestNow('2026-12-04 11:00:00');
 
+        // An unpaid stay cannot be checked out; this rejection must leave operations unchanged.
         $this->actingAs($owner)->withSession($session)
             ->post(route('workspaces.hospitality.stays.check-out', [
                 ...$base,
                 $stay->id,
             ]), [
                 'expected_revision' => 1,
-                'idempotency_key' => 'hotel-checkout-first-room-0001',
-            ])->assertRedirect()->assertSessionHasNoErrors();
+                'idempotency_key' => 'hotel-checkout-unpaid-first-room-0001',
+            ])->assertRedirect()->assertSessionHasErrors('folio');
+
+        $this->assertDatabaseHas('hospitality_stays', [
+            'id' => $stay->id,
+            'status' => 'active',
+            'revision' => 1,
+            'checked_out_at' => null,
+        ]);
+        $this->assertDatabaseHas('hospitality_reservations', [
+            'id' => $reservation->id,
+            'status' => 'checked_in',
+        ]);
+        $this->assertDatabaseHas('hospitality_rooms', [
+            'id' => $rooms['101']->id,
+            'operational_status' => 'occupied',
+        ]);
+
+        $folio = DB::table('hospitality_folios')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('branch_id', $branch->getKey())
+            ->where('stay_id', $stay->id)
+            ->firstOrFail();
+
+        $paymentUrl = route('workspaces.hospitality.folios.settlement', [
+            ...$base,
+            $folio->id,
+        ]);
+        $paymentPayload = [
+            'financial_account_id' => $cashAccount->getKey(),
+            'amount' => '100.0000',
+            'idempotency_key' => 'hotel-folio-partial-payment-0001',
+        ];
+
+        // The first payment recognizes the folio, applies the deposit and records the payment.
+        $this->actingAs($owner)->withSession($session)
+            ->post($paymentUrl, $paymentPayload)
+            ->assertRedirect()->assertSessionHasNoErrors();
 
         $folio = DB::table('hospitality_folios')
             ->where('tenant_id', $tenant->getKey())
@@ -227,17 +265,9 @@ class HospitalityBillingWorkflowTest extends TestCase
         $this->assertDecimalSame('220.0700', $folio->subtotal_amount);
         $this->assertDecimalSame('21.0100', $folio->tax_amount);
         $this->assertDecimalSame('241.0800', $folio->total_amount);
-        $this->assertDecimalSame('50.0000', $folio->paid_amount);
+        $this->assertDecimalSame('150.0000', $folio->paid_amount);
         $this->assertSame('partial', $folio->status);
         $this->assertNotNull($folio->recognition_ledger_entry_id);
-
-        $this->assertHospitalityAuditBranch(
-            $tenant->getKey(),
-            $workspace->getKey(),
-            $branch->getKey(),
-            'hospitality.stay.checked_out',
-            (int) $stay->id,
-        );
 
         $receivableChartId = (int) DB::table('financial_chart_accounts')
             ->where('tenant_id', $tenant->getKey())
@@ -280,20 +310,6 @@ class HospitalityBillingWorkflowTest extends TestCase
             'amount' => '21.0100',
         ]);
 
-        $paymentUrl = route('workspaces.hospitality.folios.settlement', [
-            ...$base,
-            $folio->id,
-        ]);
-        $paymentPayload = [
-            'financial_account_id' => $cashAccount->getKey(),
-            'amount' => '100.0000',
-            'idempotency_key' => 'hotel-folio-partial-payment-0001',
-        ];
-
-        $this->actingAs($owner)->withSession($session)
-            ->post($paymentUrl, $paymentPayload)
-            ->assertRedirect()->assertSessionHasNoErrors();
-
         $firstPayment = DB::table('hospitality_folio_payments')
             ->where('tenant_id', $tenant->getKey())
             ->where('workspace_id', $workspace->getKey())
@@ -302,6 +318,7 @@ class HospitalityBillingWorkflowTest extends TestCase
             ->where('payment_type', 'payment')
             ->firstOrFail();
 
+        // Replaying the same payment key cannot add a second payment or journal.
         $this->actingAs($owner)->withSession($session)
             ->post($paymentUrl, $paymentPayload)
             ->assertRedirect()->assertSessionHasNoErrors();
@@ -325,16 +342,72 @@ class HospitalityBillingWorkflowTest extends TestCase
                 ->count(),
         );
 
+        // A service added after a partial payment is appended to the folio and recognized separately.
+        $this->actingAs($owner)->withSession($session)
+            ->post(route('workspaces.hospitality.folio-items.store', [
+                ...$base,
+                $stay->id,
+            ]), [
+                'description' => 'خدمت اضافه پس از پرداخت',
+                'quantity' => '1.0000',
+                'unit_amount' => '10.0000',
+                'tax_rate' => '0.0000',
+                'idempotency_key' => 'hotel-extra-service-after-payment-0001',
+            ])->assertRedirect()->assertSessionHasNoErrors();
+
+        $folio = DB::table('hospitality_folios')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('branch_id', $branch->getKey())
+            ->where('stay_id', $stay->id)
+            ->firstOrFail();
+
+        $this->assertDecimalSame('230.0700', $folio->subtotal_amount);
+        $this->assertDecimalSame('21.0100', $folio->tax_amount);
+        $this->assertDecimalSame('251.0800', $folio->total_amount);
+        $this->assertDecimalSame('150.0000', $folio->paid_amount);
+        $this->assertSame('partial', $folio->status);
+
+        $incrementLedgerEntryId = (int) DB::table('ledger_entries')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('branch_id', $branch->getKey())
+            ->where('type', 'journal')
+            ->orderByDesc('id')
+            ->value('id');
+
+        $this->assertDatabaseHas('ledger_entries', [
+            'id' => $incrementLedgerEntryId,
+            'amount' => '10.0000',
+        ]);
+        $this->assertDatabaseHas('ledger_lines', [
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $workspace->getKey(),
+            'ledger_entry_id' => $incrementLedgerEntryId,
+            'chart_account_id' => $receivableChartId,
+            'side' => 'debit',
+            'amount' => '10.0000',
+        ]);
+        $this->assertDatabaseHas('ledger_lines', [
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $workspace->getKey(),
+            'ledger_entry_id' => $incrementLedgerEntryId,
+            'chart_account_id' => $revenueChartId,
+            'side' => 'credit',
+            'amount' => '10.0000',
+        ]);
+
         $this->actingAs($owner)->withSession($session)
             ->post($paymentUrl, [
                 'financial_account_id' => $cashAccount->getKey(),
-                'amount' => '91.0800',
+                'amount' => '101.0800',
                 'idempotency_key' => 'hotel-folio-partial-payment-0002',
             ])->assertRedirect()->assertSessionHasNoErrors();
 
         $this->assertDatabaseHas('hospitality_folios', [
             'id' => $folio->id,
-            'paid_amount' => '241.0800',
+            'paid_amount' => '251.0800',
+            'total_amount' => '251.0800',
             'status' => 'settled',
         ]);
         $this->assertDatabaseCount('hospitality_folio_payments', 3);
@@ -345,6 +418,52 @@ class HospitalityBillingWorkflowTest extends TestCase
             $branch->getKey(),
             'hospitality.folio.payment_recorded',
             (int) $folio->id,
+        );
+
+        // Checkout is allowed only after the actual remaining balance reaches zero.
+        $stay = DB::table('hospitality_stays')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('branch_id', $branch->getKey())
+            ->where('id', $stay->id)
+            ->firstOrFail();
+
+        $this->actingAs($owner)->withSession($session)
+            ->post(route('workspaces.hospitality.stays.check-out', [
+                ...$base,
+                $stay->id,
+            ]), [
+                'expected_revision' => $stay->revision,
+                'idempotency_key' => 'hotel-checkout-settled-first-room-0001',
+            ])->assertRedirect()->assertSessionHasNoErrors();
+
+        $stay = DB::table('hospitality_stays')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('branch_id', $branch->getKey())
+            ->where('id', $stay->id)
+            ->firstOrFail();
+        $this->assertSame('completed', $stay->status);
+        $this->assertNotNull($stay->checked_out_at);
+
+        $folio = DB::table('hospitality_folios')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('branch_id', $branch->getKey())
+            ->where('stay_id', $stay->id)
+            ->firstOrFail();
+        $this->assertDecimalSame('230.0700', $folio->subtotal_amount);
+        $this->assertDecimalSame('21.0100', $folio->tax_amount);
+        $this->assertDecimalSame('251.0800', $folio->total_amount);
+        $this->assertDecimalSame('251.0800', $folio->paid_amount);
+        $this->assertSame('settled', $folio->status);
+
+        $this->assertHospitalityAuditBranch(
+            $tenant->getKey(),
+            $workspace->getKey(),
+            $branch->getKey(),
+            'hospitality.stay.checked_out',
+            (int) $stay->id,
         );
 
         $this->actingAs($owner)->withSession($session)
@@ -413,7 +532,8 @@ class HospitalityBillingWorkflowTest extends TestCase
         ]);
         $refundPayload = [
             'financial_account_id' => $cashAccount->getKey(),
-            'amount' => '20.0000',
+            // Legacy or tampered client amounts are ignored; the server refunds the full recorded balance.
+            'amount' => '1.0000',
             'idempotency_key' => 'hotel-deposit-refund-0001',
         ];
 
@@ -430,14 +550,14 @@ class HospitalityBillingWorkflowTest extends TestCase
             ->where('idempotency_key', $refundPayload['idempotency_key'])
             ->firstOrFail();
 
-        $this->assertDecimalSame('20.0000', $refund->amount);
+        $this->assertDecimalSame('30.0000', $refund->amount);
         $this->assertDatabaseHas('ledger_lines', [
             'tenant_id' => $tenant->getKey(),
             'workspace_id' => $workspace->getKey(),
             'ledger_entry_id' => $refund->ledger_entry_id,
             'chart_account_id' => $advanceChartId,
             'side' => 'debit',
-            'amount' => '20.0000',
+            'amount' => '30.0000',
         ]);
         $this->assertDatabaseHas('ledger_lines', [
             'tenant_id' => $tenant->getKey(),
@@ -445,11 +565,11 @@ class HospitalityBillingWorkflowTest extends TestCase
             'ledger_entry_id' => $refund->ledger_entry_id,
             'chart_account_id' => $cashChartId,
             'side' => 'credit',
-            'amount' => '20.0000',
+            'amount' => '30.0000',
         ]);
         $this->assertDatabaseHas('hospitality_reservations', [
             'id' => $cancelledReservation->id,
-            'deposit_refundable_amount' => '10.0000',
+            'deposit_refundable_amount' => '0.0000',
         ]);
 
         // The exact same request is replayed safely; it must not post another journal.
@@ -466,17 +586,16 @@ class HospitalityBillingWorkflowTest extends TestCase
 
         $this->actingAs($owner)->withSession($session)
             ->post($refundUrl, [
-                ...$refundPayload,
-                'amount' => '20.0000',
-                'idempotency_key' => 'hotel-deposit-refund-overdraw-0001',
+                'financial_account_id' => $cashAccount->getKey(),
+                'idempotency_key' => 'hotel-deposit-refund-second-attempt-0001',
             ])
             ->assertRedirect()
-            ->assertSessionHasErrors('amount');
+            ->assertSessionHasErrors('reservation');
 
         $this->assertDatabaseCount('hospitality_reservation_deposit_refunds', 1);
         $this->assertDatabaseHas('hospitality_reservations', [
             'id' => $cancelledReservation->id,
-            'deposit_refundable_amount' => '10.0000',
+            'deposit_refundable_amount' => '0.0000',
         ]);
         $this->assertHospitalityAuditBranch(
             $tenant->getKey(),
@@ -611,8 +730,8 @@ class HospitalityBillingWorkflowTest extends TestCase
                 ->where('canSettle', true)
                 ->has('financialAccounts')
                 ->has('reservations', 2)
-                ->where('reservations.0.deposit_refundable_amount', '10.0000')
-                ->where('reservations.0.depositRefunds.0.amount', '20.0000')
+                ->where('reservations.0.deposit_refundable_amount', '0.0000')
+                ->where('reservations.0.depositRefunds.0.amount', '30.0000')
                 ->where('reservations.0.depositRefunds.0.ledgerEntryId', $refund->ledger_entry_id)
                 ->has('stays', 1)
             );

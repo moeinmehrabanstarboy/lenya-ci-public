@@ -249,3 +249,13 @@ Keep the existing `C:\\wamp64\\www\\lenya` development checkout untouched. Conti
 - AI browser job is **skipped** by branch filter, so it remains an owner-side WAMP acceptance item.
 - At this poll, no test or MySQL conclusion is available. Do not mark the branch CI-complete yet.
 - No branch governance changes: PR #159 remains Draft/open/unmerged; development SHA `e83adac55c9f29788949b6dc11d39f3e59a690e9` and main SHA `6f878f5185a94fc7e0757593202f8948fccdd7bd` remain unchanged.
+
+
+## Update before the final development merge — 2026-12-17
+
+- Latest development baseline incorporated into the isolated Flame candidate: `8a1e3cb34df6353b6d6f3d6cf56e535425a8da96`.
+- Flame branch content and the newer reservation/check-in/check-out lifecycle work are now combined in one candidate; neither the existing WAMP project nor its environment file/database is modified by this repository-side work.
+- The latest pre-sync CI completed FAKI frontend and 1680x936 visual validation, screenshot-diff/SSIM evidence, private voice persistence/access-isolation tests, MySQL 8.4 voice/chat API tests, SQLite suite/build/contracts, security, payment and Persian audio round-trip successfully.
+- One browser fixture issue was corrected: the full-page chat composer is now selected within `.lenya-ai-experience__chat-panel`, not by a global duplicate ID, and the locator uses the textarea's actual accessible name.
+- After merge, update the local preview by fetching `origin/development` and checking out the exact merged SHA only after confirming the preview worktree is clean. Do not copy the main project database into the preview and do not run migrations until a separate preview database is selected and verified.
+- Manual WAMP, microphone-permission and local Qwen/Ollama tests remain owner-side acceptance items.

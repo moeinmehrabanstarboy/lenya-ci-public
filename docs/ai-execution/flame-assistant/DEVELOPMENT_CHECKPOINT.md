@@ -469,3 +469,18 @@ Applied decisions: keep custom motion purposeful and gesture-consistent; let use
 - AI browser job is **skipped** by branch filter, so it remains an owner-side WAMP acceptance item.
 - At this poll, no test or MySQL conclusion is available. Do not mark the branch CI-complete yet.
 - No branch governance changes: PR #159 remains Draft/open/unmerged; development SHA `e83adac55c9f29788949b6dc11d39f3e59a690e9` and main SHA `6f878f5185a94fc7e0757593202f8948fccdd7bd` remain unchanged.
+
+
+## Synchronization and browser QA recovery — 2026-12-17
+
+- Feature source HEAD before synchronization: `9f106e97a4fa4faa1fe62120a8648acc72931a75`.
+- Latest development HEAD merged into the candidate: `8a1e3cb34df6353b6d6f3d6cf56e535425a8da96`.
+- Development has 74 commits since the prior Flame base `bb76ade874a4b9d08e62ba0cee5b72af07856ae3`; all Hospitality/Reservation lifecycle implementation, tests, migration, scheduler, and performance documentation are retained.
+- Both overlapping files were reconciled: `docs/DEVELOPMENT_CHECKPOINT.md` preserves the full append-only histories from both branches; `tests/Frontend/Assistant4/vertical-ux-contract.test.mjs` combines the development-side Hospitality refresh/folio tests and the feature-side focus-management assertions.
+- Browser QA failure on prior candidate `3012ee1cfdc0d3780e51f5d37a50b35305b9b1f4` was a stale fixture locator/name assumption: the test queried a duplicate composer ID globally although the full AI page and hidden floating panel are both mounted in this fixture; it also expected the hidden label text despite the textarea's explicit accessible name `نوشتن پیام برای فاکی`. The test now scopes to `.lenya-ai-experience__chat-panel` and uses the actual textbox accessible name.
+- Latest pre-sync validations on `3012ee1`: SQLite full suite/build/contracts/static/OpenAPI/loyalty success; security success; core AI SQLite/static checks success; non-Moadian success; payment success; live Persian Piper/Whisper/WebSocket replay-protection success; FAKI frontend/type/contracts/build, 1680x936 visual SSIM, private-voice isolation and MySQL 8.4 voice/chat tests success. Browser validation failed only for the fixture assumptions above.
+- Full MySQL 8.4 operations suite was still running at synchronization time. Re-run all affected CI on the synchronized candidate before merging.
+- Owner-side Windows/WAMP visual test, microphone permission and local Qwen/Ollama inference are still outstanding.
+- `main` remains unchanged at `6f878f5185a94fc7e0757593202f8948fccdd7bd`.
+
+**Next:** complete CI on the synchronized candidate, fix any remaining actual failures, then merge PR #159 into `development` using the verified head SHA.
