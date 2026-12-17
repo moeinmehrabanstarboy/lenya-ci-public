@@ -1,7 +1,17 @@
-import { useEffect, useRef, useState, type ReactNode } from 'react';
-import { MessageCircle, X } from 'lucide-react';
+import { usePage } from '@inertiajs/react';
+import {
+    useCallback,
+    useEffect,
+    useRef,
+    useState,
+    type ReactNode,
+} from 'react';
 
 import AssistantFloatingPanel from '@/components/ai/assistant-floating-panel';
+import FlameAssistantVisual, {
+    type FlameAssistantStatus,
+} from '@/components/ai/flame-assistant-visual';
+import type { AiExperienceMode } from '@/lib/ai/types';
 
 export function AssistantShell({ children }: { children: ReactNode }) {
     return (
@@ -13,7 +23,13 @@ export function AssistantShell({ children }: { children: ReactNode }) {
 }
 
 function AssistantLauncher() {
+    const { url } = usePage();
     const [open, setOpen] = useState(false);
+    const [awake, setAwake] = useState(false);
+    const [experienceMode, setExperienceMode] =
+        useState<AiExperienceMode>('text');
+    const [assistantStatus, setAssistantStatus] =
+        useState<FlameAssistantStatus>('sleeping');
     const triggerRef = useRef<HTMLButtonElement>(null);
     const wasOpenRef = useRef(false);
 
@@ -24,29 +40,63 @@ function AssistantLauncher() {
         wasOpenRef.current = open;
     }, [open]);
 
+    const closeAssistant = useCallback(() => {
+        setOpen(false);
+        setAwake(false);
+        setAssistantStatus('sleeping');
+    }, []);
+
+    const toggleAssistant = useCallback(() => {
+        if (open || awake) {
+            closeAssistant();
+            return;
+        }
+
+        setExperienceMode('text');
+        setAssistantStatus('waking');
+        setAwake(true);
+        setOpen(true);
+    }, [awake, closeAssistant, open]);
+
+    const openVoiceComposer = useCallback(() => {
+        setExperienceMode('voice-message');
+        setAssistantStatus('waking');
+        setAwake(true);
+        setOpen(true);
+    }, []);
+
+    const handleStatusChange = useCallback((status: FlameAssistantStatus) => {
+        setAssistantStatus(status);
+    }, []);
+
+    if (url.split('?')[0] === '/ai') return null;
+
+    const launcher = (
+        <div
+            className="flame-assistant-launcher fixed right-1 bottom-1 sm:right-3 sm:bottom-2"
+            style={{ zIndex: open ? 2 : 80 }}
+        >
+            <FlameAssistantVisual
+                stageButtonRef={triggerRef}
+                active={awake}
+                showMicrophone={!open}
+                status={awake ? assistantStatus : 'sleeping'}
+                variant="launcher"
+                label={open ? 'بستن دستیار هوشمند' : 'باز کردن دستیار هوشمند'}
+                onFlameClick={toggleAssistant}
+                onMicrophoneClick={openVoiceComposer}
+            />
+        </div>
+    );
+
     return (
-        <>
-            {open ? (
-                <AssistantFloatingPanel onClose={() => setOpen(false)} />
-            ) : null}
-            <button
-                ref={triggerRef}
-                type="button"
-                onClick={() => setOpen((value) => !value)}
-                aria-expanded={open}
-                aria-controls={open ? 'lenya-ai-floating-panel' : undefined}
-                aria-label={
-                    open ? 'بستن دستیار هوشمند' : 'باز کردن دستیار هوشمند'
-                }
-                title="Lenya AI"
-                className="fixed right-4 bottom-5 z-[80] flex size-14 items-center justify-center rounded-full bg-primary text-primary-foreground shadow-xl transition-transform hover:scale-105 focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:outline-none sm:right-6 sm:bottom-6"
-            >
-                {open ? (
-                    <X aria-hidden="true" className="size-5" />
-                ) : (
-                    <MessageCircle aria-hidden="true" className="size-6" />
-                )}
-            </button>
-        </>
+        <AssistantFloatingPanel
+            open={open}
+            onClose={closeAssistant}
+            experienceMode={experienceMode}
+            onModeChange={setExperienceMode}
+            onStatusChange={handleStatusChange}
+            launcher={launcher}
+        />
     );
 }

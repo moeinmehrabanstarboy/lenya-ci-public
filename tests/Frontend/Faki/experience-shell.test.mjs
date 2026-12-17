@@ -210,7 +210,12 @@ void test('the FAKI shell uses interactive React elements instead of a full-page
     assert.ok(experience.includes('aria-pressed={isActive}'));
     assert.ok(experience.includes('setNavigationSection(item.key)'));
     assert.ok(experience.includes('navigationSection={navigationSection}'));
-    assert.ok(experience.includes('lenya-ai-experience__character-art'));
+    assert.ok(experience.includes('<FlameAssistantVisual'));
+    assert.equal(
+        experience.includes('lenya-ai-experience__character-art'),
+        false,
+        'The approved Flame visual replaces the previous character illustration.',
+    );
     assert.equal(
         styles.includes('opacity: 0.01'),
         false,

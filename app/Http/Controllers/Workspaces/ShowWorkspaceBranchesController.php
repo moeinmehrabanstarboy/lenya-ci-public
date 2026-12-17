@@ -137,6 +137,11 @@ class ShowWorkspaceBranchesController extends Controller
                 'organization' => $organization->name,
             ],
             'branches' => $branches,
+            'activeBranchCount' => $workspace->branches()
+                ->where('tenant_id', $tenant->getKey())
+                ->where('organization_id', $organization->getKey())
+                ->where('status', 'active')
+                ->count(),
             'branchQuota' => $entitlements->workspaceBranchQuota($tenant, $workspace),
             'canManageBranches' => $canManageBranches,
             'isReadOnly' => $isReadOnly,

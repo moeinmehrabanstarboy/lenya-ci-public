@@ -1,7 +1,14 @@
 import { Head, Link, router, useForm } from '@inertiajs/react';
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import type { FormEvent } from 'react';
-import { ArrowRight, Plus, Search, X, BarChart3 } from 'lucide-react';
+import {
+    ArrowRight,
+    BarChart3,
+    CheckCircle2,
+    Plus,
+    Search,
+    X,
+} from 'lucide-react';
 
 import InputError from '@/components/input-error';
 import { Button } from '@/components/ui/button';
@@ -33,6 +40,7 @@ type Props = {
         used: number;
         remaining: number | null;
     };
+    activeBranchCount: number;
     isReadOnly: boolean;
     canManageBranches: boolean;
     filters: {
@@ -88,11 +96,20 @@ export default function WorkspaceBranches({
     branches,
     replacementBranches,
     branchQuota,
+    activeBranchCount,
     isReadOnly,
     canManageBranches,
     filters,
 }: Props) {
     const [editing, setEditing] = useState<Branch | null>(null);
+    const [isFormOpen, setIsFormOpen] = useState(false);
+    const formPanelRef = useRef<HTMLDivElement>(null);
+    const formTriggerRef = useRef<HTMLButtonElement>(null);
+    const toastSequenceRef = useRef(0);
+    const [toast, setToast] = useState<{
+        id: number;
+        phase: 'enter' | 'visible' | 'exit';
+    } | null>(null);
     const [pendingDelete, setPendingDelete] = useState<Branch | null>(null);
     const [deleting, setDeleting] = useState(false);
     const [replacementBranchId, setReplacementBranchId] = useState<number | ''>(
@@ -109,6 +126,122 @@ export default function WorkspaceBranches({
     >(filters.status);
     const form = useForm<BranchForm>(defaults);
     const visibleBranches = branches.data;
+    const activeTone =
+        activeBranchCount >= 8
+            ? 'critical'
+            : activeBranchCount >= 6
+              ? 'warning'
+              : 'healthy';
+    const activeToneClasses = {
+        healthy:
+            'border-emerald-500/25 bg-emerald-500/5 text-emerald-700 dark:text-emerald-300',
+        warning:
+            'border-amber-500/25 bg-amber-500/5 text-amber-700 dark:text-amber-300',
+        critical:
+            'border-rose-500/25 bg-rose-500/5 text-rose-700 dark:text-rose-300',
+    }[activeTone];
+    const activeDotClasses = {
+        healthy: 'bg-emerald-500',
+        warning: 'bg-amber-500',
+        critical: 'bg-rose-500',
+    }[activeTone];
+    const quotaTone =
+        branchQuota.remaining === 0 || branchQuota.used >= 8
+            ? 'critical'
+            : (branchQuota.remaining !== null && branchQuota.remaining <= 2) ||
+                branchQuota.used >= 6
+              ? 'warning'
+              : 'healthy';
+    const quotaToneClasses = {
+        healthy: 'border-border/70 bg-muted/40 text-muted-foreground',
+        warning:
+            'border-amber-500/25 bg-amber-500/5 text-amber-700 dark:text-amber-300',
+        critical:
+            'border-rose-500/25 bg-rose-500/5 text-rose-700 dark:text-rose-300',
+    }[quotaTone];
+    const quotaDotClasses = {
+        healthy: 'bg-muted-foreground/50',
+        warning: 'bg-amber-500',
+        critical: 'bg-rose-500',
+    }[quotaTone];
+    const capacityNotice =
+        branchQuota.remaining === 0
+            ? 'تمام ظرفیت شعب استفاده شده است.'
+            : activeBranchCount >= 8 ||
+                (branchQuota.remaining !== null && branchQuota.remaining <= 2)
+              ? 'در حال استفاده از آخرین ظرفیت شعب هستید.'
+              : null;
+    const toastId = toast?.id ?? null;
+
+    useEffect(() => {
+        if (!isFormOpen) return;
+
+        const handlePointerDown = (event: PointerEvent) => {
+            const target = event.target;
+            if (!(target instanceof Node)) return;
+            if (
+                formPanelRef.current?.contains(target) ||
+                formTriggerRef.current?.contains(target)
+            ) {
+                return;
+            }
+
+            setIsFormOpen(false);
+        };
+
+        const handleKeyDown = (event: KeyboardEvent) => {
+            if (event.key !== 'Escape') return;
+            setIsFormOpen(false);
+            formTriggerRef.current?.focus();
+        };
+
+        document.addEventListener('pointerdown', handlePointerDown);
+        document.addEventListener('keydown', handleKeyDown);
+
+        return () => {
+            document.removeEventListener('pointerdown', handlePointerDown);
+            document.removeEventListener('keydown', handleKeyDown);
+        };
+    }, [isFormOpen]);
+
+    useEffect(() => {
+        const refreshBranchCapacity = () => {
+            router.reload({
+                only: ['branchQuota', 'activeBranchCount'],
+            });
+        };
+        const intervalId = window.setInterval(refreshBranchCapacity, 15_000);
+
+        return () => window.clearInterval(intervalId);
+    }, []);
+
+    useEffect(() => {
+        if (toastId === null) return;
+
+        const enterFrame = window.requestAnimationFrame(() => {
+            setToast((current) =>
+                current?.id === toastId
+                    ? { ...current, phase: 'visible' }
+                    : current,
+            );
+        });
+        const exitTimer = window.setTimeout(() => {
+            setToast((current) =>
+                current?.id === toastId
+                    ? { ...current, phase: 'exit' }
+                    : current,
+            );
+        }, 3000);
+        const removeTimer = window.setTimeout(() => {
+            setToast((current) => (current?.id === toastId ? null : current));
+        }, 3300);
+
+        return () => {
+            window.cancelAnimationFrame(enterFrame);
+            window.clearTimeout(exitTimer);
+            window.clearTimeout(removeTimer);
+        };
+    }, [toastId]);
 
     function applyFilters() {
         router.get(
@@ -142,11 +275,21 @@ export default function WorkspaceBranches({
                 setEditing(null);
                 form.reset();
                 form.clearErrors();
-                setFeedback({
-                    type: 'status',
-                    message: wasEditing
-                        ? 'تغییرات شعبه با موفقیت ذخیره شد.'
-                        : 'شعبه جدید با موفقیت ثبت شد.',
+
+                if (wasEditing) {
+                    setFeedback({
+                        type: 'status',
+                        message: 'تغییرات شعبه با موفقیت ذخیره شد.',
+                    });
+                    return;
+                }
+
+                setIsFormOpen(false);
+                setFeedback(null);
+                toastSequenceRef.current += 1;
+                setToast({
+                    id: toastSequenceRef.current,
+                    phase: 'enter',
                 });
             },
             onError: () =>
@@ -165,6 +308,7 @@ export default function WorkspaceBranches({
 
     function edit(branch: Branch) {
         setEditing(branch);
+        setIsFormOpen(true);
         setPendingDelete(null);
         setReplacementBranchId('');
         setDeleteError('');
@@ -188,6 +332,7 @@ export default function WorkspaceBranches({
 
     function cancelEdit() {
         setEditing(null);
+        setIsFormOpen(false);
         setPendingDelete(null);
         setReplacementBranchId('');
         setDeleteError('');
@@ -243,6 +388,29 @@ export default function WorkspaceBranches({
 
     return (
         <>
+            {toast && (
+                <div
+                    key={toast.id}
+                    dir="rtl"
+                    role="status"
+                    aria-live="polite"
+                    aria-atomic="true"
+                    className={`pointer-events-none fixed inset-x-4 top-4 z-[90] mx-auto flex max-w-sm items-center gap-3 rounded-2xl border border-emerald-500/20 bg-card/95 p-4 text-card-foreground shadow-xl shadow-emerald-950/10 backdrop-blur-xl transition-all duration-300 ease-out motion-reduce:transition-none sm:inset-x-auto sm:top-6 sm:left-6 ${
+                        toast.phase === 'visible'
+                            ? 'translate-y-0 scale-100 opacity-100'
+                            : toast.phase === 'exit'
+                              ? 'translate-y-2 scale-[0.98] opacity-0'
+                              : 'translate-y-3 scale-[0.98] opacity-0'
+                    }`}
+                >
+                    <span className="flex size-10 shrink-0 items-center justify-center rounded-full bg-emerald-500/10 text-emerald-600 dark:text-emerald-400">
+                        <CheckCircle2 aria-hidden="true" className="size-5" />
+                    </span>
+                    <p className="text-sm leading-6 font-semibold">
+                        شعبه جدید با موفقیت ثبت شد
+                    </p>
+                </div>
+            )}
             <Head title={'مدیریت شعب ' + workspace.name} />
             <div
                 dir="rtl"
@@ -280,48 +448,107 @@ export default function WorkspaceBranches({
                         </Button>
                         {canManageBranches && (
                             <Button
+                                ref={formTriggerRef}
                                 type="button"
                                 disabled={
                                     branchQuota.remaining === 0 || isReadOnly
                                 }
+                                aria-expanded={isFormOpen}
+                                aria-controls="branch-form"
                                 onClick={() => {
+                                    if (isFormOpen) {
+                                        setIsFormOpen(false);
+                                        return;
+                                    }
+
                                     cancelEdit();
-                                    document
-                                        .getElementById('branch-form')
-                                        ?.scrollIntoView({
-                                            behavior: 'smooth',
-                                        });
+                                    setIsFormOpen(true);
+                                    window.requestAnimationFrame(() => {
+                                        document
+                                            .getElementById('branch-form')
+                                            ?.scrollIntoView({
+                                                behavior: 'smooth',
+                                                block: 'start',
+                                            });
+                                    });
                                 }}
                             >
-                                <Plus
-                                    aria-hidden="true"
-                                    className="ml-2 size-4"
-                                />
-                                افزودن شعبه
+                                {isFormOpen ? (
+                                    <X
+                                        aria-hidden="true"
+                                        className="ml-2 size-4"
+                                    />
+                                ) : (
+                                    <Plus
+                                        aria-hidden="true"
+                                        className="ml-2 size-4"
+                                    />
+                                )}
+                                {isFormOpen ? 'بستن فرم' : 'افزودن شعبه جدید'}
                             </Button>
                         )}
                     </div>
                 </header>
 
-                <p
-                    className="workspace-branches-quota rounded-lg border px-4 py-3 text-sm text-muted-foreground"
+                <div
+                    className="workspace-branches-quota flex flex-wrap items-center gap-x-3 gap-y-2 text-xs"
                     aria-live="polite"
+                    aria-atomic="true"
                 >
-                    {branchQuota.limit === null
-                        ? 'سقف تعداد شعب در پلن فعلی تعیین نشده است.'
-                        : 'ظرفیت شعب: ' +
-                          branchQuota.used.toLocaleString('fa-IR') +
-                          ' از ' +
-                          branchQuota.limit.toLocaleString('fa-IR') +
-                          ' · باقی‌مانده: ' +
-                          (branchQuota.remaining ?? 0).toLocaleString('fa-IR')}
-                    {branchQuota.remaining === 0
-                        ? ' · ظرفیت تکمیل شده است؛ برای ایجاد شعبه جدید ابتدا یک شعبه را حذف کنید یا پلن را ارتقا دهید.'
-                        : ''}
-                    {isReadOnly
-                        ? ' · این فضای کاری به‌دلیل سهمیه پلن در حالت فقط‌خواندنی است.'
-                        : ''}
-                </p>
+                    <span
+                        className={`inline-flex items-center gap-2 rounded-full border px-3 py-1.5 font-medium transition-colors duration-300 motion-reduce:transition-none ${activeToneClasses}`}
+                    >
+                        <span
+                            aria-hidden="true"
+                            className={`size-2 shrink-0 rounded-full transition-colors duration-300 motion-reduce:transition-none ${activeDotClasses}`}
+                        />
+                        <span>شعب فعال:</span>
+                        <strong className="tabular-nums">
+                            {activeBranchCount.toLocaleString('fa-IR')}
+                        </strong>
+                    </span>
+                    <span
+                        className={`inline-flex items-center gap-2 rounded-full border px-3 py-1.5 transition-colors duration-300 motion-reduce:transition-none ${quotaToneClasses}`}
+                    >
+                        <span
+                            aria-hidden="true"
+                            className={`size-1.5 shrink-0 rounded-full ${quotaDotClasses}`}
+                        />
+                        {branchQuota.limit === null ? (
+                            <>
+                                سهمیه مصرف‌شده:{' '}
+                                <strong className="font-semibold text-foreground tabular-nums">
+                                    {branchQuota.used.toLocaleString('fa-IR')}
+                                </strong>
+                                · بدون سقف مشخص
+                            </>
+                        ) : (
+                            <>
+                                سهمیه مصرف‌شده:{' '}
+                                <strong className="font-semibold tabular-nums">
+                                    {branchQuota.used.toLocaleString('fa-IR')}
+                                </strong>
+                                {' / '}
+                                {branchQuota.limit.toLocaleString('fa-IR')}
+                            </>
+                        )}
+                    </span>
+                    {capacityNotice && (
+                        <span
+                            className={`font-medium ${quotaToneClasses
+                                .split(' ')
+                                .filter((name) => name.startsWith('text-'))
+                                .join(' ')}`}
+                        >
+                            {capacityNotice}
+                        </span>
+                    )}
+                    {isReadOnly && (
+                        <span className="text-muted-foreground">
+                            این فضای کاری در حالت فقط‌خواندنی است.
+                        </span>
+                    )}
+                </div>
 
                 {feedback && (
                     <p
@@ -337,155 +564,190 @@ export default function WorkspaceBranches({
                 )}
 
                 {canManageBranches && (
-                    <BusinessTaskSection
-                        id="branch-form"
-                        className="workspace-branches-form scroll-mt-6"
-                        title={editing ? 'ویرایش شعبه' : 'افزودن شعبه جدید'}
-                        description="فیلدهای این فرم با قرارداد فعلی ثبت و ویرایش شعب هماهنگ هستند."
+                    <div
+                        ref={formPanelRef}
+                        aria-hidden={!isFormOpen}
+                        inert={!isFormOpen}
+                        className={`grid overflow-hidden transition-[grid-template-rows,opacity,transform] duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none ${
+                            isFormOpen
+                                ? 'translate-y-0 grid-rows-[1fr] opacity-100'
+                                : 'pointer-events-none -translate-y-2 grid-rows-[0fr] opacity-0'
+                        }`}
                     >
-                        <form onSubmit={submit} className="space-y-5">
-                            <div className="grid gap-4 sm:grid-cols-2">
-                                {textFields.map(
-                                    ({
-                                        key,
-                                        label,
-                                        type,
-                                        required,
-                                        maxLength,
-                                    }) => (
-                                        <div key={key} className="space-y-2">
-                                            <Label htmlFor={'branch-' + key}>
-                                                {label}
-                                                {required ? ' *' : ''}
+                        <div className="min-h-0 overflow-hidden">
+                            <BusinessTaskSection
+                                id="branch-form"
+                                className="workspace-branches-form scroll-mt-6"
+                                title={
+                                    editing ? 'ویرایش شعبه' : 'افزودن شعبه جدید'
+                                }
+                                description="فیلدهای این فرم با قرارداد فعلی ثبت و ویرایش شعب هماهنگ هستند."
+                            >
+                                <form onSubmit={submit} className="space-y-5">
+                                    <div className="grid gap-4 sm:grid-cols-2">
+                                        {textFields.map(
+                                            ({
+                                                key,
+                                                label,
+                                                type,
+                                                required,
+                                                maxLength,
+                                            }) => (
+                                                <div
+                                                    key={key}
+                                                    className="space-y-2"
+                                                >
+                                                    <Label
+                                                        htmlFor={
+                                                            'branch-' + key
+                                                        }
+                                                    >
+                                                        {label}
+                                                        {required ? ' *' : ''}
+                                                    </Label>
+                                                    <Input
+                                                        id={'branch-' + key}
+                                                        type={type ?? 'text'}
+                                                        required={required}
+                                                        maxLength={maxLength}
+                                                        value={form.data[key]}
+                                                        onChange={(event) =>
+                                                            form.setData(
+                                                                key,
+                                                                event.target
+                                                                    .value,
+                                                            )
+                                                        }
+                                                        aria-invalid={Boolean(
+                                                            form.errors[key],
+                                                        )}
+                                                        className="h-11 rounded-xl bg-background/80 shadow-sm transition-[border-color,box-shadow] focus-visible:ring-2 focus-visible:ring-primary/20"
+                                                    />
+                                                    <InputError
+                                                        message={
+                                                            form.errors[key]
+                                                        }
+                                                    />
+                                                </div>
+                                            ),
+                                        )}
+                                        <div className="space-y-2 sm:col-span-2">
+                                            <Label htmlFor="branch-address">
+                                                نشانی
                                             </Label>
-                                            <Input
-                                                id={'branch-' + key}
-                                                type={type ?? 'text'}
-                                                required={required}
-                                                maxLength={maxLength}
-                                                value={form.data[key]}
+                                            <textarea
+                                                id="branch-address"
+                                                rows={3}
+                                                maxLength={1000}
+                                                value={form.data.address}
                                                 onChange={(event) =>
                                                     form.setData(
-                                                        key,
+                                                        'address',
                                                         event.target.value,
                                                     )
                                                 }
                                                 aria-invalid={Boolean(
-                                                    form.errors[key],
+                                                    form.errors.address,
                                                 )}
+                                                className="w-full rounded-xl border border-input bg-background/80 px-3 py-3 text-sm shadow-sm transition-[border-color,box-shadow] outline-none focus-visible:ring-2 focus-visible:ring-primary/20"
                                             />
                                             <InputError
-                                                message={form.errors[key]}
+                                                message={form.errors.address}
                                             />
                                         </div>
-                                    ),
-                                )}
-                                <div className="space-y-2 sm:col-span-2">
-                                    <Label htmlFor="branch-address">
-                                        نشانی
-                                    </Label>
-                                    <textarea
-                                        id="branch-address"
-                                        rows={3}
-                                        maxLength={1000}
-                                        value={form.data.address}
-                                        onChange={(event) =>
-                                            form.setData(
-                                                'address',
-                                                event.target.value,
-                                            )
-                                        }
-                                        aria-invalid={Boolean(
-                                            form.errors.address,
-                                        )}
-                                        className="w-full rounded-md border border-input bg-background px-3 py-2 text-sm outline-none focus-visible:ring-2 focus-visible:ring-ring"
-                                    />
-                                    <InputError message={form.errors.address} />
-                                </div>
-                            </div>
-
-                            <div className="flex flex-col gap-4 border-t pt-4 sm:flex-row sm:items-center sm:justify-between">
-                                <div className="flex flex-wrap items-center gap-5">
-                                    <label className="inline-flex items-center gap-2 text-sm">
-                                        <input
-                                            type="checkbox"
-                                            className="size-4 rounded border-input accent-primary focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
-                                            checked={form.data.is_main}
-                                            onChange={(event) =>
-                                                form.setData(
-                                                    'is_main',
-                                                    event.target.checked,
-                                                )
-                                            }
-                                        />
-                                        شعبه اصلی
-                                    </label>
-                                    <div className="flex items-center gap-2">
-                                        <Label htmlFor="branch-status">
-                                            وضعیت
-                                        </Label>
-                                        <select
-                                            id="branch-status"
-                                            value={form.data.status}
-                                            onChange={(event) =>
-                                                form.setData(
-                                                    'status',
-                                                    event.target.value,
-                                                )
-                                            }
-                                            className="h-10 rounded-md border bg-background px-3 text-sm"
-                                        >
-                                            <option value="active">فعال</option>
-                                            <option value="inactive">
-                                                غیرفعال
-                                            </option>
-                                        </select>
                                     </div>
-                                    <InputError message={form.errors.is_main} />
-                                    <InputError message={form.errors.status} />
-                                </div>
-                                <div className="flex gap-2">
-                                    {editing && (
-                                        <Button
-                                            type="button"
-                                            variant="outline"
-                                            onClick={cancelEdit}
-                                        >
-                                            <X
-                                                aria-hidden="true"
-                                                className="ml-1 size-4"
+
+                                    <div className="flex flex-col gap-4 border-t pt-4 sm:flex-row sm:items-center sm:justify-between">
+                                        <div className="flex flex-wrap items-center gap-5">
+                                            <label className="inline-flex items-center gap-2 text-sm">
+                                                <input
+                                                    type="checkbox"
+                                                    className="size-4 rounded border-input accent-primary focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
+                                                    checked={form.data.is_main}
+                                                    onChange={(event) =>
+                                                        form.setData(
+                                                            'is_main',
+                                                            event.target
+                                                                .checked,
+                                                        )
+                                                    }
+                                                />
+                                                شعبه اصلی
+                                            </label>
+                                            <div className="flex items-center gap-2">
+                                                <Label htmlFor="branch-status">
+                                                    وضعیت
+                                                </Label>
+                                                <select
+                                                    id="branch-status"
+                                                    value={form.data.status}
+                                                    onChange={(event) =>
+                                                        form.setData(
+                                                            'status',
+                                                            event.target.value,
+                                                        )
+                                                    }
+                                                    className="h-11 rounded-xl border border-input bg-background px-3 text-sm shadow-sm transition-[border-color,box-shadow] outline-none focus-visible:ring-2 focus-visible:ring-primary/20"
+                                                >
+                                                    <option value="active">
+                                                        فعال
+                                                    </option>
+                                                    <option value="inactive">
+                                                        غیرفعال
+                                                    </option>
+                                                </select>
+                                            </div>
+                                            <InputError
+                                                message={form.errors.is_main}
                                             />
-                                            انصراف
-                                        </Button>
+                                            <InputError
+                                                message={form.errors.status}
+                                            />
+                                        </div>
+                                        <div className="flex gap-2">
+                                            <Button
+                                                type="button"
+                                                variant="outline"
+                                                disabled={form.processing}
+                                                onClick={cancelEdit}
+                                            >
+                                                <X
+                                                    aria-hidden="true"
+                                                    className="ml-1 size-4"
+                                                />
+                                                بستن فرم
+                                            </Button>
+                                            <Button
+                                                type="submit"
+                                                disabled={
+                                                    form.processing ||
+                                                    (!editing &&
+                                                        (branchQuota.remaining ===
+                                                            0 ||
+                                                            isReadOnly))
+                                                }
+                                            >
+                                                {form.processing
+                                                    ? 'در حال ذخیره...'
+                                                    : editing
+                                                      ? 'ذخیره تغییرات'
+                                                      : 'ثبت شعبه'}
+                                            </Button>
+                                        </div>
+                                    </div>
+                                    {Object.keys(form.errors).length > 0 && (
+                                        <p
+                                            role="alert"
+                                            className="text-sm text-destructive"
+                                        >
+                                            ثبت اطلاعات با خطا روبه‌رو شد؛ موارد
+                                            مشخص‌شده را اصلاح کنید.
+                                        </p>
                                     )}
-                                    <Button
-                                        type="submit"
-                                        disabled={
-                                            form.processing ||
-                                            (!editing &&
-                                                (branchQuota.remaining === 0 ||
-                                                    isReadOnly))
-                                        }
-                                    >
-                                        {form.processing
-                                            ? 'در حال ذخیره...'
-                                            : editing
-                                              ? 'ذخیره تغییرات'
-                                              : 'ثبت شعبه'}
-                                    </Button>
-                                </div>
-                            </div>
-                            {Object.keys(form.errors).length > 0 && (
-                                <p
-                                    role="alert"
-                                    className="text-sm text-destructive"
-                                >
-                                    ثبت اطلاعات با خطا روبه‌رو شد؛ موارد مشخص‌شده
-                                    را اصلاح کنید.
-                                </p>
-                            )}
-                        </form>
-                    </BusinessTaskSection>
+                                </form>
+                            </BusinessTaskSection>
+                        </div>
+                    </div>
                 )}
 
                 <section className="workspace-branches-list space-y-4">

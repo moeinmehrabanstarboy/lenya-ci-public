@@ -242,8 +242,6 @@ void test('catalog and inventory workflows are wired through immutable backend r
     }
     for (const token of [
         'مدیریت واحدهای اندازه‌گیری',
-        'ضرایب تبدیل اختصاصی کالا',
-        'کد UCUM (اختیاری)',
         'موجودی‌گیری',
         'اسناد انتقال انبار',
         'تاریخچه گردش موجودی',

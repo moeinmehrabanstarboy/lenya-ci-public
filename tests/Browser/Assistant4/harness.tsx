@@ -18,6 +18,10 @@ if (!page || page.component !== 'ai/index') {
     );
 }
 
+if (new URLSearchParams(window.location.search).get('launcher') === 'true') {
+    page.url = '/dashboard';
+}
+
 void createInertiaApp({
     page,
     layout: () => AssistantShell,
