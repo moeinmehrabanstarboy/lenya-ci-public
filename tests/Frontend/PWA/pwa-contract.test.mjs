@@ -86,6 +86,17 @@ void test('service worker limits cache writes to fingerprinted build assets', ()
     assert.ok(serviceWorker.includes('fetch(request).catch'));
 });
 
+void test('service worker validates asset MIME types before writing to Cache Storage', () => {
+    assert.ok(serviceWorker.includes('BUILD_ASSET_MIME_TYPES'));
+    assert.ok(serviceWorker.includes('function hasExpectedBuildAssetContentType'));
+    assert.ok(
+        serviceWorker.includes('hasExpectedBuildAssetContentType(url, response)'),
+    );
+    assert.ok(serviceWorker.includes("css: ['text/css']"));
+    assert.ok(serviceWorker.includes("js: ['text/javascript'"));
+    assert.ok(serviceWorker.includes("wasm: ['application/wasm']"));
+});
+
 void test('offline document contains no account data and offers a retry action', () => {
     assert.match(offlinePage, /lang="fa-IR" dir="rtl"/);
     assert.match(offlinePage, /window\.location\.reload\(\)/);
