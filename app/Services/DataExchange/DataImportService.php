@@ -329,7 +329,7 @@ final class DataImportService
             throw ValidationException::withMessages(['file' => 'فایل بارگذاری‌شده قابل خواندن نیست.']);
         }
 
-        $fileSize = filesize($temporaryPath);
+        $fileSize = $file->getSize();
         if (! is_int($fileSize) || $fileSize < 1 || $fileSize > self::MAX_UPLOAD_BYTES) {
             throw ValidationException::withMessages(['file' => 'فایل ورودی باید بزرگ‌تر از صفر و حداکثر ۱۰ مگابایت باشد.']);
         }
