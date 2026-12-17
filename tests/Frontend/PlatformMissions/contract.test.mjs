@@ -46,11 +46,11 @@ void test('user portal exposes wallet, mission history, rewards and Jalali date 
 void test('points and evidence retention are scheduled and evidence is stored on the private local disk', () => {
     const provider = read('app/Providers/PlatformMissionsServiceProvider.php');
     const controller = read('app/Http/Controllers/PlatformMissionsController.php');
-    const prune = read('app/Console/Commands/PrunePlatformMissionEvidence.php');
+    const purge = read('app/Console/Commands/PurgeExpiredPlatformMissionEvidence.php');
 
     assert.ok(provider.includes("platform-missions:expire-points"));
     assert.ok(provider.includes("platform-missions:expire-reward-grants"));
     assert.ok(provider.includes("platform-missions:prune-evidence"));
     assert.ok(controller.includes("store('platform-missions/evidence', 'local')"));
-    assert.ok(prune.includes("Storage::disk('local')->delete"));
+    assert.ok(purge.includes("Storage::disk('local')->delete"));
 });
