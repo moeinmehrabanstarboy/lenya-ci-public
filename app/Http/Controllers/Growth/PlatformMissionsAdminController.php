@@ -185,7 +185,7 @@ final class PlatformMissionsAdminController extends Controller
 
         $key = $data['operation_key'];
         if ($data['points'] > 0) {
-            $points->credit($user, $data['points'], $data['reason'], $key, 'admin_adjustment', null, $request->user(), $data['expires_at'] ?? null, 'manual_credit');
+            $points->credit($user, $data['points'], $data['reason'], $key, 'admin_adjustment', null, $request->user(), $data['expires_at'] ?? now()->addDays((int) config('platform_missions.points_expire_days', 365)), 'manual_credit');
         } else {
             $points->debit($user, abs($data['points']), $data['reason'], $key, 'admin_adjustment', null, $request->user(), 'manual_debit');
         }
