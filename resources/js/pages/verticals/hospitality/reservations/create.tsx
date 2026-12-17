@@ -19,6 +19,8 @@ import {
 } from 'lucide-react';
 import { useEffect, useMemo, useRef, useState } from 'react';
 
+import './create.css';
+
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import {
@@ -172,6 +174,7 @@ function PersianDateRangeCalendar({
     arrival,
     departure,
     today,
+    timezone,
     base,
     guestCount,
     onSelect,
@@ -179,6 +182,7 @@ function PersianDateRangeCalendar({
     arrival: string;
     departure: string;
     today: string;
+    timezone: string;
     base: string;
     guestCount: number;
     onSelect: (date: string) => void;
@@ -428,7 +432,7 @@ function PersianDateRangeCalendar({
                                                 aria-label={
                                                     formatPersianDate(
                                                         date,
-                                                        'Asia/Tehran',
+                                                        timezone,
                                                     ) +
                                                     (isNightBlocked
                                                         ? '؛ ظرفیت شب اقامت تکمیل است'
@@ -607,7 +611,9 @@ export default function HospitalityReservationWizard() {
         };
     }, [selectedRate, nights, props.canSettle, taxRate]);
 
-    async function loadAvailability(): Promise<boolean> {
+    async function loadAvailability(
+        nextGuestCount = guestCount,
+    ): Promise<boolean> {
         if (
             !arrivalDate ||
             !departureDate ||
@@ -630,7 +636,7 @@ export default function HospitalityReservationWizard() {
             const query = new URLSearchParams({
                 arrival_date: arrivalDate,
                 departure_date: departureDate,
-                guest_count: String(guestCount),
+                guest_count: String(nextGuestCount),
             });
             const response = await fetch(
                 base + '/availability?' + query.toString(),
@@ -659,7 +665,7 @@ export default function HospitalityReservationWizard() {
 
             if (sequence !== availabilitySequence.current) return false;
             setAvailability(body);
-            setAvailabilityGuestCount(guestCount);
+            setAvailabilityGuestCount(nextGuestCount);
             return true;
         } catch (error) {
             if (sequence === availabilitySequence.current) {
@@ -704,7 +710,11 @@ export default function HospitalityReservationWizard() {
         setAvailabilityGuestCount(null);
         setSelectedRoomId('');
         setSelectedRateId('');
-        setNotice('با تغییر تعداد مهمان، ظرفیت باید دوباره بررسی شود.');
+        if (arrivalDate && departureDate) {
+            void loadAvailability(bounded);
+        } else {
+            setNotice('ابتدا تاریخ ورود و خروج را انتخاب کنید.');
+        }
     }
 
     async function continueStep() {
@@ -723,7 +733,10 @@ export default function HospitalityReservationWizard() {
                 setNotice('تاریخ ورود نمی‌تواند در گذشته باشد.');
                 return;
             }
-            setStep(1);
+            const loaded = await loadAvailability();
+            if (loaded) {
+                setStep(1);
+            }
             return;
         }
 
@@ -1056,7 +1069,10 @@ export default function HospitalityReservationWizard() {
                     </section>
                 ) : (
                     <div className="grid gap-5 xl:grid-cols-[minmax(0,1fr)_19rem]">
-                        <main className="min-w-0 space-y-5">
+                        <main
+                            key={step}
+                            className="hospitality-reservation-step min-w-0 space-y-5"
+                        >
                             {step === 0 && (
                                 <section className="space-y-5">
                                     <div className="grid gap-3 sm:grid-cols-2">
@@ -1105,6 +1121,7 @@ export default function HospitalityReservationWizard() {
                                         arrival={arrivalDate}
                                         departure={departureDate}
                                         today={today}
+                                        timezone={workspace.timezone}
                                         base={base}
                                         guestCount={guestCount}
                                         onSelect={chooseDate}
