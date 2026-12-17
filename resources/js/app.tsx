@@ -3,6 +3,7 @@ import { Toaster } from '@/components/ui/sonner';
 import { TooltipProvider } from '@/components/ui/tooltip';
 import { AssistantShell } from '@/components/ai/assistant-host';
 import { initializeTheme } from '@/hooks/use-appearance';
+import { registerPwa } from '@/pwa/register';
 import AppLayout from '@/layouts/app-layout';
 import AuthLayout from '@/layouts/auth-layout';
 import SettingsLayout from '@/layouts/settings/layout';
@@ -39,5 +40,5 @@ void createInertiaApp({
     },
 });
 
-// This will set light / dark mode on load...
 initializeTheme();
+registerPwa();

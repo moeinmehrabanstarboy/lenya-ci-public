@@ -1108,3 +1108,12 @@ await test('branch management panel, live capacity and success toast keep their 
     );
     assert.match(entitlements, /Branch::withoutGlobalScopes\(\)/);
 });
+
+await test('dashboard content remains visible if reveal observation does not complete', () => {
+    const styles = compact('resources/css/dashboard-experience.css');
+    assert.doesNotMatch(
+        styles,
+        /\.dashboard-motion-ready \[data-dashboard-reveal\][^{]*\{ opacity: 0/,
+        'Dashboard reveal must never hide page content while waiting for an observer.',
+    );
+});

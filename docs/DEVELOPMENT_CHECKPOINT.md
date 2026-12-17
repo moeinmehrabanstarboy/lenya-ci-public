@@ -4810,6 +4810,65 @@ All validation below ran against feature HEAD `41df52134434a293a272a589d7be479c1
 - Post-merge compare showed `development` is fully contained in `main`; `main` is one merge commit ahead solely because the merge commit is recorded on the target branch. No force-push, rebase, reset, squash or source-branch deletion occurred.
 
 **Next:** retain `development` as the working branch; verify post-merge CI when Actions results are available, complete owner-side WAMP acceptance, and continue the Platform Missions & Rewards implementation from the documented Phase 0 inventory.
+
+## SPA/PWA feature integration and post-merge validation — 2026-12-17
+
+- Feature branch: `feature/lenya-spa-pwa-platform`.
+- PR #167: https://github.com/moeinmehrabanstarboy/lenya-ci-public/pull/167 — closed and merged into `development` using GitHub Merge Commit.
+- Feature head: `a63e663af0db625af53e136da7a3f75f75d3a0d5`; merge commit: `f060d3369a710d5fd2e4feca8b59902a43f3ad4d`.
+- Verified branch refs immediately after review: `development` = `f060d3369a710d5fd2e4feca8b59902a43f3ad4d`; `main` = `0339f608ea3055254128e7008210a1311838a14d`. No changes were made to `main`.
+- Latest push-triggered CI on the exact merge commit:
+  - WAMP AI setup validation run `50139918636`: **success**.
+  - Security audit `50139918697`: **queued** at last poll.
+  - Tests `50139918760`: **queued** at last poll; live inference/voice and browser/quality jobs had not started. Authenticated staging load and formatter jobs were skipped by workflow guards/conditions.
+  - MySQL 8.4 run `50139918586`: **queued**.
+  - Frontend formatter run `50139919267`: **queued**.
+  - Growth validation run `50139919656`: **queued**.
+- On the pre-merge feature head, Faki DOM-driven visual/responsive validation had a real failure: Playwright login timed out waiting for `input[name="email"]`. The separate private voice persistence/access-isolation test passed. This failure must not be reported as fixed or green without a successful rerun.
+- Security audit and other checks recorded on earlier feature commits do not replace exact-merge-head CI. No claim is made that all tests passed.
+- Manual Windows/WAMP browser acceptance remains outstanding.
+- Files changed by this checkpoint-only follow-up: `docs/DEVELOPMENT_CHECKPOINT.md`. No application code changed in this follow-up.
+- Next: poll all queued runs on merge SHA `f060d3369a710d5fd2e4feca8b59902a43f3ad4d`; investigate and rerun the Faki visual login failure; record final outcomes. Keep all further development on `development`; leave `main` untouched unless separately authorized.
+
+ 
+## Dashboard blank-render resilience — 2026-12-17
+
+- Owner reported that opening the dashboard can show a blank/white page.
+- Live ref verification before the fix: `development` = `f4b3b51e8288ec749569697dc8143c33e31d2c47`; `main` = `0339f608ea3055254128e7008210a1311838a14d`. `development` is 101 commits ahead of `main`; no changes were made to `main`.
+- Source inspection found a fail-closed visual state: `.dashboard-motion-ready [data-dashboard-reveal]:not(.is-dashboard-visible)` set dashboard regions to `opacity: 0` until IntersectionObserver reported intersection. If observation stalled or failed after the global class was added, page content could remain invisible.
+- Defensive fix on `development`: reveal animation is now non-blocking and the not-yet-observed elements remain visible. Added a frontend regression assertion in `tests/Frontend/CoreWorkspace/core-workspace.test.mjs`.
+- Commits: CSS `da41cfb33cd9c1c731423fa6c42ccea1cfb340cc`; regression test `aaa9c6be80d6675d4f0eaa9975cb2f9beba91aeb`.
+- Tests have not yet been executed in this environment; no pass is claimed. Exact-head GitHub Actions must be checked after the final checkpoint update.
+- Root-cause confidence: this fixes a concrete dashboard blanking failure mode found in source; it does not yet prove it is the only cause of the owner's observed blank screen. Browser/WAMP verification remains required.
+- Next: run the Core Workspace frontend contract, TypeScript check, production build and dashboard browser test on the updated development head; then update the local WAMP checkout without touching its database.
+- `main` remains untouched. All work is directly on `development`.
+
+
+## Dashboard blank-page root cause — Inertia context violation (2026-12-17)
+
+- Owner supplied the browser console exception: `usePage must be used within the Inertia component`.
+- Root cause confirmed from source: `resources/js/app.tsx` used `withApp` to render `PwaStatus` as a sibling of the Inertia app element. `PwaStatus` calls `usePage()` to obtain the authenticated user ID, so it was rendered outside Inertia's page context and threw during the initial React render. This explains the black/blank page.
+- Corrective changes, all directly on `development`:
+  - `c6f6ccb587f9d1df15deeed2cee580907248e0c0`: remove page-aware `PwaStatus` from the global `withApp` sibling tree; keep the context-independent toaster there.
+  - `7365b71ec3b842dd146501af22d681f15a7c21af`: render `PwaStatus` from `AppLayout`, inside the Inertia page/layout tree.
+  - `084b4951337a84be8d06834d69676ff7c7a46d39`: update PWA contract test to assert the component remains inside the Inertia layout and is not mounted as a global sibling.
+- Validation status: source-level regression assertion added. Runtime/browser test and full frontend test suite have not yet been executed on this exact HEAD; no green status is claimed.
+- Previous dashboard reveal resilience fix remains in place. The Inertia exception is the confirmed cause of the current blank render.
+- Latest development before checkpoint append: `084b4951337a84be8d06834d69676ff7c7a46d39`. `main` remains `0339f608ea3055254128e7008210a1311838a14d`; no main-branch operations performed.
+- Next: verify this checkpoint commit, inspect exact-head CI, then have owner update local `development` with fast-forward only and hard-refresh dashboard. If browser still errors, capture the new first console exception.
+
+
+## PWA status named-export build correction — 2026-12-17
+
+- Owner ran local `npm run types:check` and `npm run build`; both exposed the same compile-time issue: `PwaStatus` is a named export, but `app-layout.tsx` imported it as default.
+- Fixed `resources/js/layouts/app-layout.tsx` to use `import { PwaStatus } ...` (commit `fb0e962c441ec43f108b69b490d7f12dc1a3beae`).
+- Tightened `tests/Frontend/PWA/pwa-contract.test.mjs` to assert the named import (commit `e9b4eaf62a2483c6e4c116dff7776c38d54d58c4`).
+- The original Inertia context fix remains: PwaStatus is rendered from AppLayout, not as a global sibling in `withApp`.
+- Validation: the user's reported local typecheck/build failed before this correction. They have not yet rerun either command on the corrected HEAD; do not claim a successful build.
+- Latest development code commit before this checkpoint update: `e9b4eaf62a2483c6e4c116dff7776c38d54d58c4`. `main` remains untouched at `0339f608ea3055254128e7008210a1311838a14d`.
+- Next: owner pulls `origin/development` with fast-forward only and reruns `npm run types:check`, `npm run test:frontend:contracts`, and `npm run build`; inspect any new first error before further edits.
+
+
 ## دستیار سوم — مأموریت Platform Missions & Rewards (2026-12-17)
 
 - مخزن: `moeinmehrabanstarboy/lenya-ci-public`.
@@ -5075,3 +5134,17 @@ All validation below ran against feature HEAD `41df52134434a293a272a589d7be479c1
 - runهای exact HEAD `7ec12f...`: tests `50142902647`، MySQL `50142902482`، security `50142902450`؛ در زمان ثبت این checkpoint در صف‌اند.
 - development اکنون روی `8a6d5ce042b0c25f94ad11ab04ae6e52511a1920` است؛ feature نسبت به development فعلی 191 commit جلو و 104 commit عقب است. تغییرات تازه development شامل اصلاح non-blocking dashboard reveal و regression assertion است.
 - هیچ merge، rebase، cherry-pick یا force-push انجام نشده؛ main و development دست‌نخورده‌اند.
+
+
+## ادغام مأموریت Platform Missions & Rewards — وضعیت یکپارچه‌سازی (2026-12-17)
+
+- شاخه منبع: `feature/mission-rewards-points-system-2026-12-17`؛ HEAD کاندید: `ab8a161673ee0b7424351de4a75f278a40fa3ee7`.
+- HEAD مبنای توسعه هنگام reconciliation: `3b762344293a273d4a8435c3db04bc5477011ff0`؛ merge-base قدیمی: `0339f608ea3055254128e7008210a1311838a14d`.
+- دو فایل هم‌پوشان reconciled شدند: `package.json` (حفظ تست PWA و افزودن تست PlatformMissions) و همین Checkpoint (حفظ تاریخچه development و افزودن سوابق مأموریت).
+- قراردادهای frontend اصلاح شدند: ورودی تاریخ/زمان جزئیات کاربر از کنترل مشترک شمسی استفاده می‌کند؛ قرارداد route با middleware واقعی dashboard هم‌راستا شد.
+- CI قبلی روی `7ec12f7`: SQLite PHPUnit و migration rollback/reapply موفق؛ static quality و OpenAPI lint موفق؛ frontend contracts دارای 2 شکست، اکنون روی شاخه رفع شده‌اند؛ MySQL 8.4 کامل موفق و dependency audits موفق.
+- اجرای جدید روی `ab8a161673ee0b7424351de4a75f278a40fa3ee7`: tests run `50146980226` و operations-mysql run `50146980274` در زمان این ثبت queued/in progress؛ security-audit run `50146980192` موفق. نتایج نهایی قبل از merge مجدداً بررسی شوند.
+- TypeScript، production build و browser/WAMP QA روی exact integration head هنوز تأیید نشده‌اند؛ هیچ‌کدام را pass فرض نکن.
+- `main` در `0339f608ea3055254128e7008210a1311838a14d` باقی می‌ماند و نباید تغییر کند. شاخه منبع حفظ شود؛ بدون force-push/reset.
+
+**گام بعدی:** تثبیت merge tree با والدین feature و development، بررسی exact-head CI و سپس merge PR #168 فقط با نتیجه سبز و mergeability قطعی.

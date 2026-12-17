@@ -26,6 +26,7 @@ on:
       - 'resources/js/**'
       - 'resources/css/**'
       - 'tests/**'
+      - 'scripts/qa/**'
       - 'composer.json'
       - 'composer.lock'
       - 'package.json'
@@ -46,6 +47,7 @@ on:
       - 'resources/js/**'
       - 'resources/css/**'
       - 'tests/**'
+      - 'scripts/qa/**'
       - 'composer.json'
       - 'composer.lock'
       - 'package.json'
@@ -292,6 +294,20 @@ jobs:
         run: |
           cp .env.example .env
           php artisan key:generate
+
+      - name: Export runtime Laravel route inventory
+        run: php scripts/qa/export-runtime-route-inventory.php
+
+      - name: Upload runtime Laravel route inventory
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: assistant-1-runtime-route-inventory-${{ github.sha }}
+          path: |
+            runtime-route-inventory.json
+            runtime-route-inventory.stderr
+          if-no-files-found: warn
+          retention-days: 7
 
       - name: Validate AI load-test tooling on development
         run: |
