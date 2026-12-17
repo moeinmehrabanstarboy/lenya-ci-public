@@ -78,7 +78,7 @@ jobs:
           fi
 
       - name: Dispatch exact-head validation
-        if: steps.format.outputs.changed == 'false'
+        if: steps.format.outcome == 'success'
         env:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
