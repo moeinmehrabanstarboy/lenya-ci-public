@@ -1157,7 +1157,7 @@ class HospitalityService
             ->where('hospitality_rooms.tenant_id', $tenant->getKey())
             ->where('hospitality_rooms.workspace_id', $workspace->getKey())
             ->where('hospitality_rooms.branch_id', $branch->id)
-            ->where('hospitality_rooms.operational_status', 'ready')
+            ->whereIn('hospitality_rooms.operational_status', ['ready', 'occupied'])
             ->where('hospitality_room_types.is_active', true)
             ->where('hospitality_room_types.capacity', '>=', $guestCount)
             ->when($roomTypeId !== null, fn ($query) => $query->where('hospitality_rooms.room_type_id', $roomTypeId))
@@ -1559,8 +1559,8 @@ class HospitalityService
                 ->first();
 
             abort_unless($room, 404);
-            if ($room->operational_status !== 'ready') {
-                throw ValidationException::withMessages(['room_id' => 'اتاق انتخاب‌شده در حال حاضر آماده پذیرش نیست.']);
+            if (! in_array($room->operational_status, ['ready', 'occupied'], true)) {
+                throw ValidationException::withMessages(['room_id' => 'وضعیت عملیاتی اتاق برای رزرو بازه انتخاب‌شده مناسب نیست.']);
             }
 
             $roomType = DB::table('hospitality_room_types')
