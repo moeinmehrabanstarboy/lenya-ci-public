@@ -247,3 +247,16 @@ Only Security Audit is currently verified green. Do not mark the branch fully va
 6. After authorized merge, follow the updated local-testing guide to bring the merged development build onto the user's WAMP machine.
 
 **Current status:** core AI SQLite, dependency audit and Persian voice round-trip checks passed on the application candidate; browser/API/action and live Qwen checks were still running at last poll; complete cross-database CI and full application coverage are not yet finished. Not merge-ready.
+
+
+## Validation delta — browser/API approval lifecycle completed (2026-12-17)
+
+- PR #166 browser validation run 50128184587, job 154568019414: **success**.
+- Assistant 4 browser/accessibility test passed.
+- Real browser-to-Laravel AI API validation completed.
+- Real browser test completed the workspace tool and form preview → explicit approval → execute lifecycle against Laravel and the test database: 1 test passed, 0 failed.
+- Persian Piper/Faster-Whisper voice round-trip and WebSocket replay-protection run 50128184646: **success**.
+- AI Core SQLite regression run 50128184793: **success**.
+- Security audit run 50128184996: **success**.
+- Live Qwen3 Persian generation and structured tool-call run 50128184726 remained **in progress** at the last poll; exact model pull/verification succeeded.
+- Full application quality/static/frontend and uninterrupted MySQL 8.4 validation are still not green. Do not treat cancelled jobs or skipped jobs as passes.
