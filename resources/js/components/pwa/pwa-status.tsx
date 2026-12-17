@@ -1,0 +1,201 @@
+import { useEffect, useRef, useState } from 'react';
+
+type InstallPromptEvent = Event & {
+    prompt: () => Promise<void>;
+    userChoice: Promise<{ outcome: 'accepted' | 'dismissed'; platform: string }>;
+};
+
+let deferredInstallPrompt: InstallPromptEvent | null = null;
+
+if (typeof window !== 'undefined') {
+    window.addEventListener('beforeinstallprompt', (event) => {
+        event.preventDefault();
+        deferredInstallPrompt = event as InstallPromptEvent;
+        window.dispatchEvent(new Event('lenya:pwa-install-ready'));
+    });
+
+    window.addEventListener('appinstalled', () => {
+        deferredInstallPrompt = null;
+        window.dispatchEvent(new Event('lenya:pwa-app-installed'));
+    });
+}
+
+export function PwaStatus() {
+    const [isOnline, setIsOnline] = useState(
+        () => typeof navigator === 'undefined' || navigator.onLine,
+    );
+    const [installAvailable, setInstallAvailable] = useState(false);
+    const [isAppleMobile, setIsAppleMobile] = useState(false);
+    const [isStandalone, setIsStandalone] = useState(false);
+    const [isInstalled, setIsInstalled] = useState(false);
+    const [showInstallGuide, setShowInstallGuide] = useState(false);
+    const [updateAvailable, setUpdateAvailable] = useState(false);
+    const [updateActivated, setUpdateActivated] = useState(false);
+    const updateRequested = useRef(false);
+
+    useEffect(() => {
+        const syncOnline = () => setIsOnline(navigator.onLine);
+        const syncInstallPrompt = () => setInstallAvailable(Boolean(deferredInstallPrompt));
+        const installed = () => {
+            setIsInstalled(true);
+            setInstallAvailable(false);
+            setShowInstallGuide(false);
+        };
+        const updateReady = () => setUpdateAvailable(true);
+        const controllerChanged = () => {
+            if (updateRequested.current) {
+                setUpdateAvailable(false);
+                setUpdateActivated(true);
+            }
+        };
+
+        const userAgent = navigator.userAgent;
+        const appleMobile =
+            /iPhone|iPad|iPod/i.test(userAgent) ||
+            (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+        const standalone =
+            window.matchMedia('(display-mode: standalone)').matches ||
+            Boolean((navigator as Navigator & { standalone?: boolean }).standalone);
+
+        setIsAppleMobile(appleMobile);
+        setIsStandalone(standalone);
+        syncInstallPrompt();
+        syncOnline();
+
+        window.addEventListener('online', syncOnline);
+        window.addEventListener('offline', syncOnline);
+        window.addEventListener('lenya:pwa-install-ready', syncInstallPrompt);
+        window.addEventListener('lenya:pwa-app-installed', installed);
+        window.addEventListener('lenya:pwa-update-available', updateReady);
+        window.addEventListener('lenya:pwa-controller-change', controllerChanged);
+
+        return () => {
+            window.removeEventListener('online', syncOnline);
+            window.removeEventListener('offline', syncOnline);
+            window.removeEventListener('lenya:pwa-install-ready', syncInstallPrompt);
+            window.removeEventListener('lenya:pwa-app-installed', installed);
+            window.removeEventListener('lenya:pwa-update-available', updateReady);
+            window.removeEventListener('lenya:pwa-controller-change', controllerChanged);
+        };
+    }, []);
+
+    async function installApplication(): Promise<void> {
+        if (!deferredInstallPrompt) {
+            return;
+        }
+
+        try {
+            await deferredInstallPrompt.prompt();
+            const choice = await deferredInstallPrompt.userChoice;
+            if (choice.outcome === 'accepted') {
+                setIsInstalled(true);
+            }
+        } catch {
+            // The browser may dismiss or invalidate an install prompt at any time.
+        } finally {
+            deferredInstallPrompt = null;
+            setInstallAvailable(false);
+        }
+    }
+
+    async function activateUpdate(): Promise<void> {
+        const registration = await navigator.serviceWorker.getRegistration('/');
+
+        if (registration?.waiting) {
+            updateRequested.current = true;
+            registration.waiting.postMessage({ type: 'LENYA_SKIP_WAITING' });
+        }
+    }
+
+    const showInstallAction =
+        !isStandalone && !isInstalled && (installAvailable || isAppleMobile);
+
+    if (
+        isOnline &&
+        !showInstallAction &&
+        !updateAvailable &&
+        !updateActivated &&
+        !showInstallGuide
+    ) {
+        return null;
+    }
+
+    return (
+        <div
+            className="fixed inset-x-4 bottom-4 z-[100] mx-auto flex max-w-xl flex-col gap-2"
+            dir="rtl"
+        >
+            {!isOnline && (
+                <div
+                    className="rounded-2xl border border-slate-700 bg-slate-950 px-4 py-3 text-sm text-white shadow-xl"
+                    role="status"
+                    aria-live="polite"
+                >
+                    اتصال اینترنت برقرار نیست؛ اطلاعات حساب و عملیات حساس فقط پس از اتصال
+                    دوباره در دسترس خواهند بود.
+                </div>
+            )}
+
+            {updateAvailable && (
+                <div className="flex items-center justify-between gap-3 rounded-2xl border border-teal-800 bg-teal-950 px-4 py-3 text-sm text-white shadow-xl">
+                    <span>نسخه تازه Lenya آماده است.</span>
+                    <button
+                        type="button"
+                        onClick={() => void activateUpdate()}
+                        className="shrink-0 rounded-xl bg-white px-3 py-2 font-semibold text-teal-950 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white"
+                    >
+                        به‌روزرسانی
+                    </button>
+                </div>
+            )}
+
+            {updateActivated && (
+                <div className="flex items-center justify-between gap-3 rounded-2xl border border-slate-200 bg-white px-4 py-3 text-sm text-slate-900 shadow-xl dark:border-slate-700 dark:bg-slate-900 dark:text-white">
+                    <span>نسخه جدید فعال شد.</span>
+                    <button
+                        type="button"
+                        onClick={() => window.location.reload()}
+                        className="shrink-0 rounded-xl bg-slate-900 px-3 py-2 font-semibold text-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-600 dark:bg-white dark:text-slate-900"
+                    >
+                        تازه‌سازی
+                    </button>
+                </div>
+            )}
+
+            {showInstallAction && (
+                <div className="flex items-center justify-between gap-3 rounded-2xl border border-slate-200 bg-white px-4 py-3 text-sm text-slate-900 shadow-xl dark:border-slate-700 dark:bg-slate-900 dark:text-white">
+                    <span>Lenya را روی دستگاه خود نصب کنید.</span>
+                    {installAvailable ? (
+                        <button
+                            type="button"
+                            onClick={() => void installApplication()}
+                            className="shrink-0 rounded-xl bg-slate-900 px-3 py-2 font-semibold text-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-600 dark:bg-white dark:text-slate-900"
+                        >
+                            نصب برنامه
+                        </button>
+                    ) : (
+                        <button
+                            type="button"
+                            onClick={() => setShowInstallGuide((visible) => !visible)}
+                            className="shrink-0 rounded-xl bg-slate-900 px-3 py-2 font-semibold text-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-600 dark:bg-white dark:text-slate-900"
+                            aria-expanded={showInstallGuide}
+                        >
+                            راهنمای نصب
+                        </button>
+                    )}
+                </div>
+            )}
+
+            {showInstallGuide && isAppleMobile && (
+                <div
+                    className="rounded-2xl border border-slate-200 bg-white px-4 py-3 text-sm leading-7 text-slate-700 shadow-xl dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200"
+                    role="region"
+                    aria-label="راهنمای نصب Lenya در iPhone و iPad"
+                >
+                    در Safari، گزینه Share را باز کنید و «Add to Home Screen» را انتخاب
+                    کنید. نام و آیکون Lenya پیش از افزودن نمایش داده می‌شود.
+                </div>
+            )}
+        </div>
+    );
+}
