@@ -441,6 +441,9 @@ jobs:
           AI_BROWSER_QA: 'true'
           AI_BROWSER_QA_EMAIL: assistant4-browser@example.test
           AI_BROWSER_QA_PASSWORD: browser-qa-only-password
+          # Keep the authenticated multi-step browser flow within the isolated
+          # CI server's test budget; production throttling is unchanged.
+          AI_RATE_LIMIT_PER_USER: '120'
         run: |
           set -euo pipefail
           php artisan serve --host 127.0.0.1 --port 8000 > /tmp/lenya-ai-laravel.log 2>&1 &
