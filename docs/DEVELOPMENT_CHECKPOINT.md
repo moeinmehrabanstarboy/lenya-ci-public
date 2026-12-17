@@ -4290,3 +4290,17 @@ Gated live staging inference/load checks were skipped by their workflow guards; 
 - Local database access is not available from this repository review, so application of the migration and a browser re-test remain pending on the user's WAMP machine.
 - Separate CI note: run `49954580073` had an unrelated Assistant4 browser failure because the branch-list request returned HTTP 429 instead of 200; it does not concern Hospitality or the MySQL migration. The dedicated MySQL workflow above passed.
 - Development HEAD at the start of this diagnosis: `16334127581a63b6f0f70d206084ad1857f64887`. Main remains untouched at `6f878f5185a94fc7e0757593202f8948fccdd7bd`.
+
+
+## Flame launcher Drag & Drop, face and burning-glyph refinement — 2026-12-17
+
+- Implemented directly on `development` after re-reading the latest branch and both root/Flame checkpoints. Starting application/test HEAD: `51dc6902544528a6fa858f58c1822d8326eee72a`; current `main` remains `6f878f5185a94fc7e0757593202f8948fccdd7bd`.
+- Launcher position is stored under `lenya.ai.flame-launcher.position.v1` in browser localStorage, restored on mount, clamped to viewport gutters on drag and window resize, and preserved as the launcher moves with the existing persistent portal across panel open/close and Inertia page navigation.
+- Pointer drag starts only from the flame stage (not the microphone control), uses pointer capture on the flame button so a non-drag press still opens the assistant, suppresses the click after an actual drag, and supports keyboard repositioning using Alt + arrow keys (Shift + arrow for larger steps).
+- While dragging, the flame stage performs a restrained side-to-side wiggle; `prefers-reduced-motion` disables the wiggle. Touch input uses pointer events and the stage's `touch-action: none`.
+- Simplified both eyes to smooth cyan light slits with a minimal luminous core; retained the existing wake/sleep timing and reduced-motion behavior.
+- Replaced the rigid row/column code matrix with individual glyph embers emitted near the flame core; they rise, gain outward lateral drift, rotate gently, shift hue and shrink/fade as they burn out. Particle count is bounded.
+- Updated frontend regression contracts for persistent position, pointer/click behavior, keyboard movement, wiggle/reduced-motion, simplified eyes and ember trajectories.
+- Application paths: `resources/js/components/ai/assistant-host.tsx`, `resources/js/components/ai/flame-assistant-visual.tsx`, `resources/js/components/ai/flame-assistant-visual.css`, `resources/js/components/ai/assistant-floating-panel.css`; tests: `tests/Frontend/AI/flame-assistant-contract.test.mjs`.
+- CI validation on the resulting exact commit is pending. Local WAMP visual acceptance (drag on desktop/touch, reload persistence, mobile edge clamping and animation review) remains pending and must not be reported as passed until the owner runs it.
+- This is a direct additive update to `development`; no feature branch or PR was created. No merge operation was performed. `main` remains untouched.

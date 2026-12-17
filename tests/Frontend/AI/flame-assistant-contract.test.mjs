@@ -170,17 +170,41 @@ void test('welcome content uses the extra vertical room left by the removed tool
     );
 });
 
-void test('flame eyes use a larger high-contrast angular visor with a readable inner core', () => {
-    assert.ok(visual.includes('Larger mirrored visor geometry'));
-    assert.ok(visual.includes('scale * 0.17'));
-    assert.ok(visual.includes('eyeWidth * 0.5'));
-    assert.ok(visual.includes("eyeFill.addColorStop(0, '#061729')"));
-    assert.ok(visual.includes("eyeFill.addColorStop(1, '#69eaff')"));
-    assert.ok(visual.includes('eyeWidth * 0.2, -eyeHeight * 0.34'));
-    assert.ok(visual.includes("context.strokeStyle = '#d6fcff'"));
-    assert.ok(!visual.includes('const irisRadius'));
+void test('flame eyes use a simplified glowing slit design with the existing wake and sleep animation', () => {
+    assert.ok(visual.includes('Two smooth light slits'));
+    assert.ok(visual.includes('quadraticCurveTo('));
+    assert.ok(visual.includes("eyeFill.addColorStop(0, '#082337')"));
+    assert.ok(visual.includes("eyeFill.addColorStop(1, '#d8fbff')"));
+    assert.ok(visual.includes("context.strokeStyle = '#f2feff'"));
+    assert.ok(!visual.includes('Larger mirrored visor geometry'));
+    assert.ok(!visual.includes('eyeWidth * 0.5'));
     assert.ok(visual.includes("eyeMode === 'sleeping'"));
     assert.ok(visual.includes('[1220, 1]'));
+});
+
+void test('flame glyphs rise from the core, scatter outward and fade like burning embers', () => {
+    assert.ok(visual.includes('glyph: string;'));
+    assert.ok(visual.includes('particle.drift * (0.012 + progress * 0.038)'));
+    assert.ok(visual.includes('particle.glyph'));
+    assert.ok(visual.includes('Math.pow(1 - progress, 1.35)'));
+    assert.ok(visual.includes('particles.length >= 110'));
+    assert.ok(!visual.includes('const rows = Math.floor(flameHeight / 13)'));
+});
+
+void test('launcher can be dragged, clamped to the viewport and restored after navigation or reload', () => {
+    assert.ok(host.includes("lenya.ai.flame-launcher.position.v1"));
+    assert.ok(host.includes('window.localStorage.getItem'));
+    assert.ok(host.includes('window.localStorage.setItem'));
+    assert.ok(host.includes('setPointerCapture(event.pointerId)'));
+    assert.ok(host.includes('onPointerMove={handleLauncherPointerMove}'));
+    assert.ok(host.includes('Math.hypot('));
+    assert.ok(host.includes('clampLauncherPosition('));
+    assert.ok(host.includes('suppressClickRef.current'));
+    assert.ok(host.includes('Alt+ArrowUp'));
+    assert.ok(host.includes("data-dragging={dragging ? 'true' : 'false'}"));
+    assert.ok(visual.includes('touch-action: none'));
+    assert.ok(panelStyles.includes('flame-launcher-drag-wiggle'));
+    assert.ok(panelStyles.includes("data-dragging='true'"));
 });
 
 void test('audio messages and media controls have readable contrast', () => {

@@ -37,6 +37,34 @@
 
 .flame-assistant-launcher {
     pointer-events: auto;
+    user-select: none;
+    -webkit-user-select: none;
+}
+
+.flame-assistant-launcher[data-dragging='true'] {
+    z-index: 2147483001 !important;
+    filter:
+        drop-shadow(0 0 16px rgba(89, 205, 255, 0.34))
+        drop-shadow(0 8px 22px rgba(0, 0, 0, 0.2));
+}
+
+.flame-assistant-launcher[data-dragging='true']
+    .flame-assistant-visual__stage {
+    cursor: grabbing;
+    transform-origin: 50% 76%;
+    animation: flame-launcher-drag-wiggle 380ms ease-in-out infinite;
+    will-change: transform;
+}
+
+@keyframes flame-launcher-drag-wiggle {
+    0%,
+    100% {
+        transform: rotate(-1.5deg) translateY(0);
+    }
+
+    50% {
+        transform: rotate(1.7deg) translateY(-2px);
+    }
 }
 
 .flame-assistant-panel {

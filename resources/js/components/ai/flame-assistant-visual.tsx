@@ -73,6 +73,11 @@ type Particle = {
     vy: number;
     life: number;
     age: number;
+    glyph: string;
+    size: number;
+    drift: number;
+    hueShift: number;
+    rotation: number;
 };
 
 export default function FlameAssistantVisual({
@@ -232,53 +237,43 @@ export default function FlameAssistantVisual({
                 if (progress >= 1) eyeOpen = 0;
             }
 
-            // Larger mirrored visor geometry stays legible at the compact launcher size.
+            // Two smooth light slits keep the character expressive without a heavy visor.
             const eyeY = base - flameHeight * 0.405;
             const eyeSpread = Math.min(width * 0.115, scale * 0.2);
-            const eyeWidth = Math.max(10, Math.min(42, scale * 0.17));
-            const eyeHeight = Math.max(5.2, eyeWidth * 0.5);
-
-            if (eyeOpen <= 0.012 && eyeMode !== 'waking') {
-                for (const side of [-1, 1]) {
-                    context.save();
-                    context.globalAlpha *= 0.9;
-                    context.translate(cx + side * eyeSpread, eyeY);
-                    context.rotate(-side * 0.055);
-                    context.strokeStyle = `hsla(${hue},100%,91%,.98)`;
-                    context.lineWidth = Math.max(1.7, scale * 0.008);
-                    context.lineCap = 'square';
-                    context.lineJoin = 'miter';
-                    context.shadowColor = `hsl(${hue},100%,72%)`;
-                    context.shadowBlur = 11;
-                    context.beginPath();
-                    context.moveTo(-eyeWidth * 1.08, eyeHeight * 0.3);
-                    context.lineTo(-eyeWidth * 0.45, -eyeHeight * 0.2);
-                    context.lineTo(eyeWidth * 0.92, -eyeHeight * 0.4);
-                    context.stroke();
-
-                    context.beginPath();
-                    context.moveTo(-eyeWidth * 0.28, eyeHeight * 0.58);
-                    context.lineTo(eyeWidth * 0.52, eyeHeight * 0.43);
-                    context.strokeStyle = 'rgba(116,231,255,0.62)';
-                    context.lineWidth = Math.max(0.9, scale * 0.004);
-                    context.shadowBlur = 4;
-                    context.stroke();
-                    context.restore();
-                }
-                return;
-            }
-
-            const eyeAlpha = Math.min(1, eyeOpen * 1.12);
-            const glowStrength = Math.pow(eyeOpen, 1.18);
+            const eyeWidth = Math.max(9, Math.min(34, scale * 0.14));
+            const eyeHeight = Math.max(3.2, eyeWidth * 0.34);
+            const openness = Math.max(0, Math.min(1, eyeOpen));
 
             for (const side of [-1, 1]) {
                 context.save();
-                context.globalAlpha *= eyeAlpha;
+                context.globalAlpha *=
+                    eyeMode === 'sleeping' && openness <= 0.012
+                        ? 0.92
+                        : Math.min(1, openness * 1.08);
                 context.translate(cx + side * eyeSpread, eyeY);
-                context.rotate(-side * 0.055);
+                context.rotate(-side * 0.045);
+
+                if (openness <= 0.012 && eyeMode !== 'waking') {
+                    context.beginPath();
+                    context.moveTo(-eyeWidth, eyeHeight * 0.28);
+                    context.quadraticCurveTo(
+                        0,
+                        -eyeHeight * 0.42,
+                        eyeWidth,
+                        eyeHeight * 0.12,
+                    );
+                    context.strokeStyle = `hsla(${hue},100%,90%,.96)`;
+                    context.lineWidth = Math.max(1.7, scale * 0.008);
+                    context.lineCap = 'round';
+                    context.shadowColor = `hsl(${hue},100%,72%)`;
+                    context.shadowBlur = 9;
+                    context.stroke();
+                    context.restore();
+                    continue;
+                }
 
                 context.save();
-                context.scale(1, Math.max(0.06, eyeOpen));
+                context.scale(1, Math.max(0.06, openness));
 
                 const eyeFill = context.createLinearGradient(
                     -eyeWidth,
@@ -286,71 +281,46 @@ export default function FlameAssistantVisual({
                     eyeWidth,
                     0,
                 );
-                eyeFill.addColorStop(0, '#061729');
-                eyeFill.addColorStop(0.46, '#0b4a68');
-                eyeFill.addColorStop(1, '#69eaff');
+                eyeFill.addColorStop(0, '#082337');
+                eyeFill.addColorStop(0.52, '#35c9ed');
+                eyeFill.addColorStop(1, '#d8fbff');
 
                 context.beginPath();
-                context.moveTo(-eyeWidth, eyeHeight * 0.14);
-                context.lineTo(-eyeWidth * 0.62, -eyeHeight * 0.92);
-                context.lineTo(eyeWidth * 0.5, -eyeHeight * 0.74);
-                context.lineTo(eyeWidth, eyeHeight * 0.02);
-                context.lineTo(eyeWidth * 0.62, eyeHeight * 0.67);
-                context.lineTo(-eyeWidth * 0.56, eyeHeight * 0.54);
+                context.moveTo(-eyeWidth, 0);
+                context.quadraticCurveTo(
+                    -eyeWidth * 0.08,
+                    -eyeHeight * 1.28,
+                    eyeWidth,
+                    0,
+                );
+                context.quadraticCurveTo(
+                    eyeWidth * 0.08,
+                    eyeHeight * 0.96,
+                    -eyeWidth,
+                    0,
+                );
                 context.closePath();
                 context.fillStyle = eyeFill;
-                context.shadowColor = `hsla(${hue},100%,70%,.98)`;
-                context.shadowBlur = 10 + 18 * glowStrength;
-                context.fill();
-
-                context.shadowBlur = 4 + 8 * glowStrength;
-                context.lineWidth = Math.max(1.25, scale * 0.0065);
-                context.strokeStyle = `hsla(${hue},100%,91%,.98)`;
-                context.stroke();
-
-                // The deep central aperture and bright core make the eyes read clearly, not like dots.
-                context.beginPath();
-                context.moveTo(-eyeWidth * 0.12, -eyeHeight * 0.55);
-                context.lineTo(eyeWidth * 0.2, -eyeHeight * 0.34);
-                context.lineTo(eyeWidth * 0.15, eyeHeight * 0.46);
-                context.lineTo(-eyeWidth * 0.14, eyeHeight * 0.55);
-                context.closePath();
-                context.fillStyle = '#03101d';
-                context.shadowBlur = 3;
+                context.shadowColor = `hsla(${hue},100%,70%,.92)`;
+                context.shadowBlur = 9 + 12 * openness;
                 context.fill();
 
                 context.beginPath();
-                context.moveTo(eyeWidth * 0.08, -eyeHeight * 0.28);
-                context.lineTo(eyeWidth * 0.15, eyeHeight * 0.38);
-                context.strokeStyle = '#d6fcff';
+                context.moveTo(eyeWidth * 0.08, -eyeHeight * 0.48);
+                context.quadraticCurveTo(
+                    eyeWidth * 0.28,
+                    0,
+                    eyeWidth * 0.08,
+                    eyeHeight * 0.48,
+                );
+                context.strokeStyle = '#f2feff';
                 context.lineWidth = Math.max(1.1, scale * 0.005);
-                context.shadowColor = '#69eaff';
-                context.shadowBlur = 10 * glowStrength;
+                context.lineCap = 'round';
+                context.shadowColor = '#8cecff';
+                context.shadowBlur = 8 * openness;
                 context.stroke();
 
-                // A crisp reflection along the upper visor edge adds definition at small sizes.
-                context.beginPath();
-                context.moveTo(-eyeWidth * 0.66, -eyeHeight * 0.56);
-                context.lineTo(eyeWidth * 0.46, -eyeHeight * 0.4);
-                context.strokeStyle = 'rgba(255,255,255,0.9)';
-                context.lineWidth = Math.max(0.9, scale * 0.0038);
-                context.shadowColor = '#c8f8ff';
-                context.shadowBlur = 3;
-                context.stroke();
                 context.restore();
-
-                context.beginPath();
-                context.moveTo(-eyeWidth * 1.1, -eyeHeight * 0.54);
-                context.lineTo(-eyeWidth * 0.52, -eyeHeight * 1.3);
-                context.lineTo(eyeWidth * 0.78, -eyeHeight * 1.02);
-                context.strokeStyle = `hsla(${(hue + 14) % 360},100%,91%,.96)`;
-                context.lineWidth = Math.max(1.5, scale * 0.0075);
-                context.lineCap = 'square';
-                context.lineJoin = 'miter';
-                context.shadowColor = `hsl(${hue},100%,72%)`;
-                context.shadowBlur = 8 + 7 * glowStrength;
-                context.stroke();
-
                 context.restore();
             }
         };
@@ -686,105 +656,68 @@ export default function FlameAssistantVisual({
 
             context.textAlign = 'center';
             context.textBaseline = 'middle';
-            const rows = Math.floor(flameHeight / 13);
-            for (let row = 0; row < rows; row += 1) {
-                const vertical = row / rows;
-                const y = base - vertical * flameHeight;
-                const radius =
-                    (0.09 + 0.28 * Math.sin(Math.PI * vertical * 0.83)) *
-                    Math.pow(1 - vertical, 0.35) *
-                    (1 + 0.09 * Math.sin(flameTime * 0.004 + vertical * 15)) *
-                    scale;
-                const glyphCount = Math.max(1, Math.floor((radius * 2) / 11));
-                for (let column = 0; column < glyphCount; column += 1) {
-                    const x =
-                        cx -
-                        radius +
-                        (column + 0.5) * ((radius * 2) / glyphCount);
-                    const wave =
-                        Math.sin(
-                            column * 0.8 + flameTime * 0.006 + row * 0.25,
-                        ) *
-                            0.12 +
-                        Math.sin(flameTime * 0.002 + row * 0.1) * 0.08;
-                    const edge = Math.abs((x - cx) / Math.max(1, radius));
-                    if (edge > 1 + wave) continue;
-                    const alpha = Math.min(
-                        1,
-                        (1 - edge * 0.65) *
-                            (0.42 + 0.58 * Math.sin(vertical * Math.PI)) *
-                            (0.78 +
-                                0.22 *
-                                    Math.sin(flameTime * 0.01 + column + row)),
-                    );
-                    const glyphHue = hue + (1 - vertical) * 24 - edge * 12;
-                    const lightness =
-                        62 +
-                        28 * (1 - edge) +
-                        10 * Math.sin(flameTime * 0.012 + row);
-                    context.shadowBlur = reducedMotion ? 7 : 17;
-                    context.shadowColor = `hsla(${glyphHue},100%,60%,.8)`;
-                    context.fillStyle = `hsla(${glyphHue},100%,${Math.min(92, lightness)}%,${Math.max(0.08, alpha)})`;
-                    context.font = `${8 + Math.floor((1 - edge) * 5)}px monospace`;
-                    context.fillText(
-                        glyphs[
-                            (row * 13 +
-                                column * 7 +
-                                Math.floor(
-                                    elapsed / (reducedMotion ? 260 : 90),
-                                )) %
-                                glyphs.length
-                        ],
-                        x,
-                        y + wave * 15,
-                    );
-                }
-            }
-            context.shadowBlur = 0;
 
             drawEyes(cx, base, scale, flameHeight, delta);
             drawOrbit(cx, base, scale, flameHeight, elapsed, delta);
 
             const currentStatus = statusRef.current;
-            if (
-                !reducedMotion &&
-                Math.random() <
-                    (currentStatus === 'processing' ||
-                    currentStatus === 'thinking'
-                        ? 0.8
-                        : 0.48)
-            ) {
-                particles.push({
-                    x: cx + random(-scale * 0.3, scale * 0.3),
-                    y: base - random(0, flameHeight * 0.85),
-                    vx: random(-0.7, 0.7),
-                    vy: random(-2.2, -0.5),
-                    life: random(25, 65),
-                    age: 0,
-                });
+            const energeticStatus = [
+                'processing',
+                'thinking',
+                'responding',
+                'speaking',
+            ].includes(currentStatus);
+            const emissionCount = energeticStatus ? 2 : 1;
+
+            if (!reducedMotion) {
+                for (let emission = 0; emission < emissionCount; emission += 1) {
+                    if (Math.random() > (energeticStatus ? 0.86 : 0.62)) continue;
+                    if (particles.length >= 110) particles.shift();
+
+                    const drift = Math.random() < 0.5 ? -1 : 1;
+                    particles.push({
+                        x: cx + random(-scale * 0.12, scale * 0.12),
+                        y: base - random(0, flameHeight * 0.16),
+                        vx: drift * random(0.08, 0.34),
+                        vy: random(-2.15, -1.35),
+                        life: random(42, 72),
+                        age: 0,
+                        glyph: glyphs[Math.floor(random(0, glyphs.length))],
+                        size: random(8, 13),
+                        drift,
+                        hueShift: random(-18, 20),
+                        rotation: random(-0.16, 0.16),
+                    });
+                }
             }
 
             for (let index = particles.length - 1; index >= 0; index -= 1) {
                 const particle = particles[index];
-                particle.age += reducedMotion ? 0.3 : 1;
-                particle.x +=
-                    particle.vx * (currentStatus === 'processing' ? 1.25 : 1);
+                particle.age += 1;
+                const progress = Math.min(1, particle.age / particle.life);
+                particle.vx += particle.drift * (0.012 + progress * 0.038);
+                particle.x += particle.vx * (0.8 + progress * 1.25);
                 particle.y += particle.vy;
-                particle.vy += 0.012;
-                const alpha = 1 - particle.age / particle.life;
-                if (alpha <= 0) {
+                particle.vy += 0.008;
+
+                const alpha = Math.pow(1 - progress, 1.35);
+                if (alpha <= 0.015 || particle.y < base - flameHeight * 1.18) {
                     particles.splice(index, 1);
                     continue;
                 }
-                context.fillStyle = `hsla(${hue + random(-12, 12)},100%,84%,${Math.min(1, alpha)})`;
-                context.shadowColor = `hsl(${hue},100%,65%)`;
-                context.shadowBlur = reducedMotion ? 5 : 17;
-                context.font = '11px monospace';
-                context.fillText(
-                    glyphs[index % glyphs.length],
-                    particle.x,
-                    particle.y,
-                );
+
+                const glyphHue =
+                    (hue + particle.hueShift + progress * 28 + 360) % 360;
+                context.save();
+                context.translate(particle.x, particle.y);
+                context.rotate(particle.rotation + particle.drift * progress * 0.34);
+                context.globalAlpha *= alpha;
+                context.fillStyle = `hsla(${glyphHue},100%,${82 - progress * 13}%,1)`;
+                context.shadowColor = `hsla(${glyphHue},100%,64%,.92)`;
+                context.shadowBlur = reducedMotion ? 4 : 12 + (1 - progress) * 7;
+                context.font = `${particle.size * (1 - progress * 0.18)}px ui-monospace, SFMono-Regular, Menlo, monospace`;
+                context.fillText(particle.glyph, 0, 0);
+                context.restore();
             }
 
             context.shadowBlur = 0;
@@ -862,6 +795,9 @@ export default function FlameAssistantVisual({
                 aria-label={label}
                 aria-expanded={active}
                 aria-controls={voiceId}
+                aria-keyshortcuts="Alt+ArrowUp Alt+ArrowDown Alt+ArrowLeft Alt+ArrowRight"
+                title="برای جابه‌جایی بکشید؛ با کلیک باز کنید"
+                draggable={false}
             >
                 <canvas ref={canvasRef} aria-hidden="true" />
             </button>
