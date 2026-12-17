@@ -74,16 +74,16 @@ void test('PWA icons are valid PNGs with their declared dimensions', () => {
 });
 
 void test('service worker limits cache writes to fingerprinted build assets', () => {
-    assert.match(serviceWorker, /request\.method !== 'GET'/);
-    assert.match(serviceWorker, /request\.headers\.has\('X-Inertia'\)/);
-    assert.match(serviceWorker, /url\.pathname\.startsWith\('\/api\/'\)/);
-    assert.match(serviceWorker, /BUILD_ASSET_PATH_PATTERN/);
-    assert.match(serviceWorker, /function isFingerprintBuildAsset/);
-    assert.match(serviceWorker, /url\\.search === ''/);
-    assert.match(serviceWorker, /invalidBuildAssets/);
-    assert.match(serviceWorker, /assetsToDelete/);
-    assert.match(serviceWorker, /cache\.put\(request, response\.clone\(\)\)/);
-    assert.match(serviceWorker, /fetch\(request\)\.catch/);
+    assert.ok(serviceWorker.includes("request.method !== 'GET'"));
+    assert.ok(serviceWorker.includes("request.headers.has('X-Inertia')"));
+    assert.ok(serviceWorker.includes("url.pathname.startsWith('/api/')"));
+    assert.ok(serviceWorker.includes('BUILD_ASSET_PATH_PATTERN'));
+    assert.ok(serviceWorker.includes('function isFingerprintBuildAsset'));
+    assert.ok(serviceWorker.includes("url.search === ''"));
+    assert.ok(serviceWorker.includes('invalidBuildAssets'));
+    assert.ok(serviceWorker.includes('assetsToDelete'));
+    assert.ok(serviceWorker.includes('cache.put(request, response.clone())'));
+    assert.ok(serviceWorker.includes('fetch(request).catch'));
 });
 
 void test('offline document contains no account data and offers a retry action', () => {
@@ -138,16 +138,21 @@ void test('logout and account changes trigger prior-user draft cleanup', () => {
 });
 
 void test('Service Worker bounds fingerprinted asset cache growth', () => {
-    assert.match(serviceWorker, /MAX_CACHED_BUILD_ASSETS = 256/);
-    assert.match(serviceWorker, /pruneBuildAssetCache/);
-    assert.match(
-        serviceWorker,
-        /buildAssets\.slice\(\s*0,\s*Math\.max\(0,\s*buildAssets\.length - MAX_CACHED_BUILD_ASSETS\)\s*\)/,
+    assert.ok(serviceWorker.includes('MAX_CACHED_BUILD_ASSETS = 256'));
+    assert.ok(serviceWorker.includes('pruneBuildAssetCache'));
+    assert.ok(serviceWorker.includes('validBuildAssets.slice('));
+    assert.ok(
+        serviceWorker.includes(
+            'validBuildAssets.length - MAX_CACHED_BUILD_ASSETS',
+        ),
     );
-    assert.match(
-        serviceWorker,
-        /staleAssets\.map\(\(request\) => cache\.delete\(request\)\)/,
+    assert.ok(
+        serviceWorker.includes(
+            'assetsToDelete = [...invalidBuildAssets, ...overLimitBuildAssets]',
+        ),
     );
+    assert.ok(serviceWorker.includes('assetsToDelete.map('));
+    assert.ok(serviceWorker.includes('cache.delete(request)'));
 });
 
 void test('user draft cleanup is propagated between application tabs', () => {
