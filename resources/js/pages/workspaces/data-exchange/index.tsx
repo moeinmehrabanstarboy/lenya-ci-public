@@ -584,6 +584,7 @@ export default function DataExchangeIndex({
                                                 item.id +
                                                 '/download'
                                             }
+                                            download
                                             className="underline underline-offset-4"
                                         >
                                             دانلود امن
