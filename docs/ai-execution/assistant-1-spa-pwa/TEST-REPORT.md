@@ -1,32 +1,28 @@
 # Test Report
 
-## Current feature HEAD
-`e824345a993198ce8fdf17843b9d2d1529cf774d`
+## Current code SHA
+`19a655ee1d42b4b1a1794102c4937a7eab7c3109`
 
 ## Current exact-head workflow status
 | Workflow | Run | Observed state | Result |
 |---|---:|---|---|
-| assistant-1-pwa-browser | 50130561598 | queued | Pending |
-| assistant-1-pwa-formatter | 50130561605 | queued | Pending |
-| tests | 50130561679 | pending | Pending |
-| security-audit | 50130561927 | queued | Pending |
-| operations-mysql | 50130561942 | pending | Pending |
+| assistant-1-pwa-browser | 50131523483 | in progress | Pending |
+| assistant-1-pwa-formatter | 50131523295 | queued | Pending |
+| tests | 50131523132 | pending | Pending |
+| security-audit | 50131523159 | in progress | Pending |
+| operations-mysql | 50131523184 | pending | Pending |
 
 No pass/fail conclusion is recorded for these current-head runs until GitHub reports completion.
 
 ## Current source coverage
-- Playwright PWA browser suite: 12 test cases in source, including cache bound, concurrent pruning, legacy-entry cleanup, private response exclusion, IndexedDB scope/TTL and cross-tab cleanup.
-- Frontend PWA contract suite: 12 test cases in source, including expected MIME validation before cache writes.
+- Playwright PWA browser suite: 13 test cases in source, including cache bound, concurrent pruning, legacy-entry cleanup, private response exclusion, MIME validation, stale HTML cache-hit eviction, IndexedDB scope/TTL and cross-tab cleanup.
+- Frontend PWA contract suite: 12 test cases in source, including expected MIME validation for network and cached asset responses.
 - Source test counts are not test execution results.
 
-## Previously verified exact SHA
-Code SHA `80ac8c6b692ffb86cd040d474d733ea0f04c3e21`:
-- GitHub Actions `tests` run `50122770622`: success — SQLite PHPUnit, receipt integrity, workflow regression, migration rollback/reapply, static quality, OpenAPI lint, frontend contracts/build and loyalty regression.
-- GitHub Actions `operations-mysql` run `50122775992`: success — MySQL 8.4 migrations, full Laravel suite and rollback/reapply.
-- GitHub Actions `security-audit` run `50122781112`: success.
-- GitHub Actions `assistant-1-pwa-browser` run `50122786298`: success — 7/7 Chromium cases.
-- GitHub Actions `assistant-1-pwa-formatter` run `50122721156`: success.
-- These results apply only to SHA `80ac8c6`, not the current feature HEAD.
+## Earlier validation and resolved issues
+- Code SHA `80ac8c6b692ffb86cd040d474d733ea0f04c3e21` passed SQLite PHPUnit, MySQL 8.4 migrations/full Laravel suite, security audit, frontend lint/contracts/build and 7/7 Chromium PWA cases.
+- Later exact-head attempts exposed formatting/regex-literal issues in newly added PWA tests. The browser regex literals were corrected in code SHA `19a655e`; validation is running again on that exact SHA.
+- Do not interpret the earlier failed/cancelled runs as current pass results.
 
 ## Local/device limitations
 - No local tests were run in this environment.
