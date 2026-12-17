@@ -4330,22 +4330,40 @@ Gated live staging inference/load checks were skipped by their workflow guards; 
 - The first run's 12 other Assistant 4 browser/accessibility tests passed; the new drag test failed only at the fixture reload locator. Re-run the exact-head browser test after this correction.
 
 
+### Static-quality correction — 2026-12-17
+
+- Exact code validation found a single lint-blocking no-unused-vars warning in `resources/js/components/ai/flame-assistant-visual.tsx`: the old `flameTime` local remained after replacing the glyph matrix with ember particles.
+- Removed that obsolete declaration; no drawing behavior depends on it. Re-run static quality, frontend contracts, build, and the full exact-head test workflow.
+- On the app-code candidate before this cleanup, the browser suite passed all 13 tests including drag/reload/click persistence, real Laravel AI API browser validation and action approval lifecycle passed, voice validation passed, and security audit passed. MySQL 8.4 migration passed and the full Laravel suite was still running. The CI static step failed only on the unused variable warning; later dependent OpenAPI/frontend/build stages were skipped.
+- Formatter commit `1334dc91648a3e495f16827bd1cf6de672f4d767` changed only formatting in the new Playwright browser test; it did not alter application behavior.
+
+
+## Local WAMP handoff for Flame launcher — 2026-12-17
+
+- Application commit: `80edf02be98feafc30e96ca14b8326f47430119c` on `development`.
+- Implemented: persistent free-position Drag & Drop with viewport clamping, click suppression, keyboard movement, subtle drag wiggle, simplified glowing eyes, and rising ember-like glyphs. Removed the stale `flameTime` lint warning.
+- Validation evidence before this documentation update: 13/13 Assistant 4 browser/accessibility tests passed including drag/reload/click; real browser-to-Laravel API and action/form lifecycle passed; security and Persian voice passed on the predecessor. MySQL 8.4 suite passed on the previous candidate. Exact-head tests after the lint fix were running; do not mark the overall suite/build green until completed.
+- Safe WAMP update procedure, startup and manual acceptance steps are in `docs/ai-execution/flame-assistant/LOCAL-TESTING-HANDOFF.md`, section “Current WAMP test handoff”.
+- `main` remains unchanged at `6f878f5185a94fc7e0757593202f8948fccdd7bd`. No merge/rebase/write was made to `main`.
+
+
 ## Measurement units catalog — 2026-12-17
 
 **Feature branch:** `feature/measurement-units-catalog`  
-**Feature head before development sync:** `699505cbf57f0890ca358e670efa40dfbe7c9cc9`  
-**Development head synchronized:** `6663f47f9f48c7e2ad27678bbee4cd2d0cb8e83d`  
+**Feature head before latest development synchronization:** `968530a30797c1566fe38c1158630a6d56b00bc5`  
+**Latest development head integrated:** `38a1d62c9c6775c9cbd3e77c3546328a7f58a6fe`  
 **Main:** `6f878f5185a94fc7e0757593202f8948fccdd7bd` — unchanged.
 
 ### Scope implemented on the feature branch
 - Added a workspace-scoped SI/UCUM unit catalog with 29 initial entries across mass, count, packaging, volume, length and area.
-- Added category/dimension, symbol, UCUM code, descriptions, standard conversion factors and system-unit protection.
-- Migrated legacy unit references without deleting or rewriting existing product and transaction IDs. Recognized legacy abbreviations receive the correct dimension and are archived as aliases while canonical Persian units are used for new records.
-- Added exact-decimal conversion services and product-specific conversion factors for packaging, local units and count units without universal ratios.
-- Integrated central units with product create/edit, purchase/sales order lines, stock adjustments, warehouse transfers, stocktakes and inventory/order reports.
-- Added immutable source quantity/unit/factor snapshots to inventory movements, transfers, purchase receipts, stocktakes and order lines.
-- Added workspace-scoped validation, duplicate checks, unit-meaning locks after use, UCUM-aware gram/kilogram weight-entry compatibility and a responsive unit manager with search/category filters.
-- Added unit conversion unit tests, operations feature tests and frontend contract assertions.
+- Added dimension/category, symbols, UCUM codes, descriptions, standard conversion factors and system-unit protection.
+- Added exact-decimal conversion and per-product conversion mappings for packaging, local units and count units without safe universal ratios.
+- Preserved existing unit IDs and all product/history foreign keys; legacy abbreviations are resolved to canonical units and archived without rewriting historical records.
+- Canonical unit codes are assigned in place when a legacy Persian row already exists, so the existing product references retain their IDs.
+- Integrated units with product create/edit, purchase/sales lines, stock adjustment, warehouse transfers, stocktakes and inventory/order reports.
+- Added immutable source quantity/unit/conversion-factor snapshots to order lines, receipts, stocktakes, transfers and movements.
+- Added workspace-scoped validation, duplicate checks, unit-meaning locks after use, UCUM-aware gram/kilogram weight handling, and legacy idempotent retry compatibility.
+- Standard system units cannot be edited or deactivated; custom units remain manageable.
 
 ### Migration and principal files
 - `database/migrations/2026_12_16_230000_add_standard_measurement_units.php`
@@ -4361,10 +4379,11 @@ Gated live staging inference/load checks were skipped by their workflow guards; 
 - `tests/Frontend/SharedOperations/contract.test.mjs`
 
 ### Verification status
-- Local PHP, database migration, frontend and browser suites have not been executed in this environment.
-- CI results must be checked against the synchronized feature head; no passing result is claimed until the required GitHub Actions complete successfully.
-- Remaining verification: validate migration and feature suites on CI, confirm tenant/workspace isolation, review any backend/frontend/security failures and rerun checks after fixes.
+- Added tests for SI conversion factors, packaging/count product-specific conversion, workspace isolation, preserved legacy unit IDs, system unit immutability and idempotent legacy abbreviation retries.
+- PHP, database migrations, frontend contract, TypeScript/build and browser suites have not been executed in this environment.
+- CI must be checked against the exact synchronized head. No passing result is claimed until required GitHub Actions complete successfully.
+- Remaining verification: execute full SQLite and MySQL migrations/test suites, frontend contracts/build/static checks, security audit and relevant browser tests. Fix any real failures before merge.
 
 ### Next action
-Review required CI checks on the synchronized branch. After all checks pass, merge the pull request into `development` as explicitly requested. Do not modify or merge into `main`.
+Review required CI checks on the synchronized branch. Once all required checks are green, merge the pull request into `development` as explicitly requested. Do not modify or merge into `main`.
 

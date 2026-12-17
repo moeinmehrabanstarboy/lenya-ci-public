@@ -556,3 +556,19 @@ The repository has been merged and CI-tested, but the user's own Windows machine
 
 - Corrected the drag persistence test's reload sequence: Inertia rewrites the fixture URL to `/dashboard`, so the test restores the static fixture URL with `launcher=true` before the full document reload.
 - This addresses a test harness routing issue; verify the drag/reload assertion again on the resulting exact commit.
+
+
+### Static-quality cleanup — 2026-12-17
+
+- Removed the now-unused `flameTime` variable left behind after the old glyph matrix was replaced by the ember particle stream. This resolves the single `eslint(no-unused-vars)` failure seen on the first full exact-candidate quality run.
+- Re-run static checks, frontend contracts/build, and exact-head CI after this change.
+- Browser regression evidence on the immediately preceding app-code candidate: all 13 Assistant 4 browser/accessibility tests passed, including the drag/reload/click scenario; the real Laravel AI API and action/form lifecycle tests passed. Security and Persian voice workflows passed. MySQL full suite and the overall tests workflow were still pending/in progress at checkpoint time.
+
+
+## Current development/WAMP handoff — 2026-12-17
+
+- Application HEAD: `80edf02be98feafc30e96ca14b8326f47430119c` on `development`.
+- Removed obsolete `flameTime` after CI static quality found the no-unused-vars warning. Drag implementation, simplified eyes and ember particle stream are present at this HEAD.
+- The previous exact app candidate passed 13 browser/accessibility tests including drag persistence, real Laravel AI API/form/action lifecycle, Persian voice and security. The MySQL 8.4 full suite passed on the prior candidate. The exact-head test workflow following the lint cleanup was in progress at the time this note was written; confirm its conclusion before treating the full build as green.
+- The owner should fast-forward the existing `C:\\wamp64\\www\\lenya` checkout from `origin/development` using the clean-tree guard and `git pull --ff-only` in `LOCAL-TESTING-HANDOFF.md`. Do not clone over the existing project, overwrite uncommitted changes, switch `main`, or alter the local database.
+- Manual WAMP drag/touch/viewport/reload testing remains pending. Exact local acceptance result and local HEAD should be recorded after the owner tests.

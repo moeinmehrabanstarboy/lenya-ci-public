@@ -323,3 +323,53 @@ git rev-parse HEAD
 Expected merge commit at the time of this handoff: `2d0c1ea66f7355d1d7625806d95c84475ac6a1bf`. A later documentation-only commit may advance the branch further; the resulting `git rev-parse HEAD` is authoritative.
 
 After updating, run the usual local WAMP/Vite startup procedure. Keep the existing database unchanged. Verify the animated Flame launcher, open/close/focus behavior, microphone permission and local Ollama/Qwen availability separately.
+
+---
+
+## Current WAMP test handoff — 2026-12-17
+
+- Authoritative source: `development` at application commit `80edf02be98feafc30e96ca14b8326f47430119c` before this handoff documentation update. This commit contains the floating Flame Drag & Drop, persistent positioning, simplified cyan eyes, rising/fanning ember glyphs, browser regression, and removal of the obsolete `flameTime` lint warning.
+- `main` remains `6f878f5185a94fc7e0757593202f8948fccdd7bd`; it was not changed.
+- Current exact-head CI at application commit `80edf02be98feafc30e96ca14b8326f47430119c`: security audit passed; AI browser/API/form workflow and Persian voice workflow were running; the full tests workflow had just been queued. The immediate predecessor's browser suite passed all 13 tests including drag/reload/click persistence, real Laravel AI API and action/form lifecycle; Persian voice and MySQL 8.4 had passed on the preceding candidate. Do not report the full test/build as green until the new exact-head tests workflow completes.
+- Local Windows checkout previously confirmed by the owner: `C:\\wamp64\\www\\lenya`, branch `development`, remote `origin` points to this repository. Do not clone over this directory and do not touch `main`.
+- Do not use the older preview-worktree instructions above that target `feature/flame-ai-assistant`; that feature has already been incorporated into `development`. The current target for local acceptance is `origin/development`.
+
+### Safe PowerShell update
+
+Run from a fresh PowerShell window:
+
+```powershell
+$ErrorActionPreference = "Stop"
+$repo = "C:\\wamp64\\www\\lenya"
+
+Set-Location $repo
+git status --short --branch
+
+if (git status --porcelain) {
+    throw "Working tree is not clean. Stop here and preserve local changes before updating."
+}
+
+git fetch origin
+git switch development
+git pull --ff-only origin development
+
+$actual = (git rev-parse HEAD).Trim()
+git status --short --branch
+git log -1 --oneline
+Write-Host "Checked out development commit: $actual"
+```
+
+The status guard prevents overwriting local modifications; `--ff-only` prevents an implicit merge or rebase. If the guard stops, do not run reset, clean, stash-pop, or force operations automatically; inspect and preserve the local work first.
+
+### Start and test
+
+- Use the existing WAMP/Laravel startup routine. For the Laravel development server, run `php artisan serve --host=127.0.0.1 --port=8000`; in a second terminal run `npm run dev` (or use the established WAMP/Vite process if already configured).
+- Open `http://127.0.0.1:8000/dashboard`.
+- Test drag from the flame body, drop at several positions, browser reload, navigation to another page and back, viewport resizing, mobile touch, and clicking after a drag. Confirm the flame stays inside the viewport and that drag does not open the assistant accidentally.
+- Test eyes/ember rendering at normal zoom and check `prefers-reduced-motion`.
+- The UI-only Flame change adds no database migration. Keep the existing database intact; do not run `migrate:fresh`, `db:wipe`, or copy a production database. Do not run any migration unless the local schema mismatch is separately confirmed and the active database is verified.
+- Microphone permission and local Ollama/Qwen inference are separate manual checks and are not required to validate launcher drag behavior.
+
+### Local acceptance status
+
+The assistant cannot access or launch the owner's Windows/WAMP environment from this session. Repository-side browser validation passed on the preceding candidate; owner-side visual/touch acceptance remains pending. Record the observed result and actual local `git rev-parse HEAD` after testing.
