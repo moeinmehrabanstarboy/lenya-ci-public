@@ -1,0 +1,216 @@
+# Flame — Page and Capability Inventory
+
+**Repository:** `moeinmehrabanstarboy/lenya-ci-public`  
+**Branch:** `feature/flame-full-application-intelligence`  
+**Inventory revision:** `1ec1123084dd7d41a277c4a24f4fb04e80b8f139`  
+**Date:** 2026-12-17
+
+## Purpose and counting
+
+This is the page-level traceability baseline for Flame's application intelligence work. It records every route page source file found under `resources/js/pages` and separates navigation, read access and executable business operations. A listed page is **not** considered AI-covered merely because it can be opened or appears in the navigation tool.
+
+The repository tree contains **132 TSX/JSX files** under the pages directory. One is the shared `workspaces/payroll/components.tsx` module rather than a route page, leaving **131 page modules** in this inventory. The latest broader route baseline remains 29 route files / 545 direct route declarations / 69 AI navigation destinations. These are source inventory counts, not a feature-completion claim.
+
+## Current AI coverage summary
+
+| Area | Current verified coverage | Remaining work |
+|---|---|---|
+| Hospitality | Module summary and bounded reads for rooms, room types, rates, reservations, stays and housekeeping; approved room/rate/reservation/waitlist/task workflows as catalogued | Folio and payment details require finance-specific read policy; check-in/out, cancellation and deposit refund remain human-controlled; add read sections only after page/service scope and privacy review. |
+| Restaurant | Module summary and bounded reads for menu, tables, orders, reservations and inventory; current tranche adds menu categories, modifier groups, modifiers and dining areas | Billing/settlement stays finance-restricted; expand order/kitchen, reservation and waitlist page workflows with revision/branch controls; never expose guest contact details. |
+| Gaming | Module summary and bounded reads for stations, sessions and catalog; approved waitlist creation/transitions | Reservations, waitlist details, session start/end, result correction and settlement need separate scope/risk review; do not expose payment or player identity fields. |
+| Personal finance | Private personal-finance summary read | All writes and detailed page reads need a dedicated personal-scope lifecycle; workspace-only permission checks must not be weakened. |
+| Store / shared operations | Inventory and catalogue reads; approved shared setup, inventory adjustment/transfer/stocktake and inventory-only purchase return actions | Sales, purchases, POS, cash shifts, payment and returns that touch finance require distinct high-risk policy and approval semantics. |
+| Workspace finance, payroll, tax, integrations, projects, manufacturing, loyalty, admin/growth | Existing limited reads and selected draft/configuration writes as described in the Action Catalog and Operation Coverage Matrix | Reconcile every page action; financial posting, payroll approval/payment, fiscal submission, secrets, external messaging, destructive actions and broad admin operations remain restricted until separately designed and tested. |
+| Authentication, profile and security | Navigation/user-facing flows only | Never let AI impersonate the user or perform password, passkey, session, credential or account-security operations. |
+
+## Page inventory
+
+### Core (3)
+
+- `ai/index.tsx`
+- `dashboard.tsx`
+- `welcome.tsx`
+
+### Authentication (7)
+
+- `auth/confirm-password.tsx`
+- `auth/forgot-password.tsx`
+- `auth/login.tsx`
+- `auth/register.tsx`
+- `auth/reset-password.tsx`
+- `auth/two-factor-challenge.tsx`
+- `auth/verify-email.tsx`
+
+### User settings (3)
+
+- `settings/appearance.tsx`
+- `settings/profile.tsx`
+- `settings/security.tsx`
+
+### Invitations (1)
+
+- `invitations/show.tsx`
+
+### Plans (1)
+
+- `plans/index.tsx`
+
+### Admin / Growth (10)
+
+- `admin/growth/agent/index.tsx`
+- `admin/growth/campaigns/index.tsx`
+- `admin/growth/content/index.tsx`
+- `admin/growth/dashboard.tsx`
+- `admin/growth/demos/index.tsx`
+- `admin/growth/experiments/index.tsx`
+- `admin/growth/industries/index.tsx`
+- `admin/growth/leads/index.tsx`
+- `admin/growth/media/index.tsx`
+- `admin/growth/plans/index.tsx`
+
+### Verticals / hospitality (11)
+
+- `verticals/hospitality/check-in/index.tsx`
+- `verticals/hospitality/folio/index.tsx`
+- `verticals/hospitality/housekeeping/index.tsx`
+- `verticals/hospitality/index.tsx`
+- `verticals/hospitality/live/index.tsx`
+- `verticals/hospitality/rates/index.tsx`
+- `verticals/hospitality/reports/index.tsx`
+- `verticals/hospitality/reservations/create.tsx`
+- `verticals/hospitality/reservations/index.tsx`
+- `verticals/hospitality/room-types/index.tsx`
+- `verticals/hospitality/rooms/index.tsx`
+
+### Verticals / restaurant (8)
+
+- `verticals/restaurant/billing/index.tsx`
+- `verticals/restaurant/floor/index.tsx`
+- `verticals/restaurant/index.tsx`
+- `verticals/restaurant/live/index.tsx`
+- `verticals/restaurant/menu/index.tsx`
+- `verticals/restaurant/orders/index.tsx`
+- `verticals/restaurant/reports/index.tsx`
+- `verticals/restaurant/reservations/index.tsx`
+
+### Verticals / gaming (9)
+
+- `verticals/gaming/index.tsx`
+- `verticals/gaming/live/index.tsx`
+- `verticals/gaming/reports/index.tsx`
+- `verticals/gaming/reservations/index.tsx`
+- `verticals/gaming/services/index.tsx`
+- `verticals/gaming/sessions/index.tsx`
+- `verticals/gaming/stations/index.tsx`
+- `verticals/gaming/tariffs/index.tsx`
+- `verticals/gaming/waitlist/index.tsx`
+
+### Verticals / personal-finance (8)
+
+- `verticals/personal-finance/accounts/index.tsx`
+- `verticals/personal-finance/budgets/index.tsx`
+- `verticals/personal-finance/calendar/index.tsx`
+- `verticals/personal-finance/goals/index.tsx`
+- `verticals/personal-finance/index.tsx`
+- `verticals/personal-finance/recurring/index.tsx`
+- `verticals/personal-finance/reports/index.tsx`
+- `verticals/personal-finance/transactions/index.tsx`
+
+### Verticals / store (19)
+
+- `verticals/store/customers/index.tsx`
+- `verticals/store/index.tsx`
+- `verticals/store/inventory/index.tsx`
+- `verticals/store/live/customers/index.tsx`
+- `verticals/store/live/index.tsx`
+- `verticals/store/live/inventory/index.tsx`
+- `verticals/store/live/orders/index.tsx`
+- `verticals/store/live/products/index.tsx`
+- `verticals/store/live/purchase-payments/index.tsx`
+- `verticals/store/live/purchases/index.tsx`
+- `verticals/store/live/sales/index.tsx`
+- `verticals/store/live/suppliers/index.tsx`
+- `verticals/store/products/index.tsx`
+- `verticals/store/purchases/index.tsx`
+- `verticals/store/reports/index.tsx`
+- `verticals/store/returns/index.tsx`
+- `verticals/store/sales/index.tsx`
+- `verticals/store/suppliers/index.tsx`
+- `verticals/store/variants/index.tsx`
+
+### Workspace (51)
+
+- `workspaces/api-tokens/index.tsx`
+- `workspaces/bank-reconciliation/index.tsx`
+- `workspaces/branches/index.tsx`
+- `workspaces/branches/members/index.tsx`
+- `workspaces/branches/reports/index.tsx`
+- `workspaces/branches/transfers/index.tsx`
+- `workspaces/budgets/index.tsx`
+- `workspaces/cheques/aging.tsx`
+- `workspaces/cheques/index.tsx`
+- `workspaces/cheques/print.tsx`
+- `workspaces/cheques/reminders.tsx`
+- `workspaces/create.tsx`
+- `workspaces/data-exchange/import.tsx`
+- `workspaces/data-exchange/index.tsx`
+- `workspaces/financial-accounts/index.tsx`
+- `workspaces/financial-analytics/index.tsx`
+- `workspaces/financial-balances/index.tsx`
+- `workspaces/financial-module-unavailable.tsx`
+- `workspaces/financial-payables/index.tsx`
+- `workspaces/financial-receivables/index.tsx`
+- `workspaces/financial-reports/index.tsx`
+- `workspaces/ledger/index.tsx`
+- `workspaces/loyalty/index.tsx`
+- `workspaces/loyalty/member.tsx`
+- `workspaces/manufacturing/index.tsx`
+- `workspaces/manufacturing/order.tsx`
+- `workspaces/members/index.tsx`
+- `workspaces/operations/cash-register/index.tsx`
+- `workspaces/operations/catalog/index.tsx`
+- `workspaces/operations/index.tsx`
+- `workspaces/operations/inventory/index.tsx`
+- `workspaces/operations/parties/index.tsx`
+- `workspaces/operations/pos/index.tsx`
+- `workspaces/operations/purchasing/index.tsx`
+- `workspaces/operations/sales/index.tsx`
+- `workspaces/organization/edit.tsx`
+- `workspaces/payroll/contract-revisions.tsx`
+- `workspaces/payroll/corrections/index.tsx`
+- `workspaces/payroll/index.tsx`
+- `workspaces/payroll/reports/index.tsx`
+- `workspaces/payroll/slips/show.tsx`
+- `workspaces/payroll/time-entries/index.tsx`
+- `workspaces/projects/index.tsx`
+- `workspaces/projects/report.tsx`
+- `workspaces/projects/show.tsx`
+- `workspaces/settings/edit.tsx`
+- `workspaces/sms/index.tsx`
+- `workspaces/tax-invoices/fiscal-memories/index.tsx`
+- `workspaces/tax-invoices/index.tsx`
+- `workspaces/tax-invoices/submissions/show.tsx`
+- `workspaces/webhooks/index.tsx`
+
+## Required page audit record
+
+For each page, the implementation audit must capture all of the following before marking it complete:
+
+1. Route name and route/controller method.
+2. Data displayed and its source domain service/query.
+3. Every user action: create, edit, state transition, approve/reject, import/export, payment or delete.
+4. Existing domain service method and whether it is safe to reuse without bypassing controller guards.
+5. Exact permission(s), active tenant/workspace, branch membership and profile/entitlement requirements.
+6. AI capability: read, approved write, human-only, or not integrated.
+7. Input schema, preview snapshot, explicit approval, revision check, idempotency, audit and failure/replay behavior for writes.
+8. Field-level privacy filtering and tests for unauthorized roles, foreign branches, stale revisions and replay.
+9. UI behavior and route navigation tests; the AI work must not alter Flame's existing visual design, animation, color, microphone or launcher.
+
+## Status rules
+
+- `Verified`: page actions and read data are mapped to domain services, policy and automated tests.
+- `Partial`: only some page data or actions are available; missing actions are explicitly recorded.
+- `Human-only`: operation is intentionally not exposed to AI because of financial, legal, security, privacy or external side effects.
+- `Not audited`: the page has not yet been individually reconciled against its controller and domain service.
+
+At this revision, this file is an inventory baseline. **No claim is made that all 131 pages are fully AI-enabled or audited.** Continue page-by-page reconciliation, updating this document and `OPERATION_COVERAGE_MATRIX.md` after each tested tranche.
