@@ -1,0 +1,29 @@
+# Technical Decisions
+
+## D-001 — Preserve the existing application stack
+**Decision:** Keep Laravel 13, Inertia 3, React 19 and Vite Plus.  
+**Reason:** The stack is already present and integrated; replacing it would add migration risk and could regress the 132 existing page modules. No alternative framework is justified by the baseline evidence.
+
+## D-002 — Native PWA primitives first
+**Decision:** Prefer Web App Manifest, Service Worker, Cache API and IndexedDB before adding a PWA plugin or client-side database dependency.  
+**Reason:** The app already has a Vite public asset directory and no PWA package. Native APIs provide a smaller initial dependency surface. Revisit only if integration requirements prove a plugin beneficial.
+
+## D-003 — Private server responses are network-only
+**Decision:** Never cache authenticated HTML pages, Inertia JSON/page responses, API responses, auth/session routes, payment, financial, reservation or tenant/workspace data in the Service Worker.  
+**Reason:** Cache Storage is not an authorization boundary. Private responses may outlive user, tenant or workspace changes. Only allowlisted versioned static assets and a data-free offline document may be cached.
+
+## D-004 — Offline capabilities are intentionally narrow
+**Decision:** Initial offline support covers app shell and explicitly scoped drafts/notes. Business writes remain online until their endpoint has a server-enforced idempotency key, authorization revalidation, version/conflict policy and safe retry semantics.  
+**Reason:** A generic client queue that blindly replays POST/PATCH requests could duplicate a booking, payment, inventory move or privileged action.
+
+## D-005 — Sync is foreground-first
+**Decision:** Implement online-event and user-triggered synchronization as the reliable baseline; Background Sync may be an optional enhancement where supported.  
+**Reason:** Background Sync is not available in all major browsers and requires secure contexts. The core product must not depend on it.
+
+## D-006 — Inertia remains the navigation authority
+**Decision:** Keep Inertia client-side visits and browser history as the SPA mechanism. Service Worker does not attempt to replay or cache private Inertia navigation.  
+**Reason:** The current React app already uses createInertiaApp and its Laravel adapter. Preserve form, CSRF, policy, validation and workspace context behavior.
+
+## D-007 — Do not guess browser install capabilities
+**Decision:** Feature-detect install prompts and standalone display. On iOS/iPadOS, show a user-initiated Add to Home Screen guide rather than relying on Chromium's beforeinstallprompt event.  
+**Reason:** Installation UI differs across engines and OS versions.
