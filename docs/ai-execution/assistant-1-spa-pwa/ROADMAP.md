@@ -22,6 +22,8 @@
 - [x] service worker با static cache allowlist
 - [x] offline document fallback فاقد داده خصوصی
 - [x] registration، update lifecycle و prompt قابل‌کنترل
+- [x] Chromium browser acceptance برای offline/cache/private response
+- [ ] سقف cache منابع fingerprinted و eviction تست‌شده
 - [ ] راهنمای نصب Android، iOS/iPadOS و Desktop
 
 ## Phase 3 — Offline-safe local data
@@ -30,8 +32,8 @@
 - [x] expiry و سقف داده per scope
 - [x] ذخیره draft/note متنی کم‌حساس
 - [x] cleanup کاربر قبلی در transition مشاهده‌شده
-- [x] عدم ذخیره token/session/password/secret در مدل Draft
-- [ ] browser acceptance واقعی برای CRUD، scope، TTL، quota و account cleanup
+- [x] browser acceptance برای CRUD، scope، TTL و پاک‌سازی کاربر
+- [ ] انتشار cleanup بین تب‌ها با BroadcastChannel
 - [ ] اتصال UX پیش‌نویس به فرم‌های کم‌خطر با تأیید مالک محصول
 - [ ] multi-tab logout cleanup
 
@@ -55,9 +57,13 @@
 - [ ] tests for install/update/cache/logout/tenant switch
 
 ## Phase 6 — Acceptance and handoff
-- [ ] frontend + backend regression suites on final exact SHA
-- [ ] Android Chrome / iOS Safari / desktop Chrome+Edge checks as environment permits
-- [ ] exact results attached to commit SHA
+- [x] SQLite + MySQL 8.4 backend regression passed on code SHA `80ac8c6`
+- [x] Frontend static quality/contracts/build passed on code SHA `80ac8c6`
+- [x] Security audit passed on code SHA `80ac8c6`
+- [x] Chromium PWA browser acceptance 7/7 passed
+- [ ] Re-run full exact-head CI after cache/cross-tab changes
+- [ ] Android Chrome / iOS Safari / desktop checks
+- [ ] exact results attached to final code SHA
 - [ ] WAMP setup and isolated test DB instructions
 - [ ] restore/rollback guide
 - [ ] final inventory and unresolved limitations

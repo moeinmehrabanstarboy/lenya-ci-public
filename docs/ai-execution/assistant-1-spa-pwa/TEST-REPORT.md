@@ -1,17 +1,31 @@
 # Test Report
 
-## PWA foundation and static CI
-- `730ab8946bad9e52fe338ee1a3bb8072bf782468`: SQLite PHPUnit, receipt integrity, workflow regression, migrations and security passed; static quality failed on six warnings.
-- `dad62ed0c7e91719776908d281c574167de7c084`: SQLite suite and related regressions passed; static lint passed; changed-file formatting failed on three PWA files; MySQL 8.4 and security passed.
-- Formatter workflow `50120337585` succeeded and pushed `358d3361396304e7d10beb96917480c56e45a37b`.
-- `358d3361396304e7d10beb96917480c56e45a37b`: SQLite suite, receipt integrity, workflow regression, migration rollback/reapply, static quality, OpenAPI lint and security passed. Frontend contracts: 416 passed / 1 failed, solely due to the whitespace-sensitive Service Worker registration regex. Build skipped.
-- MySQL 8.4 workflow `50120395509` passed migrations, full Laravel suite and rollback/reapply on `358d336`.
+## Current verified code SHA
+`80ac8c6b692ffb86cd040d474d733ea0f04c3e21`
 
-## Chromium / IndexedDB acceptance
-- Added Playwright tests for manifest/icons, static-only cache, private HTML/API/Inertia cache exclusion, offline fallback, cached static assets, no offline mutation replay, scoped draft CRUD, TTL, count caps and user purge.
-- Initial browser test harness was found to reference Node-only helpers from browser-evaluated callbacks; both helpers were moved into browser scope in the current corrective commit.
-- Current exact-head Chromium, frontend and security runs must be re-queried before declaring success.
+| Workflow | Run | Result | Coverage |
+|---|---:|---|---|
+| tests | 50122770622 | success | SQLite PHPUnit, receipt integrity, workflow regression, migration rollback/reapply, static quality, OpenAPI lint, frontend contracts, frontend build, SQLite loyalty regression |
+| operations-mysql | 50122775992 | success | MySQL 8.4 migrations, full Laravel suite, migration rollback/reapply |
+| security-audit | 50122781112 | success | Dependency/security audit |
+| assistant-1-pwa-browser | 50122786298 | success | Chromium PWA/Service Worker/IndexedDB acceptance, 7 tests passed |
+| assistant-1-pwa-formatter | 50122721156 | success | Pinned Vite Plus/Oxfmt formatting |
 
-## Environment limitations
-- Local tests not run: no mounted repository checkout or local dependencies in this execution environment.
-- Actual Android/iOS/Desktop installation and offline acceptance remain outstanding.
+## Browser acceptance details (7/7)
+1. Persian RTL installable manifest and PNG icons.
+2. Fingerprinted static asset caching; private HTML, API and Inertia responses are not cached.
+3. Data-free offline navigation fallback and cached static asset access.
+4. API/Inertia/mutation requests are neither queued nor replayed while offline.
+5. IndexedDB draft CRUD isolates user/tenant/workspace scopes.
+6. Per-scope draft count cap and seven-day expiry.
+7. Purging one user's drafts leaves another user's records intact.
+
+## Historical failures resolved
+- Earlier static-quality failures were corrected and pinned formatter workflow now succeeds.
+- One whitespace-sensitive PWA registration regex failure was corrected.
+- Browser harness helpers were moved into browser scope; current Chromium workflow is green.
+- Do not interpret these earlier run failures as current test status.
+
+## Local/device limitations
+- No local tests were run in this environment.
+- WAMP `127.0.0.1:8000`, Android Chrome install, iOS/iPadOS Safari install and desktop installation/update are not yet owner-device verified.

@@ -1,32 +1,44 @@
 # وضعیت اجرایی — Lenya SPA + PWA
 
-**Status:** PWA FOUNDATION + INDEXEDDB DRAFTS IMPLEMENTED — BROWSER ACCEPTANCE RUNNING  
+**Status:** PWA FOUNDATION + INDEXEDDB DRAFTS — CURRENT CI GREEN  
 **Branch:** `feature/lenya-spa-pwa-platform`  
-**Parent of current corrective commit:** `c33a70417b985ff891f3de9be0e749ba2636df4a`  
+**Last verified code SHA:** `80ac8c6b692ffb86cd040d474d733ea0f04c3e21`  
+**Documentation checkpoint parent:** same code SHA; docs-only update follows.  
 **Observed development/main:** `0339f608ea3055254128e7008210a1311838a14d`
 
-## Progress
+## Completed
 | Area | State |
 |---|---|
-| Laravel/Inertia/React/Vite baseline | Verified |
-| 132 page / 92 component inventory | Counted; docs need reconciliation |
-| PWA manifest, icons, install/update UI | Implemented |
-| Safe Service Worker/offline fallback | Implemented |
-| IndexedDB scoped drafts | Implemented |
-| Draft CRUD/count/TTL and scope contracts | Added |
-| Real Chromium Service Worker/IndexedDB acceptance | Added; exact-head CI running |
-| SQLite backend suite | Passed on prior exact SHA |
-| MySQL 8.4 full suite + migration rollback | Passed on prior exact SHA |
-| Security audit | Passed on prior exact SHA |
-| Frontend contract | 416/417 passed; the sole whitespace-sensitive regex is corrected here |
-| Frontend build | Pending after contract suite |
-| Actual low-risk form recovery UX | Not integrated |
-| Business offline queue/sync | Not implemented by design |
-| SPA/performance and route inventory | Pending |
-| Android/iOS/Desktop/WAMP owner acceptance | Pending |
+| Laravel 13 / Inertia 3 / React 19 / Vite Plus baseline | Verified |
+| Initial inventory | 132 page modules / 92 component modules |
+| PWA manifest, icons, offline fallback | Implemented |
+| Narrow Service Worker static cache | Implemented |
+| Install/update/online status UI | Implemented |
+| IndexedDB scoped draft CRUD | Implemented |
+| Draft TTL/count/body bounds | Implemented |
+| SQLite + related test suite | Passed on SHA `80ac8c6` |
+| MySQL 8.4 full Laravel suite + migrations | Passed on SHA `80ac8c6` |
+| Frontend lint/contracts/OpenAPI/build | Passed on SHA `80ac8c6` |
+| Security audit | Passed on SHA `80ac8c6` |
+| Chromium PWA acceptance | 7/7 passed on SHA `80ac8c6` |
 
-## Execution constraint
-The container has no working direct Git clone path for GitHub. All branch edits are committed through the connected GitHub integration; tests run through GitHub Actions. Never mark tests successful until their run concludes for the exact SHA.
+## Pending
+| Area | State |
+|---|---|
+| Explicit Service Worker cache size cap | Next implementation |
+| Cross-tab logout/account cleanup | Next implementation |
+| Draft restore UX in actual low-risk forms | Not integrated |
+| Business offline sync | Deliberately disabled pending server contracts |
+| Runtime route/API/policy inventory | Pending |
+| SPA navigation and performance measurements | Pending |
+| Android/iOS/Desktop install testing | Owner-device acceptance pending |
+| WAMP local acceptance | Owner-device acceptance pending |
+
+## Execution constraints
+- Local tests were not run in this tool environment; the pass results above are from GitHub Actions.
+- Feature commits only; development and main remain read-only.
+- No merge, rebase or cherry-pick without explicit authorization.
+- Never store credentials/session tokens or queue high-impact business mutations offline.
 
 ## NEXT_ACTION
-Read the exact branch and workflow results, fix only concrete errors, then continue performance/route inventory and browser acceptance.
+Bound the Service Worker build-asset cache and propagate previous-user draft cleanup across tabs. Add browser acceptance tests and rerun all CI.

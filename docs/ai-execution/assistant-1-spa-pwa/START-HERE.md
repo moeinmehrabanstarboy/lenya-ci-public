@@ -11,21 +11,22 @@
 5. Inventory واقعی فایل‌های `resources/js/pages`، `resources/js/components`، `routes` و API را تطبیق بده.
 6. فقط اولین Task باز در `TASKS.md` را ادامه بده. کار تست‌شده را بدون دلیل تکرار نکن.
 
-## وضعیت در شروع
-- Base و HEAD اولیه شاخه: `dde626971bcd499065f0e8e3212116a949aecd3e`.
-- SHA مبنای Tree: `83d8caafd91dbc5f7cb933dae43349b7b8c15552`.
-- در زمان بررسی: `development` ده commit جلوتر از `main` و صفر commit عقب‌تر بود.
-- `main` روی `1e5ca76d96fc9560a16201c2b561f6b1aaee6737` بود.
-- Checkpoint اختصاصی این مأموریت قبل از ایجاد شاخه وجود نداشت.
-- معماری موجود: Laravel 13، Inertia Laravel/React 3، React 19، Vite Plus 1.5.1؛ SSR فعال است.
-- `public/` در baseline فقط favicon، apple-touch-icon و فایل‌های عادی داشت؛ manifest، service worker و offline app shell شناسایی نشد.
-- هیچ تغییری در `development` یا `main` انجام نشد.
+## آخرین نقطه تأییدشده
+- Branch: `feature/lenya-spa-pwa-platform`.
+- آخرین SHA کد تأییدشده: `80ac8c6b692ffb86cd040d474d733ea0f04c3e21`.
+- Base: `development` @ `dde626971bcd499065f0e8e3212116a949aecd3e`.
+- آخرین observed development/main هر دو روی `0339f608ea3055254128e7008210a1311838a14d` بوده‌اند؛ پیش از هر Resume دوباره بررسی شود.
+- CI دقیق SHA کد سبز است: SQLite/full frontend/build، MySQL 8.4/full Laravel/migration rollback، security audit و 7/7 Chromium PWA tests.
+- شاخه به‌عمد merge/rebase نشده است؛ `development` و `main` read-only باقی می‌مانند.
+- در این محیط تست محلی/WAMP اجرا نشده؛ نتایج CI از GitHub Actions است.
 
 ## Inventory اولیه
-- Inventory قبلی مستندات: 131 صفحه و 86 کامپوننت.
-- شمارش واقعی فایل‌های TypeScript/JavaScript در Tree مبنا: **132 صفحه و 92 کامپوننت**؛ بنابراین اسناد inventory قدیمی هستند و باید در همین شاخه اصلاح شوند.
-- Inventory مسیرها: 29 فایل PHP زیر `routes/`؛ سند فعلی 545 اعلان مستقیم Route را به‌عنوان شمارش static ذکر می‌کند، نه آمار قطعی runtime.
-- منابع جزئی: `docs/UI_PAGE_INVENTORY.md`، `docs/design-system/apple-hig/ROUTE-INVENTORY.md` و `docs/design-system/apple-hig/COMPONENT-INVENTORY.md`.
+- معماری: Laravel 13، Inertia Laravel/React 3، React 19، Vite Plus 1.5.1؛ SSR فعال.
+- شمارش واقعی فایل‌های TypeScript/JavaScript در Tree مبنا: 132 صفحه و 92 کامپوننت.
+- منابع: `docs/UI_PAGE_INVENTORY.md`، `docs/design-system/apple-hig/ROUTE-INVENTORY.md`، `docs/design-system/apple-hig/COMPONENT-INVENTORY.md`.
 
 ## دستور اولین اقدام پس از Resume
-ابتدا آخرین commit شاخه و وضعیت workflowهای همان SHA را بررسی کن؛ سپس Task نخست باز در `TASKS.md` را ادامه بده. هر نتیجه تست را با SHA دقیق commit ثبت کن.
+ابتدا آخرین commit شاخه و وضعیت workflowهای همان SHA را بررسی کن؛ سپس Taskهای باز اول در `TASKS.md` را ادامه بده:
+1. محدودسازی تعداد fingerprinted assets در Cache Storage و eviction تست‌شده.
+2. انتشار purge کاربر قبلی بین تب‌ها با BroadcastChannel و آزمون دو تب.
+3. ادامه route/API inventory و SPA performance audit.

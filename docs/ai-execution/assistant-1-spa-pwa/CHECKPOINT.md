@@ -1,48 +1,82 @@
 # Checkpoint — Lenya SPA + PWA
 
-## Snapshot
+## Current snapshot
 - Mission date: 2026-12-17.
 - Dedicated branch: `feature/lenya-spa-pwa-platform`.
-- Base branch/SHA: `development` @ `dde626971bcd499065f0e8e3212116a949aecd3e`.
-- Latest observed `development` and `main`: `0339f608ea3055254128e7008210a1311838a14d` (same SHA at last resume check).
-- Parent of this corrective commit: `c33a70417b985ff891f3de9be0e749ba2636df4a`.
-- Feature branch intentionally remains based on the earlier development snapshot and diverges from newer development/main. No merge or rebase is performed without explicit authorization. No commit/ref was written to development or main.
+- Last verified application/code SHA: `80ac8c6b692ffb86cd040d474d733ea0f04c3e21`.
+- This checkpoint is a documentation-only follow-up commit with parent `80ac8c6b692ffb86cd040d474d733ea0f04c3e21`; no app code changed after the passing code SHA.
+- Mission base: `development` @ `dde626971bcd499065f0e8e3212116a949aecd3e`.
+- Last observed `development`: `0339f608ea3055254128e7008210a1311838a14d`.
+- Last observed `main`: `0339f608ea3055254128e7008210a1311838a14d`.
+- The feature branch remains based on the earlier development snapshot and intentionally diverges from later development/main. Do not merge, rebase or cherry-pick without a separate explicit owner instruction. No ref or commit was written to development or main.
 
 ## Delivered
-- PWA manifest fa-IR/RTL, 192x192 and 512x512 PNG icons, safe offline fallback.
-- Service Worker caches only allowlisted fingerprinted Vite build assets and static offline/manifest resources; private HTML, Inertia, API, auth and non-GET traffic remain network-only.
-- React registration, online status, install prompt, iOS Add to Home Screen guide and update lifecycle.
-- IndexedDB draft schema v1; composite scope isolation by user/tenant/workspace; per-scope 50-record cap, seven-day TTL, 120-character title and 20,000-character plain-text body caps.
-- Local draft save/list/get/delete and purge by user/scope/expiry.
-- PWA root observes current Inertia user identity and purges previous-user records after logout/account transition. Cleanup is best-effort if sessionStorage/IndexedDB is unavailable.
-- Static frontend contracts cover manifest, icons, SW allowlist, IndexedDB indexes/scope/TTL/caps and identity cleanup.
-- Playwright browser acceptance suite added for Chromium Service Worker, offline fallback, static cache allowlist, private response exclusion, non-queued mutations, IndexedDB CRUD, scope isolation, TTL, count bounds and per-user purge. Harness self-containment fixes included in this commit.
+- PWA manifest in Persian/RTL with standalone display, dashboard start URL and 192x192/512x512 PNG icons.
+- Data-free offline fallback page.
+- Service Worker with a narrow static cache allowlist:
+  - Pre-caches only `/offline.html` and `/manifest.webmanifest`.
+  - Caches only same-origin fingerprinted Vite files under `/build/assets/`.
+  - Leaves authenticated HTML, Inertia responses, API/Sanctum, third-party requests and all non-GET traffic network-only.
+  - Does not queue or replay business mutations.
+- React PWA registration, online/offline indicator, install prompt, iOS/iPadOS Add to Home Screen guidance and service-worker update UI.
+- Versioned IndexedDB draft schema v1 with strict composite user/tenant/workspace scope.
+- Draft save/list/get/delete and purge operations; 7-day TTL, 50-record per-scope cap, 120-character title cap and 20,000-character body cap.
+- PWA root observes Inertia user identity and performs best-effort previous-user draft cleanup on account/logout transition.
+- Static frontend contract tests and Playwright Chromium browser acceptance tests.
+- Dedicated formatter and Chromium acceptance workflows.
 
-## CI — exact commit history
-- On `730ab8946bad9e52fe338ee1a3bb8072bf782468`: SQLite suite, receipt integrity, workflow regressions, migration rollback/reapply and security audit passed; static quality failed on one unused alias and five node:test promise warnings; frontend contracts/build were skipped.
-- On `dad62ed0c7e91719776908d281c574167de7c084`: SQLite PHPUnit and related regressions passed; static quality passed but changed-file formatting failed on three PWA files; frontend contracts/build skipped. MySQL 8.4 and security passed.
-- Formatter workflow `50120337585` successfully formatted the PWA files and pushed `358d3361396304e7d10beb96917480c56e45a37b`.
-- On exact SHA `358d3361396304e7d10beb96917480c56e45a37b`: SQLite PHPUnit, receipt integrity, workflow regression, migration rollback/reapply, static quality, OpenAPI lint and security audit passed. Frontend contracts reported 416/417 passing; the only failure was a regex assertion that did not allow the formatted line break between `navigator.serviceWorker` and `.register`. Build was skipped due to that contract failure.
-- Exact MySQL run `50120395509` passed MySQL 8.4 migrations, the full Laravel suite and migration rollback/reapply.
-- On `bbab9c2da0bbb752b6dca3f864fc2d1218cb72f1`, formatter, SQLite/MySQL/security and Chromium browser workflows were triggered; browser harness had two Node-only helper references which are corrected in this commit. Exact final outcomes must be read from GitHub Actions.
-- No local tests were run in this execution environment; GitHub Actions is the validation source.
+## Exact-head CI — application SHA `80ac8c6b692ffb86cd040d474d733ea0f04c3e21`
+All current checks listed below completed successfully on this exact code SHA:
+- GitHub Actions `tests` run `50122770622`: success.
+  - Full SQLite PHPUnit suite: success.
+  - Purchase receipt integrity: success.
+  - Workflow regression tests: success.
+  - SQLite migration rollback/reapply: success.
+  - Static quality checks: success.
+  - OpenAPI lint: success.
+  - Frontend contract suite: success.
+  - Frontend build: success.
+  - SQLite loyalty regression suite: success.
+- GitHub Actions `operations-mysql` run `50122775992`: success.
+  - MySQL 8.4 migrations: success.
+  - Complete Laravel suite against MySQL 8.4: success.
+  - MySQL migration rollback/reapply: success.
+- GitHub Actions `security-audit` run `50122781112`: success.
+- GitHub Actions `assistant-1-pwa-browser` run `50122786298`: success; **7/7 Playwright Chromium tests passed, zero failed/skipped**.
+  - Persian RTL manifest and icons.
+  - Static-only cache; private HTML/API/Inertia cache exclusion.
+  - Offline fallback and cached static assets.
+  - No offline API/Inertia/mutation replay.
+  - IndexedDB scoped CRUD and cross-scope isolation.
+  - Draft count/TTL limits.
+  - Per-user purge without deleting another user's data.
+- Formatter workflow `50122721156`: success.
+- Earlier failing CI runs are historical and fixed; do not treat them as current failures.
+- No local WAMP/device tests were performed in this execution environment. CI evidence above is remote GitHub Actions, not local validation.
 
 ## Files changed to date
-- `public/manifest.webmanifest`, `public/sw.js`, `public/offline.html`, `public/pwa-192.png`, `public/pwa-512.png`.
-- `resources/js/pwa/register.ts`, `resources/js/pwa/drafts.ts`, `resources/js/components/pwa/pwa-status.tsx`, `resources/js/app.tsx`, `resources/views/app.blade.php`.
-- `tests/Frontend/PWA/pwa-contract.test.mjs`, `tests/Browser/PWA/pwa.browser.test.mjs`, `package.json`.
-- Dedicated workflows: `.github/workflows/assistant-1-pwa-formatter.yml`, `.github/workflows/assistant-1-pwa-browser.yml`.
-- Mission docs under `docs/ai-execution/assistant-1-spa-pwa/`.
+- PWA/public: `public/manifest.webmanifest`, `public/sw.js`, `public/offline.html`, `public/pwa-192.png`, `public/pwa-512.png`.
+- React/Laravel: `resources/js/pwa/register.ts`, `resources/js/pwa/drafts.ts`, `resources/js/components/pwa/pwa-status.tsx`, `resources/js/app.tsx`, `resources/views/app.blade.php`.
+- Tests: `tests/Frontend/PWA/pwa-contract.test.mjs`, `tests/Browser/PWA/pwa.browser.test.mjs`.
+- Package: `package.json` (PWA browser test script).
+- Workflows: `.github/workflows/assistant-1-pwa-formatter.yml`, `.github/workflows/assistant-1-pwa-browser.yml`.
+- Mission docs: `docs/ai-execution/assistant-1-spa-pwa/`.
 
 ## Remaining / known limitations
-- IndexedDB is persistence, not encrypted storage. Only low-sensitivity plain-text drafts are allowed; never store credentials, session tokens, payment information, financial records or sensitive business payloads.
-- Session identity cleanup is best-effort and must be browser-validated. IndexedDB scope is an application isolation mechanism, not a substitute for server authorization.
-- No actual business form currently uses the draft store; integrate only selected low-risk forms after product ownership review.
-- No business write queue/sync is implemented. Booking/payment/stock/finance/admin mutations stay online.
-- Runtime route inventory, SPA performance measurement, Android/iOS/Desktop installation checks and WAMP owner-side acceptance remain open.
+- IndexedDB is persistent browser storage, not encrypted storage. It is restricted to low-sensitivity plain-text drafts; never store credentials, session tokens, financial/payment data, reservations or sensitive business payloads.
+- IndexedDB scope is a client-side isolation mechanism only; server authorization remains authoritative.
+- Logout cleanup currently observes identity transitions in the current app instance. Multi-tab BroadcastChannel propagation and browser logout acceptance remain open.
+- No business mutation queue/sync exists by design. Booking/payment/stock/finance/admin mutations stay online until server idempotency, authorization revalidation and conflict contracts are explicitly proven.
+- Draft storage is not yet attached to actual user forms; integrate only after identifying a safe low-risk form and confirming its semantics.
+- Service Worker build-asset cache currently has no explicit maximum-entry cap; add bounded pruning and test it before wider deployment.
+- SPA performance measurement, runtime route:list/API/policy inventory and update/navigation stress tests remain open.
+- Android Chrome, iOS/iPadOS Safari and desktop install/update acceptance remain owner-device checks.
+- WAMP owner-side run at `http://127.0.0.1:8000` remains outstanding; no destructive database actions allowed.
 
-## Next action
-1. Confirm corrected frontend contract, static quality and build on the latest exact SHA.
-2. Run the new Chromium PWA browser workflow and repair any real Service Worker/IndexedDB behavior it finds.
-3. Validate logout/account change and tenant/workspace isolation in browser.
-4. Only then integrate draft recovery UX into selected low-risk forms; keep main/development untouched.
+## Next action after Resume
+1. Read exact latest refs for this branch, development and main; check whether any newer commit exists.
+2. Start with Service Worker bounded asset-cache pruning plus a real-browser eviction test.
+3. Add cross-tab user-draft purge notification and a two-page Chromium acceptance test.
+4. Re-run formatter, exact-head SQLite/frontend/build, MySQL, security and PWA browser CI.
+5. Continue runtime route inventory and Inertia SPA navigation/performance audit.
+6. Keep all work on this feature branch; do not merge to development or main without explicit permission.
