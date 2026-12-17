@@ -1507,13 +1507,22 @@ class SharedOperationsService
     private function ensureStandardUnits(int $tenantId, int $workspaceId): void
     {
         $definitions = MeasurementUnitCatalog::defaults();
-        $standardCodes = array_column($definitions, 'code');
-        $seededCount = DB::table('operations_units')
+        $normalizedNames = array_map(
+            static fn (array $definition): string => mb_strtolower(trim($definition['name'])),
+            $definitions,
+        );
+        $seededNames = DB::table('operations_units')
             ->where('tenant_id', $tenantId)
             ->where('workspace_id', $workspaceId)
-            ->whereIn('code', $standardCodes)
+            ->whereIn(DB::raw('LOWER(TRIM(name))'), $normalizedNames)
+            ->pluck('name')
+            ->map(static fn ($name): string => mb_strtolower(trim((string) $name)))
+            ->unique()
             ->count();
-        if ($seededCount === count($definitions)) {
+
+        // Existing legacy units are enriched in place to preserve their IDs and
+        // foreign-key history; their original internal codes are deliberately kept.
+        if ($seededNames === count($definitions)) {
             return;
         }
 
