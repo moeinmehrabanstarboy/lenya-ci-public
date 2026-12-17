@@ -84,7 +84,10 @@ await test('changing dates or guest count invalidates stale availability and loa
 await test('review presents the price estimate on all viewports and defers the final amount to the server', () => {
     assert.match(wizard, /جزئیات مبلغ اقامت/);
     assert.match(wizard, /مبلغ تخمینی کل/);
-    assert.match(wizard, /مبلغ نهایی، مالیات، گردکردن ارز و مبلغ قطعی هنگام ثبت رزرو/);
+    assert.match(
+        wizard,
+        /مبلغ نهایی، مالیات، گردکردن ارز و مبلغ قطعی هنگام ثبت رزرو/,
+    );
     assert.match(wizard, /دوباره در سرور محاسبه و اعتبارسنجی می‌شوند/);
     assert.match(wizard, /اعتبارسنجی می‌شوند/);
 });
@@ -142,12 +145,17 @@ await test('a blocked night may still be selected as the checkout date when prio
     );
 });
 
-
 await test('wizard receives only the minimal branch-scoped page data it needs', () => {
     const service = read('app/Services/Hospitality/HospitalityService.php');
 
-    assert.match(controller, /reservationWizardData\(\$workspace, \$branch, \$request->user\(\)\)/);
-    assert.match(service, /public function reservationWizardData\([\s\S]*?'financialAccounts' => \$financialAccounts/);
+    assert.match(
+        controller,
+        /reservationWizardData\(\$workspace, \$branch, \$request->user\(\)\)/,
+    );
+    assert.match(
+        service,
+        /public function reservationWizardData\([\s\S]*?'financialAccounts' => \$financialAccounts/,
+    );
 });
 
 await test('the date range uses the workspace timezone rather than a fixed timezone', () => {
@@ -156,7 +164,9 @@ await test('the date range uses the workspace timezone rather than a fixed timez
 });
 
 await test('stage content transitions are animated and respect reduced-motion preferences', () => {
-    const styles = read('resources/js/pages/verticals/hospitality/reservations/create.css');
+    const styles = read(
+        'resources/js/pages/verticals/hospitality/reservations/create.css',
+    );
 
     assert.match(wizard, /key=\{step\}/);
     assert.match(wizard, /hospitality-reservation-step/);
@@ -165,7 +175,10 @@ await test('stage content transitions are animated and respect reduced-motion pr
 });
 
 await test('availability is checked before entering stay details and refreshed for a changed guest count', () => {
-    assert.match(wizard, /async function loadAvailability\([\s\S]*?nextGuestCount = guestCount/);
+    assert.match(
+        wizard,
+        /async function loadAvailability\([\s\S]*?nextGuestCount = guestCount/,
+    );
     assert.match(wizard, /guest_count: String\(nextGuestCount\)/);
     assert.match(wizard, /const loaded = await loadAvailability\(\)/);
     assert.match(wizard, /void loadAvailability\(bounded\)/);
