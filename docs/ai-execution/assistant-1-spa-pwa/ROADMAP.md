@@ -6,7 +6,8 @@
 - [x] بررسی Laravel/Inertia/React/Vite و SSR
 - [x] شناسایی Share Props حساس و مرز Tenant/Workspace
 - [x] Inventory اولیه فایل‌ها (132 page modules / 92 component modules)
-- [ ] تطبیق runtime route:list با فهرست static
+- [x] تولید Runtime Route Inventory: 592 route، صفر مقصد controller نامعتبر
+- [ ] تکمیل تطبیق routeها با صفحه، controller، policy، middleware و API scope
 - [ ] اصلاح اسناد Inventory و تعیین وضعیت پذیرش واقعی صفحات و کامپوننت‌ها
 
 ## Phase 1 — SPA architecture
@@ -22,11 +23,12 @@
 - [x] service worker با static cache allowlist
 - [x] offline document fallback فاقد داده خصوصی
 - [x] registration، update lifecycle و prompt قابل‌کنترل
-- [x] Chromium acceptance قبلی برای offline/cache/private response
 - [x] سقف 256 مورد برای cache منابع fingerprinted
 - [x] صف‌کردن عملیات prune برای درخواست‌های هم‌زمان
 - [x] پاک‌سازی ورودی‌های نامعتبر و قدیمی cache
-- [~] تست‌های cache cap، concurrency و legacy cleanup افزوده شده؛ اجرای CI روی HEAD فعلی لازم است
+- [x] اعتبارسنجی MIME متناسب با پسوند فایل قبل از cache write
+- [x] اعتبارسنجی MIME هنگام cache hit و حذف پاسخ HTML قدیمی
+- [~] تست‌های browser برای cache cap، concurrency، MIME و stale cache؛ اجرای دقیق HEAD در حال انجام
 - [ ] راهنمای نصب Android، iOS/iPadOS و Desktop
 
 ## Phase 3 — Offline-safe local data
@@ -36,7 +38,7 @@
 - [x] ذخیره draft/note متنی کم‌حساس
 - [x] cleanup کاربر قبلی در transition مشاهده‌شده
 - [x] BroadcastChannel برای انتشار پاک‌سازی کاربر قبلی به تب‌های دیگر
-- [x] تست دو تب برای اعلان پاک‌سازی افزوده شده؛ اجرای CI روی HEAD فعلی لازم است
+- [x] تست دو تب برای اعلان پاک‌سازی
 - [ ] اتصال UX پیش‌نویس به فرم‌های کم‌خطر با تأیید مالک محصول
 - [ ] multi-tab logout cleanup در محیط واقعی برنامه
 - [ ] تست تغییر tenant/workspace در UI واقعی
@@ -61,11 +63,11 @@
 - [ ] tests for install/update/cache/logout/tenant switch
 
 ## Phase 6 — Acceptance and handoff
-- [x] SQLite + MySQL 8.4 backend regression passed on code SHA `80ac8c6`
-- [x] Frontend static quality/contracts/build passed on code SHA `80ac8c6`
-- [x] Security audit passed on code SHA `80ac8c6`
-- [x] Chromium PWA browser acceptance 7/7 passed on code SHA `80ac8c6`
-- [ ] Re-run full exact-head CI after cache/cross-tab additions
+- [x] Previous SQLite + MySQL 8.4 backend regression passed on SHA `80ac8c6`
+- [x] Previous frontend static quality/contracts/build passed on SHA `80ac8c6`
+- [x] Previous security audit passed on SHA `80ac8c6`
+- [x] Previous Chromium PWA acceptance 7/7 passed on SHA `80ac8c6`
+- [~] Re-run full exact-head CI after MIME/stale-cache changes
 - [ ] Android Chrome / iOS Safari / desktop checks
 - [ ] exact results attached to final code SHA
 - [ ] WAMP setup and isolated test DB instructions
