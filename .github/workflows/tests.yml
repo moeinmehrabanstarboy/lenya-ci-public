@@ -293,6 +293,19 @@ jobs:
           cp .env.example .env
           php artisan key:generate
 
+      - name: Export runtime Laravel route inventory
+        run: |
+          php artisan route:list --json > runtime-route-inventory.json
+          php -r '$routes = json_decode(file_get_contents("runtime-route-inventory.json"), true, 512, JSON_THROW_ON_ERROR); printf("RUNTIME_ROUTE_COUNT=%d\\n", count($routes));'
+
+      - name: Upload runtime route inventory
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: assistant-1-runtime-route-inventory-${{ github.sha }}
+          path: runtime-route-inventory.json
+          if-no-files-found: error
+          retention-days: 7
+
       - name: Validate AI load-test tooling on development
         run: |
           php -l scripts/qa/seed-ai-load-users.php
