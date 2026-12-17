@@ -8,6 +8,7 @@ const [
     offlinePage,
     blade,
     app,
+    appLayout,
     registration,
     icon192,
     icon512,
@@ -25,6 +26,10 @@ const [
         'utf8',
     ),
     readFile(new URL('../../../resources/js/app.tsx', import.meta.url), 'utf8'),
+    readFile(
+        new URL('../../../resources/js/layouts/app-layout.tsx', import.meta.url),
+        'utf8',
+    ),
     readFile(
         new URL('../../../resources/js/pwa/register.ts', import.meta.url),
         'utf8',
@@ -117,10 +122,14 @@ void test('Laravel root view exposes manifest and platform installation metadata
     assert.match(blade, /viewport-fit=cover/);
 });
 
-void test('React entrypoint registers PWA enhancement without replacing Inertia layouts', () => {
+void test('page-aware PWA status is rendered under the Inertia page context', () => {
     assert.match(app, /createInertiaApp/);
     assert.match(app, /registerPwa\(\)/);
-    assert.match(app, /<PwaStatus\s*\/>/);
+    assert.match(app, /<Toaster\s*\/>/);
+    assert.doesNotMatch(app, /<PwaStatus\s*\/>/);
+    assert.match(appLayout, /<PwaStatus\s*\/>/);
+    assert.match(appLayout, /from '@\/components\/pwa\/pwa-status'/);
+    assert.match(pwaStatus, /usePage/);
     assert.match(app, /AssistantShell/);
     assert.match(
         registration,
