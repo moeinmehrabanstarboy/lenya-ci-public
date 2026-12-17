@@ -4505,3 +4505,21 @@ All validation below ran against feature HEAD `41df52134434a293a272a589d7be479c1
 - دامنه: UI چندمرحله‌ای رزرو روی همان Hospitality availability/createReservation موجود؛ هیچ منطق ظرفیت، قیمت، permission، ledger یا idempotency جایگزین نمی‌شود.
 - در schema فعلی فقط یک اتاق/تعرفه و تعداد کل مهمان پشتیبانی می‌شود؛ UI تفکیک بزرگسال/کودک یا چند اتاق را جعل نمی‌کند.
 - جزئیات و گام بعد در `docs/reservation-booking-wizard/DEVELOPMENT_CHECKPOINT.md` نگهداری می‌شود.
+
+
+## Choslo — Hospitality Reservation Booking Wizard progress (2026-12-17)
+
+- Implementation HEAD under validation: edab29eec1015b75367596f89472ed690c35e804.
+- Branch feature/reservation-booking-wizard was cut from development cad7bb05e3c98a4560d5e224953330982dc0d569; comparison reports 21 commits ahead / 0 behind at this point.
+- main remains 6f878f5185a94fc7e0757593202f8948fccdd7bd. No changes to development or main, and no PR/merge.
+- Branch governance exception is registered in AGENTS.md and docs/coordination/branch-governance.md; a dedicated checkpoint exists under docs/reservation-booking-wizard/.
+- Added separate Inertia route/page at /workspaces/{workspace}/branches/{branch}/hospitality/reservations/new; primary reservations CTA now opens the Wizard, with the old single-form workflow retained behind a collapsed fallback.
+- Wizard now has Jalali range selection, guest count, server availability, filtering to rooms with at least one valid rate for the full selected stay, room/rate choice, reserver info, review and estimate, and final confirmation.
+- Final POST uses existing HospitalityController::storeReservation / HospitalityService::createReservation; idempotency key is stable per identical payload. Existing backend capacity, scoped permission, rate validation, transaction, overlap and decimal-price protections remain authoritative.
+- Current schema supports one room, one rate and total guest count only; no unsupported adult/child split or multiple room UI was added.
+- Temporary Oxfmt workflow was used and removed. Formatter job 50097392189 succeeded; formatter output is committed in the feature branch.
+- Security audit run 50097679860 on implementation/test commit edab29e: success.
+- Full tests run 50097679962 and MySQL run 50097680046 on edab29e: queued/pending at checkpoint update. Earlier runs on different intermediate SHAs were cancelled or in progress; they are not final acceptance evidence.
+- No local browser/device QA has been run in this session. Responsive/keyboard/screen-reader manual verification remains open.
+- Files changed: AGENTS.md, docs/coordination/branch-governance.md, both checkpoints, app/Http/Controllers/Workspaces/HospitalityController.php, routes/hospitality.php, resources/js/pages/verticals/hospitality/live/index.tsx, resources/js/pages/verticals/hospitality/reservations/create.tsx, tests/Frontend/Hospitality/reservation-booking-wizard.test.mjs, package.json.
+- Next: wait for exact implementation HEAD CI jobs 50097679962 / 50097680046; fix any reported failures; repeat final tests after fixes; do not merge without explicit owner approval.
