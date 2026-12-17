@@ -49,3 +49,11 @@ The full Laravel suite against MySQL 8.4 passed. Database initialization, applic
 - No local WAMP acceptance was run in this environment.
 - Android Chrome, iOS/iPadOS Safari and Desktop installation/update were not tested on the owner's physical devices.
 - MySQL tests used the isolated GitHub Actions service DB, not the owner's local or production DB.
+
+
+## New unvalidated tests — 2026-12-17
+
+- Added test_dashboard_exposes_the_complete_navigation_tenancy_contract.
+- Added test_dashboard_partial_reload_can_request_the_shared_tenancy_contract.
+- Source commit: dfbff2169449bdeb9429b495ebab9dd3920c64ba; spacing-only follow-up: de84cfc324c306ca45663d569b4a180e0ea61a3e.
+- GitHub Actions reports no workflow run for the new head at the time of this report. These tests are pending; no local PHPUnit run was available in this environment.
