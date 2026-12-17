@@ -89,7 +89,7 @@ export default function LenyaAiExperience() {
                                 <strong>Lenya</strong>
                                 <small>Smart Assistant</small>
                             </span>
-                        </a>
+                        </Link>
 
                         <nav
                             className="lenya-ai-experience__navigation"
