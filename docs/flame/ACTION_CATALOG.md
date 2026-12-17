@@ -290,8 +290,7 @@ The complete domain-by-domain gap inventory is maintained in [OPERATION_COVERAGE
 | `operations.inventory.adjust.create` | `SharedOperationsService::adjustInventory` | `operations.manage` | Manual quantity-only adjustment; opening valuation and unit-cost fields are intentionally excluded. Branch scope, product tracking and stock invariants remain enforced by the domain service. |
 | `operations.inventory.transfer.create` | `SharedOperationsService::transferInventory` | `operations.manage` | Transfer only between active warehouses in the same authorized branch. Cross-branch movement is rejected and must use the dedicated branch-transfer workflow. |
 | `operations.inventory.stocktake.record` | `SharedOperationsService::recordStocktake` | `operations.manage` | Bounded to 100 unique products; records counted quantities and applies differences through the existing stock service. |
-
-All three actions use strict schemas, non-mutating previews, explicit approval, server-derived action idempotency and the existing audited domain methods. No financial refund, purchase receipt, sale posting, sales return, POS settlement or cash movement is exposed by this tranche. Purchase receipt remains human-operated because the domain method also creates a draft payable and queues webhook/SMS notifications. CI for the new exact head is pending.
-
-
 | `operations.purchase.return.create` | `SharedOperationsService::returnPurchase` | `operations.manage` | Returns only quantities previously received against the selected purchase order. Strict order-item references, received-quantity ceiling, reason and idempotency are enforced. The schema deliberately omits refund/account/category fields; no financial refund or ledger entry can be initiated through this tool. |
+
+All four actions use strict schemas, non-mutating previews, explicit approval, server-derived action idempotency and the existing audited domain methods. No financial refund, purchase receipt, sale posting, sales return, POS settlement or cash movement is exposed by this tranche. Purchase receipt remains human-operated because the domain method also creates a draft payable and queues webhook/SMS notifications. CI for the new exact head is pending.
+
