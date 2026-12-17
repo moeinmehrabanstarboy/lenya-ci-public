@@ -50,7 +50,7 @@ void test('points and evidence retention are scheduled and evidence is stored on
 
     assert.ok(provider.includes("platform-missions:expire-points"));
     assert.ok(provider.includes("platform-missions:expire-reward-grants"));
-    assert.ok(provider.includes("platform-missions:prune-evidence"));
+    assert.ok(provider.includes("platform-missions:purge-expired-evidence"));
     assert.ok(controller.includes("store('platform-missions/evidence', 'local')"));
     assert.ok(purge.includes("Storage::disk('local')->delete"));
 });
