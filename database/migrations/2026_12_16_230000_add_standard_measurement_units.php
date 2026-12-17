@@ -33,7 +33,7 @@ return new class extends Migration
                 $table->unique(['tenant_id', 'workspace_id', 'category', 'symbol'], 'ops_units_symbol_unique');
                 $table->unique(['tenant_id', 'workspace_id', 'ucum_code'], 'ops_units_ucum_unique');
             });
-    
+
             Schema::create('operations_product_unit_conversions', function (Blueprint $table): void {
                 $table->id();
                 $table->unsignedBigInteger('tenant_id');
@@ -45,7 +45,7 @@ return new class extends Migration
                 $table->decimal('factor', 20, 10);
                 $table->string('status', 20)->default('active');
                 $table->timestamps();
-    
+
                 $table->foreign(['tenant_id', 'workspace_id'], 'ops_uconv_workspace_fk')
                     ->references(['tenant_id', 'id'])->on('workspaces')->restrictOnDelete();
                 $table->foreign(['tenant_id', 'workspace_id', 'product_id'], 'ops_uconv_product_fk')
@@ -60,7 +60,7 @@ return new class extends Migration
                 );
                 $table->index(['tenant_id', 'workspace_id', 'product_id', 'status'], 'ops_uconv_product_status_idx');
             });
-    
+
             $snapshots = [
                 'operations_purchase_order_items' => 'ops_poi_entered_unit_fk',
                 'operations_sales_order_items' => 'ops_soi_entered_unit_fk',
@@ -69,7 +69,7 @@ return new class extends Migration
                 'operations_stocktake_items' => 'ops_stocktake_entered_unit_fk',
                 'operations_inventory_transfers' => 'ops_transfer_entered_unit_fk',
             ];
-    
+
             foreach ($snapshots as $tableName => $foreignName) {
                 Schema::table($tableName, function (Blueprint $table) use ($foreignName): void {
                     $table->decimal('entered_quantity', 20, 4)->nullable();
@@ -79,14 +79,12 @@ return new class extends Migration
                         ->references(['tenant_id', 'workspace_id', 'id'])->on('operations_units')->restrictOnDelete();
                 });
             }
-    
+
             foreach (['operations_purchase_order_items', 'operations_sales_order_items'] as $tableName) {
                 Schema::table($tableName, function (Blueprint $table): void {
                     $table->decimal('entered_unit_price', 20, 4)->nullable();
                 });
             }
-    
-    
         } finally {
             $this->restoreSqliteTriggers($sqliteTriggers);
         }
@@ -170,7 +168,6 @@ return new class extends Migration
 
     public function down(): void
     {
-
         $tablesToRebuild = [
             'operations_units',
             'operations_purchase_order_items',
@@ -200,8 +197,27 @@ return new class extends Migration
                     $table->dropColumn($columns);
                 });
             }
-    
-            Schem
+
+            Schema::dropIfExists('operations_product_unit_conversions');
+
+            Schema::table('operations_units', function (Blueprint $table): void {
+                $table->dropUnique('ops_units_symbol_unique');
+                $table->dropUnique('ops_units_ucum_unique');
+                $table->dropColumn([
+                    'category',
+                    'dimension',
+                    'symbol',
+                    'ucum_code',
+                    'description',
+                    'factor_to_base',
+                    'is_system',
+                ]);
+            });
+        } finally {
+            $this->restoreSqliteTriggers($sqliteTriggers);
+        }
+    }
+
     /**
      * SQLite rebuilds a table when adding/dropping foreign-key columns. Triggers
      * attached to or referencing any rebuilt table must be removed temporarily:
@@ -251,24 +267,4 @@ return new class extends Migration
             }
         }
     }
-a::dropIfExists('operations_product_unit_conversions');
-    
-            Schema::table('operations_units', function (Blueprint $table): void {
-                $table->dropUnique('ops_units_symbol_unique');
-                $table->dropUnique('ops_units_ucum_unique');
-                $table->dropColumn([
-                    'category',
-                    'dimension',
-                    'symbol',
-                    'ucum_code',
-                    'description',
-                    'factor_to_base',
-                    'is_system',
-                ]);
-            });
-        }
-        } finally {
-            $this->restoreSqliteTriggers($sqliteTriggers);
-        }
-
 };
