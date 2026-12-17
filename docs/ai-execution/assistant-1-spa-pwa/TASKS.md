@@ -66,6 +66,7 @@ Legend: [x] implemented/verified as stated, [~] in progress or code added but ex
 - [x] MySQL 8.4 full Laravel suite and migration rollback/reapply passed on `19a655e` (run `50131523184`); PHP/backend source unchanged through `46bb243`.
 - [ ] Runtime API/policy and page/component inventory acceptance.
 - [!] Android/iOS/Desktop installation acceptance.
-- [!] WAMP local acceptance and safe test DB instructions.
+- [x] WAMP isolated worktree + test DB handoff and validation commands documented.
+- [!] WAMP local acceptance and safe test DB execution by owner.
 - [x] Initial merge-readiness review documented; branch is explicitly **not yet merge-ready**.
 - [ ] Complete remaining audits and target reconciliation; no merge without explicit permission.
