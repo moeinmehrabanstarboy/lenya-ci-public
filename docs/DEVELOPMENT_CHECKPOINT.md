@@ -4907,3 +4907,44 @@ All validation below ran against feature HEAD `41df52134434a293a272a589d7be479c1
 - وضعیت تحویل: پیاده‌سازی کاربردی در شاخه وجود دارد، اما تا اجرای سبز PHPUnit، MySQL migration/rollback، frontend contracts، TypeScript، formatter، production build و security audit، شاخه آماده ادغام اعلام نمی‌شود.
 - اقدام بعدی دقیق: ابتدا CI کامل را روی HEAD فعلی/این checkpoint commit اجرا و نتایج هر سه workflow را بررسی کن؛ شکست‌ها را اصلاح کن؛ سپس browser QA و بررسی نهایی diff با development را انجام بده. هیچ PR یا merge بدون اجازه صریح مالک ایجاد یا اجرا نشود.
 
+
+
+## دستیار سوم — اصلاحات پس از بررسی CI و تکمیل زمان‌بندی (2026-12-17)
+
+### وضعیت شاخه
+- شاخه کاری: `feature/mission-rewards-points-system-2026-12-17`.
+- شاخه مبنا: `development` در SHA `0339f608ea3055254128e7008210a1311838a14d`.
+- آخرین commit اجرایی پیش از این checkpoint: `f2267ae9c40fbd34e1661616b7fe58966a04d142`.
+- آخرین commit مستند محصول پیش از این checkpoint: `24af592412a388722342447afd4c8b6ca6c98ee4`.
+- Compare پس از اصلاحات کد: feature برابر 165 commit جلو و صفر commit عقب بود؛ با دو commit مستند بعدی شمار جلوتر بودن افزایش یافته است. برای عدد نهایی، compare پس از ثبت این checkpoint دوباره بررسی شود.
+- در این مأموریت هیچ تغییری روی `development` یا `main` انجام نشده؛ هیچ PR یا merge ایجاد نشده است.
+
+### یافته‌های دقیق CI و اصلاحات
+- run تست‌ها `50132273377` روی commit `1203dda33a663f77d188b6864df49ce52ea807de`:
+  - PHPUnit: 1,269 tests، 10,629 assertions، 13 skipped، پنج error و یک failure.
+  - پنج error از ساخت دوباره Subscription برای همان Tenant در fixture تست‌های `RewardRedemptionServiceTest` ناشی می‌شد؛ ایجاد اولیه تکراری حذف شد (commit `420a730269e92882d7126359cc1967667a25410e`).
+  - failure تست `MissionEvaluatorTest` از آن بود که `UserFactory` به‌صورت پیش‌فرض ایمیل تأییدشده می‌سازد؛ fixture به `User::factory()->unverified()` تغییر کرد (commit `5707de8a5122daff05b61c0a48a0c04a7fbdae1c`).
+  - این اصلاحات هنوز در اجرای جدید PHPUnit تأیید نشده‌اند.
+- run MySQL `50132273427` روی همان commit لغو شد؛ migration/rollback و تست MySQL برای اصلاحات اخیر هنوز تأیید نشده‌اند.
+- run امنیت وابستگی‌ها `50132273636` روی همان commit موفق شد؛ این نتیجه به commitهای بعدی کد نسبت داده نمی‌شود.
+- پس از commitهای اصلاحی، جست‌وجوی Actions برای SHA دقیق commit جدید run تازه‌ای برنگرداند. هیچ اجرای محلی PHP/Composer/Node، formatter، build یا browser QA در این محیط انجام نشده است.
+
+### اصلاحات تکمیلی در بازبینی کد
+- namespace فایل `PrunePlatformMissionEvidence.php` دارای جداکننده‌های escape‌شده و نامعتبر بود؛ به namespace استاندارد PHP اصلاح شد (commit `3d965842f2f0c582b659c586ca1df3201e8c4936`).
+- چهار فرمان حیاتی قبلاً در Scheduler ثبت نشده بودند. اکنون در `routes/console.php` با timezone پیکربندی‌شده (پیش‌فرض Asia/Tehran) و جلوگیری از هم‌پوشانی زمان‌بندی شده‌اند (commit `f2267ae9c40fbd34e1661616b7fe58966a04d142`):
+  - انقضای امتیازها: روزانه 02:30.
+  - انقضای grantهای پاداش: هر ساعت.
+  - پاک‌سازی مدارک منقضی: روزانه 03:45.
+  - اعلان انقضای امتیاز: روزانه 09:00؛ برای 7 و 1 روز مانده، با ثبت یکتای lot/بازه.
+- تست‌های اعلان انقضا در کد وجود دارند؛ اجرای موفق آن‌ها هنوز تأیید نشده است.
+- مستند محصول نیز این زمان‌بندی‌ها و وضعیت CI را ثبت کرده است (commit `24af592412a388722342447afd4c8b6ca6c98ee4`).
+
+### اقدام بعدی دقیق
+1. اجرای مجدد PHPUnit روی HEAD فعلی و رفع هر خطای جدید بر اساس log همان SHA.
+2. اجرای MySQL 8.4 migration/rollback و تست‌های کامل.
+3. اجرای frontend contracts، TypeScript، formatter، production build و dependency audit روی exact HEAD.
+4. بررسی `schedule:list` و اجرای کنترل‌شده فرمان‌های انقضا/یادآوری در محیط تست؛ اطمینان از اینکه Scheduler سرور فعال است.
+5. QA واقعی RTL، موبایل/دسکتاپ، keyboard/screen reader و Windows/WAMP.
+6. بررسی نهایی diff با `development`؛ تا سبز شدن شواهد، شاخه آماده ادغام اعلام نشود.
+
+**قواعد:** فقط شاخه feature فعلی برای این مأموریت؛ `development` و `main` دست‌نخورده؛ هیچ PR یا merge بدون اجازه صریح مالک؛ بدون force push یا reset مخرب.
