@@ -222,7 +222,6 @@ void test('chat viewport styling follows the selected voice mode', () => {
     );
 });
 
-
 void test('launcher remains above the floating panel and keeps its normal stacking level after close', () => {
     assert.match(
         host,
