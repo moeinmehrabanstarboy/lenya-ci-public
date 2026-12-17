@@ -10,8 +10,8 @@ use App\Services\Operations\SharedOperationsService;
 use App\Support\Tenancy\CurrentTenant;
 use App\Support\Workspaces\CurrentWorkspace;
 use Illuminate\Auth\Access\AuthorizationException;
-use Illuminate\Validation\ValidationException;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\ValidationException;
 
 final class SharedOperationsActionToolProvider implements ExecutableAiToolProvider
 {
