@@ -165,7 +165,6 @@ async function handleRequest(request, response) {
     send(response, 404, 'text/plain; charset=utf-8', 'Not Found');
 }
 
-
 void describe('Lenya PWA offline, privacy and IndexedDB browser acceptance', () => {
     before(async () => {
         staticFiles = {
@@ -571,4 +570,3 @@ void describe('Lenya PWA offline, privacy and IndexedDB browser acceptance', () 
         assert.equal(result.secondUserRemaining, 1);
     });
 });
-
