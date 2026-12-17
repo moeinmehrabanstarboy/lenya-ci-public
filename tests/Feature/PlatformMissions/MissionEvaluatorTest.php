@@ -58,6 +58,31 @@ class MissionEvaluatorTest extends TestCase
         $this->assertSame(0, app(PointsLedgerService::class)->balance($user));
     }
 
+    public function test_profile_completion_is_awarded_only_after_the_profile_update_event(): void
+    {
+        $user = User::factory()->create(['email_verified_at' => now()]);
+        PlatformMission::query()->create([
+            'code' => 'profile-completed-once',
+            'title' => 'تکمیل پروفایل',
+            'mission_type' => 'event',
+            'verification_method' => 'automatic',
+            'event_key' => 'user.profile_completed',
+            'points_reward' => 60,
+            'recurrence' => 'once',
+            'per_user_limit' => 1,
+            'status' => PlatformMission::STATUS_ACTIVE,
+        ]);
+
+        $evaluator = app(MissionEvaluator::class);
+        $evaluator->syncUserState($user);
+
+        $this->assertSame(0, app(PointsLedgerService::class)->balance($user));
+        $this->assertDatabaseCount('user_mission_progress', 0);
+
+        $this->assertSame(1, $evaluator->evaluate($user, 'user.profile_completed'));
+        $this->assertSame(60, app(PointsLedgerService::class)->balance($user));
+    }
+
     public function test_static_lifecycle_events_cannot_award_recurring_points(): void
     {
         $user = User::factory()->create();
