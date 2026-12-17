@@ -17,6 +17,7 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Crypt;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
@@ -181,56 +182,98 @@ final class PlatformMissionsAdminController extends Controller
             'operation_key' => ['required', 'string', 'min:12', 'max:120', 'regex:/^[A-Za-z0-9._:-]+$/'],
         ]);
 
-        $alreadyProcessed = UserPointsLedger::query()
-            ->where('user_id', $user->getKey())
-            ->where('operation_key', $data['operation_key'])
-            ->exists();
+        $recorded = DB::transaction(function () use ($request, $user, $points, $data): bool {
+            User::query()->whereKey($user->getKey())->lockForUpdate()->firstOrFail();
 
-        $expiryTimezone = (string) config('platform_missions.timezone', 'Asia/Tehran');
-        $expiresAt = filled($data['expires_at'] ?? null)
-            ? Carbon::parse($data['expires_at'], $expiryTimezone)->utc()
-            : Carbon::now($expiryTimezone)->addDays((int) config('platform_missions.points_expire_days', 365))->utc();
+            $existing = UserPointsLedger::query()
+                ->where('user_id', $user->getKey())
+                ->where('operation_key', $data['operation_key'])
+                ->get();
 
-        if ((int) $data['points'] > 0) {
-            $points->credit(
-                $user,
-                (int) $data['points'],
-                $data['reason'],
-                $data['operation_key'],
-                'admin_adjustment',
-                null,
-                $request->user(),
-                $expiresAt,
-                'manual_credit',
-            );
-        } else {
-            $points->debit(
-                $user,
-                abs((int) $data['points']),
-                $data['reason'],
-                $data['operation_key'],
-                'admin_adjustment',
-                null,
-                $request->user(),
-                'manual_debit',
-            );
-        }
+            $isCredit = (int) $data['points'] > 0;
+            $entryType = $isCredit ? 'manual_credit' : 'manual_debit';
+            $explicitExpiry = filled($data['expires_at'] ?? null);
 
-        if ($alreadyProcessed) {
-            return back()->with('success', 'این تراکنش قبلاً ثبت شده است.');
-        }
+            if ($existing->isNotEmpty()) {
+                $matches = (int) $existing->sum('points_delta') === (int) $data['points']
+                    && $existing->every(fn (UserPointsLedger $entry): bool => $entry->entry_type === $entryType
+                        && $entry->source_type === 'admin_adjustment'
+                        && $entry->source_id === null
+                        && (int) $entry->actor_user_id === (int) $request->user()->getKey()
+                        && $entry->reason === $data['reason']);
 
-        PlatformMissionAuditEvent::query()->create([
-            'actor_user_id' => $request->user()->getKey(),
-            'subject_user_id' => $user->getKey(),
-            'event_key' => 'points.manually_adjusted',
-            'subject_type' => User::class,
-            'subject_id' => $user->getKey(),
-            'metadata' => ['delta' => (int) $data['points'], 'reason' => $data['reason']],
-            'occurred_at' => now(),
-        ]);
+                if ($matches && $isCredit) {
+                    $matches = $existing->every(
+                        fn (UserPointsLedger $entry): bool => (bool) ($entry->metadata['expires_at_explicit'] ?? false) === $explicitExpiry,
+                    );
 
-        return back()->with('success', 'تراکنش امتیاز ثبت شد.');
+                    if ($matches && $explicitExpiry) {
+                        $requestedExpiry = Carbon::parse(
+                            $data['expires_at'],
+                            (string) config('platform_missions.timezone', 'Asia/Tehran'),
+                        )->utc()->getTimestamp();
+
+                        $matches = $existing->every(
+                            fn (UserPointsLedger $entry): bool => $entry->expires_at?->getTimestamp() === $requestedExpiry,
+                        );
+                    }
+                }
+
+                abort_unless($matches, 409);
+
+                return false;
+            }
+
+            $expiryTimezone = (string) config('platform_missions.timezone', 'Asia/Tehran');
+            $expiresAt = filled($data['expires_at'] ?? null)
+                ? Carbon::parse($data['expires_at'], $expiryTimezone)->utc()
+                : Carbon::now($expiryTimezone)
+                    ->addDays((int) config('platform_missions.points_expire_days', 365))
+                    ->utc();
+
+            if ($isCredit) {
+                $points->credit(
+                    $user,
+                    (int) $data['points'],
+                    $data['reason'],
+                    $data['operation_key'],
+                    'admin_adjustment',
+                    null,
+                    $request->user(),
+                    $expiresAt,
+                    'manual_credit',
+                    ['expires_at_explicit' => $explicitExpiry],
+                );
+            } else {
+                $points->debit(
+                    $user,
+                    abs((int) $data['points']),
+                    $data['reason'],
+                    $data['operation_key'],
+                    'admin_adjustment',
+                    null,
+                    $request->user(),
+                    'manual_debit',
+                );
+            }
+
+            PlatformMissionAuditEvent::query()->create([
+                'actor_user_id' => $request->user()->getKey(),
+                'subject_user_id' => $user->getKey(),
+                'event_key' => 'points.manually_adjusted',
+                'subject_type' => User::class,
+                'subject_id' => $user->getKey(),
+                'metadata' => ['delta' => (int) $data['points'], 'reason' => $data['reason']],
+                'occurred_at' => now(),
+            ]);
+
+            return true;
+        }, 3);
+
+        return back()->with(
+            'success',
+            $recorded ? 'تراکنش امتیاز ثبت شد.' : 'این تراکنش قبلاً ثبت شده است.',
+        );
     }
 
     public function storeReward(Request $request): RedirectResponse
