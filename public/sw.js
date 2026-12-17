@@ -43,12 +43,11 @@ function pruneBuildAssetCache(cache) {
             0,
             Math.max(0, validBuildAssets.length - MAX_CACHED_BUILD_ASSETS),
         );
-        const assetsToDelete = [
-            ...invalidBuildAssets,
-            ...overLimitBuildAssets,
-        ];
+        const assetsToDelete = [...invalidBuildAssets, ...overLimitBuildAssets];
 
-        await Promise.all(assetsToDelete.map((request) => cache.delete(request)));
+        await Promise.all(
+            assetsToDelete.map((request) => cache.delete(request)),
+        );
     });
 
     buildAssetPruneQueue = nextPrune.catch(() => undefined);
