@@ -397,7 +397,9 @@ void describe('Lenya PWA offline, privacy and IndexedDB browser acceptance', () 
 
                 return `/build/assets/parallel-${asset}.js`;
             });
-            const responses = await Promise.all(paths.map((path) => fetch(path)));
+            const responses = await Promise.all(
+                paths.map((path) => fetch(path)),
+            );
             const cache = await caches.open('lenya-static-v1');
             const cachedPaths = (await cache.keys()).map(
                 (request) => new URL(request.url).pathname,
