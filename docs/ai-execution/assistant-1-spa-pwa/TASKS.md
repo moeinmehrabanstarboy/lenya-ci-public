@@ -7,7 +7,7 @@ Legend: [x] implemented/verified as stated, [~] in progress or code added but ex
 - [x] Create `feature/lenya-spa-pwa-platform` from the mission base development SHA.
 - [x] Keep commits on the dedicated feature branch only.
 - [x] Re-read refs and checkpoint on resume; development/main remain read-only.
-- [~] Reconcile feature divergence before integration: last comparison is 32 ahead / 5 behind development.
+- [~] Reconcile feature divergence before integration: last comparison is 45 ahead / 5 behind development.
 - [ ] Obtain explicit owner authorization before any merge, rebase, cherry-pick or transfer to development.
 
 ## Architecture / Inventory
@@ -15,8 +15,10 @@ Legend: [x] implemented/verified as stated, [~] in progress or code added but ex
 - [x] Confirm SSR enabled and current Inertia entrypoint/layout behavior.
 - [x] Identify auth/tenant/workspace shared props as private.
 - [x] Count source files: 132 page modules and 92 component modules.
-- [ ] Audit runtime routes, API and policy contracts.
-- [ ] Update `docs/UI_PAGE_INVENTORY.md` and Apple HIG inventories.
+- [x] Generate runtime route inventory: 592 routes, zero unresolved controller targets.
+- [x] Add `RUNTIME-ROUTE-INVENTORY.md` summary and preserve CI JSON artifact.
+- [ ] Audit runtime routes, API scopes and policy/tenant contracts.
+- [ ] Update the canonical page/component inventory and status every entry.
 - [ ] Audit Inertia navigation, history, scroll, preserve-state and partial/deferred props.
 - [ ] Measure SPA navigation and page-load performance from a reproducible baseline.
 
@@ -26,11 +28,12 @@ Legend: [x] implemented/verified as stated, [~] in progress or code added but ex
 - [x] Offline fallback page.
 - [x] PWA registration and update lifecycle.
 - [x] Install prompt and iOS/iPadOS instructions.
-- [x] Real Chromium acceptance for offline fallback/cache allowlist on previously validated code.
 - [x] Maximum 256 fingerprinted build-asset cache entries implemented.
 - [x] Serialized cache pruning for concurrent asset requests implemented.
 - [x] Invalid and legacy asset cache entries removed during pruning.
-- [~] Cache cap, concurrency and legacy-entry browser cases added; exact-head CI pending.
+- [x] Extension-matched MIME validation before network cache writes.
+- [x] MIME validation on cache hits; stale HTML fallback entries are evicted before serving.
+- [~] 13 Chromium browser cases are present; exact-head run pending/in progress.
 - [ ] Android/iOS/Desktop installation acceptance.
 
 ## Offline and Sync
@@ -41,7 +44,7 @@ Legend: [x] implemented/verified as stated, [~] in progress or code added but ex
 - [x] Browser-verified seven-day TTL and user purge on previously validated code.
 - [x] Confirmed private APIs/Inertia/mutations are not replayed offline.
 - [x] BroadcastChannel user purge across tabs implemented.
-- [x] Two-tab browser acceptance case added; exact-head CI pending.
+- [x] Two-tab browser acceptance case added.
 - [ ] Integrate draft storage into selected low-risk forms after reviewing form semantics and privacy.
 - [ ] Browser-validate logout/account changes across actual application tabs.
 - [ ] Tenant/workspace switch acceptance in actual application UI.
@@ -49,13 +52,13 @@ Legend: [x] implemented/verified as stated, [~] in progress or code added but ex
 - [x] No credentials, payment data, financial records or business mutations are queued.
 
 ## Validation / Handoff
-- [x] SQLite regression suite passed on `80ac8c6`.
-- [x] MySQL 8.4 regression suite passed on `80ac8c6`.
-- [x] Security audit passed on `80ac8c6`.
-- [x] Frontend lint/contracts/build passed on `80ac8c6`.
-- [x] Chromium PWA browser suite 7/7 passed on `80ac8c6`.
-- [~] Re-run all suites after cache/cross-tab additions on exact current code SHA.
-- [ ] Runtime route and page/component inventory acceptance.
+- [x] Previous SQLite regression suite passed on `80ac8c6`.
+- [x] Previous MySQL 8.4 regression suite passed on `80ac8c6`.
+- [x] Previous security audit passed on `80ac8c6`.
+- [x] Previous frontend lint/contracts/build passed on `80ac8c6`.
+- [x] Previous Chromium PWA browser suite 7/7 passed on `80ac8c6`.
+- [~] Current exact-head CI after MIME and stale-cache changes is running; results pending.
+- [ ] Runtime API/policy and page/component inventory acceptance.
 - [!] Android/iOS/Desktop installation acceptance.
 - [!] WAMP local acceptance and safe test DB instructions.
 - [ ] Final merge-readiness review; no merge without explicit permission.
