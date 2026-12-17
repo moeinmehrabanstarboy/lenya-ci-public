@@ -52,10 +52,21 @@
 - اجرای WAMP روی `http://127.0.0.1:8000` و دیتابیس آزمایشی مجزا هنوز توسط مالک انجام نشده است.
 
 ## وضعیت Git
-- شاخه اختصاصی در آخرین مقایسه: **63 Commit جلوتر و 5 Commit عقب‌تر از development**؛ merge base: `dde626971bcd499065f0e8e3212116a949aecd3e`.
+- شاخه اختصاصی در آخرین مقایسه: **64 Commit جلوتر و 5 Commit عقب‌تر از development**؛ merge base: `dde626971bcd499065f0e8e3212116a949aecd3e`.
 - `development` و `main` در آخرین مشاهده هر دو روی `0339f608ea3055254128e7008210a1311838a14d` بودند.
 - هیچ تغییر، merge، rebase یا cherry-pick به development/main انجام نشده است.
 - پنج Commit جدید development و کل اختلاف 63 Commit این شاخه باید پیش از هر ادغام بازبینی شود؛ اجازه صریح مالک ضروری است.
+
+## بازبینی آمادگی ادغام — 2026-12-17
+- HEAD شاخه در آغاز بازبینی: `dc2d0dedd4490428ad6a2c66055b993e0bee827b`؛ مستند بازبینی در `MERGE-READINESS.md` ثبت شده است.
+- Full SQLite/frontend/build workflow `50131864904`: موفق؛ تمام 21 مرحله quality موفق.
+- Chromium PWA `50131875240`: موفق، 13/13.
+- Security audit `50131869477`: موفق.
+- MySQL 8.4 `50131523184`: موفق؛ suite کامل و rollback/reapply.
+- مقایسه فعلی: 64 جلو / 5 عقب؛ merge base `dde626971bcd499065f0e8e3212116a949aecd3e`؛ development و main هر دو `0339f608ea3055254128e7008210a1311838a14d`.
+- وضعیت ادغام: **آماده نیست**؛ audit کامل tenancy consumers، اندازه‌گیری performance، authorization mapping و پذیرش SPA/WAMP/device باز است. تغییرات feature در `docs/DEVELOPMENT_CHECKPOINT.md` با تغییرات development هم‌پوشانی دارد و باید در شبیه‌سازی merge بررسی شود.
+- `WorkspaceTaxRegistrationController.php` خارج از محدوده SPA/PWA است؛ تست موجود فقط تطبیق نام/متد route را بررسی می‌کند و تست authorization/end-to-end محسوب نمی‌شود.
+- هیچ PR یا ادغامی انجام نشده و development/main دست‌نخورده مانده‌اند.
 
 ## NEXT_ACTION
 1. تکمیل و بازبینی نقشه route/controller/policy/API/Tenant از خروجی runtime.
