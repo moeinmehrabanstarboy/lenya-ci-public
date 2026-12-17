@@ -27,6 +27,12 @@ final class VerticalOperationsActionToolProvider implements ExecutableAiToolProv
         'restaurant.dining_area.create' => ['module' => 'restaurant', 'permission' => 'restaurant.manage', 'service' => 'restaurant', 'title' => 'ایجاد سالن رستوران'],
         'restaurant.dining_table.create' => ['module' => 'restaurant', 'permission' => 'restaurant.manage', 'service' => 'restaurant', 'title' => 'ایجاد میز رستوران'],
         'gaming.station.create' => ['module' => 'gaming', 'permission' => 'gaming.manage', 'service' => 'gaming', 'title' => 'ایجاد ایستگاه بازی'],
+        'hospitality.rate.create' => ['module' => 'hospitality', 'permission' => 'hospitality.manage', 'service' => 'hospitality', 'title' => 'ایجاد تعرفه اقامت'],
+        'restaurant.menu_category.create' => ['module' => 'restaurant', 'permission' => 'restaurant.manage', 'service' => 'restaurant', 'title' => 'ایجاد دسته‌بندی منو'],
+        'restaurant.menu_item.create' => ['module' => 'restaurant', 'permission' => 'restaurant.manage', 'service' => 'restaurant', 'title' => 'ایجاد آیتم منو'],
+        'gaming.tariff.create' => ['module' => 'gaming', 'permission' => 'gaming.manage', 'service' => 'gaming', 'title' => 'ایجاد تعرفه بازی'],
+        'gaming.time_package.create' => ['module' => 'gaming', 'permission' => 'gaming.manage', 'service' => 'gaming', 'title' => 'ایجاد بسته زمانی'],
+        'gaming.catalog_service.create' => ['module' => 'gaming', 'permission' => 'gaming.manage', 'service' => 'gaming', 'title' => 'ایجاد خدمت جانبی'],
     ];
 
     public function __construct(
@@ -108,6 +114,12 @@ final class VerticalOperationsActionToolProvider implements ExecutableAiToolProv
             'restaurant.dining_area.create' => (string) $arguments['name'],
             'restaurant.dining_table.create' => (string) $arguments['table_number'],
             'gaming.station.create' => (string) $arguments['name'],
+            'hospitality.rate.create' => (string) $arguments['name'],
+            'restaurant.menu_category.create' => (string) $arguments['name'],
+            'restaurant.menu_item.create' => (string) $arguments['name'],
+            'gaming.tariff.create' => (string) $arguments['name'],
+            'gaming.time_package.create' => (string) $arguments['name'],
+            'gaming.catalog_service.create' => (string) $arguments['name'],
             default => '',
         };
         $subject = trim($subject);
@@ -150,6 +162,12 @@ final class VerticalOperationsActionToolProvider implements ExecutableAiToolProv
             'restaurant.dining_area.create' => $this->restaurant->createDiningArea($workspaceId, $branchId, $actor, (string) $arguments['name']),
             'restaurant.dining_table.create' => $this->restaurant->createDiningTable($workspaceId, $branchId, $actor, (int) $arguments['area_id'], (string) $arguments['table_number'], (int) $arguments['capacity']),
             'gaming.station.create' => $this->gaming->createStation($workspaceId, $branchId, $actor, [...$arguments, 'idempotency_key' => $key]),
+            'hospitality.rate.create' => $this->hospitality->createRate($workspaceId, $branchId, $actor, $arguments),
+            'restaurant.menu_category.create' => $this->restaurant->createMenuCategory($workspaceId, $branchId, $actor, (string) $arguments['name'], (int) ($arguments['sort_order'] ?? 0)),
+            'restaurant.menu_item.create' => $this->restaurant->createMenuItem($workspaceId, $branchId, $actor, $arguments),
+            'gaming.tariff.create' => $this->gaming->createTariff($workspaceId, $branchId, $actor, [...$arguments, 'idempotency_key' => $key]),
+            'gaming.time_package.create' => $this->gaming->createTimePackage($workspaceId, $branchId, $actor, [...$arguments, 'idempotency_key' => $key]),
+            'gaming.catalog_service.create' => $this->gaming->createCatalogService($workspaceId, $branchId, $actor, [...$arguments, 'idempotency_key' => $key]),
             default => throw new AuthorizationException('The requested vertical action is unavailable.'),
         };
 
@@ -218,8 +236,881 @@ final class VerticalOperationsActionToolProvider implements ExecutableAiToolProv
                 'required' => ['name', 'device_type', 'capacity'],
                 'properties' => [
                     'name' => ['type' => 'string', 'minLength' => 1, 'maxLength' => 120],
-                    'device_type' => ['type' => 'string', 'pattern' => '^[a-z][a-z0-9_-]{1,39}$'],
+                    'device_type' => ['type' => 'string', 'pattern' => '^[a-z][a-z0-9_-]{1,39}        ];
+
+        $schema = $schemas[$key] ?? throw new AuthorizationException('The requested vertical action is unavailable.');
+
+        return [
+            'type' => 'object',
+            'additionalProperties' => false,
+            'required' => $schema['required'],
+            'properties' => $schema['properties'],
+        ];
+    }
+
+    /** @param array<string, mixed> $trustedContext
+     * @return array{0: User, 1: Tenant, 2: Workspace}|null
+     */
+    private function workspaceScope(array $trustedContext): ?array
+    {
+        $actor = $trustedContext['user'] ?? null;
+        $tenant = $trustedContext['tenant'] ?? null;
+        $workspace = $trustedContext['workspace'] ?? null;
+
+        if (
+            ($trustedContext['conversation_scope'] ?? null) !== 'workspace'
+            || ! $actor instanceof User
+            || ! $tenant instanceof Tenant
+            || ! $workspace instanceof Workspace
+            || (int) $workspace->tenant_id !== (int) $tenant->getKey()
+            || $this->tenantContext->id() !== (int) $tenant->getKey()
+            || $this->workspaceContext->id() !== (int) $workspace->getKey()
+            || ! $workspace->isBusiness()
+            || $workspace->isArchived()
+        ) {
+            return null;
+        }
+
+        return [$actor, $tenant, $workspace];
+    }
+
+    /** @param array<string, mixed> $trustedContext
+     * @return array{0: User, 1: Tenant, 2: Workspace}
+     */
+    private function workspaceScopeOrFail(array $trustedContext): array
+    {
+        return $this->workspaceScope($trustedContext)
+            ?? throw new AuthorizationException('A trusted active business workspace is required.');
+    }
+
+    private function branchId(string $service, int $workspaceId, User $actor): ?int
+    {
+        $id = match ($service) {
+            'hospitality' => $this->hospitality->workspaceEntryBranchId($workspaceId, $actor),
+            'restaurant' => $this->restaurant->workspaceEntryBranchId($workspaceId, $actor),
+            'gaming' => $this->gaming->workspaceEntryBranchId($workspaceId, $actor),
+            default => null,
+        };
+
+        return $id === null ? null : (int) $id;
+    }
+
+    /** @param array<string, mixed> $trustedContext */
+    private function actionIdempotencyKey(array $trustedContext): string
+    {
+        $publicId = $trustedContext['action_public_id'] ?? null;
+        if (! is_string($publicId) || preg_match('/^[0-9a-f-]{36}$/i', $publicId) !== 1) {
+            throw new AuthorizationException('A trusted action identity is required for write execution.');
+        }
+
+        return 'ai-action:'.$publicId;
+    }
+
+    /** @return array<string, mixed> */
+    private function previewSchema(): array
+    {
+        return [
+            'type' => 'object',
+            'additionalProperties' => false,
+            'required' => ['operation', 'workspace_name', 'subject_name', 'summary'],
+            'properties' => [
+                'operation' => ['type' => 'string', 'maxLength' => 100],
+                'workspace_name' => ['type' => 'string', 'maxLength' => 180],
+                'subject_name' => ['type' => 'string', 'maxLength' => 180],
+                'summary' => ['type' => 'string', 'maxLength' => 400],
+            ],
+        ];
+    }
+
+    /** @return array<string, mixed> */
+    private function outputSchema(): array
+    {
+        return [
+            'type' => 'object',
+            'additionalProperties' => false,
+            'required' => ['record_id', 'name', 'kind', 'status'],
+            'properties' => [
+                'record_id' => ['type' => 'integer', 'minimum' => 1],
+                'name' => ['type' => 'string', 'maxLength' => 180],
+                'kind' => ['type' => 'string', 'enum' => ['hospitality', 'restaurant', 'gaming']],
+                'status' => ['type' => 'string', 'enum' => ['created']],
+            ],
+        ];
+    }
+}
+],
                     'capacity' => ['type' => 'integer', 'minimum' => 1, 'maximum' => 50],
+                ],
+            ],
+            'hospitality.rate.create' => [
+                'required' => ['room_type_id', 'name', 'nightly_rate', 'valid_from', 'minimum_nights', 'max_occupancy'],
+                'properties' => [
+                    'room_type_id' => ['type' => 'integer', 'minimum' => 1],
+                    'name' => ['type' => 'string', 'minLength' => 1, 'maxLength' => 120],
+                    'nightly_rate' => ['type' => 'string', 'pattern' => '^[0-9]{1,16}(?:\\.[0-9]{1,4})?        ];
+
+        $schema = $schemas[$key] ?? throw new AuthorizationException('The requested vertical action is unavailable.');
+
+        return [
+            'type' => 'object',
+            'additionalProperties' => false,
+            'required' => $schema['required'],
+            'properties' => $schema['properties'],
+        ];
+    }
+
+    /** @param array<string, mixed> $trustedContext
+     * @return array{0: User, 1: Tenant, 2: Workspace}|null
+     */
+    private function workspaceScope(array $trustedContext): ?array
+    {
+        $actor = $trustedContext['user'] ?? null;
+        $tenant = $trustedContext['tenant'] ?? null;
+        $workspace = $trustedContext['workspace'] ?? null;
+
+        if (
+            ($trustedContext['conversation_scope'] ?? null) !== 'workspace'
+            || ! $actor instanceof User
+            || ! $tenant instanceof Tenant
+            || ! $workspace instanceof Workspace
+            || (int) $workspace->tenant_id !== (int) $tenant->getKey()
+            || $this->tenantContext->id() !== (int) $tenant->getKey()
+            || $this->workspaceContext->id() !== (int) $workspace->getKey()
+            || ! $workspace->isBusiness()
+            || $workspace->isArchived()
+        ) {
+            return null;
+        }
+
+        return [$actor, $tenant, $workspace];
+    }
+
+    /** @param array<string, mixed> $trustedContext
+     * @return array{0: User, 1: Tenant, 2: Workspace}
+     */
+    private function workspaceScopeOrFail(array $trustedContext): array
+    {
+        return $this->workspaceScope($trustedContext)
+            ?? throw new AuthorizationException('A trusted active business workspace is required.');
+    }
+
+    private function branchId(string $service, int $workspaceId, User $actor): ?int
+    {
+        $id = match ($service) {
+            'hospitality' => $this->hospitality->workspaceEntryBranchId($workspaceId, $actor),
+            'restaurant' => $this->restaurant->workspaceEntryBranchId($workspaceId, $actor),
+            'gaming' => $this->gaming->workspaceEntryBranchId($workspaceId, $actor),
+            default => null,
+        };
+
+        return $id === null ? null : (int) $id;
+    }
+
+    /** @param array<string, mixed> $trustedContext */
+    private function actionIdempotencyKey(array $trustedContext): string
+    {
+        $publicId = $trustedContext['action_public_id'] ?? null;
+        if (! is_string($publicId) || preg_match('/^[0-9a-f-]{36}$/i', $publicId) !== 1) {
+            throw new AuthorizationException('A trusted action identity is required for write execution.');
+        }
+
+        return 'ai-action:'.$publicId;
+    }
+
+    /** @return array<string, mixed> */
+    private function previewSchema(): array
+    {
+        return [
+            'type' => 'object',
+            'additionalProperties' => false,
+            'required' => ['operation', 'workspace_name', 'subject_name', 'summary'],
+            'properties' => [
+                'operation' => ['type' => 'string', 'maxLength' => 100],
+                'workspace_name' => ['type' => 'string', 'maxLength' => 180],
+                'subject_name' => ['type' => 'string', 'maxLength' => 180],
+                'summary' => ['type' => 'string', 'maxLength' => 400],
+            ],
+        ];
+    }
+
+    /** @return array<string, mixed> */
+    private function outputSchema(): array
+    {
+        return [
+            'type' => 'object',
+            'additionalProperties' => false,
+            'required' => ['record_id', 'name', 'kind', 'status'],
+            'properties' => [
+                'record_id' => ['type' => 'integer', 'minimum' => 1],
+                'name' => ['type' => 'string', 'maxLength' => 180],
+                'kind' => ['type' => 'string', 'enum' => ['hospitality', 'restaurant', 'gaming']],
+                'status' => ['type' => 'string', 'enum' => ['created']],
+            ],
+        ];
+    }
+}
+],
+                    'valid_from' => ['type' => 'string', 'format' => 'date'],
+                    'valid_until' => ['type' => 'string', 'format' => 'date'],
+                    'minimum_nights' => ['type' => 'integer', 'minimum' => 1, 'maximum' => 365],
+                    'max_occupancy' => ['type' => 'integer', 'minimum' => 1, 'maximum' => 300],
+                ],
+            ],
+            'restaurant.menu_category.create' => [
+                'required' => ['name'],
+                'properties' => [
+                    'name' => ['type' => 'string', 'minLength' => 1, 'maxLength' => 120],
+                    'sort_order' => ['type' => 'integer', 'minimum' => 0, 'maximum' => 10000],
+                ],
+            ],
+            'restaurant.menu_item.create' => [
+                'required' => ['category_id', 'name', 'price'],
+                'properties' => [
+                    'category_id' => ['type' => 'integer', 'minimum' => 1],
+                    'name' => ['type' => 'string', 'minLength' => 1, 'maxLength' => 180],
+                    'price' => ['type' => 'string', 'pattern' => '^[0-9]{1,16}(?:\\.[0-9]{1,4})?        ];
+
+        $schema = $schemas[$key] ?? throw new AuthorizationException('The requested vertical action is unavailable.');
+
+        return [
+            'type' => 'object',
+            'additionalProperties' => false,
+            'required' => $schema['required'],
+            'properties' => $schema['properties'],
+        ];
+    }
+
+    /** @param array<string, mixed> $trustedContext
+     * @return array{0: User, 1: Tenant, 2: Workspace}|null
+     */
+    private function workspaceScope(array $trustedContext): ?array
+    {
+        $actor = $trustedContext['user'] ?? null;
+        $tenant = $trustedContext['tenant'] ?? null;
+        $workspace = $trustedContext['workspace'] ?? null;
+
+        if (
+            ($trustedContext['conversation_scope'] ?? null) !== 'workspace'
+            || ! $actor instanceof User
+            || ! $tenant instanceof Tenant
+            || ! $workspace instanceof Workspace
+            || (int) $workspace->tenant_id !== (int) $tenant->getKey()
+            || $this->tenantContext->id() !== (int) $tenant->getKey()
+            || $this->workspaceContext->id() !== (int) $workspace->getKey()
+            || ! $workspace->isBusiness()
+            || $workspace->isArchived()
+        ) {
+            return null;
+        }
+
+        return [$actor, $tenant, $workspace];
+    }
+
+    /** @param array<string, mixed> $trustedContext
+     * @return array{0: User, 1: Tenant, 2: Workspace}
+     */
+    private function workspaceScopeOrFail(array $trustedContext): array
+    {
+        return $this->workspaceScope($trustedContext)
+            ?? throw new AuthorizationException('A trusted active business workspace is required.');
+    }
+
+    private function branchId(string $service, int $workspaceId, User $actor): ?int
+    {
+        $id = match ($service) {
+            'hospitality' => $this->hospitality->workspaceEntryBranchId($workspaceId, $actor),
+            'restaurant' => $this->restaurant->workspaceEntryBranchId($workspaceId, $actor),
+            'gaming' => $this->gaming->workspaceEntryBranchId($workspaceId, $actor),
+            default => null,
+        };
+
+        return $id === null ? null : (int) $id;
+    }
+
+    /** @param array<string, mixed> $trustedContext */
+    private function actionIdempotencyKey(array $trustedContext): string
+    {
+        $publicId = $trustedContext['action_public_id'] ?? null;
+        if (! is_string($publicId) || preg_match('/^[0-9a-f-]{36}$/i', $publicId) !== 1) {
+            throw new AuthorizationException('A trusted action identity is required for write execution.');
+        }
+
+        return 'ai-action:'.$publicId;
+    }
+
+    /** @return array<string, mixed> */
+    private function previewSchema(): array
+    {
+        return [
+            'type' => 'object',
+            'additionalProperties' => false,
+            'required' => ['operation', 'workspace_name', 'subject_name', 'summary'],
+            'properties' => [
+                'operation' => ['type' => 'string', 'maxLength' => 100],
+                'workspace_name' => ['type' => 'string', 'maxLength' => 180],
+                'subject_name' => ['type' => 'string', 'maxLength' => 180],
+                'summary' => ['type' => 'string', 'maxLength' => 400],
+            ],
+        ];
+    }
+
+    /** @return array<string, mixed> */
+    private function outputSchema(): array
+    {
+        return [
+            'type' => 'object',
+            'additionalProperties' => false,
+            'required' => ['record_id', 'name', 'kind', 'status'],
+            'properties' => [
+                'record_id' => ['type' => 'integer', 'minimum' => 1],
+                'name' => ['type' => 'string', 'maxLength' => 180],
+                'kind' => ['type' => 'string', 'enum' => ['hospitality', 'restaurant', 'gaming']],
+                'status' => ['type' => 'string', 'enum' => ['created']],
+            ],
+        ];
+    }
+}
+],
+                    'description' => ['type' => 'string', 'maxLength' => 1000],
+                ],
+            ],
+            'gaming.tariff.create' => [
+                'required' => ['name', 'device_type', 'rate_amount', 'billing_unit_minutes', 'minimum_units', 'currency'],
+                'properties' => [
+                    'name' => ['type' => 'string', 'minLength' => 1, 'maxLength' => 120],
+                    'device_type' => ['type' => 'string', 'pattern' => '^[a-z][a-z0-9_-]{1,39}        ];
+
+        $schema = $schemas[$key] ?? throw new AuthorizationException('The requested vertical action is unavailable.');
+
+        return [
+            'type' => 'object',
+            'additionalProperties' => false,
+            'required' => $schema['required'],
+            'properties' => $schema['properties'],
+        ];
+    }
+
+    /** @param array<string, mixed> $trustedContext
+     * @return array{0: User, 1: Tenant, 2: Workspace}|null
+     */
+    private function workspaceScope(array $trustedContext): ?array
+    {
+        $actor = $trustedContext['user'] ?? null;
+        $tenant = $trustedContext['tenant'] ?? null;
+        $workspace = $trustedContext['workspace'] ?? null;
+
+        if (
+            ($trustedContext['conversation_scope'] ?? null) !== 'workspace'
+            || ! $actor instanceof User
+            || ! $tenant instanceof Tenant
+            || ! $workspace instanceof Workspace
+            || (int) $workspace->tenant_id !== (int) $tenant->getKey()
+            || $this->tenantContext->id() !== (int) $tenant->getKey()
+            || $this->workspaceContext->id() !== (int) $workspace->getKey()
+            || ! $workspace->isBusiness()
+            || $workspace->isArchived()
+        ) {
+            return null;
+        }
+
+        return [$actor, $tenant, $workspace];
+    }
+
+    /** @param array<string, mixed> $trustedContext
+     * @return array{0: User, 1: Tenant, 2: Workspace}
+     */
+    private function workspaceScopeOrFail(array $trustedContext): array
+    {
+        return $this->workspaceScope($trustedContext)
+            ?? throw new AuthorizationException('A trusted active business workspace is required.');
+    }
+
+    private function branchId(string $service, int $workspaceId, User $actor): ?int
+    {
+        $id = match ($service) {
+            'hospitality' => $this->hospitality->workspaceEntryBranchId($workspaceId, $actor),
+            'restaurant' => $this->restaurant->workspaceEntryBranchId($workspaceId, $actor),
+            'gaming' => $this->gaming->workspaceEntryBranchId($workspaceId, $actor),
+            default => null,
+        };
+
+        return $id === null ? null : (int) $id;
+    }
+
+    /** @param array<string, mixed> $trustedContext */
+    private function actionIdempotencyKey(array $trustedContext): string
+    {
+        $publicId = $trustedContext['action_public_id'] ?? null;
+        if (! is_string($publicId) || preg_match('/^[0-9a-f-]{36}$/i', $publicId) !== 1) {
+            throw new AuthorizationException('A trusted action identity is required for write execution.');
+        }
+
+        return 'ai-action:'.$publicId;
+    }
+
+    /** @return array<string, mixed> */
+    private function previewSchema(): array
+    {
+        return [
+            'type' => 'object',
+            'additionalProperties' => false,
+            'required' => ['operation', 'workspace_name', 'subject_name', 'summary'],
+            'properties' => [
+                'operation' => ['type' => 'string', 'maxLength' => 100],
+                'workspace_name' => ['type' => 'string', 'maxLength' => 180],
+                'subject_name' => ['type' => 'string', 'maxLength' => 180],
+                'summary' => ['type' => 'string', 'maxLength' => 400],
+            ],
+        ];
+    }
+
+    /** @return array<string, mixed> */
+    private function outputSchema(): array
+    {
+        return [
+            'type' => 'object',
+            'additionalProperties' => false,
+            'required' => ['record_id', 'name', 'kind', 'status'],
+            'properties' => [
+                'record_id' => ['type' => 'integer', 'minimum' => 1],
+                'name' => ['type' => 'string', 'maxLength' => 180],
+                'kind' => ['type' => 'string', 'enum' => ['hospitality', 'restaurant', 'gaming']],
+                'status' => ['type' => 'string', 'enum' => ['created']],
+            ],
+        ];
+    }
+}
+],
+                    'rate_amount' => ['type' => 'string', 'pattern' => '^[0-9]{1,16}(?:\\.[0-9]{1,4})?        ];
+
+        $schema = $schemas[$key] ?? throw new AuthorizationException('The requested vertical action is unavailable.');
+
+        return [
+            'type' => 'object',
+            'additionalProperties' => false,
+            'required' => $schema['required'],
+            'properties' => $schema['properties'],
+        ];
+    }
+
+    /** @param array<string, mixed> $trustedContext
+     * @return array{0: User, 1: Tenant, 2: Workspace}|null
+     */
+    private function workspaceScope(array $trustedContext): ?array
+    {
+        $actor = $trustedContext['user'] ?? null;
+        $tenant = $trustedContext['tenant'] ?? null;
+        $workspace = $trustedContext['workspace'] ?? null;
+
+        if (
+            ($trustedContext['conversation_scope'] ?? null) !== 'workspace'
+            || ! $actor instanceof User
+            || ! $tenant instanceof Tenant
+            || ! $workspace instanceof Workspace
+            || (int) $workspace->tenant_id !== (int) $tenant->getKey()
+            || $this->tenantContext->id() !== (int) $tenant->getKey()
+            || $this->workspaceContext->id() !== (int) $workspace->getKey()
+            || ! $workspace->isBusiness()
+            || $workspace->isArchived()
+        ) {
+            return null;
+        }
+
+        return [$actor, $tenant, $workspace];
+    }
+
+    /** @param array<string, mixed> $trustedContext
+     * @return array{0: User, 1: Tenant, 2: Workspace}
+     */
+    private function workspaceScopeOrFail(array $trustedContext): array
+    {
+        return $this->workspaceScope($trustedContext)
+            ?? throw new AuthorizationException('A trusted active business workspace is required.');
+    }
+
+    private function branchId(string $service, int $workspaceId, User $actor): ?int
+    {
+        $id = match ($service) {
+            'hospitality' => $this->hospitality->workspaceEntryBranchId($workspaceId, $actor),
+            'restaurant' => $this->restaurant->workspaceEntryBranchId($workspaceId, $actor),
+            'gaming' => $this->gaming->workspaceEntryBranchId($workspaceId, $actor),
+            default => null,
+        };
+
+        return $id === null ? null : (int) $id;
+    }
+
+    /** @param array<string, mixed> $trustedContext */
+    private function actionIdempotencyKey(array $trustedContext): string
+    {
+        $publicId = $trustedContext['action_public_id'] ?? null;
+        if (! is_string($publicId) || preg_match('/^[0-9a-f-]{36}$/i', $publicId) !== 1) {
+            throw new AuthorizationException('A trusted action identity is required for write execution.');
+        }
+
+        return 'ai-action:'.$publicId;
+    }
+
+    /** @return array<string, mixed> */
+    private function previewSchema(): array
+    {
+        return [
+            'type' => 'object',
+            'additionalProperties' => false,
+            'required' => ['operation', 'workspace_name', 'subject_name', 'summary'],
+            'properties' => [
+                'operation' => ['type' => 'string', 'maxLength' => 100],
+                'workspace_name' => ['type' => 'string', 'maxLength' => 180],
+                'subject_name' => ['type' => 'string', 'maxLength' => 180],
+                'summary' => ['type' => 'string', 'maxLength' => 400],
+            ],
+        ];
+    }
+
+    /** @return array<string, mixed> */
+    private function outputSchema(): array
+    {
+        return [
+            'type' => 'object',
+            'additionalProperties' => false,
+            'required' => ['record_id', 'name', 'kind', 'status'],
+            'properties' => [
+                'record_id' => ['type' => 'integer', 'minimum' => 1],
+                'name' => ['type' => 'string', 'maxLength' => 180],
+                'kind' => ['type' => 'string', 'enum' => ['hospitality', 'restaurant', 'gaming']],
+                'status' => ['type' => 'string', 'enum' => ['created']],
+            ],
+        ];
+    }
+}
+],
+                    'billing_unit_minutes' => ['type' => 'integer', 'minimum' => 1, 'maximum' => 1440],
+                    'minimum_units' => ['type' => 'integer', 'minimum' => 1, 'maximum' => 1000],
+                    'currency' => ['type' => 'string', 'pattern' => '^[A-Z]{3}        ];
+
+        $schema = $schemas[$key] ?? throw new AuthorizationException('The requested vertical action is unavailable.');
+
+        return [
+            'type' => 'object',
+            'additionalProperties' => false,
+            'required' => $schema['required'],
+            'properties' => $schema['properties'],
+        ];
+    }
+
+    /** @param array<string, mixed> $trustedContext
+     * @return array{0: User, 1: Tenant, 2: Workspace}|null
+     */
+    private function workspaceScope(array $trustedContext): ?array
+    {
+        $actor = $trustedContext['user'] ?? null;
+        $tenant = $trustedContext['tenant'] ?? null;
+        $workspace = $trustedContext['workspace'] ?? null;
+
+        if (
+            ($trustedContext['conversation_scope'] ?? null) !== 'workspace'
+            || ! $actor instanceof User
+            || ! $tenant instanceof Tenant
+            || ! $workspace instanceof Workspace
+            || (int) $workspace->tenant_id !== (int) $tenant->getKey()
+            || $this->tenantContext->id() !== (int) $tenant->getKey()
+            || $this->workspaceContext->id() !== (int) $workspace->getKey()
+            || ! $workspace->isBusiness()
+            || $workspace->isArchived()
+        ) {
+            return null;
+        }
+
+        return [$actor, $tenant, $workspace];
+    }
+
+    /** @param array<string, mixed> $trustedContext
+     * @return array{0: User, 1: Tenant, 2: Workspace}
+     */
+    private function workspaceScopeOrFail(array $trustedContext): array
+    {
+        return $this->workspaceScope($trustedContext)
+            ?? throw new AuthorizationException('A trusted active business workspace is required.');
+    }
+
+    private function branchId(string $service, int $workspaceId, User $actor): ?int
+    {
+        $id = match ($service) {
+            'hospitality' => $this->hospitality->workspaceEntryBranchId($workspaceId, $actor),
+            'restaurant' => $this->restaurant->workspaceEntryBranchId($workspaceId, $actor),
+            'gaming' => $this->gaming->workspaceEntryBranchId($workspaceId, $actor),
+            default => null,
+        };
+
+        return $id === null ? null : (int) $id;
+    }
+
+    /** @param array<string, mixed> $trustedContext */
+    private function actionIdempotencyKey(array $trustedContext): string
+    {
+        $publicId = $trustedContext['action_public_id'] ?? null;
+        if (! is_string($publicId) || preg_match('/^[0-9a-f-]{36}$/i', $publicId) !== 1) {
+            throw new AuthorizationException('A trusted action identity is required for write execution.');
+        }
+
+        return 'ai-action:'.$publicId;
+    }
+
+    /** @return array<string, mixed> */
+    private function previewSchema(): array
+    {
+        return [
+            'type' => 'object',
+            'additionalProperties' => false,
+            'required' => ['operation', 'workspace_name', 'subject_name', 'summary'],
+            'properties' => [
+                'operation' => ['type' => 'string', 'maxLength' => 100],
+                'workspace_name' => ['type' => 'string', 'maxLength' => 180],
+                'subject_name' => ['type' => 'string', 'maxLength' => 180],
+                'summary' => ['type' => 'string', 'maxLength' => 400],
+            ],
+        ];
+    }
+
+    /** @return array<string, mixed> */
+    private function outputSchema(): array
+    {
+        return [
+            'type' => 'object',
+            'additionalProperties' => false,
+            'required' => ['record_id', 'name', 'kind', 'status'],
+            'properties' => [
+                'record_id' => ['type' => 'integer', 'minimum' => 1],
+                'name' => ['type' => 'string', 'maxLength' => 180],
+                'kind' => ['type' => 'string', 'enum' => ['hospitality', 'restaurant', 'gaming']],
+                'status' => ['type' => 'string', 'enum' => ['created']],
+            ],
+        ];
+    }
+}
+],
+                ],
+            ],
+            'gaming.time_package.create' => [
+                'required' => ['tariff_id', 'name', 'included_minutes', 'package_price'],
+                'properties' => [
+                    'tariff_id' => ['type' => 'integer', 'minimum' => 1],
+                    'name' => ['type' => 'string', 'minLength' => 1, 'maxLength' => 120],
+                    'included_minutes' => ['type' => 'integer', 'minimum' => 1, 'maximum' => 1440],
+                    'package_price' => ['type' => 'string', 'pattern' => '^[0-9]{1,16}(?:\\.[0-9]{1,4})?        ];
+
+        $schema = $schemas[$key] ?? throw new AuthorizationException('The requested vertical action is unavailable.');
+
+        return [
+            'type' => 'object',
+            'additionalProperties' => false,
+            'required' => $schema['required'],
+            'properties' => $schema['properties'],
+        ];
+    }
+
+    /** @param array<string, mixed> $trustedContext
+     * @return array{0: User, 1: Tenant, 2: Workspace}|null
+     */
+    private function workspaceScope(array $trustedContext): ?array
+    {
+        $actor = $trustedContext['user'] ?? null;
+        $tenant = $trustedContext['tenant'] ?? null;
+        $workspace = $trustedContext['workspace'] ?? null;
+
+        if (
+            ($trustedContext['conversation_scope'] ?? null) !== 'workspace'
+            || ! $actor instanceof User
+            || ! $tenant instanceof Tenant
+            || ! $workspace instanceof Workspace
+            || (int) $workspace->tenant_id !== (int) $tenant->getKey()
+            || $this->tenantContext->id() !== (int) $tenant->getKey()
+            || $this->workspaceContext->id() !== (int) $workspace->getKey()
+            || ! $workspace->isBusiness()
+            || $workspace->isArchived()
+        ) {
+            return null;
+        }
+
+        return [$actor, $tenant, $workspace];
+    }
+
+    /** @param array<string, mixed> $trustedContext
+     * @return array{0: User, 1: Tenant, 2: Workspace}
+     */
+    private function workspaceScopeOrFail(array $trustedContext): array
+    {
+        return $this->workspaceScope($trustedContext)
+            ?? throw new AuthorizationException('A trusted active business workspace is required.');
+    }
+
+    private function branchId(string $service, int $workspaceId, User $actor): ?int
+    {
+        $id = match ($service) {
+            'hospitality' => $this->hospitality->workspaceEntryBranchId($workspaceId, $actor),
+            'restaurant' => $this->restaurant->workspaceEntryBranchId($workspaceId, $actor),
+            'gaming' => $this->gaming->workspaceEntryBranchId($workspaceId, $actor),
+            default => null,
+        };
+
+        return $id === null ? null : (int) $id;
+    }
+
+    /** @param array<string, mixed> $trustedContext */
+    private function actionIdempotencyKey(array $trustedContext): string
+    {
+        $publicId = $trustedContext['action_public_id'] ?? null;
+        if (! is_string($publicId) || preg_match('/^[0-9a-f-]{36}$/i', $publicId) !== 1) {
+            throw new AuthorizationException('A trusted action identity is required for write execution.');
+        }
+
+        return 'ai-action:'.$publicId;
+    }
+
+    /** @return array<string, mixed> */
+    private function previewSchema(): array
+    {
+        return [
+            'type' => 'object',
+            'additionalProperties' => false,
+            'required' => ['operation', 'workspace_name', 'subject_name', 'summary'],
+            'properties' => [
+                'operation' => ['type' => 'string', 'maxLength' => 100],
+                'workspace_name' => ['type' => 'string', 'maxLength' => 180],
+                'subject_name' => ['type' => 'string', 'maxLength' => 180],
+                'summary' => ['type' => 'string', 'maxLength' => 400],
+            ],
+        ];
+    }
+
+    /** @return array<string, mixed> */
+    private function outputSchema(): array
+    {
+        return [
+            'type' => 'object',
+            'additionalProperties' => false,
+            'required' => ['record_id', 'name', 'kind', 'status'],
+            'properties' => [
+                'record_id' => ['type' => 'integer', 'minimum' => 1],
+                'name' => ['type' => 'string', 'maxLength' => 180],
+                'kind' => ['type' => 'string', 'enum' => ['hospitality', 'restaurant', 'gaming']],
+                'status' => ['type' => 'string', 'enum' => ['created']],
+            ],
+        ];
+    }
+}
+],
+                ],
+            ],
+            'gaming.catalog_service.create' => [
+                'required' => ['name', 'category', 'unit_name', 'unit_price'],
+                'properties' => [
+                    'name' => ['type' => 'string', 'minLength' => 1, 'maxLength' => 120],
+                    'category' => ['type' => 'string', 'enum' => ['food', 'drink', 'accessory', 'rental', 'other']],
+                    'unit_name' => ['type' => 'string', 'minLength' => 1, 'maxLength' => 24],
+                    'unit_price' => ['type' => 'string', 'pattern' => '^[0-9]{1,16}(?:\\.[0-9]{1,4})?        ];
+
+        $schema = $schemas[$key] ?? throw new AuthorizationException('The requested vertical action is unavailable.');
+
+        return [
+            'type' => 'object',
+            'additionalProperties' => false,
+            'required' => $schema['required'],
+            'properties' => $schema['properties'],
+        ];
+    }
+
+    /** @param array<string, mixed> $trustedContext
+     * @return array{0: User, 1: Tenant, 2: Workspace}|null
+     */
+    private function workspaceScope(array $trustedContext): ?array
+    {
+        $actor = $trustedContext['user'] ?? null;
+        $tenant = $trustedContext['tenant'] ?? null;
+        $workspace = $trustedContext['workspace'] ?? null;
+
+        if (
+            ($trustedContext['conversation_scope'] ?? null) !== 'workspace'
+            || ! $actor instanceof User
+            || ! $tenant instanceof Tenant
+            || ! $workspace instanceof Workspace
+            || (int) $workspace->tenant_id !== (int) $tenant->getKey()
+            || $this->tenantContext->id() !== (int) $tenant->getKey()
+            || $this->workspaceContext->id() !== (int) $workspace->getKey()
+            || ! $workspace->isBusiness()
+            || $workspace->isArchived()
+        ) {
+            return null;
+        }
+
+        return [$actor, $tenant, $workspace];
+    }
+
+    /** @param array<string, mixed> $trustedContext
+     * @return array{0: User, 1: Tenant, 2: Workspace}
+     */
+    private function workspaceScopeOrFail(array $trustedContext): array
+    {
+        return $this->workspaceScope($trustedContext)
+            ?? throw new AuthorizationException('A trusted active business workspace is required.');
+    }
+
+    private function branchId(string $service, int $workspaceId, User $actor): ?int
+    {
+        $id = match ($service) {
+            'hospitality' => $this->hospitality->workspaceEntryBranchId($workspaceId, $actor),
+            'restaurant' => $this->restaurant->workspaceEntryBranchId($workspaceId, $actor),
+            'gaming' => $this->gaming->workspaceEntryBranchId($workspaceId, $actor),
+            default => null,
+        };
+
+        return $id === null ? null : (int) $id;
+    }
+
+    /** @param array<string, mixed> $trustedContext */
+    private function actionIdempotencyKey(array $trustedContext): string
+    {
+        $publicId = $trustedContext['action_public_id'] ?? null;
+        if (! is_string($publicId) || preg_match('/^[0-9a-f-]{36}$/i', $publicId) !== 1) {
+            throw new AuthorizationException('A trusted action identity is required for write execution.');
+        }
+
+        return 'ai-action:'.$publicId;
+    }
+
+    /** @return array<string, mixed> */
+    private function previewSchema(): array
+    {
+        return [
+            'type' => 'object',
+            'additionalProperties' => false,
+            'required' => ['operation', 'workspace_name', 'subject_name', 'summary'],
+            'properties' => [
+                'operation' => ['type' => 'string', 'maxLength' => 100],
+                'workspace_name' => ['type' => 'string', 'maxLength' => 180],
+                'subject_name' => ['type' => 'string', 'maxLength' => 180],
+                'summary' => ['type' => 'string', 'maxLength' => 400],
+            ],
+        ];
+    }
+
+    /** @return array<string, mixed> */
+    private function outputSchema(): array
+    {
+        return [
+            'type' => 'object',
+            'additionalProperties' => false,
+            'required' => ['record_id', 'name', 'kind', 'status'],
+            'properties' => [
+                'record_id' => ['type' => 'integer', 'minimum' => 1],
+                'name' => ['type' => 'string', 'maxLength' => 180],
+                'kind' => ['type' => 'string', 'enum' => ['hospitality', 'restaurant', 'gaming']],
+                'status' => ['type' => 'string', 'enum' => ['created']],
+            ],
+        ];
+    }
+}
+],
                 ],
             ],
         ];
