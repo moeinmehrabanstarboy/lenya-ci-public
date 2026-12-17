@@ -20,7 +20,7 @@ Never create an unrestricted route dispatcher, SQL executor, shell executor, or 
 - Existing route inventory records **29 route files**, **545 direct route declarations**, and **131 React pages**. These are source-level counts, not a promise that every route or page has an AI action.
 - The AI navigation allowlist currently registers **69 destinations** (Workspace and private-account destinations combined).
 - Before the Shared Operations expansion, the action catalog contained 24 model-facing source-level tool keys and 3 executable writes.
-- The Shared Operations setup tranche adds five executable writes; the subsequent draft-document tranche adds two more. The current catalog is therefore 74 source-level keys and 53 executable writes, pending exact-head CI.
+- The Shared Operations setup tranche adds five executable writes; the subsequent draft-document tranche adds two more; inventory adjustment/transfer/stocktake adds three; and purchase return adds one. The current catalog is therefore 75 source-level keys and 54 executable writes, pending exact-head CI.
 
 ## Domain matrix
 
@@ -30,7 +30,7 @@ Never create an unrestricted route dispatcher, SQL executor, shell executor, or 
 | Navigation and workspace context | 69 allowlisted destinations; private-account signed navigation; branch directory/staff read; branch create/update | Complete the remaining page destinations and workspace settings, archive/restore, invitations, membership/roles, ownership transfers and tenant/workspace switching with explicit confirmation where context changes. |
 | Personal finance | Private-conversation summary read with owner-only personal-tenant checks | Account create/update/status; transaction create/category/reversal; budgets; saving goals; recurring rules and occurrence generation; calendar/report exports. These require a personal-scope action lifecycle, not the current workspace-only ToolPermissionGuard. |
 | Business finance and accounting | Workspace financial summary, analytics, budget read, project period report and audit read | Accounts/categories/cost centers; journal and transaction posting/reversal; financial documents; payables/receivables and settlement; bank reconciliation; cheque book/cheque lifecycle, reminders, allocations and reversals. Financial posting remains unavailable until risk and approval semantics are proven. |
-| Shared operations and inventory | Inventory read, catalog-product read, operations inventory read | Party, category, warehouse, unit, product, purchase-draft and sales-draft creation plus five status transitions are exposed. Purchase/sales drafts are non-final only; receipt, posting, stock movement, reservation and settlement remain separate.  inventory adjustment/transfer/stocktake; purchase receipt/return and sales posting/return; POS; cash shifts and movements. |
+| Shared operations and inventory | Inventory read, catalog-product read, operations inventory read | Party, category, warehouse, unit and product setup/update/status; purchase/sales draft creation; inventory adjustment, same-branch transfer, stocktake and inventory-only purchase returns are exposed. Purchase receipt remains human-operated because the current domain method also creates a draft payable and queues webhook/SMS notifications. Purchase-return tool schema omits refund and ledger fields. Sales posting/returns, POS, cash shifts and movements remain unexposed pending stronger finance, external-side-effect and risk-policy review. |
 | Store and commerce | Store inventory and product catalogue read | Store sales/purchases/returns, variants, price lists, reservations, customer operations and payments. Separate store permissions/profile gates must be preserved. |
 | Hospitality | Hotel overview and bounded room/rate/reservation/stay/housekeeping reads | Rate, pending reservation and waitlist creation are exposed; reservation/waitlist transitions, check-in/out and cancellation/refund remain restricted. check-in/out; folio items and settlement; housekeeping task create/assign/transition. Guest identity/contact/private notes and payment details must remain protected. |
 | Restaurant | Restaurant overview and bounded menu/table/order/reservation/inventory reads | Menu/category/modifier/recipe management; reservations/waitlist; order create/status/kitchen transitions; bills, settlement and payments. Payment capture and irreversible settlement need stronger risk review. |
@@ -173,7 +173,7 @@ Status tools accept only `active` or `inactive`; the domain service remains auth
 
 The mission is not complete until every supported business operation is explicitly mapped to a tool or intentionally marked human-only, every exposed operation has an automated positive/negative authorization test, every write uses the correct domain service and approval policy, every output is bounded and privacy-reviewed, and the complete route/page inventory has no unexplained gaps. A route merely appearing in the navigation catalog does not count.
 
-**Current status: partial.** Eighteen Shared Operations writes, twelve Hospitality/Restaurant/Gaming writes, four Loyalty writes, two Project Accounting writes and four Manufacturing writes are implemented; exact-head CI must confirm formatting, full SQLite and MySQL. The remaining matrix is still substantially incomplete. The matrix deliberately records the remaining work rather than claiming unrestricted full-app control.
+**Current status: partial.** Twenty-two Shared Operations writes, twelve Hospitality/Restaurant/Gaming writes, four Loyalty writes, two Project Accounting writes and four Manufacturing writes are implemented; exact-head CI must confirm formatting, full SQLite, MySQL and browser validation. The remaining matrix is still substantially incomplete. The matrix deliberately records the remaining work rather than claiming unrestricted full-app control.
 
 
 ## Newly exposed inventory operations
@@ -184,4 +184,13 @@ The mission is not complete until every supported business operation is explicit
 | `operations.inventory.transfer.create` | `SharedOperationsService::transferInventory` | `operations.manage` | Required |
 | `operations.inventory.stocktake.record` | `SharedOperationsService::recordStocktake` | `operations.manage` | Required |
 
-The adjustment tool is quantity-only and cannot set unit cost or opening valuation. Transfers are limited to active warehouses in one authorized branch; cross-branch movement is rejected in favor of the dedicated branch-transfer workflow. Stocktake accepts 1–100 unique products and uses the domain service's reserved-stock/non-negative-stock invariants. Each action requires preview, explicit approval and trusted action idempotency. The new lifecycle regression test is committed; exact-head CI has not yet been observed.
+The adjustment tool is quantity-only and cannot set unit cost or opening valuation. Transfers are limited to active warehouses in one authorized branch; cross-branch movement is rejected in favor of the dedicated branch-transfer workflow. Stocktake accepts 1–100 unique products and uses the domain service's reserved-stock/non-negative-stock invariants. Each action requires preview, explicit approval and trusted action idempotency. The purchase-return action is additionally tested through preview, explicit approval, result verification and replay; its schema intentionally excludes financial refund fields. Exact-head CI has not yet been observed.
+
+
+## Purchase return action boundary
+
+| Tool key | Domain service | Permission | Approval | Boundary |
+|---|---|---|---|---|
+| `operations.purchase.return.create` | `SharedOperationsService::returnPurchase` | `operations.manage` | Required | Only quantities already received on the selected purchase order; 1–100 unique order-item lines, reason required, server-derived idempotency. No refund amount, financial account, category or ledger entry can be supplied. |
+
+Purchase receipt is deliberately not exposed yet: its current domain method also creates a draft payable and queues webhook/SMS notifications. Sales return is also withheld because its workflow can reverse loyalty and inventory-cost journals and can optionally issue a financial refund. These remain human-operated until a dedicated high-impact confirmation/permission path is implemented and tested.
