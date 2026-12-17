@@ -20,7 +20,7 @@ Never create an unrestricted route dispatcher, SQL executor, shell executor, or 
 - Existing route inventory records **29 route files**, **545 direct route declarations**, and **131 React pages**. These are source-level counts, not a promise that every route or page has an AI action.
 - The AI navigation allowlist currently registers **69 destinations** (Workspace and private-account destinations combined).
 - Before the Shared Operations expansion, the action catalog contained 24 model-facing source-level tool keys and 3 executable writes.
-- The Shared Operations setup tranche adds five executable writes; the subsequent draft-document tranche adds two more. The current catalog is therefore 71 source-level keys and 50 executable writes, pending exact-head CI.
+- The Shared Operations setup tranche adds five executable writes; the subsequent draft-document tranche adds two more. The current catalog is therefore 74 source-level keys and 53 executable writes, pending exact-head CI.
 
 ## Domain matrix
 
@@ -174,3 +174,14 @@ Status tools accept only `active` or `inactive`; the domain service remains auth
 The mission is not complete until every supported business operation is explicitly mapped to a tool or intentionally marked human-only, every exposed operation has an automated positive/negative authorization test, every write uses the correct domain service and approval policy, every output is bounded and privacy-reviewed, and the complete route/page inventory has no unexplained gaps. A route merely appearing in the navigation catalog does not count.
 
 **Current status: partial.** Eighteen Shared Operations writes, twelve Hospitality/Restaurant/Gaming writes, four Loyalty writes, two Project Accounting writes and four Manufacturing writes are implemented; exact-head CI must confirm formatting, full SQLite and MySQL. The remaining matrix is still substantially incomplete. The matrix deliberately records the remaining work rather than claiming unrestricted full-app control.
+
+
+## Newly exposed inventory operations
+
+| Tool key | Domain service | Permission | Approval |
+|---|---|---|---|
+| `operations.inventory.adjust.create` | `SharedOperationsService::adjustInventory` | `operations.manage` | Required |
+| `operations.inventory.transfer.create` | `SharedOperationsService::transferInventory` | `operations.manage` | Required |
+| `operations.inventory.stocktake.record` | `SharedOperationsService::recordStocktake` | `operations.manage` | Required |
+
+The adjustment tool is quantity-only and cannot set unit cost or opening valuation. Transfers are limited to active warehouses in one authorized branch; cross-branch movement is rejected in favor of the dedicated branch-transfer workflow. Stocktake accepts 1–100 unique products and uses the domain service's reserved-stock/non-negative-stock invariants. Each action requires preview, explicit approval and trusted action idempotency. The new lifecycle regression test is committed; exact-head CI has not yet been observed.
