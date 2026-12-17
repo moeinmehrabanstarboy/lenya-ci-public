@@ -133,19 +133,24 @@ final class MissionSubmissionService
             throw ValidationException::withMessages(['reason' => 'برای رد مأموریت، ثبت علت الزامی است.']);
         }
 
-        return DB::transaction(function () use ($progress, $reviewer, $decision, $reason): UserMissionProgress {
+        $candidate = UserMissionProgress::query()
+            ->select(['id', 'user_id', 'platform_mission_id'])
+            ->whereKey($progress->getKey())
+            ->firstOrFail();
+
+        return DB::transaction(function () use ($candidate, $reviewer, $decision, $reason): UserMissionProgress {
+            // Keep the same lock order as submission/evaluation: user, mission, progress.
+            $lockedUser = User::query()->whereKey($candidate->user_id)->lockForUpdate()->firstOrFail();
+            $mission = PlatformMission::query()->whereKey($candidate->platform_mission_id)->lockForUpdate()->firstOrFail();
             $lockedProgress = UserMissionProgress::query()
-                ->with('mission')
-                ->whereKey($progress->getKey())
+                ->whereKey($candidate->getKey())
+                ->where('user_id', $lockedUser->getKey())
                 ->lockForUpdate()
                 ->firstOrFail();
-            $lockedUser = User::query()->whereKey($lockedProgress->user_id)->lockForUpdate()->firstOrFail();
 
             if ($lockedProgress->status !== 'submitted') {
                 throw ValidationException::withMessages(['submission' => 'این درخواست قبلاً بررسی شده یا قابل بررسی نیست.']);
             }
-
-            $mission = PlatformMission::query()->whereKey($lockedProgress->platform_mission_id)->lockForUpdate()->firstOrFail();
             $status = $decision === 'approve' ? 'completed' : 'rejected';
             $lockedProgress->forceFill([
                 'status' => $status,
