@@ -3,6 +3,7 @@ import { Wallet } from 'lucide-react';
 
 import AppLayout from '@/layouts/app-layout';
 import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 
 type Ledger = {
@@ -111,7 +112,7 @@ export default function MissionsUserDetail({ user, balance, ledger, progress, re
                             </label>
                             <label className="space-y-1 text-sm">
                                 <span>انقضای امتیاز افزوده‌شده</span>
-                                <input
+                                <Input
                                     type="datetime-local"
                                     value={form.data.expires_at}
                                     onChange={(event) => form.setData('expires_at', event.target.value)}
