@@ -112,6 +112,19 @@ async function handleRequest(request, response) {
     }
 
     if (
+        pathname === '/build/assets/html-fallback-deadbeef.js' &&
+        request.method === 'GET'
+    ) {
+        send(
+            response,
+            200,
+            'text/html; charset=utf-8',
+            '<!doctype html><html><body>Fallback document</body></html>',
+        );
+        return;
+    }
+
+    if (
         pathname.startsWith('/build/assets/') &&
         pathname.endsWith('.js') &&
         request.method === 'GET'
@@ -394,6 +407,24 @@ void describe('Lenya PWA offline, privacy and IndexedDB browser acceptance', () 
         assert.equal(result.count, 256);
         assert.equal(result.oldest, false);
         assert.equal(result.newest, true);
+    });
+
+    void it('does not cache HTML fallback responses served for fingerprinted asset URLs', async () => {
+        const result = await page.evaluate(async () => {
+            const path = '/build/assets/html-fallback-deadbeef.js';
+            const response = await fetch(path);
+            const cache = await caches.open('lenya-static-v1');
+
+            return {
+                status: response.status,
+                contentType: response.headers.get('content-type'),
+                cached: Boolean(await cache.match(path)),
+            };
+        });
+
+        assert.equal(result.status, 200);
+        assert.match(result.contentType ?? '', /^text\/html/i);
+        assert.equal(result.cached, false);
     });
 
     void it('keeps the fingerprinted asset cache bounded during concurrent requests', async () => {
