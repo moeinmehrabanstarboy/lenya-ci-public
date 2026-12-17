@@ -427,6 +427,37 @@ void describe('Lenya PWA offline, privacy and IndexedDB browser acceptance', () 
         assert.equal(result.cached, false);
     });
 
+    void it('evicts a stale HTML cache hit before returning a fingerprinted JavaScript asset', async () => {
+        const result = await page.evaluate(async () => {
+            const path = '/build/assets/stale-cache-deadbeef.js';
+            const cache = await caches.open('lenya-static-v1');
+
+            await cache.put(
+                path,
+                new Response('<!doctype html>stale fallback', {
+                    status: 200,
+                    headers: { 'Content-Type': 'text/html; charset=utf-8' },
+                }),
+            );
+
+            const response = await fetch(path);
+            const responseText = await response.text();
+            const cached = await cache.match(path);
+
+            return {
+                responseContentType: response.headers.get('content-type'),
+                responseText,
+                cachedContentType: cached?.headers.get('content-type'),
+                cachedText: cached ? await cached.text() : null,
+            };
+        });
+
+        assert.match(result.responseContentType ?? '', /^text\\/javascript/i);
+        assert.match(result.responseText, /window\\.__lenyaCachedAsset/);
+        assert.match(result.cachedContentType ?? '', /^text\\/javascript/i);
+        assert.match(result.cachedText ?? '', /window\\.__lenyaCachedAsset/);
+    });
+
     void it('keeps the fingerprinted asset cache bounded during concurrent requests', async () => {
         const result = await page.evaluate(async () => {
             const paths = Array.from({ length: 300 }, (_, index) => {

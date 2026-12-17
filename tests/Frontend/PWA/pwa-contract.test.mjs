@@ -86,7 +86,7 @@ void test('service worker limits cache writes to fingerprinted build assets', ()
     assert.ok(serviceWorker.includes('fetch(request).catch'));
 });
 
-void test('service worker validates asset MIME types before writing to Cache Storage', () => {
+void test('service worker validates network and cached asset MIME types before serving Cache Storage', () => {
     assert.ok(serviceWorker.includes('BUILD_ASSET_MIME_TYPES'));
     assert.ok(
         serviceWorker.includes('function hasExpectedBuildAssetContentType'),
@@ -96,6 +96,12 @@ void test('service worker validates asset MIME types before writing to Cache Sto
             'hasExpectedBuildAssetContentType(url, response)',
         ),
     );
+    assert.ok(
+        serviceWorker.includes(
+            'hasExpectedBuildAssetContentType(url, cached)',
+        ),
+    );
+    assert.ok(serviceWorker.includes('await cache.delete(request)'));
     assert.ok(serviceWorker.includes("css: ['text/css']"));
     assert.ok(serviceWorker.includes("js: ['text/javascript'"));
     assert.ok(serviceWorker.includes("wasm: ['application/wasm']"));

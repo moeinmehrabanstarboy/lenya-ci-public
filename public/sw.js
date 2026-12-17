@@ -154,7 +154,16 @@ self.addEventListener('fetch', (event) => {
                 const cached = await cache.match(request);
 
                 if (cached) {
-                    return cached;
+                    if (
+                        cached.ok &&
+                        hasExpectedBuildAssetContentType(url, cached)
+                    ) {
+                        return cached;
+                    }
+
+                    // Older Service Worker versions may have cached an HTML fallback
+                    // under a versioned asset URL. Never serve it as JavaScript/CSS.
+                    await cache.delete(request);
                 }
 
                 const response = await fetch(request);
