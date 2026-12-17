@@ -74,6 +74,21 @@ class User extends Authenticatable implements MustVerifyEmail, PasskeyUser
         return $this->hasOne(Tenant::class, 'personal_owner_id');
     }
 
+    public function missionProgress(): HasMany
+    {
+        return $this->hasMany(UserMissionProgress::class);
+    }
+
+    public function pointsLedger(): HasMany
+    {
+        return $this->hasMany(UserPointsLedger::class);
+    }
+
+    public function rewardRedemptions(): HasMany
+    {
+        return $this->hasMany(RewardRedemption::class);
+    }
+
     public function branchMemberships(): HasMany
     {
         return $this->hasMany(BranchMembership::class, 'user_id');

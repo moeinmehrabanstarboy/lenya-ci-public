@@ -1,0 +1,202 @@
+<?php
+
+namespace App\Services\PlatformMissions;
+
+use App\Models\PlatformMission;
+use App\Models\PlatformMissionAuditEvent;
+use App\Models\User;
+use App\Models\UserMissionProgress;
+use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\ValidationException;
+
+final class MissionSubmissionService
+{
+    public function __construct(private readonly PointsLedgerService $points) {}
+
+    public function submit(
+        User $user,
+        PlatformMission $mission,
+        ?string $evidenceText,
+        ?array $evidence,
+        bool $consent,
+    ): UserMissionProgress {
+        return DB::transaction(function () use ($user, $mission, $evidenceText, $evidence, $consent): UserMissionProgress {
+            $lockedUser = User::query()->whereKey($user->getKey())->lockForUpdate()->firstOrFail();
+            $lockedMission = PlatformMission::query()->whereKey($mission->getKey())->lockForUpdate()->firstOrFail();
+
+            if (! $lockedMission->isAvailableAt() || $lockedMission->mission_type === 'event'
+                || $lockedMission->verification_method === 'automatic') {
+                throw ValidationException::withMessages(['mission' => 'این مأموریت در حال حاضر قابل ارسال نیست.']);
+            }
+
+            $targets = $lockedMission->target_user_ids;
+            if (is_array($targets) && $targets !== [] && ! in_array((int) $lockedUser->getKey(), array_map('intval', $targets), true)) {
+                throw ValidationException::withMessages(['mission' => 'این مأموریت برای حساب شما تعریف نشده است.']);
+            }
+
+            if ($lockedMission->evidence_required && ! filled($evidenceText) && $evidence === null) {
+                throw ValidationException::withMessages(['evidence' => 'برای این مأموریت ارسال مدرک یا توضیح الزامی است.']);
+            }
+            if ($evidence !== null && ! $consent) {
+                throw ValidationException::withMessages(['evidence_consent' => 'برای نگهداری امن مدرک باید با سیاست نگهداری موافقت کنید.']);
+            }
+
+            $periodKey = $this->periodKey($lockedMission);
+            $progress = UserMissionProgress::query()
+                ->where('user_id', $lockedUser->getKey())
+                ->where('platform_mission_id', $lockedMission->getKey())
+                ->where('period_key', $periodKey)
+                ->lockForUpdate()
+                ->first();
+
+            if ($progress?->status === 'completed' || $progress?->status === 'submitted') {
+                throw ValidationException::withMessages(['mission' => 'برای این دوره، درخواست مأموریت قبلاً ثبت شده است.']);
+            }
+
+            if ($lockedMission->per_user_limit > 0) {
+                $completedByUser = UserMissionProgress::query()
+                    ->where('user_id', $lockedUser->getKey())
+                    ->where('platform_mission_id', $lockedMission->getKey())
+                    ->where('status', 'completed')
+                    ->count();
+                if ($completedByUser >= $lockedMission->per_user_limit) {
+                    throw ValidationException::withMessages(['mission' => 'سقف تکمیل این مأموریت برای شما به پایان رسیده است.']);
+                }
+            }
+
+            if ($lockedMission->cooldown_hours > 0) {
+                $recentCompletion = UserMissionProgress::query()
+                    ->where('user_id', $lockedUser->getKey())
+                    ->where('platform_mission_id', $lockedMission->getKey())
+                    ->where('status', 'completed')
+                    ->where('completed_at', '>', now()->subHours($lockedMission->cooldown_hours))
+                    ->exists();
+                if ($recentCompletion) {
+                    throw ValidationException::withMessages(['mission' => 'هنوز زمان مجاز برای تکرار این مأموریت فرا نرسیده است.']);
+                }
+            }
+
+            if ($progress === null) {
+                $progress = new UserMissionProgress([
+                    'user_id' => $lockedUser->getKey(),
+                    'platform_mission_id' => $lockedMission->getKey(),
+                    'period_key' => $periodKey,
+                ]);
+            }
+
+            $progress->forceFill([
+                'progress_value' => 0,
+                'target_value' => 1,
+                'status' => 'submitted',
+                'evidence_text' => $evidenceText,
+                'evidence_path' => $evidence['path'] ?? null,
+                'evidence_original_name' => $evidence['original_name'] ?? null,
+                'evidence_mime_type' => $evidence['mime_type'] ?? null,
+                'evidence_size_bytes' => $evidence['size_bytes'] ?? null,
+                'evidence_consent_at' => $evidence !== null ? now() : null,
+                'evidence_consent_version' => $evidence !== null ? config('platform_missions.evidence_consent_version') : null,
+                'evidence_retention_until' => $evidence !== null
+                    ? now()->addDays((int) $lockedMission->evidence_retention_days)
+                    : null,
+                'evidence_purged_at' => null,
+                'reviewer_id' => null,
+                'review_note' => null,
+                'submitted_at' => now(),
+                'reviewed_at' => null,
+                'completed_at' => null,
+            ])->save();
+
+            PlatformMissionAuditEvent::query()->create([
+                'subject_user_id' => $lockedUser->getKey(),
+                'event_key' => 'mission.submitted',
+                'subject_type' => PlatformMission::class,
+                'subject_id' => $lockedMission->getKey(),
+                'metadata' => ['progress_id' => $progress->getKey(), 'has_evidence_file' => $evidence !== null],
+                'occurred_at' => now(),
+            ]);
+
+            return $progress->fresh();
+        }, 3);
+    }
+
+    public function review(
+        UserMissionProgress $progress,
+        User $reviewer,
+        string $decision,
+        ?string $reason = null,
+    ): UserMissionProgress {
+        if (! in_array($decision, ['approve', 'reject'], true)) {
+            throw ValidationException::withMessages(['decision' => 'تصمیم بررسی معتبر نیست.']);
+        }
+        if ($decision === 'reject' && ! filled($reason)) {
+            throw ValidationException::withMessages(['reason' => 'برای رد مأموریت، ثبت علت الزامی است.']);
+        }
+
+        return DB::transaction(function () use ($progress, $reviewer, $decision, $reason): UserMissionProgress {
+            $lockedProgress = UserMissionProgress::query()
+                ->with('mission')
+                ->whereKey($progress->getKey())
+                ->lockForUpdate()
+                ->firstOrFail();
+            $lockedUser = User::query()->whereKey($lockedProgress->user_id)->lockForUpdate()->firstOrFail();
+
+            if ($lockedProgress->status !== 'submitted') {
+                throw ValidationException::withMessages(['submission' => 'این درخواست قبلاً بررسی شده یا قابل بررسی نیست.']);
+            }
+
+            $mission = PlatformMission::query()->whereKey($lockedProgress->platform_mission_id)->lockForUpdate()->firstOrFail();
+            $status = $decision === 'approve' ? 'completed' : 'rejected';
+            $lockedProgress->forceFill([
+                'status' => $status,
+                'reviewer_id' => $reviewer->getKey(),
+                'review_note' => $reason,
+                'reviewed_at' => now(),
+                'completed_at' => $decision === 'approve' ? now() : null,
+            ])->save();
+
+            if ($decision === 'approve') {
+                $days = $mission->points_expire_days
+                    ?? (int) config('platform_missions.points_expire_days', 365);
+                $expiresAt = $days > 0 ? now()->addDays($days) : null;
+
+                $this->points->credit(
+                    $lockedUser,
+                    (int) $mission->points_reward,
+                    'تأیید مدیر برای مأموریت: '.$mission->title,
+                    'mission:'.$mission->getKey().':user:'.$lockedUser->getKey().':period:'.$lockedProgress->period_key,
+                    'platform_mission',
+                    (int) $mission->getKey(),
+                    $reviewer,
+                    $expiresAt,
+                    'mission_award',
+                    ['progress_id' => $lockedProgress->getKey()],
+                );
+            }
+
+            PlatformMissionAuditEvent::query()->create([
+                'actor_user_id' => $reviewer->getKey(),
+                'subject_user_id' => $lockedUser->getKey(),
+                'event_key' => $decision === 'approve' ? 'mission.approved' : 'mission.rejected',
+                'subject_type' => UserMissionProgress::class,
+                'subject_id' => $lockedProgress->getKey(),
+                'metadata' => ['mission_id' => $mission->getKey(), 'reason' => $reason],
+                'occurred_at' => now(),
+            ]);
+
+            return $lockedProgress->fresh();
+        }, 3);
+    }
+
+    private function periodKey(PlatformMission $mission): string
+    {
+        $now = Carbon::now(config('platform_missions.timezone', 'Asia/Tehran'));
+
+        return match ($mission->recurrence) {
+            'daily' => $now->format('Y-m-d'),
+            'weekly' => $now->format('o-W'),
+            'monthly' => $now->format('Y-m'),
+            default => 'once',
+        };
+    }
+}

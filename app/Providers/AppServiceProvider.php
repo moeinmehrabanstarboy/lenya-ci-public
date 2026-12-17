@@ -3,6 +3,7 @@
 namespace App\Providers;
 
 use App\Services\DataExchange\ExportAdapterRegistry;
+use App\Services\PlatformMissions\MissionEvaluator;
 use App\Services\DataExchange\ImportAdapterRegistry;
 use App\Services\DataExchange\InventoryExportAdapter;
 use App\Services\DataExchange\LedgerExportAdapter;
@@ -113,6 +114,22 @@ class AppServiceProvider extends ServiceProvider
         $this->configureGrowthRateLimiting();
         $this->configureHospitalityRateLimiting();
         $this->configureSecurityEventLogging();
+        $this->configurePlatformMissionEvents();
+    }
+
+    /**
+     * Award event missions only from trusted Laravel lifecycle events.
+     */
+    protected function configurePlatformMissionEvents(): void
+    {
+        Event::listen(Registered::class, static function (Registered $event): void {
+            app(MissionEvaluator::class)->evaluate($event->user, 'auth.user_registered');
+        });
+
+        Event::listen(Verified::class, static function (Verified $event): void {
+            app(MissionEvaluator::class)->evaluate($event->user, 'auth.email_verified');
+            app(MissionEvaluator::class)->evaluate($event->user, 'user.profile_completed');
+        });
     }
 
     /**

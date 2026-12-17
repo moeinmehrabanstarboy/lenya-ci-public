@@ -8,6 +8,7 @@ use App\Models\Tenant;
 use App\Models\User;
 use App\Models\Workspace;
 use App\Support\Tenancy\CurrentTenant;
+use App\Services\PlatformMissions\MissionEvaluator;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 
@@ -26,7 +27,7 @@ class ProvisionPersonalTenant
      */
     public function execute(User $user): Tenant
     {
-        return DB::transaction(function () use ($user): Tenant {
+        $tenant = DB::transaction(function () use ($user): Tenant {
             $lockedUser = User::query()
                 ->whereKey($user->getKey())
                 ->lockForUpdate()
@@ -98,6 +99,10 @@ class ProvisionPersonalTenant
 
             return $tenant;
         });
+
+        app(MissionEvaluator::class)->evaluate($user, 'user.personal_workspace_provisioned', (int) $tenant->getKey());
+
+        return $tenant;
     }
 
     private function ensurePersonalSubscription(Tenant $tenant, User $owner): void

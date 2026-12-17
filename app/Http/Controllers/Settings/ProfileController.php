@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Settings;
 
 use App\Http\Controllers\Controller;
 use App\Models\User;
+use App\Services\PlatformMissions\MissionEvaluator;
 use App\Http\Requests\Settings\ProfileDeleteRequest;
 use App\Http\Requests\Settings\ProfileUpdateRequest;
 use Illuminate\Contracts\Auth\MustVerifyEmail;
@@ -40,6 +41,8 @@ class ProfileController extends Controller
         }
 
         $user->save();
+
+        app(MissionEvaluator::class)->evaluate($user, 'user.profile_completed');
 
         if ($emailChanged) {
             Log::notice('security.identity.email_changed', [
