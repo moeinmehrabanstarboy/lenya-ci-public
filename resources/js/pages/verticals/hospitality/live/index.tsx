@@ -2128,9 +2128,13 @@ export default function HospitalityLiveOperations() {
                         >
                             <div className="mb-4 flex flex-col gap-3 rounded-2xl border border-primary/20 bg-primary/5 p-4 sm:flex-row sm:items-center sm:justify-between">
                                 <div className="space-y-1">
-                                    <p className="font-semibold">تجربه جدید ثبت رزرو</p>
+                                    <p className="font-semibold">
+                                        تجربه جدید ثبت رزرو
+                                    </p>
                                     <p className="text-sm leading-6 text-muted-foreground">
-                                        تاریخ‌ها، ظرفیت، اطلاعات رزروکننده و بازبینی مبلغ را در چند گام ساده تکمیل کنید.
+                                        تاریخ‌ها، ظرفیت، اطلاعات رزروکننده و
+                                        بازبینی مبلغ را در چند گام ساده تکمیل
+                                        کنید.
                                     </p>
                                 </div>
                                 <Button asChild className="min-h-11 shrink-0">
@@ -2141,344 +2145,398 @@ export default function HospitalityLiveOperations() {
                                 </Button>
                             </div>
                             <details
-                                open={Object.keys(props.errors ?? {}).length > 0}
+                                open={
+                                    Object.keys(props.errors ?? {}).length > 0
+                                }
                                 className="rounded-xl border border-border/70 bg-background/50 p-3"
                             >
-                                <summary className="min-h-10 cursor-pointer select-none py-2 text-sm font-medium text-muted-foreground">
+                                <summary className="min-h-10 cursor-pointer py-2 text-sm font-medium text-muted-foreground select-none">
                                     فرم تک‌صفحه‌ای قدیمی (روش جایگزین)
                                 </summary>
                                 <div className="pt-3">
-                            <form
-                                onSubmit={createReservation}
-                                className="grid gap-3 sm:grid-cols-2"
-                            >
-                                <label className="grid gap-1 text-sm">
-                                    تاریخ ورود
-                                    <Input
-                                        required
-                                        type="date"
-                                        min={getTehranTodayGregorianDate()}
-                                        value={arrivalDate}
-                                        onChange={(event) => {
-                                            setArrivalDate(event.target.value);
-                                            setAvailabilityRooms(null);
-                                            setReservationRoom('');
-                                            setReservationRate('');
-                                        }}
-                                        className="h-10 rounded-md border bg-background px-3"
-                                    />
-                                </label>
-                                <label className="grid gap-1 text-sm">
-                                    تاریخ خروج
-                                    <Input
-                                        required
-                                        type="date"
-                                        min={arrivalDate}
-                                        value={departureDate}
-                                        onChange={(event) => {
-                                            setDepartureDate(
-                                                event.target.value,
-                                            );
-                                            setAvailabilityRooms(null);
-                                            setReservationRoom('');
-                                            setReservationRate('');
-                                        }}
-                                        className="h-10 rounded-md border bg-background px-3"
-                                    />
-                                </label>
-                                <label className="grid gap-1 text-sm">
-                                    ساعت ورود (اختیاری)
-                                    <Input
-                                        type="time"
-                                        value={arrivalTime}
-                                        onChange={(event) =>
-                                            setArrivalTime(event.target.value)
-                                        }
-                                        className="h-10 rounded-md border bg-background px-3"
-                                    />
-                                </label>
-                                <label className="grid gap-1 text-sm">
-                                    ساعت خروج (اختیاری)
-                                    <Input
-                                        type="time"
-                                        value={departureTime}
-                                        onChange={(event) =>
-                                            setDepartureTime(event.target.value)
-                                        }
-                                        className="h-10 rounded-md border bg-background px-3"
-                                    />
-                                </label>
-                                <label className="grid gap-1 text-sm">
-                                    تعداد مهمان
-                                    <input
-                                        required
-                                        type="number"
-                                        min={1}
-                                        max={300}
-                                        value={guestCount}
-                                        onChange={(event) => {
-                                            setGuestCount(event.target.value);
-                                            setAvailabilityRooms(null);
-                                            setReservationRoom('');
-                                            setReservationRate('');
-                                        }}
-                                        className="h-10 rounded-md border bg-background px-3"
-                                    />
-                                </label>
-                                <div className="flex items-end">
-                                    <Button
-                                        type="button"
-                                        variant="outline"
-                                        className="w-full"
-                                        disabled={
-                                            checkingAvailability ||
-                                            !props.canManage ||
-                                            !departureDate ||
-                                            departureDate <= arrivalDate
-                                        }
-                                        onClick={checkAvailability}
+                                    <form
+                                        onSubmit={createReservation}
+                                        className="grid gap-3 sm:grid-cols-2"
                                     >
-                                        <RefreshCw
-                                            className={
-                                                'size-4 ' +
-                                                (checkingAvailability
-                                                    ? 'animate-spin'
-                                                    : '')
-                                            }
-                                        />{' '}
-                                        {checkingAvailability
-                                            ? 'در حال بررسی ظرفیت'
-                                            : 'بررسی ظرفیت و تعرفه'}
-                                    </Button>
-                                </div>
-                                {availabilityRooms !== null && (
-                                    <label className="grid gap-1 text-sm">
-                                        اتاق آزاد در این بازه
-                                        <select
-                                            required
-                                            value={reservationRoom}
-                                            onChange={(event) => {
-                                                setReservationRoom(
-                                                    event.target.value,
-                                                );
-                                                setReservationRate('');
-                                            }}
-                                            className="h-10 rounded-md border bg-background px-3"
-                                        >
-                                            <option value="">
-                                                انتخاب اتاق
-                                            </option>
-                                            {availableRooms.map((room) => (
-                                                <option
-                                                    key={room.id}
-                                                    value={room.id}
-                                                >
-                                                    اتاق {room.roomNumber} ·{' '}
-                                                    {room.roomTypeName} · ظرفیت{' '}
-                                                    {room.capacity}
-                                                </option>
-                                            ))}
-                                        </select>
-                                    </label>
-                                )}
-                                {availabilityRooms !== null && (
-                                    <label className="grid gap-1 text-sm">
-                                        تعرفه معتبر برای تمام شب‌ها
-                                        <select
-                                            required
-                                            value={reservationRate}
-                                            onChange={(event) =>
-                                                setReservationRate(
-                                                    event.target.value,
-                                                )
-                                            }
-                                            className="h-10 rounded-md border bg-background px-3"
-                                        >
-                                            <option value="">
-                                                انتخاب تعرفه
-                                            </option>
-                                            {applicableRates.map((rate) => (
-                                                <option
-                                                    key={rate.id}
-                                                    value={rate.id}
-                                                >
-                                                    {rate.name} ·{' '}
-                                                    {rate.nightlyRate}{' '}
-                                                    {rate.currency} / شب
-                                                </option>
-                                            ))}
-                                        </select>
-                                    </label>
-                                )}
-                                <label className="grid gap-1 text-sm">
-                                    نام مهمان
-                                    <input
-                                        required
-                                        maxLength={180}
-                                        value={guestName}
-                                        onChange={(event) =>
-                                            setGuestName(event.target.value)
-                                        }
-                                        className="h-10 rounded-md border bg-background px-3"
-                                    />
-                                </label>
-                                <label className="grid gap-1 text-sm">
-                                    ایمیل (اختیاری)
-                                    <input
-                                        type="email"
-                                        maxLength={190}
-                                        value={guestEmail}
-                                        onChange={(event) =>
-                                            setGuestEmail(event.target.value)
-                                        }
-                                        className="h-10 rounded-md border bg-background px-3"
-                                    />
-                                </label>
-                                <label className="grid gap-1 text-sm">
-                                    تلفن (اختیاری)
-                                    <input
-                                        maxLength={40}
-                                        value={guestPhone}
-                                        onChange={(event) =>
-                                            setGuestPhone(event.target.value)
-                                        }
-                                        className="h-10 rounded-md border bg-background px-3"
-                                    />
-                                </label>
-                                {props.canSettle && (
-                                    <label className="grid gap-1 text-sm">
-                                        مالیات رزرو (%)
-                                        <input
-                                            type="number"
-                                            min="0"
-                                            max="100"
-                                            step="0.0001"
-                                            value={reservationTaxRate}
-                                            onChange={(event) =>
-                                                setReservationTaxRate(
-                                                    event.target.value,
-                                                )
-                                            }
-                                            className="h-10 rounded-md border bg-background px-3"
-                                        />
-                                    </label>
-                                )}
-                                <label className="grid gap-1 text-sm">
-                                    پیش‌پرداخت ({workspace.currency})
-                                    <MoneyInput
-                                        value={reservationDepositAmount}
-                                        onValueChange={
-                                            setReservationDepositAmount
-                                        }
-                                        currency={workspace.currency}
-                                        min="0"
-                                        showTomanEquivalent
-                                    />
-                                </label>
-                                {props.canSettle && depositAmountIsPositive && (
-                                    <div className="grid gap-2 sm:col-span-2">
-                                        {reservationDepositAccounts.length >
-                                        0 ? (
+                                        <label className="grid gap-1 text-sm">
+                                            تاریخ ورود
+                                            <Input
+                                                required
+                                                type="date"
+                                                min={getTehranTodayGregorianDate()}
+                                                value={arrivalDate}
+                                                onChange={(event) => {
+                                                    setArrivalDate(
+                                                        event.target.value,
+                                                    );
+                                                    setAvailabilityRooms(null);
+                                                    setReservationRoom('');
+                                                    setReservationRate('');
+                                                }}
+                                                className="h-10 rounded-md border bg-background px-3"
+                                            />
+                                        </label>
+                                        <label className="grid gap-1 text-sm">
+                                            تاریخ خروج
+                                            <Input
+                                                required
+                                                type="date"
+                                                min={arrivalDate}
+                                                value={departureDate}
+                                                onChange={(event) => {
+                                                    setDepartureDate(
+                                                        event.target.value,
+                                                    );
+                                                    setAvailabilityRooms(null);
+                                                    setReservationRoom('');
+                                                    setReservationRate('');
+                                                }}
+                                                className="h-10 rounded-md border bg-background px-3"
+                                            />
+                                        </label>
+                                        <label className="grid gap-1 text-sm">
+                                            ساعت ورود (اختیاری)
+                                            <Input
+                                                type="time"
+                                                value={arrivalTime}
+                                                onChange={(event) =>
+                                                    setArrivalTime(
+                                                        event.target.value,
+                                                    )
+                                                }
+                                                className="h-10 rounded-md border bg-background px-3"
+                                            />
+                                        </label>
+                                        <label className="grid gap-1 text-sm">
+                                            ساعت خروج (اختیاری)
+                                            <Input
+                                                type="time"
+                                                value={departureTime}
+                                                onChange={(event) =>
+                                                    setDepartureTime(
+                                                        event.target.value,
+                                                    )
+                                                }
+                                                className="h-10 rounded-md border bg-background px-3"
+                                            />
+                                        </label>
+                                        <label className="grid gap-1 text-sm">
+                                            تعداد مهمان
+                                            <input
+                                                required
+                                                type="number"
+                                                min={1}
+                                                max={300}
+                                                value={guestCount}
+                                                onChange={(event) => {
+                                                    setGuestCount(
+                                                        event.target.value,
+                                                    );
+                                                    setAvailabilityRooms(null);
+                                                    setReservationRoom('');
+                                                    setReservationRate('');
+                                                }}
+                                                className="h-10 rounded-md border bg-background px-3"
+                                            />
+                                        </label>
+                                        <div className="flex items-end">
+                                            <Button
+                                                type="button"
+                                                variant="outline"
+                                                className="w-full"
+                                                disabled={
+                                                    checkingAvailability ||
+                                                    !props.canManage ||
+                                                    !departureDate ||
+                                                    departureDate <= arrivalDate
+                                                }
+                                                onClick={checkAvailability}
+                                            >
+                                                <RefreshCw
+                                                    className={
+                                                        'size-4 ' +
+                                                        (checkingAvailability
+                                                            ? 'animate-spin'
+                                                            : '')
+                                                    }
+                                                />{' '}
+                                                {checkingAvailability
+                                                    ? 'در حال بررسی ظرفیت'
+                                                    : 'بررسی ظرفیت و تعرفه'}
+                                            </Button>
+                                        </div>
+                                        {availabilityRooms !== null && (
                                             <label className="grid gap-1 text-sm">
-                                                حساب دریافت پیش‌پرداخت
+                                                اتاق آزاد در این بازه
                                                 <select
                                                     required
-                                                    value={
-                                                        reservationDepositAccount
-                                                    }
+                                                    value={reservationRoom}
+                                                    onChange={(event) => {
+                                                        setReservationRoom(
+                                                            event.target.value,
+                                                        );
+                                                        setReservationRate('');
+                                                    }}
+                                                    className="h-10 rounded-md border bg-background px-3"
+                                                >
+                                                    <option value="">
+                                                        انتخاب اتاق
+                                                    </option>
+                                                    {availableRooms.map(
+                                                        (room) => (
+                                                            <option
+                                                                key={room.id}
+                                                                value={room.id}
+                                                            >
+                                                                اتاق{' '}
+                                                                {
+                                                                    room.roomNumber
+                                                                }{' '}
+                                                                ·{' '}
+                                                                {
+                                                                    room.roomTypeName
+                                                                }{' '}
+                                                                · ظرفیت{' '}
+                                                                {room.capacity}
+                                                            </option>
+                                                        ),
+                                                    )}
+                                                </select>
+                                            </label>
+                                        )}
+                                        {availabilityRooms !== null && (
+                                            <label className="grid gap-1 text-sm">
+                                                تعرفه معتبر برای تمام شب‌ها
+                                                <select
+                                                    required
+                                                    value={reservationRate}
                                                     onChange={(event) =>
-                                                        setReservationDepositAccount(
+                                                        setReservationRate(
                                                             event.target.value,
                                                         )
                                                     }
                                                     className="h-10 rounded-md border bg-background px-3"
                                                 >
                                                     <option value="">
-                                                        انتخاب حساب مالی
+                                                        انتخاب تعرفه
                                                     </option>
-                                                    {reservationDepositAccounts.map(
-                                                        (account) => (
+                                                    {applicableRates.map(
+                                                        (rate) => (
                                                             <option
-                                                                key={account.id}
-                                                                value={
-                                                                    account.id
-                                                                }
+                                                                key={rate.id}
+                                                                value={rate.id}
                                                             >
-                                                                {account.name}
+                                                                {rate.name} ·{' '}
+                                                                {
+                                                                    rate.nightlyRate
+                                                                }{' '}
+                                                                {rate.currency}{' '}
+                                                                / شب
                                                             </option>
                                                         ),
                                                     )}
                                                 </select>
                                             </label>
-                                        ) : (
-                                            <div
-                                                role="status"
-                                                className="flex flex-col gap-3 rounded-2xl border border-dashed border-amber-500/40 bg-amber-500/5 p-4 sm:flex-row sm:items-center sm:justify-between"
-                                            >
-                                                <div className="space-y-1">
-                                                    <p className="text-sm font-semibold">
-                                                        هنوز حسابی برای دریافت
-                                                        پیش‌پرداخت در دسترس نیست
-                                                    </p>
-                                                    <p className="text-xs leading-6 text-muted-foreground">
-                                                        برای ثبت مبلغ پیش‌پرداخت،
-                                                        یک حساب مالی فعال با
-                                                        واحد پول{' '}
-                                                        {workspace.currency}{' '}
-                                                        برای این شعبه یا کل فضای
-                                                        کاری بسازید.
-                                                    </p>
-                                                </div>
-                                                <Button
-                                                    type="button"
-                                                    variant="outline"
-                                                    onClick={() =>
-                                                        setAccountGuideOpen(
-                                                            true,
+                                        )}
+                                        <label className="grid gap-1 text-sm">
+                                            نام مهمان
+                                            <input
+                                                required
+                                                maxLength={180}
+                                                value={guestName}
+                                                onChange={(event) =>
+                                                    setGuestName(
+                                                        event.target.value,
+                                                    )
+                                                }
+                                                className="h-10 rounded-md border bg-background px-3"
+                                            />
+                                        </label>
+                                        <label className="grid gap-1 text-sm">
+                                            ایمیل (اختیاری)
+                                            <input
+                                                type="email"
+                                                maxLength={190}
+                                                value={guestEmail}
+                                                onChange={(event) =>
+                                                    setGuestEmail(
+                                                        event.target.value,
+                                                    )
+                                                }
+                                                className="h-10 rounded-md border bg-background px-3"
+                                            />
+                                        </label>
+                                        <label className="grid gap-1 text-sm">
+                                            تلفن (اختیاری)
+                                            <input
+                                                maxLength={40}
+                                                value={guestPhone}
+                                                onChange={(event) =>
+                                                    setGuestPhone(
+                                                        event.target.value,
+                                                    )
+                                                }
+                                                className="h-10 rounded-md border bg-background px-3"
+                                            />
+                                        </label>
+                                        {props.canSettle && (
+                                            <label className="grid gap-1 text-sm">
+                                                مالیات رزرو (%)
+                                                <input
+                                                    type="number"
+                                                    min="0"
+                                                    max="100"
+                                                    step="0.0001"
+                                                    value={reservationTaxRate}
+                                                    onChange={(event) =>
+                                                        setReservationTaxRate(
+                                                            event.target.value,
                                                         )
                                                     }
-                                                    className="shrink-0"
-                                                >
-                                                    راهنمای ساخت حساب
-                                                </Button>
-                                            </div>
+                                                    className="h-10 rounded-md border bg-background px-3"
+                                                />
+                                            </label>
                                         )}
-                                    </div>
-                                )}
-                                {availabilityRooms !== null &&
-                                    availabilityRooms.length === 0 && (
-                                        <p className="rounded-lg border border-dashed p-3 text-sm text-muted-foreground sm:col-span-2">
-                                            اتاقی با ظرفیت و تعرفه معتبر در بازه
-                                            انتخابی در دسترس نیست.
-                                        </p>
-                                    )}
-                                {selectedRate && departureDate && (
-                                    <p className="text-sm text-muted-foreground sm:col-span-2">
-                                        پیش‌نمایش پایه:{' '}
-                                        {selectedRate.nightlyRate} ×{' '}
-                                        {nightsBetween(
-                                            arrivalDate,
-                                            departureDate,
-                                        )}{' '}
-                                        شب · مالیات {reservationTaxRate}%.
-                                        محاسبه قطعی و کنترل مبلغ در سرور انجام
-                                        می‌شود.
-                                    </p>
-                                )}
-                                <Button
-                                    type="submit"
-                                    disabled={
-                                        busy ||
-                                        !props.canManage ||
-                                        availabilityRooms === null ||
-                                        !selectedReservationRoom ||
-                                        !selectedRate
-                                    }
-                                    className="sm:col-span-2"
-                                >
-                                    <Plus className="size-4" /> ثبت رزرو
-                                </Button>
-                            </form>
+                                        <label className="grid gap-1 text-sm">
+                                            پیش‌پرداخت ({workspace.currency})
+                                            <MoneyInput
+                                                value={reservationDepositAmount}
+                                                onValueChange={
+                                                    setReservationDepositAmount
+                                                }
+                                                currency={workspace.currency}
+                                                min="0"
+                                                showTomanEquivalent
+                                            />
+                                        </label>
+                                        {props.canSettle &&
+                                            depositAmountIsPositive && (
+                                                <div className="grid gap-2 sm:col-span-2">
+                                                    {reservationDepositAccounts.length >
+                                                    0 ? (
+                                                        <label className="grid gap-1 text-sm">
+                                                            حساب دریافت
+                                                            پیش‌پرداخت
+                                                            <select
+                                                                required
+                                                                value={
+                                                                    reservationDepositAccount
+                                                                }
+                                                                onChange={(
+                                                                    event,
+                                                                ) =>
+                                                                    setReservationDepositAccount(
+                                                                        event
+                                                                            .target
+                                                                            .value,
+                                                                    )
+                                                                }
+                                                                className="h-10 rounded-md border bg-background px-3"
+                                                            >
+                                                                <option value="">
+                                                                    انتخاب حساب
+                                                                    مالی
+                                                                </option>
+                                                                {reservationDepositAccounts.map(
+                                                                    (
+                                                                        account,
+                                                                    ) => (
+                                                                        <option
+                                                                            key={
+                                                                                account.id
+                                                                            }
+                                                                            value={
+                                                                                account.id
+                                                                            }
+                                                                        >
+                                                                            {
+                                                                                account.name
+                                                                            }
+                                                                        </option>
+                                                                    ),
+                                                                )}
+                                                            </select>
+                                                        </label>
+                                                    ) : (
+                                                        <div
+                                                            role="status"
+                                                            className="flex flex-col gap-3 rounded-2xl border border-dashed border-amber-500/40 bg-amber-500/5 p-4 sm:flex-row sm:items-center sm:justify-between"
+                                                        >
+                                                            <div className="space-y-1">
+                                                                <p className="text-sm font-semibold">
+                                                                    هنوز حسابی
+                                                                    برای دریافت
+                                                                    پیش‌پرداخت در
+                                                                    دسترس نیست
+                                                                </p>
+                                                                <p className="text-xs leading-6 text-muted-foreground">
+                                                                    برای ثبت
+                                                                    مبلغ
+                                                                    پیش‌پرداخت،
+                                                                    یک حساب مالی
+                                                                    فعال با واحد
+                                                                    پول{' '}
+                                                                    {
+                                                                        workspace.currency
+                                                                    }{' '}
+                                                                    برای این
+                                                                    شعبه یا کل
+                                                                    فضای کاری
+                                                                    بسازید.
+                                                                </p>
+                                                            </div>
+                                                            <Button
+                                                                type="button"
+                                                                variant="outline"
+                                                                onClick={() =>
+                                                                    setAccountGuideOpen(
+                                                                        true,
+                                                                    )
+                                                                }
+                                                                className="shrink-0"
+                                                            >
+                                                                راهنمای ساخت
+                                                                حساب
+                                                            </Button>
+                                                        </div>
+                                                    )}
+                                                </div>
+                                            )}
+                                        {availabilityRooms !== null &&
+                                            availabilityRooms.length === 0 && (
+                                                <p className="rounded-lg border border-dashed p-3 text-sm text-muted-foreground sm:col-span-2">
+                                                    اتاقی با ظرفیت و تعرفه معتبر
+                                                    در بازه انتخابی در دسترس
+                                                    نیست.
+                                                </p>
+                                            )}
+                                        {selectedRate && departureDate && (
+                                            <p className="text-sm text-muted-foreground sm:col-span-2">
+                                                پیش‌نمایش پایه:{' '}
+                                                {selectedRate.nightlyRate} ×{' '}
+                                                {nightsBetween(
+                                                    arrivalDate,
+                                                    departureDate,
+                                                )}{' '}
+                                                شب · مالیات {reservationTaxRate}
+                                                %. محاسبه قطعی و کنترل مبلغ در
+                                                سرور انجام می‌شود.
+                                            </p>
+                                        )}
+                                        <Button
+                                            type="submit"
+                                            disabled={
+                                                busy ||
+                                                !props.canManage ||
+                                                availabilityRooms === null ||
+                                                !selectedReservationRoom ||
+                                                !selectedRate
+                                            }
+                                            className="sm:col-span-2"
+                                        >
+                                            <Plus className="size-4" /> ثبت رزرو
+                                        </Button>
+                                    </form>
                                 </div>
                             </details>
                         </TaskDisclosure>

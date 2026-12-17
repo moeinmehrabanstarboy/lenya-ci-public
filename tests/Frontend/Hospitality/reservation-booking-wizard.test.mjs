@@ -4,19 +4,37 @@ import { readFileSync } from 'node:fs';
 
 const read = (path) => readFileSync(path, 'utf8');
 
-const wizard = read('resources/js/pages/verticals/hospitality/reservations/create.tsx');
-const controller = read('app/Http/Controllers/Workspaces/HospitalityController.php');
+const wizard = read(
+    'resources/js/pages/verticals/hospitality/reservations/create.tsx',
+);
+const controller = read(
+    'app/Http/Controllers/Workspaces/HospitalityController.php',
+);
 const routes = read('routes/hospitality.php');
-const operations = read('resources/js/pages/verticals/hospitality/live/index.tsx');
+const operations = read(
+    'resources/js/pages/verticals/hospitality/live/index.tsx',
+);
 
 await test('Hospitality exposes a dedicated wizard page under the existing workspace and branch middleware', () => {
-    assert.match(routes, /Route::get\('\/reservations\/new', \[HospitalityController::class, 'reservationWizardPage'\]\)/);
-    assert.match(controller, /function reservationWizardPage\([\s\S]*?HospitalityService \$hospitality[\s\S]*?\$hospitality->pageData\(\$workspace, \$branch, \$request->user\(\)\)/);
+    assert.match(
+        routes,
+        /Route::get\('\/reservations\/new', \[HospitalityController::class, 'reservationWizardPage'\]\)/,
+    );
+    assert.match(
+        controller,
+        /function reservationWizardPage\([\s\S]*?HospitalityService \$hospitality[\s\S]*?\$hospitality->pageData\(\$workspace, \$branch, \$request->user\(\)\)/,
+    );
     assert.match(controller, /'verticals\/hospitality\/reservations\/create'/);
 });
 
 await test('wizard provides the five expected booking stages and a Persian date range calendar', () => {
-    for (const label of ['تاریخ اقامت', 'جزئیات اقامت', 'رزروکننده', 'بازبینی', 'ثبت نهایی']) {
+    for (const label of [
+        'تاریخ اقامت',
+        'جزئیات اقامت',
+        'رزروکننده',
+        'بازبینی',
+        'ثبت نهایی',
+    ]) {
         assert.ok(wizard.includes(label), 'missing stage: ' + label);
     }
 

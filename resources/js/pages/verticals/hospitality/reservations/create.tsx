@@ -149,7 +149,13 @@ function dateInTimezone(timeZone: string): string {
                 .map((part) => [part.type, part.value]),
         );
 
-        return String(values.year) + '-' + String(values.month) + '-' + String(values.day);
+        return (
+            String(values.year) +
+            '-' +
+            String(values.month) +
+            '-' +
+            String(values.day)
+        );
     } catch {
         return getTehranTodayGregorianDate();
     }
@@ -197,10 +203,12 @@ function PersianDateRangeCalendar({
                     <button
                         type="button"
                         onClick={() =>
-                            setVisibleMonth((current) => shiftMonth(current, -1))
+                            setVisibleMonth((current) =>
+                                shiftMonth(current, -1),
+                            )
                         }
                         aria-label="ماه قبل"
-                        className="flex size-10 items-center justify-center rounded-xl border border-border bg-background transition hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                        className="flex size-10 items-center justify-center rounded-xl border border-border bg-background transition hover:bg-muted focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
                     >
                         <ChevronRight className="size-4" />
                     </button>
@@ -210,7 +218,7 @@ function PersianDateRangeCalendar({
                             setVisibleMonth((current) => shiftMonth(current, 1))
                         }
                         aria-label="ماه بعد"
-                        className="flex size-10 items-center justify-center rounded-xl border border-border bg-background transition hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                        className="flex size-10 items-center justify-center rounded-xl border border-border bg-background transition hover:bg-muted focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
                     >
                         <ChevronLeft className="size-4" />
                     </button>
@@ -238,7 +246,9 @@ function PersianDateRangeCalendar({
                     return (
                         <section
                             key={String(month.year) + '-' + String(month.month)}
-                            className={monthIndex === 1 ? 'hidden md:block' : ''}
+                            className={
+                                monthIndex === 1 ? 'hidden md:block' : ''
+                            }
                             aria-label={
                                 monthNames[month.month - 1] +
                                 ' ' +
@@ -294,9 +304,9 @@ function PersianDateRangeCalendar({
                                         const isEnd = date === departure;
                                         const isInside = Boolean(
                                             arrival &&
-                                                departure &&
-                                                date > arrival &&
-                                                date < departure,
+                                            departure &&
+                                            date > arrival &&
+                                            date < departure,
                                         );
                                         const isToday = date === today;
                                         const selected = isStart || isEnd;
@@ -594,15 +604,14 @@ export default function HospitalityReservationWizard() {
         }
 
         if (step === 1) {
-            if (
-                !availability ||
-                availabilityGuestCount !== guestCount
-            ) {
+            if (!availability || availabilityGuestCount !== guestCount) {
                 setNotice('برای تعداد مهمان فعلی، ابتدا ظرفیت را بررسی کنید.');
                 return;
             }
             if (!selectedRoom || !selectedRate) {
-                setNotice('یک اتاق آزاد و تعرفه معتبر برای تمام شب‌ها انتخاب کنید.');
+                setNotice(
+                    'یک اتاق آزاد و تعرفه معتبر برای تمام شب‌ها انتخاب کنید.',
+                );
                 return;
             }
             setStep(2);
@@ -662,7 +671,9 @@ export default function HospitalityReservationWizard() {
                 (account) => String(account.id) === depositAccountId,
             )
         ) {
-            setNotice('حساب مالی انتخاب‌شده برای این شعبه یا واحد پول معتبر نیست.');
+            setNotice(
+                'حساب مالی انتخاب‌شده برای این شعبه یا واحد پول معتبر نیست.',
+            );
             return;
         }
 
@@ -717,7 +728,9 @@ export default function HospitalityReservationWizard() {
                     }
                     if (
                         entries.some(([field]) =>
-                            ['guest_count', 'room_id', 'rate_id'].includes(field),
+                            ['guest_count', 'room_id', 'rate_id'].includes(
+                                field,
+                            ),
                         )
                     ) {
                         setAvailability(null);
@@ -726,7 +739,11 @@ export default function HospitalityReservationWizard() {
                     }
                     if (
                         entries.some(([field]) =>
-                            ['guest_name', 'guest_email', 'guest_phone'].includes(field),
+                            [
+                                'guest_name',
+                                'guest_email',
+                                'guest_phone',
+                            ].includes(field),
                         )
                     ) {
                         setStep(2);
@@ -752,7 +769,7 @@ export default function HospitalityReservationWizard() {
     return (
         <>
             <Head title="ثبت رزرو اقامتگاه" />
-            <div className="mx-auto w-full max-w-7xl space-y-6 px-3 pb-12 pt-5 sm:px-6 lg:px-8">
+            <div className="mx-auto w-full max-w-7xl space-y-6 px-3 pt-5 pb-12 sm:px-6 lg:px-8">
                 <div className="flex flex-wrap items-center justify-between gap-3">
                     <Link
                         href={base + '/reservations'}
@@ -778,7 +795,8 @@ export default function HospitalityReservationWizard() {
                             </h1>
                             <p className="mt-3 text-sm leading-7 text-muted-foreground">
                                 تاریخ‌ها را انتخاب کنید، ظرفیت واقعی را ببینید و
-                                پیش از ثبت نهایی، تمام جزئیات اقامت را مرور کنید.
+                                پیش از ثبت نهایی، تمام جزئیات اقامت را مرور
+                                کنید.
                             </p>
                         </div>
                         <div className="rounded-2xl border border-border/70 bg-background/80 px-4 py-3 text-sm">
@@ -813,7 +831,9 @@ export default function HospitalityReservationWizard() {
                                 <li key={stage.title}>
                                     <button
                                         type="button"
-                                        disabled={index >= activeStep || success}
+                                        disabled={
+                                            index >= activeStep || success
+                                        }
                                         onClick={() => setStep(index)}
                                         aria-current={
                                             current ? 'step' : undefined
@@ -1017,7 +1037,9 @@ export default function HospitalityReservationWizard() {
                                                     <Minus className="size-4" />
                                                 </button>
                                                 <span className="min-w-12 text-center text-2xl font-black tabular-nums">
-                                                    {toPersianDigits(guestCount)}
+                                                    {toPersianDigits(
+                                                        guestCount,
+                                                    )}
                                                 </span>
                                                 <button
                                                     type="button"
@@ -1096,8 +1118,8 @@ export default function HospitalityReservationWizard() {
                                             className="flex items-center gap-3 rounded-2xl border border-primary/20 bg-primary/5 p-4 text-sm text-muted-foreground"
                                         >
                                             <LoaderCircle className="size-5 animate-spin text-primary" />
-                                            در حال بررسی ظرفیت و تعرفه‌های
-                                            معتبر این بازه…
+                                            در حال بررسی ظرفیت و تعرفه‌های معتبر
+                                            این بازه…
                                         </div>
                                     )}
 
@@ -1113,7 +1135,8 @@ export default function HospitalityReservationWizard() {
                                                         <p className="mt-1 text-xs text-muted-foreground">
                                                             {toPersianDigits(
                                                                 availability
-                                                                    .rooms.length,
+                                                                    .rooms
+                                                                    .length,
                                                             )}{' '}
                                                             اتاق دارای ظرفیت و
                                                             تعرفه معتبر پیدا شد.
@@ -1192,7 +1215,8 @@ export default function HospitalityReservationWizard() {
                                                                                     ),
                                                                                 );
                                                                                 setSelectedRateId(
-                                                                                    room.rates
+                                                                                    room
+                                                                                        .rates
                                                                                         .length ===
                                                                                         1
                                                                                         ? String(
@@ -1331,7 +1355,10 @@ export default function HospitalityReservationWizard() {
                                                                                                             )}
                                                                                                         </span>
                                                                                                         <span className="mt-1 block text-[0.68rem] text-muted-foreground">
-                                                                                                            هر شب · حداقل{' '}
+                                                                                                            هر
+                                                                                                            شب
+                                                                                                            ·
+                                                                                                            حداقل{' '}
                                                                                                             {toPersianDigits(
                                                                                                                 rate.minimumNights,
                                                                                                             )}{' '}
@@ -1434,9 +1461,9 @@ export default function HospitalityReservationWizard() {
                                         </label>
                                     </div>
                                     <p className="rounded-xl bg-muted/40 px-4 py-3 text-xs leading-6 text-muted-foreground">
-                                        اطلاعات تماس فقط برای ثبت همین رزرو
-                                        ارسال می‌شوند و در نشانی صفحه یا حافظه
-                                        محلی مرورگر ذخیره نخواهند شد.
+                                        اطلاعات تماس فقط برای ثبت همین رزرو ارسال
+                                        می‌شوند و در نشانی صفحه یا حافظه محلی
+                                        مرورگر ذخیره نخواهند شد.
                                     </p>
                                 </section>
                             )}
@@ -1522,7 +1549,9 @@ export default function HospitalityReservationWizard() {
                                                     تعداد مهمانان
                                                 </dt>
                                                 <dd className="mt-1 font-semibold">
-                                                    {toPersianDigits(guestCount)}{' '}
+                                                    {toPersianDigits(
+                                                        guestCount,
+                                                    )}{' '}
                                                     نفر
                                                 </dd>
                                             </div>
@@ -1537,10 +1566,7 @@ export default function HospitalityReservationWizard() {
                                                     className="mt-1 text-xs text-muted-foreground"
                                                     dir="ltr"
                                                 >
-                                                    {[
-                                                        guestPhone,
-                                                        guestEmail,
-                                                    ]
+                                                    {[guestPhone, guestEmail]
                                                         .filter(Boolean)
                                                         .join(' · ') ||
                                                         'اطلاعات تماس اختیاری ثبت نشده است'}
@@ -1549,35 +1575,64 @@ export default function HospitalityReservationWizard() {
                                         </dl>
                                         {selectedRate && estimate && (
                                             <div className="mt-4 rounded-2xl border border-primary/15 bg-primary/5 p-4">
-                                                <h3 className="font-bold">جزئیات مبلغ اقامت</h3>
+                                                <h3 className="font-bold">
+                                                    جزئیات مبلغ اقامت
+                                                </h3>
                                                 <div className="mt-3 space-y-2 text-sm">
                                                     <div className="flex items-center justify-between gap-3">
-                                                        <span className="text-muted-foreground">تعرفه هر شب</span>
+                                                        <span className="text-muted-foreground">
+                                                            تعرفه هر شب
+                                                        </span>
                                                         <strong className="tabular-nums">
-                                                            {formatMoney(selectedRate.nightlyRate, selectedRate.currency)}
+                                                            {formatMoney(
+                                                                selectedRate.nightlyRate,
+                                                                selectedRate.currency,
+                                                            )}
                                                         </strong>
                                                     </div>
                                                     <div className="flex items-center justify-between gap-3">
-                                                        <span className="text-muted-foreground">مبلغ پایه برای {toPersianDigits(nights)} شب</span>
+                                                        <span className="text-muted-foreground">
+                                                            مبلغ پایه برای{' '}
+                                                            {toPersianDigits(
+                                                                nights,
+                                                            )}{' '}
+                                                            شب
+                                                        </span>
                                                         <strong className="tabular-nums">
-                                                            {formatMoney(estimate.subtotal, workspace.currency)}
+                                                            {formatMoney(
+                                                                estimate.subtotal,
+                                                                workspace.currency,
+                                                            )}
                                                         </strong>
                                                     </div>
                                                     <div className="flex items-center justify-between gap-3">
-                                                        <span className="text-muted-foreground">مالیات تخمینی</span>
+                                                        <span className="text-muted-foreground">
+                                                            مالیات تخمینی
+                                                        </span>
                                                         <strong className="tabular-nums">
-                                                            {formatMoney(estimate.tax, workspace.currency)}
+                                                            {formatMoney(
+                                                                estimate.tax,
+                                                                workspace.currency,
+                                                            )}
                                                         </strong>
                                                     </div>
                                                     <div className="flex items-center justify-between gap-3 border-t border-primary/15 pt-3">
-                                                        <span className="font-semibold">مبلغ تخمینی کل</span>
+                                                        <span className="font-semibold">
+                                                            مبلغ تخمینی کل
+                                                        </span>
                                                         <strong className="text-lg font-black text-primary tabular-nums">
-                                                            {formatMoney(estimate.total, workspace.currency)}
+                                                            {formatMoney(
+                                                                estimate.total,
+                                                                workspace.currency,
+                                                            )}
                                                         </strong>
                                                     </div>
                                                 </div>
                                                 <p className="mt-3 text-[0.7rem] leading-6 text-muted-foreground">
-                                                    مبلغ نهایی، مالیات و قواعد گردکردن ارز هنگام ثبت رزرو دوباره در سرور محاسبه و اعتبارسنجی می‌شوند.
+                                                    مبلغ نهایی، مالیات و قواعد
+                                                    گردکردن ارز هنگام ثبت رزرو
+                                                    دوباره در سرور محاسبه و
+                                                    اعتبارسنجی می‌شوند.
                                                 </p>
                                             </div>
                                         )}
@@ -1631,8 +1686,9 @@ export default function HospitalityReservationWizard() {
                                             </div>
                                             {toScaled(depositAmount || '0') !==
                                                 null &&
-                                                toScaled(depositAmount || '0')! >
-                                                    BigInt(0) && (
+                                                toScaled(
+                                                    depositAmount || '0',
+                                                )! > BigInt(0) && (
                                                     <label className="grid gap-2 text-sm font-semibold">
                                                         حساب دریافت پیش‌پرداخت
                                                         <select
@@ -1672,8 +1728,9 @@ export default function HospitalityReservationWizard() {
                                                 )}
                                             {toScaled(depositAmount || '0') !==
                                                 null &&
-                                                toScaled(depositAmount || '0')! >
-                                                    BigInt(0) &&
+                                                toScaled(
+                                                    depositAmount || '0',
+                                                )! > BigInt(0) &&
                                                 depositAccounts.length ===
                                                     0 && (
                                                     <p
@@ -1681,8 +1738,9 @@ export default function HospitalityReservationWizard() {
                                                         className="rounded-xl border border-amber-500/30 bg-amber-500/5 p-3 text-xs leading-6 text-muted-foreground"
                                                     >
                                                         حساب مالی فعال و سازگار
-                                                        با ارز و شعبه برای دریافت
-                                                        پیش‌پرداخت در دسترس نیست.
+                                                        با ارز و شعبه برای
+                                                        دریافت پیش‌پرداخت در
+                                                        دسترس نیست.
                                                     </p>
                                                 )}
                                         </div>
@@ -1701,7 +1759,9 @@ export default function HospitalityReservationWizard() {
                                               )
                                             : setStep(step - 1)
                                     }
-                                    disabled={checkingAvailability || submitting}
+                                    disabled={
+                                        checkingAvailability || submitting
+                                    }
                                     className="min-h-11"
                                 >
                                     <ArrowRight className="size-4" />
@@ -1774,7 +1834,9 @@ export default function HospitalityReservationWizard() {
                                         <span className="text-muted-foreground">
                                             شب‌ها
                                         </span>
-                                        <strong>{toPersianDigits(nights)}</strong>
+                                        <strong>
+                                            {toPersianDigits(nights)}
+                                        </strong>
                                     </div>
                                     <div className="flex items-center justify-between">
                                         <span className="text-muted-foreground">
