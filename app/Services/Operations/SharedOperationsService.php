@@ -2023,7 +2023,6 @@ class SharedOperationsService
     {
         return DB::transaction(function () use ($workspaceId, $actor, $data) {
             [$tenant, $workspace] = $this->context($workspaceId, $actor, true);
-            $this->ensureStandardUnits((int) $tenant->getKey(), (int) $workspace->getKey());
             $idempotencyKey = $data['idempotency_key'] ?? null;
             if (
                 ! is_string($idempotencyKey)
@@ -2095,6 +2094,19 @@ class SharedOperationsService
                     'idempotency_key' => 'رکورد اصلی درخواست قبلی پیدا نشد؛ از کلید جدید استفاده کنید.',
                 ]);
             }
+
+            if (empty($data['unit_id'])) {
+                $legacyUnitName = trim((string) ($data['unit'] ?? ''));
+                if ($legacyUnitName === '' || mb_strlen($legacyUnitName) > 32) {
+                    throw ValidationException::withMessages([
+                        'unit' => 'واحد اندازه‌گیری باید بین ۱ تا ۳۲ نویسه باشد.',
+                    ]);
+                }
+            }
+
+            // Only seed after basic product/unit validation so rejected payloads
+            // do not mutate a workspace's catalogue as a side effect.
+            $this->ensureStandardUnits((int) $tenant->getKey(), (int) $workspace->getKey());
 
             $unitRecord = $this->resolveProductUnit(
                 $tenant->id,
