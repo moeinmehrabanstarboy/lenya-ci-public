@@ -2,7 +2,7 @@
 
 **Repository:** `moeinmehrabanstarboy/lenya-ci-public`  
 **Working branch:** `feature/flame-full-application-intelligence`  
-**Source revision audited:** `c1122b266fc4eefea6650462b80640b24c24c5e6`  
+**Source revision audited:** `05a0947c68eb3bada50e5d9353d4aa72b888eaa9`  
 **Audit date:** 2026-12-17
 
 ## Scope and counting rules
@@ -10,8 +10,9 @@
 This catalog records the tool definitions found in the current provider source files. A tool is made available per conversation only after its provider evaluates the trusted conversation context, Workspace membership, role, profile and permissions. The static key count is not the same as the number of tools visible to every user.
 
 - `ActionsToolProvider`: **18** definitions (15 read, 3 write).
+- `SharedOperationsActionToolProvider`: **3** approved write definitions (party, measurement unit and product/service creation).
 - Conditional providers add: 3 vertical read tools, 1 private personal-finance read tool, 1 form-draft tool and 1 navigation tool.
-- Total distinct source-level keys across these providers: **24**. The conversation-level list is filtered dynamically and the model tool list has a configurable maximum.
+- Total distinct source-level keys across these providers: **27**; 6 are executable writes. The conversation-level list is filtered dynamically and the model tool list has a configurable maximum. The conversation-level list is filtered dynamically and the model tool list has a configurable maximum.
 - `ToolRegistry` is the validated lifecycle registry for executable tools. `AiExtensionRegistry` supplies the broader model-facing catalog, including read-only, navigation and form-draft providers. They serve different parts of the runtime and should not be treated as interchangeable.
 
 ## Workspace ActionProvider definitions
@@ -58,6 +59,16 @@ This catalog records the tool definitions found in the current provider source f
 - **`workspace.branches.read`:** List branches in the authorized active Tenant and Workspace organization. Uses the existing branches.view authorization and returns a bounded directory without contact information.
 - **`workspace.branch.staff.read`:** Read the active staff roster for one authorized branch. The existing branch-members service enforces membership scope; account identifiers and email addresses are excluded.
 
+## Shared operations approved writes
+
+| Tool key | Operation | Required permission | Domain service |
+|---|---|---|---|
+| `operations.party.create` | Create a customer, supplier or combined business party | `operations.manage` | `SharedOperationsService::storeParty` |
+| `operations.unit.create` | Create a measurement unit | `operations.manage` | `SharedOperationsService::storeUnit` |
+| `operations.product.create` | Create a product or service | `operations.manage` | `SharedOperationsService::storeProduct` |
+
+These actions are restricted to an active business Workspace. They use strict schemas, a server-generated action idempotency key for product creation, preview snapshots and the existing explicit approval lifecycle. They do not execute arbitrary routes or controller methods. Their exact-head feature test is pending CI.
+
 ## Conditional provider tools
 
 | Tool key | Scope | Server-side availability rule | Behavior |
@@ -87,7 +98,7 @@ Only these three writes currently exist in `ActionsToolProvider`:
 2. `workspace.branch.create`
 3. `workspace.branch.update`
 
-All three are declared medium risk and require explicit approval. The existing `ActionLifecycleService` enforces:
+The three `ActionsToolProvider` writes and three `SharedOperationsActionToolProvider` writes are declared medium risk and require explicit approval. The existing `ActionLifecycleService` enforces:
 
 - A validated write-tool definition and current Tenant/Workspace/User membership.
 - Permission checks before preview, approval and execution.
@@ -149,3 +160,8 @@ Official references:
 - OWASP GenAI Security Project, *LLM03:2026 Excessive Agency*: https://genai.owasp.org/llm2026/llm032026-excessive-agency/
 
 **Completion status:** partial. This document describes the actual registered tools at the audited revision. It does not certify full application coverage or final security acceptance.
+
+
+## Full application coverage
+
+The complete domain-by-domain gap inventory is maintained in [OPERATION_COVERAGE_MATRIX.md](OPERATION_COVERAGE_MATRIX.md). It distinguishes model-facing reads, approved writes, human-only operations and not-yet-integrated route families. The current 27 source-level keys are still partial coverage of the application; do not describe them as unrestricted full-app control.
