@@ -4892,3 +4892,21 @@ All validation below ran against feature HEAD `41df52134434a293a272a589d7be479c1
 - Runtime application code for SPA navigation was not changed in this correction slice; only regression tests were corrected. Existing SPA acceptance remains incomplete: full 132-page/93-component link audit, authenticated browser Back/Forward + preserve-state/scroll checks, tenant/workspace navigation stress, accessibility/responsive/RTL checks, and owner-side WAMP acceptance.
 - Next actions: (1) obtain exact-head CI for `ae4755f` (PHP/SQLite, MySQL, frontend lint/contracts/build, security and browser); (2) fix any real failures; (3) build authenticated browser coverage that counts document navigations versus Inertia XHR visits and exercises Back/Forward; (4) audit all internal anchors and route links; (5) complete the page/component acceptance inventory and local WAMP handoff.
 - Governance: continue only on `development`; leave `main` untouched; no merge/PR or branch reconciliation without explicit authorization.
+
+
+## SPA route-link audit and corrections — 2026-12-17
+
+- Resume verification: branch development was at 3204fa059a546287d1ed52c1cd6687b37ee1ec16; main remained 0339f608ea3055254128e7008210a1311838a14d. Work is restricted to development.
+- Enumerated all 132 resources/js/pages/**/*.tsx modules and 93 resources/js/components/**/*.tsx modules from the recursive Git tree and inspected navigation primitives (<a>, window.location, location.assign/replace).
+- Found and corrected internal full-document navigation in:
+  - Hospitality reservation wizard: replaced two window.location.assign calls with router.visit.
+  - Data exchange: replaced internal return/detail links and import pagination with Inertia Link.
+  - Loyalty: replaced member detail, return-to-list and pagination links with Inertia Link.
+  - AI experience: converted /ai, settings/profile and settings navigation anchors to Inertia Link.
+  - Operations live workspace: converted section navigation and pagination to Inertia Link.
+- Kept genuine file downloads/CSV exports, explicit external links/new-tab links, fragment skip links, and the PWA apply-update reload action as native browser behavior; those are not page-navigation regressions.
+- Added SPA contract assertions for the corrected route surfaces in tests/Frontend/SPA/navigation-contract.test.mjs; the existing test:frontend:contracts script already includes this contract.
+- Commits for this slice: 2cf9484, c7a81f8, b9e30f6, d6aa78a, c240141, 8bfb0c6, 4d477c3, fcf6d99, f8bf460, df4d9c3, 3051f32.
+- Exact-head CI for 3051f327b15717299e46a9a16b66ba34ab53c964 had begun; MySQL job was queued at last poll. No frontend or backend test pass is claimed yet.
+- Remaining before SPA acceptance: run exact-head typecheck/contracts/build/PHP tests and fix any failures; add or execute authenticated browser acceptance for internal navigation (zero additional Document requests), Back/Forward, persistent shell/state, scroll, tenant/workspace switches and network/error recovery; complete owner WAMP acceptance. Existing Inertia progress indicator and Link prefetch are already configured; this slice closes confirmed hard-navigation gaps rather than replacing the framework.
+- Governance: main untouched; no merge/rebase/cherry-pick performed.
