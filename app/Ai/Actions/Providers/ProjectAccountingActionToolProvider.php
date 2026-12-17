@@ -16,7 +16,6 @@ use Illuminate\Validation\ValidationException;
 final class ProjectAccountingActionToolProvider implements ExecutableAiToolProvider
 {
     private const TITLES = [
-        'projects.project.create' => 'ایجاد پروژه',
         'projects.daily_log.create' => 'ثبت گزارش روزانه پروژه',
         'projects.stage.create' => 'ایجاد مرحله پروژه',
         'projects.contract.draft.create' => 'ایجاد پیش‌نویس قرارداد پروژه',
@@ -64,30 +63,6 @@ final class ProjectAccountingActionToolProvider implements ExecutableAiToolProvi
         ];
 
         return [
-            [
-                ...$base,
-                'key' => 'projects.project.create',
-                'title' => self::TITLES['projects.project.create'],
-                'description' => 'Create a project record in the active contracting workspace. Budget is metadata only; this does not post a financial transaction. Requires explicit preview and approval.',
-                'input_schema' => [
-                    'type' => 'object',
-                    'additionalProperties' => false,
-                    'required' => ['title', 'budget_amount', 'currency'],
-                    'properties' => [
-                        'title' => ['type' => 'string', 'minLength' => 1, 'maxLength' => 180],
-                        'budget_amount' => ['type' => 'string', 'pattern' => '^[0-9]{1,16}(?:\\.[0-9]{1,4})?$'],
-                        'currency' => ['type' => 'string', 'pattern' => '^[A-Z]{3}$'],
-                        'branch_id' => ['type' => 'integer', 'minimum' => 1],
-                        'client_party_id' => ['type' => 'integer', 'minimum' => 1],
-                        'contractor_party_id' => ['type' => 'integer', 'minimum' => 1],
-                        'cost_center_id' => ['type' => 'integer', 'minimum' => 1],
-                        'starts_on' => ['type' => 'string', 'format' => 'date'],
-                        'ends_on' => ['type' => 'string', 'format' => 'date'],
-                        'location' => ['type' => 'string', 'maxLength' => 500],
-                        'description' => ['type' => 'string', 'maxLength' => 5000],
-                    ],
-                ],
-            ],
             [
                 ...$base,
                 'key' => 'projects.daily_log.create',
@@ -162,7 +137,6 @@ final class ProjectAccountingActionToolProvider implements ExecutableAiToolProvi
 
         [, , $workspace] = $this->workspaceScopeOrFail($trustedContext);
         $subject = match ($toolKey) {
-            'projects.project.create' => trim((string) $arguments['title']),
             'projects.daily_log.create' => 'پروژه شماره '.(int) $arguments['project_id'].' — '.trim((string) $arguments['log_date']),
             'projects.stage.create' => 'مرحله «'.trim((string) $arguments['title']).'» برای پروژه شماره '.(int) $arguments['project_id'],
             'projects.contract.draft.create' => 'قرارداد '.trim((string) $arguments['contract_number']).' برای پروژه شماره '.(int) $arguments['project_id'],
@@ -192,7 +166,6 @@ final class ProjectAccountingActionToolProvider implements ExecutableAiToolProvi
         $idempotencyKey = $this->actionIdempotencyKey($trustedContext);
 
         $recordId = match ($toolKey) {
-            'projects.project.create' => $this->projects->createProject($workspaceId, $actor, [...$arguments, 'idempotency_key' => $idempotencyKey]),
             'projects.daily_log.create' => $this->projects->createDailyLog($workspaceId, (int) $arguments['project_id'], $actor, [...$arguments, 'idempotency_key' => $idempotencyKey]),
             'projects.stage.create' => $this->projects->createStage($workspaceId, (int) $arguments['project_id'], $actor, [...$arguments, 'idempotency_key' => $idempotencyKey]),
             'projects.contract.draft.create' => $this->projects->createContract($workspaceId, (int) $arguments['project_id'], $actor, [...$arguments, 'idempotency_key' => $idempotencyKey]),
@@ -200,7 +173,6 @@ final class ProjectAccountingActionToolProvider implements ExecutableAiToolProvi
         };
 
         $name = match ($toolKey) {
-            'projects.project.create' => trim((string) $arguments['title']),
             'projects.daily_log.create' => 'گزارش روزانه پروژه شماره '.(int) $arguments['project_id'],
             'projects.stage.create' => trim((string) $arguments['title']),
             'projects.contract.draft.create' => 'پیش‌نویس قرارداد '.trim((string) $arguments['contract_number']),
@@ -211,7 +183,6 @@ final class ProjectAccountingActionToolProvider implements ExecutableAiToolProvi
             'record_id' => (int) $recordId,
             'name' => mb_substr($name, 0, 180, 'UTF-8'),
             'kind' => match ($toolKey) {
-                'projects.project.create' => 'project',
                 'projects.daily_log.create' => 'daily_log',
                 'projects.stage.create' => 'stage',
                 default => 'contract',
