@@ -550,7 +550,6 @@ final class SharedOperationsActionToolProviderTest extends TestCase
         ]);
     }
 
-
     public function test_purchase_return_is_previewed_approved_and_idempotent_without_financial_refund(): void
     {
         $owner = User::factory()->create();
