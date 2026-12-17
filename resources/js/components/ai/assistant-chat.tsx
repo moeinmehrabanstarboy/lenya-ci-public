@@ -687,6 +687,32 @@ export default function AssistantChat({
                         >
                             <History aria-hidden="true" className="size-4" />
                         </button>
+                        <button
+                            type="button"
+                            onClick={() => {
+                                formsLoadedRef.current = true;
+                                void loadAvailableTools();
+                                void chat.loadForms();
+                                setFormsOpen((open) => !open);
+                                setHistoryOpen(false);
+                                setContextOpen(false);
+                            }}
+                            aria-expanded={formsOpen}
+                            aria-label="نمایش فرم‌های قابل استفاده"
+                            title="فرم‌ها و ابزارها"
+                            className="flex size-9 shrink-0 items-center justify-center rounded-lg border border-slate-700/80 text-slate-200 transition-colors hover:bg-white/10"
+                        >
+                            <FilePlus2 aria-hidden="true" className="size-4" />
+                        </button>
+                        <button
+                            type="button"
+                            onClick={chat.newConversation}
+                            aria-label="گفتگوی جدید"
+                            title="گفتگوی جدید"
+                            className="flex size-9 shrink-0 items-center justify-center rounded-lg border border-slate-700/80 text-slate-200 transition-colors hover:bg-white/10"
+                        >
+                            <Plus aria-hidden="true" className="size-4" />
+                        </button>
                     </div>
                 ) : null}
 
