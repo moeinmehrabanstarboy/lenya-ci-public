@@ -2,7 +2,6 @@ import { createInertiaApp } from '@inertiajs/react';
 import { Toaster } from '@/components/ui/sonner';
 import { TooltipProvider } from '@/components/ui/tooltip';
 import { AssistantShell } from '@/components/ai/assistant-host';
-import { PwaStatus } from '@/components/pwa/pwa-status';
 import { initializeTheme } from '@/hooks/use-appearance';
 import { registerPwa } from '@/pwa/register';
 import AppLayout from '@/layouts/app-layout';
@@ -32,7 +31,6 @@ void createInertiaApp({
         return (
             <TooltipProvider delayDuration={0}>
                 {app}
-                <PwaStatus />
                 <Toaster />
             </TooltipProvider>
         );
