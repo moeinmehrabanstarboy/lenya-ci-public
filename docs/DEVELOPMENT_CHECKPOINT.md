@@ -3489,3 +3489,53 @@ php artisan serve --host=127.0.0.1 --port=8000
 - برای آزمودن scheduler در ترمینال جداگانه `php artisan schedule:work` را اجرا کن؛ برنامه وب در `http://127.0.0.1:8000` با `php artisan serve --host=127.0.0.1 --port=8000` بالا می‌آید.
 
 **آخرین نقطه توسعه:** پیاده‌سازی و regression contract polling انجام شده؛ کد فرانت‌اند به‌وسیله Oxfmt رسمی قالب‌بندی شده؛ CI دقیق commit `4bf2d95b2f7df4ae252191ab0b907d7a3a841776` در جریان است. ادامه کار باید با بررسی همین runها باشد، نه شروع دوباره از ابتدا.
+
+
+## دیوید — نقطه تحویل نهایی و آماده‌سازی نسخه محلی (2026-12-17)
+
+این بخش جدیدترین وضعیت معتبر مأموریت است و وضعیت‌های در حال اجرا/شکست قبلی در گزارش‌های میان‌دوره‌ای را برای این HEAD جایگزین می‌کند.
+
+- **Repository:** `moeinmehrabanstarboy/lenya-ci-public`
+- **شاخه مأموریت:** `feature/reservation-checkin-checkout-lifecycle`
+- **آخرین HEAD تأییدشده:** `b59c6183a3207d301f1d52a52695c847732c4d84`
+- **آخرین پیام commit:** `test(hospitality): keep refund contract assertion formatter-safe`
+- **شاخه مبنا در زمان ایجاد:** `development` از SHA `f09302e96c3c4c9c4998e4ff9d6117b58664fc75`
+- **HEAD فعلی development در زمان ثبت:** `e83adac55c9f29788949b6dc11d39f3e59a690e9`
+- **HEAD فعلی main در زمان ثبت:** `6f878f5185a94fc7e0757593202f8948fccdd7bd`
+- **مقایسه شاخه‌ها:** شاخه مأموریت 50 commit جلوتر و 1 commit عقب‌تر از development دیده می‌شود؛ commit عقب‌افتاده صرفاً به‌روزرسانی مستندات Checkpoint در development است. هیچ sync یا merge انجام نشده است.
+- **حاکمیت:** تمام تغییرات مأموریت فقط روی شاخه feature انجام شده‌اند. هیچ commit/push مستقیمی روی `main` یا `development` و هیچ Merge یا PR انجام نشده است.
+
+### قابلیت‌های تحویل‌شده
+
+- چرخهٔ پذیرش و اقامت با اعتبارسنجی منطقه زمانی و ثبت عامل.
+- مدیریت زمان پایان اقامت و منقضی کردن رزرو پذیرش‌نشده با scheduler سرور؛ بدون خروج خودکار و بدون آزادسازی خودکار اتاق.
+- تمدید با کنترل تداخل و ثبت تاریخچه؛ تعرفه‌های پس از پرداخت قبلی به شکل سند افزایشی در دفترکل ثبت می‌شوند.
+- پرداخت در طول اقامت، اعمال یک‌باره پیش‌پرداخت، محاسبه مانده سمت سرور، جلوگیری از پرداخت تکراری و الزام تسویه پیش از خروج.
+- بازپرداخت خودکار کل ماندهٔ قابل‌استرداد رزرو لغوشده/منقضی‌شده؛ فرم بدون ورودی مبلغ و سابقهٔ دفترکل قابل ممیزی.
+- وضعیت‌های UI، شمارنده زمان، اطلاعات کاربر ثبت‌کننده و refresh دوره‌ای؛ محدودیت نرخ مستقل برای عملیات Hospitality.
+
+### فایل‌های اصلی
+
+`AGENTS.md`, `app/Http/Controllers/Workspaces/HospitalityController.php`, `app/Notifications/HospitalityCheckoutDueNotification.php`, `app/Providers/AppServiceProvider.php`, `app/Services/Hospitality/HospitalityService.php`, `database/migrations/2026_12_16_230000_add_hospitality_lifecycle_audit_and_time.php`, `docs/coordination/branch-governance.md`, `docs/reservation-checkin-checkout-lifecycle/DEVELOPMENT_CHECKPOINT.md`, `resources/js/pages/verticals/hospitality/live/index.tsx`, `routes/console.php`, `routes/hospitality.php`, `tests/Feature/Hospitality/HospitalityBillingWorkflowTest.php`, `tests/Feature/Hospitality/HospitalityReservationWorkflowTest.php`, `tests/Frontend/Assistant4/vertical-ux-contract.test.mjs`.
+
+### نتیجه نهایی CI روی HEAD دقیق
+
+- Tests run `49937932462`: **success** — کامل PHPUnit SQLite، purchase integrity، Hospitality workflow regression، SQLite migration rollback/reapply، static quality، Wayfinder، OpenAPI lint، frontend contracts، frontend build و SQLite loyalty regression همگی موفق.
+- Operations MySQL run `49937932335`: **success** — Migration، کل Laravel suite و rollback/reapply روی MySQL 8.4 موفق.
+- Security audit run `49937932440`: **success**.
+- بنابراین HEAD `b59c6183a3207d301f1d52a52695c847732c4d84` برای انتقال به سیستم محلی آماده است.
+
+### محدودیت‌های باقی‌مانده
+
+- تعرفه ساعتی late checkout در تنظیمات فعلی وجود ندارد؛ تمدید کمتر از یک شب کامل پذیرفته نمی‌شود.
+- ساعات پیش‌فرض ورود/خروج در سازمان تعریف نشده‌اند؛ زمان‌ها اختیاری باقی مانده‌اند.
+- مرکز اعلان عمومی سراسری در محدوده این مأموریت توسعه داده نشده است.
+- بازبینی بصری مرورگر روی سیستم محلی هنوز باید انجام شود.
+
+### دستور دریافت و اجرای امن در WAMP
+
+مسیر محلی: `C:\\wamp64\\www\\lenya`. پیش از switch باید `git status --porcelain` خالی باشد؛ سپس `git fetch origin` و checkout شاخه feature و `git pull --ff-only origin feature/reservation-checkin-checkout-lifecycle` اجرا شود. اگر شاخه محلی وجود ندارد، آن را با `git switch --track -c feature/reservation-checkin-checkout-lifecycle origin/feature/reservation-checkin-checkout-lifecycle` بساز.
+
+پیش از migration از دیتابیس فعلی backup بگیر و یک دیتابیس مستقل مانند `lenya_hospitality_test` بساز. `.env` آزمایشی باید به دیتابیس کپی‌شده اشاره کند. اجرای `migrate:fresh` ممنوع است. سپس `composer install --no-interaction`، `npm ci`، `php artisan config:clear`، `php artisan migrate` و `npm run build` اجرا شوند. برای scheduler محلی `php artisan schedule:work` و برای وب `php artisan serve --host=127.0.0.1 --port=8000` اجرا شود.
+
+**آخرین نقطه توسعه:** پیاده‌سازی مأموریت کامل شده، CI دقیق HEAD سبز است و کار بعدی فقط انتقال ایمن شاخه به محیط محلی آزمایشی و بررسی مرورگر است. هیچ ادغامی مجاز یا انجام نشده است.
