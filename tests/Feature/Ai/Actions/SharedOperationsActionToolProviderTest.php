@@ -70,6 +70,11 @@ final class SharedOperationsActionToolProviderTest extends TestCase
             'operations.product.create',
             'operations.purchase.draft.create',
             'operations.sale.draft.create',
+            'operations.party.status.set',
+            'operations.category.status.set',
+            'operations.warehouse.status.set',
+            'operations.unit.status.set',
+            'operations.product.status.set',
         ], $keys);
 
         $partyArguments = [
@@ -368,5 +373,10 @@ final class SharedOperationsActionToolProviderTest extends TestCase
         $this->assertNotContains('operations.product.create', $keys);
         $this->assertNotContains('operations.purchase.draft.create', $keys);
         $this->assertNotContains('operations.sale.draft.create', $keys);
+        $this->assertNotContains('operations.party.status.set', $keys);
+        $this->assertNotContains('operations.category.status.set', $keys);
+        $this->assertNotContains('operations.warehouse.status.set', $keys);
+        $this->assertNotContains('operations.unit.status.set', $keys);
+        $this->assertNotContains('operations.product.status.set', $keys);
     }
 }
