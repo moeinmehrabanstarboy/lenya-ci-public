@@ -310,6 +310,76 @@ final class SharedOperationsActionToolProvider implements ExecutableAiToolProvid
             ];
         }
 
+        foreach ([
+            [
+                'key' => 'operations.inventory.adjust.create',
+                'title' => 'اصلاح موجودی انبار',
+                'description' => 'Record a non-valued manual stock adjustment. Opening valuation and unit-cost fields are intentionally unavailable in this tool.',
+                'required' => ['warehouse_id', 'product_id', 'quantity', 'direction', 'reason'],
+                'properties' => [
+                    'warehouse_id' => ['type' => 'integer', 'minimum' => 1],
+                    'product_id' => ['type' => 'integer', 'minimum' => 1],
+                    'quantity' => ['type' => 'number', 'exclusiveMinimum' => 0],
+                    'direction' => ['type' => 'string', 'enum' => ['in', 'out']],
+                    'unit_id' => ['type' => 'integer', 'minimum' => 1],
+                    'reason' => ['type' => 'string', 'minLength' => 3, 'maxLength' => 255],
+                ],
+            ],
+            [
+                'key' => 'operations.inventory.transfer.create',
+                'title' => 'انتقال موجودی بین انبارها',
+                'description' => 'Transfer stock between two active warehouses in the same authorized branch. Cross-branch transfers use the dedicated branch-transfer workflow.',
+                'required' => ['from_warehouse_id', 'to_warehouse_id', 'product_id', 'quantity', 'reason'],
+                'properties' => [
+                    'from_warehouse_id' => ['type' => 'integer', 'minimum' => 1],
+                    'to_warehouse_id' => ['type' => 'integer', 'minimum' => 1],
+                    'product_id' => ['type' => 'integer', 'minimum' => 1],
+                    'quantity' => ['type' => 'number', 'exclusiveMinimum' => 0],
+                    'unit_id' => ['type' => 'integer', 'minimum' => 1],
+                    'reason' => ['type' => 'string', 'minLength' => 3, 'maxLength' => 255],
+                ],
+            ],
+            [
+                'key' => 'operations.inventory.stocktake.record',
+                'title' => 'ثبت انبارگردانی',
+                'description' => 'Record a bounded stocktake and reconcile counted quantities through the existing inventory domain service. Requires explicit approval.',
+                'required' => ['warehouse_id', 'reason', 'items'],
+                'properties' => [
+                    'warehouse_id' => ['type' => 'integer', 'minimum' => 1],
+                    'reason' => ['type' => 'string', 'minLength' => 3, 'maxLength' => 255],
+                    'items' => [
+                        'type' => 'array',
+                        'minItems' => 1,
+                        'maxItems' => 100,
+                        'items' => [
+                            'type' => 'object',
+                            'additionalProperties' => false,
+                            'required' => ['product_id', 'counted_quantity'],
+                            'properties' => [
+                                'product_id' => ['type' => 'integer', 'minimum' => 1],
+                                'unit_id' => ['type' => 'integer', 'minimum' => 1],
+                                'counted_quantity' => ['type' => 'number', 'minimum' => 0],
+                                'note' => ['type' => 'string', 'maxLength' => 255],
+                            ],
+                        ],
+                    ],
+                ],
+            ],
+        ] as $inventoryTool) {
+            $definitions[] = [
+                ...$base,
+                'key' => $inventoryTool['key'],
+                'title' => $inventoryTool['title'],
+                'description' => $inventoryTool['description'].' Requires explicit preview and approval.',
+                'input_schema' => [
+                    'type' => 'object',
+                    'additionalProperties' => false,
+                    'required' => $inventoryTool['required'],
+                    'properties' => $inventoryTool['properties'],
+                ],
+            ];
+        }
+
         return $definitions;
     }
 
@@ -329,6 +399,9 @@ final class SharedOperationsActionToolProvider implements ExecutableAiToolProvid
             'operations.warehouse.status.set' => 'انبار شماره '.(int) $arguments['warehouse_id'],
             'operations.unit.status.set' => 'واحد شماره '.(int) $arguments['unit_id'],
             'operations.product.status.set' => 'کالا شماره '.(int) $arguments['product_id'],
+            'operations.inventory.adjust.create' => 'اصلاح موجودی کالا شماره '.(int) $arguments['product_id'],
+            'operations.inventory.transfer.create' => 'انتقال کالای شماره '.(int) $arguments['product_id'],
+            'operations.inventory.stocktake.record' => 'انبارگردانی انبار شماره '.(int) $arguments['warehouse_id'],
             default => '',
         }));
 
@@ -357,6 +430,9 @@ final class SharedOperationsActionToolProvider implements ExecutableAiToolProvid
             'operations.product.update' => 'ویرایش کالا شماره '.(int) $arguments['product_id'].' به «'.$subject.'»',
             'operations.category.update' => 'ویرایش دسته‌بندی شماره '.(int) $arguments['category_id'].' به «'.$subject.'»',
             'operations.warehouse.update' => 'ویرایش انبار شماره '.(int) $arguments['warehouse_id'].' به «'.$subject.'»',
+            'operations.inventory.adjust.create' => 'اصلاح موجودی کالا شماره '.(int) $arguments['product_id'].' در انبار شماره '.(int) $arguments['warehouse_id'].'؛ جهت: '.$arguments['direction'],
+            'operations.inventory.transfer.create' => 'انتقال '.(string) $arguments['quantity'].' واحد از انبار '.(int) $arguments['from_warehouse_id'].' به انبار '.(int) $arguments['to_warehouse_id'],
+            'operations.inventory.stocktake.record' => 'ثبت شمارش '.count($arguments['items']).' قلم در انبار شماره '.(int) $arguments['warehouse_id'],
             default => throw new AuthorizationException('The requested operations action is unavailable.'),
         };
 
@@ -408,6 +484,9 @@ final class SharedOperationsActionToolProvider implements ExecutableAiToolProvid
             'operations.warehouse.status.set' => (function () use ($workspaceId, $actor, $arguments): int { $this->operations->setWarehouseStatus($workspaceId, (int) $arguments['warehouse_id'], $actor, (string) $arguments['status']); return (int) $arguments['warehouse_id']; })(),
             'operations.unit.status.set' => (function () use ($workspaceId, $actor, $arguments): int { $this->operations->setUnitStatus($workspaceId, (int) $arguments['unit_id'], $actor, (string) $arguments['status']); return (int) $arguments['unit_id']; })(),
             'operations.product.status.set' => (function () use ($workspaceId, $actor, $arguments): int { $this->operations->setProductStatus($workspaceId, (int) $arguments['product_id'], $actor, (string) $arguments['status']); return (int) $arguments['product_id']; })(),
+            'operations.inventory.adjust.create' => (function () use ($workspaceId, $actor, $arguments, $trustedContext): int { $this->operations->adjustInventory($workspaceId, $actor, [...$arguments, 'idempotency_key' => $this->actionIdempotencyKey($trustedContext)]); return (int) $arguments['product_id']; })(),
+            'operations.inventory.transfer.create' => $this->operations->transferInventory($workspaceId, $actor, [...$arguments, 'idempotency_key' => $this->actionIdempotencyKey($trustedContext)]),
+            'operations.inventory.stocktake.record' => $this->operations->recordStocktake($workspaceId, $actor, [...$arguments, 'idempotency_key' => $this->actionIdempotencyKey($trustedContext)]),
             default => throw new AuthorizationException('The requested operations action is unavailable.'),
         };
 
@@ -430,6 +509,9 @@ final class SharedOperationsActionToolProvider implements ExecutableAiToolProvid
             'operations.warehouse.status.set' => 'warehouse',
             'operations.unit.status.set' => 'unit',
             'operations.product.status.set' => 'product',
+            'operations.inventory.adjust.create' => 'inventory_adjustment',
+            'operations.inventory.transfer.create' => 'inventory_transfer',
+            'operations.inventory.stocktake.record' => 'stocktake',
             default => throw new AuthorizationException('The requested operations action is unavailable.'),
         };
 
@@ -442,6 +524,9 @@ final class SharedOperationsActionToolProvider implements ExecutableAiToolProvid
             'operations.warehouse.status.set' => 'انبار شماره '.(int) $arguments['warehouse_id'],
             'operations.unit.status.set' => 'واحد شماره '.(int) $arguments['unit_id'],
             'operations.product.status.set' => 'کالا شماره '.(int) $arguments['product_id'],
+            'operations.inventory.adjust.create' => 'اصلاح موجودی کالا شماره '.(int) $arguments['product_id'],
+            'operations.inventory.transfer.create' => 'انتقال کالای شماره '.(int) $arguments['product_id'],
+            'operations.inventory.stocktake.record' => 'انبارگردانی انبار شماره '.(int) $arguments['warehouse_id'],
             default => '',
         }));
 
@@ -517,7 +602,7 @@ final class SharedOperationsActionToolProvider implements ExecutableAiToolProvid
             'properties' => [
                 'record_id' => ['type' => 'integer', 'minimum' => 1],
                 'name' => ['type' => 'string', 'maxLength' => 180],
-                'kind' => ['type' => 'string', 'enum' => ['party', 'unit', 'product', 'category', 'warehouse', 'purchase_order', 'sale_order', 'product_unit_conversion']],
+                'kind' => ['type' => 'string', 'enum' => ['party', 'unit', 'product', 'category', 'warehouse', 'purchase_order', 'sale_order', 'product_unit_conversion', 'inventory_adjustment', 'inventory_transfer', 'stocktake']],
                 'status' => ['type' => 'string', 'enum' => ['created', 'draft_created', 'updated']],
             ],
         ];
