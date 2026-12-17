@@ -1,0 +1,104 @@
+# Flame AI — Full Application Intelligence Checkpoint
+
+**Updated:** 2026-12-17  
+**Repository:** \`moeinmehrabanstarboy/lenya-ci-public\`  
+**Work branch:** \`feature/flame-full-application-intelligence\`  
+**Base SHA:** \`0339f608ea3055254128e7008210a1311838a14d\`  
+**Branch HEAD when this checkpoint was prepared:** \`82ab5ae15ad0a4a207ea80f2baf9c49214e365c3\`  
+**Last application-code HEAD:** \`5d9da1e6fb9c51651d842ed60c1383c06fdd938c\`  
+**PR / merge:** none; no merge performed.
+
+## Mission
+
+Extend the existing Lenya AI assistant so it can safely understand, navigate and operate across the application through the real application services, existing permission model and approved-action lifecycle. This is not a second AI engine and is not an unrestricted SQL, shell, URL or route executor.
+
+**Visual invariant:** do not change the Flame glyph, canvas rendering, eyes, orbit, halo, colors, motion, microphone appearance or launcher/panel styling as part of this mission. No Flame visual source file was changed in this workstream.
+
+## Verified baseline
+
+- \`development\` and \`main\` were both at \`0339f608ea3055254128e7008210a1311838a14d\` before this feature branch was created.
+- The work branch was created from that exact commit.
+- Existing Core ChatGateway, local model runtime, extension registry, RAG, memory, Form Registry, Tool Registry and ActionLifecycleService are reused.
+- Workspace write operations still require the existing Preview → explicit Approval → snapshot validation → authorized Execute flow. Existing backend risk policy remains fail-closed for High/Critical or unknown risk.
+- No changes were made to \`main\` or \`development\`; no PR was opened or merged.
+
+## Delivered on this branch
+
+### Permission-filtered application navigation
+
+- Expanded the registered Workspace destination catalog across finance, branches, reporting, payroll, tax, inventory, store, operations, manufacturing, projects, Hospitality, Restaurant, Gaming, API tokens, webhooks, data exchange and SMS.
+- Added specific branch-scoped destinations for Hospitality reservations/folio/housekeeping/rooms/rates/check-in; Restaurant menu/floor/billing/orders/kitchen/reservations; and Gaming sessions/stations/tariffs/reservations/waitlist.
+- Branch identifiers are resolved from the user's accessible branch through the existing vertical service. The real page/service authorization remains authoritative after navigation.
+- Navigation remains a strict server allowlist. It does not accept a model-supplied URL or route name.
+- Added private-account navigation targets. These are short-lived relative signed links; only after the user follows a link does the authenticated controller validate ownership and use the existing audited Tenant switch service. Arbitrary destination keys are rejected.
+- The navigation API now returns both available Workspace and owner-only personal-account targets. The AI chat loads that catalog even when a private conversation has no active Workspace.
+
+### Read-only operational intelligence
+
+- Added \`hospitality.overview.read\`, \`restaurant.overview.read\` and \`gaming.overview.read\`.
+- Each tool is exposed only for the selected Workspace profile and a user with an accessible active branch.
+- Tools reuse the existing vertical \`pageData()\` services and repeat the service-level branch authorization.
+- Returned summaries are bounded and omit guest/player names and contact details, stay/order notes, payment details, ledger identifiers and individual financial amounts.
+
+### Private personal-finance intelligence
+
+- Added \`personal.finance.summary.read\`, available only in the authenticated user's private conversation.
+- It verifies the current actor owns their personal Tenant and personal Workspace; rejects business Workspace context and other users.
+- It temporarily applies the user's own personal Tenant to the request-scoped context, delegates to existing financial report services, and restores the previous Tenant in a \`finally\` block.
+- It keeps currencies separate, limits the report range to 366 days, and returns bounded summary/category/monthly data without writing any records.
+
+### Regression coverage and CI
+
+- Added feature tests for vertical profile boundaries, privacy-safe summaries, branch membership, personal-finance ownership/isolation, tenant-context restoration, signed personal-account navigation and rejected arbitrary destinations.
+- Added a frontend contract that checks private navigation targets load without an active Workspace.
+- Enabled the dedicated real AI browser/API/action lifecycle workflow for this exact feature branch.
+- No Flame appearance code was touched.
+
+## Changed files
+
+- \`app/Ai/Actions/ActionsServiceProvider.php\`
+- \`app/Ai/Actions/Providers/PersonalFinanceReadToolProvider.php\` (new)
+- \`app/Ai/Actions/Providers/VerticalOperationsReadToolProvider.php\` (new)
+- \`app/Ai/Core/Orchestration/PromptComposer.php\`
+- \`app/Ai/Knowledge/NavigationTargetRegistry.php\`
+- \`app/Ai/Knowledge/NavigationToolProvider.php\`
+- \`app/Http/Controllers/Ai/Knowledge/NavigationController.php\`
+- \`app/Http/Controllers/Tenancy/OpenPersonalAccountPageController.php\` (new)
+- \`routes/web.php\`
+- \`resources/js/components/ai/assistant-chat.tsx\`
+- \`tests/Feature/Ai/Actions/PersonalFinanceReadToolTest.php\` (new)
+- \`tests/Feature/Ai/Actions/VerticalOperationsReadToolTest.php\` (new)
+- \`tests/Feature/Ai/NavigationTargetRegistryTest.php\`
+- \`tests/Feature/Ai/OpenPersonalAccountPageNavigationTest.php\` (new)
+- \`tests/Frontend/AI/flame-assistant-contract.test.mjs\`
+- \`.github/workflows/ai-browser-validation.yml\`
+- this checkpoint and the root development checkpoint
+
+## Exact validation state
+
+Latest application-code candidate: \`5d9da1e6fb9c51651d842ed60c1383c06fdd938c\`.
+
+- Security Audit run \`50125627484\`: **success** on that exact application-code SHA.
+- Full SQLite test workflow \`50125627599\`: **in progress** when checked; the full PHPUnit suite was running. No pass/fail conclusion recorded yet.
+- MySQL 8.4 run \`50125627616\`: **in progress** when checked; the complete Laravel suite was running after migrations. No pass/fail conclusion recorded yet.
+- Dedicated browser/API/action workflow \`50126117027\`: **in progress** on workflow-trigger commit \`82ab5ae15ad0a4a207ea80f2baf9c49214e365c3\`; isolated migrations/setup were running. No pass/fail conclusion recorded yet.
+- Live Qwen, Persian voice and staging-load jobs in the general tests workflow were skipped by their workflow conditions; they are not reported as passed.
+- Owner-side Windows/WAMP visual and microphone acceptance has not been run from this environment.
+
+Only Security Audit is currently verified green. Do not mark the branch fully validated until SQLite, MySQL and the dedicated browser/API/action workflow complete on their relevant latest candidate commits.
+
+## Remaining work
+
+1. Poll the exact runs above and repair any concrete failure without weakening assertions.
+2. Run/confirm the dedicated browser test for signed private navigation, private finance isolation and existing Action/Form approval lifecycle. Add a focused browser assertion for the personal navigation redirect if the current browser suite does not traverse it.
+3. Extend the read-only catalog with additional bounded vertical data where it materially helps user tasks (for example reservation/stay/housekeeping detail, Restaurant orders/menu, Gaming active sessions/stations). Reuse service authorization and return minimum necessary DTO fields; omit PII and finance detail unless an explicit finance permission is established.
+4. Inventory remaining application modules and map them to existing read services, forms, and approval-required write operations. Do not create duplicate domain logic or invent a general-purpose executor.
+5. Update this checkpoint with actual final CI results and the exact HEAD after each stable implementation tranche.
+
+## Governance
+
+- All implementation and checkpoint updates remain on \`feature/flame-full-application-intelligence\`.
+- \`development\` and \`main\` remain unchanged at \`0339f608ea3055254128e7008210a1311838a14d\` as last verified.
+- No PR opened, no merge, rebase, force-push, reset, branch deletion or history rewrite.
+- No credentials or secrets added.
+- No Flame visual change.
