@@ -637,7 +637,9 @@ export default function AssistantChat({
                                             runtimeDriver,
                                         )
                                       ? 'مدل محلی آماده' +
-                                        (runtimeModel ? ' · ' + runtimeModel : '')
+                                        (runtimeModel
+                                            ? ' · ' + runtimeModel
+                                            : '')
                                       : runtimeStatus === 'ready'
                                         ? 'سرویس هوش مصنوعی آماده'
                                         : runtimeStatus === 'loading'
@@ -650,7 +652,8 @@ export default function AssistantChat({
                             runtimeDriver === 'free-api-failover' &&
                             externalProcessingApproved ? (
                                 <p className="mt-1 text-[10px] leading-4 text-amber-300">
-                                    طبق تنظیم مدیر، متن گفتگو برای پاسخ‌گویی به ارائه‌دهنده بیرونی ارسال می‌شود.
+                                    طبق تنظیم مدیر، متن گفتگو برای پاسخ‌گویی به
+                                    ارائه‌دهنده بیرونی ارسال می‌شود.
                                 </p>
                             ) : null}
                         </div>
