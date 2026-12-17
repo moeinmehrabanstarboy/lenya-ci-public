@@ -1027,47 +1027,47 @@ class HospitalityService
                             : $nowTimestamp)
                             - strtotime((string) $stay->checked_in_at),
                     ),
-                'folio_total' => $canViewFinance ? $formatAmount($stay->folio_total) : null,
-                'folio_subtotal' => $canViewFinance ? $formatAmount($stay->folio_subtotal) : null,
-                'folio_tax' => $canViewFinance ? $formatAmount($stay->folio_tax) : null,
-                'folio_paid' => $canViewFinance ? $formatAmount($effectivePaid) : null,
-                'folio_deposit_applied' => $canViewFinance ? $formatAmount($effectiveDepositApplied) : null,
-                'folio_remaining' => $canViewFinance ? $formatAmount($effectiveRemaining) : null,
-                'folio_recognized_at' => $canViewFinance ? $stay->folio_recognized_at : null,
-                'folioItems' => $canViewFinance
-                    ? $folioItems->get($stay->folio_id, collect())->map(function (object $item) use ($formatAmount): array {
-                        $formatted = (array) $item;
-                        foreach (['quantity', 'unit_amount', 'subtotal_amount', 'tax_rate', 'tax_amount', 'total_amount'] as $field) {
-                            if (array_key_exists($field, $formatted)) {
-                                $formatted[$field] = $formatAmount($formatted[$field]);
+                    'folio_total' => $canViewFinance ? $formatAmount($stay->folio_total) : null,
+                    'folio_subtotal' => $canViewFinance ? $formatAmount($stay->folio_subtotal) : null,
+                    'folio_tax' => $canViewFinance ? $formatAmount($stay->folio_tax) : null,
+                    'folio_paid' => $canViewFinance ? $formatAmount($effectivePaid) : null,
+                    'folio_deposit_applied' => $canViewFinance ? $formatAmount($effectiveDepositApplied) : null,
+                    'folio_remaining' => $canViewFinance ? $formatAmount($effectiveRemaining) : null,
+                    'folio_recognized_at' => $canViewFinance ? $stay->folio_recognized_at : null,
+                    'folioItems' => $canViewFinance
+                        ? $folioItems->get($stay->folio_id, collect())->map(function (object $item) use ($formatAmount): array {
+                            $formatted = (array) $item;
+                            foreach (['quantity', 'unit_amount', 'subtotal_amount', 'tax_rate', 'tax_amount', 'total_amount'] as $field) {
+                                if (array_key_exists($field, $formatted)) {
+                                    $formatted[$field] = $formatAmount($formatted[$field]);
+                                }
                             }
-                        }
-
-                        return $formatted;
-                    })->values()
-                    : collect(),
-                'folioPayments' => $canViewFinance
-                    ? $folioPayments->get($stay->folio_id, collect())->map(function (object $payment) use ($formatAmount): array {
-                        $formatted = (array) $payment;
-                        if (array_key_exists('amount', $formatted)) {
-                            $formatted['amount'] = $formatAmount($formatted['amount']);
-                        }
-
-                        return $formatted;
-                    })->values()
-                    : collect(),
-                'extensions' => $stayExtensions->get($stay->id, collect())->map(fn (object $extension): array => [
-                    'id' => (int) $extension->id,
-                    'previousDepartureDate' => (string) $extension->previous_departure_date,
-                    'previousDepartureTime' => $extension->previous_departure_time,
-                    'newDepartureDate' => (string) $extension->new_departure_date,
-                    'newDepartureTime' => $extension->new_departure_time,
-                    'extensionAmount' => $canViewFinance ? $formatAmount($extension->extension_amount) : null,
-                    'currency' => (string) $extension->currency,
-                    'reason' => $extension->reason,
-                    'extendedAt' => $extension->extended_at,
-                    'actorName' => $extension->actor_name,
-                ])->values(),
+    
+                            return $formatted;
+                        })->values()
+                        : collect(),
+                    'folioPayments' => $canViewFinance
+                        ? $folioPayments->get($stay->folio_id, collect())->map(function (object $payment) use ($formatAmount): array {
+                            $formatted = (array) $payment;
+                            if (array_key_exists('amount', $formatted)) {
+                                $formatted['amount'] = $formatAmount($formatted['amount']);
+                            }
+    
+                            return $formatted;
+                        })->values()
+                        : collect(),
+                    'extensions' => $stayExtensions->get($stay->id, collect())->map(fn (object $extension): array => [
+                        'id' => (int) $extension->id,
+                        'previousDepartureDate' => (string) $extension->previous_departure_date,
+                        'previousDepartureTime' => $extension->previous_departure_time,
+                        'newDepartureDate' => (string) $extension->new_departure_date,
+                        'newDepartureTime' => $extension->new_departure_time,
+                        'extensionAmount' => $canViewFinance ? $formatAmount($extension->extension_amount) : null,
+                        'currency' => (string) $extension->currency,
+                        'reason' => $extension->reason,
+                        'extendedAt' => $extension->extended_at,
+                        'actorName' => $extension->actor_name,
+                    ])->values(),
                 ];
             })->values(),
             'tasks' => $tasks->map(function (object $task) use ($taskEvents, $nowTimestamp): array {
