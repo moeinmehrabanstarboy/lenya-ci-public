@@ -10,8 +10,8 @@ use App\Support\Workspaces\WorkspacePermission;
 use App\Support\Workspaces\WorkspaceProfileAccess;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Routing\Exceptions\UrlGenerationException;
-use Symfony\Component\HttpKernel\Exception\HttpExceptionInterface;
 use Illuminate\Support\Facades\Route;
+use Symfony\Component\HttpKernel\Exception\HttpExceptionInterface;
 use Illuminate\Support\Facades\URL;
 
 final class NavigationTargetRegistry
