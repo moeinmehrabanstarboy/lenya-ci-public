@@ -113,3 +113,26 @@ await test('calendar controls announce selection and the current day accessibly'
     assert.match(wizard, /aria-pressed/);
     assert.match(wizard, /aria-label="مراحل ثبت رزرو"/);
 });
+
+await test('Jalali calendar reads blocked nights from the branch-scoped calendar endpoint', () => {
+    assert.match(
+        operations,
+        /Route::get\('\/availability\/calendar', \[HospitalityController::class, 'availabilityCalendar'\]\)/,
+    );
+    assert.match(
+        wizard,
+        /base \+ '\/availability\/calendar\?'[\s\S]*?start_date: startDate[\s\S]*?end_date: endDate[\s\S]*?guest_count: String\(guestCount\)/,
+    );
+    assert.match(wizard, /setBlockedDates\(new Set\(payload\.blockedDates/);
+    assert.match(wizard, /blockedDates\.has\(date\)/);
+    assert.match(wizard, /blockedDate >= arrival && blockedDate < date/);
+    assert.match(wizard, /disabled=\{isPast \|\| isBlocked\}/);
+});
+
+await test('a blocked night may still be selected as the checkout date when prior stay nights are available', () => {
+    assert.match(wizard, /const isSelectingDeparture = Boolean\([\s\S]*?date > arrival/);
+    assert.match(
+        wizard,
+        /const isBlocked = isSelectingDeparture[\s\S]*?blockedNightInCandidateStay[\s\S]*?: isNightBlocked/,
+    );
+});
