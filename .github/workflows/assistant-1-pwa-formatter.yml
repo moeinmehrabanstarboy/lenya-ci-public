@@ -1,0 +1,83 @@
+name: assistant-1-pwa-formatter
+
+on:
+  push:
+    branches:
+      - feature/lenya-spa-pwa-platform
+    paths:
+      - resources/js/pwa/register.ts
+      - resources/js/pwa/drafts.ts
+      - resources/js/components/pwa/pwa-status.tsx
+      - tests/Frontend/PWA/pwa-contract.test.mjs
+      - .github/workflows/assistant-1-pwa-formatter.yml
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  actions: write
+
+concurrency:
+  group: assistant-1-pwa-formatter
+  cancel-in-progress: true
+
+jobs:
+  format:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Checkout the dedicated feature branch
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          ref: feature/lenya-spa-pwa-platform
+          fetch-depth: 0
+
+      - name: Set up Node
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1
+        with:
+          node-version: '22'
+          cache: npm
+
+      - name: Install locked frontend dependencies
+        run: npm ci
+
+      - name: Apply and verify the repository's pinned Oxfmt
+        shell: bash
+        run: |
+          set -euo pipefail
+          files=(
+            resources/js/pwa/register.ts
+            resources/js/pwa/drafts.ts
+            resources/js/components/pwa/pwa-status.tsx
+            tests/Frontend/PWA/pwa-contract.test.mjs
+          )
+          ./node_modules/.bin/vp fmt "${files[@]}"
+          ./node_modules/.bin/vp fmt --check "${files[@]}"
+          git diff --check
+
+      - name: Commit formatting to this branch only
+        id: format
+        shell: bash
+        run: |
+          set -euo pipefail
+          if git diff --quiet --             resources/js/pwa/register.ts             resources/js/pwa/drafts.ts             resources/js/components/pwa/pwa-status.tsx             tests/Frontend/PWA/pwa-contract.test.mjs; then
+            echo "changed=false" >> "$GITHUB_OUTPUT"
+            echo "All PWA files are already formatted."
+          else
+            git config user.name "github-actions[bot]"
+            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+            git add --               resources/js/pwa/register.ts               resources/js/pwa/drafts.ts               resources/js/components/pwa/pwa-status.tsx               tests/Frontend/PWA/pwa-contract.test.mjs
+            git commit -m "style(pwa): format Assistant 1 frontend files"
+            git push origin HEAD:refs/heads/feature/lenya-spa-pwa-platform
+            echo "changed=true" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Dispatch exact-head validation
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          gh workflow run tests.yml --ref feature/lenya-spa-pwa-platform
+          gh workflow run operations-mysql.yml --ref feature/lenya-spa-pwa-platform
+          gh workflow run security-audit.yml --ref feature/lenya-spa-pwa-platform
