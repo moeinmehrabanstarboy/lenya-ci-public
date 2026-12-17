@@ -135,7 +135,7 @@ final class ToolSchemaValidator
                         $dateTime = $parsedDateTime->format('Y-m-d\\TH:i:s') === substr($value, 0, 19)
                             ? $parsedDateTime
                             : false;
-                    } catch (\\Throwable) {
+                    } catch (\Throwable) {
                         $dateTime = false;
                     }
                 }
