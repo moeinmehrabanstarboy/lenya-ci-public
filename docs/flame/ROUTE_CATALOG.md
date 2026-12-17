@@ -7,7 +7,7 @@
 
 ## Scope and counting rules
 
-This catalog records the explicit destinations exposed by `App\\Ai\\Knowledge\\NavigationTargetRegistry`, not every Laravel HTTP route or every React page.
+This catalog records the explicit destinations exposed by `App\Ai\Knowledge\NavigationTargetRegistry`, not every Laravel HTTP route or every React page.
 
 - Explicit registered destinations: **69** (58 Workspace destinations and 11 private-account destinations).
 - The pre-existing static page inventory records 131 React pages, 29 route files and 545 direct `Route::...` declarations. Those are source-level counts, not a runtime `php artisan route:list` export.
