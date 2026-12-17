@@ -1,28 +1,33 @@
 # Test Report
 
-## Current code SHA
-`19a655ee1d42b4b1a1794102c4937a7eab7c3109`
+## Current feature HEAD
+`46bb24348d2507c50ec46195ff7c45f6aec02159`
 
-## Current exact-head workflow status
-| Workflow | Run | Observed state | Result |
-|---|---:|---|---|
-| assistant-1-pwa-browser | 50131523483 | in progress | Pending |
-| assistant-1-pwa-formatter | 50131523295 | queued | Pending |
-| tests | 50131523132 | pending | Pending |
-| security-audit | 50131523159 | in progress | Pending |
-| operations-mysql | 50131523184 | pending | Pending |
+## Latest observed workflow state
+| Workflow | Run | Head SHA | State | Result |
+|---|---:|---|---|---|
+| assistant-1-pwa-browser | 50131875240 | 46bb243 | in progress | Pending |
+| assistant-1-pwa-formatter | 50131523295 | 19a655e | completed | Success |
+| tests | 50131864904 | 46bb243 | queued | Pending |
+| security-audit | 50131869477 | 46bb243 | completed | Success |
+| operations-mysql | 50131523184 | 19a655e | in progress | Pending |
 
-No pass/fail conclusion is recorded for these current-head runs until GitHub reports completion.
+## Browser acceptance
+- Run `50131523483` passed on functional code SHA `19a655ee1d42b4b1a1794102c4937a7eab7c3109`.
+- **13 passed, 0 failed** using Playwright Chromium.
+- Covered installable manifest/icons, private response exclusion, offline fallback, no offline mutation replay, IndexedDB user/tenant/workspace isolation, TTL/count limits, cross-tab cleanup, bounded/concurrent cache pruning, legacy entry cleanup, MIME validation and stale HTML cache-hit eviction.
+- The later commit `46bb243` only applies Oxfmt formatting to the frontend contract test; Service Worker and browser test files are unchanged.
 
-## Current source coverage
-- Playwright PWA browser suite: 13 test cases in source, including cache bound, concurrent pruning, legacy-entry cleanup, private response exclusion, MIME validation, stale HTML cache-hit eviction, IndexedDB scope/TTL and cross-tab cleanup.
-- Frontend PWA contract suite: 12 test cases in source, including expected MIME validation for network and cached asset responses.
-- Source test counts are not test execution results.
+## Security and formatter
+- Security audit run `50131869477` on feature HEAD `46bb243`: success.
+- Formatter run `50131523295` on functional code SHA `19a655e`: success.
+- Formatter-only commit `46bb243` contains only formatting changes in `tests/Frontend/PWA/pwa-contract.test.mjs`.
 
-## Earlier validation and resolved issues
-- Code SHA `80ac8c6b692ffb86cd040d474d733ea0f04c3e21` passed SQLite PHPUnit, MySQL 8.4 migrations/full Laravel suite, security audit, frontend lint/contracts/build and 7/7 Chromium PWA cases.
-- Later exact-head attempts exposed formatting/regex-literal issues in newly added PWA tests. The browser regex literals were corrected in code SHA `19a655e`; validation is running again on that exact SHA.
-- Do not interpret the earlier failed/cancelled runs as current pass results.
+## Full application validation
+- Current full `tests` workflow on `46bb243` is queued; no result is claimed.
+- MySQL 8.4 workflow is still running on `19a655e`; its backend source is unchanged by the formatter-only commit.
+- Earlier exact-head CI on SHA `80ac8c6` passed SQLite PHPUnit, MySQL 8.4, security, frontend, build and 7/7 Chromium. Those results do not validate newer code.
+- Runtime route inventory artifact generated: 592 route definitions and zero unresolved controller targets.
 
 ## Local/device limitations
 - No local tests were run in this environment.
