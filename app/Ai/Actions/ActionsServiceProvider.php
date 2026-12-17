@@ -3,6 +3,7 @@
 namespace App\Ai\Actions;
 
 use App\Ai\Actions\Providers\ActionsToolProvider;
+use App\Ai\Knowledge\NavigationToolProvider;
 use App\Ai\Actions\Providers\PersonalFinanceReadToolProvider;
 use App\Ai\Actions\Providers\SharedOperationsActionToolProvider;
 use App\Ai\Actions\Providers\LoyaltyActionToolProvider;
@@ -41,6 +42,9 @@ final class ActionsServiceProvider extends ServiceProvider
         $this->app->singleton(PayrollActionToolProvider::class);
         $this->app->singleton(FormsToolProvider::class);
         $this->app->scoped(FormCatalogContextProvider::class);
+        // Navigation is a core assistant capability; register it before optional business tools
+        // so bounded model tool catalogs do not silently omit safe page navigation.
+        $this->app->tag([NavigationToolProvider::class], ToolRegistry::PROVIDER_TAG);
         $this->app->tag(
             [
                 ActionsToolProvider::class,
