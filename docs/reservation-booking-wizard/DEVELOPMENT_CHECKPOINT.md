@@ -61,3 +61,48 @@
 5. اجرای CI exact-head و اصلاح تمام شکست‌ها.
 
 **قواعد:** فقط `feature/reservation-booking-wizard`؛ هیچ commit روی development یا main؛ main دست‌نخورده؛ هیچ PR/merge بدون اجازه صریح؛ preserve تمام refهای تاریخی.
+
+
+## برش پیاده‌سازی Wizard — 2026-12-17
+
+HEAD کد در حال اعتبارسنجی: edab29eec1015b75367596f89472ed690c35e804  
+آخرین commit ثبت Checkpoint ریشه: d3572b4775176314e5c5d75d91c7a94fdf9db6d3
+
+### کد و اتصال‌ها
+- صفحه جدید: resources/js/pages/verticals/hospitality/reservations/create.tsx.
+- Route جدید: GET /workspaces/{workspace}/branches/{branch}/hospitality/reservations/new.
+- Controller جدید: HospitalityController::reservationWizardPage که HospitalityService::pageData موجود را مصرف می‌کند.
+- CTA اصلی در صفحه عملیات رزرو به Wizard وصل شد؛ فرم تک‌صفحه‌ای قدیمی به fallback جمع‌شده تبدیل شد.
+- تقویم بازه‌ای شمسی دوماهه با range highlight، روز جاری، غیرفعال‌سازی روزهای گذشته و محاسبه تعداد شب‌ها پیاده شد.
+- مرحله جزئیات اقامت، تعداد کل مهمان، ساعت‌های اختیاری، ظرفیت زنده، انتخاب فقط اتاق‌هایی با تعرفه معتبر، و انتخاب یک تعرفه پیاده شد.
+- اطلاعات رزروکننده و بازبینی به تفکیک نمایش داده می‌شوند؛ برآورد مبلغ در موبایل و دسکتاپ قابل مشاهده است و محاسبه قطعی صریحاً بر عهده سرور باقی می‌ماند.
+- Submit به مسیر ثبت موجود متصل است و کلید idempotency برای payload یکسان حفظ می‌شود. در خطا، مرحله مرتبط باز می‌شود و داده‌های client state از بین نمی‌روند.
+- فرم قدیمی به عنوان مسیر جایگزین حفظ شد؛ هیچ PII از Wizard در localStorage/sessionStorage یا URL ذخیره نمی‌شود.
+
+### فایل‌های تغییرکرده
+- AGENTS.md
+- docs/coordination/branch-governance.md
+- docs/DEVELOPMENT_CHECKPOINT.md
+- docs/reservation-booking-wizard/DEVELOPMENT_CHECKPOINT.md
+- app/Http/Controllers/Workspaces/HospitalityController.php
+- routes/hospitality.php
+- resources/js/pages/verticals/hospitality/live/index.tsx
+- resources/js/pages/verticals/hospitality/reservations/create.tsx
+- tests/Frontend/Hospitality/reservation-booking-wizard.test.mjs
+- package.json
+
+### تست و شواهد
+- Oxfmt روی فایل‌های فرانت‌اند: success، workflow run 50097392189.
+- Security/dependency audit روی implementation HEAD edab29e: success، run 50097679860.
+- Full quality/test run 50097679962: pending.
+- MySQL validation run 50097680046: pending.
+- CIهای قدیمی‌تر روی SHAهای متفاوت cancelled/in progress بوده‌اند و final pass محسوب نمی‌شوند.
+- تست مرورگر واقعی، ابعاد موبایل/دسکتاپ، keyboard و screen reader هنوز اجرا نشده‌اند.
+
+### اقدام بعدی
+1. نتیجه jobهای exact HEAD edab29e را بررسی کن.
+2. خروجی واقعی static quality، frontend contracts، TypeScript/build و PHPUnit را استخراج کن.
+3. هر failure را در همین شاخه اصلاح و CI کامل را دوباره اجرا کن.
+4. branch main untouched بماند و هیچ ادغام/PR merge بدون دستور جداگانه مالک انجام نشود.
+
+وضعیت: پیاده‌سازی اولیه آمادهٔ اعتبارسنجی CI است؛ هنوز merge-ready اعلام نمی‌شود تا تست‌ها و QA مرورگر تکمیل شوند.
