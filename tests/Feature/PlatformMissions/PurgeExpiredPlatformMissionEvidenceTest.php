@@ -1,0 +1,109 @@
+<?php
+
+namespace Tests\\Feature\\PlatformMissions;
+
+use App\\Models\\PlatformMission;
+use App\\Models\\PlatformMissionAuditEvent;
+use App\\Models\\User;
+use App\\Models\\UserMissionProgress;
+use Illuminate\\Foundation\\Testing\\RefreshDatabase;
+use Illuminate\\Support\\Facades\\Crypt;
+use Illuminate\\Support\\Facades\\Storage;
+use Tests\\TestCase;
+
+class PurgeExpiredPlatformMissionEvidenceTest extends TestCase
+{
+    use RefreshDatabase;
+
+    public function test_private_evidence_is_purged_after_its_retention_deadline(): void
+    {
+        Storage::fake('local');
+        $user = User::factory()->create();
+        $mission = PlatformMission::query()->create([
+            'code' => 'evidence-retention-'.str()->random(8),
+            'title' => 'مأموریت دارای مدرک',
+            'category' => 'general',
+            'mission_type' => 'manual',
+            'verification_method' => 'manual',
+            'points_reward' => 100,
+            'recurrence' => 'once',
+            'per_user_limit' => 1,
+            'evidence_required' => true,
+            'evidence_retention_days' => 1,
+            'status' => PlatformMission::STATUS_ACTIVE,
+        ]);
+
+        $path = 'platform-missions/evidence/private-test.enc';
+        Storage::disk('local')->put($path, Crypt::encryptString('private evidence'));
+
+        $progress = UserMissionProgress::query()->create([
+            'user_id' => $user->getKey(),
+            'platform_mission_id' => $mission->getKey(),
+            'period_key' => 'once',
+            'progress_value' => 0,
+            'target_value' => 1,
+            'status' => 'submitted',
+            'evidence_path' => $path,
+            'evidence_original_name' => 'evidence.pdf',
+            'evidence_mime_type' => 'application/pdf',
+            'evidence_size_bytes' => 16,
+            'evidence_consent_at' => now()->subDays(2),
+            'evidence_consent_version' => 'v1',
+            'evidence_retention_until' => now()->subDay(),
+            'submitted_at' => now()->subDays(2),
+        ]);
+
+        $this->artisan('platform-missions:purge-expired-evidence --limit=50')
+            ->assertExitCode(0);
+
+        $this->assertFalse(Storage::disk('local')->exists($path));
+        $this->assertNull($progress->fresh()->evidence_path);
+        $this->assertNull($progress->fresh()->evidence_original_name);
+        $this->assertNotNull($progress->fresh()->evidence_purged_at);
+        $this->assertDatabaseHas('platform_mission_audit_events', [
+            'subject_user_id' => $user->getKey(),
+            'event_key' => 'mission.evidence_purged',
+            'subject_id' => $progress->getKey(),
+        ]);
+    }
+
+    public function test_evidence_is_not_purged_before_its_retention_deadline(): void
+    {
+        Storage::fake('local');
+        $user = User::factory()->create();
+        $mission = PlatformMission::query()->create([
+            'code' => 'evidence-retention-future-'.str()->random(8),
+            'title' => 'مأموریت دارای مدرک',
+            'category' => 'general',
+            'mission_type' => 'manual',
+            'verification_method' => 'manual',
+            'points_reward' => 100,
+            'recurrence' => 'once',
+            'per_user_limit' => 1,
+            'evidence_required' => true,
+            'evidence_retention_days' => 30,
+            'status' => PlatformMission::STATUS_ACTIVE,
+        ]);
+
+        $path = 'platform-missions/evidence/future.enc';
+        Storage::disk('local')->put($path, Crypt::encryptString('private evidence'));
+        $progress = UserMissionProgress::query()->create([
+            'user_id' => $user->getKey(),
+            'platform_mission_id' => $mission->getKey(),
+            'period_key' => 'once',
+            'progress_value' => 0,
+            'target_value' => 1,
+            'status' => 'submitted',
+            'evidence_path' => $path,
+            'evidence_retention_until' => now()->addDay(),
+            'submitted_at' => now(),
+        ]);
+
+        $this->artisan('platform-missions:purge-expired-evidence')
+            ->assertExitCode(0);
+
+        $this->assertTrue(Storage::disk('local')->exists($path));
+        $this->assertSame($path, $progress->fresh()->evidence_path);
+        $this->assertNull($progress->fresh()->evidence_purged_at);
+    }
+}
