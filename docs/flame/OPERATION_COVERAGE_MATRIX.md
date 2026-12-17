@@ -20,7 +20,7 @@ Never create an unrestricted route dispatcher, SQL executor, shell executor, or 
 - Existing route inventory records **29 route files**, **545 direct route declarations**, and **131 React pages**. These are source-level counts, not a promise that every route or page has an AI action.
 - The AI navigation allowlist currently registers **69 destinations** (Workspace and private-account destinations combined).
 - Before the Shared Operations expansion, the action catalog contained 24 model-facing source-level tool keys and 3 executable writes.
-- The Shared Operations setup tranche adds five executable writes; the subsequent draft-document tranche adds two more; inventory adjustment/transfer/stocktake adds three; and purchase return adds one. The current catalog is therefore 75 source-level keys and 54 executable writes, pending exact-head CI.
+- The Shared Operations setup tranche adds five executable writes; the subsequent draft-document tranche adds two more; inventory adjustment/transfer/stocktake adds three; purchase return adds one; and three revision-checked vertical transitions add three. The current catalog is therefore 78 source-level keys and 57 executable writes, pending exact-head CI.
 
 ## Domain matrix
 
@@ -173,7 +173,7 @@ Status tools accept only `active` or `inactive`; the domain service remains auth
 
 The mission is not complete until every supported business operation is explicitly mapped to a tool or intentionally marked human-only, every exposed operation has an automated positive/negative authorization test, every write uses the correct domain service and approval policy, every output is bounded and privacy-reviewed, and the complete route/page inventory has no unexplained gaps. A route merely appearing in the navigation catalog does not count.
 
-**Current status: partial.** Twenty-two Shared Operations writes, twelve Hospitality/Restaurant/Gaming writes, four Loyalty writes, two Project Accounting writes and four Manufacturing writes are implemented; exact-head CI must confirm formatting, full SQLite, MySQL and browser validation. The remaining matrix is still substantially incomplete. The matrix deliberately records the remaining work rather than claiming unrestricted full-app control.
+**Current status: partial.** Twenty-two Shared Operations writes, fifteen Hospitality/Restaurant/Gaming writes, four Loyalty writes, two Project Accounting writes and four Manufacturing writes are implemented; exact-head CI for the current candidate has passed SQLite, MySQL 8.4, static quality, security and browser validation. The remaining matrix is still substantially incomplete. The remaining matrix is still substantially incomplete. The matrix deliberately records the remaining work rather than claiming unrestricted full-app control.
 
 
 ## Newly exposed inventory operations
@@ -194,3 +194,14 @@ The adjustment tool is quantity-only and cannot set unit cost or opening valuati
 | `operations.purchase.return.create` | `SharedOperationsService::returnPurchase` | `operations.manage` | Required | Only quantities already received on the selected purchase order; 1–100 unique order-item lines, reason required, server-derived idempotency. No refund amount, financial account, category or ledger entry can be supplied. |
 
 Purchase receipt is deliberately not exposed yet: its current domain method also creates a draft payable and queues webhook/SMS notifications. Sales return is also withheld because its workflow can reverse loyalty and inventory-cost journals and can optionally issue a financial refund. These remain human-operated until a dedicated high-impact confirmation/permission path is implemented and tested.
+
+
+## Vertical workflow transition actions
+
+| Tool key | Domain service | Permission | Approval | Revision and branch boundary |
+|---|---|---|---|---|
+| `hospitality.housekeeping.task.transition` | `HospitalityService::transitionHousekeepingTask` | `hospitality.manage` | Required | Existing task ID, expected revision, reason and trusted branch context; only `in_progress`, `inspection`, `completed` are exposed. |
+| `restaurant.waitlist.transition` | `RestaurantService::transitionWaitlistEntry` | `restaurant.manage` | Required | Existing waitlist entry ID, expected revision, reason and trusted branch context; only `ready` and `cancelled` are exposed. |
+| `gaming.waitlist.transition` | `GamingCenterService::transitionWaitlistEntry` | `gaming.manage` | Required | Existing waitlist entry ID, expected revision, reason and trusted branch context; only `ready` and `cancelled` are exposed; station assignment remains unavailable. |
+
+Lifecycle regression tests cover preview non-mutation, explicit approval, revision increment, successful state, replay without duplicate events and module-specific permission denial. The services recheck branch ownership at execution; add explicit foreign-branch negative fixtures before broadening this transition family.
