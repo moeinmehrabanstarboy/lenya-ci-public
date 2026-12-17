@@ -211,6 +211,13 @@ function AssistantLauncher() {
                 return;
             }
 
+            if (physicsFrameRef.current !== null) {
+                window.cancelAnimationFrame(physicsFrameRef.current);
+                physicsFrameRef.current = null;
+            }
+            physicsAnimatingRef.current = false;
+            setThrowing(false);
+
             const bounds = launcherRef.current?.getBoundingClientRect();
             if (!bounds) return;
 
