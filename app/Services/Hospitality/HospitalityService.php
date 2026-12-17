@@ -600,6 +600,48 @@ class HospitalityService
         return $taskId;
     }
 
+    public function reservationWizardData(int $workspaceId, int $branchId, User $actor): array
+    {
+        [$tenant, $workspace, $organization, $branch, $currency, $canManage, $canManageFinance, $canViewFinance] =
+            $this->context($workspaceId, $branchId, $actor);
+        $isWorkspaceWritable = $this->entitlements
+            ->writableBusinessWorkspaceIds($tenant)
+            ->contains((int) $workspace->getKey());
+        $canManage = $canManage && $isWorkspaceWritable;
+        $canSettle = $canManageFinance && $isWorkspaceWritable;
+
+        $financialAccounts = $canSettle
+            ? DB::table('financial_accounts')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->where('is_active', true)
+                ->where('currency', $currency)
+                ->where(function ($query) use ($branch): void {
+                    $query->whereNull('branch_id')->orWhere('branch_id', $branch->id);
+                })
+                ->orderBy('name')
+                ->get(['id', 'name', 'currency', 'branch_id'])
+                ->values()
+            : collect();
+
+        return [
+            'workspace' => [
+                'id' => $workspace->getKey(),
+                'name' => $workspace->name,
+                'currency' => $currency,
+                'timezone' => $organization->timezone,
+            ],
+            'branch' => [
+                'id' => (int) $branch->id,
+                'name' => $branch->name,
+            ],
+            'canManage' => $canManage,
+            'canSettle' => $canSettle,
+            'canViewFinance' => $canViewFinance,
+            'financialAccounts' => $financialAccounts,
+        ];
+    }
+
     public function pageData(int $workspaceId, int $branchId, User $actor): array
     {
         [$tenant, $workspace, $organization, $branch, $currency, $canManage, $canManageFinance, $canViewFinance] =
