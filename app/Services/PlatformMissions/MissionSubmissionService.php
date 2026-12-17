@@ -8,6 +8,7 @@ use App\Models\User;
 use App\Models\UserMissionProgress;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Storage;
 use Illuminate\Validation\ValidationException;
 
 final class MissionSubmissionService
@@ -21,7 +22,9 @@ final class MissionSubmissionService
         ?array $evidence,
         bool $consent,
     ): UserMissionProgress {
-        return DB::transaction(function () use ($user, $mission, $evidenceText, $evidence, $consent): UserMissionProgress {
+        $previousEvidencePath = null;
+
+        $submitted = DB::transaction(function () use ($user, $mission, $evidenceText, $evidence, $consent, &$previousEvidencePath): UserMissionProgress {
             $lockedUser = User::query()->whereKey($user->getKey())->lockForUpdate()->firstOrFail();
             $lockedMission = PlatformMission::query()->whereKey($mission->getKey())->lockForUpdate()->firstOrFail();
 
@@ -95,6 +98,8 @@ final class MissionSubmissionService
                 ]);
             }
 
+            $previousEvidencePath = $progress->evidence_path;
+
             $progress->forceFill([
                 'progress_value' => 0,
                 'target_value' => 1,
@@ -127,6 +132,21 @@ final class MissionSubmissionService
 
             return $progress->fresh();
         }, 3);
+
+        if ($previousEvidencePath !== null && $previousEvidencePath !== ($evidence['path'] ?? null)) {
+            $this->deleteReplacedEvidence($previousEvidencePath);
+        }
+
+        return $submitted;
+    }
+
+    private function deleteReplacedEvidence(string $path): void
+    {
+        if (! str_starts_with($path, 'platform-missions/evidence/') || str_contains($path, '..')) {
+            return;
+        }
+
+        Storage::disk('local')->delete($path);
     }
 
     public function review(
