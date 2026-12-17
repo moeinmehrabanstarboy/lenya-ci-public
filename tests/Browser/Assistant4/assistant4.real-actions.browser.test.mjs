@@ -164,7 +164,7 @@ void test('browser completes real workspace tool and form preview-approval-execu
         // The isolated QA model only requests the tool. Laravel performs all real
         // authorization, preview, approval, execution, audit and database writes.
         await page
-            .getByLabel('پیام خود را بنویسید')
+            .getByLabel('نوشتن پیام برای فاکی')
             .fill('__AI_BROWSER_QA_CREATE_BRANCH__');
 
         const directMessagePromise = page.waitForResponse(
