@@ -171,7 +171,8 @@ final class ManufacturingActionToolProvider implements ExecutableAiToolProvider
 
         [, , $workspace] = $this->workspaceScopeOrFail($trustedContext);
         $subject = match ($toolKey) {
-            'manufacturing.work_center.create', 'manufacturing.bom.draft.create' => 'محصول/مرکز شماره '.(int) ($arguments['product_id'] ?? 0).' '.(string) ($arguments['name'] ?? ''),
+            'manufacturing.work_center.create' => 'مرکز تولید «'.(string) $arguments['name'].'»',
+            'manufacturing.bom.draft.create' => 'فرمول ساخت محصول شماره '.(int) $arguments['product_id'],
             'manufacturing.work_station.create' => (string) $arguments['name'].' — مرکز شماره '.(int) $arguments['center_id'],
             'manufacturing.production_order.draft.create' => 'محصول شماره '.(int) $arguments['product_id'].' — تعداد '.(string) $arguments['planned_quantity'],
             default => '',
@@ -220,7 +221,7 @@ final class ManufacturingActionToolProvider implements ExecutableAiToolProvider
             'kind' => str_contains($toolKey, 'work_center') ? 'work_center'
                 : (str_contains($toolKey, 'work_station') ? 'work_station'
                     : (str_contains($toolKey, '.bom.') ? 'bom' : 'production_order')),
-            'status' => str_contains($toolKey, '.draft.') ? 'draft_created' : 'created',
+            'status' => str_contains($toolKey, '.bom.') ? 'draft_created' : (str_contains($toolKey, 'production_order') ? 'planned' : 'created'),
         ];
     }
 
@@ -297,7 +298,7 @@ final class ManufacturingActionToolProvider implements ExecutableAiToolProvider
                 'record_id' => ['type' => 'integer', 'minimum' => 1],
                 'name' => ['type' => 'string', 'maxLength' => 180],
                 'kind' => ['type' => 'string', 'enum' => ['work_center', 'work_station', 'bom', 'production_order']],
-                'status' => ['type' => 'string', 'enum' => ['created', 'draft_created']],
+                'status' => ['type' => 'string', 'enum' => ['created', 'draft_created', 'planned']],
             ],
         ];
     }
