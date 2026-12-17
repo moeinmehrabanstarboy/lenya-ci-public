@@ -58,6 +58,35 @@ final class SharedOperationsActionToolProvider implements ExecutableAiToolProvid
             ],
             [
                 ...$base,
+                'key' => 'operations.category.create',
+                'title' => 'ثبت دسته‌بندی عملیات',
+                'description' => 'Create a category in the active operations workspace. Requires explicit preview and approval.',
+                'input_schema' => [
+                    'type' => 'object',
+                    'additionalProperties' => false,
+                    'required' => ['name'],
+                    'properties' => [
+                        'name' => ['type' => 'string', 'minLength' => 1, 'maxLength' => 120],
+                    ],
+                ],
+            ],
+            [
+                ...$base,
+                'key' => 'operations.warehouse.create',
+                'title' => 'ثبت انبار',
+                'description' => 'Create a warehouse in the active operations workspace and optionally scope it to an accessible branch. Requires explicit preview and approval.',
+                'input_schema' => [
+                    'type' => 'object',
+                    'additionalProperties' => false,
+                    'required' => ['name'],
+                    'properties' => [
+                        'name' => ['type' => 'string', 'minLength' => 1, 'maxLength' => 150],
+                        'branch_id' => ['type' => 'integer', 'minimum' => 1],
+                    ],
+                ],
+            ],
+            [
+                ...$base,
                 'key' => 'operations.unit.create',
                 'title' => 'ثبت واحد اندازه‌گیری',
                 'description' => 'Create a measurement unit in the active operations workspace. Requires explicit preview and approval.',
@@ -121,6 +150,8 @@ final class SharedOperationsActionToolProvider implements ExecutableAiToolProvid
         $summary = match ($toolKey) {
             'operations.party.create' => 'ثبت طرف تجاری «'.$subject.'» با نوع '.(string) $arguments['type'],
             'operations.unit.create' => 'ثبت واحد اندازه‌گیری «'.$subject.'» در گروه '.(string) $arguments['category'],
+            'operations.category.create' => 'ثبت دسته‌بندی «'.$subject.'»',
+            'operations.warehouse.create' => 'ثبت انبار «'.$subject.'»',
             'operations.product.create' => 'ثبت '.(($arguments['type'] ?? null) === 'service' ? 'خدمت' : 'کالا').' «'.$subject.'»',
             default => throw new AuthorizationException('The requested operations action is unavailable.'),
         };
@@ -145,6 +176,8 @@ final class SharedOperationsActionToolProvider implements ExecutableAiToolProvid
         $recordId = match ($toolKey) {
             'operations.party.create' => $this->operations->storeParty($workspaceId, $actor, $arguments),
             'operations.unit.create' => $this->operations->storeUnit($workspaceId, $actor, $arguments),
+            'operations.category.create' => $this->operations->storeCategory($workspaceId, $actor, (string) $arguments['name']),
+            'operations.warehouse.create' => $this->operations->storeWarehouse($workspaceId, $actor, $arguments),
             'operations.product.create' => $this->operations->storeProduct(
                 $workspaceId,
                 $actor,
@@ -159,6 +192,8 @@ final class SharedOperationsActionToolProvider implements ExecutableAiToolProvid
         $kind = match ($toolKey) {
             'operations.party.create' => 'party',
             'operations.unit.create' => 'unit',
+            'operations.category.create' => 'category',
+            'operations.warehouse.create' => 'warehouse',
             'operations.product.create' => 'product',
             default => throw new AuthorizationException('The requested operations action is unavailable.'),
         };
@@ -235,7 +270,7 @@ final class SharedOperationsActionToolProvider implements ExecutableAiToolProvid
             'properties' => [
                 'record_id' => ['type' => 'integer', 'minimum' => 1],
                 'name' => ['type' => 'string', 'maxLength' => 180],
-                'kind' => ['type' => 'string', 'enum' => ['party', 'unit', 'product']],
+                'kind' => ['type' => 'string', 'enum' => ['party', 'unit', 'product', 'category', 'warehouse']],
                 'status' => ['type' => 'string', 'enum' => ['created']],
             ],
         ];
