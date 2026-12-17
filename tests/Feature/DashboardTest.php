@@ -67,12 +67,13 @@ class DashboardTest extends TestCase
             ->get(route('dashboard'))
             ->assertOk()
             ->assertHeader('X-Inertia', 'true')
-            ->assertInertia(fn (AssertableInertia $page) => $page
-                ->component('dashboard')
-                ->where('tenancy.currentTenant.id', $tenant->getKey())
-                ->has('tenancy.workspaces')
-                ->has('tenancy.pendingOwnershipTransfers')
-            );
+            ->assertJsonPath('component', 'dashboard')
+            ->assertJsonPath('props.tenancy.currentTenant.id', $tenant->getKey())
+            ->assertJsonStructure([
+                'props' => [
+                    'tenancy' => ['workspaces', 'pendingOwnershipTransfers'],
+                ],
+            ]);
     }
 
     public function test_unverified_users_are_redirected_before_accessing_the_dashboard(): void

@@ -1,0 +1,1163 @@
+import { Head, Link, router, useForm } from '@inertiajs/react';
+import {
+    BadgeCheck,
+    ClipboardList,
+    Gift,
+    Plus,
+    ShieldCheck,
+    Users,
+} from 'lucide-react';
+
+import AppLayout from '@/layouts/app-layout';
+import { Button } from '@/components/ui/button';
+import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+
+type Mission = {
+    id: number;
+    mission_type: 'manual' | 'event';
+    title: string;
+    code: string;
+    status: string;
+    description: string | null;
+    category: string;
+    points_reward: number;
+    recurrence: string;
+    cooldown_hours: number;
+    per_user_limit: number;
+    max_completions: number | null;
+    points_expire_days: number | null;
+    evidence_required: boolean;
+    evidence_retention_days: number;
+    progress_count: number;
+    submitted_count: number;
+};
+type Reward = {
+    id: number;
+    title: string;
+    description: string | null;
+    status: string;
+    points_cost: number;
+    duration_days: number;
+    max_per_user: number;
+    max_total_redemptions: number | null;
+    redemptions_count: number;
+    target_plan_id: number | null;
+    target_plan: { id: number; name: string; code: string } | null;
+};
+type Submission = {
+    id: number;
+    status: string;
+    evidence_path: string | null;
+    evidence_original_name: string | null;
+    evidence_text: string | null;
+    submitted_at: string | null;
+    user: { id: number; name: string; email: string };
+    mission: { id: number; title: string; points_reward: number };
+};
+type Plan = { id: number; name: string; code: string };
+type Props = {
+    eventKeys: string[];
+    missions: {
+        data: Mission[];
+        links: { url: string | null; label: string; active: boolean }[];
+        total: number;
+    };
+    rewards: Reward[];
+    submissions: Submission[];
+    plans: Plan[];
+    stats: {
+        missions: number;
+        active_missions: number;
+        pending_reviews: number;
+        rewards: number;
+    };
+};
+
+function ReviewCard({ item }: { item: Submission }) {
+    const form = useForm({ decision: 'approve', reason: '' });
+    return (
+        <div className="rounded-2xl border p-4">
+            <div className="flex flex-wrap items-start justify-between gap-3">
+                <div>
+                    <p className="font-bold">{item.mission.title}</p>
+                    <p className="mt-1 text-xs text-muted-foreground">
+                        {item.user.name} · {item.user.email}
+                    </p>
+                    <p className="mt-1 text-sm text-muted-foreground">
+                        {item.evidence_text || 'توضیحی ثبت نشده است.'}
+                    </p>
+                    {item.evidence_path && (
+                        <a
+                            className="mt-2 inline-block text-sm text-primary underline"
+                            href={
+                                '/admin/growth/missions/submissions/' +
+                                item.id +
+                                '/evidence'
+                            }
+                        >
+                            مشاهده مدرک خصوصی
+                        </a>
+                    )}
+                </div>
+                <span className="rounded-full bg-amber-500/10 px-3 py-1 text-sm font-bold text-amber-700">
+                    +{item.mission.points_reward}
+                </span>
+            </div>
+            <form
+                className="mt-4 flex flex-col gap-3 sm:flex-row"
+                onSubmit={(event) => {
+                    event.preventDefault();
+                    form.patch(
+                        '/admin/growth/missions/submissions/' +
+                            item.id +
+                            '/review',
+                    );
+                }}
+            >
+                <select
+                    className="h-10 rounded-xl border bg-background px-3 text-sm"
+                    value={form.data.decision}
+                    onChange={(event) =>
+                        form.setData('decision', event.target.value)
+                    }
+                >
+                    <option value="approve">تأیید و واریز امتیاز</option>
+                    <option value="reject">رد درخواست</option>
+                </select>
+                <input
+                    className="h-10 min-w-0 flex-1 rounded-xl border bg-background px-3 text-sm"
+                    placeholder="علت رد (در صورت رد الزامی)"
+                    value={form.data.reason}
+                    onChange={(event) =>
+                        form.setData('reason', event.target.value)
+                    }
+                />
+                <Button size="sm" disabled={form.processing}>
+                    ثبت بررسی
+                </Button>
+            </form>
+            {Object.values(form.errors).map((error) => (
+                <p key={error} className="mt-2 text-xs text-destructive">
+                    {error}
+                </p>
+            ))}
+        </div>
+    );
+}
+
+function MissionRow({ item }: { item: Mission }) {
+    const form = useForm({
+        title: item.title,
+        description: item.description || '',
+        category: item.category,
+        points_reward: String(item.points_reward),
+        recurrence: item.recurrence,
+        cooldown_hours: String(item.cooldown_hours),
+        per_user_limit: String(item.per_user_limit),
+        max_completions:
+            item.max_completions === null ? '' : String(item.max_completions),
+        points_expire_days:
+            item.points_expire_days === null
+                ? ''
+                : String(item.points_expire_days),
+        evidence_required: item.evidence_required,
+        evidence_retention_days: String(item.evidence_retention_days),
+    });
+
+    return (
+        <div className="border-b p-4 last:border-0">
+            <div className="flex flex-wrap items-center justify-between gap-3">
+                <div>
+                    <p className="font-semibold">{item.title}</p>
+                    <p className="mt-1 text-xs text-muted-foreground">
+                        {item.code} · {item.progress_count} مشارکت ·{' '}
+                        {item.submitted_count} در انتظار · {item.points_reward}{' '}
+                        امتیاز
+                    </p>
+                </div>
+                <div className="flex items-center gap-2">
+                    <span className="rounded-full bg-muted px-3 py-1 text-xs">
+                        {item.status}
+                    </span>
+                    <Button
+                        size="sm"
+                        variant="outline"
+                        onClick={() =>
+                            router.patch(
+                                '/admin/growth/missions/' + item.id + '/status',
+                                {
+                                    status:
+                                        item.status === 'active'
+                                            ? 'paused'
+                                            : 'active',
+                                },
+                            )
+                        }
+                    >
+                        {item.status === 'active' ? 'توقف' : 'فعال‌سازی'}
+                    </Button>
+                </div>
+            </div>
+            <details className="mt-3">
+                <summary className="cursor-pointer text-sm font-semibold text-primary">
+                    ویرایش تنظیمات مأموریت
+                </summary>
+                <form
+                    className="mt-3 grid gap-3 rounded-xl bg-muted/30 p-4 sm:grid-cols-2"
+                    onSubmit={(event) => {
+                        event.preventDefault();
+                        form.patch('/admin/growth/missions/' + item.id);
+                    }}
+                >
+                    <label className="space-y-1 text-sm">
+                        <span>عنوان</span>
+                        <input
+                            className="h-10 w-full rounded-lg border bg-background px-3"
+                            value={form.data.title}
+                            onChange={(e) =>
+                                form.setData('title', e.target.value)
+                            }
+                        />
+                    </label>
+                    <label className="space-y-1 text-sm">
+                        <span>امتیاز</span>
+                        <input
+                            type="number"
+                            min="1"
+                            className="h-10 w-full rounded-lg border bg-background px-3"
+                            value={form.data.points_reward}
+                            onChange={(e) =>
+                                form.setData('points_reward', e.target.value)
+                            }
+                        />
+                    </label>
+                    <label className="space-y-1 text-sm sm:col-span-2">
+                        <span>توضیحات</span>
+                        <textarea
+                            className="min-h-16 w-full rounded-lg border bg-background p-3"
+                            value={form.data.description}
+                            onChange={(e) =>
+                                form.setData('description', e.target.value)
+                            }
+                        />
+                    </label>
+                    <label className="space-y-1 text-sm">
+                        <span>دسته</span>
+                        <input
+                            className="h-10 w-full rounded-lg border bg-background px-3"
+                            value={form.data.category}
+                            onChange={(e) =>
+                                form.setData('category', e.target.value)
+                            }
+                        />
+                    </label>
+                    <label className="space-y-1 text-sm">
+                        <span>تکرار</span>
+                        <select
+                            disabled={item.mission_type === 'event'}
+                            className="h-10 w-full rounded-lg border bg-background px-3"
+                            value={form.data.recurrence}
+                            onChange={(e) => {
+                                form.setData('recurrence', e.target.value);
+                                form.setData(
+                                    'per_user_limit',
+                                    e.target.value === 'once' ? '1' : '0',
+                                );
+                            }}
+                        >
+                            <option value="once">یک‌بار</option>
+                            <option value="daily">روزانه</option>
+                            <option value="weekly">هفتگی</option>
+                            <option value="monthly">ماهانه</option>
+                        </select>
+                    </label>
+                    <label className="space-y-1 text-sm">
+                        <span>سقف هر کاربر</span>
+                        <input
+                            type="number"
+                            min="0"
+                            className="h-10 w-full rounded-lg border bg-background px-3"
+                            value={form.data.per_user_limit}
+                            onChange={(e) =>
+                                form.setData('per_user_limit', e.target.value)
+                            }
+                        />
+                    </label>
+                    <label className="space-y-1 text-sm">
+                        <span>سقف کلی</span>
+                        <input
+                            type="number"
+                            min="1"
+                            className="h-10 w-full rounded-lg border bg-background px-3"
+                            value={form.data.max_completions}
+                            onChange={(e) =>
+                                form.setData('max_completions', e.target.value)
+                            }
+                        />
+                    </label>
+                    <label className="space-y-1 text-sm">
+                        <span>فاصله تکرار (ساعت)</span>
+                        <input
+                            type="number"
+                            min="0"
+                            className="h-10 w-full rounded-lg border bg-background px-3"
+                            value={form.data.cooldown_hours}
+                            onChange={(e) =>
+                                form.setData('cooldown_hours', e.target.value)
+                            }
+                        />
+                    </label>
+                    <label className="space-y-1 text-sm">
+                        <span>اعتبار امتیاز (روز)</span>
+                        <input
+                            type="number"
+                            min="1"
+                            className="h-10 w-full rounded-lg border bg-background px-3"
+                            value={form.data.points_expire_days}
+                            onChange={(e) =>
+                                form.setData(
+                                    'points_expire_days',
+                                    e.target.value,
+                                )
+                            }
+                        />
+                    </label>
+                    <label className="flex items-center gap-2 text-sm">
+                        <input
+                            type="checkbox"
+                            checked={form.data.evidence_required}
+                            onChange={(e) =>
+                                form.setData(
+                                    'evidence_required',
+                                    e.target.checked,
+                                )
+                            }
+                        />
+                        مدرک الزامی است
+                    </label>
+                    <label className="space-y-1 text-sm">
+                        <span>مدت نگهداری مدرک (روز)</span>
+                        <input
+                            type="number"
+                            min="1"
+                            className="h-10 w-full rounded-lg border bg-background px-3"
+                            value={form.data.evidence_retention_days}
+                            onChange={(e) =>
+                                form.setData(
+                                    'evidence_retention_days',
+                                    e.target.value,
+                                )
+                            }
+                        />
+                    </label>
+                    <div className="sm:col-span-2">
+                        <Button size="sm" disabled={form.processing}>
+                            ذخیره تغییرات
+                        </Button>
+                    </div>
+                    {Object.entries(form.errors).map(([key, error]) => (
+                        <p
+                            key={key}
+                            className="text-xs text-destructive sm:col-span-2"
+                        >
+                            {error}
+                        </p>
+                    ))}
+                </form>
+            </details>
+        </div>
+    );
+}
+
+function RewardRow({ item, plans }: { item: Reward; plans: Plan[] }) {
+    const form = useForm({
+        title: item.title,
+        description: item.description || '',
+        target_plan_id: String(item.target_plan_id || ''),
+        points_cost: String(item.points_cost),
+        duration_days: String(item.duration_days),
+        max_total_redemptions:
+            item.max_total_redemptions === null
+                ? ''
+                : String(item.max_total_redemptions),
+        max_per_user: String(item.max_per_user),
+    });
+
+    return (
+        <div className="border-b p-4 last:border-0">
+            <div className="flex flex-wrap items-center justify-between gap-3">
+                <div>
+                    <p className="font-semibold">{item.title}</p>
+                    <p className="mt-1 text-xs text-muted-foreground">
+                        {item.points_cost} امتیاز · {item.duration_days} روز ·{' '}
+                        {item.redemptions_count} دریافت ·{' '}
+                        {item.target_plan?.name || 'بدون پلن'}
+                    </p>
+                </div>
+                <div className="flex items-center gap-2">
+                    <span className="rounded-full bg-muted px-3 py-1 text-xs">
+                        {item.status}
+                    </span>
+                    <Button
+                        size="sm"
+                        variant="outline"
+                        onClick={() =>
+                            router.patch(
+                                '/admin/growth/rewards/' + item.id + '/status',
+                                {
+                                    status:
+                                        item.status === 'active'
+                                            ? 'paused'
+                                            : 'active',
+                                },
+                            )
+                        }
+                    >
+                        {item.status === 'active' ? 'توقف' : 'فعال‌سازی'}
+                    </Button>
+                </div>
+            </div>
+            <details className="mt-3">
+                <summary className="cursor-pointer text-sm font-semibold text-primary">
+                    ویرایش پاداش
+                </summary>
+                <form
+                    className="mt-3 grid gap-3 rounded-xl bg-muted/30 p-4 sm:grid-cols-2"
+                    onSubmit={(event) => {
+                        event.preventDefault();
+                        form.patch('/admin/growth/rewards/' + item.id);
+                    }}
+                >
+                    <label className="space-y-1 text-sm sm:col-span-2">
+                        <span>عنوان</span>
+                        <input
+                            className="h-10 w-full rounded-lg border bg-background px-3"
+                            value={form.data.title}
+                            onChange={(e) =>
+                                form.setData('title', e.target.value)
+                            }
+                        />
+                    </label>
+                    <label className="space-y-1 text-sm sm:col-span-2">
+                        <span>توضیحات</span>
+                        <textarea
+                            className="min-h-16 w-full rounded-lg border bg-background p-3"
+                            value={form.data.description}
+                            onChange={(e) =>
+                                form.setData('description', e.target.value)
+                            }
+                        />
+                    </label>
+                    <label className="space-y-1 text-sm sm:col-span-2">
+                        <span>پلن</span>
+                        <select
+                            className="h-10 w-full rounded-lg border bg-background px-3"
+                            value={form.data.target_plan_id}
+                            onChange={(e) =>
+                                form.setData('target_plan_id', e.target.value)
+                            }
+                        >
+                            {plans.map((plan) => (
+                                <option key={plan.id} value={plan.id}>
+                                    {plan.name}
+                                </option>
+                            ))}
+                        </select>
+                    </label>
+                    <label className="space-y-1 text-sm">
+                        <span>هزینه امتیاز</span>
+                        <input
+                            type="number"
+                            min="1"
+                            className="h-10 w-full rounded-lg border bg-background px-3"
+                            value={form.data.points_cost}
+                            onChange={(e) =>
+                                form.setData('points_cost', e.target.value)
+                            }
+                        />
+                    </label>
+                    <label className="space-y-1 text-sm">
+                        <span>مدت اعتبار (روز)</span>
+                        <input
+                            type="number"
+                            min="1"
+                            max="365"
+                            className="h-10 w-full rounded-lg border bg-background px-3"
+                            value={form.data.duration_days}
+                            onChange={(e) =>
+                                form.setData('duration_days', e.target.value)
+                            }
+                        />
+                    </label>
+                    <label className="space-y-1 text-sm">
+                        <span>سقف هر کاربر (۰ = نامحدود)</span>
+                        <input
+                            type="number"
+                            min="0"
+                            className="h-10 w-full rounded-lg border bg-background px-3"
+                            value={form.data.max_per_user}
+                            onChange={(e) =>
+                                form.setData('max_per_user', e.target.value)
+                            }
+                        />
+                    </label>
+                    <label className="space-y-1 text-sm">
+                        <span>ظرفیت کلی</span>
+                        <input
+                            type="number"
+                            min="1"
+                            className="h-10 w-full rounded-lg border bg-background px-3"
+                            value={form.data.max_total_redemptions}
+                            onChange={(e) =>
+                                form.setData(
+                                    'max_total_redemptions',
+                                    e.target.value,
+                                )
+                            }
+                        />
+                    </label>
+                    <div className="sm:col-span-2">
+                        <Button size="sm" disabled={form.processing}>
+                            ذخیره پاداش
+                        </Button>
+                    </div>
+                    {Object.entries(form.errors).map(([key, error]) => (
+                        <p
+                            key={key}
+                            className="text-xs text-destructive sm:col-span-2"
+                        >
+                            {error}
+                        </p>
+                    ))}
+                </form>
+            </details>
+        </div>
+    );
+}
+
+export default function MissionsAdminIndex({
+    missions,
+    rewards,
+    submissions,
+    plans,
+    stats,
+    eventKeys,
+}: Props) {
+    const mission = useForm({
+        title: '',
+        description: '',
+        category: 'general',
+        mission_type: 'manual',
+        verification_method: 'manual',
+        event_key: '',
+        points_reward: '100',
+        recurrence: 'once',
+        cooldown_hours: '0',
+        per_user_limit: '0',
+        max_completions: '',
+        points_expire_days: '365',
+        evidence_required: false,
+        evidence_retention_days: '30',
+        starts_at: '',
+        ends_at: '',
+        target_user_ids: [] as number[],
+        status: 'draft',
+    });
+    const reward = useForm({
+        title: '',
+        description: '',
+        target_plan_id: '',
+        points_cost: '1000',
+        duration_days: '30',
+        max_total_redemptions: '',
+        max_per_user: '1',
+        starts_at: '',
+        ends_at: '',
+        status: 'draft',
+    });
+
+    return (
+        <AppLayout
+            breadcrumbs={[
+                { title: 'مدیریت مأموریت‌ها', href: '/admin/growth/missions' },
+            ]}
+        >
+            <Head title="مدیریت مأموریت‌ها و پاداش‌ها" />
+            <main
+                dir="rtl"
+                className="mx-auto w-full max-w-7xl space-y-7 p-4 sm:p-6 lg:p-8"
+            >
+                <header className="flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
+                    <div>
+                        <p className="text-sm font-semibold text-primary">
+                            مدیریت پلتفرم لنیا
+                        </p>
+                        <h1 className="mt-1 text-3xl font-black tracking-tight">
+                            مأموریت‌ها و پاداش‌ها
+                        </h1>
+                        <p className="mt-2 text-sm text-muted-foreground">
+                            تعریف مأموریت، بررسی درخواست‌ها و تبدیل امتیاز به
+                            دسترسی واقعی.
+                        </p>
+                    </div>
+                    <Button asChild variant="outline">
+                        <Link href="/admin/growth/missions/users">
+                            <Users className="ml-2 size-4" />
+                            کاربران و کیف امتیاز
+                        </Link>
+                    </Button>
+                </header>
+                <section className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
+                    {[
+                        {
+                            label: 'کل مأموریت‌ها',
+                            value: stats.missions,
+                            icon: <ClipboardList />,
+                        },
+                        {
+                            label: 'مأموریت‌های فعال',
+                            value: stats.active_missions,
+                            icon: <BadgeCheck />,
+                        },
+                        {
+                            label: 'در انتظار بررسی',
+                            value: stats.pending_reviews,
+                            icon: <ShieldCheck />,
+                        },
+                        {
+                            label: 'پاداش‌های فعال',
+                            value: stats.rewards,
+                            icon: <Gift />,
+                        },
+                    ].map((item) => (
+                        <Card key={item.label}>
+                            <CardContent className="flex items-center gap-3 p-5">
+                                <span className="rounded-xl bg-primary/10 p-3 text-primary">
+                                    {item.icon}
+                                </span>
+                                <div>
+                                    <p className="text-xs text-muted-foreground">
+                                        {item.label}
+                                    </p>
+                                    <p className="text-2xl font-black tabular-nums">
+                                        {item.value.toLocaleString('fa-IR')}
+                                    </p>
+                                </div>
+                            </CardContent>
+                        </Card>
+                    ))}
+                </section>
+                <section className="grid gap-6 xl:grid-cols-2">
+                    <Card>
+                        <CardHeader>
+                            <CardTitle className="flex items-center gap-2">
+                                <Plus className="size-5" />
+                                تعریف مأموریت جدید
+                            </CardTitle>
+                        </CardHeader>
+                        <CardContent>
+                            <form
+                                className="grid gap-3 sm:grid-cols-2"
+                                onSubmit={(event) => {
+                                    event.preventDefault();
+                                    mission.post('/admin/growth/missions', {
+                                        onSuccess: () => mission.reset(),
+                                    });
+                                }}
+                            >
+                                <label className="space-y-1 text-sm sm:col-span-2">
+                                    <span>عنوان مأموریت</span>
+                                    <input
+                                        required
+                                        maxLength={180}
+                                        className="h-10 w-full rounded-xl border bg-background px-3"
+                                        value={mission.data.title}
+                                        onChange={(e) =>
+                                            mission.setData(
+                                                'title',
+                                                e.target.value,
+                                            )
+                                        }
+                                    />
+                                </label>
+                                <label className="space-y-1 text-sm sm:col-span-2">
+                                    <span>توضیحات</span>
+                                    <textarea
+                                        className="min-h-20 w-full rounded-xl border bg-background p-3"
+                                        value={mission.data.description}
+                                        onChange={(e) =>
+                                            mission.setData(
+                                                'description',
+                                                e.target.value,
+                                            )
+                                        }
+                                    />
+                                </label>
+                                <label className="space-y-1 text-sm">
+                                    <span>امتیاز</span>
+                                    <input
+                                        type="number"
+                                        min="1"
+                                        className="h-10 w-full rounded-xl border bg-background px-3"
+                                        value={mission.data.points_reward}
+                                        onChange={(e) =>
+                                            mission.setData(
+                                                'points_reward',
+                                                e.target.value,
+                                            )
+                                        }
+                                    />
+                                </label>
+                                <label className="space-y-1 text-sm">
+                                    <span>دسته</span>
+                                    <input
+                                        className="h-10 w-full rounded-xl border bg-background px-3"
+                                        value={mission.data.category}
+                                        onChange={(e) =>
+                                            mission.setData(
+                                                'category',
+                                                e.target.value,
+                                            )
+                                        }
+                                    />
+                                </label>
+                                <label className="space-y-1 text-sm">
+                                    <span>نوع مأموریت</span>
+                                    <select
+                                        className="h-10 w-full rounded-xl border bg-background px-3"
+                                        value={mission.data.mission_type}
+                                        onChange={(e) => {
+                                            mission.setData(
+                                                'mission_type',
+                                                e.target.value,
+                                            );
+                                            mission.setData(
+                                                'verification_method',
+                                                e.target.value === 'event'
+                                                    ? 'automatic'
+                                                    : 'manual',
+                                            );
+                                            if (e.target.value === 'event') {
+                                                mission.setData(
+                                                    'recurrence',
+                                                    'once',
+                                                );
+                                                mission.setData(
+                                                    'per_user_limit',
+                                                    '1',
+                                                );
+                                            }
+                                        }}
+                                    >
+                                        <option value="manual">
+                                            ارسال توسط کاربر
+                                        </option>
+                                        <option value="event">
+                                            رویداد سیستمی
+                                        </option>
+                                    </select>
+                                </label>
+                                <label className="space-y-1 text-sm">
+                                    <span>رویداد معتبر</span>
+                                    <select
+                                        disabled={
+                                            mission.data.mission_type !==
+                                            'event'
+                                        }
+                                        className="h-10 w-full rounded-xl border bg-background px-3"
+                                        value={mission.data.event_key}
+                                        onChange={(e) =>
+                                            mission.setData(
+                                                'event_key',
+                                                e.target.value,
+                                            )
+                                        }
+                                    >
+                                        <option value="">انتخاب رویداد</option>
+                                        {eventKeys.map((key) => (
+                                            <option key={key} value={key}>
+                                                {(
+                                                    {
+                                                        'auth.user_registered':
+                                                            'ثبت‌نام',
+                                                        'auth.email_verified':
+                                                            'تأیید ایمیل',
+                                                        'user.profile_completed':
+                                                            'تکمیل پروفایل',
+                                                        'user.personal_workspace_provisioned':
+                                                            'ساخت فضای شخصی',
+                                                    } as Record<string, string>
+                                                )[key] ?? key}
+                                            </option>
+                                        ))}
+                                    </select>
+                                </label>
+                                <label className="space-y-1 text-sm">
+                                    <span>تکرار</span>
+                                    <select
+                                        disabled={
+                                            mission.data.mission_type ===
+                                            'event'
+                                        }
+                                        className="h-10 w-full rounded-xl border bg-background px-3"
+                                        value={mission.data.recurrence}
+                                        onChange={(e) => {
+                                            mission.setData(
+                                                'recurrence',
+                                                e.target.value,
+                                            );
+                                            mission.setData(
+                                                'per_user_limit',
+                                                e.target.value === 'once'
+                                                    ? '1'
+                                                    : '0',
+                                            );
+                                        }}
+                                    >
+                                        <option value="once">یک‌بار</option>
+                                        <option value="daily">روزانه</option>
+                                        <option value="weekly">هفتگی</option>
+                                        <option value="monthly">ماهانه</option>
+                                    </select>
+                                </label>
+                                <label className="space-y-1 text-sm">
+                                    <span>سقف هر کاربر</span>
+                                    <input
+                                        type="number"
+                                        min="0"
+                                        className="h-10 w-full rounded-xl border bg-background px-3"
+                                        value={mission.data.per_user_limit}
+                                        onChange={(e) =>
+                                            mission.setData(
+                                                'per_user_limit',
+                                                e.target.value,
+                                            )
+                                        }
+                                    />
+                                </label>
+                                <label className="space-y-1 text-sm">
+                                    <span>اعتبار امتیاز (روز)</span>
+                                    <input
+                                        type="number"
+                                        min="1"
+                                        className="h-10 w-full rounded-xl border bg-background px-3"
+                                        value={mission.data.points_expire_days}
+                                        onChange={(e) =>
+                                            mission.setData(
+                                                'points_expire_days',
+                                                e.target.value,
+                                            )
+                                        }
+                                    />
+                                </label>
+                                <label className="flex items-center gap-2 text-sm">
+                                    <input
+                                        type="checkbox"
+                                        checked={mission.data.evidence_required}
+                                        onChange={(e) =>
+                                            mission.setData(
+                                                'evidence_required',
+                                                e.target.checked,
+                                            )
+                                        }
+                                    />
+                                    مدرک الزامی است
+                                </label>
+                                <label className="space-y-1 text-sm sm:col-span-2">
+                                    <span>
+                                        شناسه کاربران هدف (اختیاری، با ویرگول
+                                        جدا کن)
+                                    </span>
+                                    <input
+                                        className="h-10 w-full rounded-xl border bg-background px-3"
+                                        placeholder="مثلاً 12, 35, 48"
+                                        value={mission.data.target_user_ids.join(
+                                            ', ',
+                                        )}
+                                        onChange={(e) =>
+                                            mission.setData(
+                                                'target_user_ids',
+                                                e.target.value
+                                                    .split(',')
+                                                    .map((value) =>
+                                                        Number(value.trim()),
+                                                    )
+                                                    .filter(
+                                                        (value) =>
+                                                            Number.isSafeInteger(
+                                                                value,
+                                                            ) && value > 0,
+                                                    ),
+                                            )
+                                        }
+                                    />
+                                    <span className="text-xs text-muted-foreground">
+                                        اگر خالی بماند، مأموریت برای همه کاربران
+                                        قابل مشاهده است.
+                                    </span>
+                                </label>
+                                <label className="space-y-1 text-sm">
+                                    <span>وضعیت اولیه</span>
+                                    <select
+                                        className="h-10 w-full rounded-xl border bg-background px-3"
+                                        value={mission.data.status}
+                                        onChange={(e) =>
+                                            mission.setData(
+                                                'status',
+                                                e.target.value,
+                                            )
+                                        }
+                                    >
+                                        <option value="draft">پیش‌نویس</option>
+                                        <option value="active">فعال</option>
+                                        <option value="paused">متوقف</option>
+                                    </select>
+                                </label>
+                                <div className="sm:col-span-2">
+                                    <Button
+                                        disabled={
+                                            mission.processing ||
+                                            (mission.data.mission_type ===
+                                                'event' &&
+                                                !mission.data.event_key)
+                                        }
+                                    >
+                                        {mission.processing
+                                            ? 'در حال ذخیره…'
+                                            : 'ایجاد مأموریت'}
+                                    </Button>
+                                </div>
+                                {Object.entries(mission.errors).map(
+                                    ([key, error]) => (
+                                        <p
+                                            key={key}
+                                            className="text-xs text-destructive sm:col-span-2"
+                                        >
+                                            {error}
+                                        </p>
+                                    ),
+                                )}
+                            </form>
+                        </CardContent>
+                    </Card>
+                    <Card>
+                        <CardHeader>
+                            <CardTitle className="flex items-center gap-2">
+                                <Gift className="size-5" />
+                                تعریف پاداش جدید
+                            </CardTitle>
+                        </CardHeader>
+                        <CardContent>
+                            <form
+                                className="grid gap-3 sm:grid-cols-2"
+                                onSubmit={(event) => {
+                                    event.preventDefault();
+                                    reward.post('/admin/growth/rewards', {
+                                        onSuccess: () => reward.reset(),
+                                    });
+                                }}
+                            >
+                                <label className="space-y-1 text-sm sm:col-span-2">
+                                    <span>عنوان پاداش</span>
+                                    <input
+                                        required
+                                        className="h-10 w-full rounded-xl border bg-background px-3"
+                                        value={reward.data.title}
+                                        onChange={(e) =>
+                                            reward.setData(
+                                                'title',
+                                                e.target.value,
+                                            )
+                                        }
+                                    />
+                                </label>
+                                <label className="space-y-1 text-sm sm:col-span-2">
+                                    <span>توضیحات</span>
+                                    <textarea
+                                        className="min-h-16 w-full rounded-xl border bg-background p-3"
+                                        value={reward.data.description}
+                                        onChange={(e) =>
+                                            reward.setData(
+                                                'description',
+                                                e.target.value,
+                                            )
+                                        }
+                                    />
+                                </label>
+                                <label className="space-y-1 text-sm sm:col-span-2">
+                                    <span>پلن هدف</span>
+                                    <select
+                                        required
+                                        className="h-10 w-full rounded-xl border bg-background px-3"
+                                        value={reward.data.target_plan_id}
+                                        onChange={(e) =>
+                                            reward.setData(
+                                                'target_plan_id',
+                                                e.target.value,
+                                            )
+                                        }
+                                    >
+                                        <option value="">انتخاب پلن</option>
+                                        {plans.map((plan) => (
+                                            <option
+                                                key={plan.id}
+                                                value={plan.id}
+                                            >
+                                                {plan.name} ({plan.code})
+                                            </option>
+                                        ))}
+                                    </select>
+                                </label>
+                                <label className="space-y-1 text-sm">
+                                    <span>هزینه امتیاز</span>
+                                    <input
+                                        type="number"
+                                        min="1"
+                                        className="h-10 w-full rounded-xl border bg-background px-3"
+                                        value={reward.data.points_cost}
+                                        onChange={(e) =>
+                                            reward.setData(
+                                                'points_cost',
+                                                e.target.value,
+                                            )
+                                        }
+                                    />
+                                </label>
+                                <label className="space-y-1 text-sm">
+                                    <span>مدت اعتبار (روز)</span>
+                                    <input
+                                        type="number"
+                                        min="1"
+                                        max="365"
+                                        className="h-10 w-full rounded-xl border bg-background px-3"
+                                        value={reward.data.duration_days}
+                                        onChange={(e) =>
+                                            reward.setData(
+                                                'duration_days',
+                                                e.target.value,
+                                            )
+                                        }
+                                    />
+                                </label>
+                                <label className="space-y-1 text-sm">
+                                    <span>سقف هر کاربر (۰ = نامحدود)</span>
+                                    <input
+                                        type="number"
+                                        min="0"
+                                        className="h-10 w-full rounded-xl border bg-background px-3"
+                                        value={reward.data.max_per_user}
+                                        onChange={(e) =>
+                                            reward.setData(
+                                                'max_per_user',
+                                                e.target.value,
+                                            )
+                                        }
+                                    />
+                                </label>
+                                <label className="space-y-1 text-sm">
+                                    <span>وضعیت اولیه</span>
+                                    <select
+                                        className="h-10 w-full rounded-xl border bg-background px-3"
+                                        value={reward.data.status}
+                                        onChange={(e) =>
+                                            reward.setData(
+                                                'status',
+                                                e.target.value,
+                                            )
+                                        }
+                                    >
+                                        <option value="draft">پیش‌نویس</option>
+                                        <option value="active">فعال</option>
+                                        <option value="paused">متوقف</option>
+                                    </select>
+                                </label>
+                                <div className="sm:col-span-2">
+                                    <Button
+                                        disabled={
+                                            reward.processing ||
+                                            !reward.data.target_plan_id
+                                        }
+                                    >
+                                        {reward.processing
+                                            ? 'در حال ذخیره…'
+                                            : 'ایجاد پاداش'}
+                                    </Button>
+                                </div>
+                                {Object.entries(reward.errors).map(
+                                    ([key, error]) => (
+                                        <p
+                                            key={key}
+                                            className="text-xs text-destructive sm:col-span-2"
+                                        >
+                                            {error}
+                                        </p>
+                                    ),
+                                )}
+                            </form>
+                        </CardContent>
+                    </Card>
+                </section>
+                <section className="space-y-3">
+                    <div className="flex items-center gap-2">
+                        <ShieldCheck className="size-5 text-primary" />
+                        <h2 className="text-xl font-black">
+                            درخواست‌های در انتظار بررسی
+                        </h2>
+                    </div>
+                    {submissions.length ? (
+                        submissions.map((item) => (
+                            <ReviewCard key={item.id} item={item} />
+                        ))
+                    ) : (
+                        <Card>
+                            <CardContent className="p-6 text-sm text-muted-foreground">
+                                درخواستی برای بررسی وجود ندارد.
+                            </CardContent>
+                        </Card>
+                    )}
+                </section>
+                <section className="space-y-3">
+                    <h2 className="text-xl font-black">فهرست مأموریت‌ها</h2>
+                    <Card>
+                        <CardContent className="divide-y p-0">
+                            {missions.data.map((item) => (
+                                <MissionRow key={item.id} item={item} />
+                            ))}
+                        </CardContent>
+                    </Card>
+                    <div className="flex flex-wrap gap-2">
+                        {missions.links.map((link, index) => (
+                            <Button
+                                key={index}
+                                size="sm"
+                                variant={link.active ? 'default' : 'outline'}
+                                disabled={!link.url}
+                                onClick={() =>
+                                    link.url && router.visit(link.url)
+                                }
+                            >
+                                {link.label
+                                    .replace('&laquo;', '‹')
+                                    .replace('&raquo;', '›')}
+                            </Button>
+                        ))}
+                    </div>
+                </section>
+                <section className="space-y-3">
+                    <h2 className="text-xl font-black">فهرست پاداش‌ها</h2>
+                    <Card>
+                        <CardContent className="divide-y p-0">
+                            {rewards.map((item) => (
+                                <RewardRow
+                                    key={item.id}
+                                    item={item}
+                                    plans={plans}
+                                />
+                            ))}
+                        </CardContent>
+                    </Card>
+                </section>
+            </main>
+        </AppLayout>
+    );
+}

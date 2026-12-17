@@ -4941,3 +4941,338 @@ All validation below ran against feature HEAD `41df52134434a293a272a589d7be479c1
 - Source/test commit: b51f9daac5cb89a809b156bf4faf0e0fcb9c87ee.
 - Exact-head workflows started: tests 50155782419 (quality queued), MySQL 50155782445 (in progress), security audit 50155782553 (in progress). No green test/build claim until all complete.
 - main remains unchanged; only development is modified.
+## دستیار سوم — مأموریت Platform Missions & Rewards (2026-12-17)
+
+- مخزن: `moeinmehrabanstarboy/lenya-ci-public`.
+- شاخه کاری اختصاصی: `feature/mission-rewards-points-system-2026-12-17`.
+- شاخه مبنا: `development` در SHA `0339f608ea3055254128e7008210a1311838a14d`.
+- HEAD هنگام ایجاد شاخه: `0339f608ea3055254128e7008210a1311838a14d`. شاخه اختصاصی از همین commit ساخته شد؛ هنوز کد اجرایی در آن ثبت نشده است.
+- آخرین وضعیت بررسی‌شده: `development` و `main` هر دو روی `0339f608ea3055254128e7008210a1311838a14d` بودند. این مأموریت هیچ تغییر مستقیمی روی آن دو شاخه انجام نمی‌دهد.
+- شرح کامل مأموریت در فایل بارگذاری‌شده مالک (سیستم مأموریت‌ها، امتیاز، انقضای شمسی، جوایز، پنل کاربر/مدیر، امنیت و تست) مبناست.
+- سند محصول موجود `docs/product/platform-missions-and-rewards.md` در development دامنه و معماری اولیه را تعریف کرده بود؛ این سند در شاخه مأموریت با inventory واقعی تکمیل شد.
+- یافته‌های فاز صفر: wallet متعلق به User سراسری است و از Loyalty Workspace جدا می‌ماند؛ eventهای معتبر فعلی ثبت‌نام و تأیید ایمیل از Registered/Verified، ذخیره پروفایل از ProfileController، و provision فضای شخصی از ProvisionPersonalTenant می‌گذرند؛ مدیریت پلتفرم از GROWTH_PLATFORM_ADMIN_IDS/EnsureGrowthPlatformAdmin استفاده می‌کند؛ Tenant شخصی دارای personal_owner_id است؛ catalog پلن‌ها در plans/plan_entitlements و مرجع دسترسی EntitlementService است؛ دیسک خصوصی local در storage/app/private موجود است.
+- مدل اشتراک پاداشی: Temporary Reward Grant مستقل روی Tenant شخصی؛ بدون درج/تغییر اشتراک پولی یا پرداخت جعلی؛ با پایان grant، دسترسی پایه برمی‌گردد و دسترسی پولی بالاتر کم نمی‌شود.
+- محدودیت فعلی مخزن: مدل User فیلد phone و گروه سراسری ندارد. OTP تلفن و audience گروهی تا ایجاد زیرساخت معتبر در این شاخه فعال نمی‌شوند. پلن Growth جایزه تمام‌امتیازی نیست.
+- سیاست زمانی: زمان سرور و ذخیره‌سازی UTC؛ محاسبه چرخه مأموریت در Asia/Tehran؛ نمایش تاریخ با تقویم شمسی موجود frontend.
+- شواهد/مدارک: فقط private encrypted storage، مجوز محدود، لینک غیرعمومی، audit مشاهده/دانلود و حذف زمان‌بندی‌شده؛ مأموریت هویتی/ویدئویی تا بررسی قانونی/DPIA و سرویس تایید معتبر، پیش‌فرض فعال نمی‌شود.
+- فایل‌های تغییرکرده تا این نقطه: docs/product/platform-missions-and-rewards.md و docs/DEVELOPMENT_CHECKPOINT.md (در اولین commit شاخه اختصاصی).
+- Migrationها/کد اجرایی: هنوز ایجاد نشده.
+- تست اجراشده: بررسی GitHub tree/source و معماری؛ هیچ تست PHP/Frontend/CI برای کد مأموریت اجرا نشده.
+- مشکلات/ریسک باز: نیاز به تعیین بودجه اقتصادی و مبلغ امتیاز reward پیش از rollout عمومی؛ اضافه‌کردن phone/OTP فقط در صورت فراهم شدن منبع معتبر؛ پوشش browser QA پس از ساخت صفحات.
+- گام دقیق بعدی: migrationها و مدل‌های Missions, User Points Ledger, Rewards, Reward Redemptions, Temporary Grants و Platform Mission Audit؛ سپس serviceهای PointsLedger/MissionEvaluator و تست‌های idempotency/FIFO/concurrency.
+- قواعد: فقط branch اختصاصی فعلی؛ هیچ تغییر روی main/development؛ هیچ PR یا merge بدون اجازه صریح؛ Force Push ممنوع.
+
+
+## دستیار سوم — مأموریت Platform Missions & Rewards (به‌روزرسانی 2026-12-17)
+
+### وضعیت مخزن و شاخه
+- Repository: moeinmehrabanstarboy/lenya-ci-public
+- شاخه کاری اختصاصی: feature/mission-rewards-points-system-2026-12-17
+- شاخه مبنا: development در SHA 0339f608ea3055254128e7008210a1311838a14d
+- آخرین commit کد تأییدشده در این checkpoint: 1203dda33a663f77d188b6864df49ce52ea807de
+- GitHub compare در همین commit: 158 commit جلوتر از development و 0 commit عقب‌تر.
+- main و development دست‌نخورده‌اند؛ هیچ merge یا PR انجام نشده است.
+- این checkpoint فقط وضعیت شاخه feature را ثبت می‌کند. هیچ مجوز ادغامی از آن برداشت نشود.
+
+### پیاده‌سازی انجام‌شده
+- Migration و مدل‌های مأموریت، پیشرفت، ledger امتیاز، پاداش، redemption، grant موقت و audit.
+- کیف امتیاز سراسری User با ledger append-only، idempotency، FIFO بر اساس انقضای lot، جلوگیری از overdraft و snapshot موجودی.
+- انقضای امتیاز با زمان Asia/Tehran و ذخیره UTC؛ نمایش تاریخ فارسی/شمسی در UI.
+- مأموریت‌های event از allowlist backend؛ ثبت‌نام، تأیید ایمیل، تکمیل پروفایل پس از ذخیره پروفایل و ایجاد فضای شخصی.
+- backfill رویدادهای پایدار حساب‌های قدیمی هنگام Login؛ profile_completed عمداً از backfill حذف شد تا صرف ورود یا تأیید ایمیل امتیاز پروفایل ندهد.
+- مأموریت manual با ارسال توضیح/مدرک، بررسی مدیر، علت اجباری رد، سقف کلی، سقف هر کاربر، cooldown و دوره‌های once/daily/weekly/monthly.
+- per_user_limit برابر صفر به‌معنی نامحدود برای مأموریت‌های تکرارشونده؛ کنترل سقف و cooldown هم هنگام ارسال و هم هنگام تأیید نهایی.
+- پاداش موقت Business روی Tenant شخصی، کنترل سطح پلن پایه، جلوگیری از stacking و تراکنش اتمیک redemption/debit/grant.
+- پایان grant بدون دست‌کاری اشتراک پایه و بدون ساخت پرداخت جعلی.
+- مدارک رمزگذاری‌شده با Crypt در private local disk؛ دانلود فقط برای مدیر پلتفرم با audit؛ purge پس از تصمیم بررسی و پایان مهلت نگهداری.
+- صفحات Inertia کاربر و مدیر: مأموریت‌ها، کیف امتیاز، تاریخچه، فروشگاه پاداش، بررسی درخواست‌ها، جست‌وجوی کاربران، تنظیم دستی امتیاز، ویرایش مأموریت و پاداش.
+- routeهای کاربر زیر dashboard middleware و routeهای مدیر زیر EnsureGrowthPlatformAdmin و throttle.
+- مستند محصول در docs/product/platform-missions-and-rewards.md به‌روزرسانی شده است.
+
+### فایل‌ها و تست‌ها
+- Backend: app/Models، app/Services/PlatformMissions، app/Services/Subscriptions/EntitlementService، app/Services/Tenancy/ProvisionPersonalTenant، app/Http/Controllers/PlatformMissionsController.php، app/Http/Controllers/Growth/PlatformMissionsAdminController.php، app/Console/Commands، app/Providers، config/platform_missions.php، routes/web.php و routes/growth.php.
+- Frontend: resources/js/pages/missions/index.tsx، resources/js/pages/admin/missions/* و resources/js/components/app-sidebar.tsx.
+- Database: migration اصلی Platform Missions & Rewards.
+- Tests: PointsLedgerServiceTest، MissionEvaluatorTest، MissionSubmissionServiceTest، RewardRedemptionServiceTest، PersonalWorkspaceMissionLifecycleTest، PurgeExpiredPlatformMissionEvidenceTest و tests/Frontend/PlatformMissions/contract.test.mjs.
+- package.json اسکریپت frontend contract را به تست‌ها اضافه کرده است.
+
+### تست و CI — نتیجه واقعی
+- اجرای قبلی PHPUnit در commit قدیمی به خطای parse در PurgeExpiredPlatformMissionEvidenceTest.php خط 3 برخورد کرد؛ namespace در نسخه فعلی فایل بررسی و اصلاح شده است.
+- پس از اصلاح، اجرای موفق کامل PHPUnit هنوز تأیید نشده است.
+- آخرین run قابل مشاهده برای commit `73a27cda78a0d35667bf002aed3881da226027ad`: هر سه workflow یعنی tests، operations-mysql و security-audit با وضعیت `cancelled` پایان یافتند؛ هیچ‌کدام نتیجه موفق ندارند.
+- هیچ اجرای محلی PHP/Composer/Node، build، formatter یا browser QA در این محیط انجام نشده است. هیچ‌یک را pass فرض نکن.
+
+### موارد باقی‌مانده پیش از ادغام
+1. گرفتن نتیجه نهایی PHPUnit و اصلاح تمام شکست‌ها.
+2. اجرای frontend contract suite، TypeScript، formatter و production build.
+3. تکمیل و تأیید MySQL migration/rollback و تست یکپارچگی.
+4. اجرای dependency/security audit و رفع موارد باقیمانده.
+5. مرور مجدد قفل‌گذاری و idempotency در تراکنش‌های redemption، review و expiry.
+6. QA واقعی RTL، موبایل/دسکتاپ، keyboard/screen reader و اجرای Windows/WAMP.
+7. تأیید بودجه اقتصادی و مقادیر امتیاز/هزینه reward پیش از فعال‌سازی عمومی.
+8. محدودیت‌های ثبت‌شده: گروه‌های سراسری و OTP تلفن در مدل فعلی وجود ندارند؛ مأموریت‌های هویتی/ویدئویی تا تکمیل DPIA و اتصال سرویس تأیید معتبر فعال نشوند.
+
+### اقدام بعدی دقیق
+- اجرای پایدار CI را روی HEAD فعلی بگیر؛ پس از دریافت نتیجه PHPUnit، frontend contracts/build، MySQL migration/rollback و security، همین checkpoint را با نتایج واقعی به‌روز کن. تا آن زمان شاخه آماده ادغام نیست.
+- پس از سبز شدن CI، مرور نهایی diff با development و آماده‌سازی گزارش تحویل انجام شود.
+- فقط با اجازه صریح مالک، merge به development انجام شود؛ main همچنان ممنوع‌التغییر است.
+
+## دستیار سوم — اصلاح وضعیت CI و checkpoint اجرایی (2026-12-17)
+
+- آخرین HEAD پیش از این checkpoint: `2e90a616784d961cd41e18dca6a28a940e8aa9fa`.
+- شاخه: `feature/mission-rewards-points-system-2026-12-17`؛ مبنا: `development` در `0339f608ea3055254128e7008210a1311838a14d`. مقایسه GitHub: feature برابر ۱۵۳ commit جلو و صفر commit عقب است. هیچ merge یا تغییر مستقیمی روی development/main انجام نشده است.
+- اصلاحات مهم پس از اجرای ناموفق CI:
+  - مدل `UserPointsLedger` صریحاً به جدول واقعی `user_points_ledger` متصل شد؛ migration عمداً از نام singular استفاده می‌کند.
+  - fixture تست redemption پیش از ساخت Subscription، `CurrentTenant` را تنظیم می‌کند تا TenantScope معتبر باشد.
+  - فایل evidence پیش از ذخیره با Laravel Crypt رمزگذاری می‌شود؛ دانلود فقط از endpoint مدیر، با رمزگشایی در سرور و audit انجام می‌شود.
+  - retention مدارک و متن evidence از زمان review محاسبه می‌شود؛ درخواست‌های در انتظار بررسی purge نمی‌شوند و پس از پایان مهلت، فایل/متن پاک و audit می‌شود.
+  - رویداد provision فضای شخصی فقط هنگام ایجاد واقعی workspace اجرا می‌شود؛ login باعث اعطای retroactive امتیاز نمی‌شود.
+  - مأموریت‌های event به recurrence یک‌باره محدود شده‌اند؛ مأموریت‌های دستی می‌توانند با per-user limit برابر صفر بدون سقف تکرار شوند.
+  - محاسبه انقضای امتیاز و grant با timezone `Asia/Tehran` انجام و timestampها به UTC تبدیل می‌شوند.
+- تست‌های اضافه‌شده در شاخه: PointsLedgerService، MissionEvaluator، MissionSubmissionService، RewardRedemptionService، evidence storage، evidence purge، personal workspace lifecycle و frontend contract.
+- نتیجه واقعی CI:
+  - run شماره `50130848261` روی commit قدیمی `fab07436688765ec748f93571d76f400c359234a`: تست‌ها با ۱۸ خطا پایان یافتند؛ ۱۴ خطا از نام جدول ledger و ۴ خطا از نبود CurrentTenant در fixture تست redemption بود. اصلاح هر دو مورد پس از آن commit انجام شده است؛ این run اثبات‌کننده وضعیت فعلی نیست.
+  - runهای commit `73a27cda78a0d35667bf002aed3881da226027ad`: tests، operations-mysql و security-audit همگی `cancelled` شدند.
+  - برای HEAD پیش از این checkpoint، اجرای موفق جدیدی در GitHub Actions مشاهده نشد. هیچ تست محلی PHP/Composer/Node، build، formatter یا browser QA اجرا نشده است.
+- محدودیت‌های محصول باقی‌مانده: هدف‌گیری گروه‌های کاربری هنوز در مدل فعلی وجود ندارد و فقط user IDs پشتیبانی می‌شود؛ اعلان پیش‌دستانه انقضا هنوز به notification channel متصل نیست و فعلاً هشدار در داشبورد وجود دارد؛ تصویر/آیکون اختصاصی مأموریت و پاداش در فرم‌های مدیر تکمیل نشده؛ نوع پاداش اجرایی فعلی temporary Business plan است. مأموریت‌های هویتی/ویدئویی تا تکمیل DPIA و اتصال سرویس معتبر فعال نشوند.
+- وضعیت تحویل: پیاده‌سازی کاربردی در شاخه وجود دارد، اما تا اجرای سبز PHPUnit، MySQL migration/rollback، frontend contracts، TypeScript، formatter، production build و security audit، شاخه آماده ادغام اعلام نمی‌شود.
+- اقدام بعدی دقیق: ابتدا CI کامل را روی HEAD فعلی/این checkpoint commit اجرا و نتایج هر سه workflow را بررسی کن؛ شکست‌ها را اصلاح کن؛ سپس browser QA و بررسی نهایی diff با development را انجام بده. هیچ PR یا merge بدون اجازه صریح مالک ایجاد یا اجرا نشود.
+
+
+
+## دستیار سوم — اصلاحات پس از بررسی CI و تکمیل زمان‌بندی (2026-12-17)
+
+### وضعیت شاخه
+- شاخه کاری: `feature/mission-rewards-points-system-2026-12-17`.
+- شاخه مبنا: `development` در SHA `0339f608ea3055254128e7008210a1311838a14d`.
+- آخرین commit اجرایی پیش از این checkpoint: `f2267ae9c40fbd34e1661616b7fe58966a04d142`.
+- آخرین commit مستند محصول پیش از این checkpoint: `24af592412a388722342447afd4c8b6ca6c98ee4`.
+- Compare پس از اصلاحات کد: feature برابر 165 commit جلو و صفر commit عقب بود؛ با دو commit مستند بعدی شمار جلوتر بودن افزایش یافته است. برای عدد نهایی، compare پس از ثبت این checkpoint دوباره بررسی شود.
+- در این مأموریت هیچ تغییری روی `development` یا `main` انجام نشده؛ هیچ PR یا merge ایجاد نشده است.
+
+### یافته‌های دقیق CI و اصلاحات
+- run تست‌ها `50132273377` روی commit `1203dda33a663f77d188b6864df49ce52ea807de`:
+  - PHPUnit: 1,269 tests، 10,629 assertions، 13 skipped، پنج error و یک failure.
+  - پنج error از ساخت دوباره Subscription برای همان Tenant در fixture تست‌های `RewardRedemptionServiceTest` ناشی می‌شد؛ ایجاد اولیه تکراری حذف شد (commit `420a730269e92882d7126359cc1967667a25410e`).
+  - failure تست `MissionEvaluatorTest` از آن بود که `UserFactory` به‌صورت پیش‌فرض ایمیل تأییدشده می‌سازد؛ fixture به `User::factory()->unverified()` تغییر کرد (commit `5707de8a5122daff05b61c0a48a0c04a7fbdae1c`).
+  - این اصلاحات هنوز در اجرای جدید PHPUnit تأیید نشده‌اند.
+- run MySQL `50132273427` روی همان commit لغو شد؛ migration/rollback و تست MySQL برای اصلاحات اخیر هنوز تأیید نشده‌اند.
+- run امنیت وابستگی‌ها `50132273636` روی همان commit موفق شد؛ این نتیجه به commitهای بعدی کد نسبت داده نمی‌شود.
+- پس از commitهای اصلاحی، جست‌وجوی Actions برای SHA دقیق commit جدید run تازه‌ای برنگرداند. هیچ اجرای محلی PHP/Composer/Node، formatter، build یا browser QA در این محیط انجام نشده است.
+
+### اصلاحات تکمیلی در بازبینی کد
+- namespace فایل `PrunePlatformMissionEvidence.php` دارای جداکننده‌های escape‌شده و نامعتبر بود؛ به namespace استاندارد PHP اصلاح شد (commit `3d965842f2f0c582b659c586ca1df3201e8c4936`).
+- چهار فرمان حیاتی قبلاً در Scheduler ثبت نشده بودند. اکنون در `routes/console.php` با timezone پیکربندی‌شده (پیش‌فرض Asia/Tehran) و جلوگیری از هم‌پوشانی زمان‌بندی شده‌اند (commit `f2267ae9c40fbd34e1661616b7fe58966a04d142`):
+  - انقضای امتیازها: روزانه 02:30.
+  - انقضای grantهای پاداش: هر ساعت.
+  - پاک‌سازی مدارک منقضی: روزانه 03:45.
+  - اعلان انقضای امتیاز: روزانه 09:00؛ برای 7 و 1 روز مانده، با ثبت یکتای lot/بازه.
+- تست‌های اعلان انقضا در کد وجود دارند؛ اجرای موفق آن‌ها هنوز تأیید نشده است.
+- مستند محصول نیز این زمان‌بندی‌ها و وضعیت CI را ثبت کرده است (commit `24af592412a388722342447afd4c8b6ca6c98ee4`).
+
+### اقدام بعدی دقیق
+1. اجرای مجدد PHPUnit روی HEAD فعلی و رفع هر خطای جدید بر اساس log همان SHA.
+2. اجرای MySQL 8.4 migration/rollback و تست‌های کامل.
+3. اجرای frontend contracts، TypeScript، formatter، production build و dependency audit روی exact HEAD.
+4. بررسی `schedule:list` و اجرای کنترل‌شده فرمان‌های انقضا/یادآوری در محیط تست؛ اطمینان از اینکه Scheduler سرور فعال است.
+5. QA واقعی RTL، موبایل/دسکتاپ، keyboard/screen reader و Windows/WAMP.
+6. بررسی نهایی diff با `development`؛ تا سبز شدن شواهد، شاخه آماده ادغام اعلام نشود.
+
+**قواعد:** فقط شاخه feature فعلی برای این مأموریت؛ `development` و `main` دست‌نخورده؛ هیچ PR یا merge بدون اجازه صریح مالک؛ بدون force push یا reset مخرب.
+
+
+## دستیار سوم — بازبینی تکمیلی، صف CI و آماده‌سازی نسخه محلی (2026-12-17)
+
+### نقطه واقعی ادامه
+- شاخه: `feature/mission-rewards-points-system-2026-12-17`.
+- آخرین commit کد: `c9b57c699f2d2012872706a73e2716f6df8c6280`.
+- آخرین commit مستند محصول: `e8348028a7ba7caafa56cdc1a24d69c315cc9648`.
+- شاخه `development` در SHA مبنا `0339f608ea3055254128e7008210a1311838a14d` باقی است؛ feature در آخرین compare برابر 173 commit جلو و صفر commit عقب بود.
+- هیچ تغییری روی `development` یا `main` انجام نشده؛ merge و PR ایجاد نشده است.
+
+### اصلاحات پس از CI
+- خطای static quality در `resources/js/pages/admin/missions/users.tsx` از فراخوانی `toString()` روی مقدار `FormData.get()` بود. مقدار با `typeof search === 'string'` محدود شد (commit `4111915ce3c1ef7302baf5b25b2b0dd05709182d`).
+- زمان‌بندی مأموریت‌ها قبلاً هم در `PlatformMissionsServiceProvider` و هم در `routes/console.php` ثبت شده بود؛ ثبت دوم حذف شد و provider تنها منبع زمان‌بندی است (commit `dc983c4dd15d8117ecfb83039dac4a92c4761306`).
+- cadence واقعی provider: انقضای امتیاز و grant هر دقیقه؛ پاک‌سازی مدارک روزانه 01:10؛ یادآوری انقضا روزانه 08:00 به وقت Asia/Tehran.
+- مدت lock برای فرمان‌های دقیقه‌ای صریحاً به 2 دقیقه محدود شد تا crash فرمان، قفل پیش‌فرض 24 ساعته ایجاد نکند (commit `c9b57c699f2d2012872706a73e2716f6df8c6280`).
+- مستند محصول با cadence واقعی provider همگام شد (commit `e8348028a7ba7caafa56cdc1a24d69c315cc9648`).
+
+### شواهد تست و CI
+- run `50135322418` روی commit `1e4806c6c31b7c5981aa4d818f57050010a3a0bc`:
+  - full SQLite PHPUnit suite: موفق.
+  - SQLite purchase receipt integrity tests: موفق.
+  - SQLite workflow regression tests: موفق.
+  - SQLite migration rollback/reapply: موفق.
+  - static quality: شکست فقط به‌علت یک هشدار `typescript(no-base-to-string)` در صفحه جست‌وجوی کاربران؛ اصلاح در commit `4111915...` انجام شد.
+  - frontend contracts/build و loyalty regression در این run به‌دلیل توقف quality اجرا نشدند.
+- run MySQL `50135939018` لغو شد بر اثر push بعدی هنگام اجرای migration؛ اجرای کامل MySQL هنوز اثبات نشده است.
+- run security audit `50136244187` روی کد فعلی `c9b57c...`: موفق؛ Composer audit و npm audit هر دو موفق.
+- اعتبارسنجی کد فعلی: runs `50136244362` (tests) و `50136244194` (operations-mysql) هنوز در صف GitHub Actions هستند. وضعیت نهایی آن‌ها در ادامه بررسی شود.
+- هیچ تست محلی PHP/Composer/Node، formatter یا browser QA در محیط دستیار اجرا نشده است؛ فقط نتایج CI بالا شواهد معتبرند.
+
+### اقدام بعدی
+1. پیگیری runهای `50136244362` و `50136244194` تا پایان؛ اگر quality هنوز هشدار/خطا داد، log همان SHA را بررسی و اصلاح کن.
+2. اطمینان از اجرای کامل frontend contracts، TypeScript/static quality، OpenAPI lint، build و loyalty regression.
+3. اطمینان از MySQL 8.4 migration، suite کامل و rollback/reapply.
+4. بررسی نهایی Scheduler و تست واقعی پنل کاربر/مدیر روی نسخه لوکال Windows/WAMP.
+5. پس از سبز شدن CI، راهنمای checkout همین feature branch برای تست لوکال ارائه شود؛ هیچ merge یا تغییر روی `development`/ `main` بدون اجازه صریح انجام نشود.
+
+**وضعیت فعلی:** پیاده‌سازی feature برای آزمایش محلی نزدیک است، اما تا پایان CI و QA، «آماده ادغام» یا «نسخه نهایی تأییدشده» محسوب نمی‌شود.
+
+
+## دستیار سوم — پشتیبانی ویدئوی مدرک مأموریت و رفع خطای TypeScript (2026-12-17)
+
+### آخرین نقطه واقعی
+- شاخه: `feature/mission-rewards-points-system-2026-12-17`.
+- آخرین commit کد: `c40a0d25a69937b6e9529b308916db95c6b70296`.
+- آخرین commit مستند محصول: `7eb57fe1a0fe9d3eb3aac90eedf5321b536aea12`.
+- feature در آخرین compare برابر 181 commit جلو و صفر commit عقب از `development` با SHA مبنای `0339f608ea3055254128e7008210a1311838a14d` بود.
+- `development` و `main` دست‌نخورده‌اند؛ merge/PR ایجاد نشده است.
+
+### تکمیل دامنه مأموریت‌ها
+- [x] پشتیبانی مدرک PDF/تصویر تا 5MB.
+- [x] پشتیبانی ویدئوی MP4/WebM/MOV تا 20MB؛ محدودیت جداگانه سمت سرور و accept مناسب در رابط کاربر.
+- [x] ویدئو نیز مانند سایر مدارک با Crypt رمزگذاری و روی دیسک خصوصی ذخیره می‌شود؛ دانلود فقط مدیر پلتفرم با audit؛ مهلت نگهداری پس از review آغاز می‌شود.
+- [x] نسخه رضایت مدرک به `2026-12-17-v2` ارتقا یافت.
+- [x] تست Feature برای ارسال و رمزگذاری ویدئو و تست قرارداد frontend برای فرمت/حد حجم افزوده شد.
+- [x] خطای TypeScript ورودی تاریخ در صفحه جزئیات کاربر با native input و `event.target.value` اصلاح شد (commit `8b07181c1818f89c3dfa521a7bb64b62f0863b2d`).
+
+### CI
+- run `50136244362` روی commit `c9b57c...`: full SQLite PHPUnit، purchase integrity، workflow regression و SQLite migration rollback/reapply موفق؛ static quality lint بدون هشدار بود، اما TypeScript به‌علت event handler ورودی تاریخ شکست خورد. این مورد در commit `8b07181...` اصلاح شد.
+- پس از افزودن ویدئو، runهای جدید روی commit `c40a0d25...`: tests `50138147804`، MySQL `50138147773` و security audit `50138147834` ایجاد شده‌اند؛ در زمان این checkpoint هنوز در صف/در حال اجرا و بدون نتیجه نهایی‌اند.
+- اجرای موفق TypeScript، frontend contract suite، OpenAPI lint، build و MySQL 8.4 روی آخرین کد هنوز تأیید نشده است.
+
+### اقدام بعدی
+1. پیگیری runهای `50138147804`, `50138147773`, `50138147834` تا نتیجه نهایی.
+2. رفع هر خطای تازه از لاگ همان commit و اجرای مجدد.
+3. پس از سبز شدن CI، راهنمای checkout شاخه feature برای تست محلی Windows/WAMP و URLهای پنل کاربر/مدیر آماده شود.
+4. QA مرورگر واقعی و تست داده/جریان‌های mission, evidence, approval, points expiry, reward redemption و grant expiry.
+5. تا اجازه صریح، هیچ ادغامی به `development` یا `main` انجام نشود.
+
+**وضعیت:** دامنه مأموریت و مدرک ویدئویی اکنون با مثال احراز هویت ویدیویی پوشش داده شده است؛ هنوز منتظر CI نهایی و QA لوکال است و آماده ادغام اعلام نمی‌شود.
+
+
+## پیگیری TypeScript و قالب‌بندی صفحه جزئیات کاربر (2026-12-17)
+- آخرین commit کد: `edad0b53c7e7318b0c16876794aabef2f85f38e8`؛ آخرین commit مستند قبلی: `671349a7e67444dcbcc1a7ad140f2ac729420166`.
+- run `50137466810` روی commit `8b07181...`: TypeScript check موفق شد و lint بدون هشدار بود؛ مرحله static quality فقط به‌دلیل فرمت فایل `resources/js/pages/admin/missions/user.tsx` شکست خورد.
+- همان فایل بازقالب‌بندی شد (commit `edad0b53...`)؛ نتیجه formatter روی این نسخه هنوز تأیید نشده است.
+- runهای جدید برای نسخه فعلی: tests `50138567445` و security audit `50138567448` در صف/در حال اجرا؛ run MySQL `50138147773` مربوط به تغییرات backend و پشتیبانی ویدئو هنوز در صف است.
+- اقدام بعدی: منتظر نتیجه formatter/TypeScript و اجرای Feature/Frontend tests روی HEAD فعلی؛ سپس MySQL 8.4، OpenAPI lint، build و security را تأیید کن. اگر formatter دوباره شکست خورد، خروجی دقیق Oxfmt را مبنا قرار بده و فایل را اصلاح کن.
+
+
+## پیگیری قالب‌بندی Oxfmt و اجرای نهایی پس از اصلاح (2026-12-17)
+- آخرین commit کد: `52bcea9e1d19efec363fda8bbe03f0e1e961eb0b`.
+- آخرین commit محصول: `7eb57fe1a0fe9d3eb3aac90eedf5321b536aea12`.
+- run `50137466810` نشان داد TypeScript check موفق شده، اما formatter فایل `resources/js/pages/admin/missions/user.tsx` را رد کرده است. فایل با JSX چندخطی و خطوط زیر عرض 120 بازقالب‌بندی شد (commit `edad0b53...` و اصلاح تکمیلی `52bcea9...`).
+- اجرای تازه روی HEAD کد: tests `50138952457` و security audit `50138952357`؛ در زمان ثبت این checkpoint در صف‌اند.
+- MySQL 8.4 run `50138147773` مربوط به تغییرات backend و ویدئو هنوز queued است.
+- compare آخر: feature برابر 185 commit جلو و صفر عقب از development؛ هیچ تغییر روی development/main و هیچ merge/PR وجود ندارد.
+- اقدام بعدی: منتظر اجرای tests/security/MySQL؛ پس از آن باید formatter، TypeScript، frontend contract، OpenAPI lint، build و Feature tests و migration rollback سبز باشند. سپس QA لوکال Windows/WAMP.
+
+
+## آخرین اصلاح امنیتی و CI نهایی (2026-12-17)
+- آخرین commit کد: `90fa93eb8407146e97820679392480bd7f5fb67e`.
+- محدودیت حجم مدرک ویدئویی اکنون بر اساس MIME تشخیص‌داده‌شده توسط سرور تعیین می‌شود، نه پسوند ارسالی کاربر؛ از استفاده از سقف 20MB ویدئو برای فایل غیر ویدئویی با پسوند جعلی جلوگیری می‌کند.
+- آخرین runها روی همین commit: tests `50139226838`، MySQL 8.4 `50139226776` و security audit `50139226769`؛ همگی در زمان ثبت این checkpoint در صف/در حال اجرا هستند.
+- runهای قبلی روی commit `52bcea9...` با push اصلاح MIME لغو شدند و نتیجه نهایی محسوب نمی‌شوند.
+- آخرین compare قبلی feature برابر 187 commit جلو و صفر عقب از development بود؛ بعد از commit مستند حاضر compare نهایی دوباره بررسی شود.
+- هیچ merge/PR یا تغییری روی development/main انجام نشده است.
+
+
+## تغییر مبنای development پس از پیشرفت PWA (2026-12-17)
+- شاخه `development` اکنون روی `f060d3369a710d5fd2e4feca8b59902a43f3ad4d` است و نسبت به merge-base مأموریت (`0339f608ea3055254128e7008210a1311838a14d`) صد commit جلو رفته است؛ آخرین promotion مربوط به PR #167 و ادغام SPA/PWA است.
+- شاخه مأموریت نسبت به development فعلی 188 commit جلو و 100 commit عقب است؛ وضعیت compare: diverged.
+- تغییرات جدید development عمدتاً PWA، runtime route inventory، اصلاحات Dashboard/Tenant switching و UI inventory هستند. فایل‌های هم‌پوشان مستقیم در compare شامل `package.json` و `docs/DEVELOPMENT_CHECKPOINT.md` هستند؛ ادغام احتمالی نیازمند تطبیق این دو فایل و اجرای مجدد CI است.
+- هیچ merge، rebase، cherry-pick یا force-push انجام نشده؛ شاخه مأموریت مستقل باقی مانده و `development`/`main` دست‌نخورده‌اند.
+- برای تست محلی مستقل می‌توان feature branch را جداگانه checkout/worktree کرد؛ اما این نسخه شامل 100 commit جدید development نیست و نباید به‌عنوان build یکپارچه با HEAD فعلی development معرفی شود.
+- قبل از هر integration، اجازه صریح مالک لازم است؛ پس از اجازه، ابتدا package scripts و checkpoint را با نسخه development جدید reconcile کن و سپس migration/CI را از نو اجرا کن.
+
+
+## آخرین نتیجه CI و به‌روزرسانی مبنای توسعه (2026-12-17)
+- آخرین کد مأموریت: `90fa93eb8407146e97820679392480bd7f5fb67e`; آخرین commit checkpoint این شاخه پیش از این یادداشت: `cdd6e3482cb90f2d54027417e95e766e838e40d2`.
+- run MySQL 8.4 `50139226776`: موفق؛ migrationها، کل Laravel suite و rollback/reapply همگی success.
+- run security audit `50139226769`: موفق؛ Composer و npm audit هر دو success.
+- run tests `50139226838`: همچنان queued؛ نتیجه PHPUnit/frontend/formatter روی exact code HEAD هنوز نهایی نشده است.
+- development از `f060d3369a710d5fd2e4feca8b59902a43f3ad4d` به `f4b3b51e8288ec749569697dc8143c33e31d2c47` جلو رفته است؛ اکنون feature نسبت به development فعلی 189 commit جلو و 101 commit عقب است.
+- development checkpoint جدید بخش SPA/PWA را ثبت کرده و صراحتاً ادامه کار را روی development توصیه می‌کند؛ با این حال برای مأموریت جاری هیچ ادغام/بازپایه‌گذاری انجام نشده و feature branch مستقل باقی است.
+- main طبق آخرین checkpoint development روی `0339f608ea3055254128e7008210a1311838a14d` بوده و در این مأموریت دست‌نخورده باقی مانده است.
+- برای تست محلی مستقل از نسخه فعلی feature branch استفاده شود؛ این build هنوز 101 commit جدید development را شامل نمی‌شود. ادغام یا rebase فقط با اجازه مشخص کاربر.
+
+
+## رفع Pint و تغییر تازه development (2026-12-17)
+- آخرین commit کد: `7ec12f7bd2dac483086686a6201439cf33d86b0f`.
+- run `50139226838` روی commit قبلی `90fa93e...`: full SQLite PHPUnit، purchase integrity، workflow regression و SQLite migration rollback/reapply موفق شدند؛ static quality فقط به‌دلیل یک style issue در `PlatformMissionsController.php` شکست خورد (Carbon به‌صورت fully-qualified استفاده شده بود). در commit `7ec12f7...` به import موجود `Carbon::now()` تغییر کرد.
+- MySQL 8.4 و security audit روی commit `90fa93e...` موفق بودند؛ commit `7ec12f...` فقط اصلاح سبک PHP دارد و برای اثبات exact HEAD، runهای تازه لازم‌اند.
+- runهای exact HEAD `7ec12f...`: tests `50142902647`، MySQL `50142902482`، security `50142902450`؛ در زمان ثبت این checkpoint در صف‌اند.
+- development اکنون روی `8a6d5ce042b0c25f94ad11ab04ae6e52511a1920` است؛ feature نسبت به development فعلی 191 commit جلو و 104 commit عقب است. تغییرات تازه development شامل اصلاح non-blocking dashboard reveal و regression assertion است.
+- هیچ merge، rebase، cherry-pick یا force-push انجام نشده؛ main و development دست‌نخورده‌اند.
+
+
+## ادغام مأموریت Platform Missions & Rewards — وضعیت یکپارچه‌سازی (2026-12-17)
+
+- شاخه منبع: `feature/mission-rewards-points-system-2026-12-17`؛ HEAD کاندید: `ab8a161673ee0b7424351de4a75f278a40fa3ee7`.
+- HEAD مبنای توسعه هنگام reconciliation: `3b762344293a273d4a8435c3db04bc5477011ff0`؛ merge-base قدیمی: `0339f608ea3055254128e7008210a1311838a14d`.
+- دو فایل هم‌پوشان reconciled شدند: `package.json` (حفظ تست PWA و افزودن تست PlatformMissions) و همین Checkpoint (حفظ تاریخچه development و افزودن سوابق مأموریت).
+- قراردادهای frontend اصلاح شدند: ورودی تاریخ/زمان جزئیات کاربر از کنترل مشترک شمسی استفاده می‌کند؛ قرارداد route با middleware واقعی dashboard هم‌راستا شد.
+- CI قبلی روی `7ec12f7`: SQLite PHPUnit و migration rollback/reapply موفق؛ static quality و OpenAPI lint موفق؛ frontend contracts دارای 2 شکست، اکنون روی شاخه رفع شده‌اند؛ MySQL 8.4 کامل موفق و dependency audits موفق.
+- اجرای جدید روی `ab8a161673ee0b7424351de4a75f278a40fa3ee7`: tests run `50146980226` و operations-mysql run `50146980274` در زمان این ثبت queued/in progress؛ security-audit run `50146980192` موفق. نتایج نهایی قبل از merge مجدداً بررسی شوند.
+- TypeScript، production build و browser/WAMP QA روی exact integration head هنوز تأیید نشده‌اند؛ هیچ‌کدام را pass فرض نکن.
+- `main` در `0339f608ea3055254128e7008210a1311838a14d` باقی می‌ماند و نباید تغییر کند. شاخه منبع حفظ شود؛ بدون force-push/reset.
+
+**گام بعدی:** تثبیت merge tree با والدین feature و development، بررسی exact-head CI و سپس merge PR #168 فقط با نتیجه سبز و mergeability قطعی.
+
+## بازبینی امنیتی نهایی و رفع رگرسیون‌های مأموریت (2026-12-17)
+
+- ادغام درختی برای رفع واگرایی انجام شد: commit `f783478a7963b1ff61c60401876bebc89c804417` با والدهای `feature` قبلی و `development` در زمان `3b762344293a273d4a8435c3db04bc5477011ff0`. در نتیجه development در تاریخچه شاخه feature حضور دارد و compare اکنون 195 commit جلو / صفر عقب است؛ PR #168 همچنان باز است.
+- `package.json` هر دو قرارداد PWA و PlatformMissions را در یک script نگه می‌دارد. `docs/DEVELOPMENT_CHECKPOINT.md` بر پایه محتوای development ادغام و تاریخچه مأموریت نیز به آن افزوده شد.
+- اصلاح عدم پاداش‌دهیย้อนหลัง: listener رویداد Login که وضعیت ثبت‌نام/تأیید قبلی را دوباره ارزیابی می‌کرد، حذف شد؛ متد `syncUserState` نیز حذف شد. Registered و Verified فقط از lifecycle event واقعی پاداش می‌گیرند. تست `test_login_never_replays_registration_or_verification_missions` این قاعده را پوشش می‌دهد.
+- تعدیل دستی امتیاز در `PlatformMissionsAdminController::adjustPoints` اکنون در تراکنش اتمی دفترکل + ممیزی انجام می‌شود؛ قفل کاربر، تطبیق idempotency key/payload، و حفظ زمان انقضای قبلی در retry اعمال شده است.
+- تست `PlatformMissionsAdminAdjustPointsTest` retry با فاصله دو روز، جلوگیری از double-credit و rollback برای payload ناسازگار را می‌سنجد.
+- commits اصلاحی پس از merge-tree: `e0f4f80c0afd54e3a813d765648663bc44ab830c`, `dc7ca4ef5c1e993cc18ca8660f7374becf2a6ce0`, `93da2f921965a148ced5ccd49cf4bdef65a50fc0`, `e506fb02d63df95ee42adef28deb0cac1bb2f148`, `90c675e468d5e84b20fb6a6758ddbda5ee3f7bff`, `34dc271c96a95281e8c4015686f8a220f2750f03`.
+- آخرین HEAD کد پیش از این checkpoint update: `34dc271c96a95281e8c4015686f8a220f2750f03`. اجرای exact HEAD: tests `50148136051` pending، MySQL `50148136017` pending، security audit `50148136016` in progress. پس از این به‌روزرسانی مستندات، SHA جدید و runهای تازه باید بررسی شوند.
+- وضعیت refs هنگام این ثبت: development `3b762344293a273d4a8435c3db04bc5477011ff0`; main `0339f608ea3055254128e7008210a1311838a14d` (بدون تغییر). PR #168 قابل merge از نظر conflict است، ولی تا سبز شدن CI نهایی ادغام نکن.
+- TypeScript/build روی exact final head و browser/WAMP acceptance هنوز بدون نتیجه معتبر هستند؛ آن‌ها را موفق فرض نکن.
+
+**گام بعدی:** اجرای CI روی HEAD به‌روز را تا نتیجه نهایی بررسی کن؛ در صورت سبز بودن، PR #168 را فقط به `development` ادغام و سپس HEADهای development/main و Checkpoint را دوباره تأیید کن.
+
+
+## همگام‌سازی دوباره با توسعه SPA navigation (2026-12-17)
+
+- شاخه `development` پس از اولین reconciliation جلو رفت و به `ec40f558cca37fbdd217f2655d99bde005cef83b` رسید؛ commit جدید `feat(spa): add shared navigation transitions and contracts` بود.
+- تغییرات جدید توسعه در `resources/js/components/app-content.tsx` و `tests/Frontend/SPA/navigation-contract.test.mjs` حفظ شدند؛ فایل‌های feature فقط روی مسیرهای خود overlay شدند.
+- اسکریپت frontend contracts در `package.json` اکنون هر سه قرارداد PWA، SPA navigation و PlatformMissions را اجرا می‌کند.
+- ادغام درختی جدید با والدین feature قبلی `4809c54233410e9420ed860f10515e5ff2a4af28` و development جدید `ec40f558cca37fbdd217f2655d99bde005cef83b` ساخته می‌شود؛ بدون rebase یا force-push.
+- تغییرات دفاعی مأموریت در HEAD فعلی حفظ شده‌اند: حذف replay lifecycle reward روی Login، تراکنش اتمی و idempotent تعدیل امتیاز، و تست‌های رگرسیون متناظر.
+- پس از این sync، runهای CI قبلی مربوط به HEAD قدیمی هستند؛ exact HEAD جدید باید جداگانه سبز شود. PR #168 فقط پس از تکمیل CI merge شود.
+- `main` همچنان روی `0339f608ea3055254128e7008210a1311838a14d` باقی می‌ماند و نباید تغییر کند.
+
+
+## بازهمگام‌سازی مأموریت با توسعهٔ هم‌زمان — 2026-12-17
+
+- development هنگام این reconciliation روی `3204fa059a546287d1ed52c1cd6687b37ee1ec16` قرار داشت؛ source feature پیش از reconciliation روی `21c1e22291adb7b6ac459a141c99074567875bc7` بود.
+- شش commit جدید development نسبت به پایهٔ قبلی بررسی شد. تغییرات فایل‌های `tests/Feature/DashboardTest.php`، `tests/Feature/Security/TenantSwitchTest.php` و `tests/Frontend/PWA/pwa-contract.test.mjs` از development نگه داشته شد؛ checkpoint جدید development حفظ و سوابق مأموریت به انتهای آن اضافه شد.
+- `package.json` از development گرفته شد و فقط تست `tests/Frontend/PlatformMissions/contract.test.mjs` به اسکریپت قراردادهای frontend اضافه شد؛ تست‌های PWA و SPA navigation باقی مانده‌اند.
+- برای اجرای Oxfmt روی هفت فایل فرانت‌اند، workflow موقت و محدود به همین شاخه اضافه شده است؛ پس از ثبت commit قالب‌بندی حذف می‌شود.
+- نتیجه‌های CI مربوط به HEAD قبلی برای HEAD ادغام‌شده معتبر نیستند. CI کامل، MySQL، security، payment، WAMP و validationهای وابسته باید روی HEAD نهایی اجرا و ارزیابی شوند.
+- وضعیت main همچنان `0339f608ea3055254128e7008210a1311838a14d` است و در این مأموریت نباید تغییر کند.
+
+
+## تکمیل قالب‌بندی و پاک‌سازی workflow موقت — 2026-12-17
+
+- workflow موقت Oxfmt روی commit ادغام‌شده `dbc6e8332b270bd45697385504637bc036824d55` با نتیجه موفق پایان یافت؛ commit قالب‌بندی `033d4c0f9f42df21b012594492966c1c3a57f4e6` ساخته شد و هفت فایل فرانت‌اند با formatter پین‌شده پروژه به‌روزرسانی شدند.
+- workflow موقت `.github/workflows/mission-rewards-format.yml` پس از تکمیل قالب‌بندی حذف می‌شود تا زیرساخت موقتی وارد development نشود.
+- اجرای CI روی HEAD قبلی `dbc6e8332b270bd45697385504637bc036824d55` متعلق به پیش از قالب‌بندی است؛ نتیجه آن جایگزین اجرای exact-head نهایی نیست.
+- HEAD فعلی کاندید پیش از این پاک‌سازی: `033d4c0f9f42df21b012594492966c1c3a57f4e6`. development هنگام ثبت این note: `3204fa059a546287d1ed52c1cd6687b37ee1ec16`. main همچنان `0339f608ea3055254128e7008210a1311838a14d` و بدون تغییر.
+- گام بعد: اجرای تست‌های pull_request روی commit پاک‌سازی‌شده، تأیید کامل quality/MySQL/security/payment/WAMP و سپس merge PR #168 به development.
+
+
+## Platform Missions & Rewards reconciliation — 2026-12-17
+- Reconciled feature branch against development `239d7929a1c5bd966bb21588076471f03c807f6c` using common base `3204fa059a546287d1ed52c1cd6687b37ee1ec16`; merge commit uses development as first parent and feature as second parent.
+- Overlaid all 49 feature-only paths onto the latest development tree. The only overlap was this checkpoint; development history was retained and mission history appended.
+- `package.json` retains PWA and SPA contract tests and adds the PlatformMissions contract test.
+- Fixed two PHP test failures found on both source heads: partial Inertia response now asserts the partial JSON payload directly; tenant-switch fixture now creates its active `workspace_user` membership.
+- Pre-merge CI on development `b51f9da` and feature `b3b41ce`: SQLite test job failed on those two tests; MySQL suite failed (details not fully available in captured log); security audit passed. Exact merge-head CI remains authoritative.
+- `main` verified at `0339f608ea3055254128e7008210a1311838a14d` before merge and was not modified. No force-push, reset, rebase, source-branch deletion, or check bypass.
+- Remaining: exact-head PHP/SQLite, MySQL 8.4, security, frontend contracts/build/typecheck, payment/WAMP validation and owner-side Windows/WAMP browser acceptance.
+
+**Next:** inspect exact-head CI and resolve every remaining failure before declaring the branch release-ready.

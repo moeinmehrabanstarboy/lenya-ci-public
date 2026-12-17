@@ -10,6 +10,7 @@ use App\Http\Controllers\PersonalFinance\PersonalFinanceSavingGoalController;
 use App\Http\Controllers\PersonalFinance\PersonalFinanceTransactionController;
 use App\Http\Controllers\PersonalFinance\ShowPersonalFinanceDashboardController;
 use App\Http\Controllers\Plans\ShowPlansController;
+use App\Http\Controllers\PlatformMissionsController;
 use App\Http\Controllers\Subscriptions\DowngradeSubscriptionController;
 use App\Http\Controllers\Subscriptions\ShowCurrentSubscriptionController;
 use App\Http\Controllers\Subscriptions\SubscriptionCancellationController;
@@ -45,6 +46,16 @@ if (config('auth.email_verification_required', true)) {
 
 Route::middleware($dashboardMiddleware)->group(function () {
     Route::inertia('dashboard', 'dashboard')->name('dashboard');
+
+    Route::get('/missions', [PlatformMissionsController::class, 'index'])->name('missions.index');
+    Route::post('/missions/{mission}/submissions', [PlatformMissionsController::class, 'submit'])
+        ->whereNumber('mission')
+        ->middleware('throttle:10,1')
+        ->name('missions.submissions.store');
+    Route::post('/rewards/{reward}/redemptions', [PlatformMissionsController::class, 'redeem'])
+        ->whereNumber('reward')
+        ->middleware('throttle:5,1')
+        ->name('rewards.redemptions.store');
     Route::middleware('entitlement.personal-finance')->group(function () {
         Route::get('/personal-finance', ShowPersonalFinanceDashboardController::class)->name('personal-finance.index');
         Route::get('/personal-finance/accounts', [PersonalFinanceAccountController::class, 'index'])->name('personal-finance.accounts.index');

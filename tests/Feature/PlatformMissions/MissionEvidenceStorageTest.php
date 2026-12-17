@@ -1,0 +1,94 @@
+<?php
+
+namespace Tests\Feature\PlatformMissions;
+
+use App\Models\PlatformMission;
+use App\Models\User;
+use App\Services\PlatformMissions\MissionSubmissionService;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\Crypt;
+use Illuminate\Support\Facades\Storage;
+use Tests\TestCase;
+
+class MissionEvidenceStorageTest extends TestCase
+{
+    use RefreshDatabase;
+
+    public function test_video_mission_evidence_is_accepted_and_encrypted_with_the_video_limit(): void
+    {
+        Storage::fake('local');
+        $user = User::factory()->create();
+        $mission = PlatformMission::query()->create([
+            'code' => 'video-evidence-'.str()->random(8),
+            'title' => 'احراز هویت ویدیویی',
+            'category' => 'verification',
+            'mission_type' => 'manual',
+            'verification_method' => 'manual',
+            'points_reward' => 300,
+            'recurrence' => 'once',
+            'per_user_limit' => 1,
+            'evidence_required' => true,
+            'evidence_retention_days' => 30,
+            'status' => PlatformMission::STATUS_ACTIVE,
+        ]);
+
+        $file = UploadedFile::fake()->create('identity-check.mp4', 100, 'video/mp4');
+
+        $this->actingAs($user)->post('/missions/'.$mission->getKey().'/submissions', [
+            'evidence_file' => $file,
+            'evidence_consent' => '1',
+        ])->assertRedirect();
+
+        $progress = $user->missionProgress()->where('platform_mission_id', $mission->getKey())->firstOrFail();
+        $this->assertSame('video/mp4', $progress->evidence_mime_type);
+        $this->assertNotNull($progress->evidence_path);
+        $this->assertTrue(Storage::disk('local')->exists($progress->evidence_path));
+        $this->assertNotSame(
+            Storage::disk('local')->get($progress->evidence_path),
+            Crypt::decryptString(Storage::disk('local')->get($progress->evidence_path)),
+        );
+        $this->assertNull($progress->evidence_retention_until);
+    }
+
+    public function test_uploaded_mission_evidence_is_encrypted_in_private_storage(): void
+    {
+        Storage::fake('local');
+        $user = User::factory()->create();
+        $mission = PlatformMission::query()->create([
+            'code' => 'encrypted-evidence-'.str()->random(8),
+            'title' => 'ارسال مدرک',
+            'category' => 'general',
+            'mission_type' => 'manual',
+            'verification_method' => 'manual',
+            'points_reward' => 100,
+            'recurrence' => 'once',
+            'per_user_limit' => 1,
+            'evidence_required' => true,
+            'evidence_retention_days' => 30,
+            'status' => PlatformMission::STATUS_ACTIVE,
+        ]);
+
+        $expectedContent = "%PDF-1.4\n1 0 obj\n<<>>\nendobj\ntrailer\n<<>>\n%%EOF";
+        $file = UploadedFile::fake()->createWithContent('proof.pdf', $expectedContent);
+
+        $this->actingAs($user)->post('/missions/'.$mission->getKey().'/submissions', [
+            'evidence_file' => $file,
+            'evidence_consent' => '1',
+        ])->assertRedirect();
+
+        $progress = $user->missionProgress()->where('platform_mission_id', $mission->getKey())->firstOrFail();
+        $this->assertNotNull($progress->evidence_path);
+        $this->assertTrue(Storage::disk('local')->exists($progress->evidence_path));
+
+        $stored = Storage::disk('local')->get($progress->evidence_path);
+        $this->assertNotSame($expectedContent, $stored);
+        $this->assertSame($expectedContent, Crypt::decryptString($stored));
+        $this->assertStringEndsWith('.enc', $progress->evidence_path);
+        $this->assertNull($progress->evidence_retention_until);
+
+        $reviewer = User::factory()->create();
+        app(MissionSubmissionService::class)->review($progress, $reviewer, 'approve');
+        $this->assertNotNull($progress->fresh()->evidence_retention_until);
+    }
+}
