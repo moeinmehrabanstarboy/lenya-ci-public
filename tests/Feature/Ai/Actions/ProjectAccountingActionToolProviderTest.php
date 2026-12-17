@@ -38,7 +38,6 @@ final class ProjectAccountingActionToolProviderTest extends TestCase
         $keys = array_column($definitions, 'key');
 
         $this->assertSame([
-            'projects.project.create',
             'projects.daily_log.create',
             'projects.stage.create',
             'projects.contract.draft.create',
@@ -54,8 +53,6 @@ final class ProjectAccountingActionToolProviderTest extends TestCase
 
         $projectPreview = app(ToolRegistry::class)->preview('projects.project.create', [
             'title' => 'پروژه آزمایشی',
-            'budget_amount' => '0',
-            'currency' => 'IRR',
         ], $context);
         $this->assertSame('projects.project.create', $projectPreview['operation']);
 
