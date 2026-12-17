@@ -15,6 +15,42 @@ class MissionEvidenceStorageTest extends TestCase
 {
     use RefreshDatabase;
 
+    public function test_video_mission_evidence_is_accepted_and_encrypted_with_the_video_limit(): void
+    {
+        Storage::fake('local');
+        $user = User::factory()->create();
+        $mission = PlatformMission::query()->create([
+            'code' => 'video-evidence-'.str()->random(8),
+            'title' => 'احراز هویت ویدیویی',
+            'category' => 'verification',
+            'mission_type' => 'manual',
+            'verification_method' => 'manual',
+            'points_reward' => 300,
+            'recurrence' => 'once',
+            'per_user_limit' => 1,
+            'evidence_required' => true,
+            'evidence_retention_days' => 30,
+            'status' => PlatformMission::STATUS_ACTIVE,
+        ]);
+
+        $file = UploadedFile::fake()->create('identity-check.mp4', 100, 'video/mp4');
+
+        $this->actingAs($user)->post('/missions/'.$mission->getKey().'/submissions', [
+            'evidence_file' => $file,
+            'evidence_consent' => '1',
+        ])->assertRedirect();
+
+        $progress = $user->missionProgress()->where('platform_mission_id', $mission->getKey())->firstOrFail();
+        $this->assertSame('video/mp4', $progress->evidence_mime_type);
+        $this->assertNotNull($progress->evidence_path);
+        $this->assertTrue(Storage::disk('local')->exists($progress->evidence_path));
+        $this->assertNotSame(
+            Storage::disk('local')->get($progress->evidence_path),
+            Crypt::decryptString(Storage::disk('local')->get($progress->evidence_path)),
+        );
+        $this->assertNull($progress->evidence_retention_until);
+    }
+
     public function test_uploaded_mission_evidence_is_encrypted_in_private_storage(): void
     {
         Storage::fake('local');
