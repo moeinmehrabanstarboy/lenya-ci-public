@@ -4570,3 +4570,11 @@ All validation below ran against feature HEAD `41df52134434a293a272a589d7be479c1
 - Formatter baseline: Oxfmt succeeded on page and housekeeping contract test in run 50108176927; formatter commit 901f85e40242b81a4bd7e2343ad9923b20fcbabd. The formatter workflow now includes the contract test in its push trigger and both target lists (config commit b07c84effb718b5a35cc29c9f94595a43326ff09).
 - At this checkpoint, corrected-route behavior is committed to development only after CAS verification; exact-head CI must be checked before declaring the implementation complete. Manual WAMP visual acceptance remains pending.
 - main remains 6f878f5185a94fc7e0757593202f8948fccdd7bd; no PR or merge operation was performed.
+
+
+### Validation-aware step reset — 2026-12-17
+- Follow-up to the route-state fix: a navigation reset now returns the task wizard to step 1 only when no housekeeping validation error is present. This prevents a direct page response containing a title/description error from being reset away from the second step.
+- The reset effect declares its validation dependency explicitly and retains the page-mode filter reset behavior.
+- The housekeeping UX contract test now asserts validation-aware reset semantics.
+- Base: `ca8bc43c7c8d1a6a973ff53684ba344df0bfc283`; `main` unchanged at `6f878f5185a94fc7e0757593202f8948fccdd7bd`.
+- New exact-head CI is required; no pass is claimed for this follow-up yet.

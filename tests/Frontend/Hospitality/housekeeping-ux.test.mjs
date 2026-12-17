@@ -51,9 +51,14 @@ void test('housekeeping submenu exposes the current page and preserves scoped wr
         /<TaskDisclosure\s+key=\{pageMode\}\s+title="ایجاد وظیفه خانه‌داری"/,
     );
     assert.match(page, /defaultOpen={pageMode === 'housekeeping'}/);
+    assert.match(page, /hasHousekeepingValidationErrors = Boolean\(/);
     assert.match(
         page,
-        /useEffect\(\(\) => \{\s*setTaskCreateStep\(1\);\s*setHousekeepingQuery\(''\);[\s\S]*?\}, \[pageMode\]\)/,
+        /if \(!hasHousekeepingValidationErrors\)\s*\{\s*setTaskCreateStep\(1\);\s*\}/,
+    );
+    assert.match(
+        page,
+        /setHousekeepingQuery\(''\);[\s\S]*?\}, \[pageMode, hasHousekeepingValidationErrors\]\)/,
     );
 
     assert.match(page, /aria-current={pageMode === 'housekeeping' \? 'page'/);

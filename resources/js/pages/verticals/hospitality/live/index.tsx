@@ -589,14 +589,24 @@ export default function HospitalityLiveOperations() {
         }
     }, [props.errors]);
 
+    const hasHousekeepingValidationErrors = Boolean(
+        props.errors?.room_id ||
+        props.errors?.task_type ||
+        props.errors?.title ||
+        props.errors?.description ||
+        props.errors?.priority,
+    );
+
     useEffect(() => {
-        setTaskCreateStep(1);
+        if (!hasHousekeepingValidationErrors) {
+            setTaskCreateStep(1);
+        }
         setHousekeepingQuery('');
         setHousekeepingStatusFilter(
             pageMode === 'housekeeping' ? 'open' : 'all',
         );
         setHousekeepingTypeFilter('all');
-    }, [pageMode]);
+    }, [pageMode, hasHousekeepingValidationErrors]);
 
     const errors = Object.values(props.errors ?? {}).filter(Boolean);
     const availableRooms = availabilityRooms ?? [];
