@@ -251,7 +251,7 @@ final class PointsLedgerService
                     'user_id' => $lockedUser->getKey(),
                     'entry_type' => 'expiry',
                     'points_delta' => -$remaining,
-                    'balance_after' => $this->balance($lockedUser),
+                    'balance_after' => max(0, $this->balance($lockedUser) - $remaining),
                     'operation_key' => $operationKey,
                     'idempotency_key' => $operationKey,
                     'source_type' => 'points_lot',
