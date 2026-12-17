@@ -4867,3 +4867,15 @@ All validation below ran against feature HEAD `41df52134434a293a272a589d7be479c1
 - Validation: the user's reported local typecheck/build failed before this correction. They have not yet rerun either command on the corrected HEAD; do not claim a successful build.
 - Latest development code commit before this checkpoint update: `e9b4eaf62a2483c6e4c116dff7776c38d54d58c4`. `main` remains untouched at `0339f608ea3055254128e7008210a1311838a14d`.
 - Next: owner pulls `origin/development` with fast-forward only and reruns `npm run types:check`, `npm run test:frontend:contracts`, and `npm run build`; inspect any new first error before further edits.
+
+
+## SPA navigation and page-transition continuation — 2026-12-17
+
+- Resume verification: live `development` HEAD was `3b762344293a273d4a8435c3db04bc5477011ff0`; live `main` HEAD was `0339f608ea3055254128e7008210a1311838a14d`. The PWA feature branch is an ancestor of development (0 commits ahead, 17 behind); no branch reconciliation is required for this continuation. No operation was made on `main`.
+- Source inspection confirms the main authenticated navigation surfaces (top navigation, legacy header, sidebar, dashboard and primary nav list) use Inertia `Link` for internal page destinations. The only inspected native anchors in these shared shells are the skip-to-content anchor and explicit external links opened in a new tab.
+- Added a lightweight Inertia URL-change transition to `AppContent`. It animates the existing content region only, does not key/remount page content, and respects `prefers-reduced-motion`.
+- Added a frontend contract test for the shared navigation link contract and transition behavior; included it in `npm run test:frontend:contracts`.
+- Files changed: `resources/js/components/app-content.tsx`, `package.json`, new `tests/Frontend/SPA/navigation-contract.test.mjs`, and this checkpoint.
+- Tests/build have not yet been executed in this environment. No typecheck, contract-suite, production-build or real-browser pass is claimed.
+- Important limitation: this focused source audit does not yet prove every one of the 132 page modules and 93 component modules is free of native internal anchors, nor does it prove that the owner's local browser is receiving Inertia responses. A full route/link inventory and authenticated browser navigation acceptance remain required.
+- Next: inspect all page/component internal-navigation patterns, add authenticated Inertia history/back-forward browser coverage where the test harness supports it, run exact-HEAD CI, and complete owner-side WAMP acceptance. Continue only on `development`; leave `main` untouched.
