@@ -71,6 +71,9 @@ final class SharedOperationsActionToolProviderTest extends TestCase
             'operations.purchase.draft.create',
             'operations.sale.draft.create',
             'operations.product.unit_conversion.set',
+            'operations.party.update',
+            'operations.unit.update',
+            'operations.product.update',
             'operations.category.update',
             'operations.warehouse.update',
             'operations.party.status.set',
@@ -81,6 +84,9 @@ final class SharedOperationsActionToolProviderTest extends TestCase
         ], $keys);
 
         foreach ([
+            ['operations.party.update', ['party_id' => 1, 'expected_revision' => 1, 'name' => 'طرف اصلاح‌شده', 'type' => 'supplier']],
+            ['operations.unit.update', ['unit_id' => 1, 'name' => 'واحد اصلاح‌شده', 'category' => 'custom']],
+            ['operations.product.update', ['product_id' => 1, 'name' => 'کالای اصلاح‌شده', 'type' => 'product', 'unit_id' => 1]],
             ['operations.product.unit_conversion.set', ['product_id' => 1, 'from_unit_id' => 2, 'purpose' => 'purchase', 'factor' => 12]],
             ['operations.category.update', ['category_id' => 1, 'name' => 'دسته ویرایش‌شده']],
             ['operations.warehouse.update', ['warehouse_id' => 1, 'name' => 'انبار ویرایش‌شده', 'branch_id' => null]],
@@ -399,6 +405,9 @@ final class SharedOperationsActionToolProviderTest extends TestCase
         $this->assertNotContains('operations.purchase.draft.create', $keys);
         $this->assertNotContains('operations.sale.draft.create', $keys);
         $this->assertNotContains('operations.product.unit_conversion.set', $keys);
+        $this->assertNotContains('operations.party.update', $keys);
+        $this->assertNotContains('operations.unit.update', $keys);
+        $this->assertNotContains('operations.product.update', $keys);
         $this->assertNotContains('operations.category.update', $keys);
         $this->assertNotContains('operations.warehouse.update', $keys);
         $this->assertNotContains('operations.party.status.set', $keys);
