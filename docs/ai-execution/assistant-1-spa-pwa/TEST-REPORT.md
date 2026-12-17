@@ -1,33 +1,51 @@
-# Test Report
+# Test Report — Lenya SPA + PWA
 
-## Current feature HEAD
-`85d78e79046b5aec14641c44d4c2ee39d42ffc4c`
+## Tested application code
+`46bb24348d2507c50ec46195ff7c45f6aec02159`
 
-## Latest observed workflow state
-| Workflow | Run | Tested code SHA | State | Result |
-|---|---:|---|---|---|
-| assistant-1-pwa-browser | 50131875240 | 46bb243 | completed | Success — 13 passed, 0 failed |
-| assistant-1-pwa-formatter | 50131523295 | 19a655e | completed | Success; produced formatter-only commit 46bb243 |
-| tests | 50131864904 | 46bb243 | in progress | SQLite PHPUnit currently running; remaining jobs pending |
-| security-audit | 50131869477 | 46bb243 | completed | Success |
-| operations-mysql | 50131523184 | 19a655e | in progress | MySQL 8.4 suite still running |
+Current feature branch documentation ref before this report update: `dc2d0dedd4490428ad6a2c66055b993e0bee827b`. Commits through that ref after code SHA 46bb are documentation/checkpoint-only.
 
-The latest code commit `46bb243` only reformatted the PWA frontend contract test after functional code SHA `19a655e`. No backend/PHP source changed between those SHAs.
+## GitHub Actions results
+| Workflow | Run | Tested code SHA | Result |
+|---|---:|---|---|
+| `tests` | 50131864904 | 46bb243 | Success |
+| `assistant-1-pwa-browser` | 50131875240 | 46bb243 | Success — 13 passed, 0 failed |
+| `security-audit` | 50131869477 | 46bb243 | Success |
+| `operations-mysql` | 50131523184 | 19a655e | Success |
+| `assistant-1-pwa-formatter` | 50131523295 | 19a655e | Success; generated formatter-only code commit 46bb243 |
 
-## Browser acceptance
-- Playwright Chromium run `50131875240` on code SHA `46bb243`: **13 passed, 0 failed**.
-- Covered installable manifest/icons, private response exclusion, offline fallback, no offline mutation replay, IndexedDB user/tenant/workspace isolation, TTL/count limits, cross-tab cleanup, bounded/concurrent cache pruning, legacy entry cleanup, MIME validation and stale HTML cache-hit eviction.
+### Full SQLite / frontend / build run — 50131864904
+The quality job completed successfully, including:
+- Full SQLite PHPUnit suite.
+- SQLite purchase receipt integrity tests.
+- SQLite workflow regression tests.
+- Migration rollback and reapply.
+- Frontend dependency installation and Wayfinder TypeScript generation.
+- Static quality checks.
+- OpenAPI contract lint.
+- Frontend contract tests.
+- Production frontend build.
+- SQLite loyalty regression tests.
 
-## Security and formatter
-- Security audit run `50131869477` on SHA `46bb243`: success.
-- Formatter run `50131523295` on SHA `19a655e`: success; formatter-only commit `46bb243`.
+Runtime route inventory export and artifact upload also succeeded in this run.
 
-## Full application validation
-- Full `tests` workflow run `50131864904` on SHA `46bb243` is in progress. Current quality job has completed route inventory generation/upload and is running the full SQLite PHPUnit suite. Purchase receipt, workflow regression, migration rollback/reapply, frontend contracts, build and loyalty regression steps are pending.
-- MySQL 8.4 run `50131523184` on SHA `19a655e` is in progress. Backend source is unchanged after this run's head.
-- Runtime route inventory artifact generated: 592 route definitions and zero unresolved controller targets.
-- Earlier exact-head CI on SHA `80ac8c6` passed SQLite PHPUnit, MySQL 8.4, security, frontend, build and 7/7 Chromium. Those results do not replace current-head validation.
+### Chromium PWA acceptance — 50131875240
+**13 passed, 0 failed.** The Playwright Chromium suite covers manifest/icons, private response exclusion, offline fallback, no offline mutation replay, IndexedDB user/tenant/workspace isolation, TTL/count/body bounds, cross-tab cleanup, bounded/concurrent cache pruning, legacy entry cleanup, MIME validation and stale HTML cache-hit eviction.
 
-## Local/device limitations
-- No local tests were run in this environment.
-- WAMP `127.0.0.1:8000`, Android Chrome install, iOS/iPadOS Safari install and desktop installation/update are not yet owner-device verified.
+### MySQL 8.4 — 50131523184
+The full Laravel suite against MySQL 8.4 passed. Database initialization, application install, migrations, complete test suite, and migration rollback/reapply all completed successfully on code SHA `19a655e`. PHP/backend source did not change between `19a655e` and `46bb243`; the latter contains only a formatter change to a frontend contract test.
+
+### Security and formatting
+- Dependency security audit run `50131869477` passed on SHA `46bb243`.
+- Formatter run `50131523295` passed on SHA `19a655e`; its only output was formatting in the frontend PWA contract test, producing `46bb243`.
+
+### Runtime route inventory
+- Laravel runtime `route:list --json`: 592 routes.
+- Unresolved Controller/Action targets: 0.
+- CI artifact: `assistant-1-runtime-route-inventory-46bb24348d2507c50ec46195ff7c45f6aec02159`, artifact ID `17152263241`.
+- This checks route target resolution only. It does not prove policy, role, tenant, workspace or business-level authorization correctness; those audits remain open.
+
+## Not run / owner-side verification
+- No local WAMP acceptance was run in this environment.
+- Android Chrome, iOS/iPadOS Safari and Desktop installation/update were not tested on the owner's physical devices.
+- MySQL tests used the isolated GitHub Actions service DB, not the owner's local or production DB.

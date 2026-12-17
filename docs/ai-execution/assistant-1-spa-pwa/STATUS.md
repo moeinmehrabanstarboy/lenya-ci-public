@@ -1,62 +1,65 @@
 # وضعیت اجرایی — Lenya SPA + PWA
 
-**Status:** PWA BROWSER ACCEPTANCE GREEN; FULL CI + SPA PERFORMANCE MEASUREMENT IN PROGRESS  
+**Status:** PWA، CI و ممیزی امنیتی سبز؛ تکمیل ارزیابی SPA و پذیرش دستگاه مالک باز است  
 **Branch:** `feature/lenya-spa-pwa-platform`  
-**Latest feature HEAD:** `ab81a2195e5cf6c57070e9506694ba4361e51a5b`  
-**Latest code/test commit:** `46bb24348d2507c50ec46195ff7c45f6aec02159` (formatter-only after functional PWA code `19a655e`)  
+**Latest feature ref پیش از این به‌روزرسانی مستندات:** `dc2d0dedd4490428ad6a2c66055b993e0bee827b`  
+**Latest code SHA validated:** `46bb24348d2507c50ec46195ff7c45f6aec02159`  
+**Functional PWA code SHA:** `19a655ee1d42b4b1a1794102c4937a7eab7c3109`؛ تغییر بعدی فقط Oxfmt روی تست قراردادی فرانت‌اند بوده است.  
 **Last observed development/main:** `0339f608ea3055254128e7008210a1311838a14d`
 
-## Completed implementation
-| Area | State |
-|---|---|
-| Laravel 13 / Inertia 3 / React 19 / Vite Plus baseline | Verified |
-| Initial source inventory | 132 page modules / 92 component modules |
-| Runtime Laravel route inventory | 592 routes; zero unresolved controller targets |
-| PWA manifest, icons, offline fallback | Implemented |
-| Narrow Service Worker static cache | Implemented |
-| Fingerprinted build-asset cache cap (256) and eviction | Implemented |
-| Serialized cache pruning for concurrent requests | Implemented |
-| Invalid/legacy asset cleanup | Implemented |
-| MIME validation before cache writes and cache hits | Implemented |
-| Stale HTML cache-hit eviction before serving asset | Implemented |
-| Install/update/online status UI | Implemented |
-| IndexedDB scoped draft CRUD | Implemented |
-| Draft TTL/count/body bounds | Implemented |
-| Previous-user draft cleanup + BroadcastChannel cross-tab propagation | Implemented |
-| Chromium PWA acceptance | 13/13 passed on functional SHA `19a655e` |
-| Security audit | Success on formatter-only HEAD `46bb243` |
-| Inertia shared-props source audit | Initial findings recorded in `SPA-PERFORMANCE-AUDIT.md` |
+## موجودی و معماری
+| مورد | نتیجه |
+|---|---:|
+| React page modules | 132 |
+| React component modules | 93 |
+| فایل‌های PHP زیر routes | 29 |
+| اعلان‌های مستقیم Route در اسکن static | 545 |
+| Routeهای resolve‌شده در Laravel runtime | 592 |
+| مقصدهای Controller/Action نامعتبر در runtime | 0 |
+| صفحات کاملاً پذیرفته‌شده | 0/132 |
+| کامپوننت‌های کاملاً پذیرفته‌شده | 0/93 |
 
-## Not yet accepted
-| Area | State |
-|---|---|
-| Exact latest-head full CI | Browser in progress; tests in progress; see TEST-REPORT.md |
-| MySQL 8.4 exact-head validation | Running on functional SHA `19a655e`; backend source unchanged after it |
-| Runtime route/API/policy authorization audit | Partial; route registry generated, policy review pending |
-| SPA navigation, history, state and performance measurements | Pending |
-| Actual low-risk form draft restore UX | Pending |
-| Business offline sync | Deliberately disabled pending server contracts |
-| Android/iOS/Desktop installation acceptance | Owner-device verification pending |
-| WAMP local acceptance | Owner-device verification pending |
-| Full page/component acceptance inventory | Pending |
+درخت کامل شاخه با Inventory تطبیق شده؛ یک صفحه رزرو و هفت کامپوننت به فهرست‌ها اضافه شده‌اند. عدد 592 از `php artisan route:list --json` در CI است و به‌تنهایی مجوزدهی، Tenant Isolation یا صحت رفتار را اثبات نمی‌کند.
 
-## Git integration state
-- Feature branch is **58 commits ahead and 5 commits behind** current `development` at last comparison.
-- `development` and `main` were identical at SHA `0339f608ea3055254128e7008210a1311838a14d`.
-- Merge base is `dde626971bcd499065f0e8e3212116a949aecd3e`.
-- Feature branch remains isolated. No write, merge, rebase or cherry-pick was made to development or main.
-- Review the five newer development commits and the complete feature diff before integration; obtain explicit owner authorization before any history-changing integration operation.
+## تحویل‌های پیاده‌سازی‌شده
+- Manifest فارسی/RTL، حالت standalone، آیکون‌ها و Offline fallback بدون داده خصوصی.
+- Service Worker محدود به منابع static هم‌مبدأ و fingerprinted؛ Cache حداکثر 256 مورد، prune سریالی، پاک‌سازی ورودی قدیمی و اعتبارسنجی MIME در cache write و cache hit.
+- حذف ورودی HTML قدیمی از Cache پیش از تحویل فایل JavaScript/CSS.
+- ثبت PWA، وضعیت Online/Offline، راهنمای نصب iOS و چرخه Update.
+- IndexedDB draft schema v1 با scope ترکیبی user/tenant/workspace؛ TTL هفت‌روزه، حداکثر 50 رکورد در هر scope، عنوان 120 و متن 20,000 کاراکتر.
+- پاک‌سازی draft کاربر قبلی و انتشار آن بین تب‌ها با BroadcastChannel.
+- کنترلر سازگاری برای حفظ 8 نام Route ثبت مالیاتی؛ delegation به کنترلرها و سرویس‌های فعلی، همراه تست Route.
+- هیچ عملیات تجاری، مالی، رزرو یا مدیریتی در صف آفلاین قرار نمی‌گیرد.
 
-## Security guardrails
-- Cache only same-origin fingerprinted Vite assets with extension-matched MIME types and the data-free offline document.
-- Authenticated HTML, Inertia responses, API/Sanctum, third-party requests and all non-GET traffic remain network-only.
-- IndexedDB is not encrypted and is restricted to low-sensitivity plain-text drafts.
-- No credentials, session tokens, payment data, financial records, reservations or privileged business mutations may be stored or queued.
-- Server authorization remains authoritative; client-side scope is not an authorization boundary.
+## نتایج CI واقعی
+| اعتبارسنجی | Run | SHA کد آزموده‌شده | نتیجه |
+|---|---:|---|---|
+| SQLite suite، migration rollback/reapply، frontend contracts و production build | 50131864904 | 46bb243 | موفق |
+| Chromium PWA | 50131875240 | 46bb243 | 13/13 موفق |
+| Security audit | 50131869477 | 46bb243 | موفق |
+| MySQL 8.4، کل Laravel suite و migration rollback/reapply | 50131523184 | 19a655e | موفق |
+| Oxfmt | 50131523295 | 19a655e | موفق؛ تغییر قالب‌بندی منجر به SHA 46bb243 شد |
+
+منطق PHP/backend بین SHAهای 19a655e و 46bb243 تغییر نکرده است. نتایج بالا GitHub Actions هستند، نه تست محلی WAMP یا دستگاه مالک.
+
+## موارد باز
+- تطبیق 592 Route با Controller، middleware، Policy، نقش‌ها، API scopes و Tenant isolation.
+- نقشه همه مصرف‌کنندگان `tenancy.*` و اندازه‌گیری query count، زمان DB و اندازه payload برای Dashboard/Workspace.
+- تست‌های واقعی SPA navigation، Back/Forward، preserve state/scroll، partial/deferred props و تغییر Tenant/Workspace.
+- اتصال draft UX به فرم‌های کم‌خطر پس از بررسی semantics و حریم خصوصی.
+- Queue/Sync تجاری عمداً غیرفعال است تا endpointهای دارای idempotency، authorization revalidation و conflict contract بررسی شوند.
+- نصب و Update روی Android Chrome، iOS/iPadOS Safari و Desktop نیازمند تست دستگاه مالک است.
+- اجرای WAMP روی `http://127.0.0.1:8000` و دیتابیس آزمایشی مجزا هنوز توسط مالک انجام نشده است.
+
+## وضعیت Git
+- شاخه اختصاصی در آخرین مقایسه: **63 Commit جلوتر و 5 Commit عقب‌تر از development**؛ merge base: `dde626971bcd499065f0e8e3212116a949aecd3e`.
+- `development` و `main` در آخرین مشاهده هر دو روی `0339f608ea3055254128e7008210a1311838a14d` بودند.
+- هیچ تغییر، merge، rebase یا cherry-pick به development/main انجام نشده است.
+- پنج Commit جدید development و کل اختلاف 63 Commit این شاخه باید پیش از هر ادغام بازبینی شود؛ اجازه صریح مالک ضروری است.
 
 ## NEXT_ACTION
-1. Finish exact-head browser and full tests workflows; record exact results.
-2. Finish MySQL validation; rerun if relevant backend code changes.
-3. Map every `tenancy.*` consumer and measure query count, duration and payload size before optimizing shared props.
-4. Continue Inertia navigation, history, partial/deferred props and tenant/workspace state audit.
-5. Keep owner-device WAMP and mobile acceptance pending until actually run.
+1. تکمیل و بازبینی نقشه route/controller/policy/API/Tenant از خروجی runtime.
+2. جست‌وجوی همه مصرف‌کنندگان `tenancy.*` و ثبت baseline واقعی query/payload بدون تغییر قرارداد مشترک پیش از اندازه‌گیری.
+3. تست SPA navigation/history/state و tenant/workspace switches.
+4. انجام WAMP و دستگاه‌های واقعی فقط با دیتابیس و Browser Profile آزمایشی.
+5. حفظ شاخه مستقل؛ ادغام به هیچ شاخه‌ای بدون اجازه صریح انجام نشود.

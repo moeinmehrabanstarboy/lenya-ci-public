@@ -36,3 +36,12 @@
 ## D-009 — Do not defer the complete tenancy prop before consumer mapping
 **Decision:** Keep the existing navigation-critical tenancy contract available on initial application visits. First map every consumer, then separate small navigation summaries from page-specific data before applying optional/deferred delivery.
 **Reason:** `app-top-navigation.tsx` consumes the current tenant, tenant list, workspace list, selected workspace and subscription. `HandleInertiaRequests::share()` eagerly assembles this data with multiple relationship/aggregate queries. Deferring the entire prop could break the persistent navigation; leaving it untouched without measurement also risks unnecessary work. The safe next step is consumer mapping and before/after query/payload measurement.
+
+
+## D-010 — Preserve legacy tax registration route names through a compatibility adapter
+**Decision:** Keep the existing eight `workspaces.tax-invoices.registry.*` route names and URLs operational using an adapter that delegates to the current tax invoice profile, fiscal-memory and credential controller/service actions.  
+**Reason:** Route:list exposed a missing controller class. Removing or renaming routes could break existing links and integrations. The adapter scopes credential lookups by the active tenant and workspace; route target tests verify all eight actions. Internal Sandbox approval is not represented as government verification.
+
+## D-011 — Validate static asset MIME on cache writes and cache hits
+**Decision:** Cache only same-origin fingerprinted Vite assets whose response MIME matches the asset extension. Apply the same check to Cache Storage hits; evict mismatched/legacy entries and fetch a valid response from the network.  
+**Reason:** An older Service Worker may already have stored an HTML fallback under a JavaScript/CSS URL. Validating network writes alone does not prevent that stale entry from being served.

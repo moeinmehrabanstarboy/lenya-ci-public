@@ -5,10 +5,10 @@
 - [x] ساخت شاخه اختصاصی از development
 - [x] بررسی Laravel/Inertia/React/Vite و SSR
 - [x] شناسایی Share Props حساس و مرز Tenant/Workspace
-- [x] Inventory اولیه فایل‌ها (132 page modules / 92 component modules)
+- [x] Inventory اولیه فایل‌ها (132 page modules / 93 component modules)
 - [x] تولید Runtime Route Inventory: 592 route، صفر مقصد controller نامعتبر
 - [ ] تکمیل تطبیق routeها با صفحه، controller، policy، middleware و API scope
-- [ ] اصلاح اسناد Inventory و تعیین وضعیت پذیرش واقعی صفحات و کامپوننت‌ها
+- [x] تطبیق Inventory با Tree کامل: 132 صفحه / 93 کامپوننت؛ پذیرش کامل همچنان 0/132 و 0/93
 
 ## Phase 1 — SPA architecture
 - [x] بررسی اولیه `HandleInertiaRequests::share()` و مصرف tenancy در ناوبری اصلی
@@ -32,7 +32,7 @@
 - [x] پاک‌سازی ورودی‌های نامعتبر و قدیمی cache
 - [x] اعتبارسنجی MIME متناسب با پسوند فایل قبل از cache write
 - [x] اعتبارسنجی MIME هنگام cache hit و حذف پاسخ HTML قدیمی
-- [x] تست Chromium: 13/13 موفق روی SHA `19a655e`
+- [x] تست Chromium: 13/13 موفق روی SHA `46bb243`
 - [ ] راهنمای نصب Android، iOS/iPadOS و Desktop
 
 ## Phase 3 — Offline-safe local data
@@ -72,8 +72,8 @@
 - [x] Security audit passed on SHA `46bb243`
 - [x] Formatter passed on SHA `19a655e`
 - [x] Chromium PWA acceptance 13/13 passed on SHA `19a655e`
-- [~] Full application tests on `46bb243` in progress
-- [~] MySQL validation on `19a655e` in progress
+- [x] Full application tests on `46bb243` passed (run `50131864904`)
+- [x] MySQL 8.4 validation on `19a655e` passed (run `50131523184`)
 - [ ] Android Chrome / iOS Safari / desktop checks
 - [ ] exact results attached to final code SHA
 - [ ] WAMP setup and isolated test DB instructions

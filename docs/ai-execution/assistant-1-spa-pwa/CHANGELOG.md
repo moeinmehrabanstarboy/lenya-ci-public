@@ -38,3 +38,14 @@
 - Finish exact-head full tests and MySQL validation.
 - Continue runtime route/API/policy inventory and Inertia SPA performance audit.
 - Complete WAMP and owner-device acceptance.
+
+
+## 2026-12-17 — Runtime route audit, Inventory reconciliation and CI acceptance
+- Exported resolved Laravel runtime route inventory in CI: 592 registered routes, zero unresolved Controller/Action targets.
+- Restored the legacy tax registration route target with a compatibility adapter; preserved eight route names and added route-action coverage.
+- Reconciled static React inventory against the complete mission-branch tree: 132 pages and 93 components. Added the previously omitted hospitality reservation-create page and seven components; acceptance remains 0/132 pages and 0/93 components.
+- Chromium PWA acceptance: 13/13 on code SHA `46bb243`.
+- SQLite suite, frontend contracts, static checks and production build passed on `46bb243`; security audit passed on the same SHA.
+- Full MySQL 8.4 Laravel suite and migration rollback/reapply passed on `19a655e`; PHP/backend sources were unchanged through `46bb243`.
+- Added a safer WAMP handoff based on a detached worktree and an isolated test database.
+- Remaining: policy/tenant authorization audit, Inertia consumer/performance mapping, navigation acceptance and owner-device checks.

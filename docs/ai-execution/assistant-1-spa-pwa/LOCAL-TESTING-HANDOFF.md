@@ -1,42 +1,77 @@
 # Windows / WAMP Local Testing Handoff
 
-## Owner environment (from mission brief)
-- Project: `C:\\wamp64\\www\\lenya`
+## Owner environment
+- Existing checkout: `C:\wamp64\www\lenya`
 - PHP 8.4, Composer 2.10, Node.js 24, npm 11
-- Local host: `http://127.0.0.1:8000`
+- Desired local URL: `http://127.0.0.1:8000`
 
 ## Safety
-- Do not use `migrate:fresh`, `db:wipe`, database deletion, or reset commands.
-- Preserve the existing local database.
-- For migration testing, create a separate empty test database and configure a separate env file; run only forward migrations against that test database.
+- Do not switch or pull the existing development checkout just to test this branch.
+- Do not overwrite an existing folder or worktree. Check `git status` before any Git operation.
+- Never copy the existing/production `.env` into the test worktree.
+- Create a dedicated, empty local test database, for example `lenya_spa_pwa_test`, using the local DB administration tool. Use test-only credentials.
+- Do not run `migrate:fresh`, `db:wipe`, database deletion, reset commands or migrations against the owner's existing database.
 - Never commit `.env`, real credentials, session tokens or local data.
 
-## Planned update (after branch is ready)
+## Create an isolated detached worktree
+Run in PowerShell:
+
 ```powershell
-cd C:\\wamp64\\www\\lenya
+Set-Location 'C:\wamp64\www\lenya'
 git status --short --branch
-git fetch origin
-git switch development
-git pull --ff-only origin development
-git switch --create feature/lenya-spa-pwa-platform --track origin/feature/lenya-spa-pwa-platform
-composer install
+git fetch origin --prune
+git worktree list
+
+$TestPath = 'C:\wamp64\www\lenya-spa-pwa'
+if (Test-Path $TestPath) {
+    throw "Test path already exists. Inspect it manually; do not overwrite it."
+}
+
+git worktree add --detach $TestPath origin/feature/lenya-spa-pwa-platform
+Set-Location $TestPath
+
+composer install --no-interaction --prefer-dist
 npm ci
+
+Copy-Item .env.example .env
+php artisan key:generate
+```
+
+This keeps the existing checkout and its current branch unchanged. The new worktree is detached at the feature branch ref.
+
+## Configure an isolated database
+1. Create a new, empty database named `lenya_spa_pwa_test` in the local DB service. Do not select or reuse the existing Lenya database.
+2. Edit only `C:\wamp64\www\lenya-spa-pwa\.env`. Set local test connection values and `DB_DATABASE=lenya_spa_pwa_test`.
+3. Verify the database name before migrating:
+
+```powershell
+Select-String -Path .env -Pattern '^DB_CONNECTION=|^DB_HOST=|^DB_PORT=|^DB_DATABASE='
+php artisan config:clear
+```
+
+Confirm visually that `DB_DATABASE` is exactly `lenya_spa_pwa_test` and the credentials belong to the isolated local test database. If any value points to the existing/production DB, stop.
+
+Only after that confirmation:
+
+```powershell
+php artisan migrate --force
 npm run build
-php artisan optimize:clear
 php artisan serve --host 127.0.0.1 --port 8000
 ```
 
-If the branch already exists locally, inspect `git status` first and use `git switch feature/lenya-spa-pwa-platform`; do not overwrite local edits.
+Open `http://127.0.0.1:8000`. Keep the test environment's DB and credentials separate from the original checkout.
 
 ## PWA checks
-- `http://127.0.0.1:8000` on localhost is treated as a secure context by modern browsers for service-worker development; remote LAN IPs generally require HTTPS.
-- Verify `/manifest.webmanifest`, icon responses and `/sw.js` in DevTools.
-- Install on Android Chrome from browser UI when eligible.
-- On iPhone/iPad Safari, use Share → Add to Home Screen; install controls differ from Chromium.
-- Test Offline only with non-sensitive app shell/draft data. Confirm private pages/API are not cached and show a safe fallback.
-- Clear site data only in a dedicated test profile; do not delete browser data needed by the owner's production account.
+- Verify `/manifest.webmanifest`, icons and `/sw.js` in browser DevTools.
+- Use a dedicated browser profile for installation/offline tests.
+- Android Chrome: install through browser UI when eligible.
+- iPhone/iPad Safari: Share → Add to Home Screen; behavior differs from Chromium.
+- Test Offline only with app shell and non-sensitive drafts. Private pages, Inertia and APIs must not be cached or replayed.
+- Clear only the Lenya test origin's storage in the dedicated test profile; do not clear data from the owner's normal account profile.
 
 ## Rollback
-- Switch back to the original branch after preserving any test notes.
-- Unregister only the Lenya service worker in the dedicated test browser profile and clear only the Lenya test origin's storage.
-- Do not run destructive migrations or alter the owner's live database.
+- Stop the local test server.
+- Preserve test logs and local-only notes.
+- Switch the original checkout only if it was intentionally changed; this handoff does not require that.
+- Unregister only the Lenya Service Worker in the dedicated test browser profile.
+- Do not remove the test database or worktree until their contents and Git status have been checked. Never alter the original checkout's database.

@@ -74,3 +74,19 @@ Latest observed GitHub Actions state:
 3. Search all consumers of `tenancy.*` and measure dashboard/workspace query count, database time and payload size.
 4. Continue route/API/policy authorization audit and Inertia SPA navigation/history/partial/deferred prop tests.
 5. Keep all work on this feature branch; do not merge to development or main without separate explicit authorization.
+
+
+## Latest continuation snapshot — 2026-12-17 (CI and Inventory reconciliation)
+- Feature ref before this documentation commit: `dc2d0dedd4490428ad6a2c66055b993e0bee827b`.
+- Latest validated application/test code: `46bb24348d2507c50ec46195ff7c45f6aec02159`; later commits through `dc2d0de` are documentation/checkpoint-only.
+- Base remains `development` @ `dde626971bcd499065f0e8e3212116a949aecd3e`.
+- Latest refs observed: development and main both `0339f608ea3055254128e7008210a1311838a14d`.
+- Latest comparison: feature 63 commits ahead / 5 behind development; merge base remains `dde626971bcd499065f0e8e3212116a949aecd3e`.
+- No write, merge, rebase or cherry-pick was made to development or main.
+- Full tree inventory: 132 React pages, 93 React components and 29 route files. Static lists are reconciled; full acceptance remains 0/132 and 0/93.
+- Runtime Laravel inventory: 592 routes, zero unresolved Controller/Action targets. CI JSON artifact ID: `17152263241`; this does not prove authorization correctness.
+- Code SHA 46bb: SQLite suite, frontend static quality/contracts, OpenAPI lint and production build passed (run `50131864904`); Chromium PWA 13/13 (run `50131875240`); security audit success (run `50131869477`).
+- MySQL 8.4 full Laravel suite and migration rollback/reapply passed on `19a655e` (run `50131523184`); PHP/backend source remained unchanged through code SHA 46bb.
+- WAMP and physical-device tests have not been performed.
+- Remaining: map runtime routes to Policy/middleware/API/Tenant boundaries; map all `tenancy.*` consumers; measure query count/DB timing/payload size; audit Inertia navigation/history/partial/deferred props; test actual tenant/workspace changes; integrate draft UX only after low-risk form review.
+- Exact first next action: inspect all consumers of `tenancy.*` and create a source-backed consumer matrix before proposing shared-prop changes. Do not defer the whole tenancy object.

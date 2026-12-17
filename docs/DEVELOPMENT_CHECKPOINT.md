@@ -4777,3 +4777,36 @@ All validation below ran against feature HEAD `41df52134434a293a272a589d7be479c1
 - CI روی HEAD `0d7e3fccedb3e10417e29044ffcc22852e7f039b`: security run `50114225985` success؛ tests run `50114225928` pending؛ operations MySQL run `50114225888` in progress (migration و سپس suite کامل Laravel/rollback-reapply)؛ formatter run `50114225978` pending. هیچ pass برای تست یا MySQL این HEAD ادعا نمی‌شود.
 - FAKAP workspace browser run `50113019742` همچنان failure مستقل کنتراست داشبورد را نشان می‌دهد: متن‌های بسیار روشن روی زمینه سفید. این مورد در این تغییر test-only اصلاح نشده است.
 - اقدام بعدی: تکمیل runهای بالا؛ اگر تست/formatter/MySQL روی exact HEAD سبز شدند، PR پیگیری برای انتقال اصلاحات تستی development به main ساخته و با روش merge عادی ادغام شود. ایراد کنتراست FAKAP باید به‌عنوان کار مستقل باقی بماند.
+
+---
+
+## دستیار اول — ادامه مأموریت Lenya SPA/PWA — 2026-12-17
+
+**شاخه اختصاصی:** `feature/lenya-spa-pwa-platform`  
+**آخرین ref شاخه پیش از ثبت این رکورد:** `dc2d0dedd4490428ad6a2c66055b993e0bee827b`  
+**کد آزموده‌شده:** `46bb24348d2507c50ec46195ff7c45f6aec02159`  
+**مبنای شاخه:** `development` @ `dde626971bcd499065f0e8e3212116a949aecd3e`  
+**آخرین refهای مشاهده‌شده development و main:** هر دو `0339f608ea3055254128e7008210a1311838a14d`
+
+### وضعیت Git
+- شاخه اختصاصی 63 Commit جلوتر و 5 Commit عقب‌تر از development است؛ merge base همان SHA مبناست.
+- هیچ تغییر، merge، rebase یا cherry-pick روی development یا main انجام نشده است.
+- ادغام نیازمند اجازه صریح مالک است.
+
+### Inventory و Route
+- Tree کامل شاخه: 132 صفحه React، 93 کامپوننت React و 29 فایل Route.
+- Inventory صفحات و کامپوننت‌ها با Tree تطبیق داده شد؛ یک صفحه رزرو و هفت کامپوننت جاافتاده اضافه شدند.
+- صفحات/کامپوننت‌های کاملاً پذیرفته‌شده: 0/132 و 0/93؛ ثبت در Inventory به‌معنی پذیرش نیست.
+- Static route declarations: 545.
+- Laravel runtime `route:list --json`: 592 Route و صفر مقصد Controller/Action نامعتبر.
+- خروجی Runtime به‌عنوان Artifact CI با شناسه `17152263241` ثبت شده است. این بررسی اثبات صحت Policy یا Tenant Isolation نیست.
+
+### نتایج تست واقعی
+- SQLite suite، regressionها، migration rollback/reapply، frontend static checks، contracts، OpenAPI lint و production build: موفق، run `50131864904`، SHA `46bb243`.
+- Chromium PWA: 13/13 موفق، run `50131875240`، SHA `46bb243`.
+- Security audit: موفق، run `50131869477`، SHA `46bb243`.
+- MySQL 8.4، Laravel suite کامل و migration rollback/reapply: موفق، run `50131523184`، SHA `19a655e`. PHP/backend source تا SHA `46bb243` بدون تغییر بوده است.
+- WAMP محلی و نصب فیزیکی Android/iOS/Desktop هنوز اجرا نشده‌اند.
+
+### ادامه
+ابتدا مصرف‌کنندگان `tenancy.*` در Frontend را کامل نگاشت کن؛ سپس query count، زمان DB و حجم payload مربوط به Dashboard/Workspace را با fixture امن اندازه بگیر. بعد بررسی Route/Policy/API/Tenant و رفتار Inertia SPA navigation/history/state را ادامه بده. تغییر در قرارداد shared tenancy بدون تکمیل نقشه مصرف‌کنندگان و تست مرز Tenant/Workspace انجام نشود.
