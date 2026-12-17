@@ -613,7 +613,6 @@ class SharedOperationsService
         [$tenant, $workspace] = $this->context($workspaceId, $actor, false);
         $scope = fn ($query) => $query->where('tenant_id', $tenant->id)->where('workspace_id', $workspace->id);
         $this->ensureStandardUnits((int) $tenant->getKey(), (int) $workspace->getKey());
-        $this->ensureStandardUnits((int) $tenant->getKey(), (int) $workspace->getKey());
         $workspaceRole = DB::table('workspace_user')
             ->where('tenant_id', $tenant->getKey())
             ->where('workspace_id', $workspace->getKey())
