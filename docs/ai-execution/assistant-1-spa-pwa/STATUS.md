@@ -74,3 +74,11 @@
 3. تست SPA navigation/history/state و tenant/workspace switches.
 4. انجام WAMP و دستگاه‌های واقعی فقط با دیتابیس و Browser Profile آزمایشی.
 5. حفظ شاخه مستقل؛ ادغام به هیچ شاخه‌ای بدون اجازه صریح انجام نشود.
+
+
+## ادامه توسعه — 2026-12-17
+- بررسی source-based tenancy تکمیل‌تر شد؛ ماتریس اولیه مصرف‌کنندگان در TENANCY-CONSUMER-MATRIX.md ثبت شد. تغییر قرارداد shared props انجام نشده است.
+- دو تست Feature برای قرارداد کامل tenancy در داشبورد و partial reload اضافه شد؛ Commit: de84cfc324c306ca45663d569b4a180e0ea61a3e. اجرای CI برای این commit هنوز در GitHub ثبت نشده؛ بنابراین تست‌ها pending هستند.
+- ممیزی اولیه مرز امنیتی Public API در PUBLIC-API-AUTHORIZATION-REVIEW.md ثبت شد: token binding به Tenant/Workspace، scope checks، permission gate و fail-closed branch scope.
+- تست‌های موجود tenant/workspace switch، isolation و stale selection بررسی شدند؛ ممیزی همه 592 route و تمام object-level checks همچنان باز است.
+- شاخه فقط روی feature تغییر کرده؛ development و main untouched.
