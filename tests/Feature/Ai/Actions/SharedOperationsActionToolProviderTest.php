@@ -86,6 +86,7 @@ final class SharedOperationsActionToolProviderTest extends TestCase
             'operations.inventory.adjust.create',
             'operations.inventory.transfer.create',
             'operations.inventory.stocktake.record',
+            'operations.purchase.return.create',
         ], $keys);
 
         foreach ([
@@ -103,6 +104,7 @@ final class SharedOperationsActionToolProviderTest extends TestCase
             ['operations.inventory.adjust.create', ['warehouse_id' => 1, 'product_id' => 1, 'quantity' => 2, 'direction' => 'in', 'reason' => 'اصلاح آزمایشی']],
             ['operations.inventory.transfer.create', ['from_warehouse_id' => 1, 'to_warehouse_id' => 2, 'product_id' => 1, 'quantity' => 2, 'reason' => 'انتقال آزمایشی']],
             ['operations.inventory.stocktake.record', ['warehouse_id' => 1, 'reason' => 'انبارگردانی آزمایشی', 'items' => [['product_id' => 1, 'counted_quantity' => 2]]]],
+            ['operations.purchase.return.create', ['order_id' => 1, 'reason' => 'برگشت آزمایشی', 'items' => [['order_item_id' => 1, 'quantity' => 1]]]],
         ] as [$toolKey, $arguments]) {
             $preview = $provider->preview($toolKey, $arguments, $context);
             $this->assertSame($toolKey, $preview['operation']);
@@ -428,6 +430,7 @@ final class SharedOperationsActionToolProviderTest extends TestCase
         $this->assertNotContains('operations.inventory.adjust.create', $keys);
         $this->assertNotContains('operations.inventory.transfer.create', $keys);
         $this->assertNotContains('operations.inventory.stocktake.record', $keys);
+        $this->assertNotContains('operations.purchase.return.create', $keys);
     }
 
     public function test_inventory_adjustment_transfer_and_stocktake_execute_only_after_approval_and_replay_safely(): void
@@ -545,6 +548,117 @@ final class SharedOperationsActionToolProviderTest extends TestCase
             'tenant_id' => $tenant->getKey(), 'workspace_id' => $workspace->getKey(),
             'warehouse_id' => $targetWarehouseId, 'product_id' => $productId, 'quantity' => '2.0000',
         ]);
+    }
+
+
+    public function test_purchase_return_is_previewed_approved_and_idempotent_without_financial_refund(): void
+    {
+        $owner = User::factory()->create();
+        $tenant = app(ProvisionPersonalTenant::class)->execute($owner);
+        app(CurrentTenant::class)->set($tenant);
+
+        $growthPlan = Plan::query()->where('code', 'growth')->firstOrFail();
+        $tenant->subscription()->firstOrFail()->update(['plan_id' => $growthPlan->getKey()]);
+
+        $workspace = app(CreateBusinessWorkspace::class)->execute(
+            $owner,
+            ['name' => 'فضای کاری برگشت خرید'],
+            ['name' => 'سازمان برگشت خرید', 'business_type' => 'retail'],
+        );
+        app(CurrentWorkspace::class)->set($workspace);
+
+        $context = [
+            'request_id' => 'purchase-return-action-lifecycle-test',
+            'user' => $owner,
+            'tenant' => $tenant,
+            'workspace' => $workspace,
+            'tenant_id' => (int) $tenant->getKey(),
+            'workspace_id' => (int) $workspace->getKey(),
+            'conversation_scope' => 'workspace',
+        ];
+
+        $operations = app(SharedOperationsService::class);
+        $workspaceId = (int) $workspace->getKey();
+        $warehouseId = $operations->storeWarehouse($workspaceId, $owner, ['name' => 'انبار برگشت خرید']);
+        $productId = $operations->storeProduct($workspaceId, $owner, [
+            'name' => 'خدمت خرید آزمایشی',
+            'type' => 'service',
+            'unit' => 'عدد',
+            'track_inventory' => false,
+            'idempotency_key' => 'purchase-return-service-product-001',
+        ]);
+        $orderId = $operations->createPurchase($workspaceId, $owner, [
+            'warehouse_id' => $warehouseId,
+            'currency' => 'IRR',
+            'idempotency_key' => 'purchase-return-action-order-001',
+            'items' => [['product_id' => $productId, 'quantity' => 2, 'unit_price' => 5000]],
+        ]);
+        $itemId = (int) DB::table('operations_purchase_order_items')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspaceId)
+            ->where('purchase_order_id', $orderId)
+            ->value('id');
+
+        $operations->receivePurchase($workspaceId, $orderId, $owner, [
+            'idempotency_key' => 'purchase-return-action-receipt-001',
+            'items' => [['order_item_id' => $itemId, 'quantity' => 2]],
+        ]);
+
+        $lifecycle = app(ActionLifecycleService::class);
+        $arguments = [
+            'order_id' => $orderId,
+            'reason' => 'برگشت بخشی از خرید',
+            'items' => [['order_item_id' => $itemId, 'quantity' => 1]],
+        ];
+        $action = $lifecycle->createPreview(
+            'operations.purchase.return.create',
+            $arguments,
+            'purchase-return-action-preview-001',
+            $context,
+        );
+
+        $this->assertDatabaseMissing('operations_purchase_returns', [
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $workspaceId,
+        ]);
+        $this->assertDatabaseHas('operations_purchase_order_items', [
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $workspaceId,
+            'id' => $itemId,
+            'returned_quantity' => '0.0000',
+        ]);
+
+        $lifecycle->approve((string) $action->public_id, (string) $action->snapshot_hash, $context);
+        $completed = $lifecycle->execute((string) $action->public_id, (string) $action->snapshot_hash, $context);
+
+        $this->assertSame('completed', $completed->status);
+        $this->assertSame('purchase_return', $completed->result['kind']);
+        $this->assertDatabaseHas('operations_purchase_returns', [
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $workspaceId,
+            'purchase_order_id' => $orderId,
+            'reason' => 'برگشت بخشی از خرید',
+            'ledger_entry_id' => null,
+        ]);
+        $this->assertDatabaseHas('operations_purchase_return_items', [
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $workspaceId,
+            'purchase_order_item_id' => $itemId,
+            'quantity' => '1.0000',
+        ]);
+        $this->assertDatabaseHas('operations_purchase_order_items', [
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $workspaceId,
+            'id' => $itemId,
+            'returned_quantity' => '1.0000',
+        ]);
+
+        $lifecycle->execute((string) $action->public_id, (string) $action->snapshot_hash, $context);
+        $this->assertSame(1, DB::table('operations_purchase_returns')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspaceId)
+            ->where('purchase_order_id', $orderId)
+            ->count());
     }
 
 }
