@@ -4280,3 +4280,13 @@ Gated live staging inference/load checks were skipped by their workflow guards; 
 - The safe local Windows update instructions are in `docs/ai-execution/flame-assistant/LOCAL-TESTING-HANDOFF.md`.
 
 **Next:** update the existing WAMP checkout by fast-forwarding local `development` to `origin/development`; keep the current local database intact and perform manual AI/microphone acceptance separately.
+
+## Hospitality local schema mismatch — 2026-12-17
+
+- Symptom reported on the local hospitality landing page: MySQL error 1054 because the query selects `hospitality_reservations.arrival_time` and `departure_time`, while the connected local database does not have those columns.
+- Root cause confirmed from the current `development` tree: the original migration `2026_12_01_175000_create_hospitality_domain_tables.php` creates `arrival_date` and `departure_date`; the later additive migration `2026_12_16_230000_add_hospitality_lifecycle_audit_and_time.php` adds the two nullable time columns and the related stay lifecycle schema. The service and controller correctly depend on the newer schema; removing the fields from the query or adding a silent fallback would hide an unapplied migration and break the check-in/checkout time policy.
+- MySQL 8.4 CI on integrated code HEAD `2d0c1ea66f7355d1d7625806d95c84475ac6a1bf`: run `49954579985` succeeded for migrations, the complete Laravel MySQL suite, and migration rollback/reapply. This supports that the migration is valid on a clean MySQL database.
+- No application-code change is indicated by this error alone. Local resolution is to update the existing checkout to `origin/development`, confirm the active database name, run `php artisan migrate` (never `migrate:fresh`), clear application caches, and verify both columns exist. Do not run migration commands until the intended local database has been confirmed.
+- Local database access is not available from this repository review, so application of the migration and a browser re-test remain pending on the user's WAMP machine.
+- Separate CI note: run `49954580073` had an unrelated Assistant4 browser failure because the branch-list request returned HTTP 429 instead of 200; it does not concern Hospitality or the MySQL migration. The dedicated MySQL workflow above passed.
+- Development HEAD at the start of this diagnosis: `16334127581a63b6f0f70d206084ad1857f64887`. Main remains untouched at `6f878f5185a94fc7e0757593202f8948fccdd7bd`.
