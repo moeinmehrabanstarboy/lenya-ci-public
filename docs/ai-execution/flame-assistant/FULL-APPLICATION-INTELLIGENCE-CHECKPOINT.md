@@ -407,3 +407,45 @@ All require operations.manage, active business Workspace scope and explicit appr
 6. Keep PR #166 Draft and unmerged. Do not modify `development` or `main`; no merge, rebase, force-push, reset or branch deletion. Owner-side WAMP acceptance remains a release gate.
 
 **Status:** partial and not merge-ready. Exact-head CI after the latest code commits is pending. Full application coverage is still incomplete.
+
+
+## Resume update — Shared Operations expansion (2026-12-17)
+
+### Verified branch governance
+- Working branch: `feature/flame-full-application-intelligence`.
+- PR #166 remains Draft, open and unmerged, targeting `development`.
+- Last verified `development` SHA: `0339f608ea3055254128e7008210a1311838a14d`.
+- Last verified `main` SHA: `0339f608ea3055254128e7008210a1311838a14d`.
+- No changes were made to either protected branch.
+
+### New work in this tranche
+- Rebuilt `SharedOperationsActionToolProvider.php` as a clean complete PHP class after detecting malformed source content from an earlier patch. Current provider source commit: `5557295fc58100dd8780dc2700542d9bc1d546cb`; follow-up preview fix commit: `2bff5300818f6ff66b52196ff9b086958bc691da`.
+- Added five status tools: `operations.party.status.set`, `operations.category.status.set`, `operations.warehouse.status.set`, `operations.unit.status.set`, `operations.product.status.set`.
+- Added category and warehouse update tools: `operations.category.update`, `operations.warehouse.update`.
+- All use the existing `operations.manage` permission, strict schemas, Preview → explicit Approval → snapshot verification → Execute, and existing domain service authorization/history constraints. Warehouse status/update operations retain branch/stock/reservation/pending-document restrictions; standard system units cannot be disabled.
+- Purchase and sales draft actions remain draft-only and derive idempotency from trusted action UUIDs.
+
+### Test and documentation changes
+- Feature test expected catalog now includes all 14 Shared Operations writes and verifies preview contracts for the five status actions plus category/warehouse updates; it verifies these tools are not listed for a member without `operations.manage`.
+- Test file change: `23985c3d14cdd844d1e11b97ee4dbc1ea07eab38` (after the previous status test commit).
+- `ACTION_CATALOG.md` and `OPERATION_COVERAGE_MATRIX.md` now state 38 source-level tool keys and 17 executable writes, with 14 Shared Operations writes.
+- Exact-head test execution is not yet confirmed. Queued CI checks at the last poll included Laravel AI browser/approval and Persian voice; separate latest checks must be polled. Queued/skipped jobs are not passes.
+
+### Files changed
+- `app/Ai/Actions/Providers/SharedOperationsActionToolProvider.php`
+- `tests/Feature/Ai/Actions/SharedOperationsActionToolProviderTest.php`
+- `docs/flame/ACTION_CATALOG.md`
+- `docs/flame/OPERATION_COVERAGE_MATRIX.md`
+- This checkpoint and `docs/DEVELOPMENT_CHECKPOINT.md`.
+
+### Next actions
+1. Poll all exact-head check-runs and job logs. Run/repair the provider feature suite and Pint/quality checks; do not claim success until exact-head results pass.
+2. Add product/unit update and product-specific conversion actions.
+3. Expose inventory adjustment, transfer and stocktake only with separately reviewed inventory risk/approval semantics and branch/stock tests.
+4. Expose purchase receipt, sale posting, returns, POS and cash shift/movement only after separate risk and financial permission review; never downgrade critical risk to make tools available.
+5. Continue the Hospitality, Restaurant, Gaming, Manufacturing, Projects, Finance, Payroll, Tax, Loyalty, Personal Finance, Integrations and Growth operation inventories. Personal finance needs its own owner-only lifecycle.
+6. Reconcile all runtime routes/pages and complete exact-head SQLite/MySQL, security, browser/API/action, voice and local WAMP acceptance.
+7. Keep PR #166 Draft and unmerged. Do not change `development` or `main`; no merge/rebase/force-push/reset/branch deletion.
+8. Preserve Flame visuals, color, animation, microphone and launcher unchanged.
+
+**Status:** partial; 14 Shared Operations writes and 38 total source-level tools are catalogued. CI and full application coverage are not complete. Not merge-ready.
