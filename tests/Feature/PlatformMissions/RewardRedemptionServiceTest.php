@@ -3,7 +3,6 @@
 namespace Tests\\Feature\\PlatformMissions;
 
 use App\\Models\\Plan;
-use App\\Models\\PlanEntitlement;
 use App\\Models\\PlatformReward;
 use App\\Models\\RewardRedemption;
 use App\\Models\\SubscriptionRewardGrant;
@@ -111,19 +110,11 @@ class RewardRedemptionServiceTest extends TestCase
             'created_by' => $user->getKey(),
             'personal_owner_id' => $user->getKey(),
         ]);
-        $plan = Plan::query()->create([
-            'code' => 'business',
-            'name' => 'کسب‌وکار',
-            'tagline' => 'پلن آزمایشی',
-            'level' => 2,
-            'is_active' => true,
-            'sort_order' => 2,
-        ]);
-        PlanEntitlement::query()->create([
-            'plan_id' => $plan->getKey(),
-            'feature_key' => 'business_workspaces',
-            'value' => ['limit' => 1],
-        ]);
+        $plan = Plan::query()
+            ->with('entitlements')
+            ->where('code', 'business')
+            ->where('is_active', true)
+            ->firstOrFail();
 
         $reward = PlatformReward::query()->create([
             'code' => 'business-month-'.str()->random(8),
