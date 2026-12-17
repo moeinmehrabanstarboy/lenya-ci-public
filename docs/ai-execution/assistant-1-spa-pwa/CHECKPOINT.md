@@ -107,3 +107,15 @@ Latest observed GitHub Actions state:
 - The unrelated `WorkspaceTaxRegistrationController.php` and its route-registration-only test were flagged for separate review; the test does not prove authorization or end-to-end behavior.
 - No PR, merge, rebase, cherry-pick or update to `development`/`main` was performed. No authorization to reconcile branch history has been inferred from “continue”.
 - Exact next action: finish the consumer/authorization/SPA test audits on the feature branch; once ready, ask for explicit permission to reconcile the five target commits into the feature branch, then rerun exact-head CI and prepare the PR. Keep both protected branches untouched.
+
+
+## Latest continuation snapshot — 2026-12-17 (Inertia contract and API security)
+- Resume verification: feature HEAD at start was 8c6a70ed5de5116e5c4aba6b3d9568c721d99044; development and main remain unchanged; compare was 68 ahead / 5 behind with merge base dde626971bcd499065f0e8e3212116a949aecd3e.
+- Added full dashboard tenancy shared-prop contract and partial Inertia reload feature tests in tests/Feature/DashboardTest.php. Code/test commits: dfbff2169449bdeb9429b495ebab9dd3920c64ba, followed by whitespace normalization de84cfc324c306ca45663d569b4a180e0ea61a3e.
+- GitHub Actions query for the new test head returned zero workflow runs. The new tests are pending and not represented as passing; no local PHPUnit environment was available.
+- Added TENANCY-CONSUMER-MATRIX.md documenting first-pass consumers for all nine tenancy fields, including persistent nav, dashboard, tenant/workspace switchers, ownership requests and workspace creation. Full scan of 225 React page/component modules remains open.
+- Added PUBLIC-API-AUTHORIZATION-REVIEW.md documenting the first-pass API token/scope/tenant/workspace/branch boundary. Full API controller object authorization and 592 browser/API route audit remain open.
+- Existing tenant/workspace isolation and switching tests were source-reviewed. No tenancy shared-prop semantics or application runtime code were changed.
+- No local performance measurements, WAMP validation or device acceptance was performed.
+- Next: complete frontend source scan and API object-level audit; establish reproducible query/payload and browser navigation metrics; get a valid CI execution for the new tests; then proceed to exact-head full CI and local WAMP handoff.
+- No PR, merge, rebase or cherry-pick; development and main remain untouched.
