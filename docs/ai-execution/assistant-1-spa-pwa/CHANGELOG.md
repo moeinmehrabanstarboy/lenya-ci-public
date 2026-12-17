@@ -24,15 +24,17 @@
 - Chromium PWA browser workflow `50122786298` passed all 7 tests.
 - Verified application code SHA: `80ac8c6b692ffb86cd040d474d733ea0f04c3e21`.
 
-## 2026-12-17 — Bounded cache, cross-tab cleanup and MIME safety
-- Implemented 256-entry maximum for fingerprinted Vite assets with serialized pruning and invalid/legacy entry removal.
+## 2026-12-17 — Cache privacy hardening
+- Added a 256-entry maximum for fingerprinted Vite assets with serialized pruning and invalid/legacy entry removal.
 - Added BroadcastChannel propagation for previous-user draft cleanup across open tabs.
-- Added MIME-type validation so a successful HTML fallback cannot be stored under a JavaScript/CSS/image/font asset URL.
-- Added browser acceptance for HTML fallback exclusion and frontend contract coverage for the MIME guard.
-- Current feature HEAD: `e824345a993198ce8fdf17843b9d2d1529cf774d`.
-- Exact-head CI runs are queued/pending; results will be recorded only after completion.
+- Added extension-matched MIME validation before cache writes and cache hits.
+- Stale HTML cache entries are deleted and fetched again from the network rather than served as JavaScript/CSS.
+- Added browser coverage for HTML fallback exclusion, stale cache eviction, and frontend MIME contract checks.
+- Corrected escaped regex literals detected by the formatter.
+- Current code SHA: `19a655ee1d42b4b1a1794102c4937a7eab7c3109`.
+- Exact-head CI is pending/in progress; results will be recorded only after completion.
 
 ## Next
-- Poll current-head CI and fix any failures.
-- Continue runtime route inventory and Inertia SPA performance audit.
+- Finish current exact-head CI and repair any failures.
+- Continue runtime route/API/policy inventory and Inertia SPA performance audit.
 - Complete WAMP and owner-device acceptance.
