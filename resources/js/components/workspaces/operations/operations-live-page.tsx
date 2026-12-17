@@ -3251,7 +3251,7 @@ export default function OperationsLivePage({
                                     {
                                         key: 'entered_unit_name',
                                         label: 'واحد شمارش',
-                                        render: (row) => row.entered_unit_symbol || row.entered_unit_name || 'واحد پایه',
+                                        render: (row) => row.entered_unit_symbol || row.entered_unit_name || row.product_unit || 'واحد پایه',
                                     },
                                     {
                                         key: 'counted_quantity',
@@ -3346,7 +3346,7 @@ export default function OperationsLivePage({
                                     {
                                         key: 'entered_unit_name',
                                         label: 'واحد ورودی',
-                                        render: (row) => row.entered_unit_symbol || row.entered_unit_name || row.stock_unit_symbol || row.stock_unit_name || 'واحد پایه',
+                                        render: (row) => row.entered_unit_symbol || row.entered_unit_name || row.stock_unit_symbol || row.stock_unit_name || row.product_unit || 'واحد پایه',
                                     },
                                     { key: 'quantity', label: 'تغییر موجودی پایه' },
                                     { key: 'reason', label: 'دلیل' },

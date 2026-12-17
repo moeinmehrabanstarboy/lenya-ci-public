@@ -953,6 +953,7 @@ class SharedOperationsService
                 'operations_inventory_movements.created_at',
                 'operations_inventory_movements.updated_at',
                 'operations_products.name as product_name',
+                'operations_products.unit as product_unit',
                 'operations_warehouses.name as warehouse_name',
             )
             ->orderByDesc('operations_inventory_movements.id')
@@ -1114,6 +1115,7 @@ class SharedOperationsService
                 'entered_units.symbol as entered_unit_symbol',
                 'operations_products.name as product_name',
                 'operations_products.sku',
+                'operations_products.unit as product_unit',
                 'source_warehouses.name as source_warehouse_name',
                 'destination_warehouses.name as destination_warehouse_name',
                 'users.name as actor_name',
@@ -1162,6 +1164,7 @@ class SharedOperationsService
                 'operations_products.name as product_name',
                 'operations_products.sku',
                 'operations_products.unit as product_unit',
+                'operations_products.unit_id as product_unit_id',
                 'entered_units.name as entered_unit_name',
                 'entered_units.symbol as entered_unit_symbol',
             )
@@ -1190,7 +1193,9 @@ class SharedOperationsService
                 'transfers' => $transfers, 'stocktakes' => $stocktakes, 'stocktakeItems' => $stocktakeItems,
                 'categories' => $scope(DB::table('operations_categories'))->orderBy('name')->get(),
                 'units' => $scope(DB::table('operations_units'))->orderBy('name')->get(),
-                'unitConversions' => $scope(DB::table('operations_product_unit_conversions as conversions')
+                'unitConversions' => DB::table('operations_product_unit_conversions as conversions')
+                    ->where('conversions.tenant_id', $tenant->getKey())
+                    ->where('conversions.workspace_id', $workspace->getKey())
                     ->join('operations_products as products', function ($join): void {
                         $join->on('products.id', '=', 'conversions.product_id')
                             ->on('products.tenant_id', '=', 'conversions.tenant_id')
@@ -5436,7 +5441,7 @@ class SharedOperationsService
                         $tenant->id, $workspace->id, (int) $item->product_id, (int) $order->warehouse_id,
                         '-'.$line['quantity'], hash('sha256', $idempotencyKey.':'.$item->id), $actor->id,
                         'purchase_return', 'purchase_return', $returnId, $reason, null, null,
-                        (string) $line['quantity'], (int) $product->unit_id, '1.0000000000',
+                        (string) $line['quantity'], $product->unit_id !== null ? (int) $product->unit_id : null, '1.0000000000',
                     );
                 }
                 DB::table('operations_purchase_order_items')
@@ -5548,7 +5553,7 @@ class SharedOperationsService
                         (string) $originalSaleMovement->unit_cost,
                         (string) $originalSaleMovement->valuation_currency,
                         (string) $line['quantity'],
-                        (int) $product->unit_id,
+                        $product->unit_id !== null ? (int) $product->unit_id : null,
                         '1.0000000000',
                     );
                 }
