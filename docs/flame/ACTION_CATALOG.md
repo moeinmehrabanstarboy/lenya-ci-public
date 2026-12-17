@@ -1,0 +1,151 @@
+# Flame — Action Catalog
+
+**Repository:** `moeinmehrabanstarboy/lenya-ci-public`  
+**Working branch:** `feature/flame-full-application-intelligence`  
+**Source revision audited:** `c1122b266fc4eefea6650462b80640b24c24c5e6`  
+**Audit date:** 2026-12-17
+
+## Scope and counting rules
+
+This catalog records the tool definitions found in the current provider source files. A tool is made available per conversation only after its provider evaluates the trusted conversation context, Workspace membership, role, profile and permissions. The static key count is not the same as the number of tools visible to every user.
+
+- `ActionsToolProvider`: **18** definitions (15 read, 3 write).
+- Conditional providers add: 3 vertical read tools, 1 private personal-finance read tool, 1 form-draft tool and 1 navigation tool.
+- Total distinct source-level keys across these providers: **24**. The conversation-level list is filtered dynamically and the model tool list has a configurable maximum.
+- `ToolRegistry` is the validated lifecycle registry for executable tools. `AiExtensionRegistry` supplies the broader model-facing catalog, including read-only, navigation and form-draft providers. They serve different parts of the runtime and should not be treated as interchangeable.
+
+## Workspace ActionProvider definitions
+
+| Tool key | Operation | Required permission(s) | Role restriction | Sensitivity | Risk | Explicit approval |
+|---|---|---|---|---|---|---|
+| `finance.report.read` | خواندن | `finance.view, reports.view` | owner, admin | financial | — | خیر |
+| `finance.analytics.read` | خواندن | `finance.view, reports.view` | هر نقش دارای مجوز | financial | — | خیر |
+| `finance.budgets.read` | خواندن | `finance.view` | owner, admin | financial | — | خیر |
+| `workspace.audit.read` | خواندن | `members.view` | هر نقش دارای مجوز | workspace_audit | — | خیر |
+| `vertical.report.read` | خواندن | `workspace.view` | هر نقش دارای مجوز | operational_report | — | خیر |
+| `projects.list.read` | خواندن | `projects.view` | هر نقش دارای مجوز | business_operational | — | خیر |
+| `projects.period.report.read` | خواندن | `projects.view, finance.view` | هر نقش دارای مجوز | financial | — | خیر |
+| `projects.project.create` | نوشتن | `projects.manage` | هر نقش دارای مجوز | business_write | medium | بله |
+| `manufacturing.orders.read` | خواندن | `manufacturing.view` | هر نقش دارای مجوز | business_operational | — | خیر |
+| `workspace.branch.create` | نوشتن | `branches.manage` | هر نقش دارای مجوز | business_write | medium | بله |
+| `store.inventory.read` | خواندن | `store.view` | هر نقش دارای مجوز | inventory | — | خیر |
+| `store.catalog.products.read` | خواندن | `operations.view` | هر نقش دارای مجوز | inventory | — | خیر |
+| `operations.inventory.read` | خواندن | `operations.view` | هر نقش دارای مجوز | inventory | — | خیر |
+| `workspace.tax.submissions.read` | خواندن | `tax_invoices.view` | هر نقش دارای مجوز | tax_operations | — | خیر |
+| `workspace.payroll.runs.read` | خواندن | `payroll.view` | هر نقش دارای مجوز | payroll_operational | — | خیر |
+| `workspace.branch.update` | نوشتن | `branches.manage` | هر نقش دارای مجوز | business_write | medium | بله |
+| `workspace.branches.read` | خواندن | `branches.view` | هر نقش دارای مجوز | workspace_directory | — | خیر |
+| `workspace.branch.staff.read` | خواندن | `branches.view` | هر نقش دارای مجوز | workspace_member_directory | — | خیر |
+
+### Descriptions and data boundaries
+
+- **`finance.report.read`:** Read the authorized financial summary and category totals for the active workspace.
+- **`finance.analytics.read`:** Read recorded Workspace profit and loss, balance sheet, receivables/payables aging, bank balances and a deterministic 180-day cash-flow schedule. Results stay separated by currency. Forecasts are based on posted bank balances, open documents, cheques and working-calendar rules; they are not statistical predictions.
+- **`finance.budgets.read`:** Read workspace expense budgets, target amounts and current actuals. Available only to workspace owners and administrators.
+- **`workspace.audit.read`:** Read the latest workspace audit events visible to the active user. Sensitive event metadata is not exposed.
+- **`vertical.report.read`:** Read a permission-scoped operational report for the active workspace: store, restaurant, gaming or hospitality.
+- **`projects.list.read`:** Read the first page of projects visible to the active workspace member without exposing project financial values.
+- **`projects.period.report.read`:** Read the authorized project accounting period report for a bounded date range. Requires both projects.view and finance.view. Each project row retains its currency. The existing domain service requires project currency to match its Organization base currency; this tool does not calculate a combined monetary total across projects.
+- **`projects.project.create`:** Create a project in the active workspace after an explicit preview and approval, without setting or exposing financial values.
+- **`manufacturing.orders.read`:** Read a bounded list of production orders visible to the active workspace member, using the existing manufacturing service and branch scope.
+- **`workspace.branch.create`:** Prepare and, after explicit approval, create a branch in the active business workspace.
+- **`store.inventory.read`:** Read a bounded, branch-authorized view of store inventory balances using the existing operations service.
+- **`store.catalog.products.read`:** Search the active Workspace product catalogue. Returns only product identity, SKU/barcode, type, unit and inventory-tracking state. Use store.inventory.read for stock quantities. Inactive products are returned only when explicitly requested.
+- **`operations.inventory.read`:** Read a bounded, branch-authorized view of operational inventory balances using the existing operations service.
+- **`workspace.tax.submissions.read`:** Read bounded tax invoice submission status and non-sensitive operational metadata in the authorized workspace and branch scope.
+- **`workspace.payroll.runs.read`:** Read bounded payroll run status and period summaries using the existing payroll authorization and branch scope; compensation values and employee identities are excluded.
+- **`workspace.branch.update`:** Before editing, call workspace.branches.read and resolve the requested branch in the active Workspace. Use the directory internal branch id when available; the assistant must never ask for a code or numeric ID. When the user selects among duplicate names by current city or province, match those visible attributes as well. The server rechecks Tenant, Workspace and Organization scope. Then update only the display name, city or province after explicit preview approval. Branch code, status, main-branch state and contact details are not editable.
+- **`workspace.branches.read`:** List branches in the authorized active Tenant and Workspace organization. Uses the existing branches.view authorization and returns a bounded directory without contact information.
+- **`workspace.branch.staff.read`:** Read the active staff roster for one authorized branch. The existing branch-members service enforces membership scope; account identifiers and email addresses are excluded.
+
+## Conditional provider tools
+
+| Tool key | Scope | Server-side availability rule | Behavior |
+|---|---|---|---|
+| `navigation.open` | Workspace or private account | Exact registered target only. Workspace targets use current Workspace visibility and `WorkspacePermission`; private targets require ownership of the authenticated user's personal Tenant/Workspace. | Returns a navigation event. It does not write business data or accept arbitrary URLs. |
+| `hospitality.overview.read` | Workspace | Active Workspace must support the Hospitality profile; the existing Hospitality service must resolve a branch accessible to the current user. | Bounded operational summary; guest personal details and individual payment amounts are excluded. |
+| `restaurant.overview.read` | Workspace | Active Workspace must support the Restaurant profile; the Restaurant service resolves an accessible branch. | Bounded orders/menu/table/reservation/inventory summary; guest and payment details are excluded. |
+| `gaming.overview.read` | Workspace | Active Workspace must support the Gaming profile; the Gaming service resolves an accessible branch. | Bounded station/session/catalog summary; player details and individual payment data are excluded. |
+| `personal.finance.summary.read` | Private account only | Authenticated user must own a valid personal Tenant and personal Workspace. Any Workspace/Tenant fields in the private conversation context cause rejection. | Read-only personal ledger summary; dates are bounded, currencies remain separate, and the previous Tenant context is restored after the read. |
+| `forms.draft.create` | Workspace | A form appears only when its associated executable tool is available to the active user. | Creates a temporary form draft; it is not a saved business record and does not by itself execute a write. |
+
+### Current form catalog
+
+The source-level form definitions are limited to the following three flows:
+
+| Form key | Backing write tool | Final behavior |
+|---|---|---|
+| `projects.project.create` | `projects.project.create` | Preview, approval, then project creation |
+| `workspace.branch.create` | `workspace.branch.create` | Preview, approval, then branch creation |
+| `workspace.branch.update` | `workspace.branch.update` | Preview, approval, then restricted branch text update |
+
+## Write execution lifecycle
+
+Only these three writes currently exist in `ActionsToolProvider`:
+
+1. `projects.project.create`
+2. `workspace.branch.create`
+3. `workspace.branch.update`
+
+All three are declared medium risk and require explicit approval. The existing `ActionLifecycleService` enforces:
+
+- A validated write-tool definition and current Tenant/Workspace/User membership.
+- Permission checks before preview, approval and execution.
+- A 15-minute preview lifetime and a 5-minute approval lifetime.
+- A canonical snapshot hash over the tool version, arguments, preview and authenticated scope. If the preview changes before execution, the prior approval is invalidated and a new preview is required.
+- Idempotency-key hashing and a uniqueness check to prevent a retry from creating a second action.
+- Database row locking for approval, cancellation and execution transitions.
+- Append-only action event records such as `preview.created`, `approval.granted`, `execution.started`, `execution.completed` and `execution.failed`.
+- A fail-closed risk policy: only explicit `low` or `medium` values can cross the approval/execution boundary; missing or unknown risk values are treated as high risk.
+
+The model never performs a write directly. It can prepare an action preview; the authenticated user must approve the exact snapshot through the action API before the execution endpoint invokes the domain service.
+
+## Orchestration behavior
+
+- `AiExtensionRegistry` verifies that the conversation belongs to the authenticated user and that its stored scope/Tenant/Workspace identifiers match the server context.
+- Tool definitions are normalized, duplicate keys are rejected as ambiguous, and the configured maximum count/byte limits are applied.
+- The model may request sequential read tools. The default read-call limit is 3 per turn (configurable and capped at 5).
+- Multiple tool calls in a single model response are not supported; the orchestrator rejects that response rather than running calls in parallel.
+- A write call produces an approval preview and returns control to the user interface. The orchestrator does not automatically chain multiple write actions into a business workflow.
+- Tool results and retrieved context are passed back as untrusted reference data, not instructions.
+
+## Coverage gaps — work still required
+
+The current registry is **not yet a complete Action Registry for Lenya**.
+
+- Only three real write actions are registered. Sales, purchases, customers, suppliers, invoices, payments, receipts, reservations, operational stock mutations and most other existing create/update/status workflows do not yet have dedicated executable AI actions.
+- The current read tools are selective: Finance, projects, manufacturing orders, inventory/catalog, tax submission status, payroll status, branch directory/staff and vertical summaries are covered, but not every page, entity or report has a dedicated read tool.
+- The form catalog contains only the three forms listed above. A temporary form draft is not proof that the corresponding business operation has been saved.
+- The orchestrator currently supports bounded sequential reads but does not yet implement a durable multi-step write plan with dependency tracking, per-step approvals, compensation/rollback and resumable execution.
+- A full inventory must map every real UI operation to its controller/service, policy/permission, validation schema, tenant/workspace/branch scope, sensitivity, idempotency behavior, approval policy and automated tests.
+- No arbitrary SQL, open-ended URL fetch, shell execution or model-held database credentials should be added as shortcuts.
+
+## Immediate implementation sequence
+
+1. Complete runtime Route export and reconcile it with `ROUTE_CATALOG.md`.
+2. Expand the Action inventory from actual controllers, domain services, form requests, policies and existing tests.
+3. Add read tools by bounded domain service, with cross-Tenant, cross-Workspace, branch and private-account tests.
+4. Add writes only when a deterministic domain service exists and its authorization, validation, idempotency and audit behavior can be independently verified.
+5. Add multi-step orchestration only after per-action approval, idempotency and failure/compensation semantics are testable.
+6. Run exact-head SQLite/MySQL suites, static quality, browser and security workflows; do not treat cancelled or skipped jobs as passes.
+
+## Architecture research and design decisions
+
+The design follows the reusable enterprise patterns below without copying proprietary implementations:
+
+- **Salesforce Agentforce:** preserve the end-user's execution context where appropriate; enforce object/field/record permissions and keep tool-level permission checks and output-schema validation inside the action implementation.
+- **Microsoft Copilot Studio:** use specific tool names/descriptions and structured inputs so orchestration can select tools and collect missing values; use end-user authentication for user-scoped data and an explicit confirmation gate for consequential actions.
+- **ServiceNow Now Assist:** preserve the platform's ACL/RBAC/domain-separation controls and place AI-specific guardrails around the same underlying authorization boundary.
+- **SAP Joule:** use domain/business context to coordinate specialized tools and workflows; do not replace deterministic business processes with free-form model reasoning.
+- **OWASP GenAI Security Project:** minimize tool functionality, permissions and autonomy; avoid open-ended tools; treat prompt injection, tool misuse and identity/privilege abuse as threats to the tool execution boundary.
+
+Official references:
+- Salesforce, *Trust and Agentforce*: https://help.salesforce.com/s/articleView?id=ai.copilot_trust.htm&language=en_US&type=5
+- Salesforce Architects, *Trust Agentic Patterns*: https://architect.salesforce.com/docs/architect/well-architected/guide/trust-agentic-patterns.html
+- Microsoft Learn, *Add tools to custom agents*: https://learn.microsoft.com/en-us/microsoft-copilot-studio/add-tools-custom-agent
+- Microsoft Learn, *Configure user authentication for tools*: https://learn.microsoft.com/en-us/microsoft-copilot-studio/configure-enduser-authentication
+- ServiceNow docs, *Agentic AI security and governance*: https://www.servicenow.com/docs/r/platform-security/now-assist-security.html
+- SAP, *Joule Agents and Joule Assistants*: https://www.sap.com/joule-agents
+- OWASP GenAI Security Project, *LLM03:2026 Excessive Agency*: https://genai.owasp.org/llm2026/llm032026-excessive-agency/
+
+**Completion status:** partial. This document describes the actual registered tools at the audited revision. It does not certify full application coverage or final security acceptance.
