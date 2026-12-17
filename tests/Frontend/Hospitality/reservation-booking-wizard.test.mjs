@@ -84,7 +84,7 @@ await test('changing dates or guest count invalidates stale availability and loa
 await test('review presents the price estimate on all viewports and defers the final amount to the server', () => {
     assert.match(wizard, /جزئیات مبلغ اقامت/);
     assert.match(wizard, /مبلغ تخمینی کل/);
-    assert.match(wizard, /هنگام ثبت دوباره در سرور محاسبه و/);
+    assert.match(wizard, /هنگام ثبت رزرو\\s+دوباره در سرور محاسبه و/);
     assert.match(wizard, /اعتبارسنجی می‌شوند/);
 });
 
