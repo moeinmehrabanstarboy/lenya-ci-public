@@ -6,6 +6,7 @@ use App\Ai\Actions\Providers\ActionsToolProvider;
 use App\Ai\Actions\Providers\PersonalFinanceReadToolProvider;
 use App\Ai\Actions\Providers\SharedOperationsActionToolProvider;
 use App\Ai\Actions\Providers\LoyaltyActionToolProvider;
+use App\Ai\Actions\Providers\ProjectAccountingActionToolProvider;
 use App\Ai\Actions\Providers\VerticalOperationsReadToolProvider;
 use App\Ai\Actions\Providers\VerticalOperationsActionToolProvider;
 use App\Ai\Contracts\AiActionLifecycleProvider;
@@ -33,6 +34,7 @@ final class ActionsServiceProvider extends ServiceProvider
         $this->app->singleton(PersonalFinanceReadToolProvider::class);
         $this->app->singleton(SharedOperationsActionToolProvider::class);
         $this->app->singleton(LoyaltyActionToolProvider::class);
+        $this->app->singleton(ProjectAccountingActionToolProvider::class);
         $this->app->singleton(FormsToolProvider::class);
         $this->app->scoped(FormCatalogContextProvider::class);
         $this->app->tag(
@@ -44,6 +46,7 @@ final class ActionsServiceProvider extends ServiceProvider
                 VerticalOperationsActionToolProvider::class,
                 SharedOperationsActionToolProvider::class,
                 LoyaltyActionToolProvider::class,
+                ProjectAccountingActionToolProvider::class,
             ],
             ToolRegistry::PROVIDER_TAG,
         );
