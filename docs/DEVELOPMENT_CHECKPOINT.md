@@ -4427,3 +4427,37 @@ Gated live staging inference/load checks were skipped by their workflow guards; 
 4. Record the merge SHA and provide the Windows fast-forward/update commands for the existing checkout.
 5. Never modify or merge into `main`.
 
+## Measurement units catalog — sale snapshot argument fix and exact-head CI rerun (2026-12-17)
+
+- Feature branch exact HEAD: `c6d59ddc819d1531931b83664d8d828299ab2c52`.
+- Base `development`: `98d41d8216759401049ef89228854164c6185a29`; branch is 63 commits ahead and 0 behind. The PR remains #161, targeting only `development`.
+- `main` remains unchanged at `6f878f5185a94fc7e0757593202f8948fccdd7bd`.
+
+### Corrections committed on the feature branch
+- `dd235fe33a31e6849fa44e7de010b1875cb2b7a2`: corrected the `postSale()` → `applyStock()` positional argument list. A missing nullable currency argument shifted entered quantity, entered unit ID and conversion factor into the wrong parameters. This caused MySQL composite-FK failures when posting sales and corrupted immutable unit snapshots. The call now explicitly supplies the null currency slot before the entered-quantity snapshot.
+- `c6d59ddc819d1531931b83664d8d828299ab2c52`: aligned the inherited Flame frontend contract test with the current awake-state microphone visibility binding (`showMicrophone={awake})); this does not change application runtime behavior.
+
+### Previous exact-head CI evidence (before these two corrections)
+- Quality run `49969509775`: full SQLite PHPUnit **success** (1,237 tests / 10,484 assertions / 13 skipped), purchase receipt integrity, workflow regression, SQLite migration rollback/reapply, static quality and OpenAPI lint **success**; frontend contracts **388 passed / 1 failed** because the inherited Flame test expected the obsolete `showMicrophone={!open}` binding. Build was skipped after that failure.
+- MySQL run `49969509784`: MySQL 8.4 migrations and measurement-unit migration rollback/reapply **success**; complete Laravel suite **1,224 passed / 12 failed**. All 12 failures shared the same positional argument shift in sale stock movement insertion, now corrected in `dd235fe`.
+- Security audit run `49969509788`: **success**.
+- Earlier candidate `b21733cdbfff0ddfd68d182e7342872b00e6d455` had additional stale test expectations; those were corrected on later feature commits and are not the current branch contents.
+
+### Exact-head CI after corrections
+- Push tests run: `49971812740` (queued/pending at checkpoint time).
+- Push MySQL 8.4 run: `49971812791` (in progress).
+- Push security audit: `49971812796` (in progress).
+- PR tests run: `49971816725` (in progress).
+- PR MySQL 8.4 run: `49971816565` (in progress).
+- PR security audit: `49971816596` (in progress).
+- PR payment gateway: `49971816599` (in progress).
+- Assistant 2 validation: `49971816842` (in progress).
+- Assistant 1 non-Moadian review: `49971816582` (in progress).
+- No success is claimed for any run still pending/in progress. The gated AI staging load, live inference, voice and browser jobs that are skipped by workflow guards are not counted as passed.
+
+### Next actions
+1. Poll the exact-head runs above and inspect any failing job logs.
+2. Confirm the full SQLite suite, MySQL 8.4 full suite + rollback/reapply, frontend contracts, frontend build, static quality and security audit are successful on exact HEAD `c6d59dd`.
+3. If any test fails, fix the actual cause on this feature branch and rerun exact-head CI.
+4. Only after all required checks are green, merge PR #161 into `development`; never target or modify `main`.
+5. Record the real merge SHA and final development SHA, then give the owner safe Windows fast-forward instructions. Preserve the existing local database; manual WAMP browser acceptance remains pending.
