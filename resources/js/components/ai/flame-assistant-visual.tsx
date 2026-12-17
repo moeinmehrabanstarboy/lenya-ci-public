@@ -795,8 +795,8 @@ export default function FlameAssistantVisual({
                 aria-label={label}
                 aria-expanded={active}
                 aria-controls={voiceId}
-                aria-keyshortcuts="Alt+ArrowUp Alt+ArrowDown Alt+ArrowLeft Alt+ArrowRight"
-                title="برای جابه‌جایی بکشید؛ با کلیک باز کنید"
+                aria-keyshortcuts={variant === 'launcher' ? 'Alt+ArrowUp Alt+ArrowDown Alt+ArrowLeft Alt+ArrowRight' : undefined}
+                title={variant === 'launcher' ? 'برای جابه‌جایی بکشید؛ با کلیک باز کنید' : undefined}
                 draggable={false}
             >
                 <canvas ref={canvasRef} aria-hidden="true" />

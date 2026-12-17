@@ -202,7 +202,7 @@ void test('launcher can be dragged, clamped to the viewport and restored after n
     assert.ok(host.includes('suppressClickRef.current'));
     assert.ok(host.includes('Alt+ArrowUp'));
     assert.ok(host.includes("data-dragging={dragging ? 'true' : 'false'}"));
-    assert.ok(visual.includes('touch-action: none'));
+    assert.ok(visualStyles.includes('touch-action: none'));
     assert.ok(panelStyles.includes('flame-launcher-drag-wiggle'));
     assert.ok(panelStyles.includes("data-dragging='true'"));
 });

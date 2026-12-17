@@ -533,3 +533,9 @@ The repository has been merged and CI-tested, but the user's own Windows machine
 - Replaced the heavy angular visor with two smooth cyan light slits and a minimal highlight, keeping wake/sleep behavior intact.
 - Replaced the fixed glyph matrix with rising ember glyphs. Characters are emitted close to the flame core, travel upward, fan out laterally, rotate slightly, then shrink and fade.
 - Updated the frontend contract test. Exact-head CI and owner-side WAMP visual acceptance are pending; do not infer success before those results are available.
+
+
+### Drag affordance follow-up — 2026-12-17
+
+- Launcher-specific drag title/keyboard hints are omitted from the non-draggable full-page hero variant.
+- The frontend contract checks `touch-action: none` against the visual CSS file.

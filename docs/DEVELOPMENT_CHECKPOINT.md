@@ -4304,3 +4304,9 @@ Gated live staging inference/load checks were skipped by their workflow guards; 
 - Application paths: `resources/js/components/ai/assistant-host.tsx`, `resources/js/components/ai/flame-assistant-visual.tsx`, `resources/js/components/ai/flame-assistant-visual.css`, `resources/js/components/ai/assistant-floating-panel.css`; tests: `tests/Frontend/AI/flame-assistant-contract.test.mjs`.
 - CI validation on the resulting exact commit is pending. Local WAMP visual acceptance (drag on desktop/touch, reload persistence, mobile edge clamping and animation review) remains pending and must not be reported as passed until the owner runs it.
 - This is a direct additive update to `development`; no feature branch or PR was created. No merge operation was performed. `main` remains untouched.
+
+
+### Drag-and-drop contract follow-up — 2026-12-17
+
+- Accessibility hint and keyboard shortcuts are now exposed only for the floating launcher variant; the full-page hero flame is not advertised as draggable.
+- Corrected the regression contract to read the touch-action declaration from the visual stylesheet rather than the TSX source.
