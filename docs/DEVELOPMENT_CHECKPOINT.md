@@ -3593,10 +3593,12 @@ php artisan serve --host=127.0.0.1 --port=8000
 - **آخرین HEAD کد و آزمون:** `f38aa2e35b46508680c2b7d0607a30395669c05f`؛ Checkpointهای این ثبت با commitهای بعدی جلوتر خواهند رفت.
 - **آخرین HEAD کاملاً سبز پیش از اصلاح جدید:** `b59c6183a3207d301f1d52a52695c847732c4d84`؛ CI کد جدید `352c3a510e1c3be972c535e91482b2680d606e6c` هنوز در حال تکمیل است.
 - **آخرین commit پیش از این Checkpoint:** `docs(hospitality): clarify checkpoint parent and resume HEAD source [skip ci]`
-- **HEAD فعلی development در زمان ثبت:** `bb76ade874a4b9d08e62ba0cee5b72af07856ae3`
+- **Integration merge commit:** `3f6ae81d42145e1f4b211dde3770d4eb9fe556bd` — دارای دو والد (HEAD پیشین development و HEAD شاخه David).
 - **HEAD فعلی main در زمان ثبت:** `6f878f5185a94fc7e0757593202f8948fccdd7bd`
-- شاخهٔ development پس از ایجاد مأموریت مستقلاً جلو رفته است؛ تغییرات آن sync/merge نشده‌اند.
-- هیچ commit/push مستقیمی روی `main` یا `development` و هیچ PR یا Merge انجام نشده است.
+- شاخهٔ David با merge commit واقعی `3f6ae81d42145e1f4b211dde3770d4eb9fe556bd` در `development` ادغام شد.
+- root Checkpoint در merge، هم بخش David و هم Performance Baseline شاخه development را حفظ کرده است؛ دو گزارش مستقل بعدی performance نیز روی development ثبت شده‌اند.
+- شاخهٔ feature با HEAD `9f1f5f5e054eb4d7d49c2ff343df5a689a671028` برای audit/recovery حفظ شده است.
+- `main` در SHA `6f878f5185a94fc7e0757593202f8948fccdd7bd` باقی ماند و تغییر نکرد. هیچ force-push، rebase، reset یا حذف شاخه‌ای انجام نشده است.
 
 ### قابلیت‌های تحویل‌شده
 
@@ -3623,10 +3625,10 @@ php artisan serve --host=127.0.0.1 --port=8000
 
 ### مقایسه با development و نکتهٔ مستنداتی پیش از ادغام
 
-- Compare در HEAD کد `f38aa2e35b46508680c2b7d0607a30395669c05f`: `feature/reservation-checkin-checkout-lifecycle` برابر 64 commit جلو و 3 commit عقب از `development` است؛ merge-base برابر `f09302e96c3c4c9c4998e4ff9d6117b58664fc75` است. سه commit عقب‌ماندگی development فقط مستندات baseline عملکرد و checkpoint شعله هستند. commitهای بعدی Checkpoint فقط مستنداتی‌اند و کد را تغییر نمی‌دهند.
+- مقایسهٔ قبل از ادغام: feature در برابر development برابر 68 commit جلو و 3 commit عقب بود؛ merge-base برابر `f09302e96c3c4c9c4998e4ff9d6117b58664fc75` بود. اختلاف سه commit صرفاً مستنداتی بود و در merge، مستندات performance و گزارش David هر دو حفظ شدند.
 - سه commit جدید development فقط مستندات baseline عملکرد و checkpoint شعله را اضافه کرده‌اند؛ کد اجرایی feature از آن‌ها عقب نیست.
-- `docs/DEVELOPMENT_CHECKPOINT.md` روی feature حاوی بخش David است؛ نسخهٔ development به‌جای آن بخش Performance Baseline را در انتهای فایل دارد. هنگام ادغام باید هر دو بخش حفظ و به‌صورت دستی تلفیق شوند. `AGENTS.md` و `docs/coordination/branch-governance.md` نیز بخش assignment دیوید را در feature ثبت کرده‌اند.
-- هیچ sync، rebase، PR یا merge انجام نشده است. `development` همچنان `bb76ade874a4b9d08e62ba0cee5b72af07856ae3` و `main` همچنان `6f878f5185a94fc7e0757593202f8948fccdd7bd` است.
+- `docs/DEVELOPMENT_CHECKPOINT.md` در merge با تلفیق هر دو گزارش مستقل، هم بخش David و هم Performance Baseline را حفظ کرد. `AGENTS.md` و `docs/coordination/branch-governance.md` نیز assignment دیوید را در development ثبت دارند.
+- ادغام مستقیم با اجازهٔ صریح مالک انجام شد؛ PR ساخته نشد. `main` همچنان `6f878f5185a94fc7e0757593202f8948fccdd7bd` است و دست‌نخورده باقی مانده است.
 
 ### محدودیت‌های باقی‌مانده
 
@@ -3660,7 +3662,7 @@ Set-Location $target
 
 در محیط clone، دیتابیس فعلی را backup بگیر و یک دیتابیس مستقل `lenya_hospitality_test` بساز؛ backup را فقط به همان دیتابیس تست import کن. در فایل `.env` داخل clone، `DB_DATABASE=lenya_hospitality_test` و `APP_URL=http://127.0.0.1:8001` را تنظیم کن. پیش از migration، `php artisan tinker --execute="dump(DB::connection()->getDatabaseName());"` باید `lenya_hospitality_test` را برگرداند. سپس `composer install --no-interaction`، `npm ci`، `php artisan config:clear`، `php artisan migrate` و `npm run build` را اجرا کن. اجرای `migrate:fresh` ممنوع است. در دو ترمینال جدا `php artisan schedule:work` و `php artisan serve --host=127.0.0.1 --port=8001` را اجرا کن؛ آدرس آزمایش `http://127.0.0.1:8001` است.
 
-**آخرین نقطه توسعه:** کد چرخهٔ رزرو تا خروج و اصلاح رزرو آیندهٔ اتاق اشغال کامل شده و تمام CIهای لازم روی SHA `f38aa2e35b46508680c2b7d0607a30395669c05f` سبز هستند. clone آزمایشی مستقل و بازبینی مرورگر دسکتاپ/موبایل روی WAMP باقی مانده است. پیش از ادغام، دو بخش مستقل root checkpoint در feature و development باید کنار هم حفظ شوند. هیچ PR یا ادغامی انجام نشده است.
+**آخرین نقطه توسعه:** چرخهٔ رزرو تا خروج با merge commit `3f6ae81d42145e1f4b211dde3770d4eb9fe556bd` در development ادغام شد. CI روی HEAD کد `f38aa2e35b46508680c2b7d0607a30395669c05f` کاملاً سبز است. هر دو بخش David و Performance Baseline در root Checkpoint حفظ شده‌اند. اقدام بعدی دریافت آخرین `development` در clone مستقل و بازبینی روی WAMP است. شاخه `main` تغییر نکرده است.
 
 
 ## بررسی راهکارهای انتقال سریع‌تر داده — 2026-12-16
