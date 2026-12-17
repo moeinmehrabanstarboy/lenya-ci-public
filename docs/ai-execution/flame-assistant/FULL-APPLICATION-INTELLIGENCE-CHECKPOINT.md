@@ -730,3 +730,38 @@ All three use strict schemas, non-mutating previews, explicit approval, server-d
 6. Preserve Flame visuals, color, animation, microphone and launcher.
 
 **Status:** inventory adjustment/transfer/stocktake and inventory-only purchase return are registered behind explicit approval. Purchase-return regression is committed but its exact code/test CI is still in progress. Application coverage is partial and the PR is not merge-ready.
+
+
+## Validation closeout — purchase-return tranche (2026-12-17)
+
+### Current verified GitHub state
+- Feature branch and PR #166 head before this checkpoint update: `5aaf3328a75f5c49af91703d3bd27c86eb96033b`.
+- Latest observed `development`: `7b9ec6ac315f7bf83d13d0c96a9755ed315ca3f2`.
+- Latest observed `main`: `0339f608ea3055254128e7008210a1311838a14d`.
+- Compare: feature branch **222 ahead / 152 behind**, diverged. The integration gap has grown; do not rebase or merge without explicit owner approval.
+- PR #166 is open, Draft, unmerged, and targets `development`.
+- No merge, rebase, force-push, or changes to `development` or `main`.
+
+### Exact-head validation — SHA `5aaf3328...`
+- SQLite test workflow `50153875138`: **success**. Full PHPUnit suite, purchase receipt integrity tests, workflow regression tests, SQLite migration rollback/reapply, static quality, OpenAPI lint, frontend contract tests, frontend build and SQLite loyalty regression all passed.
+- MySQL 8.4 workflow `50153875145`: **success**. Migrations, complete Laravel suite and MySQL migration rollback/reapply all passed.
+- Security audit `50153875073`: **success**.
+- Browser validation `50152291845`: **success** on `cc8716b...`. That candidate contains the same purchase-return provider implementation; subsequent commits only added lifecycle tests, import formatting and documentation. No Flame UI/animation/microphone/launcher files were touched.
+- An earlier test run exposed only Pint formatting issues in the regression test imports and class ending. These were corrected in commits `1ac308a...` and `5aaf332...`; the exact-head SQLite workflow now confirms static quality passes.
+- The purchase-return lifecycle regression itself passed in the full SQLite PHPUnit suite.
+
+### Purchase-return action is now validated
+- `operations.purchase.return.create` is exposed through strict schema, preview-only snapshot, explicit approval and trusted server-derived idempotency.
+- Returns only quantities previously received against a scoped purchase order; no refund amount, account, category or financial ledger fields are accepted.
+- Test confirms no mutation before approval, successful approved return, no ledger entry, and safe replay without duplicate return records.
+- Catalog totals: **75 source-level keys / 54 executable writes**; Shared Operations: **22** registered write definitions.
+
+### Next tranche
+- Continue with branch-scoped, revision-checked, idempotent, approval-gated vertical state transitions. Safe initial candidates: Restaurant/Gaming waitlist transitions and Hospitality housekeeping task transitions. Keep payment, refunds, settlement, check-in/out, session start/end and other financial/high-impact transitions out until separately risk-reviewed.
+- Add positive lifecycle tests (preview non-mutation, approval, final state, replay), permission-negative tests and branch-scope negatives for every new transition.
+- Update the action catalog and coverage matrix from actual tested definitions.
+- Preserve the existing Flame visuals, color, animation, microphone and launcher.
+- Continue complete route/page reconciliation; current baseline remains 29 route files, 545 direct route declarations, 131 React pages and 69 navigation destinations. Full application coverage is still partial.
+- PR #166 remains Draft/unmerged. The 152-commit divergence is an integration blocker; no rebase or merge is authorized.
+
+**Status:** purchase-return tranche has passed SQLite, MySQL 8.4, security and browser validation. Continue with safe vertical workflow transitions. Full application coverage and merge readiness are not achieved.
