@@ -6,6 +6,8 @@ use App\Ai\Core\Extensions\AiExtensionRegistry;
 use App\Models\AiConversation;
 use App\Models\Plan;
 use App\Models\User;
+use App\Services\Operations\SharedOperationsService;
+use App\Services\Operations\StoreCatalogExtensionService;
 use App\Services\Tenancy\ProvisionPersonalTenant;
 use App\Services\Workspaces\CreateBranch;
 use App\Services\Workspaces\CreateBusinessWorkspace;
@@ -70,6 +72,96 @@ final class ToolProviderIntegrationTest extends TestCase
         $this->assertTrue($preview['result']['methodology']['read_only']);
         $this->assertNull(app(CurrentTenant::class)->id());
         $this->assertNull(app(CurrentWorkspace::class)->id());
+    }
+
+
+    public function test_store_variants_read_tool_returns_only_safe_variant_catalog_fields(): void
+    {
+        $owner = User::factory()->create();
+        $tenant = app(ProvisionPersonalTenant::class)->execute($owner);
+        app(CurrentTenant::class)->set($tenant);
+
+        $growthPlan = Plan::query()->where('code', 'growth')->firstOrFail();
+        $tenant->subscription()->firstOrFail()->update([
+            'plan_id' => $growthPlan->getKey(),
+        ]);
+
+        $workspace = app(CreateBusinessWorkspace::class)->execute(
+            $owner,
+            ['name' => 'فضای کاری تنوع کالا'],
+            [
+                'name' => 'سازمان تنوع کالا',
+                'business_type' => 'retail',
+            ],
+        );
+        app(CurrentWorkspace::class)->set($workspace);
+
+        $parentProductId = app(SharedOperationsService::class)->storeProduct(
+            $workspace->getKey(),
+            $owner,
+            [
+                'idempotency_key' => 'store-ai-variants-parent-product-001',
+                'sku' => 'STORE-PARENT-001',
+                'name' => 'محصول پایه آزمون',
+                'type' => 'product',
+                'unit' => 'عدد',
+                'track_inventory' => true,
+            ],
+        );
+        app(StoreCatalogExtensionService::class)->createVariant(
+            $workspace->getKey(),
+            $parentProductId,
+            $owner,
+            [
+                'name' => 'رنگ آبی',
+                'barcode' => 'STORE-VARIANT-001',
+                'attributes' => ['رنگ' => 'آبی', 'سایز' => 'متوسط'],
+                'idempotency_key' => 'store-ai-variants-child-product-001',
+            ],
+        );
+
+        $conversation = AiConversation::query()->create([
+            'user_id' => $owner->getKey(),
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $workspace->getKey(),
+            'scope' => 'workspace',
+            'title' => 'Store variants tool integration',
+        ]);
+
+        $context = [
+            'request_id' => (string) Str::uuid(),
+            'user_id' => (int) $owner->getKey(),
+            'tenant_id' => (int) $tenant->getKey(),
+            'workspace_id' => (int) $workspace->getKey(),
+            'conversation_tenant_id' => (int) $tenant->getKey(),
+            'conversation_workspace_id' => (int) $workspace->getKey(),
+            'conversation_id' => (int) $conversation->getKey(),
+            'conversation_scope' => 'workspace',
+            'user' => $owner,
+            'tenant' => $tenant,
+            'workspace' => $workspace,
+            'user_message' => 'تنوع‌های محصول پایه را نشان بده.',
+        ];
+
+        $extensions = app(AiExtensionRegistry::class);
+        $keys = array_column($extensions->toolDefinitions($context), 'key');
+        $this->assertContains('store.variants.read', $keys);
+
+        $preview = $extensions->preview('store.variants.read', [
+            'product_id' => $parentProductId,
+        ], $context);
+        $result = $preview['result'];
+
+        $this->assertSame($workspace->name, $result['workspace_name']);
+        $this->assertSame('محصول پایه آزمون', $result['parent_product']['name']);
+        $this->assertCount(1, $result['variants']);
+        $this->assertSame('رنگ آبی', $result['variants'][0]['attributes']['رنگ']);
+        $this->assertSame('متوسط', $result['variants'][0]['attributes']['سایز']);
+
+        $encoded = json_encode($result, JSON_THROW_ON_ERROR | JSON_UNESCAPED_UNICODE);
+        foreach (['unitPrice', 'priceLists', 'balances', 'movements', 'customerName', 'financialAccount'] as $sensitiveField) {
+            $this->assertStringNotContainsString($sensitiveField, $encoded);
+        }
     }
 
     public function test_workspace_conversation_exposes_only_the_active_vertical_read_tool(): void
