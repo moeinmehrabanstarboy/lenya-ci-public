@@ -15,6 +15,7 @@ use App\Services\PlatformMissions\PointsLedgerService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Http\Request;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Crypt;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
@@ -193,7 +194,7 @@ final class PlatformMissionsAdminController extends Controller
                 'admin_adjustment',
                 null,
                 $request->user(),
-                $data['expires_at'] ?? now()->addDays((int) config('platform_missions.points_expire_days', 365)),
+                $expiry,
                 'manual_credit',
             );
         } else {
