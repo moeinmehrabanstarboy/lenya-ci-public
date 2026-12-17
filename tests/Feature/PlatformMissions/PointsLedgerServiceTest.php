@@ -72,6 +72,7 @@ class PointsLedgerServiceTest extends TestCase
             'source_ledger_id' => $lot->getKey(),
             'entry_type' => 'expiry',
             'points_delta' => -75,
+            'balance_after' => 0,
         ]);
     }
 
