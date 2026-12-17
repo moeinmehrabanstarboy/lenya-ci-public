@@ -170,3 +170,17 @@ Latest observed GitHub Actions state:
 - GitHub PR API continues to return `mergeable=false` even after reconciling the two shared documentation files. Do not force merge; refresh/resolve mergeability after exact-head CI.
 - `main` and `development` remain untouched. No merge/rebase/cherry-pick occurred.
 - Next: wait for all three exact-head workflows; inspect failures and fix only on feature; then obtain a fresh PR mergeability result and integrate only into development when clean and required checks pass.
+
+## Latest continuation — security regression and PR reconciliation (2026-12-17)
+
+- Latest feature HEAD: `f1f96153989884f504ed26e0901f9939ad1fe07b`. Latest source/test commit: `f741cb3ee27872e6f8d8145750782c5661f06814`.
+- `docs/DEVELOPMENT_CHECKPOINT.md` on feature was restored byte-for-byte to the current `development` version (blob SHA `8142b2c9c3eeaf61bad9a2e614b8156d21319748`) to eliminate the shared-checkpoint delta; SPA-specific state remains in this dedicated checkpoint. The missions/rewards document also matches the current development blob exactly.
+- PR #167 remains open, base `development`, and GitHub continues to report `mergeable=false` even after both shared documents were reconciled. The reason is not exposed by the available API response; do not assume clean mergeability or force integration.
+- Target-side compare still reports only the shared checkpoint and missions specification as the five development-only commit file changes. Both final feature blobs now match development; the feature-only Checkpoint carries the SPA record.
+- Added route security regression checks in `TaxRegistrationCompatibilityRoutesTest`: all eight legacy registry routes must include `auth`; every POST mutation must include a `throttle:` middleware. Latest test commit `f741cb3`.
+- Source review of `WorkspaceTaxRegistrationController` delegation: fiscal memory and credential services enforce current tenant, workspace binding, active membership, workspace permission and entitlement; branch-limited actors are restricted to their branch; credential provider calls occur after authorization. This is a source review, not a substitute for end-to-end HTTP tests.
+- Exact source/test-head workflows for `f741cb3`: tests `50138156797` (pending/queued), MySQL 8.4 `50138156777` (queued), security audit `50138157179` (queued). The GitHub workflow API had not yet returned job details for tests at last poll. No pass/fail is claimed.
+- Prior PWA browser test remains 13/13 on unchanged PWA code SHA `46bb243` (run `50131875240`); PWA runtime files have not changed since that validation.
+- Current compare: feature 96 commits ahead / 5 behind development; merge base `dde626971bcd499065f0e8e3212116a949aecd3e`.
+- `development` and `main` remain identical at `0339f608ea3055254128e7008210a1311838a14d`; no change, merge, rebase or cherry-pick was made to either.
+- Next: wait for exact source/test workflows to complete; diagnose why GitHub still reports mergeable=false using a refreshed PR state; only merge to development after mergeability is true and required checks pass. Preserve main untouched.
