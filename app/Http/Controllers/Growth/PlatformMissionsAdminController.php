@@ -91,6 +91,10 @@ final class PlatformMissionsAdminController extends Controller
         if ($data['mission_type'] === 'event' && (! filled($data['event_key']) || $data['verification_method'] !== 'automatic')) {
             return back()->withErrors(['event_key' => 'مأموریت رویدادی باید رویداد معتبر و تأیید خودکار داشته باشد.']);
         }
+        if ($data['mission_type'] === 'event' && $data['recurrence'] !== 'once') {
+            return back()->withErrors(['recurrence' => 'رویدادهای چرخه عمر حساب فقط یک‌بار قابل پاداش‌دهی هستند.']);
+        }
+
         if ($data['mission_type'] === 'manual' && $data['verification_method'] === 'automatic') {
             return back()->withErrors(['verification_method' => 'تأیید خودکار فقط برای رویدادهای معتبر سیستمی فعال است.']);
         }
@@ -128,6 +132,10 @@ final class PlatformMissionsAdminController extends Controller
             'target_user_ids' => ['nullable', 'array', 'max:500'],
             'target_user_ids.*' => ['integer', 'distinct', 'exists:users,id'],
         ]);
+
+        if ($mission->mission_type === 'event' && $data['recurrence'] !== 'once') {
+            return back()->withErrors(['recurrence' => 'رویدادهای چرخه عمر حساب فقط یک‌بار قابل پاداش‌دهی هستند.']);
+        }
 
         $targetUserIds = array_key_exists('target_user_ids', $data) ? $data['target_user_ids'] : $mission->target_user_ids;
         $mission->fill([...$data, 'target_user_ids' => $targetUserIds, 'updated_by' => $request->user()->getKey()]);

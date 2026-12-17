@@ -6,6 +6,7 @@ use App\Models\PlatformMissionAuditEvent;
 use App\Models\PlatformReward;
 use App\Models\Plan;
 use App\Models\RewardRedemption;
+use App\Models\Subscription;
 use App\Models\SubscriptionRewardGrant;
 use App\Models\User;
 use Illuminate\Support\Facades\DB;
@@ -61,6 +62,31 @@ final class RewardRedemptionService
             if (! $tenant || (int) $tenant->personal_owner_id !== (int) $lockedUser->getKey()) {
                 throw ValidationException::withMessages([
                     'reward' => 'برای دریافت این پاداش، فضای شخصی معتبر حساب لازم است.',
+                ]);
+            }
+
+            // Do not charge points when an active paid plan already grants
+            // this level or a stronger one.
+            $baseSubscription = Subscription::withoutGlobalScopes()
+                ->with('plan')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('status', Subscription::STATUS_ACTIVE)
+                ->where('starts_at', '<=', now())
+                ->where(function ($query): void {
+                    $query->whereNull('ends_at')->orWhere('ends_at', '>', now());
+                })
+                ->lockForUpdate()
+                ->first();
+
+            if (! $baseSubscription?->plan) {
+                throw ValidationException::withMessages([
+                    'reward' => 'برای دریافت پاداش، اشتراک پایه فعال فضای شخصی لازم است.',
+                ]);
+            }
+
+            if ((int) $baseSubscription->plan->level >= (int) $plan->level) {
+                throw ValidationException::withMessages([
+                    'reward' => 'پلن فعلی فضای شخصی شما همین سطح یا سطح بالاتری را فعال کرده است؛ امتیاز شما کسر نشد.',
                 ]);
             }
 

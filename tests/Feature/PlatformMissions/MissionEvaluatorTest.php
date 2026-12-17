@@ -58,6 +58,26 @@ class MissionEvaluatorTest extends TestCase
         $this->assertSame(0, app(PointsLedgerService::class)->balance($user));
     }
 
+    public function test_static_lifecycle_events_cannot_award_recurring_points(): void
+    {
+        $user = User::factory()->create();
+        PlatformMission::query()->create([
+            'code' => 'registered-daily',
+            'title' => 'رویداد ثبت‌نام تکرارشونده',
+            'mission_type' => 'event',
+            'verification_method' => 'automatic',
+            'event_key' => 'auth.user_registered',
+            'points_reward' => 100,
+            'recurrence' => 'daily',
+            'per_user_limit' => 100,
+            'status' => PlatformMission::STATUS_ACTIVE,
+        ]);
+
+        $this->assertSame(0, app(MissionEvaluator::class)->evaluate($user, 'auth.user_registered'));
+        $this->assertSame(0, app(PointsLedgerService::class)->balance($user));
+        $this->assertDatabaseCount('user_mission_progress', 0);
+    }
+
     public function test_expired_or_paused_missions_cannot_be_completed(): void
     {
         $user = User::factory()->create();

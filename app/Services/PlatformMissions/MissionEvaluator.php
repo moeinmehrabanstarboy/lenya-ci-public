@@ -35,6 +35,7 @@ final class MissionEvaluator
         $missions = PlatformMission::query()
             ->where('mission_type', 'event')
             ->where('event_key', $eventKey)
+            ->where('recurrence', 'once')
             ->where('status', PlatformMission::STATUS_ACTIVE)
             ->get();
 

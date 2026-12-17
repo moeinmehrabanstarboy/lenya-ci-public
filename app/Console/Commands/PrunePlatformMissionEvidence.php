@@ -34,6 +34,9 @@ final class PrunePlatformMissionEvidence extends Command
                 }
 
                 $path = $progress->evidence_path;
+                if (! str_starts_with($path, 'platform-missions/evidence/') || str_contains($path, '..')) {
+                    return null;
+                }
                 $progress->forceFill([
                     'evidence_path' => null,
                     'evidence_original_name' => null,

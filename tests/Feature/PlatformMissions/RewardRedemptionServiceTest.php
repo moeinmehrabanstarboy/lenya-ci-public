@@ -5,6 +5,7 @@ namespace Tests\Feature\PlatformMissions;
 use App\Models\Plan;
 use App\Models\PlatformReward;
 use App\Models\RewardRedemption;
+use App\Models\Subscription;
 use App\Models\SubscriptionRewardGrant;
 use App\Models\Tenant;
 use App\Models\User;
@@ -80,6 +81,27 @@ class RewardRedemptionServiceTest extends TestCase
         $service->redeem($user, $secondReward, 'test:redemption:second-grant');
     }
 
+    public function test_paid_business_plan_prevents_a_no_value_reward_redemption(): void
+    {
+        [$user, $tenant, $reward] = $this->fixture();
+        $points = app(PointsLedgerService::class);
+        $points->credit($user, 1500, 'اعتبار آزمایشی', 'test:reward:paid-plan-credit', 'test');
+
+        $subscription = Subscription::withoutGlobalScopes()
+            ->where('tenant_id', $tenant->getKey())
+            ->firstOrFail();
+        $subscription->forceFill(['plan_id' => $reward->target_plan_id])->save();
+
+        try {
+            app(RewardRedemptionService::class)->redeem($user, $reward, 'test:redemption:paid-plan');
+            $this->fail('A user with an equal paid plan must not spend points on a redundant reward.');
+        } catch (ValidationException) {
+            $this->assertSame(1500, $points->balance($user));
+            $this->assertDatabaseCount('reward_redemptions', 0);
+            $this->assertDatabaseCount('subscription_reward_grants', 0);
+        }
+    }
+
     public function test_expired_reward_grant_is_removed_from_effective_entitlements(): void
     {
         [$user, $tenant, $reward] = $this->fixture();
@@ -115,6 +137,19 @@ class RewardRedemptionServiceTest extends TestCase
             ->where('code', 'business')
             ->where('is_active', true)
             ->firstOrFail();
+
+        $personalPlan = Plan::query()
+            ->where('code', 'personal')
+            ->where('is_active', true)
+            ->firstOrFail();
+        Subscription::withoutGlobalScopes()->create([
+            'tenant_id' => $tenant->getKey(),
+            'plan_id' => $personalPlan->getKey(),
+            'status' => Subscription::STATUS_ACTIVE,
+            'starts_at' => now()->subMinute(),
+            'ends_at' => null,
+            'cancel_at_period_end' => false,
+        ]);
 
         $reward = PlatformReward::query()->create([
             'code' => 'business-month-'.str()->random(8),
