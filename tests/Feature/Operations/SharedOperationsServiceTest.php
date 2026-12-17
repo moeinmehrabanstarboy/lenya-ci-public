@@ -2847,6 +2847,7 @@ class SharedOperationsServiceTest extends TestCase
     {
         [$owner, $tenant, $workspace] = $this->business('تبدیل واحدها');
         $service = app(SharedOperationsService::class);
+        $service->storeUnit($workspace->getKey(), $owner, ['name' => 'عدد']);
 
         $each = DB::table('operations_units')
             ->where('tenant_id', $tenant->getKey())
