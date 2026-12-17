@@ -142,7 +142,7 @@ class NavigationTargetRegistryTest extends TestCase
             ],
         ], $privatePreview);
 
-        $privateCatalog = $providerRegistry = app(NavigationTargetRegistry::class)->forPrivateUser($owner);
+        $privateCatalog = app(NavigationTargetRegistry::class)->forPrivateUser($owner);
         $this->assertNull($privateCatalog['workspace_id']);
         $this->assertContains('personal.finance.accounts', array_column($privateCatalog['targets'], 'key'));
         $this->assertContains('personal.finance.transactions', array_column($privateCatalog['targets'], 'key'));
