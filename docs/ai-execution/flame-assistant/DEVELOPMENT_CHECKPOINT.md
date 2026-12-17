@@ -572,3 +572,16 @@ The repository has been merged and CI-tested, but the user's own Windows machine
 - The previous exact app candidate passed 13 browser/accessibility tests including drag persistence, real Laravel AI API/form/action lifecycle, Persian voice and security. The MySQL 8.4 full suite passed on the prior candidate. The exact-head test workflow following the lint cleanup was in progress at the time this note was written; confirm its conclusion before treating the full build as green.
 - The owner should fast-forward the existing `C:\\wamp64\\www\\lenya` checkout from `origin/development` using the clean-tree guard and `git pull --ff-only` in `LOCAL-TESTING-HANDOFF.md`. Do not clone over the existing project, overwrite uncommitted changes, switch `main`, or alter the local database.
 - Manual WAMP drag/touch/viewport/reload testing remains pending. Exact local acceptance result and local HEAD should be recorded after the owner tests.
+
+
+## Flame launcher inertia and wall-bounce physics — 2026-12-17
+
+- Implemented on `development` from the previously verified persistent drag-and-drop launcher.
+- Commit sequence: `d137454c76d2f97dcc5d20d0ca61aee5d35058d4` (velocity sampling and inertia), `7cb31aa13e3383ae8c78d202ee19c9838fe304a4` (cancel active throw when grabbed), `2c3f23eb5af2e512748852f391aa8ff3d2208cbb` (flight styling), `13822a0beee89e4ec0d66ca0e1361cffa56d5fca` (frontend contract).
+- Pointer movement now records smoothed velocity in CSS pixels/second. Release below 520 px/s settles in place. Faster releases are capped at 2200 px/s, animate with requestAnimationFrame, bounce from viewport bounds using 0.58 restitution and lose speed through frame-rate-adjusted friction. Motion preference disables throwing; a pointer grab cancels the current animation. The settled location is written to the existing persistent-position key.
+- Added a restrained glow/tilt while in flight and a reduced-motion CSS fallback.
+- Changed files: `resources/js/components/ai/assistant-host.tsx`, `resources/js/components/ai/assistant-floating-panel.css`, `tests/Frontend/AI/flame-assistant-contract.test.mjs`.
+- Exact-head CI: tests `49961297816` pending, security `49961297854` in progress, MySQL `49961297900` in progress at the time of this note. Do not mark validation complete until all relevant checks conclude successfully.
+- Manual Windows/WAMP review still required: slow drop, high-speed release, wall/corner bounces, interruption by re-grabbing, reload persistence, touch and reduced-motion behavior.
+- Latest branch state at this note: `development` = `13822a0beee89e4ec0d66ca0e1361cffa56d5fca`; `main` = `6f878f5185a94fc7e0757593202f8948fccdd7bd` (unchanged). No merge was performed.
+- Next: poll exact-head CI, fix only concrete failures, and then hand off the updated development branch for WAMP testing.
