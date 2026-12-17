@@ -398,14 +398,21 @@ async function openFixture(options = {}) {
         .getByRole('region', { name: 'گفتگوی فاکی، دستیار هوشمند Lenya' })
         .waitFor({ state: 'visible' });
     await page.getByRole('button', { name: 'متن', exact: true }).click();
+    const pageChatPanel = page.locator(
+        '.lenya-ai-experience__chat-panel',
+    );
+    const pageComposer = pageChatPanel.locator('#ai-message-composer');
+
     try {
-        await page.locator('#ai-message-composer').waitFor({
+        await pageComposer.waitFor({
             state: 'visible',
             timeout: 60000,
         });
     } catch (error) {
         const diagnostic = await page.evaluate(() => {
-            const composer = document.querySelector('#ai-message-composer');
+            const composer = document.querySelector(
+                '.lenya-ai-experience__chat-panel #ai-message-composer',
+            );
             const rect = composer?.getBoundingClientRect();
 
             return {
@@ -439,7 +446,9 @@ async function openFixture(options = {}) {
         );
         throw error;
     }
-    const accessibleComposer = page.getByLabel('پیام خود را بنویسید');
+    const accessibleComposer = pageChatPanel.getByRole('textbox', {
+        name: 'نوشتن پیام برای فاکی',
+    });
 
     try {
         await accessibleComposer.waitFor({
