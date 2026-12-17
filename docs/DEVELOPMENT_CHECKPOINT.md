@@ -5027,3 +5027,13 @@ All validation below ran against feature HEAD `41df52134434a293a272a589d7be479c1
 - همان فایل بازقالب‌بندی شد (commit `edad0b53...`)؛ نتیجه formatter روی این نسخه هنوز تأیید نشده است.
 - runهای جدید برای نسخه فعلی: tests `50138567445` و security audit `50138567448` در صف/در حال اجرا؛ run MySQL `50138147773` مربوط به تغییرات backend و پشتیبانی ویدئو هنوز در صف است.
 - اقدام بعدی: منتظر نتیجه formatter/TypeScript و اجرای Feature/Frontend tests روی HEAD فعلی؛ سپس MySQL 8.4، OpenAPI lint، build و security را تأیید کن. اگر formatter دوباره شکست خورد، خروجی دقیق Oxfmt را مبنا قرار بده و فایل را اصلاح کن.
+
+
+## پیگیری قالب‌بندی Oxfmt و اجرای نهایی پس از اصلاح (2026-12-17)
+- آخرین commit کد: `52bcea9e1d19efec363fda8bbe03f0e1e961eb0b`.
+- آخرین commit محصول: `7eb57fe1a0fe9d3eb3aac90eedf5321b536aea12`.
+- run `50137466810` نشان داد TypeScript check موفق شده، اما formatter فایل `resources/js/pages/admin/missions/user.tsx` را رد کرده است. فایل با JSX چندخطی و خطوط زیر عرض 120 بازقالب‌بندی شد (commit `edad0b53...` و اصلاح تکمیلی `52bcea9...`).
+- اجرای تازه روی HEAD کد: tests `50138952457` و security audit `50138952357`؛ در زمان ثبت این checkpoint در صف‌اند.
+- MySQL 8.4 run `50138147773` مربوط به تغییرات backend و ویدئو هنوز queued است.
+- compare آخر: feature برابر 185 commit جلو و صفر عقب از development؛ هیچ تغییر روی development/main و هیچ merge/PR وجود ندارد.
+- اقدام بعدی: منتظر اجرای tests/security/MySQL؛ پس از آن باید formatter، TypeScript، frontend contract، OpenAPI lint، build و Feature tests و migration rollback سبز باشند. سپس QA لوکال Windows/WAMP.
