@@ -13,6 +13,7 @@ use Illuminate\Database\Eloquent\ModelNotFoundException;
 use Symfony\Component\HttpKernel\Exception\HttpExceptionInterface;
 use Illuminate\Routing\Exceptions\UrlGenerationException;
 use Illuminate\Support\Facades\Route;
+use Illuminate\Support\Facades\URL;
 
 final class NavigationTargetRegistry
 {
@@ -175,17 +176,60 @@ final class NavigationTargetRegistry
      *
      * @return array{workspace_id: null, targets: list<array<string, mixed>>}
      */
+    public function privateDestinationFor(User $user, string $targetKey): ?string
+    {
+        $tenant = $user->personalTenant()->first();
+
+        if (
+            ! $tenant
+            || (int) $tenant->personal_owner_id !== (int) $user->getKey()
+        ) {
+            return null;
+        }
+
+        $workspace = $tenant->personalWorkspace()->first();
+
+        if (
+            ! $workspace
+            || ! $workspace->isPersonal()
+            || (int) $workspace->tenant_id !== (int) $tenant->getKey()
+            || (int) $workspace->personal_tenant_id !== (int) $tenant->getKey()
+        ) {
+            return null;
+        }
+
+        foreach (self::PRIVATE_TARGETS as $target) {
+            if ($target['key'] === $targetKey && Route::has($target['route'])) {
+                return $target['route'];
+            }
+        }
+
+        return null;
+    }
+
+    /**
+     * Private navigation is limited to authenticated account-owned routes.
+     * A short-lived relative signature protects the account-switch endpoint.
+     * The browser changes Tenant only after the user follows this link.
+     *
+     * @return array{workspace_id: null, targets: list<array<string, mixed>>}
+     */
     public function forPrivateUser(User $user): array
     {
         $targets = [];
 
         foreach (self::PRIVATE_TARGETS as $target) {
-            if (! Route::has($target['route'])) {
+            if ($this->privateDestinationFor($user, $target['key']) === null) {
                 continue;
             }
 
             try {
-                $url = route($target['route'], [], false);
+                $url = URL::temporarySignedRoute(
+                    'personal-account.open',
+                    now()->addMinutes(5),
+                    ['target' => $target['key']],
+                    false,
+                );
             } catch (UrlGenerationException) {
                 continue;
             }
