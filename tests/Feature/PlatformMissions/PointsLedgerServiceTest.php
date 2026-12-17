@@ -77,6 +77,27 @@ class PointsLedgerServiceTest extends TestCase
         ]);
     }
 
+    public function test_expiring_one_lot_preserves_the_balance_of_other_valid_lots(): void
+    {
+        $user = User::factory()->create();
+        $service = app(PointsLedgerService::class);
+        $expiredLot = $service->credit($user, 75, 'اعتبار کوتاه‌مدت', 'test:credit:short', 'test', expiresAt: now()->addDay());
+        $validLot = $service->credit($user, 200, 'اعتبار بلندمدت', 'test:credit:long', 'test', expiresAt: now()->addDays(10));
+
+        $this->travel(2)->days();
+        $this->assertSame(1, $service->expireDuePoints());
+
+        $this->assertSame(200, $service->balance($user));
+        $this->assertDatabaseHas('user_points_ledger', [
+            'user_id' => $user->getKey(),
+            'source_ledger_id' => $expiredLot->getKey(),
+            'entry_type' => 'expiry',
+            'points_delta' => -75,
+            'balance_after' => 200,
+        ]);
+        $this->assertSame(200, (int) $validLot->fresh()->points_delta + (int) $validLot->allocations()->sum('points_delta'));
+    }
+
     public function test_reusing_a_debit_operation_key_with_different_parameters_is_rejected(): void
     {
         $user = User::factory()->create();
