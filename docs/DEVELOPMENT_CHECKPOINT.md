@@ -3497,7 +3497,9 @@ php artisan serve --host=127.0.0.1 --port=8000
 
 - **Repository:** `moeinmehrabanstarboy/lenya-ci-public`
 - **شاخه مأموریت:** `feature/reservation-checkin-checkout-lifecycle`
-- **آخرین HEAD تأییدشده:** `b59c6183a3207d301f1d52a52695c847732c4d84`
+- **آخرین HEAD شاخه با Checkpoint:** `c4cc8ae4280bb1df38d47d4cdf1487d6704696ad`
+- **آخرین HEAD کد برنامه که CI کامل روی آن سبز است:** `b59c6183a3207d301f1d52a52695c847732c4d84`
+- **آخرین commit:** `docs(hospitality): clarify independent development branch drift [skip ci]`
 - **آخرین پیام commit:** `test(hospitality): keep refund contract assertion formatter-safe`
 - **شاخه مبنا در زمان ایجاد:** `development` از SHA `f09302e96c3c4c9c4998e4ff9d6117b58664fc75`
 - **HEAD فعلی development در زمان ثبت:** `bb76ade874a4b9d08e62ba0cee5b72af07856ae3`
@@ -3534,7 +3536,13 @@ php artisan serve --host=127.0.0.1 --port=8000
 
 ### دستور دریافت و اجرای امن در WAMP
 
-مسیر محلی: `C:\\wamp64\\www\\lenya`. پیش از switch باید `git status --porcelain` خالی باشد؛ سپس `git fetch origin` و checkout شاخه feature و `git pull --ff-only origin feature/reservation-checkin-checkout-lifecycle` اجرا شود. اگر شاخه محلی وجود ندارد، آن را با `git switch --track -c feature/reservation-checkin-checkout-lifecycle origin/feature/reservation-checkin-checkout-lifecycle` بساز.
+برای دست‌نخوردن پروژه و worktreeهای موجود در `C:\\wamp64\\www\\lenya`، clone مستقل را در `C:\\wamp64\\www\\lenya-hospitality-test` بساز:
+
+```powershell
+git clone --single-branch --branch feature/reservation-checkin-checkout-lifecycle https://github.com/moeinmehrabanstarboy/lenya-ci-public.git C:\\wamp64\\www\\lenya-hospitality-test
+```
+
+پیش از clone بررسی کن مقصد وجود نداشته باشد؛ پوشه موجود را overwrite نکن. سپس فایل env را از پروژه فعلی کپی کن و فقط در clone آزمایشی APP_URL را روی `http://127.0.0.1:8001` و DB_DATABASE را روی `lenya_hospitality_test` قرار بده. از دیتابیس فعلی backup بگیر و آن را در دیتابیس جدا import کن. پیش از migration، نام دیتابیس فعال را از تنظیمات Laravel کنترل کن. اجرای `migrate:fresh` ممنوع است. سپس dependencyها، `php artisan config:clear`، `php artisan migrate` و `npm run build` را اجرا کن؛ scheduler با `php artisan schedule:work` و وب با `php artisan serve --host=127.0.0.1 --port=8001` اجرا شود. نشانی آزمایش `http://127.0.0.1:8001` است.
 
 پیش از migration از دیتابیس فعلی backup بگیر و یک دیتابیس مستقل مانند `lenya_hospitality_test` بساز. `.env` آزمایشی باید به دیتابیس کپی‌شده اشاره کند. اجرای `migrate:fresh` ممنوع است. سپس `composer install --no-interaction`، `npm ci`، `php artisan config:clear`، `php artisan migrate` و `npm run build` اجرا شوند. برای scheduler محلی `php artisan schedule:work` و برای وب `php artisan serve --host=127.0.0.1 --port=8000` اجرا شود.
 

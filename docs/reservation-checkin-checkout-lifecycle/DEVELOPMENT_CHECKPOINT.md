@@ -4,7 +4,8 @@
 **Repository:** `moeinmehrabanstarboy/lenya-ci-public`  
 **Work branch:** `feature/reservation-checkin-checkout-lifecycle`  
 **Base branch:** `development`  
-**Branch HEAD:** `b59c6183a3207d301f1d52a52695c847732c4d84`  
+**Branch HEAD:** `c4cc8ae4280bb1df38d47d4cdf1487d6704696ad`
+**Last application-code HEAD validated by CI:** `b59c6183a3207d301f1d52a52695c847732c4d84`  
 **Base SHA at branch creation:** `f09302e96c3c4c9c4998e4ff9d6117b58664fc75`  
 **Current development HEAD (verified):** `bb76ade874a4b9d08e62ba0cee5b72af07856ae3`  
 **Current main HEAD (verified):** `6f878f5185a94fc7e0757593202f8948fccdd7bd`
@@ -93,7 +94,7 @@ Migration جدید افزایشی است و فیلدهای ساعت رزرو، a
 
 ## تحویل محلی — Windows / WAMP
 
-مسیر محلی شناخته‌شده: `C:\\wamp64\\www\\lenya`.
+مسیر پروژه فعلی شناخته‌شده: `C:\\wamp64\\www\\lenya`. برای حفظ شاخه‌ها و worktreeهای موجود، نسخه آزمایشی را در clone مستقل `C:\\wamp64\\www\\lenya-hospitality-test` دریافت کن؛ پوشه قبلی را تغییر نده.
 
 **۱. دریافت شاخه**  
 ابتدا در PowerShell:
@@ -149,10 +150,10 @@ php artisan schedule:work
 در ترمینال دیگر برای وب:
 
 ```powershell
-php artisan serve --host=127.0.0.1 --port=8000
+php artisan serve --host=127.0.0.1 --port=8001
 ```
 
-نشانی محلی: `http://127.0.0.1:8000`. از داخل workspace و branch موردنظر وارد بخش Hospitality، رزروها و پرونده اقامت شو.
+نشانی محلی: `http://127.0.0.1:8001`. از داخل workspace و branch موردنظر وارد بخش Hospitality، رزروها و پرونده اقامت شو.
 
 ## اقدام بعدی
 
