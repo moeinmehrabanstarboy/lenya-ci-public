@@ -3497,9 +3497,10 @@ php artisan serve --host=127.0.0.1 --port=8000
 
 - **Repository:** `moeinmehrabanstarboy/lenya-ci-public`
 - **شاخه مأموریت:** `feature/reservation-checkin-checkout-lifecycle`
-- **آخرین HEAD شاخه:** `e1c164f1dfb034f618ee33808ea1757c301db80c`
+- **والد commit نهایی Checkpoint:** `ec937f34b77dc608534de9186883441ac51812eb`
+- **HEAD جاری شاخه:** هنگام شروع مجدد با `git rev-parse HEAD` از Git خوانده شود؛ commit این به‌روزرسانی پس از محتوای فایل ساخته می‌شود.
 - **HEAD کد برنامه که CI کامل روی آن سبز است:** `b59c6183a3207d301f1d52a52695c847732c4d84`
-- **آخرین commit شاخه:** `docs(hospitality): make local test clone instructions consistent [skip ci]`
+- **آخرین commit پیش از این Checkpoint:** `docs(hospitality): clarify checkpoint parent and resume HEAD source [skip ci]`
 - **HEAD فعلی development در زمان ثبت:** `bb76ade874a4b9d08e62ba0cee5b72af07856ae3`
 - **HEAD فعلی main در زمان ثبت:** `6f878f5185a94fc7e0757593202f8948fccdd7bd`
 - شاخهٔ development پس از ایجاد مأموریت مستقلاً جلو رفته است؛ تغییرات آن sync/merge نشده‌اند.

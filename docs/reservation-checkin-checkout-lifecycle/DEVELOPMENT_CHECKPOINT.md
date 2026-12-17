@@ -4,7 +4,8 @@
 **Repository:** `moeinmehrabanstarboy/lenya-ci-public`  
 **Work branch:** `feature/reservation-checkin-checkout-lifecycle`  
 **Base branch:** `development`  
-**Branch HEAD:** `e1c164f1dfb034f618ee33808ea1757c301db80c`
+**Checkpoint parent HEAD:** `ec937f34b77dc608534de9186883441ac51812eb`
+**Current branch HEAD:** use `git rev-parse HEAD` when resuming (the checkpoint commit is created after this file content).
 **Last application-code HEAD validated by CI:** `b59c6183a3207d301f1d52a52695c847732c4d84`  
 **Base SHA at branch creation:** `f09302e96c3c4c9c4998e4ff9d6117b58664fc75`  
 **Current development HEAD (verified):** `bb76ade874a4b9d08e62ba0cee5b72af07856ae3`  
