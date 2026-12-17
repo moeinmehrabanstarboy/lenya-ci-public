@@ -222,3 +222,14 @@ Latest observed GitHub Actions state:
 - Latest exact-head CI observation for the code/test change: the MySQL job was still in progress; no completed exact-head frontend contract, TypeScript, build or full PHP test result was available. Do not mark the suite passed.
 - Current limitations: no authenticated real-browser run has yet demonstrated zero Document navigations for all audited routes, browser Back/Forward, preservation of workspace shell/state, or network interruption recovery. Owner-side WAMP acceptance remains outstanding.
 - Main remains unchanged at 0339f608ea3055254128e7008210a1311838a14d. Development is the only branch modified.
+
+
+## Expanded SPA route audit guard and prefetch — 2026-12-17
+
+- Latest source/test commit before this checkpoint append: c5b3fdc61252b4e2bdd495be7b8fbc23fe21b749.
+- The SPA contract now recursively scans all TypeScript/TSX modules under resources/js/pages and resources/js/components and rejects native anchors that could navigate to an internal route, except explicit fragment links, downloads, external links, and new-tab destinations. It also rejects window.location.assign/replace in those modules.
+- Converted the operations prototype navigation to Inertia Link and explicitly marked secure receipt, media, CSV, import-error, payroll snapshot and tax snapshot endpoints as file downloads so they remain native download actions rather than document navigation.
+- Added Inertia prefetch to the app header's internal destinations, AI experience navigation, operations section links, data-exchange detail links, and loyalty member links.
+- Exact-head workflows for c5b3fdc are pending: tests run 50155212448, frontend format run 50155212599, security audit 50155212578. No result is claimed yet.
+- Browser acceptance for real authenticated navigation/history and WAMP acceptance are still outstanding. Continue fixing any scanner/CI failures before declaring SPA completion.
+- main remains 0339f608ea3055254128e7008210a1311838a14d and untouched; all changes remain on development.
