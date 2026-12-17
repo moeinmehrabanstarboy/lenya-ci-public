@@ -359,8 +359,16 @@
 - [x] PurgeExpiredPlatformMissionEvidenceTest: حذف امن فایل/متن پس از review و حفظ مدارک در انتظار بررسی.
 - [x] قراردادهای frontend در tests/Frontend/PlatformMissions/contract.test.mjs به اسکریپت تست frontend اضافه شده‌اند.
 
+### عملیات زمان‌بندی‌شده و یادآوری انقضا
+
+- [x] فرمان انقضای امتیازها هر روز ساعت 02:30 در منطقه زمانی Asia/Tehran اجرا می‌شود.
+- [x] پایان grantهای موقت هر ساعت بررسی و وضعیت grant و redemption به‌روزرسانی می‌شود؛ اشتراک پایه تغییر نمی‌کند.
+- [x] مدارک مأموریت پس از پایان مهلت نگهداری، هر روز ساعت 03:45 پاک‌سازی می‌شوند.
+- [x] یادآوری انقضای امتیاز در بازه‌های 7 و 1 روز مانده، با ثبت یکتای هر lot و بازه، به اعلان‌های داخلی کاربر ارسال می‌شود؛ اجرای روزانه ساعت 09:00 به وقت Asia/Tehran زمان‌بندی شده است.
+- تست‌های اعلان انقضا و scheduler به‌عنوان کد افزوده شده‌اند؛ اجرای موفق آن‌ها روی HEAD فعلی هنوز تأیید نشده است.
+
 ### مواردی که هنوز تأیید نشده‌اند
-- [ ] اجرای موفق کامل PHPUnit روی آخرین commit. اجرای CI قبلی روی commit قدیمی `fab07436688765ec748f93571d76f400c359234a` با ۱۸ خطا متوقف شد: مدل ledger نام جدول را به‌صورت پیش‌فرض plural حدس می‌زد، در حالی که migration جدول `user_points_ledger` می‌سازد؛ همچنین fixture تست redemption پیش از ساخت Subscription، CurrentTenant را تنظیم نکرده بود. هر دو مورد در commitهای بعدی اصلاح شده‌اند، اما هنوز اجرای مجدد روی HEAD فعلی تأیید نشده است.
+- [ ] اجرای موفق کامل PHPUnit روی HEAD فعلی. آخرین run قابل مشاهده روی commit `1203dda33a663f77d188b6864df49ce52ea807de`، run `50132273377`، شامل 1,269 تست، 10,629 assertion و 13 skipped بود؛ 5 خطا از ایجاد دوباره Subscription برای یک Tenant در fixture تست redemption و 1 failure از verified بودن پیش‌فرض UserFactory در تست event ایمیل ایجاد شد. fixture تکراری در commit `420a730` حذف و کاربر تست event به `unverified()` در commit `5707de8` تغییر داده شد. اجرای مجدد روی این اصلاحات هنوز در GitHub Actions مشاهده نشده است.
 - [ ] اجرای موفق MySQL migration/rollback و تست یکپارچگی.
 - [ ] frontend contract suite، TypeScript، formatter و production build.
 - [ ] اجرای موفق dependency/security audit.
