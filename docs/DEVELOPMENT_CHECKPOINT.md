@@ -4388,3 +4388,76 @@ Gated live staging inference/load checks were skipped by their workflow guards; 
 - Latest branch state when checkpoint was written: \`development\` = \`faaa07f334cb80309382277e8a7c64a918b4c9ef\`; \`main\` remains unchanged at \`6f878f5185a94fc7e0757593202f8948fccdd7bd\`. No merge or PR operation was performed.
 - No database migration or production configuration change was made. Manual Windows/WAMP verification remains pending.
 - Next: verify completion of the full SQLite and MySQL runs, then fast-forward the existing Windows checkout from \`origin/development\` using the clean-tree guard and \`git pull --ff-only\`. Test: click Flame once to show the mic, click again to hide it, and confirm the mic control can still invoke push-to-talk when shown. Preserve the existing local database.
+
+
+## Measurement units catalog — CI fixes and development sync (2026-12-17)
+
+- Open PR: #161, source `feature/measurement-units-catalog` → `development`. It remains unmerged until exact-head CI is green.
+- Feature head synchronized: `b21733cdbfff0ddfd68d182e7342872b00e6d455`; latest development parent: `98d41d8216759401049ef89228854164c6185a29`. The sync commit uses both parents so no feature changes are lost.
+- `main` remains unchanged at `6f878f5185a94fc7e0757593202f8948fccdd7bd`.
+
+### Delivered
+- Workspace-scoped catalog with 29 standard SI/UCUM units across mass, count, packaging, volume, length and area.
+- Product-specific conversion records for packaging and non-universal count units; exact-decimal quantity and price/valuation conversion.
+- Unit use in product create/edit, purchase/sales lines, inventory adjustments, transfers, stocktakes and reports.
+- Historical unit IDs retained. Legacy aliases resolve to canonical meanings; historical document quantity/unit/factor snapshots are immutable.
+- System defaults are protected from editing/deactivation.
+- Migration includes SQLite trigger suspension/restoration around affected table rebuilds, including rollback.
+- Upload size guard is a shared production method using `UploadedFile::getSize()`; unit tests cover over-limit, exact 10 MiB, empty and unknown sizes without creating large files.
+
+### Latest fixes based on CI evidence
+- Removed a duplicate `MeasurementUnitCatalog` import in `SharedOperationsService.php`. The duplicate caused PHP class-loading failure when the integrated AI actions provider resolved this service, stopping both PHPUnit Quality and the MySQL test job before rollback/re-apply checks.
+- Unit conversion now uses `Decimal::multiplyDivide()` to avoid intermediate rounding; purchase/sales unit pricing and inventory valuation use the same exact arithmetic.
+- Diagnostic markers were removed from production and tests. The full-service upload-limit feature test was replaced by small focused unit tests for the shared guard.
+
+### CI evidence
+- Candidate `228031e`: dependency audit **success**; Quality and MySQL jobs **failure** because the duplicate import caused a PHP process termination at `AiExtensionRegistryTest::test_optional_extension_discovery_handles_the_integrated_provider_set`. The MySQL job failed at the same PHP test before it reached migration rollback/re-apply; it was not a migration failure.
+- Candidate `b21733c` contains the duplicate-import fix. Its exact-head CI is pending/running at checkpoint time. No pass is claimed yet.
+- Skipped browser/live voice/staging jobs are not counted as passed unless their actual workflow result is `success`.
+
+### Latest development work preserved
+- Synchronized newest development commits, including the microphone-toggle fix and the updated AI browser/contract tests, plus the workflow and Flame WAMP handoff updates.
+- Copied latest versions of `.github/workflows/tests.yml`, `assistant-host.tsx`, `assistant4.browser.test.mjs`, `flame-assistant-contract.test.mjs`, the Flame checkpoint and local handoff.
+- Keep the existing database during local testing; manual WAMP acceptance is still required after merge.
+
+### Next
+1. Inspect Quality, SQLite, MySQL rollback/re-apply, security, payment and frontend build on the synchronized feature head.
+2. Resolve remaining failures and ensure the PR is mergeable against current `development`.
+3. Merge PR #161 into `development` only after all required checks are green.
+4. Record the merge SHA and provide the Windows fast-forward/update commands for the existing checkout.
+5. Never modify or merge into `main`.
+
+## Measurement units catalog — sale snapshot argument fix and exact-head CI rerun (2026-12-17)
+
+- Feature branch exact HEAD: `c6d59ddc819d1531931b83664d8d828299ab2c52`.
+- Base `development`: `98d41d8216759401049ef89228854164c6185a29`; branch is 63 commits ahead and 0 behind. The PR remains #161, targeting only `development`.
+- `main` remains unchanged at `6f878f5185a94fc7e0757593202f8948fccdd7bd`.
+
+### Corrections committed on the feature branch
+- `dd235fe33a31e6849fa44e7de010b1875cb2b7a2`: corrected the `postSale()` → `applyStock()` positional argument list. A missing nullable currency argument shifted entered quantity, entered unit ID and conversion factor into the wrong parameters. This caused MySQL composite-FK failures when posting sales and corrupted immutable unit snapshots. The call now explicitly supplies the null currency slot before the entered-quantity snapshot.
+- `c6d59ddc819d1531931b83664d8d828299ab2c52`: aligned the inherited Flame frontend contract test with the current awake-state microphone visibility binding (`showMicrophone={awake})); this does not change application runtime behavior.
+
+### Previous exact-head CI evidence (before these two corrections)
+- Quality run `49969509775`: full SQLite PHPUnit **success** (1,237 tests / 10,484 assertions / 13 skipped), purchase receipt integrity, workflow regression, SQLite migration rollback/reapply, static quality and OpenAPI lint **success**; frontend contracts **388 passed / 1 failed** because the inherited Flame test expected the obsolete `showMicrophone={!open}` binding. Build was skipped after that failure.
+- MySQL run `49969509784`: MySQL 8.4 migrations and measurement-unit migration rollback/reapply **success**; complete Laravel suite **1,224 passed / 12 failed**. All 12 failures shared the same positional argument shift in sale stock movement insertion, now corrected in `dd235fe`.
+- Security audit run `49969509788`: **success**.
+- Earlier candidate `b21733cdbfff0ddfd68d182e7342872b00e6d455` had additional stale test expectations; those were corrected on later feature commits and are not the current branch contents.
+
+### Exact-head CI after corrections
+- Push tests run: `49971812740` (queued/pending at checkpoint time).
+- Push MySQL 8.4 run: `49971812791` (in progress).
+- Push security audit: `49971812796` (in progress).
+- PR tests run: `49971816725` (in progress).
+- PR MySQL 8.4 run: `49971816565` (in progress).
+- PR security audit: `49971816596` (in progress).
+- PR payment gateway: `49971816599` (in progress).
+- Assistant 2 validation: `49971816842` (in progress).
+- Assistant 1 non-Moadian review: `49971816582` (in progress).
+- No success is claimed for any run still pending/in progress. The gated AI staging load, live inference, voice and browser jobs that are skipped by workflow guards are not counted as passed.
+
+### Next actions
+1. Poll the exact-head runs above and inspect any failing job logs.
+2. Confirm the full SQLite suite, MySQL 8.4 full suite + rollback/reapply, frontend contracts, frontend build, static quality and security audit are successful on exact HEAD `c6d59dd`.
+3. If any test fails, fix the actual cause on this feature branch and rerun exact-head CI.
+4. Only after all required checks are green, merge PR #161 into `development`; never target or modify `main`.
+5. Record the real merge SHA and final development SHA, then give the owner safe Windows fast-forward instructions. Preserve the existing local database; manual WAMP browser acceptance remains pending.
