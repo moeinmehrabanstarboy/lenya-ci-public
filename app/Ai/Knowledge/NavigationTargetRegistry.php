@@ -9,9 +9,8 @@ use App\Services\Restaurant\RestaurantService;
 use App\Support\Workspaces\WorkspacePermission;
 use App\Support\Workspaces\WorkspaceProfileAccess;
 use Illuminate\Auth\Access\AuthorizationException;
-use Illuminate\Database\Eloquent\ModelNotFoundException;
-use Symfony\Component\HttpKernel\Exception\HttpExceptionInterface;
 use Illuminate\Routing\Exceptions\UrlGenerationException;
+use Symfony\Component\HttpKernel\Exception\HttpExceptionInterface;
 use Illuminate\Support\Facades\Route;
 use Illuminate\Support\Facades\URL;
 
@@ -109,6 +108,7 @@ final class NavigationTargetRegistry
         $workspace = $this->access->assertCanView($user);
         $role = $this->access->roleFor($user);
         $targets = [];
+        $branchIds = [];
 
         foreach (self::TARGETS as $target) {
             if (
@@ -124,17 +124,23 @@ final class NavigationTargetRegistry
                 : ($target['route_parameters'] ?? []);
 
             if (isset($target['branch_module'])) {
-                try {
-                    $this->profileAccess->assertSupportsModule($workspace, $target['branch_module']);
-                    $branchId = match ($target['branch_module']) {
-                        'hospitality' => $this->hospitality->workspaceEntryBranchId((int) $workspace->getKey(), $user),
-                        'restaurant' => $this->restaurant->workspaceEntryBranchId((int) $workspace->getKey(), $user),
-                        'gaming' => $this->gaming->workspaceEntryBranchId((int) $workspace->getKey(), $user),
-                        default => null,
-                    };
-                } catch (AuthorizationException|ModelNotFoundException|HttpExceptionInterface) {
-                    continue;
+                $module = $target['branch_module'];
+
+                if (! array_key_exists($module, $branchIds)) {
+                    try {
+                        $this->profileAccess->assertSupportsModule($workspace, $module);
+                        $branchIds[$module] = match ($module) {
+                            'hospitality' => $this->hospitality->workspaceEntryBranchId((int) $workspace->getKey(), $user),
+                            'restaurant' => $this->restaurant->workspaceEntryBranchId((int) $workspace->getKey(), $user),
+                            'gaming' => $this->gaming->workspaceEntryBranchId((int) $workspace->getKey(), $user),
+                            default => null,
+                        };
+                    } catch (AuthorizationException|HttpExceptionInterface) {
+                        $branchIds[$module] = null;
+                    }
                 }
+
+                $branchId = $branchIds[$module];
 
                 if (! is_int($branchId) || $branchId < 1) {
                     continue;
