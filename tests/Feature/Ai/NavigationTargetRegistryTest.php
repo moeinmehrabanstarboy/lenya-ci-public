@@ -7,9 +7,13 @@ use App\Ai\Core\Runtime\RuntimeChunk;
 use App\Ai\Knowledge\NavigationTargetRegistry;
 use App\Ai\Knowledge\NavigationToolProvider;
 use App\Models\AiConversation;
+use App\Models\Plan;
 use App\Models\Tenant;
 use App\Models\User;
 use App\Models\Workspace;
+use App\Services\Tenancy\ProvisionPersonalTenant;
+use App\Services\Workspaces\CreateBranch;
+use App\Services\Workspaces\CreateBusinessWorkspace;
 use App\Support\Tenancy\CurrentTenant;
 use App\Support\Workspaces\CurrentWorkspace;
 use Illuminate\Auth\Access\AuthorizationException;
@@ -290,4 +294,47 @@ class NavigationTargetRegistryTest extends TestCase
         $this->assertNull(app(CurrentTenant::class)->get());
         $this->assertNull(app(CurrentWorkspace::class)->get());
     }
+
+    public function test_branch_navigation_uses_only_a_branch_resolved_by_the_vertical_access_service(): void
+    {
+        $owner = User::factory()->create();
+        $tenant = app(ProvisionPersonalTenant::class)->execute($owner);
+        $tenant->subscription()->firstOrFail()->update([
+            'plan_id' => Plan::query()->where('code', 'growth')->firstOrFail()->getKey(),
+        ]);
+
+        $workspace = app(CreateBusinessWorkspace::class)->execute(
+            $owner,
+            ['name' => 'فضای کاری ناوبری هتل'],
+            [
+                'name' => 'سازمان ناوبری هتل',
+                'business_type' => 'hotel',
+            ],
+        );
+        app(CurrentWorkspace::class)->set($workspace);
+
+        $branch = app(CreateBranch::class)->execute($workspace, $owner, [
+            'name' => 'شعبه رزروهای مجاز',
+            'city' => 'تهران',
+            'is_main' => true,
+        ]);
+
+        $result = app(NavigationTargetRegistry::class)->forUser($owner);
+        $targets = collect($result['targets'])->keyBy('key');
+
+        $this->assertArrayHasKey('workspace.hospitality.reservations', $targets->all());
+        $this->assertArrayHasKey('workspace.hospitality.housekeeping', $targets->all());
+        $this->assertArrayNotHasKey('workspace.restaurant.menu', $targets->all());
+
+        $expectedUrl = route('workspaces.hospitality.reservations', [
+            'workspace' => $workspace->getKey(),
+            'branch' => $branch->getKey(),
+        ], false);
+
+        $this->assertSame(
+            $expectedUrl,
+            $targets->get('workspace.hospitality.reservations')['url'],
+        );
+    }
+
 }
