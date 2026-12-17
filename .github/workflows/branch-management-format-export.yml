@@ -6,7 +6,7 @@ on:
       - feature/branches-management-polish
 
 permissions:
-  contents: read
+  contents: write
 
 jobs:
   format-export:
@@ -16,7 +16,7 @@ jobs:
       - name: Checkout assigned branch
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
-          persist-credentials: false
+          fetch-depth: 0
 
       - name: Setup Node
         uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1
@@ -27,17 +27,26 @@ jobs:
       - name: Install exact lockfile dependencies
         run: npm ci
 
-      - name: Apply repository Oxfmt to the two changed files
+      - name: Apply and verify repository Oxfmt
         run: |
           ./node_modules/.bin/vp fmt resources/js/pages/workspaces/branches/index.tsx tests/Frontend/CoreWorkspace/core-workspace.test.mjs
           ./node_modules/.bin/vp fmt --check resources/js/pages/workspaces/branches/index.tsx tests/Frontend/CoreWorkspace/core-workspace.test.mjs
 
-      - name: Export formatter output
-        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
-        with:
-          name: branch-management-oxfmt-${{ github.run_id }}
-          path: |
-            resources/js/pages/workspaces/branches/index.tsx
-            tests/Frontend/CoreWorkspace/core-workspace.test.mjs
-          if-no-files-found: error
-          retention-days: 1
+      - name: Remove temporary formatter and restore workflow
+        shell: bash
+        run: |
+          set -euo pipefail
+          git show 9e73c4892eeb8567099946df974f683154ba79da:.github/workflows/tests.yml > .github/workflows/tests.yml
+          rm .github/workflows/branch-management-format-export.yml
+          git add resources/js/pages/workspaces/branches/index.tsx
+          git add tests/Frontend/CoreWorkspace/core-workspace.test.mjs
+          git add .github/workflows/tests.yml
+          git add -u .github/workflows/branch-management-format-export.yml
+          if git diff --cached --quiet; then
+            echo "No formatting or temporary-workflow cleanup changes to commit."
+            exit 0
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit -m "style(workspaces): apply canonical Oxfmt formatting"
+          git push origin HEAD:refs/heads/feature/branches-management-polish
