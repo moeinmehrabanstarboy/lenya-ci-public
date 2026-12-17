@@ -4697,3 +4697,16 @@ All validation below ran against feature HEAD `41df52134434a293a272a589d7be479c1
 - Exact merge-head security `50109896207`, frontend Oxfmt `50109896234`, WAMP AI setup contracts `50109896356`, Growth validation `50109896354`, Persian Qwen3.5 inference/function calls, Persian Piper/Whisper round trip, and Assistant 4 browser/axe plus real AI action/form lifecycle all **success**.
 - Corrected frontend contracts must be rerun and the frontend build must pass on the new development head before the integrated branch is called fully green. Manual Windows/WAMP Hospitality housekeeping and reservation acceptance remains pending.
 - `main` remains unchanged at `6f878f5185a94fc7e0757593202f8948fccdd7bd`; no merge, rebase or release action was performed in this correction.
+
+
+### Choslo + Chosi integrated CI — corrected development head (2026-12-17)
+- Current application/test HEAD: `c05e57dc43d06ccdd27f5a24f92d610816c27110`; `main` unchanged at `6f878f5185a94fc7e0757593202f8948fccdd7bd`.
+- Tests workflow `50111119676` on `c05e57d`: **success**. Full SQLite PHPUnit, receipt integrity, workflow regression tests, SQLite migration rollback/reapply, frontend dependencies, Wayfinder, static quality, OpenAPI lint, frontend contracts, frontend build and SQLite loyalty regression all passed.
+- Frontend contract suite: **408 passed / 0 failed**. The previously failing housekeeping test only assumed a single-line expression; commit `c05e57d` changed its matcher to tolerate Oxfmt whitespace/newlines. No application runtime code was changed by this correction.
+- Security audit `50111118903`: **success**.
+- Development frontend formatter `50111118908`: **success**, including the development-only formatter workflow.
+- AI/browser supporting checks in `50111119676`: Assistant 4 browser/axe and browser-to-real-Laravel action/form lifecycle **success**; Live Qwen3.5 inference/tool calls **success**; Persian Piper/Faster-Whisper round trip **success**. Authenticated staging load was skipped by its guard. These AI tests are not Hospitality Wizard browser acceptance.
+- MySQL 8.4 merge-head workflow `50109896358`: full Laravel suite and migration rollback/reapply **success**. Re-run after the test-only correction, `50111118913`, had successful MySQL migrations and its complete Laravel suite was still **in progress** when recorded; rollback/reapply was pending. No new failure observed.
+- Choslo PR #162 merge SHA remains `9ede1fc921502ef63c73a1ddd15968cbadbdf12e`; source branch remains preserved. The post-merge code is validated by the green exact-head quality/build tests.
+- Outstanding manual acceptance: run the booking flow in Windows/WAMP (Jalali two-month calendar, disabled blocked nights and checkout boundary, guest count and availability, room/rate filtering, validation/error recovery, retry/idempotency, RTL responsive keyboard/screen-reader review). CI Assistant 4 browser tests do not cover this.
+- Next: confirm the rerun MySQL 8.4 suite `50111118913` reaches completion and migration rollback/reapply succeeds; if it is still running, retain its state accurately. Then provide Windows fast-forward instructions for the owner's existing clean checkout; preserve the local database. No merge is pending or requested.
