@@ -1282,6 +1282,7 @@ export default function LoyaltyIndex({
                                                     '/loyalty/members/' +
                                                     member.id
                                                 }
+                                                prefetch
                                             >
                                                 {member.member_number}
                                             </Link>
