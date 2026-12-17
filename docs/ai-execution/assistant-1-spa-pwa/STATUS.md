@@ -1,8 +1,9 @@
 # وضعیت اجرایی — Lenya SPA + PWA
 
-**Status:** PWA FOUNDATION + MIME-SAFE BOUNDED CACHE + CROSS-TAB DRAFT CLEANUP — VALIDATION RUNNING  
+**Status:** PWA FOUNDATION + MIME-SAFE BOUNDED CACHE + CROSS-TAB DRAFT CLEANUP — PWA BROWSER GREEN, FULL CI PENDING  
 **Branch:** `feature/lenya-spa-pwa-platform`  
-**Latest code SHA:** `19a655ee1d42b4b1a1794102c4937a7eab7c3109`  
+**Latest feature HEAD:** `46bb24348d2507c50ec46195ff7c45f6aec02159`  
+**Latest functional code SHA:** `19a655ee1d42b4b1a1794102c4937a7eab7c3109` (the subsequent commit is formatter-only)  
 **Last observed development/main:** `0339f608ea3055254128e7008210a1311838a14d`
 
 ## Completed implementation
@@ -22,12 +23,13 @@
 | IndexedDB scoped draft CRUD | Implemented |
 | Draft TTL/count/body bounds | Implemented |
 | Previous-user draft cleanup + BroadcastChannel cross-tab propagation | Implemented |
-| Browser cases for cache limits, concurrency, MIME and stale cache | 13 cases in current source; current run pending/in progress |
+| Chromium PWA acceptance | 13/13 passed on functional code SHA `19a655e` |
+| Formatter | Success; formatter-only commit `46bb243` |
 
 ## Not yet accepted
 | Area | State |
 |---|---|
-| Exact current-head CI | Running; see TEST-REPORT.md |
+| Exact latest-head full CI | Pending/in progress |
 | Runtime route/API/policy authorization audit | Partial; route registry generated, policy review pending |
 | SPA navigation, history, state and performance audit | Pending |
 | Actual low-risk form draft restore UX | Pending |
@@ -37,7 +39,7 @@
 | Full page/component acceptance inventory | Pending |
 
 ## Git integration state
-- Feature branch is **45 commits ahead and 5 commits behind** current `development` at last comparison.
+- Feature branch is **52 commits ahead and 5 commits behind** current `development` at last comparison.
 - `development` and `main` were identical at SHA `0339f608ea3055254128e7008210a1311838a14d`.
 - Merge base is `dde626971bcd499065f0e8e3212116a949aecd3e`.
 - Feature branch remains isolated. No write, merge, rebase or cherry-pick was made to development or main.
@@ -51,8 +53,8 @@
 - Server authorization remains authoritative; client-side scope is not an authorization boundary.
 
 ## NEXT_ACTION
-1. Finish current exact-head formatter, browser, SQLite/frontend/build, MySQL and security workflows.
-2. Review runtime route/API/policy contracts and map routes to UI pages.
-3. Audit Inertia navigation and shared props for performance and tenant/workspace state leakage.
-4. Integrate safe draft restore only into a verified low-risk form.
+1. Finish latest-head browser and full tests workflows; record exact results.
+2. Complete MySQL validation and re-run only if code changes require it.
+3. Review runtime route/API/policy contracts and map routes to UI pages.
+4. Audit Inertia navigation and shared props for performance and tenant/workspace state leakage.
 5. Keep owner-device WAMP and mobile acceptance pending until actually run.
