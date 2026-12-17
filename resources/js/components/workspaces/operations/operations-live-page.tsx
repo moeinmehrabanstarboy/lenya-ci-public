@@ -2193,10 +2193,7 @@ export default function OperationsLivePage({
                                                         );
                                                         set(
                                                             'unit_category',
-                                                            display(
-                                                                row.category,
-                                                                'custom',
-                                                            ),
+                                                            scalarString(row.category, 'custom'),
                                                         );
                                                         set(
                                                             'unit_ucum_code',
@@ -3620,17 +3617,21 @@ export default function OperationsLivePage({
                                         key: 'entered_quantity',
                                         label: 'مقدار ثبت‌شده',
                                         render: (row) =>
-                                            row.entered_quantity ??
-                                            row.counted_quantity,
+                                            display(
+                                                row.entered_quantity ??
+                                                    row.counted_quantity,
+                                            ),
                                     },
                                     {
                                         key: 'entered_unit_name',
                                         label: 'واحد شمارش',
                                         render: (row) =>
-                                            row.entered_unit_symbol ||
-                                            row.entered_unit_name ||
-                                            row.product_unit ||
-                                            'واحد پایه',
+                                            display(
+                                                row.entered_unit_symbol ||
+                                                    row.entered_unit_name ||
+                                                    row.product_unit ||
+                                                    'واحد پایه',
+                                            ),
                                     },
                                     {
                                         key: 'counted_quantity',
@@ -3661,9 +3662,11 @@ export default function OperationsLivePage({
                                         key: 'unit_symbol',
                                         label: 'واحد',
                                         render: (row) =>
-                                            row.unit_symbol ||
-                                            row.unit_name ||
-                                            '—',
+                                            display(
+                                                row.unit_symbol ||
+                                                    row.unit_name ||
+                                                    '—',
+                                            ),
                                     },
                                     {
                                         key: 'available_quantity',
@@ -3697,16 +3700,19 @@ export default function OperationsLivePage({
                                         key: 'entered_quantity',
                                         label: 'مقدار ثبت‌شده',
                                         render: (row) =>
-                                            row.entered_quantity ??
-                                            row.quantity,
+                                            display(
+                                                row.entered_quantity ?? row.quantity,
+                                            ),
                                     },
                                     {
                                         key: 'entered_unit_name',
                                         label: 'واحد ورودی',
                                         render: (row) =>
-                                            row.entered_unit_symbol ||
-                                            row.entered_unit_name ||
-                                            'واحد پایه',
+                                            display(
+                                                row.entered_unit_symbol ||
+                                                    row.entered_unit_name ||
+                                                    'واحد پایه',
+                                            ),
                                     },
                                     {
                                         key: 'quantity',
@@ -3742,12 +3748,14 @@ export default function OperationsLivePage({
                                         key: 'entered_unit_name',
                                         label: 'واحد ورودی',
                                         render: (row) =>
-                                            row.entered_unit_symbol ||
-                                            row.entered_unit_name ||
-                                            row.stock_unit_symbol ||
-                                            row.stock_unit_name ||
-                                            row.product_unit ||
-                                            'واحد پایه',
+                                            display(
+                                                row.entered_unit_symbol ||
+                                                    row.entered_unit_name ||
+                                                    row.stock_unit_symbol ||
+                                                    row.stock_unit_name ||
+                                                    row.product_unit ||
+                                                    'واحد پایه',
+                                            ),
                                     },
                                     {
                                         key: 'quantity',
