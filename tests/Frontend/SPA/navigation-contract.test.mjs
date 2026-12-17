@@ -37,6 +37,7 @@ const [
     dataExchangeIndex,
     loyaltyIndex,
     loyaltyMember,
+    payrollReports,
 ] = await Promise.all([
     readFile(
         new URL('../../../resources/js/components/app-content.tsx', import.meta.url),
@@ -88,6 +89,10 @@ const [
     ),
     readFile(
         new URL('../../../resources/js/pages/workspaces/loyalty/member.tsx', import.meta.url),
+        'utf8',
+    ),
+    readFile(
+        new URL('../../../resources/js/pages/workspaces/payroll/reports/index.tsx', import.meta.url),
         'utf8',
     ),
 ]);
@@ -190,4 +195,11 @@ void test('page and component modules do not use native anchors for internal nav
             file.pathname + ' must use the Inertia router for internal navigation.',
         );
     }
+});
+
+
+void test('payroll report GET filters use the Inertia Form component', () => {
+    assert.match(payrollReports, /import \\{ Form, Head, Link \\} from '@inertiajs\\/react'/);
+    assert.match(payrollReports, /<Form[\\s\\S]*?method="get"[\\s\\S]*?preserveScroll: true/);
+    assert.doesNotMatch(payrollReports, /<form[\\s\\S]*?method="get"/);
 });
