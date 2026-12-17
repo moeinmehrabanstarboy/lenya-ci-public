@@ -57,3 +57,5 @@ The full Laravel suite against MySQL 8.4 passed. Database initialization, applic
 - Added test_dashboard_partial_reload_can_request_the_shared_tenancy_contract.
 - Source commit: dfbff2169449bdeb9429b495ebab9dd3920c64ba; spacing-only follow-up: de84cfc324c306ca45663d569b4a180e0ea61a3e.
 - GitHub Actions reports no workflow run for the new head at the time of this report. These tests are pending; no local PHPUnit run was available in this environment.
+
+- Extended TenantSwitchTest to assert that the next dashboard Inertia response uses the target tenant/workspace and does not include the previous tenant's workspace. Commit: 7ff37aae847606c510af47c4f1df206472ecdc88. This new test also awaits execution; GitHub reports no checks/runs for the new head.
