@@ -5019,3 +5019,11 @@ All validation below ran against feature HEAD `41df52134434a293a272a589d7be479c1
 5. تا اجازه صریح، هیچ ادغامی به `development` یا `main` انجام نشود.
 
 **وضعیت:** دامنه مأموریت و مدرک ویدئویی اکنون با مثال احراز هویت ویدیویی پوشش داده شده است؛ هنوز منتظر CI نهایی و QA لوکال است و آماده ادغام اعلام نمی‌شود.
+
+
+## پیگیری TypeScript و قالب‌بندی صفحه جزئیات کاربر (2026-12-17)
+- آخرین commit کد: `edad0b53c7e7318b0c16876794aabef2f85f38e8`؛ آخرین commit مستند قبلی: `671349a7e67444dcbcc1a7ad140f2ac729420166`.
+- run `50137466810` روی commit `8b07181...`: TypeScript check موفق شد و lint بدون هشدار بود؛ مرحله static quality فقط به‌دلیل فرمت فایل `resources/js/pages/admin/missions/user.tsx` شکست خورد.
+- همان فایل بازقالب‌بندی شد (commit `edad0b53...`)؛ نتیجه formatter روی این نسخه هنوز تأیید نشده است.
+- runهای جدید برای نسخه فعلی: tests `50138567445` و security audit `50138567448` در صف/در حال اجرا؛ run MySQL `50138147773` مربوط به تغییرات backend و پشتیبانی ویدئو هنوز در صف است.
+- اقدام بعدی: منتظر نتیجه formatter/TypeScript و اجرای Feature/Frontend tests روی HEAD فعلی؛ سپس MySQL 8.4، OpenAPI lint، build و security را تأیید کن. اگر formatter دوباره شکست خورد، خروجی دقیق Oxfmt را مبنا قرار بده و فایل را اصلاح کن.
