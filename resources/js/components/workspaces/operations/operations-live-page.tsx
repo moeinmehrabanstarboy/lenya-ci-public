@@ -1081,7 +1081,7 @@ export default function OperationsLivePage({
     const unitsForProduct = (productId: string, purpose: string, allowAlternates = true): Row[] => {
         const product = products.find((item) => Number(item.id) === Number(productId));
         if (!product) return [];
-        const baseUnitId = String(product.unit_id ?? '');
+        const baseUnitId = scalarString(product.unit_id);
         const allowed = new Set<string>(baseUnitId ? [baseUnitId] : []);
 
         if (allowAlternates) {
@@ -1985,7 +1985,7 @@ export default function OperationsLivePage({
                                         const category = val('unit_category_filter', 'all');
                                         const matchesQuery = query === '' || [
                                             unit.name, unit.symbol, unit.code, unit.ucum_code, unit.category,
-                                        ].some((value) => String(value ?? '').toLocaleLowerCase().includes(query));
+                                        ].some((value) => scalarString(value).toLocaleLowerCase().includes(query));
                                         return matchesQuery && (category === 'all' || String(unit.category) === category);
                                     })
                                     .sort((a, b) => String(a.category).localeCompare(String(b.category)) || String(a.name).localeCompare(String(b.name)))}
@@ -2768,7 +2768,7 @@ export default function OperationsLivePage({
                                 onChange={(v) => {
                                     set('product_id', v);
                                     const selected = products.find((item) => Number(item.id) === Number(v));
-                                    set('adjustment_unit_id', String(selected?.unit_id ?? ''));
+                                    set('adjustment_unit_id', scalarString(selected?.unit_id));
                                 }}
                                 options={optionRows(
                                     products.filter(
@@ -2828,7 +2828,7 @@ export default function OperationsLivePage({
                                 <>
                                     <SelectField
                                         label="واحد مقدار"
-                                        value={val('adjustment_unit_id', String(products.find((product) => Number(product.id) === Number(val('product_id')))?.unit_id ?? ''))}
+                                        value={val('adjustment_unit_id', scalarString(products.find((product) => Number(product.id) === Number(val('product_id')))?.unit_id))}
                                         onChange={(v) => set('adjustment_unit_id', v)}
                                         options={unitSelectOptions(unitsForProduct(val('product_id'), 'inventory'))}
                                         required
@@ -2929,7 +2929,7 @@ export default function OperationsLivePage({
                                 onChange={(v) => {
                                     set('transfer_product_id', v);
                                     const selected = products.find((item) => Number(item.id) === Number(v));
-                                    set('transfer_unit_id', String(selected?.unit_id ?? ''));
+                                    set('transfer_unit_id', scalarString(selected?.unit_id));
                                 }}
                                 options={optionRows(
                                     products.filter(
@@ -2969,7 +2969,7 @@ export default function OperationsLivePage({
                             />
                             <SelectField
                                 label="واحد مقدار"
-                                value={val('transfer_unit_id', String(products.find((product) => Number(product.id) === Number(val('transfer_product_id')))?.unit_id ?? ''))}
+                                value={val('transfer_unit_id', scalarString(products.find((product) => Number(product.id) === Number(val('transfer_product_id')))?.unit_id))}
                                 onChange={(v) => set('transfer_unit_id', v)}
                                 options={unitSelectOptions(unitsForProduct(val('transfer_product_id'), 'inventory'))}
                                 required
@@ -3105,12 +3105,12 @@ export default function OperationsLivePage({
                                                                 ? {
                                                                     ...item,
                                                                     product_id: value,
-                                                                    unit_id: String(selectedProduct?.unit_id ?? ''),
+                                                                    unit_id: scalarString(selectedProduct?.unit_id),
                                                                 }
                                                                 : item,
                                                         ),
                                                     );
-                                                }
+                                                }}
                                                 options={optionRows(choices)}
                                                 required
                                                 onEmptyClick={() =>
@@ -3121,7 +3121,7 @@ export default function OperationsLivePage({
                                             />
                                             <SelectField
                                                 label="واحد شمارش"
-                                                value={line.unit_id || String(choices.find((item) => String(item.id) === line.product_id)?.unit_id ?? '')}
+                                                value={line.unit_id || scalarString(choices.find((item) => String(item.id) === line.product_id)?.unit_id)}
                                                 onChange={(unitId) =>
                                                     setStocktakeLines((old) => old.map((item, itemIndex) =>
                                                         itemIndex === index ? { ...item, unit_id: unitId } : item,
