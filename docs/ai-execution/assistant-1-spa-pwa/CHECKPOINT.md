@@ -212,3 +212,13 @@ Latest observed GitHub Actions state:
 - Exact-head CI for 3051f327b15717299e46a9a16b66ba34ab53c964 had begun; MySQL job was queued at last poll. No frontend or backend test pass is claimed yet.
 - Remaining before SPA acceptance: run exact-head typecheck/contracts/build/PHP tests and fix any failures; add or execute authenticated browser acceptance for internal navigation (zero additional Document requests), Back/Forward, persistent shell/state, scroll, tenant/workspace switches and network/error recovery; complete owner WAMP acceptance. Existing Inertia progress indicator and Link prefetch are already configured; this slice closes confirmed hard-navigation gaps rather than replacing the framework.
 - Governance: main untouched; no merge/rebase/cherry-pick performed.
+
+
+## SPA navigation audit follow-up — 2026-12-17
+
+- Latest code/test commit for the navigation sweep: ab8895c3c509461f984a410695d9dbc64bace500. Checkpoint documentation is being updated on development after this code/test commit.
+- Verified JSX link tag pairing after conversion in the AI experience, data exchange, loyalty and operations live navigation surfaces. Native anchors remaining in the audited page/component modules are for file downloads/exports, explicit external/new-tab destinations, in-page fragment navigation, and the explicit PWA update reload action.
+- Expanded tests/Frontend/SPA/navigation-contract.test.mjs to guard the identified internal navigation paths and router.visit usage. This is included by package.json test:frontend:contracts.
+- Latest exact-head CI observation for the code/test change: the MySQL job was still in progress; no completed exact-head frontend contract, TypeScript, build or full PHP test result was available. Do not mark the suite passed.
+- Current limitations: no authenticated real-browser run has yet demonstrated zero Document navigations for all audited routes, browser Back/Forward, preservation of workspace shell/state, or network interruption recovery. Owner-side WAMP acceptance remains outstanding.
+- Main remains unchanged at 0339f608ea3055254128e7008210a1311838a14d. Development is the only branch modified.
