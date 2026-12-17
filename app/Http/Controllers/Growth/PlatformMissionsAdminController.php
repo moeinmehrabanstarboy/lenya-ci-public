@@ -14,6 +14,7 @@ use App\Services\PlatformMissions\PointsLedgerService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Crypt;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
@@ -158,24 +159,49 @@ final class PlatformMissionsAdminController extends Controller
         return back()->with('success', $data['decision'] === 'approve' ? 'مأموریت تأیید و امتیاز ثبت شد.' : 'درخواست مأموریت رد شد.');
     }
 
-    public function evidence(Request $request, UserMissionProgress $submission)
+    public function downloadEvidence(Request $request, UserMissionProgress $submission)
     {
-        abort_unless(filled($submission->evidence_path) && Storage::disk('local')->exists($submission->evidence_path), 404);
+        $path = (string) $submission->evidence_path;
+        abort_unless(
+            Str::startsWith($path, 'platform-missions/evidence/') && ! str_contains($path, '..'),
+            404,
+        );
+        abort_unless(Storage::disk('local')->exists($path), 404);
+
+        try {
+            $content = Crypt::decryptString(Storage::disk('local')->get($path));
+        } catch (\\Throwable) {
+            abort(404);
+        }
 
         PlatformMissionAuditEvent::query()->create([
             'actor_user_id' => $request->user()->getKey(),
             'subject_user_id' => $submission->user_id,
-            'event_key' => 'mission.evidence_viewed',
+            'event_key' => 'mission.evidence_downloaded',
             'subject_type' => UserMissionProgress::class,
             'subject_id' => $submission->getKey(),
-            'metadata' => ['evidence_mime_type' => $submission->evidence_mime_type],
+            'metadata' => [
+                'evidence_mime_type' => $submission->evidence_mime_type,
+                'evidence_size_bytes' => $submission->evidence_size_bytes,
+            ],
             'occurred_at' => now(),
         ]);
 
-        $extension = pathinfo((string) $submission->evidence_original_name, PATHINFO_EXTENSION);
-        $downloadName = Str::slug(pathinfo((string) $submission->evidence_original_name, PATHINFO_FILENAME)).($extension ? '.'.Str::lower($extension) : '');
+        $downloadName = Str::of($submission->evidence_original_name ?: 'mission-evidence')
+            ->replaceMatches('/[\\r\\n"\\\\]/', '_')
+            ->toString();
 
-        return Storage::disk('local')->download($submission->evidence_path, $downloadName ?: 'mission-evidence');
+        return response()->streamDownload(
+            static function () use ($content): void {
+                echo $content;
+            },
+            $downloadName,
+            [
+                'Content-Type' => $submission->evidence_mime_type ?: 'application/octet-stream',
+                'Cache-Control' => 'private, no-store',
+                'X-Content-Type-Options' => 'nosniff',
+            ],
+        );
     }
 
     public function adjustPoints(Request $request, User $user, PointsLedgerService $points): RedirectResponse
