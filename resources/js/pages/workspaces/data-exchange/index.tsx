@@ -1,4 +1,4 @@
-import { Head, useForm } from '@inertiajs/react';
+import { Head, Link, useForm } from '@inertiajs/react';
 import type { FormEvent } from 'react';
 
 import { Button } from '@/components/ui/button';
@@ -473,7 +473,7 @@ export default function DataExchangeIndex({
                     </div>
                     <div className="divide-y">
                         {imports.data.map((item) => (
-                            <a
+                            <Link
                                 key={item.id}
                                 href={
                                     '/workspaces/' +
@@ -520,7 +520,7 @@ export default function DataExchangeIndex({
                     >
                         {imports.links.map((link, index) =>
                             link.url ? (
-                                <a
+                                <Link
                                     key={index}
                                     href={link.url}
                                     aria-current={
@@ -529,7 +529,7 @@ export default function DataExchangeIndex({
                                     className="rounded-md border px-3 py-2 text-xs"
                                 >
                                     {link.label.replace(/<[^>]*>/g, '')}
-                                </a>
+                                </Link>
                             ) : (
                                 <span
                                     key={index}
