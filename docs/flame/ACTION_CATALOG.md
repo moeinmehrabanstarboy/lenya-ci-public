@@ -2,7 +2,7 @@
 
 **Repository:** `moeinmehrabanstarboy/lenya-ci-public`  
 **Working branch:** `feature/flame-full-application-intelligence`  
-**Source revision audited:** `7b399754321833a75ac72ea07088fb4b7b5370ff`  
+**Source revision audited:** `af9488574f5e8667585cfc8a1817f65aa4ad95e8`  
 **Audit date:** 2026-12-17
 
 ## Scope and counting rules
