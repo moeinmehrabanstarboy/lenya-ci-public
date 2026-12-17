@@ -18,6 +18,25 @@ final class MeasurementUnitCatalogTest extends TestCase
         $this->assertSame('10000.0000', MeasurementUnitCatalog::convert('1', (object) $units['SYS-AREA-M2'], (object) $units['SYS-AREA-CM2']));
     }
 
+    public function test_small_standard_conversion_factor_keeps_precision_without_float_arithmetic(): void
+    {
+        $units = collect(MeasurementUnitCatalog::defaults())->keyBy('code');
+
+        $this->assertSame(
+            '0.0000010000',
+            \\App\\Support\\Operations\\Decimal::divideToPrecision(
+                $units['SYS-MASS-MG']['factor_to_base'],
+                $units['SYS-MASS-KG']['factor_to_base'],
+                10,
+            ),
+        );
+        $this->assertSame('0.0010', MeasurementUnitCatalog::convert(
+            '1000',
+            (object) $units['SYS-MASS-MG'],
+            (object) $units['SYS-MASS-KG'],
+        ));
+    }
+
     public function test_cross_dimension_conversions_are_rejected(): void
     {
         $units = collect(MeasurementUnitCatalog::defaults())->keyBy('code');

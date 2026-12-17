@@ -30,7 +30,7 @@ return new class extends Migration
             $table->unsignedBigInteger('from_unit_id');
             $table->unsignedBigInteger('to_unit_id');
             $table->string('purpose', 20)->default('all');
-            $table->decimal('factor', 20, 4);
+            $table->decimal('factor', 20, 10);
             $table->string('status', 20)->default('active');
             $table->timestamps();
 

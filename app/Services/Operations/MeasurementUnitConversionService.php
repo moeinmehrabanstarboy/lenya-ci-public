@@ -58,7 +58,7 @@ final class MeasurementUnitConversionService
         if ((string) $source->dimension === (string) $target->dimension
             && $source->factor_to_base !== null
             && $target->factor_to_base !== null) {
-            $factor = Decimal::divide((string) $source->factor_to_base, (string) $target->factor_to_base);
+            $factor = Decimal::divideToPrecision((string) $source->factor_to_base, (string) $target->factor_to_base, 10);
             $converted = MeasurementUnitCatalog::convert((string) $quantity, $source, $target);
 
             return [

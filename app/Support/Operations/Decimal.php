@@ -194,6 +194,42 @@ final class Decimal
         return [ltrim($quotient, '0') ?: '0', $remainder];
     }
 
+    /**
+     * Divide exact 4-decimal inputs while retaining a caller-selected result scale.
+     * Used for conversion factors, which may be smaller than the stock quantity precision.
+     */
+    public static function divideToPrecision(
+        string|int|float $a,
+        string|int|float $b,
+        int $precision = 10,
+    ): string {
+        if ($precision < 0 || $precision > 10) {
+            throw new InvalidArgumentException('Requested decimal precision is outside the supported range.');
+        }
+
+        [$leftSign, $left] = self::scaled($a);
+        [$rightSign, $right] = self::scaled($b);
+        if ($right === '0') {
+            throw new InvalidArgumentException('Division by zero.');
+        }
+
+        [$quotient, $remainder] = self::divideDigits($left.str_repeat('0', $precision), $right);
+        if (self::compareDigits(self::multiplySmallDigits($remainder, 2), $right) >= 0) {
+            $quotient = self::addDigits($quotient, '1');
+        }
+
+        $quotient = str_pad($quotient, $precision + 1, '0', STR_PAD_LEFT);
+        $integer = $precision === 0 ? $quotient : substr($quotient, 0, -$precision);
+        $fraction = $precision === 0 ? '' : '.'.substr($quotient, -$precision);
+        if (strlen(ltrim($integer, '0') ?: '0') > (20 - $precision)) {
+            throw new InvalidArgumentException('Decimal conversion factor exceeds its storage range.');
+        }
+
+        return ($leftSign * $rightSign < 0 && trim($quotient, '0') !== '' ? '-' : '')
+            .(ltrim($integer, '0') ?: '0')
+            .$fraction;
+    }
+
     public static function divide(string|int|float $a, string|int|float $b): string
     {
         [$leftSign, $left] = self::scaled($a);

@@ -78,8 +78,8 @@ final class MeasurementUnitCatalog
                 throw new InvalidArgumentException('Negative quantities are not convertible.');
             }
 
-            $factor = Decimal::divide((string) $from->factor_to_base, (string) $to->factor_to_base);
-            $converted = Decimal::multiply((string) $quantity, $factor);
+            $baseQuantity = Decimal::multiply((string) $quantity, (string) $from->factor_to_base);
+            $converted = Decimal::divide($baseQuantity, (string) $to->factor_to_base);
 
             if (Decimal::compare($quantity, '0') > 0 && Decimal::compare($converted, '0') === 0) {
                 throw ValidationException::withMessages([
