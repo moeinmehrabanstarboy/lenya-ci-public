@@ -11,7 +11,7 @@ final class PlatformMissionsServiceProvider extends ServiceProvider
     {
         Schedule::command('platform-missions:expire-points --limit=500')
             ->everyMinute()
-            ->withoutOverlapping();
+            ->withoutOverlapping(2);
 
         Schedule::command('platform-missions:notify-expiring-points --limit=1000')
             ->dailyAt('08:00')
@@ -20,7 +20,7 @@ final class PlatformMissionsServiceProvider extends ServiceProvider
 
         Schedule::command('platform-missions:expire-reward-grants --limit=500')
             ->everyMinute()
-            ->withoutOverlapping();
+            ->withoutOverlapping(2);
 
         Schedule::command('platform-missions:purge-expired-evidence --limit=500')
             ->dailyAt('01:10')
