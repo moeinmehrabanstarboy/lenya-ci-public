@@ -248,6 +248,85 @@ final class VerticalOperationsReadToolTest extends TestCase
         }
     }
 
+
+    public function test_reservation_and_waitlist_reads_filter_guest_identity_for_restaurant_and_gaming(): void
+    {
+        $cases = [
+            [
+                'business_type' => 'restaurant',
+                'module' => 'restaurant',
+                'waitlist_section' => 'waitlist',
+                'reservation_section' => 'reservations',
+                'create' => function (User $owner, Workspace $workspace, Branch $branch): void {
+                    $service = app(\App\Services\Restaurant\RestaurantService::class);
+                    $service->createWaitlistEntry((int) $workspace->getKey(), (int) $branch->getKey(), $owner, [
+                        'guest_name' => 'Guest Identity Must Stay Private',
+                        'contact' => 'private-restaurant-contact',
+                        'party_size' => 3,
+                        'idempotency_key' => 'restaurant-ai-read-waitlist-0001',
+                    ]);
+                    $service->createReservation((int) $workspace->getKey(), (int) $branch->getKey(), $owner, [
+                        'guest_name' => 'Reservation Identity Must Stay Private',
+                        'contact' => 'private-restaurant-reservation',
+                        'party_size' => 2,
+                        'starts_at' => now()->addDays(2)->setTime(18, 0)->toIso8601String(),
+                        'ends_at' => now()->addDays(2)->setTime(19, 30)->toIso8601String(),
+                        'idempotency_key' => 'restaurant-ai-read-reservation-0001',
+                    ]);
+                },
+            ],
+            [
+                'business_type' => 'gaming_center',
+                'module' => 'gaming',
+                'waitlist_section' => 'waitlist',
+                'reservation_section' => 'reservations',
+                'create' => function (User $owner, Workspace $workspace, Branch $branch): void {
+                    $service = app(\App\Services\Gaming\GamingCenterService::class);
+                    $service->createWaitlistEntry((int) $workspace->getKey(), (int) $branch->getKey(), $owner, [
+                        'guest_name' => 'Player Identity Must Stay Private',
+                        'contact' => 'private-gaming-contact',
+                        'device_type' => 'playstation',
+                        'party_size' => 2,
+                        'idempotency_key' => 'gaming-ai-read-waitlist-0001',
+                    ]);
+                    $service->createReservation((int) $workspace->getKey(), (int) $branch->getKey(), $owner, [
+                        'guest_name' => 'Gaming Reservation Identity Private',
+                        'contact' => 'private-gaming-reservation',
+                        'device_type' => 'playstation',
+                        'party_size' => 2,
+                        'duration_minutes' => 90,
+                        'starts_at' => now()->addDays(2)->setTime(18, 0)->toIso8601String(),
+                        'idempotency_key' => 'gaming-ai-read-reservation-0001',
+                    ]);
+                },
+            ],
+        ];
+
+        $provider = app(VerticalOperationsReadToolProvider::class);
+
+        foreach ($cases as $case) {
+            [$owner, , $workspace, $branch, $context] = $this->createBusinessContext($case['business_type']);
+            $case['create']($owner, $workspace, $branch);
+
+            foreach ([$case['waitlist_section'], $case['reservation_section']] as $section) {
+                $result = $provider->preview('vertical.records.read', [
+                    'module' => $case['module'],
+                    'section' => $section,
+                    'limit' => 10,
+                ], $context);
+
+                $this->assertSame($case['module'], $result['module']);
+                $this->assertSame($section, $result['section']);
+                $this->assertCount(1, $result['records']);
+
+                $encoded = json_encode($result['records'], JSON_THROW_ON_ERROR | JSON_UNESCAPED_UNICODE);
+                foreach (['guest_name', 'contact', 'Guest Identity Must Stay Private', 'private-', 'Player Identity Must Stay Private'] as $sensitiveValue) {
+                    $this->assertStringNotContainsString($sensitiveValue, $encoded);
+                }
+            }
+        }
+    }
+
     /** @return array{0: User, 1: Tenant, 2: Workspace, 3: Branch, 4: array<string, mixed>} */
     private function createBusinessContext(string $businessType): array
     {
