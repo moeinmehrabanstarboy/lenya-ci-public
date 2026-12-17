@@ -165,7 +165,7 @@ export default function LenyaAiExperience() {
                                 aria-hidden="true"
                                 className="lenya-ai-experience__profile-action"
                             />
-                        </a>
+                        </Link>
 
                         <div className="lenya-ai-experience__connection">
                             <span className="lenya-ai-experience__connection-indicator" />
