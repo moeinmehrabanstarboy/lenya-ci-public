@@ -54,7 +54,10 @@ void test('only the AI launcher uses the flame; the launcher retains voice and k
     assert.match(host, /onMicrophoneClick=\{openVoiceComposer\}/);
     assert.match(host, /showMicrophone=\{!open\}/);
     assert.match(visual, /data-visible=\{active && showMicrophone/);
-    assert.match(visual, /disabled=\{!active \|\| !showMicrophone/);
+    assert.match(
+        visual,
+        /disabled=\{\s*!active\s*\|\|\s*!showMicrophone\s*\|\|\s*!onMicrophoneClick\s*\|\|\s*microphoneBusy\s*\}/,
+    );
     assert.match(visual, /lenya-ai:flame-voice-start/);
     assert.match(visual, /lenya-ai:flame-voice-stop/);
     assert.match(visual, /onPointerDown=/);
@@ -132,7 +135,7 @@ void test('AI chat surfaces hide the redundant inner toolbar', () => {
     assert.ok(panel.includes('flame-assistant-panel__header'));
     assert.ok(host.includes('launcher={launcher}'));
     assert.ok(panel.includes('{launcher}'));
-    assert.ok(panel.includes('role="dialog"'));
+    assert.ok(panel.includes("role={open ? 'dialog' : undefined}"));
     assert.ok(panel.includes('dialog.querySelectorAll<HTMLElement>('));
     assert.ok(panelStyles.includes('.flame-assistant-overlay::before'));
 });
