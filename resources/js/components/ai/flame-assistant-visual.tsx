@@ -54,19 +54,15 @@ const glyphs = [
 const palette = [207, 270, 315, 350, 25, 207];
 const wakeFrames: Array<[number, number]> = [
     [0, 0],
-    [220, 0.012],
-    [500, 0.075],
-    [790, 0.28],
-    [1060, 0.66],
-    [1240, 0.92],
-    [1380, 0.1],
-    [1580, 0.58],
-    [1750, 0.3],
-    [1980, 0.88],
-    [2140, 0.16],
-    [2380, 1],
+    [150, 0.025],
+    [320, 0.13],
+    [520, 0.42],
+    [720, 0.78],
+    [880, 0.94],
+    [1020, 0.9],
+    [1220, 1],
 ];
-const sleepDuration = 720;
+const sleepDuration = 820;
 const orbitDuration = 1150;
 
 type Particle = {
@@ -234,28 +230,36 @@ export default function FlameAssistantVisual({
                 if (progress >= 1) eyeOpen = 0;
             }
 
-            // Narrow, mirrored visor slits give FAKI a focused, engineered expression.
+            // Larger mirrored visor geometry stays legible at the compact launcher size.
             const eyeY = base - flameHeight * 0.405;
-            const eyeSpread = Math.min(width * 0.09, scale * 0.16);
-            const eyeWidth = Math.max(8, Math.min(35, scale * 0.14));
-            const eyeHeight = Math.max(3.8, eyeWidth * 0.38);
+            const eyeSpread = Math.min(width * 0.115, scale * 0.2);
+            const eyeWidth = Math.max(10, Math.min(42, scale * 0.17));
+            const eyeHeight = Math.max(5.2, eyeWidth * 0.5);
 
             if (eyeOpen <= 0.012 && eyeMode !== 'waking') {
                 for (const side of [-1, 1]) {
                     context.save();
-                    context.globalAlpha *= 0.82;
+                    context.globalAlpha *= 0.9;
                     context.translate(cx + side * eyeSpread, eyeY);
                     context.rotate(-side * 0.055);
-                    context.strokeStyle = `hsla(${hue},100%,88%,.96)`;
-                    context.lineWidth = Math.max(1.2, scale * 0.0055);
+                    context.strokeStyle = `hsla(${hue},100%,91%,.98)`;
+                    context.lineWidth = Math.max(1.7, scale * 0.008);
                     context.lineCap = 'square';
                     context.lineJoin = 'miter';
                     context.shadowColor = `hsl(${hue},100%,72%)`;
-                    context.shadowBlur = 9;
+                    context.shadowBlur = 11;
                     context.beginPath();
-                    context.moveTo(-eyeWidth * 1.06, eyeHeight * 0.28);
-                    context.lineTo(-eyeWidth * 0.46, -eyeHeight * 0.16);
-                    context.lineTo(eyeWidth * 0.92, -eyeHeight * 0.38);
+                    context.moveTo(-eyeWidth * 1.08, eyeHeight * 0.3);
+                    context.lineTo(-eyeWidth * 0.45, -eyeHeight * 0.2);
+                    context.lineTo(eyeWidth * 0.92, -eyeHeight * 0.4);
+                    context.stroke();
+
+                    context.beginPath();
+                    context.moveTo(-eyeWidth * 0.28, eyeHeight * 0.58);
+                    context.lineTo(eyeWidth * 0.52, eyeHeight * 0.43);
+                    context.strokeStyle = 'rgba(116,231,255,0.62)';
+                    context.lineWidth = Math.max(0.9, scale * 0.004);
+                    context.shadowBlur = 4;
                     context.stroke();
                     context.restore();
                 }
@@ -263,7 +267,7 @@ export default function FlameAssistantVisual({
             }
 
             const eyeAlpha = Math.min(1, eyeOpen * 1.12);
-            const glowStrength = Math.pow(eyeOpen, 1.35);
+            const glowStrength = Math.pow(eyeOpen, 1.18);
 
             for (const side of [-1, 1]) {
                 context.save();
@@ -272,7 +276,7 @@ export default function FlameAssistantVisual({
                 context.rotate(-side * 0.055);
 
                 context.save();
-                context.scale(1, Math.max(0.045, eyeOpen));
+                context.scale(1, Math.max(0.06, eyeOpen));
 
                 const eyeFill = context.createLinearGradient(
                     -eyeWidth,
@@ -280,68 +284,69 @@ export default function FlameAssistantVisual({
                     eyeWidth,
                     0,
                 );
-                eyeFill.addColorStop(0, '#07182c');
-                eyeFill.addColorStop(0.48, '#123f5c');
-                eyeFill.addColorStop(1, '#52e7ff');
+                eyeFill.addColorStop(0, '#061729');
+                eyeFill.addColorStop(0.46, '#0b4a68');
+                eyeFill.addColorStop(1, '#69eaff');
 
                 context.beginPath();
-                context.moveTo(-eyeWidth, eyeHeight * 0.12);
-                context.lineTo(-eyeWidth * 0.58, -eyeHeight * 0.82);
-                context.lineTo(eyeWidth * 0.64, -eyeHeight * 0.62);
-                context.lineTo(eyeWidth, eyeHeight * 0.05);
-                context.lineTo(eyeWidth * 0.46, eyeHeight * 0.58);
-                context.lineTo(-eyeWidth * 0.64, eyeHeight * 0.4);
+                context.moveTo(-eyeWidth, eyeHeight * 0.14);
+                context.lineTo(-eyeWidth * 0.62, -eyeHeight * 0.92);
+                context.lineTo(eyeWidth * 0.5, -eyeHeight * 0.74);
+                context.lineTo(eyeWidth, eyeHeight * 0.02);
+                context.lineTo(eyeWidth * 0.62, eyeHeight * 0.67);
+                context.lineTo(-eyeWidth * 0.56, eyeHeight * 0.54);
                 context.closePath();
                 context.fillStyle = eyeFill;
-                context.shadowColor = `hsla(${hue},100%,68%,.98)`;
-                context.shadowBlur = 8 + 17 * glowStrength;
+                context.shadowColor = `hsla(${hue},100%,70%,.98)`;
+                context.shadowBlur = 10 + 18 * glowStrength;
                 context.fill();
 
-                context.shadowBlur = 3 + 7 * glowStrength;
-                context.lineWidth = Math.max(0.9, scale * 0.0042);
-                context.strokeStyle = `hsla(${hue},100%,88%,.92)`;
+                context.shadowBlur = 4 + 8 * glowStrength;
+                context.lineWidth = Math.max(1.25, scale * 0.0065);
+                context.strokeStyle = `hsla(${hue},100%,91%,.98)`;
                 context.stroke();
 
-                // A dark angular aperture replaces the oversized cartoon iris.
+                // The deep central aperture and bright core make the eyes read clearly, not like dots.
                 context.beginPath();
-                context.moveTo(-eyeWidth * 0.08, -eyeHeight * 0.45);
-                context.lineTo(eyeWidth * 0.24, -eyeHeight * 0.3);
-                context.lineTo(eyeWidth * 0.16, eyeHeight * 0.28);
-                context.lineTo(-eyeWidth * 0.12, eyeHeight * 0.35);
+                context.moveTo(-eyeWidth * 0.12, -eyeHeight * 0.55);
+                context.lineTo(eyeWidth * 0.2, -eyeHeight * 0.34);
+                context.lineTo(eyeWidth * 0.15, eyeHeight * 0.46);
+                context.lineTo(-eyeWidth * 0.14, eyeHeight * 0.55);
                 context.closePath();
-                context.fillStyle = '#04101f';
-                context.shadowBlur = 2;
+                context.fillStyle = '#03101d';
+                context.shadowBlur = 3;
                 context.fill();
 
                 context.beginPath();
-                context.moveTo(eyeWidth * 0.09, -eyeHeight * 0.23);
-                context.lineTo(eyeWidth * 0.15, eyeHeight * 0.22);
-                context.strokeStyle = '#c9fbff';
-                context.lineWidth = Math.max(0.8, scale * 0.0032);
+                context.moveTo(eyeWidth * 0.08, -eyeHeight * 0.28);
+                context.lineTo(eyeWidth * 0.15, eyeHeight * 0.38);
+                context.strokeStyle = '#d6fcff';
+                context.lineWidth = Math.max(1.1, scale * 0.005);
                 context.shadowColor = '#69eaff';
-                context.shadowBlur = 8 * glowStrength;
+                context.shadowBlur = 10 * glowStrength;
                 context.stroke();
 
-                // One razor-thin specular edge keeps the visor metallic, not cute.
+                // A crisp reflection along the upper visor edge adds definition at small sizes.
                 context.beginPath();
-                context.moveTo(-eyeWidth * 0.66, -eyeHeight * 0.48);
-                context.lineTo(eyeWidth * 0.48, -eyeHeight * 0.34);
-                context.strokeStyle = 'rgba(255,255,255,0.82)';
-                context.lineWidth = Math.max(0.7, scale * 0.0028);
-                context.shadowBlur = 0;
+                context.moveTo(-eyeWidth * 0.66, -eyeHeight * 0.56);
+                context.lineTo(eyeWidth * 0.46, -eyeHeight * 0.4);
+                context.strokeStyle = 'rgba(255,255,255,0.9)';
+                context.lineWidth = Math.max(0.9, scale * 0.0038);
+                context.shadowColor = '#c8f8ff';
+                context.shadowBlur = 3;
                 context.stroke();
                 context.restore();
 
                 context.beginPath();
-                context.moveTo(-eyeWidth * 1.08, -eyeHeight * 0.5);
-                context.lineTo(-eyeWidth * 0.5, -eyeHeight * 1.2);
-                context.lineTo(eyeWidth * 0.72, -eyeHeight * 0.88);
-                context.strokeStyle = `hsla(${(hue + 14) % 360},100%,88%,.92)`;
-                context.lineWidth = Math.max(1.2, scale * 0.0065);
+                context.moveTo(-eyeWidth * 1.1, -eyeHeight * 0.54);
+                context.lineTo(-eyeWidth * 0.52, -eyeHeight * 1.3);
+                context.lineTo(eyeWidth * 0.78, -eyeHeight * 1.02);
+                context.strokeStyle = `hsla(${(hue + 14) % 360},100%,91%,.96)`;
+                context.lineWidth = Math.max(1.5, scale * 0.0075);
                 context.lineCap = 'square';
                 context.lineJoin = 'miter';
                 context.shadowColor = `hsl(${hue},100%,72%)`;
-                context.shadowBlur = 7 + 7 * glowStrength;
+                context.shadowBlur = 8 + 7 * glowStrength;
                 context.stroke();
 
                 context.restore();

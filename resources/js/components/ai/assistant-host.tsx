@@ -92,18 +92,13 @@ function AssistantLauncher() {
     );
 
     return (
-        <>
-            {open ? (
-                <AssistantFloatingPanel
-                    onClose={closeAssistant}
-                    experienceMode={experienceMode}
-                    onModeChange={setExperienceMode}
-                    onStatusChange={handleStatusChange}
-                    launcher={launcher}
-                />
-            ) : (
-                launcher
-            )}
-        </>
+        <AssistantFloatingPanel
+            open={open}
+            onClose={closeAssistant}
+            experienceMode={experienceMode}
+            onModeChange={setExperienceMode}
+            onStatusChange={handleStatusChange}
+            launcher={launcher}
+        />
     );
 }

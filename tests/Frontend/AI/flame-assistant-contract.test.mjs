@@ -99,16 +99,25 @@ void test('full AI page uses the flame and retains text, voice-message and live-
     assert.match(experience, /navigationSection=\{navigationSection\}/);
 });
 
-void test('floating modal covers and centers over the application', () => {
+void test('floating modal uses a persistent accessible portal and transitions without unmounting the flame', () => {
     assert.ok(panel.includes('createPortal('));
     assert.ok(panel.includes('document.body'));
-    assert.ok(panel.includes('aria-modal="true"'));
+    assert.ok(panel.includes("role={open ? 'dialog' : undefined}"));
+    assert.ok(panel.includes('aria-modal={open ? true : undefined}'));
+    assert.ok(panel.includes('aria-hidden={!open}'));
+    assert.ok(panel.includes('inert={!open}'));
+    assert.ok(panel.includes("data-open={open ? 'true' : 'false'}"));
     assert.ok(panel.includes('event.target === event.currentTarget'));
+    assert.ok(panel.includes('if (!open) return;'));
     assert.ok(panelStyles.includes('.flame-assistant-overlay {'));
     assert.ok(panelStyles.includes('z-index: 2147483000;'));
-    assert.ok(panelStyles.includes('align-items: center;'));
-    assert.ok(panelStyles.includes('justify-content: center;'));
+    assert.ok(panelStyles.includes('pointer-events: none;'));
+    assert.ok(panelStyles.includes('transition: opacity 460ms'));
+    assert.ok(panelStyles.includes('transform 520ms cubic-bezier'));
+    assert.ok(panelStyles.includes('visibility: hidden;'));
     assert.ok(panelStyles.includes('height: min(92dvh, 52rem);'));
+    assert.match(host, /<AssistantFloatingPanel\s+open=\{open\}/);
+    assert.ok(host.includes('launcher={launcher}'));
 });
 
 void test('AI chat surfaces hide the redundant inner toolbar', () => {
@@ -156,13 +165,17 @@ void test('welcome content uses the extra vertical room left by the removed tool
     );
 });
 
-void test('flame eyes use a sharp mirrored visor instead of a cartoon iris', () => {
-    assert.ok(visual.includes('Narrow, mirrored visor slits'));
-    assert.ok(visual.includes("eyeFill.addColorStop(0, '#07182c')"));
-    assert.ok(visual.includes("eyeFill.addColorStop(1, '#52e7ff')"));
-    assert.ok(visual.includes('eyeWidth * 0.64, -eyeHeight * 0.62'));
+void test('flame eyes use a larger high-contrast angular visor with a readable inner core', () => {
+    assert.ok(visual.includes('Larger mirrored visor geometry'));
+    assert.ok(visual.includes('scale * 0.17'));
+    assert.ok(visual.includes('eyeWidth * 0.5'));
+    assert.ok(visual.includes("eyeFill.addColorStop(0, '#061729')"));
+    assert.ok(visual.includes("eyeFill.addColorStop(1, '#69eaff')"));
+    assert.ok(visual.includes('eyeWidth * 0.2, -eyeHeight * 0.34'));
+    assert.ok(visual.includes("context.strokeStyle = '#d6fcff'"));
     assert.ok(!visual.includes('const irisRadius'));
     assert.ok(visual.includes("eyeMode === 'sleeping'"));
+    assert.ok(visual.includes('[1220, 1]'));
 });
 
 void test('audio messages and media controls have readable contrast', () => {

@@ -16,12 +16,14 @@ const modes: Array<{ value: AiExperienceMode; label: string }> = [
 ];
 
 export default function AssistantFloatingPanel({
+    open,
     onClose,
     experienceMode,
     onModeChange,
     onStatusChange,
     launcher,
 }: {
+    open: boolean;
     onClose: () => void;
     experienceMode: AiExperienceMode;
     onModeChange: (mode: AiExperienceMode) => void;
@@ -32,6 +34,8 @@ export default function AssistantFloatingPanel({
     const panelRef = useRef<HTMLElement>(null);
 
     useEffect(() => {
+        if (!open) return;
+
         const dialog = dialogRef.current;
         const panel = panelRef.current;
         const previousOverflow = document.body.style.overflow;
@@ -81,16 +85,17 @@ export default function AssistantFloatingPanel({
             window.removeEventListener('keydown', handleKeyDown);
             document.body.style.overflow = previousOverflow;
         };
-    }, [onClose]);
+    }, [open, onClose]);
 
     return createPortal(
         <div
             ref={dialogRef}
             className="flame-assistant-overlay"
-            role="dialog"
-            aria-modal="true"
+            data-open={open ? 'true' : 'false'}
+            role={open ? 'dialog' : undefined}
+            aria-modal={open ? true : undefined}
             aria-label="پنل شناور Lenya AI"
-            tabIndex={-1}
+            tabIndex={open ? -1 : undefined}
             onClick={(event) => {
                 if (event.target === event.currentTarget) onClose();
             }}
@@ -99,6 +104,8 @@ export default function AssistantFloatingPanel({
                 ref={panelRef}
                 id="lenya-ai-floating-panel"
                 className="flame-assistant-panel dark flex min-h-0 w-full max-w-[680px] flex-col overflow-hidden rounded-[1.65rem] border shadow-2xl"
+                aria-hidden={!open}
+                inert={!open}
                 dir="rtl"
             >
                 <header className="flame-assistant-panel__header">

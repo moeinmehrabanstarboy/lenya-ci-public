@@ -11,17 +11,32 @@
         max(12px, env(safe-area-inset-left));
     isolation: isolate;
     background: transparent;
+    pointer-events: none;
+}
+
+.flame-assistant-overlay[data-open='true'] {
+    pointer-events: auto;
 }
 
 .flame-assistant-overlay::before {
     position: absolute;
     z-index: 0;
     inset: 0;
-    background: rgba(2, 7, 18, 0.72);
-    backdrop-filter: blur(14px) saturate(115%);
-    -webkit-backdrop-filter: blur(14px) saturate(115%);
+    background: rgba(2, 7, 18, 0.68);
+    backdrop-filter: blur(8px) saturate(108%);
+    -webkit-backdrop-filter: blur(8px) saturate(108%);
+    opacity: 0;
+    transition: opacity 460ms cubic-bezier(0.2, 0.75, 0.25, 1);
     content: '';
     pointer-events: none;
+}
+
+.flame-assistant-overlay[data-open='true']::before {
+    opacity: 1;
+}
+
+.flame-assistant-launcher {
+    pointer-events: auto;
 }
 
 .flame-assistant-panel {
@@ -63,8 +78,22 @@
         0 0 38px rgba(40, 119, 223, 0.12),
         inset 0 1px 0 rgba(255, 255, 255, 0.06);
     color-scheme: dark;
-    backdrop-filter: blur(28px) saturate(135%);
-    animation: flame-panel-enter 260ms cubic-bezier(0.2, 0.75, 0.25, 1) both;
+    backdrop-filter: blur(12px) saturate(115%);
+    opacity: 0;
+    visibility: hidden;
+    pointer-events: none;
+    transform: translateY(12px) scale(0.987);
+    transition:
+        opacity 420ms ease,
+        transform 520ms cubic-bezier(0.2, 0.8, 0.2, 1),
+        visibility 520ms;
+}
+
+.flame-assistant-overlay[data-open='true'] .flame-assistant-panel {
+    opacity: 1;
+    visibility: visible;
+    pointer-events: auto;
+    transform: translateY(0) scale(1);
 }
 
 .flame-assistant-panel__header {
@@ -301,8 +330,10 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
+    .flame-assistant-overlay::before,
     .flame-assistant-panel {
-        animation: none;
+        transition-duration: 120ms;
+        transition-delay: 0ms;
     }
 
     .flame-assistant-panel__mode {
