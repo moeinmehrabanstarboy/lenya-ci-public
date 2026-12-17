@@ -90,3 +90,20 @@ Latest observed GitHub Actions state:
 - WAMP and physical-device tests have not been performed.
 - Remaining: map runtime routes to Policy/middleware/API/Tenant boundaries; map all `tenancy.*` consumers; measure query count/DB timing/payload size; audit Inertia navigation/history/partial/deferred props; test actual tenant/workspace changes; integrate draft UX only after low-risk form review.
 - Exact first next action: inspect all consumers of `tenancy.*` and create a source-backed consumer matrix before proposing shared-prop changes. Do not defer the whole tenancy object.
+
+
+## Latest continuation snapshot — 2026-12-17 (merge-readiness review)
+- Feature HEAD at start of review: `dc2d0dedd4490428ad6a2c66055b993e0bee827b`; review document created in commit `c6da7d9f8b522ad18c9cf666c4529969f1cedd85`.
+- After status/task documentation updates, commits are `9d43160cebc76a5fb4d5e14c2d71c105f2205348` and `47830ab26a81ebec9af71b5671d5b47fccefc5fd`; this checkpoint update is the final documentation write in this continuation.
+- Current compare at review start: feature 64 ahead / 5 behind development; merge base `dde626971bcd499065f0e8e3212116a949aecd3e`.
+- `development` and `main` both remain at `0339f608ea3055254128e7008210a1311838a14d`.
+- Full SQLite/frontend/build workflow `50131864904`: completed successfully; all quality job steps passed.
+- Chromium PWA `50131875240`: success, 13/13.
+- Security audit `50131869477`: success.
+- MySQL 8.4 `50131523184`: success; full Laravel suite and migration rollback/reapply passed on code SHA `19a655e`. Backend/PHP source did not change between `19a655e` and `46bb243`.
+- Latest application/test code remains `46bb24348d2507c50ec46195ff7c45f6aec02159`; later commits through `dc2d0de` and this continuation's commits are documentation-only.
+- Created `MERGE-READINESS.md`: current decision is **not merge-ready**. Open items: complete `tenancy.*` consumer map; query/payload and browser performance measurements; route/API/policy/Tenant authorization audit; Inertia history/partial/deferred/state tests; page/component acceptance (0/132 and 0/93); WAMP and physical-device acceptance.
+- Target-side five commits from the merge base are `fba0c5c`, `4e4d2d7`, `8cc39cf`, `0937328`, `0339f60`. Aggregate target-side diff is limited to `docs/DEVELOPMENT_CHECKPOINT.md` and `docs/product/platform-missions-and-rewards.md`; feature also changes the shared checkpoint, so conflict behavior must be simulated before integration.
+- The unrelated `WorkspaceTaxRegistrationController.php` and its route-registration-only test were flagged for separate review; the test does not prove authorization or end-to-end behavior.
+- No PR, merge, rebase, cherry-pick or update to `development`/`main` was performed. No authorization to reconcile branch history has been inferred from “continue”.
+- Exact next action: finish the consumer/authorization/SPA test audits on the feature branch; once ready, ask for explicit permission to reconcile the five target commits into the feature branch, then rerun exact-head CI and prepare the PR. Keep both protected branches untouched.
