@@ -107,3 +107,9 @@ await test('only rooms with at least one valid rate for the selected stay are se
     assert.match(wizard, /bookableRooms\.find/);
     assert.match(wizard, /bookableRooms\.map/);
 });
+
+await test('calendar controls announce selection and the current day accessibly', () => {
+    assert.match(wizard, /aria-current/);
+    assert.match(wizard, /aria-pressed/);
+    assert.match(wizard, /aria-label="مراحل ثبت رزرو"/);
+});
