@@ -12,7 +12,7 @@ This catalog records the tool definitions found in the current provider source f
 - `ActionsToolProvider`: **18** definitions (15 read, 3 write).
 - `SharedOperationsActionToolProvider`: **18** approved write definitions: seven create/draft actions, five scoped updates, five active/inactive status transitions and one product-specific unit conversion action for party, category, warehouse, measurement unit and product/service.
 - Conditional providers add: 3 vertical read tools, 1 private personal-finance read tool, 1 form-draft tool and 1 navigation tool.
-- Total distinct source-level keys across these providers: **54**; 33 are executable writes. The conversation-level list is filtered dynamically and the model tool list has a configurable maximum.
+- Total distinct source-level keys across these providers: **64**; 43 are executable writes. The conversation-level list is filtered dynamically and the model tool list has a configurable maximum.
 - `ToolRegistry` is the validated lifecycle registry for executable tools. `AiExtensionRegistry` supplies the broader model-facing catalog, including read-only, navigation and form-draft providers. They serve different parts of the runtime and should not be treated as interchangeable.
 
 ## Workspace ActionProvider definitions
@@ -70,6 +70,37 @@ This catalog records the tool definitions found in the current provider source f
 | `operations.product.create` | Create a product or service | `operations.manage` | `SharedOperationsService::storeProduct` |
 
 These actions are restricted to an active business Workspace. They use strict schemas, a server-generated action idempotency key for product creation, preview snapshots and the existing explicit approval lifecycle. They do not execute arbitrary routes or controller methods. Purchase and sales drafts are also available through strict schemas and the same approval lifecycle. Both operations create draft-only documents; they do not receive stock, post sales, reserve inventory or settle payment. Exact-head CI is pending.
+
+## Loyalty configuration actions
+
+| Tool key | Domain method | Boundary |
+|---|---|---|
+| `loyalty.tier.create` | `LoyaltyService::storeTier` | Configures a tier; no points are awarded |
+| `loyalty.reward.create` | `LoyaltyService::storeReward` | Creates a reward definition; no redemption occurs |
+| `loyalty.reward.status.set` | `LoyaltyService::setRewardActive` | Activates/deactivates a reward under domain usage/date constraints |
+| `loyalty.campaign.draft.create` | `LoyaltyService::storeCampaign` | Draft only; no points are awarded and no member communications are sent |
+
+All require `operations.manage` and explicit approval. Membership status changes and campaign activation/award remain withheld because they trigger external member communications or bulk point changes.
+
+## Project accounting actions
+
+| Tool key | Domain method | Boundary |
+|---|---|---|
+| `projects.project.create` | `ProjectAccountingService::createProject` | Creates project metadata; budget is not posted to finance |
+| `projects.daily_log.create` | `ProjectAccountingService::createDailyLog` | Creates auditable daily log; does not approve progress or post costs |
+
+Both require `projects.manage`, contracting profile support, workspace scope and server-derived idempotency.
+
+## Manufacturing actions
+
+| Tool key | Domain method | Boundary |
+|---|---|---|
+| `manufacturing.work_center.create` | `ManufacturingService::storeWorkCenter` | Branch/workspace scope and shift capacity checks |
+| `manufacturing.work_station.create` | `ManufacturingService::storeWorkStation` | Requires an active accessible work center |
+| `manufacturing.bom.draft.create` | `ManufacturingService::storeBom` | Draft BOM only; no approval or stock movement |
+| `manufacturing.production_order.draft.create` | `ManufacturingService::createProductionOrder` | Planned order only; no reservation, consumption or output |
+
+All require `manufacturing.manage`, industrial profile support, preview, approval and trusted action idempotency. BOM approval, material reservation/consumption, WIP and production output are separate higher-risk operations.
 
 ## Vertical operations actions
 
@@ -235,4 +266,4 @@ Official references:
 
 ## Full application coverage
 
-The complete domain-by-domain gap inventory is maintained in [OPERATION_COVERAGE_MATRIX.md](OPERATION_COVERAGE_MATRIX.md). It distinguishes model-facing reads, approved writes, human-only operations and not-yet-integrated route families. The current 54 source-level keys are still partial coverage of the application; do not describe them as unrestricted full-app control.
+The complete domain-by-domain gap inventory is maintained in [OPERATION_COVERAGE_MATRIX.md](OPERATION_COVERAGE_MATRIX.md). It distinguishes model-facing reads, approved writes, human-only operations and not-yet-integrated route families. The current 64 source-level keys are still partial coverage of the application; do not describe them as unrestricted full-app control.
