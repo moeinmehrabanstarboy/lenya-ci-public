@@ -1,4 +1,4 @@
-import PwaStatus from '@/components/pwa/pwa-status';
+import { PwaStatus } from '@/components/pwa/pwa-status';
 import WorkflowReturnBanner from '@/components/workspaces/WorkflowReturnBanner';
 import AppLayoutTemplate from '@/layouts/app/app-sidebar-layout';
 import type { BreadcrumbItem } from '@/types';
