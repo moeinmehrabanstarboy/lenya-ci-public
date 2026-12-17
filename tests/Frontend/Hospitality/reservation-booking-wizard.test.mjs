@@ -170,6 +170,9 @@ await test('stage content transitions are animated and respect reduced-motion pr
 
     assert.match(wizard, /key=\{step\}/);
     assert.match(wizard, /hospitality-reservation-step/);
+    assert.match(wizard, /stepRegionRef\.current\?\.focus\(\)/);
+    assert.match(wizard, /ref=\{stepRegionRef\}/);
+    assert.match(wizard, /tabIndex=\{-1\}/);
     assert.match(styles, /hospitality-reservation-step-enter/);
     assert.match(styles, /prefers-reduced-motion:\s*reduce/);
 });
