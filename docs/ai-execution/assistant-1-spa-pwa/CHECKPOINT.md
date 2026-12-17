@@ -184,3 +184,13 @@ Latest observed GitHub Actions state:
 - Current compare: feature 96 commits ahead / 5 behind development; merge base `dde626971bcd499065f0e8e3212116a949aecd3e`.
 - `development` and `main` remain identical at `0339f608ea3055254128e7008210a1311838a14d`; no change, merge, rebase or cherry-pick was made to either.
 - Next: wait for exact source/test workflows to complete; diagnose why GitHub still reports mergeable=false using a refreshed PR state; only merge to development after mergeability is true and required checks pass. Preserve main untouched.
+
+
+## Navigation regression continuation — 2026-12-17
+- Working branch is now `development`; SPA/PWA feature PR #167 is already represented in development. Latest application/test head before checkpoint documentation: `ae4755f0e404d22dc3416cabf7367c3f44782753`.
+- Root checkpoint update: `d5282d99960f2194b67cfade16ea0782f8c1c722`.
+- Fixed partial reload request headers, corrected tenant switch expectation to reflect request-scoped CurrentWorkspace, and corrected the PWA named-export regex. Source/test commits: `a4687fc`, `ebf0c2b`, `009582b`, `ae4755f`.
+- Previous exact-head test runs exposed 2 backend assertions and one frontend lint parse issue; corrections are committed but exact-head checks have not yet been returned.
+- User's DevTools screenshot had Doc filter selected and 0/5 Document requests; this supports (but does not prove universally) Inertia SPA navigation.
+- Remaining: exact-head CI, authenticated browser navigation/history test, full internal-link audit, 132-page/93-component acceptance, tenant/workspace switch stress, and WAMP acceptance.
+- Continue on development only; main untouched; no merge.
