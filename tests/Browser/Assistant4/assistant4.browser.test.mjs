@@ -528,9 +528,7 @@ void describe('Lenya AI Assistant 4 browser and accessibility QA', () => {
         await openFixture({ showLauncher: true });
 
         const launcher = page.locator('.flame-assistant-launcher');
-        const flameButton = launcher.locator(
-            '.flame-assistant-visual__stage',
-        );
+        const flameButton = launcher.locator('.flame-assistant-visual__stage');
         await flameButton.waitFor({ state: 'visible' });
 
         const initial = await launcher.boundingBox();
