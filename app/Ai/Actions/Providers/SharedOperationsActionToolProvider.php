@@ -218,14 +218,14 @@ final class SharedOperationsActionToolProvider implements ExecutableAiToolProvid
             'input_schema' => [
                 'type' => 'object',
                 'additionalProperties' => false,
-                'required' => ['product_id', 'name', 'type', 'unit_id'],
+                'required' => ['product_id', 'name', 'type', 'unit_id', 'expected_revision', 'category_id'],
                 'properties' => [
                     'product_id' => ['type' => 'integer', 'minimum' => 1],
                     'name' => ['type' => 'string', 'minLength' => 1, 'maxLength' => 180],
                     'type' => ['type' => 'string', 'enum' => ['product', 'service']],
                     'unit_id' => ['type' => 'integer', 'minimum' => 1],
                     'expected_revision' => ['type' => 'integer', 'minimum' => 1],
-                    'category_id' => ['type' => 'integer', 'minimum' => 1],
+                    'category_id' => ['type' => ['integer', 'null'], 'minimum' => 1],
                     'barcode' => ['type' => 'string', 'maxLength' => 100],
                     'description' => ['type' => 'string', 'maxLength' => 5000],
                     'track_inventory' => ['type' => 'boolean'],
