@@ -11,6 +11,7 @@ use App\Support\Tenancy\CurrentTenant;
 use App\Support\Workspaces\CurrentWorkspace;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Validation\ValidationException;
+use Illuminate\Support\Facades\DB;
 
 final class SharedOperationsActionToolProvider implements ExecutableAiToolProvider
 {
@@ -380,6 +381,36 @@ final class SharedOperationsActionToolProvider implements ExecutableAiToolProvid
             ];
         }
 
+        $definitions[] = [
+            ...$base,
+            'key' => 'operations.purchase.return.create',
+            'title' => 'ثبت برگشت خرید',
+            'description' => 'Return previously received purchase quantities to the supplier. This action records inventory return only; financial refunds and ledger entries are intentionally unavailable.',
+            'input_schema' => [
+                'type' => 'object',
+                'additionalProperties' => false,
+                'required' => ['order_id', 'reason', 'items'],
+                'properties' => [
+                    'order_id' => ['type' => 'integer', 'minimum' => 1],
+                    'reason' => ['type' => 'string', 'minLength' => 2, 'maxLength' => 180],
+                    'items' => [
+                        'type' => 'array',
+                        'minItems' => 1,
+                        'maxItems' => 100,
+                        'items' => [
+                            'type' => 'object',
+                            'additionalProperties' => false,
+                            'required' => ['order_item_id', 'quantity'],
+                            'properties' => [
+                                'order_item_id' => ['type' => 'integer', 'minimum' => 1],
+                                'quantity' => ['type' => 'number', 'exclusiveMinimum' => 0],
+                            ],
+                        ],
+                    ],
+                ],
+            ],
+        ];
+
         return $definitions;
     }
 
@@ -393,6 +424,7 @@ final class SharedOperationsActionToolProvider implements ExecutableAiToolProvid
         $subject = trim((string) ($arguments['name'] ?? match ($toolKey) {
             'operations.purchase.draft.create' => 'پیش‌نویس خرید',
             'operations.sale.draft.create' => 'پیش‌نویس فروش',
+            'operations.purchase.return.create' => 'برگشت خرید سفارش شماره '.(int) $arguments['order_id'],
             'operations.product.unit_conversion.set' => 'تبدیل واحد کالا شماره '.(int) $arguments['product_id'],
             'operations.party.status.set' => 'طرف تجاری شماره '.(int) $arguments['party_id'],
             'operations.category.status.set' => 'دسته‌بندی شماره '.(int) $arguments['category_id'],
@@ -402,6 +434,7 @@ final class SharedOperationsActionToolProvider implements ExecutableAiToolProvid
             'operations.inventory.adjust.create' => 'اصلاح موجودی کالا شماره '.(int) $arguments['product_id'],
             'operations.inventory.transfer.create' => 'انتقال کالای شماره '.(int) $arguments['product_id'],
             'operations.inventory.stocktake.record' => 'انبارگردانی انبار شماره '.(int) $arguments['warehouse_id'],
+            'operations.purchase.return.create' => 'برگشت خرید سفارش شماره '.(int) $arguments['order_id'],
             default => '',
         }));
 
@@ -419,6 +452,7 @@ final class SharedOperationsActionToolProvider implements ExecutableAiToolProvid
             'operations.product.create' => 'ثبت '.(($arguments['type'] ?? null) === 'service' ? 'خدمت' : 'کالا').' «'.$subject.'»',
             'operations.purchase.draft.create' => 'ایجاد پیش‌نویس خرید با '.count($arguments['items']).' ردیف در انبار شماره '.(int) $arguments['warehouse_id'],
             'operations.sale.draft.create' => 'ایجاد پیش‌نویس فروش با '.count($arguments['items']).' ردیف در انبار شماره '.(int) $arguments['warehouse_id'],
+            'operations.purchase.return.create' => 'ثبت برگشت '.count($arguments['items']).' ردیف از سفارش خرید شماره '.(int) $arguments['order_id'].'؛ بدون ثبت بازپرداخت مالی',
             'operations.party.status.set' => 'تغییر وضعیت طرف تجاری شماره '.(int) $arguments['party_id'].' به '.$arguments['status'],
             'operations.category.status.set' => 'تغییر وضعیت دسته‌بندی شماره '.(int) $arguments['category_id'].' به '.$arguments['status'],
             'operations.warehouse.status.set' => 'تغییر وضعیت انبار شماره '.(int) $arguments['warehouse_id'].' به '.$arguments['status'],
@@ -450,7 +484,7 @@ final class SharedOperationsActionToolProvider implements ExecutableAiToolProvid
      */
     public function execute(string $toolKey, array $arguments, array $trustedContext): array
     {
-        [$actor, , $workspace] = $this->workspaceScope($trustedContext);
+        [$actor, $tenant, $workspace] = $this->workspaceScope($trustedContext);
         $workspaceId = (int) $workspace->getKey();
 
         $recordId = match ($toolKey) {
@@ -487,6 +521,29 @@ final class SharedOperationsActionToolProvider implements ExecutableAiToolProvid
             'operations.inventory.adjust.create' => (function () use ($workspaceId, $actor, $arguments, $trustedContext): int { $this->operations->adjustInventory($workspaceId, $actor, [...$arguments, 'idempotency_key' => $this->actionIdempotencyKey($trustedContext)]); return (int) $arguments['product_id']; })(),
             'operations.inventory.transfer.create' => $this->operations->transferInventory($workspaceId, $actor, [...$arguments, 'idempotency_key' => $this->actionIdempotencyKey($trustedContext)]),
             'operations.inventory.stocktake.record' => $this->operations->recordStocktake($workspaceId, $actor, [...$arguments, 'idempotency_key' => $this->actionIdempotencyKey($trustedContext)]),
+            'operations.purchase.return.create' => (function () use ($workspaceId, $actor, $arguments, $trustedContext, $tenant): int {
+                $idempotencyKey = $this->actionIdempotencyKey($trustedContext);
+                $existingId = DB::table('operations_purchase_returns')
+                    ->where('tenant_id', $tenant->getKey())
+                    ->where('workspace_id', $workspaceId)
+                    ->where('idempotency_key', $idempotencyKey)
+                    ->value('id');
+
+                if ($existingId !== null) {
+                    return (int) $existingId;
+                }
+
+                $this->operations->returnPurchase($workspaceId, (int) $arguments['order_id'], $actor, [
+                    ...$arguments,
+                    'idempotency_key' => $idempotencyKey,
+                ]);
+
+                return (int) DB::table('operations_purchase_returns')
+                    ->where('tenant_id', $tenant->getKey())
+                    ->where('workspace_id', $workspaceId)
+                    ->where('idempotency_key', $idempotencyKey)
+                    ->value('id');
+            })(),
             default => throw new AuthorizationException('The requested operations action is unavailable.'),
         };
 
@@ -512,6 +569,7 @@ final class SharedOperationsActionToolProvider implements ExecutableAiToolProvid
             'operations.inventory.adjust.create' => 'inventory_adjustment',
             'operations.inventory.transfer.create' => 'inventory_transfer',
             'operations.inventory.stocktake.record' => 'stocktake',
+            'operations.purchase.return.create' => 'purchase_return',
             default => throw new AuthorizationException('The requested operations action is unavailable.'),
         };
 
@@ -602,7 +660,7 @@ final class SharedOperationsActionToolProvider implements ExecutableAiToolProvid
             'properties' => [
                 'record_id' => ['type' => 'integer', 'minimum' => 1],
                 'name' => ['type' => 'string', 'maxLength' => 180],
-                'kind' => ['type' => 'string', 'enum' => ['party', 'unit', 'product', 'category', 'warehouse', 'purchase_order', 'sale_order', 'product_unit_conversion', 'inventory_adjustment', 'inventory_transfer', 'stocktake']],
+                'kind' => ['type' => 'string', 'enum' => ['party', 'unit', 'product', 'category', 'warehouse', 'purchase_order', 'sale_order', 'product_unit_conversion', 'inventory_adjustment', 'inventory_transfer', 'stocktake', 'purchase_return']],
                 'status' => ['type' => 'string', 'enum' => ['created', 'draft_created', 'updated']],
             ],
         ];
