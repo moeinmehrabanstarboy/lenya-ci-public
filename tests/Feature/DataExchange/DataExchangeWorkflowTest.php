@@ -70,17 +70,33 @@ final class DataExchangeWorkflowTest extends TestCase
         [$owner, $tenant, $workspace] = $this->business('Import service file size limit');
         $workspaceId = (int) $workspace->getKey();
 
+        $oversizedPath = tempnam(sys_get_temp_dir(), 'lenya-import-limit-');
+        $this->assertNotFalse($oversizedPath);
+
+        $handle = fopen($oversizedPath, 'wb');
+        $this->assertIsResource($handle);
+
+        try {
+            // Create a sparse file: it has the required on-disk size without
+            // allocating a 10 MiB string in the PHPUnit process.
+            $this->assertTrue(ftruncate($handle, (10 * 1024 * 1024) + 1));
+        } finally {
+            fclose($handle);
+        }
+
         try {
             app(DataImportService::class)->upload(
                 $workspaceId,
                 $owner,
-                UploadedFile::fake()->create('oversized.csv', 10241),
+                new UploadedFile($oversizedPath, 'oversized.csv', 'text/csv', UPLOAD_ERR_OK, true),
                 'parties',
                 'import-oversized-file-0001',
             );
             $this->fail('The Data Import service must reject files larger than 10 MiB even when called without a controller.');
         } catch (ValidationException $exception) {
             $this->assertArrayHasKey('file', $exception->errors());
+        } finally {
+            @unlink($oversizedPath);
         }
 
         $this->assertDatabaseCount('data_imports', 0);
