@@ -29,6 +29,36 @@ class HospitalityReservationWorkflowTest extends TestCase
         parent::tearDown();
     }
 
+    public function test_reservation_wizard_page_only_exposes_booking_specific_props(): void
+    {
+        $fixture = $this->hospitalityFixture('هتل آزمون داده محدود رزرو');
+        $owner = $fixture['owner'];
+        $workspace = $fixture['workspace'];
+        $branch = $fixture['branch'];
+        $session = $fixture['session'];
+        $base = $fixture['base'];
+
+        $this->actingAs($owner)
+            ->withSession($session)
+            ->get(route('workspaces.hospitality.reservations.create', $base))
+            ->assertOk()
+            ->assertInertia(fn ($page) => $page
+                ->component('verticals/hospitality/reservations/create')
+                ->where('workspace.id', $workspace->getKey())
+                ->where('branch.id', $branch->getKey())
+                ->where('canManage', true)
+                ->where('canSettle', true)
+                ->where('canViewFinance', true)
+                ->has('financialAccounts')
+                ->missing('reservations')
+                ->missing('stays')
+                ->missing('tasks')
+                ->missing('rooms')
+                ->missing('roomTypes')
+                ->missing('rates')
+                ->missing('incomeCategories'));
+    }
+
     public function test_calendar_availability_marks_fully_booked_nights_but_not_checkout_day(): void
     {
         $fixture = $this->hospitalityFixture('هتل آزمون تقویم ظرفیت');
