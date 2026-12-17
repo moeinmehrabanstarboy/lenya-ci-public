@@ -3741,8 +3741,9 @@ export default function OperationsLivePage({
                                         key: 'entered_quantity',
                                         label: 'مقدار ثبت‌شده',
                                         render: (row) =>
-                                            row.entered_quantity ??
-                                            row.quantity,
+                                            display(
+                                                row.entered_quantity ?? row.quantity,
+                                            ),
                                     },
                                     {
                                         key: 'entered_unit_name',
