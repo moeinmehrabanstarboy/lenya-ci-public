@@ -130,7 +130,7 @@ class AppServiceProvider extends ServiceProvider
             app(MissionEvaluator::class)->evaluate($event->user, 'auth.email_verified');
         });
 
-}
+    }
 
     /**
      * Keep Growth admin traffic and content review mutations in isolated rate-limit buckets.
