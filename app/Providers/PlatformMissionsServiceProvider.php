@@ -13,6 +13,11 @@ final class PlatformMissionsServiceProvider extends ServiceProvider
             ->everyMinute()
             ->withoutOverlapping();
 
+        Schedule::command('platform-missions:notify-expiring-points --limit=1000')
+            ->dailyAt('08:00')
+            ->timezone(config('platform_missions.timezone', 'Asia/Tehran'))
+            ->withoutOverlapping(60);
+
         Schedule::command('platform-missions:expire-reward-grants --limit=500')
             ->everyMinute()
             ->withoutOverlapping();
