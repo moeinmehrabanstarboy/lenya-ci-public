@@ -4,9 +4,9 @@
 **Repository:** \`moeinmehrabanstarboy/lenya-ci-public\`  
 **Work branch:** \`feature/flame-full-application-intelligence\`  
 **Base SHA:** \`0339f608ea3055254128e7008210a1311838a14d\`  
-**Branch HEAD when this checkpoint was prepared:** \`82ab5ae15ad0a4a207ea80f2baf9c49214e365c3\`  
-**Last application-code HEAD:** \`5d9da1e6fb9c51651d842ed60c1383c06fdd938c\`  
-**PR / merge:** none; no merge performed.
+**Branch HEAD before this checkpoint refresh:** \`81ae7994229a0fc00d2bf7d893c4ebd71589c7d2\`  
+**Last application-code HEAD:** \`8970a7f8dc920d6b972ca83238b4c3d568aa3362\`  
+**PR / merge:** Draft PR #166 is open against development; no merge performed.
 
 ## Mission
 
@@ -301,3 +301,58 @@ Only Security Audit is currently verified green. Do not mark the branch fully va
 5. Keep PR #166 Draft. No merge, rebase, force-push, reset or branch deletion. Merge to `development` only after all release gates pass and the owner explicitly authorizes it. Keep `main` untouched.
 
 **Status:** formatting repair committed; exact-head CI is queued/in progress. Not merge-ready.
+
+
+## Resume update — expanded Shared Operations action coverage (2026-12-17)
+
+### Branch and governance
+- Work branch: feature/flame-full-application-intelligence.
+- Latest implementation/test commit: 8970a7f8dc920d6b972ca83238b4c3d568aa3362.
+- Latest documentation commit before this checkpoint refresh: 81ae7994229a0fc00d2bf7d893c4ebd71589c7d2.
+- development remains at 0339f608ea3055254128e7008210a1311838a14d; feature branch is 84 commits ahead and 0 behind.
+- main and development compare identical at 0339f608ea3055254128e7008210a1311838a14d.
+- PR #166 remains Draft, open and unmerged, targeting development at that same base SHA.
+- No changes were made to development or main; no merge, rebase, force-push, reset or branch deletion.
+- No Flame visual, animation, color, microphone, launcher or panel source file was changed.
+
+### New executable operations
+Added app/Ai/Actions/Providers/SharedOperationsActionToolProvider.php and registered it in ActionsServiceProvider. It adds five specific tools, not a generic route executor:
+1. operations.party.create → SharedOperationsService::storeParty
+2. operations.category.create → SharedOperationsService::storeCategory
+3. operations.warehouse.create → SharedOperationsService::storeWarehouse
+4. operations.unit.create → SharedOperationsService::storeUnit
+5. operations.product.create → SharedOperationsService::storeProduct
+
+All require operations.manage, active business Workspace scope and explicit approval. They use strict per-tool schemas, fresh scope checks, preview snapshots and the existing ActionLifecycleService. Product idempotency is derived from the trusted action UUID. No controller dispatch, arbitrary URL, raw SQL or generic mutation endpoint is exposed.
+
+### Tests added
+- Added tests/Feature/Ai/Actions/SharedOperationsActionToolProviderTest.php.
+- It exercises party, category, warehouse, unit and product creation through Preview → explicit Approval → Execute.
+- It checks the business records are not created during preview and checks that a member without operations.manage does not see the write tools.
+- Exact-head CI is pending; these tests have not yet been reported green.
+
+### Catalog and operation matrix
+- docs/flame/ACTION_CATALOG.md now records 29 source-level keys, of which 8 are executable writes (3 existing plus 5 new).
+- Added docs/flame/OPERATION_COVERAGE_MATRIX.md, mapping the current capability and gaps across personal finance, business finance, shared operations, store, Hospitality, Restaurant, Gaming, Manufacturing, Projects, Payroll, Tax, Loyalty, Growth, integrations, subscriptions and account security.
+- Existing route inventory baseline remains 29 route files, 545 direct route declarations and 131 React pages; 69 AI navigation destinations are not equivalent to full operational coverage.
+
+### CI snapshot
+- New exact-head PR test workflow 50131666641 is pending/queued at last poll.
+- New exact-head security audit 50131666790 is queued.
+- New exact-head browser validation 50131666672 is queued.
+- New exact-head Persian voice validation 50131666648 is queued.
+- New exact-head Qwen inference validation 50131666631 is queued.
+- New exact-head payment gateway validation 50131666630 is queued.
+- New exact-head Operations MySQL validation 50131666726 is pending.
+- Earlier application candidate 05a0947c68eb3bada50e5d9353d4aa72b888eaa9 had a security audit success, but full SQLite was still running and MySQL migrations were still running when last checked. That result predates the five-action expansion and does not validate the current code.
+- Queued, skipped or cancelled jobs are not counted as passed. No exact-head green result is recorded yet.
+
+### Remaining full-coverage work
+- The five new actions cover only foundational Shared Operations setup. They do not complete all Shared Operations or all Lenya operations.
+- Still missing in Shared Operations: product/category/unit/warehouse update and status changes, unit conversions, inventory adjustment/transfer/stocktake, purchasing/sales lifecycle, receipts/returns, POS and cash-register operations.
+- Continue next with draft purchase/sale creation and other non-final operations. Keep posting, stock-impacting, financial settlement and external side effects behind separate risk policies and approval semantics; do not lower risk classifications to make them executable.
+- Then implement the remaining vertical, manufacturing, projects, finance, payroll, tax, loyalty, personal-finance and integration operation families according to docs/flame/OPERATION_COVERAGE_MATRIX.md.
+- Personal-finance writes need a dedicated personal-scope lifecycle; do not weaken the workspace-only ToolPermissionGuard.
+- Full coverage requires positive and negative authorization tests per operation, exact-head SQLite/MySQL/voice/browser CI, complete route/page reconciliation and owner-side WAMP acceptance.
+
+**Status:** five new approved Shared Operations writes are implemented and covered by tests, but exact-head CI is pending and full application operation coverage remains incomplete. Not merge-ready.
