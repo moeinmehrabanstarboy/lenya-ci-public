@@ -40,6 +40,14 @@ class HospitalityController extends Controller
         );
     }
 
+    public function reservationWizardPage(Request $request, int $workspace, int $branch, HospitalityService $hospitality): Response
+    {
+        return Inertia::render(
+            'verticals/hospitality/reservations/create',
+            $hospitality->pageData($workspace, $branch, $request->user()),
+        );
+    }
+
     public function reservationsPage(Request $request, int $workspace, int $branch, HospitalityService $hospitality): Response
     {
         return Inertia::render('verticals/hospitality/reservations/index', array_merge(
