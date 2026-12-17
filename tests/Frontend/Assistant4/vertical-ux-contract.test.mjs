@@ -1068,7 +1068,11 @@ void test('Hospitality deposit refunds require finance permission and post immut
     assert.ok(refund.includes('$this->assertFinancePermission('));
     assert.ok(refund.includes("->where('branch_id', $branch->id)"));
     assert.ok(refund.includes("->where('id', $reservationId)"));
-    assert.ok(refund.includes("$reservation->status !== 'cancelled'"));
+    assert.ok(
+        refund.includes(
+            "! in_array($reservation->status, ['cancelled', 'expired'], true)",
+        ),
+    );
     assert.ok(
         refund.includes('$reservation->deposit_ledger_entry_id === null'),
     );
@@ -1097,7 +1101,9 @@ void test('Hospitality deposit refunds require finance permission and post immut
     assert.ok(page.includes('reservation.deposit_refundable_amount ??'));
     assert.ok(
         page.includes('مانده قابل‌استرداد') &&
-            page.includes('پس از پاسخ موفق سرور و ثبت سند دفترکل کاهش می‌یابد.'),
+            page.includes('سند بازپرداخت') &&
+            page.includes('به‌روزرسانی شد') &&
+            page.includes('مبلغ کامل از مانده'),
     );
 });
 
@@ -1241,7 +1247,18 @@ void test('Hospitality omits reservation and Folio financial columns from querie
     );
     assert.ok(
         pageData.includes(
-            "'folio_paid' => $canViewFinance ? $formatAmount($stay->folio_paid) : null",
+            "'folio_paid' => $canViewFinance ? $formatAmount($effectivePaid) : null",
+        ),
+    );
+    assert.ok(
+        pageData.includes(
+            "'folio_remaining' => $canViewFinance ? $formatAmount($effectiveRemaining) : null",
+        ),
+    );
+    assert.ok(pageData.includes('$prepaymentToApply'));
+    assert.ok(
+        pageData.includes(
+            "'folio_deposit_applied' => $canViewFinance ? $formatAmount($effectiveDepositApplied) : null",
         ),
     );
     assert.ok(
@@ -1291,6 +1308,36 @@ void test('Shared Operations receipt and return quantities use exact four-decima
         /compareDecimalAmounts\(\s*line\.quantity,\s*line\.available,\s*\)/,
     );
 });
+void test('Hospitality lifecycle cards refresh current reservation and stay states safely', () => {
+    const page = read(
+        'resources/js/pages/verticals/hospitality/live/index.tsx',
+    );
+    const componentStart = page.indexOf(
+        'export default function HospitalityLiveOperations()',
+    );
+    const refreshEnd = page.indexOf(
+        'const pageMode = props.pageMode',
+        componentStart,
+    );
+    assert.ok(componentStart >= 0 && refreshEnd > componentStart);
+
+    const refresh = page.slice(componentStart, refreshEnd);
+    assert.ok(refresh.includes('window.setInterval('));
+    assert.ok(refresh.includes('router.reload({'));
+    assert.ok(refresh.includes("only: ['reservations', 'stays']"));
+    assert.ok(!refresh.includes('preserveScroll'));
+    assert.ok(!refresh.includes('preserveState'));
+    assert.ok(refresh.includes('60_000'));
+    assert.ok(
+        refresh.includes('if (!hasOpenReservations && !hasOpenStays) return;'),
+    );
+    assert.ok(
+        refresh.includes('return () => window.clearInterval(refreshInterval)'),
+    );
+    assert.ok(refresh.includes('[props.reservations, props.stays]'));
+    assert.ok(!refresh.includes('preserveState'));
+});
+
 void test('Gaming end-session locks the linked in-session reservation before the station', () => {
     const service = read('app/Services/Gaming/GamingCenterService.php');
 

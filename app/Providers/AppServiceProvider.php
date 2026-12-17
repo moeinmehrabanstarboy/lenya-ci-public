@@ -111,6 +111,7 @@ class AppServiceProvider extends ServiceProvider
     {
         $this->configureDefaults();
         $this->configureGrowthRateLimiting();
+        $this->configureHospitalityRateLimiting();
         $this->configureSecurityEventLogging();
     }
 
@@ -140,6 +141,27 @@ class AppServiceProvider extends ServiceProvider
 
         RateLimiter::for('growth-conversion-reversal', fn (Request $request) => Limit::perMinute(20)
             ->by('growth-conversion-reversal:'.$userKey($request)));
+    }
+
+    /**
+     * Keep each Hospitality action's quota independent. Numeric throttle middleware
+     * shares one user/IP bucket across every route, which can block a legitimate
+     * check-in, payment and checkout workflow even when no individual action is abusive.
+     */
+    protected function configureHospitalityRateLimiting(): void
+    {
+        $routeKey = static fn (Request $request): string => implode('|', [
+            $request->user()
+                ? 'user:'.$request->user()->getAuthIdentifier()
+                : 'ip:'.$request->ip(),
+            (string) ($request->route()?->getName() ?? $request->path()),
+        ]);
+
+        RateLimiter::for('hospitality-write', fn (Request $request) => Limit::perMinute(20)
+            ->by('hospitality-write:'.$routeKey($request)));
+
+        RateLimiter::for('hospitality-critical', fn (Request $request) => Limit::perMinute(10)
+            ->by('hospitality-critical:'.$routeKey($request)));
     }
 
     /**

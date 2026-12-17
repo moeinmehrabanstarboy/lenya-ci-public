@@ -213,3 +213,10 @@ Scope:
 - Maintain `docs/ai-execution/flame-assistant/DEVELOPMENT_CHECKPOINT.md` and the root `docs/DEVELOPMENT_CHECKPOINT.md` on this workstream branch.
 
 Keep all new work on `feature/flame-ai-assistant`. Do not push commits directly to `development` or `main` for feature implementation. Do not open or merge a PR unless the owner explicitly requests the next integration step. Preserve all existing branch histories, including `feature/lenya-ai-experience-faki`. Never force-push, rewrite history, delete branches, commit secrets, or change unrelated workstreams.
+
+
+## Owner-assigned David guest lifecycle workstream (2026-12-16)
+
+| David | Hospitality reservation, check-in, stay extension, folio settlement and guest check-out lifecycle | `feature/reservation-checkin-checkout-lifecycle` | Owner-assigned 2026-12-16; no PR requested |
+
+The owner explicitly authorized this exact branch from `development` HEAD `f09302e96c3c4c9c4998e4ff9d6117b58664fc75`. This narrow exception permits only reservation confirmation/readiness, check-in, active-stay and due-for-checkout status, stay extension history and pricing, folio pre-checkout settlement, audited final checkout, room/housekeeping transition, and their tests/documentation. Continue only on `feature/reservation-checkin-checkout-lifecycle`. Do not modify `development` or `main`, do not create/merge a PR without a separate explicit request, and preserve all payment/guest history. Maintain the root and workstream checkpoints. No branch deletion, force-push or history rewrite is permitted.
