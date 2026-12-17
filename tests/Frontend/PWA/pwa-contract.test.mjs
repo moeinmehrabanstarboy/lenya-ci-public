@@ -11,6 +11,8 @@ const [
     registration,
     icon192,
     icon512,
+    draftsModule,
+    pwaStatus,
 ] = await Promise.all([
     readFile(new URL('../../../public/manifest.webmanifest', import.meta.url), 'utf8'),
     readFile(new URL('../../../public/sw.js', import.meta.url), 'utf8'),
@@ -20,6 +22,8 @@ const [
     readFile(new URL('../../../resources/js/pwa/register.ts', import.meta.url), 'utf8'),
     readFile(new URL('../../../public/pwa-192.png', import.meta.url)),
     readFile(new URL('../../../public/pwa-512.png', import.meta.url)),
+    readFile(new URL('../../../resources/js/pwa/drafts.ts', import.meta.url), 'utf8'),
+    readFile(new URL('../../../resources/js/components/pwa/pwa-status.tsx', import.meta.url), 'utf8'),
 ]);
 
 const manifest = JSON.parse(manifestSource);
@@ -80,4 +84,28 @@ void test('React entrypoint registers PWA enhancement without replacing Inertia 
     assert.match(app, /AssistantShell/);
     assert.match(registration, /navigator\.serviceWorker\.register\('\/sw\.js'/);
     assert.match(registration, /updateViaCache:\s*'none'/);
+});
+
+void test('local drafts use a versioned IndexedDB store with user and scope indexes', () => {
+    assert.match(draftsModule, /DATABASE_VERSION = 1/);
+    assert.match(draftsModule, /createIndex\(SCOPE_INDEX/);
+    assert.match(draftsModule, /createIndex\(USER_INDEX/);
+    assert.match(draftsModule, /createIndex\(EXPIRY_INDEX/);
+    assert.match(draftsModule, /JSON\.stringify\(\[userId, tenantId, workspaceId\]\)/);
+});
+
+void test('draft operations enforce scope, expiry and storage bounds', () => {
+    assert.match(draftsModule, /DEFAULT_DRAFT_TTL_MS/);
+    assert.match(draftsModule, /MAX_DRAFTS_PER_SCOPE = 50/);
+    assert.match(draftsModule, /MAX_DRAFT_BODY_LENGTH = 20_000/);
+    assert.match(draftsModule, /record\.scopeKey !== scopeKey/);
+    assert.match(draftsModule, /purgeDraftsForScope/);
+    assert.match(draftsModule, /purgeDraftsForUser/);
+    assert.match(draftsModule, /purgeExpiredDrafts/);
+});
+
+void test('logout and account changes trigger prior-user draft cleanup', () => {
+    assert.match(pwaStatus, /ACTIVE_USER_STORAGE_KEY/);
+    assert.match(pwaStatus, /purgeDraftsForUser/);
+    assert.match(pwaStatus, /purgeExpiredDrafts/);
 });

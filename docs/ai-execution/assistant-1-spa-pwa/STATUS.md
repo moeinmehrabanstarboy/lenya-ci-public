@@ -1,39 +1,35 @@
 # وضعیت اجرایی — Lenya SPA + PWA
 
-**Status:** PWA FOUNDATION IMPLEMENTED — STATIC QA FIX PUSHED / CI RE-RUN REQUIRED  
+**Status:** PWA FOUNDATION + SCOPED DRAFT STORE IMPLEMENTED — EXACT-HEAD CI REQUIRED  
 **Branch:** `feature/lenya-spa-pwa-platform`  
 **Base SHA:** `dde626971bcd499065f0e8e3212116a949aecd3e`  
-**Latest code:** پس از ثبت commit fix از SHA واقعی GitHub خوانده شود.  
+**Last verified branch HEAD before current commit:** `a981fe939111c66a3e25d473b4affcb27244b0e6`  
 **Observed development:** `4e4d2d7674c03cbb9bd32792a6ec425c8022ae6d`  
 **Observed main:** `1e5ca76d96fc9560a16201c2b561f6b1aaee6737`
 
-## پیشرفت
-| حوزه | وضعیت |
+## Progress
+| Area | State |
 |---|---|
-| بررسی GitHub refs و Checkpoint | انجام شد |
-| Inventory صفحه/کامپوننت/Route | تطبیق اولیه انجام شد؛ اسناد قدیمی‌اند |
-| بررسی Laravel/Inertia/React/Vite و SSR | انجام شد |
-| تحقیق رسمی استانداردهای PWA و مرورگر | انجام شد؛ مرجع در DECISIONS/CHANGES باید تکمیل شود |
-| Manifest و آیکون‌ها | پیاده‌سازی شد؛ ابعاد PNG بررسی شد |
-| Service Worker امن و cache allowlist | پیاده‌سازی شد؛ CI هنوز باید green شود |
-| Offline document fallback | پیاده‌سازی شد |
-| registration / install / update UI | پیاده‌سازی اولیه شد |
-| SPA navigation و data loading | بررسی اولیه؛ optimization pending |
-| IndexedDB و draft storage | شروع نشده |
-| Offline queue و sync engine | شروع نشده |
-| UX اتصال/همگام‌سازی/به‌روزرسانی | اتصال و Update ابتدایی پیاده‌سازی؛ sync pending |
-| امنیت، عملکرد و browser QA | CI security pass روی SHA قبلی؛ exact latest CI pending |
-| WAMP handoff | راهنمای اولیه ایجاد شد؛ تست owner-side pending |
+| Git refs / checkpoint resume | Verified |
+| Laravel/Inertia/React/Vite baseline | Verified |
+| 132 page / 92 component inventory | Counted; docs need reconciliation |
+| PWA manifest and icons | Implemented |
+| Safe Service Worker/offline fallback | Implemented; automated acceptance pending |
+| Install/update UI | Initial implementation |
+| IndexedDB scoped drafts | Implemented; exact-head CI pending |
+| Logout/account cleanup | Best-effort identity transition cleanup |
+| Actual form draft recovery UX | Not integrated |
+| Business offline queue/sync | Not implemented by design |
+| SPA/performance audit | Pending |
+| Browser/mobile/WAMP acceptance | Pending |
 
-## اجرای CI روی SHA قبلی
-- SQLite suite/migrations/integrity/workflow regression: success.
-- Security audit: success.
-- Static quality: failed only due lint warnings in the new registration/test files; fixed in the next commit.
-- MySQL 8.4 run `50117452436`: in progress at last poll; re-check required.
-- Local tests/browser/device acceptance not yet performed.
+## CI history
+- `730ab8946bad9e52fe338ee1a3bb8072bf782468`: SQLite suite/integrity/workflow/migration tests passed; static quality failed on six warnings; security passed; old MySQL execution cancelled.
+- `a981fe939111c66a3e25d473b4affcb27244b0e6`: security run `50118253114` passed; tests run `50118253097` was still running when last polled. Re-check the exact run.
+- No local test claim is made.
 
-## محدودیت اجرایی
-دسترسی مستقیم git clone از container ممکن نبود؛ از GitHub API برای بررسی و commitها استفاده می‌شود. هیچ ادعای اجرای محلی نداریم.
+## Execution constraint
+The container has no working direct Git clone path for GitHub. All branch edits are committed through the connected GitHub integration; tests run through GitHub Actions. Never mark tests successful until their run concludes for the exact SHA.
 
 ## NEXT_ACTION
-بعد از تأیید CI برای fix commit، IndexedDB scoped draft storage را با versioned stores، TTL و پاکسازی logout/account change پیاده‌سازی کن؛ هیچ داده حساس یا operation replay خودکار ذخیره نشود.
+Check CI for the latest IndexedDB commit, repair issues if found, then browser-verify scope/logout/expiry. Draft storage must remain opt-in for low-sensitivity content only.

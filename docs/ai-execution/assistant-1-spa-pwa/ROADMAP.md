@@ -17,20 +17,22 @@
 - [ ] تست navigation و تغییر tenant/workspace برای جلوگیری از نشت state
 
 ## Phase 2 — Installable PWA / App Shell
-- [ ] manifest کامل (fa-IR, RTL, standalone, start_url/scope)
-- [ ] آیکون PNG 192/512 و maskable مطابق هویت Lenya
-- [ ] service worker با versioned static asset cache
-- [ ] offline document fallback فاقد داده خصوصی
-- [ ] registration، update lifecycle و prompt قابل‌کنترل
+- [x] manifest کامل (fa-IR, RTL, standalone, start_url/scope)
+- [x] آیکون PNG 192/512 و maskable مطابق هویت Lenya
+- [x] service worker با versioned static asset cache
+- [x] offline document fallback فاقد داده خصوصی
+- [x] registration، update lifecycle و prompt قابل‌کنترل
 - [ ] راهنمای نصب Android، iOS/iPadOS و Desktop
 
 ## Phase 3 — Offline-safe local data
-- [ ] IndexedDB schema versioning و migration
-- [ ] scope اجباری user + tenant + workspace
-- [ ] expiry و سقف داده
-- [ ] ذخیره draft/note غیرحساس
-- [ ] cleanup امن در logout/account switch
-- [ ] عدم ذخیره token/session/password/secret
+- [x] IndexedDB schema versioning و migration foundation
+- [x] scope اجباری user + tenant + workspace
+- [x] expiry و سقف داده per scope
+- [x] ذخیره draft/note متنی کم‌حساس
+- [x] cleanup امن در logout/account change (در همان تب و پس از redirect)
+- [x] عدم ذخیره token/session/password/secret در مدل Draft
+- [ ] اتصال UX پیش‌نویس به فرم‌های کم‌خطر با تأیید مالک محصول
+- [ ] multi-tab logout cleanup و Browser acceptance
 
 ## Phase 4 — Queue and synchronization
 - [ ] مدل وضعیت‌های Draft/Pending/Syncing/Synced/Failed/Conflict/Cancelled
@@ -40,6 +42,7 @@
 - [ ] conflict detection/resolution؛ شکست نباید داده را حذف کند
 - [ ] manual sync + online event fallback
 - [ ] Background Sync فقط enhancement اختیاری، نه dependency اصلی
+- **Guardrail:** تا وقتی endpointهای سمت سرور و policy/idempotency واقعی اثبات نشده‌اند، هیچ business mutation به صف آفلاین اضافه نشود.
 
 ## Phase 5 — UX / Reliability / Performance
 - [ ] وضعیت online/offline و sync

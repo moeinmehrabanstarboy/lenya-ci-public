@@ -1,9 +1,13 @@
+import { usePage } from '@inertiajs/react';
 import { useEffect, useRef, useState } from 'react';
+import { purgeDraftsForUser, purgeExpiredDrafts } from '@/pwa/drafts';
 
 type InstallPromptEvent = Event & {
     prompt: () => Promise<void>;
     userChoice: Promise<{ outcome: 'accepted' | 'dismissed'; platform: string }>;
 };
+
+const ACTIVE_USER_STORAGE_KEY = 'lenya:pwa:active-user-id';
 
 let deferredInstallPrompt: InstallPromptEvent | null = null;
 
@@ -21,6 +25,9 @@ if (typeof window !== 'undefined') {
 }
 
 export function PwaStatus() {
+    const userId =
+        usePage<{ auth: { user: { id: number } | null } }>().props.auth.user
+            ?.id ?? null;
     const [isOnline, setIsOnline] = useState(
         () => typeof navigator === 'undefined' || navigator.onLine,
     );
@@ -32,6 +39,33 @@ export function PwaStatus() {
     const [updateAvailable, setUpdateAvailable] = useState(false);
     const [updateActivated, setUpdateActivated] = useState(false);
     const updateRequested = useRef(false);
+
+    useEffect(() => {
+        const currentUserId = userId === null ? null : String(userId);
+
+        try {
+            const previousUserId = window.sessionStorage.getItem(
+                ACTIVE_USER_STORAGE_KEY,
+            );
+
+            if (previousUserId && previousUserId !== currentUserId) {
+                void purgeDraftsForUser(previousUserId).catch(() => undefined);
+            }
+
+            if (currentUserId) {
+                window.sessionStorage.setItem(
+                    ACTIVE_USER_STORAGE_KEY,
+                    currentUserId,
+                );
+            } else {
+                window.sessionStorage.removeItem(ACTIVE_USER_STORAGE_KEY);
+            }
+        } catch {
+            // Session storage is optional; draft APIs still require an explicit scope.
+        }
+
+        void purgeExpiredDrafts().catch(() => undefined);
+    }, [userId]);
 
     useEffect(() => {
         const syncOnline = () => setIsOnline(navigator.onLine);

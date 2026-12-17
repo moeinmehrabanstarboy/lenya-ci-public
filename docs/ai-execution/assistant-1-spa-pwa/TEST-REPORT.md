@@ -1,28 +1,29 @@
 # Test Report
 
-## Baseline (inherited development history; not this branch's test result)
-- Development HEAD at branch creation: `dde626971bcd499065f0e8e3212116a949aecd3e`.
-- Current development HEAD observed on resume: `4e4d2d7674c03cbb9bd32792a6ec425c8022ae6d`; main observed: `1e5ca76d96fc9560a16201c2b561f6b1aaee6737`.
-- Browser accessibility finding remains: FAKAP workspace browser run `50113019742` failed due to insufficient contrast of very light text against white workspace cards. This is an existing issue, not caused by this mission.
-- Earlier HEAD `c05e57d` validation was green for SQLite tests/build/contracts (408 passed) and MySQL 8.4 suite; this is historical and not the current development HEAD.
-
-## This branch — SHA 730ab8946bad9e52fe338ee1a3bb8072bf782468
-- Full SQLite PHPUnit suite: success.
+## PWA foundation commit `730ab8946bad9e52fe338ee1a3bb8072bf782468`
+- SQLite PHPUnit suite: success.
 - Purchase receipt integrity: success.
 - Workflow regression: success.
 - SQLite migration rollback/reapply: success.
 - Security audit: success.
-- Static quality: failed due to 6 warnings in newly-added PWA files: unused `PwaUpdateEvent` type and five unhandled `node:test` promises.
-- Frontend contract tests and frontend build were skipped because static quality exited nonzero.
-- Operations MySQL run `50117452436`: in progress when last checked; do not mark as passed until re-queried.
+- Static quality: failure due six warnings (unused type alias + five node:test promise warnings); fixed in the next commit.
+- Frontend contract tests/build: skipped because static quality exited nonzero.
+- MySQL run `50117452436`: cancelled after the next branch commit; not a pass.
 
-## Corrective commit
-- Removed unused PWA type.
-- Explicitly marked each top-level `node:test` registration as intentional with `void test(...)`.
-- Added PNG magic/dimension assertions for both manifest icons.
-- The corrected SHA still requires a fresh CI result.
+## PWA static-quality correction `a981fe939111c66a3e25d473b4affcb27244b0e6`
+- Removed the unused alias and explicitly marked node:test registrations as intentional.
+- Added PNG signature and dimension contract assertions.
+- Security audit run `50118253114`: success.
+- Tests run `50118253097`: in progress at last poll. Exact completion status must be checked.
 
-## Environment limitations
-- Local tests not run: no mounted repository checkout or local dependencies in this execution environment; direct git clone was unavailable.
-- Android/iOS/Desktop install, offline behavior and service-worker update lifecycle remain untested on physical browsers.
-- CI results must be queried for the exact latest branch SHA; results from an older commit are historical only.
+## Scoped IndexedDB draft-store commit
+- Static contracts expanded to verify versioned IndexedDB stores, composite user/tenant/workspace scope, expiry and size/count bounds, and account-transition cleanup.
+- Awaiting CI on the exact commit after push.
+- Local/browser tests not executed in this environment.
+
+## Not yet tested
+- Real IndexedDB CRUD and quota behavior in target browsers.
+- Logout/account-switch cleanup across multiple tabs.
+- Tenant/workspace boundary acceptance.
+- PWA installation, offline navigation and update activation on Android, iOS/iPadOS, Chrome and Edge.
+- Actual low-risk form draft persistence and restore.

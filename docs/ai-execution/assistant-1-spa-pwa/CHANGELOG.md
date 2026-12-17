@@ -10,4 +10,11 @@
 - Added Persian/RTL standalone manifest, PNG icons, safe offline fallback and Service Worker.
 - Added production registration, browser install/update notices and Apple mobile Add to Home Screen guidance.
 - Service Worker does not cache private HTML, Inertia responses, API responses or non-GET operations.
-- Initial CI identified six static-quality warnings; fixed in the follow-up commit and queued for exact-head revalidation.
+- Initial CI identified six static-quality warnings; fixed in the follow-up commit.
+
+## 2026-12-17 — IndexedDB scoped draft foundation
+- Added versioned IndexedDB persistence for short plain-text drafts.
+- Enforced user/tenant/workspace scope keys, per-scope record caps, draft expiration and content-size bounds.
+- Added user/scope/expiry cleanup helpers and best-effort logout/account-transition cleanup in PWA status lifecycle.
+- No business operation is queued or replayed; sensitive records and credentials remain excluded.
+- Exact-head CI is pending.

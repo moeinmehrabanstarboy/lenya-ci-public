@@ -27,3 +27,7 @@
 ## D-007 — Do not guess browser install capabilities
 **Decision:** Feature-detect install prompts and standalone display. On iOS/iPadOS, show a user-initiated Add to Home Screen guide rather than relying on Chromium's beforeinstallprompt event.  
 **Reason:** Installation UI differs across engines and OS versions.
+
+## D-008 — Draft-only local persistence
+**Decision:** Local persistence stores short plain-text drafts only. Each record is keyed by user, tenant and workspace scope, expires after seven days, and is capped at 50 records per scope. The previous user's records are purged after logout or account change when the app observes the identity transition.
+**Reason:** IndexedDB is persistent browser storage, not a trusted security boundary or encrypted vault. Credentials, session tokens, payment data, financial records, reservation writes and other sensitive business payloads must not be stored there. Cross-scope queries must never return a record from another user/tenant/workspace.
