@@ -18,6 +18,17 @@ void test('user mission routes follow the dashboard verification policy and expo
     assert.ok(controller.includes("Storage::disk('local')->put"));
 });
 
+void test('manual mission evidence accepts bounded encrypted video formats', () => {
+    const page = read('resources/js/pages/missions/index.tsx');
+    const controller = read('app/Http/Controllers/PlatformMissionsController.php');
+    const config = read('config/platform_missions.php');
+
+    assert.ok(page.includes('.mp4,.webm,.mov'));
+    assert.ok(controller.includes('evidence_video_max_kilobytes'));
+    assert.ok(config.includes("'evidence_video_max_kilobytes' => 20480"));
+    assert.ok(config.includes("'mp4', 'webm', 'mov'"));
+});
+
 void test('admin mission management remains behind the platform admin middleware', () => {
     const routes = read('routes/growth.php');
     const controller = read('app/Http/Controllers/Growth/PlatformMissionsAdminController.php');
