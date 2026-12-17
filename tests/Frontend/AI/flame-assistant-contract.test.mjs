@@ -112,7 +112,10 @@ void test(
         assert.match(experience, /<AssistantChat/);
         assert.match(experience, /'voice-message'/);
         assert.match(experience, /'live-voice'/);
-        assert.match(experience, /onAssistantStatusChange=\{setAssistantStatus\}/);
+        assert.match(
+            experience,
+            /onAssistantStatusChange=\{setAssistantStatus\}/,
+        );
         assert.match(experience, /navigationSection=\{navigationSection\}/);
     },
 );
@@ -189,7 +192,9 @@ void test(
     'welcome content uses the extra vertical room left by the removed toolbar',
     () => {
         assert.ok(
-            experienceStyles.includes('padding-top: clamp(1.5rem, 5vh, 3.25rem);'),
+            experienceStyles.includes(
+                'padding-top: clamp(1.5rem, 5vh, 3.25rem);',
+            ),
         );
     },
 );
@@ -230,7 +235,9 @@ void test(
     () => {
         assert.ok(composer.includes('data-experience-mode={experienceMode}'));
         assert.ok(composer.includes('data-voice-control="message"'));
-        assert.ok(composer.includes('data-live-voice-status={liveVoice.status}'));
+        assert.ok(
+            composer.includes('data-live-voice-status={liveVoice.status}'),
+        );
         assert.ok(
             panelStyles.includes(
                 "[data-voice-control='message'][data-voice-status='recording']",
