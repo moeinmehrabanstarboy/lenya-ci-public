@@ -97,6 +97,28 @@ class HospitalityController extends Controller
         ));
     }
 
+    public function availabilityCalendar(
+        Request $request,
+        int $workspace,
+        int $branch,
+        HospitalityService $hospitality,
+    ): JsonResponse {
+        $data = $request->validate([
+            'start_date' => ['required', 'date_format:Y-m-d'],
+            'end_date' => ['required', 'date_format:Y-m-d', 'after_or_equal:start_date'],
+            'guest_count' => ['required', 'integer', 'min:1', 'max:300'],
+        ]);
+
+        return response()->json($hospitality->calendarAvailability(
+            $workspace,
+            $branch,
+            $request->user(),
+            $data['start_date'],
+            $data['end_date'],
+            (int) $data['guest_count'],
+        ));
+    }
+
     public function storeRoomType(Request $request, int $workspace, int $branch, HospitalityService $hospitality): RedirectResponse
     {
         $data = $request->validate([
