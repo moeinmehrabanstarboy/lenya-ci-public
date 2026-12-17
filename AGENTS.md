@@ -131,3 +131,17 @@ Scope:
 - Maintain `docs/reservation-checkin-checkout-lifecycle/DEVELOPMENT_CHECKPOINT.md` and the root `docs/DEVELOPMENT_CHECKPOINT.md` after every logical implementation slice.
 
 Keep all new work on `feature/reservation-checkin-checkout-lifecycle`. Do not commit or push mission changes to `development` or `main`. Do not create or merge a PR unless the owner explicitly requests the integration step. Preserve all branch histories; never force-push, rewrite history, delete branches, commit secrets or change unrelated workstreams.
+
+
+## Owner-assigned Choslo reservation booking wizard workstream (2026-12-17)
+
+The project owner explicitly assigned Choslo the hospitality reservation booking-wizard redesign on the exact branch `feature/reservation-booking-wizard`, created from the verified `development` HEAD `cad7bb05e3c98a4560d5e224953330982dc0d569`. This is a narrow exception to the general frozen-`feature/*` rule and applies only to the booking-creation experience for the existing Hospitality reservation domain.
+
+Scope:
+- Replace the default single-form booking journey with a mobile-first five-stage wizard: Persian date-range selection, stay details/guest count/available room and valid rate, reserver details, review/price summary, and final confirmation.
+- Reuse the existing Persian calendar helpers, HospitalityController, HospitalityService, availability endpoint, reservation storage contract, branch/workspace scoping, price snapshots, financial permission checks, transaction locks, overlap checks and idempotency. Do not introduce parallel reservation, availability, rate, guest, payment or ledger models.
+- Respect the existing schema: a reservation currently stores one room and one total guest_count; do not pretend adult/child breakdown or multi-room booking is supported unless a separate, reviewed domain change is justified.
+- Preserve the existing one-page form only as a hidden fallback while the wizard becomes the primary booking entry point. Do not persist sensitive reserver data in localStorage, URL parameters or client logs.
+- Maintain a dedicated recovery checkpoint under `docs/reservation-booking-wizard/DEVELOPMENT_CHECKPOINT.md` and append accurate progress to the root `docs/DEVELOPMENT_CHECKPOINT.md` after each logical slice.
+
+Keep all new work exclusively on `feature/reservation-booking-wizard`. Do not push implementation commits directly to `development` or `main`; prepare a reviewed, exact-head candidate for `development` when all acceptance checks pass. No branch or PR may be merged without a separate explicit owner instruction. Preserve every existing branch and PR; never force-push, rewrite history, delete branches, commit secrets or modify unrelated workstreams. Keep `main` unchanged.
