@@ -1595,7 +1595,7 @@ class SharedOperationsService
                 ->where('workspace_id', $workspaceId)
                 ->where('code', $definition['code'])
                 ->exists()) {
-                throw new \\RuntimeException(
+                throw new \RuntimeException(
                     'Unable to seed standard unit '.$definition['code'].' for workspace '.$workspaceId.'.',
                 );
             }
