@@ -4810,3 +4810,22 @@ All validation below ran against feature HEAD `41df52134434a293a272a589d7be479c1
 - Post-merge compare showed `development` is fully contained in `main`; `main` is one merge commit ahead solely because the merge commit is recorded on the target branch. No force-push, rebase, reset, squash or source-branch deletion occurred.
 
 **Next:** retain `development` as the working branch; verify post-merge CI when Actions results are available, complete owner-side WAMP acceptance, and continue the Platform Missions & Rewards implementation from the documented Phase 0 inventory.
+
+## SPA/PWA feature integration and post-merge validation — 2026-12-17
+
+- Feature branch: `feature/lenya-spa-pwa-platform`.
+- PR #167: https://github.com/moeinmehrabanstarboy/lenya-ci-public/pull/167 — closed and merged into `development` using GitHub Merge Commit.
+- Feature head: `a63e663af0db625af53e136da7a3f75f75d3a0d5`; merge commit: `f060d3369a710d5fd2e4feca8b59902a43f3ad4d`.
+- Verified branch refs immediately after review: `development` = `f060d3369a710d5fd2e4feca8b59902a43f3ad4d`; `main` = `0339f608ea3055254128e7008210a1311838a14d`. No changes were made to `main`.
+- Latest push-triggered CI on the exact merge commit:
+  - WAMP AI setup validation run `50139918636`: **success**.
+  - Security audit `50139918697`: **queued** at last poll.
+  - Tests `50139918760`: **queued** at last poll; live inference/voice and browser/quality jobs had not started. Authenticated staging load and formatter jobs were skipped by workflow guards/conditions.
+  - MySQL 8.4 run `50139918586`: **queued**.
+  - Frontend formatter run `50139919267`: **queued**.
+  - Growth validation run `50139919656`: **queued**.
+- On the pre-merge feature head, Faki DOM-driven visual/responsive validation had a real failure: Playwright login timed out waiting for `input[name="email"]`. The separate private voice persistence/access-isolation test passed. This failure must not be reported as fixed or green without a successful rerun.
+- Security audit and other checks recorded on earlier feature commits do not replace exact-merge-head CI. No claim is made that all tests passed.
+- Manual Windows/WAMP browser acceptance remains outstanding.
+- Files changed by this checkpoint-only follow-up: `docs/DEVELOPMENT_CHECKPOINT.md`. No application code changed in this follow-up.
+- Next: poll all queued runs on merge SHA `f060d3369a710d5fd2e4feca8b59902a43f3ad4d`; investigate and rerun the Faki visual login failure; record final outcomes. Keep all further development on `development`; leave `main` untouched unless separately authorized.
