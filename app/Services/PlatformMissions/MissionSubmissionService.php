@@ -106,11 +106,8 @@ final class MissionSubmissionService
                 'evidence_size_bytes' => $evidence['size_bytes'] ?? null,
                 'evidence_consent_at' => $evidence !== null ? now() : null,
                 'evidence_consent_version' => $evidence !== null ? config('platform_missions.evidence_consent_version') : null,
-                'evidence_retention_until' => ($evidence !== null || filled($evidenceText))
-                    ? Carbon::now(config('platform_missions.timezone', 'Asia/Tehran'))
-                        ->addDays((int) $lockedMission->evidence_retention_days)
-                        ->utc()
-                    : null,
+                // Retention starts after a decision; pending evidence must remain reviewable.
+                'evidence_retention_until' => null,
                 'evidence_purged_at' => null,
                 'reviewer_id' => null,
                 'review_note' => null,
