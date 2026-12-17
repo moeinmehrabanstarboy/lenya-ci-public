@@ -213,3 +213,37 @@ Only Security Audit is currently verified green. Do not mark the branch fully va
 7. After an authorized merge, bring development to the owner's Windows/WAMP machine using a separate worktree and isolated database as documented in FULL-APPLICATION-INTELLIGENCE-LOCAL-TESTING.md; never overwrite the existing local checkout or its database.
 
 **Current status:** two test-fixture defects fixed; draft PR opened to trigger comprehensive validation; CI is running; not yet merge-ready.
+
+
+## Resume update — latest validation snapshot (2026-12-17)
+
+### Latest branch and PR
+- Latest feature branch HEAD: 7ecce58e42f4eab44cbafe7828c4a49672349f6c.
+- The latest two commits after the application/test candidate are documentation-only: this checkpoint refresh and the revised post-merge local-testing guide. No application source or test files changed after code candidate 820cd07ee68cbf2fcc7c18159fd3393fc4a64468.
+- Draft PR #166 remains open and unmerged, targeting development at base 0339f608ea3055254128e7008210a1311838a14d. Comparison is 60 commits ahead, 0 behind.
+- No changes to development or main; no merge performed.
+
+### Verified PR checks on application/test candidate 820cd07ee68cbf2fcc7c18159fd3393fc4a64468
+- AI Core SQLite regression tests (run 50128184793, job 154568022146): **success**. Both feature and unit test steps completed successfully.
+- Security dependency audit (run 50128184996, job 154568022311): **success**.
+- Live Persian Piper/Faster-Whisper round trip and WebSocket replay-protection checks (run 50128184646, job 154568020862): **success**.
+- Real Laravel AI browser and approval lifecycle (run 50128184587): still in progress at last poll; Assistant 4 browser/accessibility passed, Laravel server started, browser-to-Laravel AI API validation was running; action/form approval lifecycle still pending.
+- Live Qwen3 Persian inference and structured tool calls (run 50128184726): still in progress at last poll. Ollama started and the exact Qwen model was pulled/verified; inference/function-call tests were running.
+- AI Core static/frontend, Non-Moadian SQLite, Assistant 2 quality/MySQL/payment and other parallel jobs were cancelled or skipped during overlapping PR workflow activity. These are not passes.
+- Assistant 2 MySQL rollback job logged a missing migrations table after the preceding migration step was cancelled; the job was cancelled and this does not establish a product migration defect. A clean uninterrupted MySQL 8.4 run is still required.
+- The earlier full SQLite quality run on pre-fix candidate 8ea8d4f failed for the two test defects documented above. Both tests were corrected before candidate 820cd07, and AI Core SQLite regression tests now pass; the complete 1,251-test suite still needs a clean run.
+
+### Local test guide
+- Updated FULL-APPLICATION-INTELLIGENCE-LOCAL-TESTING.md to test the exact merged origin/development commit only after the user authorizes the merge.
+- The guide uses an isolated detached Git worktree and a separate local database; it explicitly preserves the existing C:\wamp64\www\lenya checkout, its .env and database.
+- Do not use the feature branch as a substitute for testing the merged development branch after merge.
+
+### Remaining release gates
+1. Poll browser/API/action lifecycle and live Qwen runs to completion; inspect failures.
+2. Obtain clean uninterrupted full SQLite and MySQL 8.4 suites, including migrations rollback/reapply, plus static checks, frontend contracts and production build.
+3. Review all cancelled/skipped checks; rerun where required. No cancelled or skipped job counts as passed.
+4. The action catalog remains partial: 24 source-level tool keys, with only 3 executable writes; route registry has 69 explicit destinations while the app inventory is larger. Full application action and route coverage and a durable multi-step write workflow engine remain incomplete. Keep the scope transparent; do not claim unrestricted whole-app control.
+5. Keep PR #166 Draft until all required checks and review findings are resolved. Merge into development only after explicit user authorization. main remains untouched.
+6. After authorized merge, follow the updated local-testing guide to bring the merged development build onto the user's WAMP machine.
+
+**Current status:** core AI SQLite, dependency audit and Persian voice round-trip checks passed on the application candidate; browser/API/action and live Qwen checks were still running at last poll; complete cross-database CI and full application coverage are not yet finished. Not merge-ready.
