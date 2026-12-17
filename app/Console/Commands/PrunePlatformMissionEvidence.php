@@ -11,7 +11,7 @@ use Illuminate\Support\Facades\Storage;
 
 final class PrunePlatformMissionEvidence extends Command
 {
-    protected $signature = 'platform-missions:prune-evidence {--limit=100}';
+    protected $signature = 'platform-missions:purge-expired-evidence {--limit=500}';
 
     protected $description = 'Purge private mission evidence after its configured retention period';
 
