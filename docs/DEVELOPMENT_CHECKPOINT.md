@@ -4830,3 +4830,18 @@ All validation below ran against feature HEAD `41df52134434a293a272a589d7be479c1
 - مشکلات/ریسک باز: نیاز به تعیین بودجه اقتصادی و مبلغ امتیاز reward پیش از rollout عمومی؛ اضافه‌کردن phone/OTP فقط در صورت فراهم شدن منبع معتبر؛ پوشش browser QA پس از ساخت صفحات.
 - گام دقیق بعدی: migrationها و مدل‌های Missions, User Points Ledger, Rewards, Reward Redemptions, Temporary Grants و Platform Mission Audit؛ سپس serviceهای PointsLedger/MissionEvaluator و تست‌های idempotency/FIFO/concurrency.
 - قواعد: فقط branch اختصاصی فعلی؛ هیچ تغییر روی main/development؛ هیچ PR یا merge بدون اجازه صریح؛ Force Push ممنوع.
+
+
+## دستیار سوم — وضعیت اجرایی و ادامه توسعه (2026-12-17)
+
+- آخرین commit ثبت‌شده در این به‌روزرسانی: `1e84dbc37999f94574afe286a7bdf75d03f926cc` (پس از ثبت این checkpoint، SHA جدید ثبت خواهد شد).
+- شاخه کاری: `feature/mission-rewards-points-system-2026-12-17`; مبنا: `development` در `0339f608ea3055254128e7008210a1311838a14d`. مقایسه GitHub: شاخه feature هفت commit جلوتر از development و صفر commit عقب‌تر بود؛ تغییرات بعدی نیز فقط روی feature انجام شده‌اند.
+- کدهای اجرایی موجود: migration هفت جدول مأموریت/پیشرفت/ledger/جوایز/درخواست دریافت/grant/audit؛ مدل‌های مربوط؛ PointsLedgerService، MissionEvaluator، MissionSubmissionService و RewardRedemptionService؛ provider رویدادها و scheduler؛ فرمان‌های انقضای امتیاز و grant؛ ادغام اولیه grant با EntitlementService؛ تنظیمات پیکربندی.
+- تست‌های موجود: `tests/Feature/PlatformMissions/PointsLedgerServiceTest.php` با پوشش idempotency اعتبار، FIFO مصرف، جلوگیری از موجودی منفی، انقضای یک‌باره و snapshot موجودی پس از انقضا. assertion مربوط به balance_after انقضا افزوده شد.
+- اصلاح اخیر: ledger انقضا اکنون مقدار balance_after را پس از کسر امتیاز منقضی‌شده ثبت می‌کند؛ پیش‌تر مقدار قبل از انقضا ثبت می‌شد.
+- وضعیت تست واقعی: هیچ اجرای PHPUnit، frontend build، formatter یا CI برای این شاخه تأیید نشده است. جست‌وجوی workflow و combined status برای commit تست فعلی، نتیجه‌ای برنگرداند؛ بنابراین هیچ تستی pass اعلام نمی‌شود.
+- شکاف اصلی پیاده‌سازی: route/controllerهای HTTP و صفحات Inertia برای پنل ادمین و کاربر هنوز وجود ندارند؛ مدیریت CRUD مأموریت/جایزه، بررسی و تأیید/رد مدارک، نمایش کیف/تاریخچه، کاتالوگ و redemption کاربر باید تکمیل شود. آزمون‌های یکپارچه و browser QA نیز باقی است.
+- ریسک‌های باز برای بازبینی: idempotency و concurrency در سرویس‌های submission/redemption/expiry؛ محاسبه سهمیه grant در برابر پلن پایه؛ سیاست حذف امن فایل‌های evidence؛ تضمین مالکیت tenant و مجوز مدیر در همه endpointها؛ پشتیبانی تاریخ شمسی در UI.
+- فایل‌های تغییرکرده در این برش: migration و مدل‌ها و serviceهای PlatformMissions، provider و commands، config، تغییرات EntitlementService و provider bootstrap، تغییرات User/ProfileController، تست PointsLedgerService، سند محصول و این checkpoint.
+- گام بعدی دقیق: ساخت کنترلرها و routeهای محدودشده برای مدیر پلتفرم و حساب کاربر، سپس صفحات Inertia ادمین/کاربر؛ بعد افزودن تست‌های feature برای مجوزها، lifecycle مأموریت، review مدارک، redemption و پایان grant.
+- قواعد: فقط همین شاخه feature؛ بدون تغییر روی development/main؛ بدون PR یا merge مگر با اجازه صریح مالک.
