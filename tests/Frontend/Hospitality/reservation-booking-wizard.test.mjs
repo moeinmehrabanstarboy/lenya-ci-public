@@ -94,3 +94,12 @@ await test('the idempotency key is reused only for an identical submission paylo
     );
     assert.match(wizard, /idempotencyAttempt\.current = \{ fingerprint, key \}/);
 });
+
+await test('only rooms with at least one valid rate for the selected stay are selectable', () => {
+    assert.match(
+        wizard,
+        /availability\?\.rooms\.filter\(\(room\) => room\.rates\.length > 0\)/,
+    );
+    assert.match(wizard, /bookableRooms\.find/);
+    assert.match(wizard, /bookableRooms\.map/);
+});
