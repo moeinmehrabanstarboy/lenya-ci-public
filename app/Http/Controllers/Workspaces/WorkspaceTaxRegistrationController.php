@@ -11,7 +11,7 @@ use App\Services\Tax\ApproveTaxFiscalMemory;
 use App\Services\Tax\CreateTaxFiscalMemory;
 use App\Services\Tax\DisableTaxCredential;
 use App\Services\Tax\RegisterTaxCredential;
-use App\Services\Tenancy\CurrentTenant;
+use App\Support\Tenancy\CurrentTenant;
 use App\Support\Workspaces\WorkspacePermission;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
