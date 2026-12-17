@@ -14,8 +14,8 @@ void test('housekeeping task creation is a two-step, accessible flow', () => {
 
     assert.match(page, /taskCreateStep/);
     assert.match(page, /aria-label="مراحل ثبت وظیفه"/);
-    assert.match(page, /aria-current={taskCreateStep === 1 \? 'step'/);
-    assert.match(page, /aria-current={taskCreateStep === 2 \? 'step'/);
+    assert.match(page, /aria-current=\{\s*taskCreateStep === 1\s*\?\s*'step'/);
+    assert.match(page, /aria-current=\{\s*taskCreateStep === 2\s*\?\s*'step'/);
     assert.match(page, /roomsAvailableForHousekeeping/);
     assert.match(page, /!taskTitle\.trim\(\)/);
     assert.match(page, /taskType === 'maintenance' &&/);
@@ -61,7 +61,10 @@ void test('housekeeping submenu exposes the current page and preserves scoped wr
         /setHousekeepingQuery\(''\);[\s\S]*?\}, \[pageMode, hasHousekeepingValidationErrors\]\)/,
     );
 
-    assert.match(page, /aria-current={pageMode === 'housekeeping' \? 'page'/);
+    assert.match(
+        page,
+        /aria-current=\{\s*pageMode === 'housekeeping'\s*\?\s*'page'/,
+    );
     assert.match(page, /post\(\s*'\/housekeeping\/tasks'/);
     assert.match(page, /router\.post\(base \+ path/);
     assert.match(routes, /Route::post\('\/housekeeping\/tasks'/);

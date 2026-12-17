@@ -4578,3 +4578,9 @@ All validation below ran against feature HEAD `41df52134434a293a272a589d7be479c1
 - The housekeeping UX contract test now asserts validation-aware reset semantics.
 - Base: `ca8bc43c7c8d1a6a973ff53684ba344df0bfc283`; `main` unchanged at `6f878f5185a94fc7e0757593202f8948fccdd7bd`.
 - New exact-head CI is required; no pass is claimed for this follow-up yet.
+
+### Frontend contract formatting correction — Chosi (2026-12-17)
+- Exact tests run `50108803452` on formatted application head `901f85e40242b81a4bd7e2343ad9923b20fcbabd`: SQLite PHPUnit, receipt integrity, workflow regressions, SQLite migration rollback/reapply, static quality and OpenAPI lint all succeeded. Frontend contract suite completed **390 passed / 2 failed**.
+- Both failing test cases were static assertions requiring single-line JSX `aria-current` expressions. Oxfmt correctly wrapped those attributes across multiple lines. The failures were in the test regexes, not runtime behavior or TypeScript compilation.
+- Corrected the step-1, step-2 and active-submenu assertions to allow whitespace/newlines around JSX expressions. The actual `aria-current` behavior and application code are unchanged by this test-only correction.
+- New exact-head CI must confirm the corrected contract suite and frontend build on the current development branch. No green status is claimed until then.
