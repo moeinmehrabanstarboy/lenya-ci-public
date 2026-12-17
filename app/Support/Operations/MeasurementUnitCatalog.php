@@ -48,6 +48,68 @@ final class MeasurementUnitCatalog
         ];
     }
 
+    /** @return array<string, array<int, string>> */
+    public static function legacyNameAliases(): array
+    {
+        return [
+            'SYS-MASS-MG' => ['mg', 'milligram', 'milligrams'],
+            'SYS-MASS-G' => ['g', 'gram', 'grams'],
+            'SYS-MASS-KG' => ['kg', 'kilogram', 'kilograms'],
+            'SYS-MASS-T' => ['t', 'ton', 'tonne', 'metric ton'],
+            'SYS-COUNT-EACH' => ['each', 'ea', 'pc', 'pcs', 'piece', 'pieces'],
+            'SYS-COUNT-GRAIN' => ['grain', 'grains'],
+            'SYS-COUNT-PAIR' => ['pair', 'pairs'],
+            'SYS-COUNT-HAND' => ['hand', 'hands'],
+            'SYS-COUNT-DOZEN' => ['dozen', 'dz'],
+            'SYS-PACK-PACK' => ['pack', 'packet', 'package'],
+            'SYS-PACK-BOX' => ['box', 'boxes'],
+            'SYS-PACK-CARTON' => ['carton', 'cartons', 'ctn'],
+            'SYS-PACK-ENVELOPE' => ['envelope', 'envelopes'],
+            'SYS-PACK-BAG' => ['bag', 'bags'],
+            'SYS-PACK-BOTTLE' => ['bottle', 'bottles'],
+            'SYS-PACK-CAN' => ['can', 'cans'],
+            'SYS-PACK-CONTAINER' => ['container', 'containers'],
+            'SYS-PACK-ROLL' => ['roll', 'rolls'],
+            'SYS-PACK-BUNDLE' => ['bundle', 'bundles'],
+            'SYS-PACK-PALLET' => ['pallet', 'pallets'],
+            'SYS-VOLUME-ML' => ['ml', 'milliliter', 'milliliters'],
+            'SYS-VOLUME-L' => ['l', 'liter', 'liters', 'litre', 'litres'],
+            'SYS-VOLUME-M3' => ['m3', 'm³', 'cubic meter', 'cubic metre'],
+            'SYS-LENGTH-MM' => ['mm', 'millimeter', 'millimeters'],
+            'SYS-LENGTH-CM' => ['cm', 'centimeter', 'centimeters'],
+            'SYS-LENGTH-M' => ['m', 'meter', 'meters', 'metre', 'metres'],
+            'SYS-LENGTH-KM' => ['km', 'kilometer', 'kilometers'],
+            'SYS-AREA-CM2' => ['cm2', 'cm²', 'square centimeter', 'square centimetre'],
+            'SYS-AREA-M2' => ['m2', 'm²', 'square meter', 'square metre'],
+        ];
+    }
+
+    /** @return array<int, string> */
+    public static function namesForDefinition(array $definition): array
+    {
+        $aliases = self::legacyNameAliases()[$definition['code']] ?? [];
+
+        return array_values(array_unique([
+            (string) $definition['name'],
+            ...$aliases,
+        ]));
+    }
+
+    public static function canonicalNameForLegacyName(string $name): ?string
+    {
+        $normalized = mb_strtolower(trim($name));
+
+        foreach (self::defaults() as $definition) {
+            foreach (self::namesForDefinition($definition) as $candidate) {
+                if ($normalized === mb_strtolower(trim($candidate))) {
+                    return (string) $definition['name'];
+                }
+            }
+        }
+
+        return null;
+    }
+
     /** @return array<string, string> */
     public static function ucumDimensions(): array
     {

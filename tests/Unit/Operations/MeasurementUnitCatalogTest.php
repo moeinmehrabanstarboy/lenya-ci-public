@@ -59,6 +59,15 @@ final class MeasurementUnitCatalogTest extends TestCase
         $this->assertNull($units['SYS-COUNT-HAND']['factor_to_base']);
     }
 
+    public function test_legacy_abbreviations_resolve_to_canonical_unit_names(): void
+    {
+        $this->assertSame('کیلوگرم', MeasurementUnitCatalog::canonicalNameForLegacyName('kg'));
+        $this->assertSame('گرم', MeasurementUnitCatalog::canonicalNameForLegacyName('G'));
+        $this->assertSame('عدد', MeasurementUnitCatalog::canonicalNameForLegacyName('pcs'));
+        $this->assertSame('کارتن', MeasurementUnitCatalog::canonicalNameForLegacyName('carton'));
+        $this->assertNull(MeasurementUnitCatalog::canonicalNameForLegacyName('crate-custom'));
+    }
+
     public function test_default_catalog_covers_all_requested_categories(): void
     {
         $this->assertSame(

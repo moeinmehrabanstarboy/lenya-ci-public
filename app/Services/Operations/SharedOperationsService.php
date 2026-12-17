@@ -1515,30 +1515,48 @@ class SharedOperationsService
     private function ensureStandardUnits(int $tenantId, int $workspaceId): void
     {
         $definitions = MeasurementUnitCatalog::defaults();
-        $normalizedNames = array_map(
-            static fn (array $definition): string => mb_strtolower(trim($definition['name'])),
-            $definitions,
-        );
-        $seededNames = DB::table('operations_units')
+        $lookupNames = collect($definitions)
+            ->flatMap(static fn (array $definition): array => MeasurementUnitCatalog::namesForDefinition($definition))
+            ->map(static fn (string $name): string => mb_strtolower(trim($name)))
+            ->unique()
+            ->values()
+            ->all();
+        $existingNames = DB::table('operations_units')
             ->where('tenant_id', $tenantId)
             ->where('workspace_id', $workspaceId)
-            ->whereIn(DB::raw('LOWER(TRIM(name))'), $normalizedNames)
+            ->whereIn(DB::raw('LOWER(TRIM(name))'), $lookupNames)
             ->pluck('name')
             ->map(static fn ($name): string => mb_strtolower(trim((string) $name)))
-            ->unique()
+            ->flip();
+        $seededDefinitions = collect($definitions)
+            ->filter(static function (array $definition) use ($existingNames): bool {
+                foreach (MeasurementUnitCatalog::namesForDefinition($definition) as $candidate) {
+                    if ($existingNames->has(mb_strtolower(trim($candidate)))) {
+                        return true;
+                    }
+                }
+
+                return false;
+            })
             ->count();
 
         // Existing legacy units are enriched in place to preserve their IDs and
         // foreign-key history; their original internal codes are deliberately kept.
-        if ($seededNames === count($definitions)) {
+        if ($seededDefinitions === count($definitions)) {
             return;
         }
 
         foreach ($definitions as $definition) {
+            $candidateNames = array_map(
+                static fn (string $name): string => mb_strtolower(trim($name)),
+                MeasurementUnitCatalog::namesForDefinition($definition),
+            );
+            $canonicalName = mb_strtolower(trim($definition['name']));
             $existing = DB::table('operations_units')
                 ->where('tenant_id', $tenantId)
                 ->where('workspace_id', $workspaceId)
-                ->whereRaw('LOWER(TRIM(name)) = ?', [mb_strtolower(trim($definition['name']))])
+                ->whereIn(DB::raw('LOWER(TRIM(name))'), $candidateNames)
+                ->orderByRaw('CASE WHEN LOWER(TRIM(name)) = ? THEN 0 ELSE 1 END', [$canonicalName])
                 ->orderBy('id')
                 ->first();
 
@@ -1558,7 +1576,12 @@ class SharedOperationsService
                     ->where('tenant_id', $tenantId)
                     ->where('workspace_id', $workspaceId)
                     ->where('id', $existing->id)
-                    ->update($values);
+                    ->update([
+                        ...$values,
+                        // Canonicalize a recognized legacy abbreviation in place;
+                        // the unit id remains stable for all product/history references.
+                        'name' => $definition['name'],
+                    ]);
 
                 continue;
             }
@@ -1671,10 +1694,11 @@ class SharedOperationsService
                 && ! array_key_exists('factor_to_base', $data);
 
             if ($legacyContract) {
+                $canonicalName = MeasurementUnitCatalog::canonicalNameForLegacyName($name) ?? $name;
                 $existing = DB::table('operations_units')
                     ->where('tenant_id', $tenant->getKey())
                     ->where('workspace_id', $workspace->getKey())
-                    ->whereRaw('LOWER(TRIM(name)) = ?', [mb_strtolower($name)])
+                    ->whereRaw('LOWER(TRIM(name)) = ?', [mb_strtolower($canonicalName)])
                     ->orderBy('id')
                     ->first();
                 if ($existing) {
@@ -1975,6 +1999,8 @@ class SharedOperationsService
             throw ValidationException::withMessages(['unit' => 'نام واحد اندازه‌گیری نمی‌تواند بیشتر از ۳۲ نویسه باشد.']);
         }
 
+        $canonicalLegacyName = MeasurementUnitCatalog::canonicalNameForLegacyName($legacyName) ?? $legacyName;
+
         if ($existingUnitId !== null) {
             $existingUnit = DB::table('operations_units')
                 ->where('tenant_id', $tenantId)
@@ -1982,7 +2008,10 @@ class SharedOperationsService
                 ->where('id', $existingUnitId)
                 ->first();
 
-            if ($existingUnit && (string) $existingUnit->name === $legacyName) {
+            $existingCanonicalName = $existingUnit
+                ? (MeasurementUnitCatalog::canonicalNameForLegacyName((string) $existingUnit->name) ?? (string) $existingUnit->name)
+                : null;
+            if ($existingUnit && $existingCanonicalName === $canonicalLegacyName) {
                 return $existingUnit;
             }
         }
@@ -1990,7 +2019,7 @@ class SharedOperationsService
         $activeUnit = DB::table('operations_units')
             ->where('tenant_id', $tenantId)
             ->where('workspace_id', $workspaceId)
-            ->where('name', $legacyName)
+            ->where('name', $canonicalLegacyName)
             ->where('status', 'active')
             ->orderBy('id')
             ->first();
@@ -1999,6 +2028,7 @@ class SharedOperationsService
             return $activeUnit;
         }
 
+        $legacyName = $canonicalLegacyName;
         $code = 'legacy-'.substr(hash('sha256', $legacyName), 0, 24);
         DB::table('operations_units')->insertOrIgnore([
             'tenant_id' => $tenantId,
