@@ -17,7 +17,7 @@ import {
     UserRound,
     Users,
 } from 'lucide-react';
-import { useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -172,11 +172,15 @@ function PersianDateRangeCalendar({
     arrival,
     departure,
     today,
+    base,
+    guestCount,
     onSelect,
 }: {
     arrival: string;
     departure: string;
     today: string;
+    base: string;
+    guestCount: number;
     onSelect: (date: string) => void;
 }) {
     const initial = gregorianToPersianParts(arrival || today) ?? {
@@ -188,7 +192,80 @@ function PersianDateRangeCalendar({
         year: initial.year,
         month: initial.month,
     });
-    const visibleMonths = [visibleMonth, shiftMonth(visibleMonth, 1)];
+    const nextMonth = shiftMonth(visibleMonth, 1);
+    const visibleMonths = [visibleMonth, nextMonth];
+    const [blockedDates, setBlockedDates] = useState<Set<string>>(
+        () => new Set(),
+    );
+    const [calendarAvailabilityStatus, setCalendarAvailabilityStatus] =
+        useState<'loading' | 'ready' | 'error'>('loading');
+
+    useEffect(() => {
+        const startDate = persianToGregorianDate(
+            visibleMonth.year,
+            visibleMonth.month,
+            1,
+        );
+        const endDate = persianToGregorianDate(
+            nextMonth.year,
+            nextMonth.month,
+            daysInPersianMonth(nextMonth.year, nextMonth.month),
+        );
+
+        if (!startDate || !endDate) {
+            setBlockedDates(new Set());
+            setCalendarAvailabilityStatus('error');
+            return;
+        }
+
+        let active = true;
+        const query = new URLSearchParams({
+            start_date: startDate,
+            end_date: endDate,
+            guest_count: String(guestCount),
+        });
+
+        setBlockedDates(new Set());
+        setCalendarAvailabilityStatus('loading');
+
+        void fetch(base + '/availability/calendar?' + query.toString(), {
+            method: 'GET',
+            credentials: 'same-origin',
+            headers: {
+                Accept: 'application/json',
+                'X-Requested-With': 'XMLHttpRequest',
+            },
+        })
+            .then(async (response) => {
+                const payload = (await response.json()) as {
+                    blockedDates?: string[];
+                    message?: string;
+                    errors?: Record<string, string[]>;
+                };
+
+                if (!response.ok) {
+                    const message = payload.errors
+                        ? Object.values(payload.errors).flat()[0]
+                        : payload.message;
+                    throw new Error(
+                        message || 'بررسی ظرفیت تقویم انجام نشد.',
+                    );
+                }
+
+                if (!active) return;
+                setBlockedDates(new Set(payload.blockedDates ?? []));
+                setCalendarAvailabilityStatus('ready');
+            })
+            .catch(() => {
+                if (!active) return;
+                setBlockedDates(new Set());
+                setCalendarAvailabilityStatus('error');
+            });
+
+        return () => {
+            active = false;
+        };
+    }, [base, guestCount, visibleMonth.year, visibleMonth.month]);
 
     return (
         <div className="overflow-hidden rounded-[1.65rem] border border-border/70 bg-card shadow-sm">
@@ -198,6 +275,16 @@ function PersianDateRangeCalendar({
                     <p className="mt-1 text-xs text-muted-foreground">
                         ابتدا روز ورود و سپس روز خروج را انتخاب کنید.
                     </p>
+                    {calendarAvailabilityStatus === 'loading' && (
+                        <p role="status" className="mt-2 text-xs text-muted-foreground">
+                            در حال بررسی ظرفیت شبانه اتاق‌ها…
+                        </p>
+                    )}
+                    {calendarAvailabilityStatus === 'error' && (
+                        <p role="status" className="mt-2 text-xs text-amber-600">
+                            وضعیت ظرفیت تقویم دریافت نشد؛ ظرفیت بازه در مرحله بعد دوباره بررسی می‌شود.
+                        </p>
+                    )}
                 </div>
                 <div className="flex items-center gap-2">
                     <button
@@ -304,10 +391,24 @@ function PersianDateRangeCalendar({
                                         const isEnd = date === departure;
                                         const isInside = Boolean(
                                             arrival &&
-                                            departure &&
-                                            date > arrival &&
-                                            date < departure,
+                                                departure &&
+                                                date > arrival &&
+                                                date < departure,
                                         );
+                                        const isSelectingDeparture = Boolean(
+                                            arrival && !departure && date > arrival,
+                                        );
+                                        const isNightBlocked = blockedDates.has(date);
+                                        const blockedNightInCandidateStay =
+                                            isSelectingDeparture &&
+                                            [...blockedDates].some(
+                                                (blockedDate) =>
+                                                    blockedDate >= arrival &&
+                                                    blockedDate < date,
+                                            );
+                                        const isBlocked = isSelectingDeparture
+                                            ? blockedNightInCandidateStay
+                                            : isNightBlocked;
                                         const isToday = date === today;
                                         const selected = isStart || isEnd;
 
@@ -315,11 +416,18 @@ function PersianDateRangeCalendar({
                                             <button
                                                 key={date}
                                                 type="button"
-                                                disabled={isPast}
-                                                aria-label={formatPersianDate(
-                                                    date,
-                                                    'Asia/Tehran',
-                                                )}
+                                                disabled={isPast || isBlocked}
+                                                aria-label={
+                                                    formatPersianDate(
+                                                        date,
+                                                        'Asia/Tehran',
+                                                    ) +
+                                                    (isNightBlocked
+                                                        ? '؛ ظرفیت شب اقامت تکمیل است'
+                                                        : blockedNightInCandidateStay
+                                                          ? '؛ این بازه شامل شبی بدون ظرفیت است'
+                                                          : '')
+                                                }
                                                 aria-pressed={selected}
                                                 aria-current={
                                                     isToday ? 'date' : undefined
@@ -329,12 +437,14 @@ function PersianDateRangeCalendar({
                                                     'relative flex aspect-square min-h-10 items-center justify-center rounded-xl text-sm tabular-nums transition duration-150 focus-visible:z-10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring sm:min-h-11',
                                                     selected
                                                         ? 'z-[1] bg-primary font-bold text-primary-foreground shadow-sm'
-                                                        : isInside
-                                                          ? 'rounded-none bg-primary/10 font-semibold text-primary'
-                                                          : isToday
-                                                            ? 'border border-primary/50 bg-primary/5 font-semibold text-primary hover:bg-primary/10'
-                                                            : 'hover:bg-muted',
-                                                    isPast
+                                                        : isNightBlocked
+                                                          ? 'border border-destructive/25 bg-destructive/5 font-semibold text-destructive'
+                                                          : isInside
+                                                            ? 'rounded-none bg-primary/10 font-semibold text-primary'
+                                                            : isToday
+                                                              ? 'border border-primary/50 bg-primary/5 font-semibold text-primary hover:bg-primary/10'
+                                                              : 'hover:bg-muted',
+                                                    isPast || isBlocked
                                                         ? 'cursor-not-allowed text-muted-foreground/30 opacity-50'
                                                         : '',
                                                 ].join(' ')}
@@ -369,6 +479,10 @@ function PersianDateRangeCalendar({
                 <span className="inline-flex items-center gap-2">
                     <span className="size-2.5 rounded-full bg-muted-foreground/20" />
                     روزهای گذشته
+                </span>
+                <span className="inline-flex items-center gap-2">
+                    <span className="size-2.5 rounded-full border border-destructive/30 bg-destructive/10" />
+                    ظرفیت شب تکمیل
                 </span>
             </div>
         </div>
@@ -983,6 +1097,8 @@ export default function HospitalityReservationWizard() {
                                         arrival={arrivalDate}
                                         departure={departureDate}
                                         today={today}
+                                        base={base}
+                                        guestCount={guestCount}
                                         onSelect={chooseDate}
                                     />
                                     <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-border/70 bg-card p-4">
