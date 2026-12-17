@@ -4838,8 +4838,8 @@ All validation below ran against feature HEAD `41df52134434a293a272a589d7be479c1
 - Repository: moeinmehrabanstarboy/lenya-ci-public
 - شاخه کاری اختصاصی: feature/mission-rewards-points-system-2026-12-17
 - شاخه مبنا: development در SHA 0339f608ea3055254128e7008210a1311838a14d
-- آخرین commit کد تأییدشده در این checkpoint: 174429d31a761b2ab38a1ad24951ae5f8d0c651e
-- GitHub compare در همین commit: 154 commit جلوتر از development و 0 commit عقب‌تر.
+- آخرین commit کد تأییدشده در این checkpoint: 1203dda33a663f77d188b6864df49ce52ea807de
+- GitHub compare در همین commit: 158 commit جلوتر از development و 0 commit عقب‌تر.
 - main و development دست‌نخورده‌اند؛ هیچ merge یا PR انجام نشده است.
 - این checkpoint فقط وضعیت شاخه feature را ثبت می‌کند. هیچ مجوز ادغامی از آن برداشت نشود.
 
@@ -4882,7 +4882,7 @@ All validation below ran against feature HEAD `41df52134434a293a272a589d7be479c1
 8. محدودیت‌های ثبت‌شده: گروه‌های سراسری و OTP تلفن در مدل فعلی وجود ندارند؛ مأموریت‌های هویتی/ویدئویی تا تکمیل DPIA و اتصال سرویس تأیید معتبر فعال نشوند.
 
 ### اقدام بعدی دقیق
-- اجرای پایدار CI را روی HEAD فعلی بگیر و نتیجه PHPUnit، frontend contracts/build، MySQL migration/rollback و security را ثبت کن؛ در حال حاضر هیچ‌کدام سبزِ تأییدشده نیستند.
+- اجرای پایدار CI را روی HEAD فعلی بگیر؛ پس از دریافت نتیجه PHPUnit، frontend contracts/build، MySQL migration/rollback و security، همین checkpoint را با نتایج واقعی به‌روز کن. تا آن زمان شاخه آماده ادغام نیست.
 - پس از سبز شدن CI، مرور نهایی diff با development و آماده‌سازی گزارش تحویل انجام شود.
 - فقط با اجازه صریح مالک، merge به development انجام شود؛ main همچنان ممنوع‌التغییر است.
 
