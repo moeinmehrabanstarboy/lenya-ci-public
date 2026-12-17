@@ -1091,8 +1091,13 @@ await test('branch management panel, live capacity and success toast keep their 
         );
     }
 
-    assert.match(source, /activeBranchCount >= 8/);
-    assert.match(source, /activeBranchCount >= 6/);
+    const activeToneLogic = source.slice(
+        source.indexOf('const activeTone ='),
+        source.indexOf('const quotaTone ='),
+    );
+    assert.match(activeToneLogic, /activeBranchCount >= 8/);
+    assert.match(activeToneLogic, /activeBranchCount >= 6/);
+    assert.doesNotMatch(activeToneLogic, /branchQuota\.(?:used|remaining)/);
     assert.match(source, /}, 3000\)/);
     assert.match(source, /}, 3300\)/);
     assert.match(controller, /'activeBranchCount' =>/);

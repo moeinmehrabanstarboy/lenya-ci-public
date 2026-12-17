@@ -3738,7 +3738,7 @@ Set-Location $target
 - اقدام بعدی: تکمیل این اصلاح UI، اجرای formatter/tests/build از طریق CI روی HEAD جدید و بازبینی نتایج دقیق runها؛ سپس تصمیم‌گیری جداگانه درباره remediation نسخه Guzzle، بدون دست‌کاری `main` یا `development`.
 
 
-### اصلاح قالب‌بندی و نتیجه CI تا 2026-12-16 17:xx (UTC-08:00)
+### نتیجه CI اولیه و اصلاح قالب‌بندی — 2026-12-16 (UTC-08:00)
 
 - در CI روی `0859bd286a9a4afdb99278bd3731b8cd62de55f9`:
   - full SQLite PHPUnit: موفق
@@ -3752,3 +3752,24 @@ Set-Location $target
 - اصلاح جاری فقط قالب‌بندی JSX تو‌در‌تو و فاصله‌های اضافه تست frontend را تغییر می‌دهد؛ منطق اجرایی جدیدی اضافه یا حذف نمی‌شود.
 - Guzzle: `composer.lock` شامل `guzzlehttp/guzzle 8.7.0` است. advisory گزارش‌شده نسخه‌های `>=8.0.0,<8.8.1` را affected می‌داند. در بررسی Packagist، آخرین نسخه منتشرشده قابل مشاهده `8.8.0` بود، پس آن هم در بازه آسیب‌پذیر قرار می‌گیرد؛ ارتقای صوری به نسخه منتشرنشده یا استثنا کردن advisory انجام نشده است. این gate امنیتیِ موجود در dependency baseline و مانع باز است.
 - Commit پیشین این مرحله: `0859bd286a9a4afdb99278bd3731b8cd62de55f9`.
+
+
+---
+
+## جمع‌بندی وضعیت پس از اجرای formatter canonical — 2026-12-16
+
+- شاخه: `feature/branches-management-polish`
+- شاخه پایه: `development` با SHA فعلی بررسی‌شده `8a1e3cb34df6353b6d6f3d6cf56e535425a8da96`
+- `main` با SHA فعلی بررسی‌شده `6f878f5185a94fc7e0757593202f8948fccdd7bd`؛ دست‌نخورده.
+- HEAD قبل از این ثبت: `6328714657bca9abb978236d41d92c8f4d2d0f95`
+- اجرای formatter در GitHub Actions، run `49948358793`: موفق. نصب وابستگی‌ها، اجرای `vp fmt`، اجرای `vp fmt --check` روی هر دو فایل فرانت‌اند و پاک‌سازی workflow موقت موفق بودند.
+- فایل کمکی `.github/workflows/branch-management-format-export.yml` حذف شد و `.github/workflows/tests.yml` به محتوای پیش از آزمایش formatter بازگردانده شد. هر دو فایل در درخت نهایی نباید تغییر باقی‌مانده داشته باشند.
+- CI مربوط به MySQL 8.4، run `49947669734` روی SHA `9e73c4892eeb8567099946df974f683154ba79da`: **موفق**. مراحل migration، suite کامل Laravel و rollback/reapply آخرین migrationها همگی موفق شدند. پس از آن فقط قالب‌بندی canonical و پاک‌سازی فایل‌های کمکی انجام شد؛ برای اطمینان، CI روی HEAD جدید نیز پیگیری می‌شود.
+- روی SHA `9e73c489...` تست‌های کامل PHPUnit/SQLite، receipt integrity، workflow regression و rollback/reapply موفق بودند؛ job اصلی فقط به‌دلیل Oxfmt شکست خورد و در نتیجه frontend contract و build در همان run اجرا نشدند. علت قالب‌بندی با formatter واقعی مخزن رفع شده است؛ اجرای دوباره تست‌ها روی HEAD جدید در جریان این تحویل پیگیری می‌شود.
+- یک regression assertion اضافه می‌شود تا منطق رنگ `شعب فعال` فقط از `activeBranchCount` استفاده کند و از `branchQuota.used/remaining` که شعب غیرفعال را هم در سهمیه می‌شمارد مستقل بماند.
+- Security audit، run `49947669879`: شکست به‌علت advisory سطح High برای `guzzlehttp/guzzle 8.7.0` از dependency baseline شاخه پایه؛ npm audit در همان job به‌علت توقف در مرحله Composer اجرا نشد. در مسیر `npm ci` گزارش zero vulnerabilities دیده شد. این هشدار در این مأموریت پنهان یا suppress نمی‌شود و ارتقا به نسخه منتشرنشده نیز انجام نشده است.
+- QA دستی مرورگر، بررسی واقعی صفحه‌خوان، اندازه‌های موبایل/تبلت و تعامل زنده هنوز انجام نشده‌اند؛ job مرورگر در CI skipped بود. این موارد نباید Completed تلقی شوند.
+- اقدام بعدی: تأیید CI پس از Commit این regression test و checkpoint روی exact HEAD (SQLite، frontend contract/build، MySQL و security audit)، سپس ثبت SHAها و نتایج نهایی همین فایل.
+- تاریخچه شامل چند Commit موقت برای اجرای formatter از GitHub Actions است؛ درخت نهایی باید فقط تغییرات چهار فایل مأموریت را داشته باشد. هیچ PR یا ادغامی ساخته نشده است.
+
+**محدودیت دائمی:** فقط `feature/branches-management-polish`؛ هیچ تغییری روی `development` یا `main`؛ بدون PR یا merge بدون اجازه صریح؛ بدون force push، reset، rebase یا حذف شاخه‌ها.
