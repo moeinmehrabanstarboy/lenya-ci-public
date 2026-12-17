@@ -1,5 +1,3 @@
-type PwaUpdateEvent = Event;
-
 function announce(name: string): void {
     window.dispatchEvent(new Event(name));
 }
