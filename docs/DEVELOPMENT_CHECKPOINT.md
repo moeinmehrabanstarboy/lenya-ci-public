@@ -4842,3 +4842,17 @@ All validation below ran against feature HEAD `41df52134434a293a272a589d7be479c1
 - Root-cause confidence: this fixes a concrete dashboard blanking failure mode found in source; it does not yet prove it is the only cause of the owner's observed blank screen. Browser/WAMP verification remains required.
 - Next: run the Core Workspace frontend contract, TypeScript check, production build and dashboard browser test on the updated development head; then update the local WAMP checkout without touching its database.
 - `main` remains untouched. All work is directly on `development`.
+
+
+## Dashboard blank-page root cause — Inertia context violation (2026-12-17)
+
+- Owner supplied the browser console exception: `usePage must be used within the Inertia component`.
+- Root cause confirmed from source: `resources/js/app.tsx` used `withApp` to render `PwaStatus` as a sibling of the Inertia app element. `PwaStatus` calls `usePage()` to obtain the authenticated user ID, so it was rendered outside Inertia's page context and threw during the initial React render. This explains the black/blank page.
+- Corrective changes, all directly on `development`:
+  - `c6f6ccb587f9d1df15deeed2cee580907248e0c0`: remove page-aware `PwaStatus` from the global `withApp` sibling tree; keep the context-independent toaster there.
+  - `7365b71ec3b842dd146501af22d681f15a7c21af`: render `PwaStatus` from `AppLayout`, inside the Inertia page/layout tree.
+  - `084b4951337a84be8d06834d69676ff7c7a46d39`: update PWA contract test to assert the component remains inside the Inertia layout and is not mounted as a global sibling.
+- Validation status: source-level regression assertion added. Runtime/browser test and full frontend test suite have not yet been executed on this exact HEAD; no green status is claimed.
+- Previous dashboard reveal resilience fix remains in place. The Inertia exception is the confirmed cause of the current blank render.
+- Latest development before checkpoint append: `084b4951337a84be8d06834d69676ff7c7a46d39`. `main` remains `0339f608ea3055254128e7008210a1311838a14d`; no main-branch operations performed.
+- Next: verify this checkpoint commit, inspect exact-head CI, then have owner update local `development` with fast-forward only and hard-refresh dashboard. If browser still errors, capture the new first console exception.
