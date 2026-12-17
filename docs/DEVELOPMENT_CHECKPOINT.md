@@ -4672,3 +4672,18 @@ All validation below ran against feature HEAD `41df52134434a293a272a589d7be479c1
 - Manual owner-side WAMP acceptance of the housekeeping form/submenu, assignment, inspection and completion remains pending. Browser/axe checks are AI Assistant 4 tests and do not replace the manual Hospitality workflow acceptance.
 - `main` remains unchanged at `6f878f5185a94fc7e0757593202f8948fccdd7bd`; no further merge, release or change to `main` was performed.
 - Next: collect final quality/SQLite/frontend contract/build, complete MySQL and browser run results for exact merge commit `9ede1fc`; fix only evidence-backed failures on `development`, update this checkpoint, then give safe WAMP fast-forward instructions.
+
+
+### Choslo — integrated-head CI checkpoint (2026-12-17, live run)
+- Development application merge SHA: `9ede1fc921502ef63c73a1ddd15968cbadbdf12e`; latest development HEAD when recorded: `f2cec11b9b62cc4feb11ec1128c184639123813a` (documentation-only update after merge). Main remains `6f878f5185a94fc7e0757593202f8948fccdd7bd`.
+- PR #162 is merged and closed. The feature source branch remains preserved at `abc7f5ca25efa4a792e468bc54107be052487ead`; no source-branch deletion, force push or history rewrite.
+- Exact merge-head security audit `50109896207`: **success**.
+- Exact merge-head frontend Oxfmt `50109896234`: **success**, including the development-only formatter commit step.
+- Exact merge-head Growth validation `50109896354`: **success**.
+- Exact merge-head WAMP AI setup contracts `50109896356`: **success**.
+- Exact merge-head test workflow `50109896545`: still **in progress**. Confirmed successes so far: full SQLite PHPUnit suite; SQLite purchase receipt integrity; SQLite workflow regression tests; SQLite migration rollback/reapply; PHP/Node dependency installation; Wayfinder generation. Static quality is running; OpenAPI lint, frontend contract suite, frontend build and loyalty regression remain pending at this checkpoint.
+- Exact merge-head MySQL 8.4 workflow `50109896358`: migrations **success**; complete Laravel suite **in progress**; MySQL migration rollback/reapply pending.
+- AI-only jobs in the general tests workflow: Persian Piper/Faster-Whisper round trip **success**; Assistant 4 browser/axe and real AI API/action-form lifecycle **success**; Qwen3.5 live inference still **in progress**; staging load was skipped by its guard. These AI jobs are not Hospitality Wizard browser acceptance.
+- Manual Choslo acceptance remains pending: actual reservation workflow in the Windows/WAMP browser; test two-month Jalali range, blocked-night handling, valid checkout-day selection, guest-count changes, room/rate validation, step recovery after server errors, idempotent retry, RTL/mobile/desktop, keyboard and screen-reader behavior.
+- No database or production migration was run manually. No code change was made to resolve any CI issue in this checkpoint update.
+- Next: poll `50109896545` and `50109896358` to completion; inspect logs for any failures; update this checkpoint with final outcomes. Then carry out or record owner-side WAMP acceptance. `main` must stay untouched.
