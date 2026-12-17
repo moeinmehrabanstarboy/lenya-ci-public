@@ -15,7 +15,6 @@ use App\Support\Workspaces\CurrentWorkspace;
 use App\Support\Workspaces\WorkspaceProfileAccess;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Database\Eloquent\ModelNotFoundException;
-use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 use Symfony\Component\HttpKernel\Exception\HttpExceptionInterface;
@@ -74,7 +73,7 @@ final class VerticalOperationsReadToolProvider implements AiToolProvider
             return [];
         }
 
-        [$actor, $tenant, $workspace] = $scope;
+        [$actor, , $workspace] = $scope;
         $definitions = [];
 
         foreach (self::MODULES as $toolKey => $module) {
