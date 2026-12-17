@@ -4435,7 +4435,7 @@ Gated live staging inference/load checks were skipped by their workflow guards; 
 
 ### Corrections committed on the feature branch
 - `dd235fe33a31e6849fa44e7de010b1875cb2b7a2`: corrected the `postSale()` → `applyStock()` positional argument list. A missing nullable currency argument shifted entered quantity, entered unit ID and conversion factor into the wrong parameters. This caused MySQL composite-FK failures when posting sales and corrupted immutable unit snapshots. The call now explicitly supplies the null currency slot before the entered-quantity snapshot.
-- `c6d59ddc819d1531931b83664d8d828299ab2c52`: aligned the inherited Flame frontend contract test with the current awake-state microphone visibility binding (`showMicrophone={awake})); this does not change application runtime behavior.
+- `c6d59ddc819d1531931b83664d8d828299ab2c52`: aligned the inherited Flame frontend contract test with the current awake-state microphone visibility binding (`showMicrophone={awake}` this does not change application runtime behavior.
 
 ### Previous exact-head CI evidence (before these two corrections)
 - Quality run `49969509775`: full SQLite PHPUnit **success** (1,237 tests / 10,484 assertions / 13 skipped), purchase receipt integrity, workflow regression, SQLite migration rollback/reapply, static quality and OpenAPI lint **success**; frontend contracts **388 passed / 1 failed** because the inherited Flame test expected the obsolete `showMicrophone={!open}` binding. Build was skipped after that failure.
@@ -4461,3 +4461,37 @@ Gated live staging inference/load checks were skipped by their workflow guards; 
 3. If any test fails, fix the actual cause on this feature branch and rerun exact-head CI.
 4. Only after all required checks are green, merge PR #161 into `development`; never target or modify `main`.
 5. Record the real merge SHA and final development SHA, then give the owner safe Windows fast-forward instructions. Preserve the existing local database; manual WAMP browser acceptance remains pending.
+
+## Measurement unit catalog — PR #161 merged into development (2026-12-17)
+
+- Pull request: #161, `feature/measurement-units-catalog` → `development`.
+- Merge commit: `419101b48083c711b79231d2306513a00ddefb0d`.
+- Feature branch head at merge: `41df52134434a293a272a589d7be479c1d95f82d`.
+- Development parent before merge: `98d41d8216759401049ef89228854164c6185a29`.
+- `main` remains unchanged at `6f878f5185a94fc7e0757593202f8948fccdd7bd`. No operation was performed on `main`.
+
+### Delivered and corrected
+- Workspace-scoped default catalog of 29 standard SI/UCUM measurement units spanning mass, count, packaging, volume, length and area.
+- Exact-decimal standard conversion and product-specific conversion records for packaging and non-universal count units.
+- Integrated unit selection and immutable quantity/unit/conversion-factor snapshots across products, purchases/sales, adjustments, transfers, stocktakes and reports.
+- Historical unit IDs and legacy aliases preserved; standard system units are protected from editing/deactivation.
+- Fixed sale posting's positional `applyStock()` argument list so entered quantity/unit/factor snapshots are passed in the correct slots. This resolved the MySQL composite-FK failure and prevents corrupted snapshots.
+- Updated the inherited Flame microphone contract assertion to the existing `showMicrophone={awake}` runtime binding.
+- Ran Oxfmt on the two CI-flagged files and verified `vp fmt --check`; temporary formatter workflow was removed after its successful run.
+
+### Exact feature-head CI evidence before merge
+All validation below ran against feature HEAD `41df52134434a293a272a589d7be479c1d95f82d`:
+- Tests workflow `49973081606`: **success** — full SQLite PHPUnit suite; receipt and workflow regression suites; SQLite migration rollback/reapply; static quality; OpenAPI lint; frontend contracts; frontend build; loyalty regression.
+- Assistant 2 validation `49973097226`: **success** — Assistant 2 Actions/Forms SQLite tests; static quality; frontend contracts/build; security; payment; complete MySQL 8.4 Laravel suite and MySQL migration rollback/reapply.
+- Operations MySQL `49973085069`: **success** — MySQL 8.4 migrations, complete Laravel suite and migration rollback/reapply.
+- Security audit `49973088088`: **success**.
+- Payment gateway `49973090950`: **success**.
+- Assistant 1 non-Moadian review `49973093914`: **success**.
+- The one-off formatter `49973027377`: **success**.
+- Gated staging load, live inference, voice and browser checks were skipped by their workflow guards; they are not reported as passed. Manual Windows/WAMP visual and workflow acceptance remains pending.
+
+### Post-merge verification
+- PR #161 reports merged with merge SHA `419101b48083c711b79231d2306513a00ddefb0d`.
+- Development push validation was started on the merge commit: tests `49973883316` (queued at checkpoint time), operations MySQL `49973883381` (in progress), security audit `49973883309` (in progress), and development frontend format `49973883335` (in progress). These post-merge runs must be inspected to completion; pre-merge exact-head CI evidence is recorded separately above.
+- Preserve the existing local database. No local or production migration was run by this GitHub merge operation.
+- Next: verify post-merge development CI and give the owner the fast-forward commands for the existing Windows checkout; then run the manual WAMP acceptance steps for catalog creation, product-specific conversions and purchase/sale/stocktake snapshots.
