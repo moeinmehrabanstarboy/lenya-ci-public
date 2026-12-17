@@ -87,7 +87,8 @@ final class MeasurementUnitConversionService
         }
 
         try {
-            $factor = Decimal::add((string) $mapping->factor, '0');
+            $normalizedFactor = rtrim(rtrim((string) $mapping->factor, '0'), '.');
+            $factor = Decimal::add($normalizedFactor !== '' ? $normalizedFactor : '0', '0');
             $converted = Decimal::multiply((string) $quantity, $factor);
         } catch (\InvalidArgumentException) {
             throw ValidationException::withMessages([

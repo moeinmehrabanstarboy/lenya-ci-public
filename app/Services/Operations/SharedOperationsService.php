@@ -3999,8 +3999,16 @@ class SharedOperationsService
             );
             $baseQuantity = $conversion['quantity'];
 
-            if ($unitCost !== null && Decimal::compare($conversion['factor'], '1.0000') !== 0) {
-                $unitCost = Decimal::divide($unitCost, $conversion['factor']);
+            if ($unitCost !== null && Decimal::compare($conversion['factor'], '1.0000000000') !== 0) {
+                if ($conversion['source_unit']->factor_to_base !== null && $conversion['target_unit']->factor_to_base !== null) {
+                    $inverseFactor = Decimal::divide(
+                        (string) $conversion['target_unit']->factor_to_base,
+                        (string) $conversion['source_unit']->factor_to_base,
+                    );
+                    $unitCost = Decimal::multiply($unitCost, $inverseFactor);
+                } else {
+                    $unitCost = Decimal::divide($unitCost, $conversion['factor']);
+                }
             }
 
             $delta = $data['direction'] === 'in' ? $baseQuantity : '-'.$baseQuantity;
@@ -4582,11 +4590,20 @@ class SharedOperationsService
                         ]);
                     }
                     $price = (string) $listedPrice->unit_price;
-                    $enteredUnitPrice = Decimal::multiply($price, $conversionFactor);
+                    // POS price lists are denominated in the product stock unit.
+                    $enteredUnitPrice = null;
                     $lineTotal = Decimal::multiply($quantity, $price);
                 } else {
                     $enteredUnitPrice = (string) $line['unit_price'];
-                    $price = Decimal::divide($enteredUnitPrice, $conversionFactor);
+                    if ($conversion['source_unit']->factor_to_base !== null && $conversion['target_unit']->factor_to_base !== null) {
+                        $inverseFactor = Decimal::divide(
+                            (string) $conversion['target_unit']->factor_to_base,
+                            (string) $conversion['source_unit']->factor_to_base,
+                        );
+                        $price = Decimal::multiply($enteredUnitPrice, $inverseFactor);
+                    } else {
+                        $price = Decimal::divide($enteredUnitPrice, $conversionFactor);
+                    }
                     $lineTotal = Decimal::multiply($enteredQuantity, $enteredUnitPrice);
                 }
 
