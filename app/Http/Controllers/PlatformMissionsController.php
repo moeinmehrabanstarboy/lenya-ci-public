@@ -131,7 +131,7 @@ final class PlatformMissionsController extends Controller
 
     private function periodKey(PlatformMission $mission): string
     {
-        $now = \Illuminate\Support\Carbon::now(config('platform_missions.timezone', 'Asia/Tehran'));
+        $now = Carbon::now(config('platform_missions.timezone', 'Asia/Tehran'));
 
         return match ($mission->recurrence) {
             'daily' => $now->format('Y-m-d'),
