@@ -53,7 +53,7 @@ Route::prefix('admin/growth')
         Route::patch('/missions/{mission}', [PlatformMissionsAdminController::class, 'updateMission'])->whereNumber('mission')->middleware('throttle:20,1')->name('missions.update');
         Route::patch('/missions/{mission}/status', [PlatformMissionsAdminController::class, 'missionStatus'])->whereNumber('mission')->middleware('throttle:20,1')->name('missions.status');
         Route::post('/missions/submissions/{submission}/review', [PlatformMissionsAdminController::class, 'review'])->whereNumber('submission')->middleware('throttle:20,1')->name('missions.submissions.review');
-        Route::get('/missions/submissions/{submission}/evidence', [PlatformMissionsAdminController::class, 'evidence'])->whereNumber('submission')->name('missions.submissions.evidence');
+        Route::get('/missions/submissions/{submission}/evidence', [PlatformMissionsAdminController::class, 'downloadEvidence'])->whereNumber('submission')->name('missions.submissions.evidence');
         Route::get('/missions/users', [PlatformMissionsAdminController::class, 'users'])->name('missions.users');
         Route::get('/missions/users/{user}', [PlatformMissionsAdminController::class, 'userDetail'])->whereNumber('user')->name('missions.users.show');
         Route::post('/missions/users/{user}/points', [PlatformMissionsAdminController::class, 'adjustPoints'])->whereNumber('user')->middleware('throttle:10,1')->name('missions.users.points');
