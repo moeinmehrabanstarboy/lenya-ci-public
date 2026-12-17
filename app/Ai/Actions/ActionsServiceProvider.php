@@ -3,8 +3,8 @@
 namespace App\Ai\Actions;
 
 use App\Ai\Actions\Providers\ActionsToolProvider;
-use App\Ai\Actions\Providers\VerticalOperationsReadToolProvider;
 use App\Ai\Actions\Providers\PersonalFinanceReadToolProvider;
+use App\Ai\Actions\Providers\VerticalOperationsReadToolProvider;
 use App\Ai\Contracts\AiActionLifecycleProvider;
 use App\Ai\Forms\FormCatalogContextProvider;
 use App\Ai\Forms\FormDraftService;
@@ -30,7 +30,12 @@ final class ActionsServiceProvider extends ServiceProvider
         $this->app->singleton(FormsToolProvider::class);
         $this->app->scoped(FormCatalogContextProvider::class);
         $this->app->tag(
-            [ActionsToolProvider::class, FormsToolProvider::class, VerticalOperationsReadToolProvider::class, PersonalFinanceReadToolProvider::class],
+            [
+                ActionsToolProvider::class,
+                FormsToolProvider::class,
+                PersonalFinanceReadToolProvider::class,
+                VerticalOperationsReadToolProvider::class,
+            ],
             ToolRegistry::PROVIDER_TAG,
         );
         $this->app->tag(
