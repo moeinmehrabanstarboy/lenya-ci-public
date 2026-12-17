@@ -20,11 +20,11 @@ Legend: [x] implemented/verified as stated, [~] in progress or code added but ex
 - [x] Generate runtime route inventory: 592 routes, zero unresolved controller targets.
 - [x] Add `RUNTIME-ROUTE-INVENTORY.md` summary and preserve CI JSON artifact.
 - [x] Initial source-level audit of `HandleInertiaRequests::share()` and global navigation consumers.
-- [~] Confirm navigation and workspace-switcher consumers; full `tenancy.*` consumer map remains open.
+- [~] First-pass source-backed tenancy consumer matrix created (TENANCY-CONSUMER-MATRIX.md); full scan of all 225 React page/component modules remains open.
 - [ ] Measure dashboard/workspace query count, database time and serialized prop size.
-- [ ] Audit runtime routes, API scopes and policy/tenant contracts.
+- [~] Initial Public API token/scope/tenant-boundary review documented (PUBLIC-API-AUTHORIZATION-REVIEW.md); all controller object-level authorization and 592-route browser authorization audit remain open.
 - [x] Reconcile static inventories against the complete tree: 132 page modules / 93 component modules; full acceptance remains 0/132 pages and 0/93 components.
-- [ ] Audit Inertia navigation, history, scroll, preserve-state and partial/deferred props.
+- [~] Added full shared-tenancy contract and partial-reload feature tests; CI execution pending. Back/forward, scroll, preserve-state, deferred props and tenant-switch partial-reload acceptance remain open.
 - [ ] Measure SPA navigation and page-load performance from a reproducible baseline.
 
 ## PWA foundation
