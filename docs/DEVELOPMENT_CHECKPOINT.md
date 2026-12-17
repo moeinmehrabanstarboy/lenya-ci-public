@@ -4948,3 +4948,42 @@ All validation below ran against feature HEAD `41df52134434a293a272a589d7be479c1
 6. بررسی نهایی diff با `development`؛ تا سبز شدن شواهد، شاخه آماده ادغام اعلام نشود.
 
 **قواعد:** فقط شاخه feature فعلی برای این مأموریت؛ `development` و `main` دست‌نخورده؛ هیچ PR یا merge بدون اجازه صریح مالک؛ بدون force push یا reset مخرب.
+
+
+## دستیار سوم — بازبینی تکمیلی، صف CI و آماده‌سازی نسخه محلی (2026-12-17)
+
+### نقطه واقعی ادامه
+- شاخه: `feature/mission-rewards-points-system-2026-12-17`.
+- آخرین commit کد: `c9b57c699f2d2012872706a73e2716f6df8c6280`.
+- آخرین commit مستند محصول: `e8348028a7ba7caafa56cdc1a24d69c315cc9648`.
+- شاخه `development` در SHA مبنا `0339f608ea3055254128e7008210a1311838a14d` باقی است؛ feature در آخرین compare برابر 173 commit جلو و صفر commit عقب بود.
+- هیچ تغییری روی `development` یا `main` انجام نشده؛ merge و PR ایجاد نشده است.
+
+### اصلاحات پس از CI
+- خطای static quality در `resources/js/pages/admin/missions/users.tsx` از فراخوانی `toString()` روی مقدار `FormData.get()` بود. مقدار با `typeof search === 'string'` محدود شد (commit `4111915ce3c1ef7302baf5b25b2b0dd05709182d`).
+- زمان‌بندی مأموریت‌ها قبلاً هم در `PlatformMissionsServiceProvider` و هم در `routes/console.php` ثبت شده بود؛ ثبت دوم حذف شد و provider تنها منبع زمان‌بندی است (commit `dc983c4dd15d8117ecfb83039dac4a92c4761306`).
+- cadence واقعی provider: انقضای امتیاز و grant هر دقیقه؛ پاک‌سازی مدارک روزانه 01:10؛ یادآوری انقضا روزانه 08:00 به وقت Asia/Tehran.
+- مدت lock برای فرمان‌های دقیقه‌ای صریحاً به 2 دقیقه محدود شد تا crash فرمان، قفل پیش‌فرض 24 ساعته ایجاد نکند (commit `c9b57c699f2d2012872706a73e2716f6df8c6280`).
+- مستند محصول با cadence واقعی provider همگام شد (commit `e8348028a7ba7caafa56cdc1a24d69c315cc9648`).
+
+### شواهد تست و CI
+- run `50135322418` روی commit `1e4806c6c31b7c5981aa4d818f57050010a3a0bc`:
+  - full SQLite PHPUnit suite: موفق.
+  - SQLite purchase receipt integrity tests: موفق.
+  - SQLite workflow regression tests: موفق.
+  - SQLite migration rollback/reapply: موفق.
+  - static quality: شکست فقط به‌علت یک هشدار `typescript(no-base-to-string)` در صفحه جست‌وجوی کاربران؛ اصلاح در commit `4111915...` انجام شد.
+  - frontend contracts/build و loyalty regression در این run به‌دلیل توقف quality اجرا نشدند.
+- run MySQL `50135939018` لغو شد بر اثر push بعدی هنگام اجرای migration؛ اجرای کامل MySQL هنوز اثبات نشده است.
+- run security audit `50136244187` روی کد فعلی `c9b57c...`: موفق؛ Composer audit و npm audit هر دو موفق.
+- اعتبارسنجی کد فعلی: runs `50136244362` (tests) و `50136244194` (operations-mysql) هنوز در صف GitHub Actions هستند. وضعیت نهایی آن‌ها در ادامه بررسی شود.
+- هیچ تست محلی PHP/Composer/Node، formatter یا browser QA در محیط دستیار اجرا نشده است؛ فقط نتایج CI بالا شواهد معتبرند.
+
+### اقدام بعدی
+1. پیگیری runهای `50136244362` و `50136244194` تا پایان؛ اگر quality هنوز هشدار/خطا داد، log همان SHA را بررسی و اصلاح کن.
+2. اطمینان از اجرای کامل frontend contracts، TypeScript/static quality، OpenAPI lint، build و loyalty regression.
+3. اطمینان از MySQL 8.4 migration، suite کامل و rollback/reapply.
+4. بررسی نهایی Scheduler و تست واقعی پنل کاربر/مدیر روی نسخه لوکال Windows/WAMP.
+5. پس از سبز شدن CI، راهنمای checkout همین feature branch برای تست لوکال ارائه شود؛ هیچ merge یا تغییر روی `development`/ `main` بدون اجازه صریح انجام نشود.
+
+**وضعیت فعلی:** پیاده‌سازی feature برای آزمایش محلی نزدیک است، اما تا پایان CI و QA، «آماده ادغام» یا «نسخه نهایی تأییدشده» محسوب نمی‌شود.
