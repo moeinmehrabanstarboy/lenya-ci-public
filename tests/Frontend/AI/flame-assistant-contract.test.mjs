@@ -93,6 +93,15 @@ void test('flame status is sourced from real runtime, text and voice activity', 
     );
 });
 
+void test('AI chat loads registered navigation targets even when no workspace is active', () => {
+    assert.ok(chat.includes(".listNavigationTargets<unknown>()"));
+    const navigationEffectStart = chat.indexOf('setNavigationTargets([]);');
+    const navigationEffectEnd = chat.indexOf('useLayoutEffect', navigationEffectStart);
+    const navigationEffect = chat.slice(navigationEffectStart, navigationEffectEnd);
+    assert.ok(navigationEffect.includes('.listNavigationTargets<unknown>()'));
+    assert.doesNotMatch(navigationEffect, /if \(!currentWorkspace\?\.id\)/);
+});
+
 void test('full AI page uses the flame and retains text, voice-message and live-voice chat', () => {
     assert.match(experience, /<FlameAssistantVisual/);
     assert.match(experience, /<AssistantChat/);
