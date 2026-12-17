@@ -72,6 +72,14 @@ class NavigationTargetRegistryTest extends TestCase
         $this->assertContains('workspace.restaurant', $targetKeys);
         $this->assertContains('workspace.manufacturing', $targetKeys);
         $this->assertContains('workspace.tax_invoices', $targetKeys);
+        $this->assertContains('workspace.financial_accounts', $targetKeys);
+        $this->assertContains('workspace.financial_balances', $targetKeys);
+        $this->assertContains('workspace.payroll', $targetKeys);
+        $this->assertContains('workspace.payroll_reports', $targetKeys);
+        $this->assertContains('workspace.manufacturing', $targetKeys);
+        $this->assertContains('workspace.projects', $targetKeys);
+        $this->assertContains('workspace.api_tokens', $targetKeys);
+        $this->assertContains('workspace.webhooks', $targetKeys);
 
         foreach ($result['targets'] as $target) {
             $this->assertTrue(str_starts_with($target['url'], '/'));
@@ -133,6 +141,11 @@ class NavigationTargetRegistryTest extends TestCase
                 'label' => 'مدیریت مالی شخصی',
             ],
         ], $privatePreview);
+
+        $privateCatalog = $providerRegistry = app(NavigationTargetRegistry::class)->forPrivateUser($owner);
+        $this->assertNull($privateCatalog['workspace_id']);
+        $this->assertContains('personal.finance.accounts', array_column($privateCatalog['targets'], 'key'));
+        $this->assertContains('personal.finance.transactions', array_column($privateCatalog['targets'], 'key'));
 
         $member = User::factory()->create();
         DB::table('tenant_user')->insert([
