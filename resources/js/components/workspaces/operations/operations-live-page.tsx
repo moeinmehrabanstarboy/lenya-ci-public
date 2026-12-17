@@ -568,35 +568,63 @@ function Lines({
                 const selectedProduct = availableProducts.find(
                     (product) => Number(product.id) === Number(line.product_id),
                 );
-                const productUnit = scalarString(selectedProduct?.unit_ucum_code ?? selectedProduct?.unit).toLowerCase();
+                const productUnit = scalarString(
+                    selectedProduct?.unit_ucum_code ?? selectedProduct?.unit,
+                ).toLowerCase();
                 const stockUnitId = scalarString(selectedProduct?.unit_id);
-                const allowedUnitIds = new Set<string>(stockUnitId ? [stockUnitId] : []);
+                const allowedUnitIds = new Set<string>(
+                    stockUnitId ? [stockUnitId] : [],
+                );
                 if (selectedProduct && allowAlternateUnits) {
-                    const dimension = scalarString(selectedProduct.unit_dimension);
+                    const dimension = scalarString(
+                        selectedProduct.unit_dimension,
+                    );
                     units.forEach((unit) => {
-                        if (unit.status === 'active'
-                            && dimension !== ''
-                            && dimension === scalarString(unit.dimension)
-                            && unit.factor_to_base !== null
-                            && unit.factor_to_base !== undefined) {
+                        if (
+                            unit.status === 'active' &&
+                            dimension !== '' &&
+                            dimension === scalarString(unit.dimension) &&
+                            unit.factor_to_base !== null &&
+                            unit.factor_to_base !== undefined
+                        ) {
                             allowedUnitIds.add(String(unit.id));
                         }
                     });
-                    unitConversions.filter((conversion) =>
-                        Number(conversion.product_id) === Number(selectedProduct.id)
-                        && conversion.status === 'active'
-                        && (conversion.purpose === conversionPurpose || conversion.purpose === 'all')
-                    ).forEach((conversion) => {
-                        const fromUnit = units.find((unit) => Number(unit.id) === Number(conversion.from_unit_id));
-                        if (fromUnit?.status === 'active') allowedUnitIds.add(String(conversion.from_unit_id));
-                    });
+                    unitConversions
+                        .filter(
+                            (conversion) =>
+                                Number(conversion.product_id) ===
+                                    Number(selectedProduct.id) &&
+                                conversion.status === 'active' &&
+                                (conversion.purpose === conversionPurpose ||
+                                    conversion.purpose === 'all'),
+                        )
+                        .forEach((conversion) => {
+                            const fromUnit = units.find(
+                                (unit) =>
+                                    Number(unit.id) ===
+                                    Number(conversion.from_unit_id),
+                            );
+                            if (fromUnit?.status === 'active')
+                                allowedUnitIds.add(
+                                    String(conversion.from_unit_id),
+                                );
+                        });
                 }
                 const unitOptions = units
-                    .filter((unit) => allowedUnitIds.has(String(unit.id))
-                        && (unit.status === 'active' || String(unit.id) === stockUnitId))
+                    .filter(
+                        (unit) =>
+                            allowedUnitIds.has(String(unit.id)) &&
+                            (unit.status === 'active' ||
+                                String(unit.id) === stockUnitId),
+                    )
                     .map((unit) => ({
                         value: String(unit.id),
-                        label: scalarString(unit.name) + (unit.symbol ? ' (' + scalarString(unit.symbol) + ')' : ''),
+                        label:
+                            scalarString(unit.name) +
+                            (unit.symbol
+                                ? ' (' + scalarString(unit.symbol) + ')'
+                                : ''),
                     }));
                 const weightEnabled = ['g', 'kg'].includes(
                     productUnit.toLowerCase(),
@@ -637,7 +665,10 @@ function Lines({
                                         unit_price: usesPriceList
                                             ? (priceMap?.[Number(v)] ?? '')
                                             : line.unit_price,
-                                        weight_unit: scalarString(product?.unit_ucum_code ?? product?.unit),
+                                        weight_unit: scalarString(
+                                            product?.unit_ucum_code ??
+                                                product?.unit,
+                                        ),
                                         unit_id: scalarString(product?.unit_id),
                                     });
                                 }}
@@ -649,7 +680,9 @@ function Lines({
                                 <SelectField
                                     label="واحد ورود سند"
                                     value={line.unit_id || stockUnitId}
-                                    onChange={(unitId) => changeLine(index, { unit_id: unitId })}
+                                    onChange={(unitId) =>
+                                        changeLine(index, { unit_id: unitId })
+                                    }
                                     options={unitOptions}
                                     required
                                 />
@@ -835,7 +868,9 @@ function WeightEditCard({
     item: Row;
     kind: 'purchase' | 'sale';
 }) {
-    const productUnit = scalarString(item.product_unit_ucum_code ?? item.product_unit).toLowerCase();
+    const productUnit = scalarString(
+        item.product_unit_ucum_code ?? item.product_unit,
+    ).toLowerCase();
     const [expanded, setExpanded] = useState(false);
     const form = useForm({
         weight_method:
@@ -1078,39 +1113,60 @@ export default function OperationsLivePage({
             Number(unit.id) === Number(val('unit_id')),
     );
 
-    const unitsForProduct = (productId: string, purpose: string, allowAlternates = true): Row[] => {
-        const product = products.find((item) => Number(item.id) === Number(productId));
+    const unitsForProduct = (
+        productId: string,
+        purpose: string,
+        allowAlternates = true,
+    ): Row[] => {
+        const product = products.find(
+            (item) => Number(item.id) === Number(productId),
+        );
         if (!product) return [];
         const baseUnitId = scalarString(product.unit_id);
         const allowed = new Set<string>(baseUnitId ? [baseUnitId] : []);
 
         if (allowAlternates) {
             rows(records.units).forEach((unit) => {
-                if (unit.status === 'active'
-                    && scalarString(unit.dimension) !== ''
-                    && scalarString(unit.dimension) === scalarString(product.unit_dimension)
-                    && unit.factor_to_base !== null
-                    && unit.factor_to_base !== undefined) {
+                if (
+                    unit.status === 'active' &&
+                    scalarString(unit.dimension) !== '' &&
+                    scalarString(unit.dimension) ===
+                        scalarString(product.unit_dimension) &&
+                    unit.factor_to_base !== null &&
+                    unit.factor_to_base !== undefined
+                ) {
                     allowed.add(String(unit.id));
                 }
             });
-            rows(records.unitConversions).filter((conversion) =>
-                Number(conversion.product_id) === Number(product.id)
-                && conversion.status === 'active'
-                && (conversion.purpose === purpose || conversion.purpose === 'all')
-            ).forEach((conversion) => allowed.add(String(conversion.from_unit_id)));
+            rows(records.unitConversions)
+                .filter(
+                    (conversion) =>
+                        Number(conversion.product_id) === Number(product.id) &&
+                        conversion.status === 'active' &&
+                        (conversion.purpose === purpose ||
+                            conversion.purpose === 'all'),
+                )
+                .forEach((conversion) =>
+                    allowed.add(String(conversion.from_unit_id)),
+                );
         }
 
-        return rows(records.units).filter((unit) =>
-            allowed.has(String(unit.id))
-            && (unit.status === 'active' || String(unit.id) === baseUnitId)
+        return rows(records.units).filter(
+            (unit) =>
+                allowed.has(String(unit.id)) &&
+                (unit.status === 'active' || String(unit.id) === baseUnitId),
         );
     };
 
-    const unitSelectOptions = (items: Row[]) => optionRows(items.map((unit) => ({
-        ...unit,
-        name: scalarString(unit.name) + (unit.symbol ? ' (' + scalarString(unit.symbol) + ')' : ''),
-    })));
+    const unitSelectOptions = (items: Row[]) =>
+        optionRows(
+            items.map((unit) => ({
+                ...unit,
+                name:
+                    scalarString(unit.name) +
+                    (unit.symbol ? ' (' + scalarString(unit.symbol) + ')' : ''),
+            })),
+        );
     // Filtering and pagination belong to the server so results are never
     // silently restricted to the currently loaded page.
     const filteredParties = parties;
@@ -1914,19 +1970,36 @@ export default function OperationsLivePage({
                                         {
                                             name: val('unit_name'),
                                             symbol: val('unit_symbol') || null,
-                                            category: val('unit_category', 'custom'),
-                                            ucum_code: val('unit_ucum_code') || null,
-                                            description: val('unit_description') || null,
-                                            factor_to_base: val('unit_factor_to_base') || null,
+                                            category: val(
+                                                'unit_category',
+                                                'custom',
+                                            ),
+                                            ucum_code:
+                                                val('unit_ucum_code') || null,
+                                            description:
+                                                val('unit_description') || null,
+                                            factor_to_base:
+                                                val('unit_factor_to_base') ||
+                                                null,
                                         },
                                         editingUnitId ? 'patch' : 'post',
                                         true,
                                     );
                                 }}
-                                className="grid gap-3 md:grid-cols-3 animate-in fade-in slide-in-from-top-1 duration-300"
+                                className="grid animate-in gap-3 duration-300 fade-in slide-in-from-top-1 md:grid-cols-3"
                             >
-                                <Field label="عنوان واحد" value={val('unit_name')} onChange={(v) => set('unit_name', v)} required />
-                                <Field label="نماد یا اختصار" value={val('unit_symbol')} onChange={(v) => set('unit_symbol', v)} placeholder="مثلاً kg" />
+                                <Field
+                                    label="عنوان واحد"
+                                    value={val('unit_name')}
+                                    onChange={(v) => set('unit_name', v)}
+                                    required
+                                />
+                                <Field
+                                    label="نماد یا اختصار"
+                                    value={val('unit_symbol')}
+                                    onChange={(v) => set('unit_symbol', v)}
+                                    placeholder="مثلاً kg"
+                                />
                                 <SelectField
                                     label="دسته‌بندی / بُعد"
                                     value={val('unit_category', 'custom')}
@@ -1938,20 +2011,55 @@ export default function OperationsLivePage({
                                     options={[
                                         { value: 'mass', label: 'وزن / جرم' },
                                         { value: 'count', label: 'شمارشی' },
-                                        { value: 'packaging', label: 'بسته‌بندی' },
+                                        {
+                                            value: 'packaging',
+                                            label: 'بسته‌بندی',
+                                        },
                                         { value: 'volume', label: 'حجم' },
                                         { value: 'length', label: 'طول' },
                                         { value: 'area', label: 'سطح' },
-                                        { value: 'custom', label: 'محلی / بدون تبدیل عمومی' },
+                                        {
+                                            value: 'custom',
+                                            label: 'محلی / بدون تبدیل عمومی',
+                                        },
                                     ]}
                                 />
-                                <Field label="ضریب نسبت به واحد پایه" value={val('unit_factor_to_base')} onChange={(v) => set('unit_factor_to_base', v)} placeholder="مثلاً 1000؛ برای فیزیکی‌ها" />
-                                <Field label="کد UCUM (اختیاری)" value={val('unit_ucum_code')} onChange={(v) => set('unit_ucum_code', v)} placeholder="فقط کد معتبر و هم‌بُعد" />
-                                <Field label="توضیحات (اختیاری)" value={val('unit_description')} onChange={(v) => set('unit_description', v)} />
+                                <Field
+                                    label="ضریب نسبت به واحد پایه"
+                                    value={val('unit_factor_to_base')}
+                                    onChange={(v) =>
+                                        set('unit_factor_to_base', v)
+                                    }
+                                    placeholder="مثلاً 1000؛ برای فیزیکی‌ها"
+                                />
+                                <Field
+                                    label="کد UCUM (اختیاری)"
+                                    value={val('unit_ucum_code')}
+                                    onChange={(v) => set('unit_ucum_code', v)}
+                                    placeholder="فقط کد معتبر و هم‌بُعد"
+                                />
+                                <Field
+                                    label="توضیحات (اختیاری)"
+                                    value={val('unit_description')}
+                                    onChange={(v) => set('unit_description', v)}
+                                />
                                 <div className="flex items-end gap-2">
-                                    <Button disabled={!canManage || processing}>{editingUnitId ? 'ذخیره واحد' : 'ثبت واحد'}</Button>
+                                    <Button disabled={!canManage || processing}>
+                                        {editingUnitId
+                                            ? 'ذخیره واحد'
+                                            : 'ثبت واحد'}
+                                    </Button>
                                     {editingUnitId ? (
-                                        <Button type="button" variant="outline" onClick={() => { setEditingUnitId(null); setValues({}); }}>انصراف</Button>
+                                        <Button
+                                            type="button"
+                                            variant="outline"
+                                            onClick={() => {
+                                                setEditingUnitId(null);
+                                                setValues({});
+                                            }}
+                                        >
+                                            انصراف
+                                        </Button>
                                     ) : null}
                                 </div>
                             </form>
@@ -1965,12 +2073,17 @@ export default function OperationsLivePage({
                                 <SelectField
                                     label="فیلتر دسته‌بندی"
                                     value={val('unit_category_filter', 'all')}
-                                    onChange={(v) => set('unit_category_filter', v)}
+                                    onChange={(v) =>
+                                        set('unit_category_filter', v)
+                                    }
                                     options={[
                                         { value: 'all', label: 'همه دسته‌ها' },
                                         { value: 'mass', label: 'وزن / جرم' },
                                         { value: 'count', label: 'شمارشی' },
-                                        { value: 'packaging', label: 'بسته‌بندی' },
+                                        {
+                                            value: 'packaging',
+                                            label: 'بسته‌بندی',
+                                        },
                                         { value: 'volume', label: 'حجم' },
                                         { value: 'length', label: 'طول' },
                                         { value: 'area', label: 'سطح' },
@@ -1981,14 +2094,42 @@ export default function OperationsLivePage({
                             <DataTable
                                 data={rows(records.units)
                                     .filter((unit) => {
-                                        const query = val('unit_search').trim().toLocaleLowerCase();
-                                        const category = val('unit_category_filter', 'all');
-                                        const matchesQuery = query === '' || [
-                                            unit.name, unit.symbol, unit.code, unit.ucum_code, unit.category,
-                                        ].some((value) => scalarString(value).toLocaleLowerCase().includes(query));
-                                        return matchesQuery && (category === 'all' || String(unit.category) === category);
+                                        const query = val('unit_search')
+                                            .trim()
+                                            .toLocaleLowerCase();
+                                        const category = val(
+                                            'unit_category_filter',
+                                            'all',
+                                        );
+                                        const matchesQuery =
+                                            query === '' ||
+                                            [
+                                                unit.name,
+                                                unit.symbol,
+                                                unit.code,
+                                                unit.ucum_code,
+                                                unit.category,
+                                            ].some((value) =>
+                                                scalarString(value)
+                                                    .toLocaleLowerCase()
+                                                    .includes(query),
+                                            );
+                                        return (
+                                            matchesQuery &&
+                                            (category === 'all' ||
+                                                String(unit.category) ===
+                                                    category)
+                                        );
                                     })
-                                    .sort((a, b) => String(a.category).localeCompare(String(b.category)) || String(a.name).localeCompare(String(b.name)))}
+                                    .sort(
+                                        (a, b) =>
+                                            String(a.category).localeCompare(
+                                                String(b.category),
+                                            ) ||
+                                            String(a.name).localeCompare(
+                                                String(b.name),
+                                            ),
+                                    )}
                                 empty="واحدی مطابق جست‌وجو پیدا نشد."
                                 columns={[
                                     { key: 'name', label: 'عنوان' },
@@ -1996,17 +2137,27 @@ export default function OperationsLivePage({
                                     {
                                         key: 'category',
                                         label: 'دسته',
-                                        render: (row) => ({
-                                            mass: 'وزن / جرم', count: 'شمارشی', packaging: 'بسته‌بندی',
-                                            volume: 'حجم', length: 'طول', area: 'سطح', custom: 'محلی',
-                                        }[String(row.category)] || String(row.category)),
+                                        render: (row) =>
+                                            ({
+                                                mass: 'وزن / جرم',
+                                                count: 'شمارشی',
+                                                packaging: 'بسته‌بندی',
+                                                volume: 'حجم',
+                                                length: 'طول',
+                                                area: 'سطح',
+                                                custom: 'محلی',
+                                            })[String(row.category)] ||
+                                            String(row.category),
                                     },
                                     { key: 'ucum_code', label: 'UCUM' },
                                     { key: 'code', label: 'کد داخلی' },
                                     {
                                         key: 'is_system',
                                         label: 'منبع',
-                                        render: (row) => row.is_system ? 'پیش‌فرض سیستم' : 'سفارشی',
+                                        render: (row) =>
+                                            row.is_system
+                                                ? 'پیش‌فرض سیستم'
+                                                : 'سفارشی',
                                     },
                                     { key: 'status', label: 'وضعیت' },
                                     {
@@ -2014,21 +2165,102 @@ export default function OperationsLivePage({
                                         label: 'عملیات',
                                         render: (row) => (
                                             <div className="flex flex-wrap gap-2">
-                                                <Button size="sm" variant="outline" disabled={!canManage || processing || Boolean(row.is_system)} onClick={() => {
-                                                    setEditingUnitId(Number(row.id));
-                                                    set('unit_name', display(row.name));
-                                                    set('unit_symbol', display(row.symbol) === '—' ? '' : display(row.symbol));
-                                                    set('unit_category', display(row.category, 'custom'));
-                                                    set('unit_ucum_code', display(row.ucum_code) === '—' ? '' : display(row.ucum_code));
-                                                    set('unit_factor_to_base', display(row.factor_to_base) === '—' ? '' : display(row.factor_to_base));
-                                                    set('unit_description', display(row.description) === '—' ? '' : display(row.description));
-                                                }}>ویرایش</Button>
-                                                <Button size="sm" variant="outline" disabled={!canManage || processing || Boolean(row.is_system)} onClick={() => confirmAndSend(
-                                                    'وضعیت این واحد تغییر کند؟ سابقه کالاها و اسناد حفظ می‌شود.',
-                                                    '/catalog/units/' + row.id + '/status',
-                                                    { status: row.status === 'active' ? 'inactive' : 'active' },
-                                                    'patch',
-                                                )}>{row.status === 'active' ? 'غیرفعال‌سازی' : 'فعال‌سازی'}</Button>
+                                                <Button
+                                                    size="sm"
+                                                    variant="outline"
+                                                    disabled={
+                                                        !canManage ||
+                                                        processing ||
+                                                        Boolean(row.is_system)
+                                                    }
+                                                    onClick={() => {
+                                                        setEditingUnitId(
+                                                            Number(row.id),
+                                                        );
+                                                        set(
+                                                            'unit_name',
+                                                            display(row.name),
+                                                        );
+                                                        set(
+                                                            'unit_symbol',
+                                                            display(
+                                                                row.symbol,
+                                                            ) === '—'
+                                                                ? ''
+                                                                : display(
+                                                                      row.symbol,
+                                                                  ),
+                                                        );
+                                                        set(
+                                                            'unit_category',
+                                                            display(
+                                                                row.category,
+                                                                'custom',
+                                                            ),
+                                                        );
+                                                        set(
+                                                            'unit_ucum_code',
+                                                            display(
+                                                                row.ucum_code,
+                                                            ) === '—'
+                                                                ? ''
+                                                                : display(
+                                                                      row.ucum_code,
+                                                                  ),
+                                                        );
+                                                        set(
+                                                            'unit_factor_to_base',
+                                                            display(
+                                                                row.factor_to_base,
+                                                            ) === '—'
+                                                                ? ''
+                                                                : display(
+                                                                      row.factor_to_base,
+                                                                  ),
+                                                        );
+                                                        set(
+                                                            'unit_description',
+                                                            display(
+                                                                row.description,
+                                                            ) === '—'
+                                                                ? ''
+                                                                : display(
+                                                                      row.description,
+                                                                  ),
+                                                        );
+                                                    }}
+                                                >
+                                                    ویرایش
+                                                </Button>
+                                                <Button
+                                                    size="sm"
+                                                    variant="outline"
+                                                    disabled={
+                                                        !canManage ||
+                                                        processing ||
+                                                        Boolean(row.is_system)
+                                                    }
+                                                    onClick={() =>
+                                                        confirmAndSend(
+                                                            'وضعیت این واحد تغییر کند؟ سابقه کالاها و اسناد حفظ می‌شود.',
+                                                            '/catalog/units/' +
+                                                                row.id +
+                                                                '/status',
+                                                            {
+                                                                status:
+                                                                    row.status ===
+                                                                    'active'
+                                                                        ? 'inactive'
+                                                                        : 'active',
+                                                            },
+                                                            'patch',
+                                                        )
+                                                    }
+                                                >
+                                                    {row.status === 'active'
+                                                        ? 'غیرفعال‌سازی'
+                                                        : 'فعال‌سازی'}
+                                                </Button>
                                             </div>
                                         ),
                                     },
@@ -2040,37 +2272,72 @@ export default function OperationsLivePage({
                         'ضرایب تبدیل اختصاصی کالا',
                         'برای واحد بسته‌بندی یا محلی، ضریب به تفکیک محصول ثبت می‌شود؛ مثلاً ۱ کارتن از همین کالا = ۲۴ عدد موجودی.',
                         <>
-                            <form onSubmit={(event) => {
-                                event.preventDefault();
-                                send('/catalog/products/' + val('conversion_product_id') + '/unit-conversions', {
-                                    from_unit_id: Number(val('conversion_from_unit_id')),
-                                    purpose: val('conversion_purpose', 'purchase'),
-                                    factor: val('conversion_factor'),
-                                }, 'post', true);
-                            }} className="grid gap-3 md:grid-cols-4">
+                            <form
+                                onSubmit={(event) => {
+                                    event.preventDefault();
+                                    send(
+                                        '/catalog/products/' +
+                                            val('conversion_product_id') +
+                                            '/unit-conversions',
+                                        {
+                                            from_unit_id: Number(
+                                                val('conversion_from_unit_id'),
+                                            ),
+                                            purpose: val(
+                                                'conversion_purpose',
+                                                'purchase',
+                                            ),
+                                            factor: val('conversion_factor'),
+                                        },
+                                        'post',
+                                        true,
+                                    );
+                                }}
+                                className="grid gap-3 md:grid-cols-4"
+                            >
                                 <SelectField
                                     label="کالا"
                                     value={val('conversion_product_id')}
-                                    onChange={(v) => set('conversion_product_id', v)}
-                                    options={optionRows(products.filter((product) => product.status === 'active' && product.type === 'product'))}
+                                    onChange={(v) =>
+                                        set('conversion_product_id', v)
+                                    }
+                                    options={optionRows(
+                                        products.filter(
+                                            (product) =>
+                                                product.status === 'active' &&
+                                                product.type === 'product',
+                                        ),
+                                    )}
                                     required
                                 />
                                 <SelectField
                                     label="واحد مبدأ"
                                     value={val('conversion_from_unit_id')}
-                                    onChange={(v) => set('conversion_from_unit_id', v)}
-                                    options={unitSelectOptions(availableUnitOptions)}
+                                    onChange={(v) =>
+                                        set('conversion_from_unit_id', v)
+                                    }
+                                    options={unitSelectOptions(
+                                        availableUnitOptions,
+                                    )}
                                     required
                                 />
                                 <SelectField
                                     label="کاربرد"
-                                    value={val('conversion_purpose', 'purchase')}
-                                    onChange={(v) => set('conversion_purpose', v)}
+                                    value={val(
+                                        'conversion_purpose',
+                                        'purchase',
+                                    )}
+                                    onChange={(v) =>
+                                        set('conversion_purpose', v)
+                                    }
                                     options={[
                                         { value: 'purchase', label: 'خرید' },
                                         { value: 'sales', label: 'فروش' },
                                         { value: 'consumption', label: 'مصرف' },
-                                        { value: 'inventory', label: 'گردش موجودی' },
+                                        {
+                                            value: 'inventory',
+                                            label: 'گردش موجودی',
+                                        },
                                         { value: 'all', label: 'همه فرایندها' },
                                     ]}
                                 />
@@ -2080,19 +2347,35 @@ export default function OperationsLivePage({
                                     min={0.0001}
                                     step="any"
                                     value={val('conversion_factor')}
-                                    onChange={(v) => set('conversion_factor', v)}
+                                    onChange={(v) =>
+                                        set('conversion_factor', v)
+                                    }
                                     required
                                 />
-                                <Button disabled={!canManage || processing || !val('conversion_product_id')}>ذخیره ضریب</Button>
+                                <Button
+                                    disabled={
+                                        !canManage ||
+                                        processing ||
+                                        !val('conversion_product_id')
+                                    }
+                                >
+                                    ذخیره ضریب
+                                </Button>
                             </form>
                             <DataTable
                                 data={rows(records.unitConversions)}
                                 empty="هنوز ضریب اختصاصی ثبت نشده است."
                                 columns={[
                                     { key: 'product_name', label: 'کالا' },
-                                    { key: 'from_unit_name', label: 'واحد مبدأ' },
+                                    {
+                                        key: 'from_unit_name',
+                                        label: 'واحد مبدأ',
+                                    },
                                     { key: 'factor', label: 'ضریب' },
-                                    { key: 'to_unit_name', label: 'واحد موجودی' },
+                                    {
+                                        key: 'to_unit_name',
+                                        label: 'واحد موجودی',
+                                    },
                                     { key: 'purpose', label: 'کاربرد' },
                                     { key: 'status', label: 'وضعیت' },
                                 ]}
@@ -2280,7 +2563,9 @@ export default function OperationsLivePage({
                                 label="واحد پایه موجودی"
                                 value={val('unit_id')}
                                 onChange={(v) => set('unit_id', v)}
-                                options={unitSelectOptions(availableUnitOptions)}
+                                options={unitSelectOptions(
+                                    availableUnitOptions,
+                                )}
                                 required
                             />
                             <SelectField
@@ -2745,7 +3030,9 @@ export default function OperationsLivePage({
                                 () => ({
                                     product_id: Number(val('product_id')),
                                     warehouse_id: Number(val('warehouse_id')),
-                                    unit_id: val('adjustment_unit_id') ? Number(val('adjustment_unit_id')) : null,
+                                    unit_id: val('adjustment_unit_id')
+                                        ? Number(val('adjustment_unit_id'))
+                                        : null,
                                     direction: val('direction', 'in'),
                                     opening_valuation:
                                         val('opening_valuation', '0') === '1',
@@ -2767,8 +3054,13 @@ export default function OperationsLivePage({
                                 value={val('product_id')}
                                 onChange={(v) => {
                                     set('product_id', v);
-                                    const selected = products.find((item) => Number(item.id) === Number(v));
-                                    set('adjustment_unit_id', scalarString(selected?.unit_id));
+                                    const selected = products.find(
+                                        (item) => Number(item.id) === Number(v),
+                                    );
+                                    set(
+                                        'adjustment_unit_id',
+                                        scalarString(selected?.unit_id),
+                                    );
                                 }}
                                 options={optionRows(
                                     products.filter(
@@ -2828,20 +3120,38 @@ export default function OperationsLivePage({
                                 <>
                                     <SelectField
                                         label="واحد مقدار"
-                                        value={val('adjustment_unit_id', scalarString(products.find((product) => Number(product.id) === Number(val('product_id')))?.unit_id))}
-                                        onChange={(v) => set('adjustment_unit_id', v)}
-                                        options={unitSelectOptions(unitsForProduct(val('product_id'), 'inventory'))}
+                                        value={val(
+                                            'adjustment_unit_id',
+                                            scalarString(
+                                                products.find(
+                                                    (product) =>
+                                                        Number(product.id) ===
+                                                        Number(
+                                                            val('product_id'),
+                                                        ),
+                                                )?.unit_id,
+                                            ),
+                                        )}
+                                        onChange={(v) =>
+                                            set('adjustment_unit_id', v)
+                                        }
+                                        options={unitSelectOptions(
+                                            unitsForProduct(
+                                                val('product_id'),
+                                                'inventory',
+                                            ),
+                                        )}
                                         required
                                     />
                                     <Field
                                         label="مقدار"
                                         type="number"
-                                    min={0.0001}
-                                    step="any"
-                                    value={val('quantity')}
-                                    onChange={(v) => set('quantity', v)}
-                                    required
-                                />
+                                        min={0.0001}
+                                        step="any"
+                                        value={val('quantity')}
+                                        onChange={(v) => set('quantity', v)}
+                                        required
+                                    />
                                 </>
                             )}
                             {val('direction', 'in') === 'in' && (
@@ -2908,7 +3218,9 @@ export default function OperationsLivePage({
                                     product_id: Number(
                                         val('transfer_product_id'),
                                     ),
-                                    unit_id: val('transfer_unit_id') ? Number(val('transfer_unit_id')) : null,
+                                    unit_id: val('transfer_unit_id')
+                                        ? Number(val('transfer_unit_id'))
+                                        : null,
                                     from_warehouse_id: Number(
                                         val('from_warehouse_id'),
                                     ),
@@ -2928,8 +3240,13 @@ export default function OperationsLivePage({
                                 value={val('transfer_product_id')}
                                 onChange={(v) => {
                                     set('transfer_product_id', v);
-                                    const selected = products.find((item) => Number(item.id) === Number(v));
-                                    set('transfer_unit_id', scalarString(selected?.unit_id));
+                                    const selected = products.find(
+                                        (item) => Number(item.id) === Number(v),
+                                    );
+                                    set(
+                                        'transfer_unit_id',
+                                        scalarString(selected?.unit_id),
+                                    );
                                 }}
                                 options={optionRows(
                                     products.filter(
@@ -2969,9 +3286,25 @@ export default function OperationsLivePage({
                             />
                             <SelectField
                                 label="واحد مقدار"
-                                value={val('transfer_unit_id', scalarString(products.find((product) => Number(product.id) === Number(val('transfer_product_id')))?.unit_id))}
+                                value={val(
+                                    'transfer_unit_id',
+                                    scalarString(
+                                        products.find(
+                                            (product) =>
+                                                Number(product.id) ===
+                                                Number(
+                                                    val('transfer_product_id'),
+                                                ),
+                                        )?.unit_id,
+                                    ),
+                                )}
                                 onChange={(v) => set('transfer_unit_id', v)}
-                                options={unitSelectOptions(unitsForProduct(val('transfer_product_id'), 'inventory'))}
+                                options={unitSelectOptions(
+                                    unitsForProduct(
+                                        val('transfer_product_id'),
+                                        'inventory',
+                                    ),
+                                )}
                                 required
                             />
                             <Field
@@ -3040,7 +3373,9 @@ export default function OperationsLivePage({
                                         idempotency_key: key(),
                                         items: stocktakeLines.map((line) => ({
                                             product_id: Number(line.product_id),
-                                            unit_id: line.unit_id ? Number(line.unit_id) : null,
+                                            unit_id: line.unit_id
+                                                ? Number(line.unit_id)
+                                                : null,
                                             counted_quantity:
                                                 line.counted_quantity,
                                             note: line.note || null,
@@ -3098,16 +3433,28 @@ export default function OperationsLivePage({
                                                 label="کالا"
                                                 value={line.product_id}
                                                 onChange={(value) => {
-                                                    const selectedProduct = products.find((item) => String(item.id) === value);
+                                                    const selectedProduct =
+                                                        products.find(
+                                                            (item) =>
+                                                                String(
+                                                                    item.id,
+                                                                ) === value,
+                                                        );
                                                     setStocktakeLines((old) =>
-                                                        old.map((item, itemIndex) =>
-                                                            itemIndex === index
-                                                                ? {
-                                                                    ...item,
-                                                                    product_id: value,
-                                                                    unit_id: scalarString(selectedProduct?.unit_id),
-                                                                }
-                                                                : item,
+                                                        old.map(
+                                                            (item, itemIndex) =>
+                                                                itemIndex ===
+                                                                index
+                                                                    ? {
+                                                                          ...item,
+                                                                          product_id:
+                                                                              value,
+                                                                          unit_id:
+                                                                              scalarString(
+                                                                                  selectedProduct?.unit_id,
+                                                                              ),
+                                                                      }
+                                                                    : item,
                                                         ),
                                                     );
                                                 }}
@@ -3121,13 +3468,39 @@ export default function OperationsLivePage({
                                             />
                                             <SelectField
                                                 label="واحد شمارش"
-                                                value={line.unit_id || scalarString(choices.find((item) => String(item.id) === line.product_id)?.unit_id)}
-                                                onChange={(unitId) =>
-                                                    setStocktakeLines((old) => old.map((item, itemIndex) =>
-                                                        itemIndex === index ? { ...item, unit_id: unitId } : item,
-                                                    ))
+                                                value={
+                                                    line.unit_id ||
+                                                    scalarString(
+                                                        choices.find(
+                                                            (item) =>
+                                                                String(
+                                                                    item.id,
+                                                                ) ===
+                                                                line.product_id,
+                                                        )?.unit_id,
+                                                    )
                                                 }
-                                                options={unitSelectOptions(unitsForProduct(line.product_id, 'inventory'))}
+                                                onChange={(unitId) =>
+                                                    setStocktakeLines((old) =>
+                                                        old.map(
+                                                            (item, itemIndex) =>
+                                                                itemIndex ===
+                                                                index
+                                                                    ? {
+                                                                          ...item,
+                                                                          unit_id:
+                                                                              unitId,
+                                                                      }
+                                                                    : item,
+                                                        ),
+                                                    )
+                                                }
+                                                options={unitSelectOptions(
+                                                    unitsForProduct(
+                                                        line.product_id,
+                                                        'inventory',
+                                                    ),
+                                                )}
                                                 required
                                             />
                                             <Field
@@ -3246,12 +3619,18 @@ export default function OperationsLivePage({
                                     {
                                         key: 'entered_quantity',
                                         label: 'مقدار ثبت‌شده',
-                                        render: (row) => row.entered_quantity ?? row.counted_quantity,
+                                        render: (row) =>
+                                            row.entered_quantity ??
+                                            row.counted_quantity,
                                     },
                                     {
                                         key: 'entered_unit_name',
                                         label: 'واحد شمارش',
-                                        render: (row) => row.entered_unit_symbol || row.entered_unit_name || row.product_unit || 'واحد پایه',
+                                        render: (row) =>
+                                            row.entered_unit_symbol ||
+                                            row.entered_unit_name ||
+                                            row.product_unit ||
+                                            'واحد پایه',
                                     },
                                     {
                                         key: 'counted_quantity',
@@ -3281,9 +3660,15 @@ export default function OperationsLivePage({
                                     {
                                         key: 'unit_symbol',
                                         label: 'واحد',
-                                        render: (row) => row.unit_symbol || row.unit_name || '—',
+                                        render: (row) =>
+                                            row.unit_symbol ||
+                                            row.unit_name ||
+                                            '—',
                                     },
-                                    { key: 'available_quantity', label: 'موجودی آزاد' },
+                                    {
+                                        key: 'available_quantity',
+                                        label: 'موجودی آزاد',
+                                    },
                                 ]}
                             />
                             <Pager value={records.balances} />
@@ -3311,14 +3696,22 @@ export default function OperationsLivePage({
                                     {
                                         key: 'entered_quantity',
                                         label: 'مقدار ثبت‌شده',
-                                        render: (row) => row.entered_quantity ?? row.quantity,
+                                        render: (row) =>
+                                            row.entered_quantity ??
+                                            row.quantity,
                                     },
                                     {
                                         key: 'entered_unit_name',
                                         label: 'واحد ورودی',
-                                        render: (row) => row.entered_unit_symbol || row.entered_unit_name || 'واحد پایه',
+                                        render: (row) =>
+                                            row.entered_unit_symbol ||
+                                            row.entered_unit_name ||
+                                            'واحد پایه',
                                     },
-                                    { key: 'quantity', label: 'مقدار موجودی پایه' },
+                                    {
+                                        key: 'quantity',
+                                        label: 'مقدار موجودی پایه',
+                                    },
                                     { key: 'reason', label: 'دلیل' },
                                     { key: 'actor_name', label: 'ثبت‌کننده' },
                                 ]}
@@ -3341,14 +3734,25 @@ export default function OperationsLivePage({
                                     {
                                         key: 'entered_quantity',
                                         label: 'مقدار ثبت‌شده',
-                                        render: (row) => row.entered_quantity ?? row.quantity,
+                                        render: (row) =>
+                                            row.entered_quantity ??
+                                            row.quantity,
                                     },
                                     {
                                         key: 'entered_unit_name',
                                         label: 'واحد ورودی',
-                                        render: (row) => row.entered_unit_symbol || row.entered_unit_name || row.stock_unit_symbol || row.stock_unit_name || row.product_unit || 'واحد پایه',
+                                        render: (row) =>
+                                            row.entered_unit_symbol ||
+                                            row.entered_unit_name ||
+                                            row.stock_unit_symbol ||
+                                            row.stock_unit_name ||
+                                            row.product_unit ||
+                                            'واحد پایه',
                                     },
-                                    { key: 'quantity', label: 'تغییر موجودی پایه' },
+                                    {
+                                        key: 'quantity',
+                                        label: 'تغییر موجودی پایه',
+                                    },
                                     { key: 'reason', label: 'دلیل' },
                                     {
                                         key: 'reference_type',
@@ -3431,7 +3835,9 @@ export default function OperationsLivePage({
                                 idempotency_key: key(),
                                 items: lineItems.map((line) => ({
                                     product_id: Number(line.product_id),
-                                    unit_id: line.unit_id ? Number(line.unit_id) : null,
+                                    unit_id: line.unit_id
+                                        ? Number(line.unit_id)
+                                        : null,
                                     quantity: line.weight_method
                                         ? null
                                         : line.quantity,
@@ -3617,7 +4023,9 @@ export default function OperationsLivePage({
                                 )}
                                 units={rows(records.units)}
                                 unitConversions={rows(records.unitConversions)}
-                                conversionPurpose={purchase ? 'purchase' : 'sales'}
+                                conversionPurpose={
+                                    purchase ? 'purchase' : 'sales'
+                                }
                                 allowAlternateUnits={section !== 'pos'}
                                 priceMap={
                                     section === 'pos'
@@ -3671,7 +4079,8 @@ export default function OperationsLivePage({
                                                     (line) =>
                                                         ['g', 'kg'].includes(
                                                             scalarString(
-                                                                line.product_unit_ucum_code ?? line.product_unit,
+                                                                line.product_unit_ucum_code ??
+                                                                    line.product_unit,
                                                             ).toLowerCase(),
                                                         ),
                                                 ) ? (
@@ -3689,7 +4098,8 @@ export default function OperationsLivePage({
                                                                             'kg',
                                                                         ].includes(
                                                                             scalarString(
-                                                                                line.product_unit_ucum_code ?? line.product_unit,
+                                                                                line.product_unit_ucum_code ??
+                                                                                    line.product_unit,
                                                                             ).toLowerCase(),
                                                                         ),
                                                                 )
@@ -3748,7 +4158,8 @@ export default function OperationsLivePage({
                                                                 const prefix = `receipt_${row.id}_${line.id}`;
                                                                 const productUnit =
                                                                     scalarString(
-                                                                        line.product_unit_ucum_code ?? line.product_unit,
+                                                                        line.product_unit_ucum_code ??
+                                                                            line.product_unit,
                                                                     ).toLowerCase();
                                                                 const weightEnabled =
                                                                     [
@@ -4035,7 +4446,8 @@ export default function OperationsLivePage({
                                                                                                           prefix +
                                                                                                               '_unit',
                                                                                                           scalarString(
-                                                                                                              line.product_unit_ucum_code ?? line.product_unit,
+                                                                                                              line.product_unit_ucum_code ??
+                                                                                                                  line.product_unit,
                                                                                                           ),
                                                                                                       ),
                                                                                                   gross_weight:

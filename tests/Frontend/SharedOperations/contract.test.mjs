@@ -358,7 +358,6 @@ void test('POS loads active price lists and enforces branch, currency and date c
     );
 });
 
-
 void test('all seven operations sections share the simplified responsive workspace UI', () => {
     const component = source(componentPath);
     const stylesheet = source('resources/css/operations-workspace.css');
