@@ -9,6 +9,7 @@ use LogicException;
 
 class UserPointsLedger extends Model
 {
+    protected $table = 'user_points_ledger';
     protected $fillable = [
         'user_id', 'entry_type', 'points_delta', 'balance_after', 'operation_key',
         'idempotency_key', 'source_type', 'source_id', 'source_ledger_id',
