@@ -43,6 +43,12 @@ class TenantSwitchTest extends TestCase
             'personal_tenant_id' => $targetTenant->getKey(),
         ]);
 
+        $targetWorkspace->users()->attach($user->getKey(), [
+            'tenant_id' => $targetTenant->getKey(),
+            'role' => 'owner',
+            'status' => 'active',
+        ]);
+
         $this->actingAs($user)
             ->withSession(['current_tenant_id' => $firstTenant->getKey()])
             ->from(route('dashboard'))
