@@ -621,3 +621,13 @@ No pass is recorded for these exact-head runs. Earlier failures and cancelled/sk
 4. Update action catalog and coverage matrix from actual tested tools. Full application coverage remains partial.
 5. Keep PR #166 Draft/unmerged. Do not touch `development` or `main`; the 112-commit divergence needs an explicit integration strategy.
 6. Preserve Flame visuals, color, animation, microphone and launcher.
+
+
+## Validation update — exact code/test candidate `4a11a82...` (2026-12-17)
+
+- Full SQLite test workflow `50148449669`: **success**. The complete PHPUnit suite, purchase-receipt integrity tests, workflow regression tests, SQLite migration rollback/reapply, static quality checks, OpenAPI lint, frontend contract tests, frontend build and separate SQLite loyalty regression all completed successfully.
+- AI browser validation `50148449747`: **success**. Real Laravel browser/accessibility, browser-to-API and action/form approval lifecycle checks completed successfully on the exact code/test candidate.
+- Dependency security audit `50148449684`: **success**.
+- MySQL 8.4 workflow `50148449771`: still **in progress** at the full Laravel suite step; migrations against MySQL 8.4 already succeeded. Do not mark the database matrix complete until the suite and migration rollback/reapply step finish.
+- Exact code/test SHA remains `4a11a8286a77ce0b909e172b7698306b93ac775e`; latest PR head is the documentation-only checkpoint commit. No application code changed after the validated candidate.
+- Next: await MySQL result, then continue with the planned inventory adjustment/transfer/stocktake action tranche. Keep all existing scope, approval, idempotency and finance authorization boundaries. No integration/merge is authorized.
