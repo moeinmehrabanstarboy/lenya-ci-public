@@ -765,3 +765,54 @@ All three use strict schemas, non-mutating previews, explicit approval, server-d
 - PR #166 remains Draft/unmerged. The 152-commit divergence is an integration blocker; no rebase or merge is authorized.
 
 **Status:** purchase-return tranche has passed SQLite, MySQL 8.4, security and browser validation. Continue with safe vertical workflow transitions. Full application coverage and merge readiness are not achieved.
+
+
+## Validation closeout — vertical workflow transitions (2026-12-17)
+
+### Current verified GitHub state
+- Work branch: `feature/flame-full-application-intelligence`.
+- Current feature branch / PR #166 head before this checkpoint update: `513ef47a39b559097f7054e8c27600a64f8d4e88`.
+- Exact code/test candidate: `7b399754321833a75ac72ea07088fb4b7b5370ff`; commits after that candidate are documentation/checkpoint-only.
+- Latest observed `development`: `239d7929a1c5bd966bb21588076471f03c807f6c`.
+- Latest observed `main`: `0339f608ea3055254128e7008210a1311838a14d`.
+- Compare before this checkpoint commit: feature branch **231 ahead / 161 behind**, diverged. Do not merge or rebase without explicit owner approval.
+- PR #166 remains open, Draft, unmerged, and targets `development`.
+- No modification to `development` or `main`; no merge, rebase or force-push.
+
+### New vertical workflow actions
+Added three medium-risk, explicit-approval actions to `VerticalOperationsActionToolProvider`:
+- `hospitality.housekeeping.task.transition` → `HospitalityService::transitionHousekeepingTask`; only `in_progress`, `inspection`, `completed`.
+- `restaurant.waitlist.transition` → `RestaurantService::transitionWaitlistEntry`; only `ready`, `cancelled`.
+- `gaming.waitlist.transition` → `GamingCenterService::transitionWaitlistEntry`; only `ready`, `cancelled`; station assignment is intentionally not exposed.
+
+Each action uses strict input schemas, requires expected revision and reason, previews without mutation, requires explicit approval, derives idempotency from trusted action UUID and passes branch ID from trusted workspace context to the existing domain service. No guest contact, table assignment, station assignment, payment or refund operation is exposed.
+
+### Regression coverage
+- Vertical catalog preview tests now include the three transition schemas.
+- Positive lifecycle tests verify preview leaves records unchanged, approval performs the expected state change, revision increments and replay does not duplicate event records.
+- Permission-negative tests verify each transition is hidden without its module's manage permission.
+- Exact foreign-branch negative fixtures are still outstanding; the existing services recheck branch ownership during execution. Add explicit cross-branch tests before broadening this transition family.
+
+### Catalog counts
+- Shared Operations: **22** registered write definitions.
+- Vertical Operations: **19** registered write definitions.
+- Overall catalog: **78** source-level keys / **57** executable writes.
+- `docs/flame/ACTION_CATALOG.md` and `docs/flame/OPERATION_COVERAGE_MATRIX.md` now include the purchase-return and vertical transition boundaries.
+
+### Exact-head CI — code/test SHA `7b399754...`
+- SQLite workflow `50158152700`: **success**. Full PHPUnit, purchase receipt integrity, workflow regression, SQLite migration rollback/reapply, static quality, OpenAPI lint, frontend contracts, frontend build and loyalty regression all passed.
+- MySQL 8.4 workflow `50158152707`: **success**. Migrations, complete Laravel suite and MySQL rollback/reapply passed.
+- Security/dependency audit: **success**.
+- AI browser validation `50158152668`: **success**. Browser accessibility, browser-to-API and action/form approval lifecycle passed.
+- The initial static-quality failure on candidate `7705ef3...` was only Pint's two docblock-spacing fixes in the provider; commit `7b399754...` corrected them and all exact-candidate checks passed.
+- The provider syntax issue in intermediate candidate `8b063aff...` was repaired by removing the duplicated schema tail in `7705ef3...`; the exact validated candidate includes the clean single class definition and all 3 transition schemas.
+
+### Next actions
+1. Add explicit foreign-branch negative lifecycle fixtures for hospitality housekeeping, restaurant waitlist and gaming waitlist transitions.
+2. Continue safe, low-impact page workflows only after each action has strict schema, explicit approval, revision/idempotency and permission/branch-negative tests.
+3. Reconcile remaining page-level reads and operations against all 131 React pages and the 69 current navigation destinations. Current route baseline remains 29 route files / 545 direct route declarations; navigation is not operational coverage.
+4. Keep purchase receipt, sales posting/return, refunds, POS settlement, cash movements, reservation check-in/out, station assignment and other high-impact transitions human-operated until a dedicated risk/permission path is designed and tested.
+5. Keep PR #166 Draft and unmerged. The 161-commit divergence is an integration blocker; no rebase or merge is authorized.
+6. Preserve Flame visuals, color, animation, microphone and launcher.
+
+**Status:** purchase-return and three vertical transition actions have passed SQLite, MySQL 8.4, security and browser validation. Full application coverage is still partial and the PR is not merge-ready.
