@@ -30,7 +30,7 @@ final class PersonalFinanceReadToolProvider implements AiToolProvider
     ) {}
 
     /**
-     * @param  array<string, mixed>  $trustedContext
+     * @param   array<string, mixed>   $trustedContext
      * @return list<array<string, mixed>>
      */
     public function definitions(array $trustedContext): array
@@ -74,8 +74,8 @@ final class PersonalFinanceReadToolProvider implements AiToolProvider
     }
 
     /**
-     * @param  array<string, mixed>  $arguments
-     * @param  array<string, mixed>  $trustedContext
+     * @param   array<string, mixed>   $arguments
+     * @param   array<string, mixed>   $trustedContext
      * @return array<string, mixed>
      */
     public function preview(string $toolKey, array $arguments, array $trustedContext): array
@@ -192,7 +192,7 @@ final class PersonalFinanceReadToolProvider implements AiToolProvider
      * Temporarily switches only the request-scoped Tenant context to the
      * authenticated user's own personal Tenant, then restores it exactly.
      *
-     * @param  array<string, mixed>  $trustedContext
+     * @param   array<string, mixed>   $trustedContext
      */
     private function withPersonalWorkspace(array $trustedContext, callable $callback): mixed
     {
