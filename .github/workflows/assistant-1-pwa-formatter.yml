@@ -88,6 +88,5 @@ jobs:
         run: |
           set -euo pipefail
           gh workflow run tests.yml --ref feature/lenya-spa-pwa-platform
-          gh workflow run operations-mysql.yml --ref feature/lenya-spa-pwa-platform
           gh workflow run security-audit.yml --ref feature/lenya-spa-pwa-platform
           gh workflow run assistant-1-pwa-browser.yml --ref feature/lenya-spa-pwa-platform
