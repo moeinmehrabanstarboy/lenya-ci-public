@@ -585,3 +585,18 @@ The repository has been merged and CI-tested, but the user's own Windows machine
 - Manual Windows/WAMP review still required: slow drop, high-speed release, wall/corner bounces, interruption by re-grabbing, reload persistence, touch and reduced-motion behavior.
 - Latest branch state at this note: `development` = `13822a0beee89e4ec0d66ca0e1361cffa56d5fca`; `main` = `6f878f5185a94fc7e0757593202f8948fccdd7bd` (unchanged). No merge was performed.
 - Next: poll exact-head CI, fix only concrete failures, and then hand off the updated development branch for WAMP testing.
+
+
+## Flame launcher microphone cleanup and verified local-test candidate — 2026-12-17
+
+- Removed the decorative horizontal mic-stand path segment \`M51 58h18\` from \`resources/js/components/ai/flame-assistant-visual.tsx\`. The curved holder and vertical stem remain; the colored line below the microphone is gone.
+- Corrected launcher pointer-up state so \`setDragging(false)\` always runs, including when a fast release starts inertia.
+- Updated the browser drag test to wait for \`data-throwing='false'\` before checking the final resting position and its localStorage value.
+- Updated the frontend contract for the current z-index rule while dragging and added a regression assertion that the SVG no longer contains \`M51 58h18\`.
+- App/test commit sequence: \`688485e58844b2e62c783bcd65f20c1fa4fc028a\` (pointer-up state), \`e3227245bc2c2473865bbea9e0dc3f8a53e6c64c\` (mic underline removal), \`7bb32f702603c91e62053615e9c519ee212fd7e3\` (contract), \`493068c822b78ecc3fc985f5c05918716e059ee3\` (z-index contract), \`a15417d2eb8d643458abafe8d206cd8d9e434684\` (wait for inertia settlement).
+- The first complete test run exposed an isolated CI-only 429 in the real action/form browser lifecycle. Added \`AI_RATE_LIMIT_PER_USER: '120'\` only to the test workflow's isolated Laravel API server in \`.github/workflows/tests.yml\`; production throttling and runtime application configuration are unchanged. Initial run \`49962308642\` failed; corrected full run on \`0258b54d4c673f2b15fc3cfeb542e9a765a66bb5\`, run \`49962932820\`, completed **successfully**.
+- Corrected full tests \`49962932820\`: quality/SQLite full suite, purchase receipt, workflow regression, SQLite migration rollback/reapply, static quality, OpenAPI lint, frontend contracts, frontend build and loyalty regression — **success**; Assistant 4 browser/axe tests **13/13**, real API/action/form lifecycle **success**; live Qwen3.5 inference **success**; Persian Piper/Faster-Whisper round trip **success**.
+- Related successful validations on application candidate \`a15417d2eb8d643458abafe8d206cd8d9e434684\`: AI browser \`49962308632\`, Persian voice \`49962308635\`, security audit \`49962308696\`, frontend format \`49962308646\`, and operations MySQL 8.4 \`49962308652\` — all **success**. Staging load testing was skipped by its explicit workflow guard and is not reported as passed.
+- Latest branch head when this checkpoint was prepared: \`0258b54d4c673f2b15fc3cfeb542e9a765a66bb5\` on \`development\`. \`main\` remains unchanged at \`6f878f5185a94fc7e0757593202f8948fccdd7bd\`. No PR/branch merge was performed.
+- No database migration or production rate-limit change was made. Manual owner-side WAMP visual acceptance remains pending.
+- Next: fast-forward the existing Windows checkout from \`origin/development\` using the clean-tree guard and \`git pull --ff-only\`; then verify the mic underline is gone after waking the flame and test slow/fast drag, wall bounces, interruption by re-grabbing, reload persistence, touch and reduced-motion behavior. Preserve the existing local database.
