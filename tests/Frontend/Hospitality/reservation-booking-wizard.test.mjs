@@ -121,8 +121,9 @@ await test('Jalali calendar reads blocked nights from the branch-scoped calendar
     );
     assert.match(
         wizard,
-        /base \+ '\/availability\/calendar\?'[\s\S]*?start_date: startDate[\s\S]*?end_date: endDate[\s\S]*?guest_count: String\(guestCount\)/,
+        /new URLSearchParams\(\{[\s\S]*?start_date: startDate[\s\S]*?end_date: endDate[\s\S]*?guest_count: String\(guestCount\)/,
     );
+    assert.match(wizard, /fetch\(base \+ '\/availability\/calendar\?'/);
     assert.match(wizard, /setBlockedDates\(new Set\(payload\.blockedDates/);
     assert.match(wizard, /blockedDates\.has\(date\)/);
     assert.match(wizard, /blockedDate >= arrival[\s\S]*?blockedDate < date/);
