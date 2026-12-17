@@ -197,7 +197,7 @@ final class VerticalOperationsActionToolProvider implements ExecutableAiToolProv
             'record_id' => (int) $recordId,
             'name' => mb_substr(trim($name), 0, 180, 'UTF-8'),
             'kind' => $tool['module'],
-            'status' => 'created',
+            'status' => str_ends_with($toolKey, '.reservation.create') ? 'pending' : 'created',
         ];
     }
 
