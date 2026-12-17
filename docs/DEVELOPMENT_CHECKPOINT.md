@@ -4723,3 +4723,19 @@ All validation below ran against feature HEAD `41df52134434a293a272a589d7be479c1
 - Formatter-only commit `1e5ca76d96fc9560a16201c2b561f6b1aaee6737` followed the promotion on `main`; the same commit was subsequently fast-forwarded to `development` with expected old SHA `36cc1e31e772d5d6213330295d54806328aa9cba`. A later checkpoint-only commit on `development` records the promotion. At the time of this correction `development` is one documentation commit ahead of `main`; no code divergence exists.
 - Remaining manual owner-side acceptance: test the Jalali two-month range, blocked nights and checkout-day boundary, capacity refresh after guest-count changes, room/rate choice, error recovery, idempotent retry, RTL/mobile/desktop, keyboard and screen-reader behavior in Windows/WAMP. No local or production database was modified by these changes.
 - Next: update the owner's existing clean WAMP checkout with a fast-forward, preserve its database, and perform the above manual acceptance. No branch or PR merge is pending.
+
+
+## Platform Missions & Rewards — تحلیل و طراحی (2026-12-17)
+
+- طراحی محصول در `docs/product/platform-missions-and-rewards.md` ثبت شد.
+- Commit سند: `cf2a7ad33c1ed3b3d388bc5024e25df07491968e`.
+- شاخه: `development`. HEAD فعلی هنگام ثبت Checkpoint: `cf2a7ad33c1ed3b3d388bc5024e25df07491968e`.
+- دامنه پیشنهادی سند: مأموریت و کیف امتیاز سراسری برای حساب `User` در Lenya؛ این دامنه از Loyalty فعلی Workspace جدا نگه داشته می‌شود.
+- یافته کلیدی: Loyalty فعلی با `tenant_id`، `workspace_id` و `party_id` کار می‌کند و صفحه پروفایل موجود، پروفایل عضو باشگاه مشتری در Workspace است، نه کیف امتیاز سراسری User.
+- الگوهای قابل استفاده از Loyalty فعلی: دفتر append-only، idempotency، تاریخ انقضا، برگشت امتیاز، سطح‌ها و بازخرید؛ جداول/مالکیت موجود نباید بدون تصمیم محصول با هویت سراسری کاربر ادغام شوند.
+- مأموریت‌های MVP پیشنهادی: تأیید ایمیل، تکمیل پروفایل، اولین رزرو تکمیل‌شده، بازخورد معتبر، دعوت دوست پس از رزرو تکمیل‌شده و فروشگاه کوچک مزایا.
+- فایل‌های application تغییر نکرده‌اند؛ فقط سند طراحی و این Checkpoint ثبت می‌شوند.
+- تست نرم‌افزاری اجرا نشده است؛ تغییرات این برش مستنداتی هستند.
+- تصمیم باز پیش از پیاده‌سازی: تعیین نهایی مخاطب (کاربر سراسری Lenya یا مشتریان یک Workspace) و محل/دامنه مصرف امتیاز.
+- `main` در بررسی پیش از این سند روی `1e5ca76d96fc9560a16201c2b561f6b1aaee6737` بود؛ این کار هیچ commit یا تغییری روی `main` انجام نداد.
+- اقدام بعدی: پس از تعیین دامنه هویت و اعتبار امتیاز، inventory رویدادهای واقعی ثبت‌نام/تأیید هویت/رزرو/پرداخت/تکمیل اقامت/لغو/استرداد/بازخورد را انجام بده و سپس طراحی schema و API را نهایی کن.
