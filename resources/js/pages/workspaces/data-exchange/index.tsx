@@ -506,7 +506,7 @@ export default function DataExchangeIndex({
                                         تکراری
                                     </p>
                                 </div>
-                            </a>
+                            </Link>
                         ))}
                         {!imports.data.length ? (
                             <p className="p-8 text-center text-sm text-muted-foreground">
