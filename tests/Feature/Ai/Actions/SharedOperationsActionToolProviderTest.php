@@ -81,6 +81,9 @@ final class SharedOperationsActionToolProviderTest extends TestCase
             'operations.warehouse.status.set',
             'operations.unit.status.set',
             'operations.product.status.set',
+            'operations.inventory.adjust.create',
+            'operations.inventory.transfer.create',
+            'operations.inventory.stocktake.record',
         ], $keys);
 
         foreach ([
@@ -95,6 +98,9 @@ final class SharedOperationsActionToolProviderTest extends TestCase
             ['operations.warehouse.status.set', ['warehouse_id' => 1, 'status' => 'inactive']],
             ['operations.unit.status.set', ['unit_id' => 1, 'status' => 'inactive']],
             ['operations.product.status.set', ['product_id' => 1, 'status' => 'inactive']],
+            ['operations.inventory.adjust.create', ['warehouse_id' => 1, 'product_id' => 1, 'quantity' => 2, 'direction' => 'in', 'reason' => 'اصلاح آزمایشی']],
+            ['operations.inventory.transfer.create', ['from_warehouse_id' => 1, 'to_warehouse_id' => 2, 'product_id' => 1, 'quantity' => 2, 'reason' => 'انتقال آزمایشی']],
+            ['operations.inventory.stocktake.record', ['warehouse_id' => 1, 'reason' => 'انبارگردانی آزمایشی', 'items' => [['product_id' => 1, 'counted_quantity' => 2]]]],
         ] as [$toolKey, $arguments]) {
             $preview = $provider->preview($toolKey, $arguments, $context);
             $this->assertSame($toolKey, $preview['operation']);
@@ -416,4 +422,122 @@ final class SharedOperationsActionToolProviderTest extends TestCase
         $this->assertNotContains('operations.unit.status.set', $keys);
         $this->assertNotContains('operations.product.status.set', $keys);
     }
+
+    public function test_inventory_adjustment_transfer_and_stocktake_execute_only_after_approval_and_replay_safely(): void
+    {
+        $owner = User::factory()->create();
+        $tenant = app(ProvisionPersonalTenant::class)->execute($owner);
+        app(CurrentTenant::class)->set($tenant);
+
+        $growthPlan = Plan::query()->where('code', 'growth')->firstOrFail();
+        $tenant->subscription()->firstOrFail()->update(['plan_id' => $growthPlan->getKey()]);
+
+        $workspace = app(CreateBusinessWorkspace::class)->execute(
+            $owner,
+            ['name' => 'فضای کاری انبارگردانی'],
+            ['name' => 'سازمان انبارگردانی', 'business_type' => 'retail'],
+        );
+        app(CurrentWorkspace::class)->set($workspace);
+
+        $context = [
+            'request_id' => 'inventory-action-lifecycle-test',
+            'user' => $owner,
+            'tenant' => $tenant,
+            'workspace' => $workspace,
+            'tenant_id' => (int) $tenant->getKey(),
+            'workspace_id' => (int) $workspace->getKey(),
+            'conversation_scope' => 'workspace',
+        ];
+
+        $operations = app(\\App\\Services\\Operations\\SharedOperationsService::class);
+        $workspaceId = (int) $workspace->getKey();
+        $sourceWarehouseId = $operations->storeWarehouse($workspaceId, $owner, ['name' => 'انبار مبدأ تست']);
+        $targetWarehouseId = $operations->storeWarehouse($workspaceId, $owner, ['name' => 'انبار مقصد تست']);
+        $productId = $operations->storeProduct($workspaceId, $owner, [
+            'name' => 'کالای موجودی تست',
+            'type' => 'product',
+            'unit' => 'عدد',
+            'track_inventory' => true,
+            'idempotency_key' => 'inventory-test-product-0001',
+        ]);
+
+        $lifecycle = app(ActionLifecycleService::class);
+        $adjustArguments = [
+            'warehouse_id' => $sourceWarehouseId,
+            'product_id' => $productId,
+            'quantity' => 10,
+            'direction' => 'in',
+            'reason' => 'موجودی افتتاحی آزمایش',
+        ];
+        $adjust = $lifecycle->createPreview('operations.inventory.adjust.create', $adjustArguments, 'inventory-adjust-preview-0001', $context);
+        $this->assertDatabaseMissing('operations_stock_balances', [
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $workspace->getKey(),
+            'warehouse_id' => $sourceWarehouseId,
+            'product_id' => $productId,
+        ]);
+        $lifecycle->approve((string) $adjust->public_id, (string) $adjust->snapshot_hash, $context);
+        $completedAdjust = $lifecycle->execute((string) $adjust->public_id, (string) $adjust->snapshot_hash, $context);
+        $this->assertSame('completed', $completedAdjust->status);
+        $this->assertDatabaseHas('operations_stock_balances', [
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $workspace->getKey(),
+            'warehouse_id' => $sourceWarehouseId,
+            'product_id' => $productId,
+            'quantity' => '10.0000',
+        ]);
+
+        $transferArguments = [
+            'from_warehouse_id' => $sourceWarehouseId,
+            'to_warehouse_id' => $targetWarehouseId,
+            'product_id' => $productId,
+            'quantity' => 3,
+            'reason' => 'انتقال برای آزمایش',
+        ];
+        $transfer = $lifecycle->createPreview('operations.inventory.transfer.create', $transferArguments, 'inventory-transfer-preview-0001', $context);
+        $this->assertDatabaseMissing('operations_inventory_transfers', [
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $workspace->getKey(),
+        ]);
+        $lifecycle->approve((string) $transfer->public_id, (string) $transfer->snapshot_hash, $context);
+        $completedTransfer = $lifecycle->execute((string) $transfer->public_id, (string) $transfer->snapshot_hash, $context);
+        $this->assertSame('completed', $completedTransfer->status);
+        $this->assertDatabaseHas('operations_stock_balances', [
+            'tenant_id' => $tenant->getKey(), 'workspace_id' => $workspace->getKey(),
+            'warehouse_id' => $sourceWarehouseId, 'product_id' => $productId, 'quantity' => '7.0000',
+        ]);
+        $this->assertDatabaseHas('operations_stock_balances', [
+            'tenant_id' => $tenant->getKey(), 'workspace_id' => $workspace->getKey(),
+            'warehouse_id' => $targetWarehouseId, 'product_id' => $productId, 'quantity' => '3.0000',
+        ]);
+
+        $stocktakeArguments = [
+            'warehouse_id' => $targetWarehouseId,
+            'reason' => 'شمارش فیزیکی آزمایش',
+            'items' => [['product_id' => $productId, 'counted_quantity' => 2]],
+        ];
+        $stocktake = $lifecycle->createPreview('operations.inventory.stocktake.record', $stocktakeArguments, 'inventory-stocktake-preview-0001', $context);
+        $this->assertDatabaseMissing('operations_stocktakes', [
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $workspace->getKey(),
+        ]);
+        $lifecycle->approve((string) $stocktake->public_id, (string) $stocktake->snapshot_hash, $context);
+        $completedStocktake = $lifecycle->execute((string) $stocktake->public_id, (string) $stocktake->snapshot_hash, $context);
+        $this->assertSame('completed', $completedStocktake->status);
+        $this->assertDatabaseHas('operations_stock_balances', [
+            'tenant_id' => $tenant->getKey(), 'workspace_id' => $workspace->getKey(),
+            'warehouse_id' => $targetWarehouseId, 'product_id' => $productId, 'quantity' => '2.0000',
+        ]);
+
+        $lifecycle->execute((string) $stocktake->public_id, (string) $stocktake->snapshot_hash, $context);
+        $this->assertSame(1, DB::table('operations_stocktakes')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->count());
+        $this->assertDatabaseHas('operations_stock_balances', [
+            'tenant_id' => $tenant->getKey(), 'workspace_id' => $workspace->getKey(),
+            'warehouse_id' => $targetWarehouseId, 'product_id' => $productId, 'quantity' => '2.0000',
+        ]);
+    }
+
 }
