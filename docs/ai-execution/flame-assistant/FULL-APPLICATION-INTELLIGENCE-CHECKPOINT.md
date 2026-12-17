@@ -674,3 +674,59 @@ All three use strict schemas, non-mutating previews, explicit approval, server-d
 6. Keep Flame visuals, color, animation, microphone and launcher unchanged.
 
 **Status:** inventory adjustment, same-branch transfer and stocktake are now wired to the existing approved-action lifecycle. Their new regression tests are pending CI. The application is not fully covered and is not merge-ready.
+
+
+## Resume update — purchase-return lifecycle tranche (2026-12-17)
+
+### Verified repository state
+- Work branch: `feature/flame-full-application-intelligence`.
+- Current feature branch / PR #166 head before this checkpoint update: `4c68971466b23b91a714408fc019d3fff61d8676`.
+- Code/test candidate for this tranche: `9353b3de752d98a81b8f4d92395e3777f45ded30`.
+- Relevant commits:
+  - `8d3ba6b31b57f666fc4d064556e0503fe4345d00`: sorted/fixed missing Shared Operations test imports after a CI style check.
+  - `8ca3c30c3989fa8109170f7b85e1372c8e9ab13e`: added the purchase-return action definition and execution path.
+  - `cc8716b15c5cf76a4a4b5f50ac535020ed67f7dc`: sorted provider imports.
+  - `9353b3de752d98a81b8f4d92395e3777f45ded30`: added purchase-return lifecycle and permission regression tests.
+  - `ffac7e45d7d541b9827930f5e2ed8849723443dc`, `7ee39593cded6e2e9b9a9e2439122379da5e7211`, `a17000669164f259db8c836206e2994e269584b7`, `4c68971466b23b91a714408fc019d3fff61d8676`: action catalog, operation matrix and historical baseline documentation updates.
+- Latest observed `development`: `ae4755f0e404d22dc3416cabf7367c3f44782753` (it advanced during this session).
+- Latest observed `main`: `0339f608ea3055254128e7008210a1311838a14d`.
+- Compare before this checkpoint commit: feature branch **218 ahead / 116 behind**, diverged. Do not rebase or merge without explicit permission.
+- PR #166 remains open, Draft, unmerged, and targets `development`.
+- No modification to `development` or `main`; no merge/rebase/force push.
+
+### New purchase-return action
+- Added `operations.purchase.return.create` to `SharedOperationsActionToolProvider`.
+- Calls `SharedOperationsService::returnPurchase` only after preview and explicit approval.
+- Requires purchase order ID, reason and 1–100 unique order-item/quantity lines. The domain service enforces received-quantity ceiling, order status, tenant/workspace/branch scope and stock invariants.
+- Server derives idempotency from trusted action public UUID; the provider checks the scoped return record before re-invoking the domain service, allowing safe recovery if the lifecycle is retried after domain mutation.
+- Schema deliberately excludes `refund_amount`, financial account and category. This tool cannot issue a refund or create a financial ledger entry.
+- Output catalog now includes `purchase_return`; preview identifies the order and states that no financial refund is included.
+- Positive lifecycle regression covers preview non-mutation, explicit approval, purchase-return result, order-item returned quantity, no ledger entry, replay and no duplicate return.
+- Permission-negative regression ensures the tool is not exposed without `operations.manage`.
+
+### Explicitly withheld operations
+- Purchase receipt remains human-operated: current domain method also creates a draft payable and queues webhook/SMS notifications, so it needs a separate external-side-effect/finance confirmation path.
+- Sales posting and sales return remain withheld: posting consumes reservations; sales return can reverse loyalty and inventory-cost journals and can optionally issue a refund.
+- POS, cash shift/movement, financial settlement and refunds remain withheld until dedicated higher-impact permission and approval semantics are proven. Do not lower risk labels to make them executable.
+
+### Catalog counts
+- Shared Operations: **22** registered write definitions.
+- Overall action catalog: **75** source-level keys / **54** executable writes.
+- Full application coverage remains partial; current route baseline is 29 route files, 545 direct route declarations, 131 React pages and 69 navigation destinations. Navigation does not equal operational coverage.
+
+### CI state at checkpoint
+- Run `50152390373` security audit for code/test SHA `9353b3d...`: **success**.
+- Run `50152390252` full SQLite test workflow for `9353b3d...`: **in progress** at full PHPUnit suite; remaining integrity, workflow, migration, static quality and frontend checks had not yet run.
+- Run `50152390269` MySQL 8.4 workflow for `9353b3d...`: **in progress** at full Laravel suite; MySQL migrations had succeeded.
+- Browser validation run `50152291845` succeeded on earlier SHA `cc8716b...`; it predates the purchase-return action and is not exact-head validation for this action.
+- Documentation-only commits after `9353b3d...` do not alter the tested code candidate. Do not call the latest branch fully green until the current candidate's complete CI and a browser validation including the purchase-return code are confirmed.
+
+### Next actions
+1. Poll SQLite run `50152390252` and MySQL run `50152390269`; inspect exact failing job logs if either fails. Confirm static formatting after the new provider/test imports.
+2. Run/obtain browser validation on a code head containing the purchase-return action.
+3. Continue the next safe vertical workflow tranche (waitlist transitions and housekeeping task transitions) only after current validation settles. Keep all transitions branch-scoped, revision-checked, idempotent and explicit-approval gated.
+4. Continue route/page reconciliation and domain operation coverage; keep human-only high-impact operations explicitly documented.
+5. Keep PR #166 Draft/unmerged. Do not touch `development` or `main`, and do not attempt to reconcile the 116-commit divergence without owner approval.
+6. Preserve Flame visuals, color, animation, microphone and launcher.
+
+**Status:** inventory adjustment/transfer/stocktake and inventory-only purchase return are registered behind explicit approval. Purchase-return regression is committed but its exact code/test CI is still in progress. Application coverage is partial and the PR is not merge-ready.
