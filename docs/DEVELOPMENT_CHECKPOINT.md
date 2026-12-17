@@ -4832,16 +4832,58 @@ All validation below ran against feature HEAD `41df52134434a293a272a589d7be479c1
 - قواعد: فقط branch اختصاصی فعلی؛ هیچ تغییر روی main/development؛ هیچ PR یا merge بدون اجازه صریح؛ Force Push ممنوع.
 
 
-## دستیار سوم — وضعیت اجرایی و ادامه توسعه (2026-12-17)
+## دستیار سوم — مأموریت Platform Missions & Rewards (به‌روزرسانی 2026-12-17)
 
-- آخرین commit ثبت‌شده در این به‌روزرسانی: `1e84dbc37999f94574afe286a7bdf75d03f926cc` (پس از ثبت این checkpoint، SHA جدید ثبت خواهد شد).
-- شاخه کاری: `feature/mission-rewards-points-system-2026-12-17`; مبنا: `development` در `0339f608ea3055254128e7008210a1311838a14d`. مقایسه GitHub: شاخه feature هفت commit جلوتر از development و صفر commit عقب‌تر بود؛ تغییرات بعدی نیز فقط روی feature انجام شده‌اند.
-- کدهای اجرایی موجود: migration هفت جدول مأموریت/پیشرفت/ledger/جوایز/درخواست دریافت/grant/audit؛ مدل‌های مربوط؛ PointsLedgerService، MissionEvaluator، MissionSubmissionService و RewardRedemptionService؛ provider رویدادها و scheduler؛ فرمان‌های انقضای امتیاز و grant؛ ادغام اولیه grant با EntitlementService؛ تنظیمات پیکربندی.
-- تست‌های موجود: `tests/Feature/PlatformMissions/PointsLedgerServiceTest.php` با پوشش idempotency اعتبار، FIFO مصرف، جلوگیری از موجودی منفی، انقضای یک‌باره و snapshot موجودی پس از انقضا. assertion مربوط به balance_after انقضا افزوده شد.
-- اصلاح اخیر: ledger انقضا اکنون مقدار balance_after را پس از کسر امتیاز منقضی‌شده ثبت می‌کند؛ پیش‌تر مقدار قبل از انقضا ثبت می‌شد.
-- وضعیت تست واقعی: هیچ اجرای PHPUnit، frontend build، formatter یا CI برای این شاخه تأیید نشده است. جست‌وجوی workflow و combined status برای commit تست فعلی، نتیجه‌ای برنگرداند؛ بنابراین هیچ تستی pass اعلام نمی‌شود.
-- شکاف اصلی پیاده‌سازی: route/controllerهای HTTP و صفحات Inertia برای پنل ادمین و کاربر هنوز وجود ندارند؛ مدیریت CRUD مأموریت/جایزه، بررسی و تأیید/رد مدارک، نمایش کیف/تاریخچه، کاتالوگ و redemption کاربر باید تکمیل شود. آزمون‌های یکپارچه و browser QA نیز باقی است.
-- ریسک‌های باز برای بازبینی: idempotency و concurrency در سرویس‌های submission/redemption/expiry؛ محاسبه سهمیه grant در برابر پلن پایه؛ سیاست حذف امن فایل‌های evidence؛ تضمین مالکیت tenant و مجوز مدیر در همه endpointها؛ پشتیبانی تاریخ شمسی در UI.
-- فایل‌های تغییرکرده در این برش: migration و مدل‌ها و serviceهای PlatformMissions، provider و commands، config، تغییرات EntitlementService و provider bootstrap، تغییرات User/ProfileController، تست PointsLedgerService، سند محصول و این checkpoint.
-- گام بعدی دقیق: ساخت کنترلرها و routeهای محدودشده برای مدیر پلتفرم و حساب کاربر، سپس صفحات Inertia ادمین/کاربر؛ بعد افزودن تست‌های feature برای مجوزها، lifecycle مأموریت، review مدارک، redemption و پایان grant.
-- قواعد: فقط همین شاخه feature؛ بدون تغییر روی development/main؛ بدون PR یا merge مگر با اجازه صریح مالک.
+### وضعیت مخزن و شاخه
+- Repository: moeinmehrabanstarboy/lenya-ci-public
+- شاخه کاری اختصاصی: feature/mission-rewards-points-system-2026-12-17
+- شاخه مبنا: development در SHA 0339f608ea3055254128e7008210a1311838a14d
+- آخرین commit کد تأییدشده در این checkpoint: 73a27cda78a0d35667bf002aed3881da226027ad
+- GitHub compare در همین commit: 150 commit جلوتر از development و 0 commit عقب‌تر.
+- main و development دست‌نخورده‌اند؛ هیچ merge یا PR انجام نشده است.
+- این checkpoint فقط وضعیت شاخه feature را ثبت می‌کند. هیچ مجوز ادغامی از آن برداشت نشود.
+
+### پیاده‌سازی انجام‌شده
+- Migration و مدل‌های مأموریت، پیشرفت، ledger امتیاز، پاداش، redemption، grant موقت و audit.
+- کیف امتیاز سراسری User با ledger append-only، idempotency، FIFO بر اساس انقضای lot، جلوگیری از overdraft و snapshot موجودی.
+- انقضای امتیاز با زمان Asia/Tehran و ذخیره UTC؛ نمایش تاریخ فارسی/شمسی در UI.
+- مأموریت‌های event از allowlist backend؛ ثبت‌نام، تأیید ایمیل، تکمیل پروفایل پس از ذخیره پروفایل و ایجاد فضای شخصی.
+- backfill رویدادهای پایدار حساب‌های قدیمی هنگام Login؛ profile_completed عمداً از backfill حذف شد تا صرف ورود یا تأیید ایمیل امتیاز پروفایل ندهد.
+- مأموریت manual با ارسال توضیح/مدرک، بررسی مدیر، علت اجباری رد، سقف کلی، سقف هر کاربر، cooldown و دوره‌های once/daily/weekly/monthly.
+- per_user_limit برابر صفر به‌معنی نامحدود برای مأموریت‌های تکرارشونده؛ کنترل سقف و cooldown هم هنگام ارسال و هم هنگام تأیید نهایی.
+- پاداش موقت Business روی Tenant شخصی، کنترل سطح پلن پایه، جلوگیری از stacking و تراکنش اتمیک redemption/debit/grant.
+- پایان grant بدون دست‌کاری اشتراک پایه و بدون ساخت پرداخت جعلی.
+- مدارک رمزگذاری‌شده با Crypt در private local disk؛ دانلود فقط برای مدیر پلتفرم با audit؛ purge پس از تصمیم بررسی و پایان مهلت نگهداری.
+- صفحات Inertia کاربر و مدیر: مأموریت‌ها، کیف امتیاز، تاریخچه، فروشگاه پاداش، بررسی درخواست‌ها، جست‌وجوی کاربران، تنظیم دستی امتیاز، ویرایش مأموریت و پاداش.
+- routeهای کاربر زیر dashboard middleware و routeهای مدیر زیر EnsureGrowthPlatformAdmin و throttle.
+- مستند محصول در docs/product/platform-missions-and-rewards.md به‌روزرسانی شده است.
+
+### فایل‌ها و تست‌ها
+- Backend: app/Models، app/Services/PlatformMissions، app/Services/Subscriptions/EntitlementService، app/Services/Tenancy/ProvisionPersonalTenant، app/Http/Controllers/PlatformMissionsController.php، app/Http/Controllers/Growth/PlatformMissionsAdminController.php، app/Console/Commands، app/Providers، config/platform_missions.php، routes/web.php و routes/growth.php.
+- Frontend: resources/js/pages/missions/index.tsx، resources/js/pages/admin/missions/* و resources/js/components/app-sidebar.tsx.
+- Database: migration اصلی Platform Missions & Rewards.
+- Tests: PointsLedgerServiceTest، MissionEvaluatorTest، MissionSubmissionServiceTest، RewardRedemptionServiceTest، PersonalWorkspaceMissionLifecycleTest، PurgeExpiredPlatformMissionEvidenceTest و tests/Frontend/PlatformMissions/contract.test.mjs.
+- package.json اسکریپت frontend contract را به تست‌ها اضافه کرده است.
+
+### تست و CI — نتیجه واقعی
+- اجرای قبلی PHPUnit در commit قدیمی به خطای parse در PurgeExpiredPlatformMissionEvidenceTest.php خط 3 برخورد کرد؛ namespace در نسخه فعلی فایل بررسی و اصلاح شده است.
+- پس از اصلاح، اجرای موفق کامل PHPUnit هنوز تأیید نشده است.
+- آخرین run قابل مشاهده برای commit 73a27cda: tests با وضعیت pending و بدون job شروع‌شده؛ operations-mysql در صف است. نتیجه pass/fail در دسترس نیست.
+- یک اجرای قبلی security-audit و operations-mysql لغو شده بود؛ بنابراین security audit موفق اعلام نمی‌شود.
+- هیچ اجرای محلی PHP/Composer/Node، build، formatter یا browser QA در این محیط انجام نشده است. هیچ‌یک را pass فرض نکن.
+
+### موارد باقی‌مانده پیش از ادغام
+1. گرفتن نتیجه نهایی PHPUnit و اصلاح تمام شکست‌ها.
+2. اجرای frontend contract suite، TypeScript، formatter و production build.
+3. تکمیل و تأیید MySQL migration/rollback و تست یکپارچگی.
+4. اجرای dependency/security audit و رفع موارد باقیمانده.
+5. مرور مجدد قفل‌گذاری و idempotency در تراکنش‌های redemption، review و expiry.
+6. QA واقعی RTL، موبایل/دسکتاپ، keyboard/screen reader و اجرای Windows/WAMP.
+7. تأیید بودجه اقتصادی و مقادیر امتیاز/هزینه reward پیش از فعال‌سازی عمومی.
+8. محدودیت‌های ثبت‌شده: گروه‌های سراسری و OTP تلفن در مدل فعلی وجود ندارند؛ مأموریت‌های هویتی/ویدئویی تا تکمیل DPIA و اتصال سرویس تأیید معتبر فعال نشوند.
+
+### اقدام بعدی دقیق
+- ابتدا runهای tests و operations-mysql مربوط به commit 73a27cda را دوباره بررسی کن.
+- اگر pending/cancelled شدند، یک اجرای پایدار CI روی آخرین HEAD بگیر؛ تا زمانی که PHPUnit، frontend، MySQL و security سبز نشده‌اند، شاخه را آماده ادغام اعلام نکن.
+- پس از سبز شدن CI، مرور نهایی diff با development و آماده‌سازی گزارش تحویل انجام شود.
+- فقط با اجازه صریح مالک، merge به development انجام شود؛ main همچنان ممنوع‌التغییر است.
