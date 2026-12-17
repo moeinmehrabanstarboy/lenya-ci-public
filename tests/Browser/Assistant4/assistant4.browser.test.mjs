@@ -612,7 +612,6 @@ void describe('Lenya AI Assistant 4 browser and accessibility QA', () => {
         );
     });
 
-
     void it('shows the microphone after waking the flame and hides it on the next flame click', async () => {
         await openFixture({ showLauncher: true });
 
@@ -630,7 +629,9 @@ void describe('Lenya AI Assistant 4 browser and accessibility QA', () => {
         await page.waitForFunction(
             () =>
                 document
-                    .querySelector('.flame-assistant-launcher .flame-assistant-visual__voice-area')
+                    .querySelector(
+                        '.flame-assistant-launcher .flame-assistant-visual__voice-area',
+                    )
                     ?.getAttribute('data-visible') === 'true',
         );
         assert.equal(await flameButton.getAttribute('aria-expanded'), 'true');
@@ -640,7 +641,9 @@ void describe('Lenya AI Assistant 4 browser and accessibility QA', () => {
         await page.waitForFunction(
             () =>
                 document
-                    .querySelector('.flame-assistant-launcher .flame-assistant-visual__voice-area')
+                    .querySelector(
+                        '.flame-assistant-launcher .flame-assistant-visual__voice-area',
+                    )
                     ?.getAttribute('data-visible') === 'false',
         );
         assert.equal(await flameButton.getAttribute('aria-expanded'), 'false');
