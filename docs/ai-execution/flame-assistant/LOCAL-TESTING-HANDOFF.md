@@ -452,3 +452,51 @@ Open \`http://127.0.0.1:8000/dashboard\`.
 The Windows/WAMP machine has not been accessed from this session, so local checkout and visual acceptance are **not yet confirmed**. After running the commands, send \`git status --short --branch\` and \`git rev-parse HEAD\` so the checked-out SHA can be verified.
 
 \`main\` is unchanged at \`6f878f5185a94fc7e0757593202f8948fccdd7bd\`. No PR was merged. No migrations or production throttling settings were changed.
+
+
+---
+
+## Latest WAMP acceptance handoff — Flame microphone toggle — 2026-12-17
+
+**Current development candidate:** \`faaa07f334cb80309382277e8a7c64a918b4c9ef\` (formatter-only update after the code/test candidate \`b9ecd25d654a16b85647e07cbc6b7f3d83496fa3\`).
+
+### Fix
+The microphone was hidden because the launcher was passing \`showMicrophone={!open}\`. Opening the assistant on the same click made this prop false. It now passes \`showMicrophone={awake}\`: first flame click shows the mic while waking/opening the assistant; second flame click closes/sleeps it and hides the mic. Panel behavior and push-to-talk interaction remain intact.
+
+### Validation
+- Assistant 4 browser/axe: **14 passed, 0 failed**, including the new two-click microphone visibility test.
+- Real browser-to-Laravel API and action/form lifecycle: success.
+- Security audit, Persian voice workflow, frontend formatting: success.
+- Full SQLite test run \`49964172593\` and MySQL 8.4 full Laravel suite \`49963909668\` were still in progress when this handoff note was written; check their final outcomes before considering all CI complete.
+- No database migration. Do not reset or replace the existing local database.
+
+### Safe PowerShell update
+Run from the existing checkout. The guard stops when local changes exist.
+
+\`\`\`powershell
+$ErrorActionPreference = "Stop"
+$repo = "C:\wamp64\www\lenya"
+
+Set-Location $repo
+git status --short --branch
+
+if (git status --porcelain) {
+    throw "Working tree is not clean. Stop here and preserve local changes before updating."
+}
+
+git fetch origin
+git switch development
+git pull --ff-only origin development
+
+$actual = (git rev-parse HEAD).Trim()
+git status --short --branch
+git log -1 --oneline
+Write-Host "Checked out development commit: $actual"
+\`\`\`
+
+Expected code candidate is \`faaa07f334cb80309382277e8a7c64a918b4c9ef\`; checkpoint-only documentation commits may move the latest branch SHA afterward, so the exact \`git rev-parse HEAD\` output is authoritative.
+
+Open \`http://127.0.0.1:8000/dashboard\`. Click the flame once: the mic rail must appear. Click it again: the mic rail must disappear. Click once more and verify the microphone still starts/stops push-to-talk. Confirm panel open/close behavior remains as before.
+
+The WAMP machine has not been accessed from this session; the local checkout and visual acceptance are still unconfirmed.
+\`main\` remains untouched at \`6f878f5185a94fc7e0757593202f8948fccdd7bd\`. No merge was performed.
