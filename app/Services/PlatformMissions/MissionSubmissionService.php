@@ -189,6 +189,29 @@ final class MissionSubmissionService
                     throw ValidationException::withMessages(['submission' => 'ظرفیت کلی مأموریت پیش از بررسی این درخواست تکمیل شده است.']);
                 }
             }
+            if ($decision === 'approve' && $mission->per_user_limit > 0) {
+                $completedByUser = UserMissionProgress::query()
+                    ->where('user_id', $lockedUser->getKey())
+                    ->where('platform_mission_id', $mission->getKey())
+                    ->where('status', 'completed')
+                    ->count();
+                if ($completedByUser >= $mission->per_user_limit) {
+                    throw ValidationException::withMessages(['submission' => 'سقف تکمیل این مأموریت برای کاربر پیش از بررسی این درخواست تکمیل شده است.']);
+                }
+            }
+
+            if ($decision === 'approve' && $mission->cooldown_hours > 0) {
+                $recentCompletion = UserMissionProgress::query()
+                    ->where('user_id', $lockedUser->getKey())
+                    ->where('platform_mission_id', $mission->getKey())
+                    ->where('status', 'completed')
+                    ->where('completed_at', '>', now()->subHours($mission->cooldown_hours))
+                    ->exists();
+                if ($recentCompletion) {
+                    throw ValidationException::withMessages(['submission' => 'فاصله زمانی مجاز برای دریافت دوباره این پاداش رعایت نشده است.']);
+                }
+            }
+
             $status = $decision === 'approve' ? 'completed' : 'rejected';
             $reviewedAt = Carbon::now(config('platform_missions.timezone', 'Asia/Tehran'));
             $hasEvidence = $lockedProgress->evidence_path !== null || filled($lockedProgress->evidence_text);
