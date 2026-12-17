@@ -4821,3 +4821,19 @@ All validation below ran against feature HEAD `41df52134434a293a272a589d7be479c1
 - Application candidate \`5d9da1e6fb9c51651d842ed60c1383c06fdd938c\`: Security Audit run \`50125627484\` passed; SQLite Tests run \`50125627599\` and MySQL 8.4 run \`50125627616\` were still in progress at the last poll. Dedicated AI browser/API run \`50126117027\` started after the workflow was enabled for this exact feature branch and remained in progress.
 - No local WAMP acceptance yet. Full application access is still in progress; additional bounded vertical data coverage and final CI are outstanding.
 - \`development\` and \`main\` were both last verified unchanged at \`0339f608ea3055254128e7008210a1311838a14d\`. No PR/merge occurred.
+
+## Flame full-application intelligence — catalog and registry integration update (2026-12-17)
+
+- Dedicated branch: `feature/flame-full-application-intelligence`; base `0339f608ea3055254128e7008210a1311838a14d`. Current application-code baseline in this tranche: `c1122b266fc4eefea6650462b80640b24c24c5e6`.
+- Branch compare at the start of this checkpoint refresh: 35 commits ahead of `development`, 0 behind. `main` compares identical to the base SHA `0339f608ea3055254128e7008210a1311838a14d`; no changes were made to `development` or `main`.
+- Added `docs/flame/ROUTE_CATALOG.md`: all 69 destinations explicitly registered in `NavigationTargetRegistry` (58 Workspace, 11 personal-account), including permission/profile/branch constraints. This does not claim coverage of every Laravel route or all 131 React pages; runtime `php artisan route:list` export remains outstanding.
+- Added `docs/flame/ACTION_CATALOG.md`: 18 `ActionsToolProvider` definitions (15 read, 3 write), plus 6 conditional source-level tools; 24 distinct tool keys total. Only three actual business writes are currently executable and approval-gated. Other forms create temporary drafts rather than saved records.
+- Added `tests/Feature/Ai/Extensions/ToolProviderIntegrationTest.php` to exercise model-facing `AiExtensionRegistry` tool definitions and read previews in private/personal-finance and Workspace/Hospitality scopes. Test is committed; exact-head CI is the validation source.
+- Current candidate before this checkpoint refresh: `e677d97004e1c3e0c765a146b71f20d3ffd3fb56`.
+- Security Audit run `50126231281`: success. Tests run `50126231624`: in progress (SQLite PHPUnit running at last poll; subsequent frontend/build checks pending). MySQL 8.4 run `50126231256`: in progress (migrations succeeded; full Laravel suite running). Dedicated AI browser/API/action run `50126117027`: in progress (browser/accessibility step running; API/action lifecycle steps not yet run).
+- Live Qwen/Persian voice jobs skipped by workflow conditions are not counted as passes. Windows/WAMP visual and microphone acceptance remains pending.
+- The current orchestrator permits bounded sequential reads but rejects multiple tool calls in one response and does not yet provide a durable multi-step write workflow. Remaining writes for sales, purchases, customers, suppliers, invoices, payments, receipts, reservations and stock operations are not registered.
+- No Flame glyph/canvas/shape/color/animation/launcher visual source was changed in this tranche. No PR or merge was opened/performed.
+- Detailed operational handoff: `docs/ai-execution/flame-assistant/FULL-APPLICATION-INTELLIGENCE-CHECKPOINT.md`.
+
+**Next:** complete exact-head CI and browser/API/action runs; inspect and correct only evidenced failures; expand bounded read tools and inventory missing module actions from their real domain services; then design/test durable multi-step write execution. Keep all work on the dedicated feature branch.
