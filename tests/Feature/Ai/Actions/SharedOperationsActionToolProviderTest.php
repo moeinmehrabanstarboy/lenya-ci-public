@@ -421,6 +421,9 @@ final class SharedOperationsActionToolProviderTest extends TestCase
         $this->assertNotContains('operations.warehouse.status.set', $keys);
         $this->assertNotContains('operations.unit.status.set', $keys);
         $this->assertNotContains('operations.product.status.set', $keys);
+        $this->assertNotContains('operations.inventory.adjust.create', $keys);
+        $this->assertNotContains('operations.inventory.transfer.create', $keys);
+        $this->assertNotContains('operations.inventory.stocktake.record', $keys);
     }
 
     public function test_inventory_adjustment_transfer_and_stocktake_execute_only_after_approval_and_replay_safely(): void
