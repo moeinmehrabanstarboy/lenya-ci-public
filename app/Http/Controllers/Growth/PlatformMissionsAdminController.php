@@ -189,6 +189,11 @@ final class PlatformMissionsAdminController extends Controller
             ->where('operation_key', $data['operation_key'])
             ->exists();
 
+        $expiryTimezone = (string) config('platform_missions.timezone', 'Asia/Tehran');
+        $expiresAt = filled($data['expires_at'] ?? null)
+            ? Carbon::parse($data['expires_at'], $expiryTimezone)->utc()
+            : Carbon::now($expiryTimezone)->addDays((int) config('platform_missions.points_expire_days', 365))->utc();
+
         if ((int) $data['points'] > 0) {
             $points->credit(
                 $user,
