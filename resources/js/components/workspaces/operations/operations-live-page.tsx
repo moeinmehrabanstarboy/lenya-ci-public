@@ -5831,6 +5831,7 @@ export default function OperationsLivePage({
                             <Link
                                 key={item}
                                 href={`/workspaces/${workspaceId}/operations/${item}`}
+                                prefetch
                                 aria-current={
                                     section === item ? 'page' : undefined
                                 }
