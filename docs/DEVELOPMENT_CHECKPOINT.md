@@ -4810,14 +4810,3 @@ All validation below ran against feature HEAD `41df52134434a293a272a589d7be479c1
 - Post-merge compare showed `development` is fully contained in `main`; `main` is one merge commit ahead solely because the merge commit is recorded on the target branch. No force-push, rebase, reset, squash or source-branch deletion occurred.
 
 **Next:** retain `development` as the working branch; verify post-merge CI when Actions results are available, complete owner-side WAMP acceptance, and continue the Platform Missions & Rewards implementation from the documented Phase 0 inventory.
-
-## ادغام پلتفرم SPA/PWA به development — PR #167 (2026-12-17)
-
-- مالک صریحاً انتقال شاخه `feature/lenya-spa-pwa-platform` به `development` را مجاز کرد؛ `main` خارج از محدوده و بدون تغییر است.
-- سرشاخه feature هنگام ایجاد PR: `9a21e597d4343b116e7af42d4e5fe22f88394bf9`؛ سرشاخه development: `0339f608ea3055254128e7008210a1311838a14d`.
-- PR #167: https://github.com/moeinmehrabanstarboy/lenya-ci-public/pull/167 — ادغام هنوز انجام نشده است.
-- اختلاف شاخه‌ها: feature دارای 88 commit اختصاصی و development دارای 5 commit جدیدتر از merge-base است. دو مسیر مشترک متعارض `docs/DEVELOPMENT_CHECKPOINT.md` و `docs/product/platform-missions-and-rewards.md` بودند.
-- برای حفظ آخرین وضعیت development، محتوای Checkpoint مقصد نگه داشته شد و این یادداشت ادغام به آن افزوده شد؛ سند مأموریت‌ها نیز با نسخه جدیدتر development یکسان‌سازی شد. Checkpoint اختصاصی SPA/PWA در `docs/ai-execution/assistant-1-spa-pwa/CHECKPOINT.md` مرجع جزئیات فنی است.
-- تست‌های جدید Dashboard و TenantSwitch روی SHA فعلی feature هنوز CI دقیق ندارند؛ ممیزی کامل Tenant/API/Policy، سنجش performance، Inertia navigation acceptance و WAMP/device acceptance نیز باز است. ادغام فقط پس از رفع conflict و ارزیابی دقیق تست‌ها انجام شود.
-- `WorkspaceTaxRegistrationController.php` برای بازبینی مستقل authorization علامت‌گذاری شده است؛ تست route-registration موجود، اثبات کنترل دسترسی نیست.
-- هیچ commit یا تغییری روی `main` انجام نشده است.
