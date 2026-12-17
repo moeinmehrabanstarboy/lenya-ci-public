@@ -11,6 +11,10 @@
 - [ ] اصلاح اسناد Inventory و تعیین وضعیت پذیرش واقعی صفحات و کامپوننت‌ها
 
 ## Phase 1 — SPA architecture
+- [x] بررسی اولیه `HandleInertiaRequests::share()` و مصرف tenancy در ناوبری اصلی
+- [x] ثبت مرز امن برای بهینه‌سازی shared props در `SPA-PERFORMANCE-AUDIT.md`
+- [ ] جست‌وجوی همه مصرف‌کنندگان `tenancy.*` پیش از تغییر قرارداد
+- [ ] اندازه‌گیری query count، زمان دیتابیس و حجم payload برای dashboard/workspace
 - [ ] مرور navigation، persistent layouts، back/forward، scroll و preserve state
 - [ ] مرور و دسته‌بندی shared props؛ حذف بار داده غیرضروری فقط با تست قرارداد
 - [ ] مشخص‌کردن صفحه‌هایی که قابلیت partial/deferred props دارند
@@ -28,7 +32,7 @@
 - [x] پاک‌سازی ورودی‌های نامعتبر و قدیمی cache
 - [x] اعتبارسنجی MIME متناسب با پسوند فایل قبل از cache write
 - [x] اعتبارسنجی MIME هنگام cache hit و حذف پاسخ HTML قدیمی
-- [~] تست‌های browser برای cache cap، concurrency، MIME و stale cache؛ اجرای دقیق HEAD در حال انجام
+- [x] تست Chromium: 13/13 موفق روی SHA `19a655e`
 - [ ] راهنمای نصب Android، iOS/iPadOS و Desktop
 
 ## Phase 3 — Offline-safe local data
@@ -65,9 +69,11 @@
 ## Phase 6 — Acceptance and handoff
 - [x] Previous SQLite + MySQL 8.4 backend regression passed on SHA `80ac8c6`
 - [x] Previous frontend static quality/contracts/build passed on SHA `80ac8c6`
-- [x] Previous security audit passed on SHA `80ac8c6`
-- [x] Previous Chromium PWA acceptance 7/7 passed on SHA `80ac8c6`
-- [~] Re-run full exact-head CI after MIME/stale-cache changes
+- [x] Security audit passed on SHA `46bb243`
+- [x] Formatter passed on SHA `19a655e`
+- [x] Chromium PWA acceptance 13/13 passed on SHA `19a655e`
+- [~] Full application tests on `46bb243` in progress
+- [~] MySQL validation on `19a655e` in progress
 - [ ] Android Chrome / iOS Safari / desktop checks
 - [ ] exact results attached to final code SHA
 - [ ] WAMP setup and isolated test DB instructions
