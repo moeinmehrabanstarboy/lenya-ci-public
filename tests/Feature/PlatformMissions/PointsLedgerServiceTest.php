@@ -1,13 +1,13 @@
 <?php
 
-namespace Tests\\Feature\\PlatformMissions;
+namespace Tests\Feature\PlatformMissions;
 
-use App\\Models\\User;
-use App\\Models\\UserPointsLedger;
-use App\\Services\\PlatformMissions\\PointsLedgerService;
-use Illuminate\\Foundation\\Testing\\RefreshDatabase;
-use Illuminate\\Validation\\ValidationException;
-use Tests\\TestCase;
+use App\Models\User;
+use App\Models\UserPointsLedger;
+use App\Services\PlatformMissions\PointsLedgerService;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Validation\ValidationException;
+use Tests\TestCase;
 
 class PointsLedgerServiceTest extends TestCase
 {
@@ -60,7 +60,8 @@ class PointsLedgerServiceTest extends TestCase
     {
         $user = User::factory()->create();
         $service = app(PointsLedgerService::class);
-        $lot = $service->credit($user, 75, 'اعتبار زمان‌دار', 'test:credit:expiry', 'test', expiresAt: now()->addDay());\n        $service->credit($user, 50, 'اعتبار بدون انقضا', 'test:credit:permanent', 'test');
+        $lot = $service->credit($user, 75, 'اعتبار زمان‌دار', 'test:credit:expiry', 'test', expiresAt: now()->addDay());
+        $service->credit($user, 50, 'اعتبار بدون انقضا', 'test:credit:permanent', 'test');
 
         $this->travel(2)->days();
 
@@ -83,7 +84,7 @@ class PointsLedgerServiceTest extends TestCase
         $service->credit($user, 100, 'اعتبار آزمایشی', 'test:credit:3', 'test');
         $service->debit($user, 40, 'مصرف اول', 'test:debit:collision', 'reward', 1);
 
-        $this->expectException(\\Symfony\\Component\\HttpKernel\\Exception\\HttpException::class);
+        $this->expectException(\Symfony\Component\HttpKernel\Exception\HttpException::class);
         $service->debit($user, 40, 'مصرف متفاوت', 'test:debit:collision', 'reward', 1);
     }
 }

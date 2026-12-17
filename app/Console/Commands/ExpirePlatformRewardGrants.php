@@ -1,12 +1,12 @@
 <?php
 
-namespace App\\Console\\Commands;
+namespace App\Console\Commands;
 
-use App\\Models\\PlatformMissionAuditEvent;
-use App\\Models\\RewardRedemption;
-use App\\Models\\SubscriptionRewardGrant;
-use Illuminate\\Console\\Command;
-use Illuminate\\Support\\Facades\\DB;
+use App\Models\PlatformMissionAuditEvent;
+use App\Models\RewardRedemption;
+use App\Models\SubscriptionRewardGrant;
+use Illuminate\Console\Command;
+use Illuminate\Support\Facades\DB;
 
 final class ExpirePlatformRewardGrants extends Command
 {

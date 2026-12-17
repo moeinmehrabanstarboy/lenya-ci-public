@@ -1,9 +1,9 @@
 <?php
 
-namespace App\\Providers;
+namespace App\Providers;
 
-use Illuminate\\Support\\Facades\\Schedule;
-use Illuminate\\Support\\ServiceProvider;
+use Illuminate\Support\Facades\Schedule;
+use Illuminate\Support\ServiceProvider;
 
 final class PlatformMissionsServiceProvider extends ServiceProvider
 {

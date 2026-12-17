@@ -1,13 +1,13 @@
 <?php
 
-namespace Tests\\Feature\\PlatformMissions;
+namespace Tests\Feature\PlatformMissions;
 
-use App\\Models\\PlatformMission;
-use App\\Models\\User;
-use App\\Services\\PlatformMissions\\MissionEvaluator;
-use App\\Services\\PlatformMissions\\PointsLedgerService;
-use Illuminate\\Foundation\\Testing\\RefreshDatabase;
-use Tests\\TestCase;
+use App\Models\PlatformMission;
+use App\Models\User;
+use App\Services\PlatformMissions\MissionEvaluator;
+use App\Services\PlatformMissions\PointsLedgerService;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Tests\TestCase;
 
 class MissionEvaluatorTest extends TestCase
 {

@@ -1,11 +1,11 @@
 <?php
 
-use App\\Providers\\AiServiceProvider;
-use App\\Providers\\AppServiceProvider;
-use App\\Providers\\FortifyServiceProvider;
-use App\\Providers\\PlatformMissionsServiceProvider;
-use App\\Providers\\TenancyServiceProvider;
-use Tests\\Support\\AiBrowserTestServiceProvider;
+use App\Providers\AiServiceProvider;
+use App\Providers\AppServiceProvider;
+use App\Providers\FortifyServiceProvider;
+use App\Providers\PlatformMissionsServiceProvider;
+use App\Providers\TenancyServiceProvider;
+use Tests\Support\AiBrowserTestServiceProvider;
 
 return [
     AppServiceProvider::class,

@@ -1,12 +1,12 @@
 <?php
 
-namespace App\\Services\\PlatformMissions;
+namespace App\Services\PlatformMissions;
 
-use App\\Models\\User;
-use App\\Models\\UserPointsLedger;
-use Illuminate\\Support\\Collection;
-use Illuminate\\Support\\Facades\\DB;
-use Illuminate\\Validation\\ValidationException;
+use App\Models\User;
+use App\Models\UserPointsLedger;
+use Illuminate\Support\Collection;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\ValidationException;
 
 final class PointsLedgerService
 {
@@ -37,7 +37,7 @@ final class PointsLedgerService
         string $sourceType,
         ?int $sourceId = null,
         ?User $actor = null,
-        ?\\DateTimeInterface $expiresAt = null,
+        ?\DateTimeInterface $expiresAt = null,
         string $entryType = 'mission_award',
         array $metadata = [],
     ): UserPointsLedger {
@@ -57,7 +57,7 @@ final class PointsLedgerService
                 ->first();
 
             if ($existing) {
-                $sameExpiry = ($existing->expires_at?->getTimestamp()) === ($expiresAt ? \\Illuminate\\Support\\Carbon::instance($expiresAt)->getTimestamp() : null);
+                $sameExpiry = ($existing->expires_at?->getTimestamp()) === ($expiresAt ? \Illuminate\Support\Carbon::instance($expiresAt)->getTimestamp() : null);
                 abort_unless(
                     (int) $existing->points_delta === $points
                     && $existing->entry_type === $entryType
