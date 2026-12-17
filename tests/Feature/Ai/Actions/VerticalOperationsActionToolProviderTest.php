@@ -88,6 +88,7 @@ final class VerticalOperationsActionToolProviderTest extends TestCase
                     ['restaurant.menu_category.create', ['name' => 'غذاهای اصلی']],
                     ['restaurant.menu_item.create', ['category_id' => 1, 'name' => 'غذای آزمایشی', 'price' => '250000']],
                     ['restaurant.reservation.create', ['guest_name' => 'مهمان آزمایشی', 'party_size' => 3, 'starts_at' => '2027-01-03T18:00:00+03:30', 'ends_at' => '2027-01-03T19:00:00+03:30']],
+                    ['restaurant.waitlist.create', ['guest_name' => 'مهمان صف آزمایشی', 'party_size' => 3]],
                 ],
             ],
             [
@@ -97,6 +98,7 @@ final class VerticalOperationsActionToolProviderTest extends TestCase
                     ['gaming.time_package.create', ['tariff_id' => 1, 'name' => 'بسته تست', 'included_minutes' => 60, 'package_price' => '90000']],
                     ['gaming.catalog_service.create', ['name' => 'نوشیدنی', 'category' => 'drink', 'unit_name' => 'عدد', 'unit_price' => '30000']],
                     ['gaming.reservation.create', ['guest_name' => 'بازیکن آزمایشی', 'device_type' => 'playstation', 'party_size' => 2, 'duration_minutes' => 60, 'starts_at' => '2027-01-03T18:00:00+03:30']],
+                    ['gaming.waitlist.create', ['guest_name' => 'بازیکن صف آزمایشی', 'device_type' => 'playstation', 'party_size' => 2]],
                 ],
             ],
         ];
