@@ -107,9 +107,9 @@ final class SharedOperationsActionToolProviderTest extends TestCase
         ]);
 
         $unitArguments = [
-            'name' => 'بسته آزمایشی',
-            'category' => 'packaging',
-            'symbol' => 'بسته',
+            'name' => 'واحد سفارشی هوش مصنوعی',
+            'category' => 'custom',
+            'symbol' => 'ai-unit-test',
         ];
 
         $unitAction = app(ActionLifecycleService::class)->createPreview(
