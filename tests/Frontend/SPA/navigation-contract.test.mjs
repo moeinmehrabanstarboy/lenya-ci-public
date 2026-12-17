@@ -8,9 +8,12 @@ async function collectTypeScriptFiles(directory) {
     const entries = await readdir(directory, { withFileTypes: true });
     const nested = await Promise.all(
         entries.map(async (entry) => {
-            const path = new URL(entry.name, directory);
+            const path = new URL(
+                entry.name + (entry.isDirectory() ? '/' : ''),
+                directory,
+            );
             if (entry.isDirectory()) {
-                return collectTypeScriptFiles(new URL('./', path));
+                return collectTypeScriptFiles(path);
             }
 
             return entry.isFile() && /\.tsx?$/.test(entry.name) ? [path] : [];
