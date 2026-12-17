@@ -639,7 +639,6 @@ export default function FlameAssistantVisual({
             const base = height * 0.78;
             const scale = Math.min(width, height) * 0.82;
             const flameHeight = scale * 0.73;
-            const flameTime = reducedMotion ? elapsed * 0.14 : elapsed;
 
             const ambientGlow = context.createRadialGradient(
                 cx,

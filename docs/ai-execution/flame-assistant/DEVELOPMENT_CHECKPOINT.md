@@ -556,3 +556,10 @@ The repository has been merged and CI-tested, but the user's own Windows machine
 
 - Corrected the drag persistence test's reload sequence: Inertia rewrites the fixture URL to `/dashboard`, so the test restores the static fixture URL with `launcher=true` before the full document reload.
 - This addresses a test harness routing issue; verify the drag/reload assertion again on the resulting exact commit.
+
+
+### Static-quality cleanup — 2026-12-17
+
+- Removed the now-unused `flameTime` variable left behind after the old glyph matrix was replaced by the ember particle stream. This resolves the single `eslint(no-unused-vars)` failure seen on the first full exact-candidate quality run.
+- Re-run static checks, frontend contracts/build, and exact-head CI after this change.
+- Browser regression evidence on the immediately preceding app-code candidate: all 13 Assistant 4 browser/accessibility tests passed, including the drag/reload/click scenario; the real Laravel AI API and action/form lifecycle tests passed. Security and Persian voice workflows passed. MySQL full suite and the overall tests workflow were still pending/in progress at checkpoint time.
