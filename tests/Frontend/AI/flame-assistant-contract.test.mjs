@@ -110,7 +110,7 @@ void test('floating modal uses a persistent accessible portal and transitions wi
     assert.ok(panel.includes('inert={!open}'));
     assert.ok(panel.includes("data-open={open ? 'true' : 'false'}"));
     assert.ok(panel.includes('event.target === event.currentTarget'));
-    assert.ok(panel.includes('if (!open) return;'));
+    assert.ok(panel.includes('if (!open || !portalReady) return;'));
     assert.ok(panelStyles.includes('.flame-assistant-overlay {'));
     assert.ok(panelStyles.includes('z-index: 2147483000;'));
     assert.ok(panelStyles.includes('pointer-events: none;'));
