@@ -74,7 +74,7 @@ void test('authenticated browser chat reaches the real Laravel AI API and persis
         });
 
         await page
-            .getByLabel('پیام خود را بنویسید')
+            .getByLabel('نوشتن پیام برای فاکی')
             .fill('لطفاً یک پاسخ کوتاه آزمایشی بده.');
         const conversationPromise = page.waitForResponse(
             (response) =>
