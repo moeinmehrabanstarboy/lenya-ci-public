@@ -569,6 +569,7 @@ final class VerticalOperationsReadToolProvider implements AiToolProvider
             default => throw new AuthorizationException('The requested application module is unavailable.'),
         };
 
+        $sourceCount = $this->sectionSource($module['module'], $section, $data)->count();
         $records = $this->recordsForSection($module['module'], $section, $data, $limit);
         $sourceLimit = match ([$module['module'], $section]) {
             ['hospitality', 'reservations'], ['hospitality', 'stays'], ['hospitality', 'housekeeping'] => 200,
@@ -582,10 +583,12 @@ final class VerticalOperationsReadToolProvider implements AiToolProvider
             'section' => $section,
             'workspace_name' => $this->safeLabel(data_get($data, 'workspace.name')),
             'branch_name' => $this->safeLabel(data_get($data, 'branch.name')),
-            'sample_count' => count($records),
+            'loaded_sample_count' => $sourceCount,
+            'returned_count' => count($records),
+            'has_more_in_loaded_sample' => $sourceCount > count($records),
             'requested_limit' => $limit,
             'source_sample_limit' => $sourceLimit,
-            'source_may_be_truncated' => $sourceLimit !== null && count($this->sectionSource($module['module'], $section, $data)) >= $sourceLimit,
+            'source_may_be_truncated' => $sourceLimit !== null && $sourceCount >= $sourceLimit,
             'records' => $records,
             'privacy' => 'Identity, contact details, private notes, internal record IDs and individual financial amounts are excluded.',
         ];
@@ -619,7 +622,6 @@ final class VerticalOperationsReadToolProvider implements AiToolProvider
             ])->values()->all(),
             ['hospitality', 'rates'] => $source->take($limit)->map(fn (mixed $rate): array => [
                 'name' => $this->safeLabel(data_get($rate, 'name')),
-                'room_type_id' => (int) data_get($rate, 'room_type_id', 0),
                 'valid_from' => $this->safeLabel(data_get($rate, 'valid_from')),
                 'valid_until' => $this->safeLabel(data_get($rate, 'valid_until')),
                 'minimum_nights' => (int) data_get($rate, 'minimum_nights', 0),
@@ -660,13 +662,18 @@ final class VerticalOperationsReadToolProvider implements AiToolProvider
                 'completed_at' => $this->safeLabel(data_get($task, 'completed_at')),
                 'elapsed_seconds' => data_get($task, 'elapsed_seconds') === null ? null : (int) data_get($task, 'elapsed_seconds'),
             ])->values()->all(),
-            ['restaurant', 'menu'] => $source->take($limit)->map(fn (mixed $item): array => [
-                'name' => $this->safeLabel(data_get($item, 'name')),
-                'category' => $this->safeLabel(data_get($item, 'category_name')),
-                'category_status' => $this->safeLabel(data_get($item, 'category_status')),
-                'is_available' => (bool) data_get($item, 'is_available', false),
-                'revision' => (int) data_get($item, 'revision', 0),
-            ])->values()->all(),
+            ['restaurant', 'menu'] => $source->take($limit)->map(function (mixed $item) use ($data): array {
+                $categories = collect($data['menuCategories'] ?? [])->keyBy('id');
+                $category = $categories->get(data_get($item, 'category_id'));
+
+                return [
+                    'name' => $this->safeLabel(data_get($item, 'name')),
+                    'category' => $this->safeLabel(data_get($category, 'name')),
+                    'category_status' => $this->safeLabel(data_get($item, 'category_status')),
+                    'is_available' => (bool) data_get($item, 'is_available', false),
+                    'revision' => (int) data_get($item, 'revision', 0),
+                ];
+            })->values()->all(),
             ['restaurant', 'tables'] => $source->take($limit)->map(fn (mixed $table): array => [
                 'table_number' => $this->safeLabel(data_get($table, 'table_number')),
                 'capacity' => (int) data_get($table, 'capacity', 0),
@@ -678,7 +685,7 @@ final class VerticalOperationsReadToolProvider implements AiToolProvider
                     ->take(20)
                     ->map(fn (mixed $item): array => [
                         'item_name' => $this->safeLabel(data_get($item, 'item_name')),
-                        'quantity' => $this->safeLabel(data_get($item, 'quantity')),
+                        'quantity' => $this->safeText(data_get($item, 'quantity')),
                         'modifiers' => collect(data_get($item, 'modifiers', []))
                             ->take(10)
                             ->map(fn (mixed $modifier): string => $this->safeLabel(data_get($modifier, 'modifier_name')))
@@ -743,11 +750,10 @@ final class VerticalOperationsReadToolProvider implements AiToolProvider
             ['restaurant', 'inventory'] => data_get($data, 'restaurantInventory.products', []),
             ['gaming', 'stations'] => $data['stations'] ?? [],
             ['gaming', 'sessions'] => $data['sessions'] ?? [],
-            ['gaming', 'catalog'] => [
-                ...array_values((array) ($data['tariffs'] ?? [])),
-                ...array_values((array) ($data['timePackages'] ?? [])),
-                ...array_values((array) ($data['catalogServices'] ?? [])),
-            ],
+            ['gaming', 'catalog'] => collect($data['tariffs'] ?? [])
+                ->concat(collect($data['timePackages'] ?? []))
+                ->concat(collect($data['catalogServices'] ?? []))
+                ->all(),
             default => [],
         };
 
@@ -818,7 +824,8 @@ final class VerticalOperationsReadToolProvider implements AiToolProvider
             $records[] = [
                 'type' => 'service',
                 'name' => $this->safeLabel(data_get($item, 'name')),
-                'is_available' => (bool) data_get($item, 'is_available', false),
+                'category' => $this->safeLabel(data_get($item, 'category')),
+                'unit_name' => $this->safeLabel(data_get($item, 'unit_name')),
             ];
         }
 
@@ -842,5 +849,12 @@ final class VerticalOperationsReadToolProvider implements AiToolProvider
     private function safeLabel(mixed $value): string
     {
         return is_string($value) ? mb_substr($value, 0, 180, 'UTF-8') : '';
+    }
+
+    private function safeText(mixed $value): string
+    {
+        return is_string($value) || is_int($value) || is_float($value)
+            ? mb_substr((string) $value, 0, 180, 'UTF-8')
+            : '';
     }
 }
