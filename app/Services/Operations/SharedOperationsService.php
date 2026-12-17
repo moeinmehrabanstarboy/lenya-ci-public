@@ -1532,23 +1532,12 @@ class SharedOperationsService
             return;
         }
 
-        // Existing legacy units are enriched in place to preserve their IDs and
-        // foreign-key history; their original internal codes are deliberately kept.
-        if ($seededDefinitions === count($definitions)) {
-            return;
-        }
-
         foreach ($definitions as $definition) {
             $aliases = MeasurementUnitCatalog::legacyNameAliases()[$definition['code']] ?? [];
-            $normalizedAliases = array_map(
-                static fn (string $name): string => mb_strtolower(trim($name)),
-                $aliases,
-            );
-            $canonicalName = mb_strtolower(trim($definition['name']));
             $existing = DB::table('operations_units')
                 ->where('tenant_id', $tenantId)
                 ->where('workspace_id', $workspaceId)
-                ->whereRaw('LOWER(TRIM(name)) = ?', [$canonicalName])
+                ->whereRaw('LOWER(TRIM(name)) = ?', [mb_strtolower(trim($definition['name']))])
                 ->orderBy('id')
                 ->first();
 
@@ -1581,6 +1570,8 @@ class SharedOperationsService
                 ]);
             }
 
+            // Keep historical alias IDs attached to their products, but archive
+            // them after exposing one canonical Persian unit for new selections.
             foreach ($aliases as $alias) {
                 DB::table('operations_units')
                     ->where('tenant_id', $tenantId)
@@ -1605,28 +1596,6 @@ class SharedOperationsService
                 ->where('code', $definition['code'])
                 ->exists()) {
                 throw new \\RuntimeException(
-                    'Unable to seed standard unit '.$definition['code'].' for workspace '.$workspaceId.'.',
-                );
-            }
-        }
-    }
-
-    private function validateUnitDefinition
-                'tenant_id' => $tenantId,
-                'workspace_id' => $workspaceId,
-                'code' => $definition['code'],
-                'name' => $definition['name'],
-                ...$values,
-                'status' => 'active',
-                'created_at' => now(),
-            ]);
-
-            if (! DB::table('operations_units')
-                ->where('tenant_id', $tenantId)
-                ->where('workspace_id', $workspaceId)
-                ->where('code', $definition['code'])
-                ->exists()) {
-                throw new \RuntimeException(
                     'Unable to seed standard unit '.$definition['code'].' for workspace '.$workspaceId.'.',
                 );
             }

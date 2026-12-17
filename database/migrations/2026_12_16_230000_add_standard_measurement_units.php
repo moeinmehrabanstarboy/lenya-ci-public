@@ -117,6 +117,8 @@ return new class extends Migration
                             ]);
                         }
 
+                        // Old aliases retain their IDs for historical references,
+                        // but are archived so only canonical standard units are offered.
                         foreach ($aliases as $alias) {
                             DB::table('operations_units')
                                 ->where('tenant_id', $workspace->tenant_id)
@@ -144,30 +146,9 @@ return new class extends Migration
                                 'Unable to seed standard unit '.$definition['code'].' for workspace '.$workspace->id.'.',
                             );
                         }
-
-
-                            'tenant_id' => $workspace->tenant_id,
-                            'workspace_id' => $workspace->id,
-                            'code' => $definition['code'],
-                            'name' => $definition['name'],
-                            ...$values,
-                            'status' => 'active',
-                            'created_at' => now(),
-                        ]);
-
-                        if (! DB::table('operations_units')
-                            ->where('tenant_id', $workspace->tenant_id)
-                            ->where('workspace_id', $workspace->id)
-                            ->where('code', $definition['code'])
-                            ->exists()) {
-                            throw new RuntimeException(
-                                'Unable to seed standard unit '.$definition['code'].' for workspace '.$workspace->id.'.',
-                            );
-                        }
                     }
                 }
             });
-    }
 
     public function down(): void
     {
