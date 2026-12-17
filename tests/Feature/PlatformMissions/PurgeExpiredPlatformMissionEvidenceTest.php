@@ -107,6 +107,7 @@ class PurgeExpiredPlatformMissionEvidenceTest extends TestCase
         $this->assertSame($path, $progress->fresh()->evidence_path);
         $this->assertNull($progress->fresh()->evidence_purged_at);
     }
+
     public function test_reviewed_text_only_evidence_is_purged_after_retention(): void
     {
         Storage::fake('local');
