@@ -223,7 +223,14 @@ final class PersonalFinanceReadToolProvider implements AiToolProvider
             throw new AuthorizationException('The user personal Tenant is unavailable.');
         }
 
-        $workspace = $tenant->personalWorkspace()->first();
+        // Private AI requests intentionally have no active Tenant context.
+        // Bypass only the Workspace tenant scope, then pin every ownership field.
+        $workspace = Workspace::withoutGlobalScopes()
+            ->where('tenant_id', $tenant->getKey())
+            ->where('personal_tenant_id', $tenant->getKey())
+            ->where('type', 'personal')
+            ->whereNull('archived_at')
+            ->first();
 
         if (
             ! $workspace instanceof Workspace
