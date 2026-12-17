@@ -14,6 +14,7 @@ use App\Http\Controllers\Growth\GrowthLeadSubmissionController;
 use App\Http\Controllers\Growth\GrowthMarketingAgentController;
 use App\Http\Controllers\Growth\GrowthMediaController;
 use App\Http\Controllers\Growth\GrowthPlanCatalogController;
+use App\Http\Controllers\Growth\PlatformMissionsAdminController;
 use App\Http\Controllers\Growth\GrowthTrackingController;
 use App\Http\Middleware\EnsureGrowthPlatformAdmin;
 use Illuminate\Support\Facades\Route;
