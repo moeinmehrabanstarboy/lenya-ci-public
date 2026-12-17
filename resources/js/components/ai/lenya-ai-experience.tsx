@@ -150,6 +150,7 @@ export default function LenyaAiExperience() {
 
                         <Link
                             href="/settings/profile"
+                            prefetch
                             className="lenya-ai-experience__profile"
                         >
                             <span className="lenya-ai-experience__profile-avatar">
