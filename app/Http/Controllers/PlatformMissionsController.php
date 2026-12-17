@@ -4,13 +4,14 @@ namespace App\\Http\\Controllers;
 
 use App\\Models\\PlatformMission;
 use App\\Models\\PlatformReward;
-use App\\Models\\UserMissionProgress;
+use App\\Models\\UserPointsLedger;
 use App\\Services\\PlatformMissions\\MissionSubmissionService;
 use App\\Services\\PlatformMissions\\PointsLedgerService;
 use App\\Services\\PlatformMissions\\RewardRedemptionService;
 use Illuminate\\Http\\RedirectResponse;
 use Illuminate\\Http\\Request;
 use Illuminate\\Support\\Facades\\Storage;
+use Illuminate\\Support\\Str;
 use Illuminate\\Validation\\ValidationException;
 use Inertia\\Inertia;
 use Inertia\\Response;
@@ -20,23 +21,38 @@ final class PlatformMissionsController extends Controller
     public function index(Request $request, PointsLedgerService $points): Response
     {
         $user = $request->user();
+        $balance = $points->balance($user);
+
+        $expiringLots = UserPointsLedger::query()
+            ->where('user_id', $user->getKey())
+            ->where('points_delta', '>', 0)
+            ->whereNotNull('expires_at')
+            ->where('expires_at', '>', now())
+            ->where('expires_at', '<=', now()->addDays(30))
+            ->withSum('allocations', 'points_delta')
+            ->get();
+
         $missions = PlatformMission::query()
             ->where('status', PlatformMission::STATUS_ACTIVE)
             ->where(fn ($query) => $query->whereNull('starts_at')->orWhere('starts_at', '<=', now()))
             ->where(fn ($query) => $query->whereNull('ends_at')->orWhere('ends_at', '>', now()))
-            ->where(fn ($query) => $query->whereNull('target_user_ids')->orWhereJsonLength('target_user_ids', 0)->orWhereJsonContains('target_user_ids', $user->getKey()))
+            ->where(fn ($query) => $query->whereNull('target_user_ids')
+                ->orWhereJsonLength('target_user_ids', 0)
+                ->orWhereJsonContains('target_user_ids', $user->getKey()))
             ->with(['progress' => fn ($query) => $query->where('user_id', $user->getKey())->latest()->limit(1)])
             ->orderBy('category')
             ->orderBy('points_reward')
             ->get()
             ->map(fn (PlatformMission $mission) => [
-                'id' => $mission->id,
+                'id' => $mission->getKey(),
                 'title' => $mission->title,
                 'description' => $mission->description,
                 'category' => $mission->category,
-                'points_reward' => $mission->points_reward,
+                'points_reward' => (int) $mission->points_reward,
                 'recurrence' => $mission->recurrence,
-                'evidence_required' => $mission->evidence_required,
+                'mission_type' => $mission->mission_type,
+                'verification_method' => $mission->verification_method,
+                'evidence_required' => (bool) $mission->evidence_required,
                 'ends_at' => $mission->ends_at?->toIso8601String(),
                 'status' => $mission->progress->first()?->status ?? 'available',
                 'review_note' => $mission->progress->first()?->review_note,
@@ -50,36 +66,49 @@ final class PlatformMissionsController extends Controller
             ->orderBy('points_cost')
             ->get()
             ->map(fn (PlatformReward $reward) => [
-                'id' => $reward->id,
+                'id' => $reward->getKey(),
                 'title' => $reward->title,
                 'description' => $reward->description,
-                'points_cost' => $reward->points_cost,
-                'duration_days' => $reward->duration_days,
+                'points_cost' => (int) $reward->points_cost,
+                'duration_days' => (int) $reward->duration_days,
                 'plan_name' => $reward->targetPlan?->name,
-                'remaining_points' => max(0, $reward->points_cost - $points->balance($user)),
+                'remaining_points' => max(0, (int) $reward->points_cost - $balance),
             ]);
 
         return Inertia::render('missions/index', [
             'wallet' => [
-                'balance' => $points->balance($user),
+                'balance' => $balance,
                 'earned' => (int) $user->pointsLedger()->where('points_delta', '>', 0)->sum('points_delta'),
-                'spent' => abs((int) $user->pointsLedger()->where('points_delta', '<', 0)->sum('points_delta')),
-                'expiring' => $user->pointsLedger()->where('points_delta', '>', 0)->whereNotNull('expires_at')->whereBetween('expires_at', [now(), now()->addDays(30)])->sum('points_delta'),
+                'spent' => abs((int) $user->pointsLedger()->whereIn('entry_type', ['reward_redemption', 'manual_debit'])->sum('points_delta')),
+                'expired' => abs((int) $user->pointsLedger()->where('entry_type', 'expiry')->sum('points_delta')),
+                'expiring' => (int) $expiringLots->sum(
+                    static fn (UserPointsLedger $lot): int => max(
+                        0,
+                        (int) $lot->points_delta + (int) ($lot->allocations_sum_points_delta ?? 0),
+                    ),
+                ),
+                'next_expiry' => $expiringLots->sortBy('expires_at')->first()?->expires_at?->toIso8601String(),
             ],
             'missions' => $missions,
             'rewards' => $rewards,
-            'ledger' => $points->history($user, 30)->map(fn ($entry) => $entry->only([
+            'ledger' => $points->history($user, 50)->map(fn ($entry) => $entry->only([
                 'id', 'entry_type', 'points_delta', 'balance_after', 'reason', 'expires_at', 'occurred_at',
             ])),
-            'redemptions' => $user->rewardRedemptions()->with('reward:id,title')->latest()->limit(30)->get()
+            'redemptions' => $user->rewardRedemptions()
+                ->with(['reward:id,title', 'grant:id,source_redemption_id,starts_at,ends_at,status'])
+                ->latest()
+                ->limit(30)
+                ->get()
                 ->map(fn ($redemption) => [
-                    'id' => $redemption->id,
+                    'id' => $redemption->getKey(),
                     'title' => $redemption->reward?->title,
-                    'points_cost' => $redemption->points_cost_snapshot,
+                    'points_cost' => (int) $redemption->points_cost_snapshot,
                     'status' => $redemption->status,
                     'starts_at' => $redemption->starts_at?->toIso8601String(),
                     'ends_at' => $redemption->ends_at?->toIso8601String(),
+                    'grant_status' => $redemption->grant?->status,
                 ]),
+            'redemptionKey' => (string) Str::uuid(),
         ]);
     }
 
@@ -107,16 +136,23 @@ final class PlatformMissionsController extends Controller
             if (! $path) {
                 throw ValidationException::withMessages(['evidence_file' => 'ذخیره امن مدرک انجام نشد؛ دوباره تلاش کنید.']);
             }
+
             $evidence = [
                 'path' => $path,
-                'original_name' => $file->getClientOriginalName(),
+                'original_name' => Str::limit($file->getClientOriginalName(), 255, ''),
                 'mime_type' => $file->getMimeType(),
                 'size_bytes' => $file->getSize(),
             ];
         }
 
         try {
-            $service->submit($request->user(), $mission, $data['evidence_text'] ?? null, $evidence, (bool) ($data['evidence_consent'] ?? false));
+            $service->submit(
+                $request->user(),
+                $mission,
+                $data['evidence_text'] ?? null,
+                $evidence,
+                (bool) ($data['evidence_consent'] ?? false),
+            );
         } catch (\\Throwable $exception) {
             if ($evidence !== null) {
                 Storage::disk('local')->delete($evidence['path']);
@@ -129,7 +165,11 @@ final class PlatformMissionsController extends Controller
 
     public function redeem(Request $request, PlatformReward $reward, RewardRedemptionService $service): RedirectResponse
     {
-        $service->redeem($request->user(), $reward, (string) str()->uuid());
+        $data = $request->validate([
+            'idempotency_key' => ['required', 'string', 'min:12', 'max:120', 'regex:/^[A-Za-z0-9._:-]+$/'],
+        ]);
+
+        $service->redeem($request->user(), $reward, $data['idempotency_key']);
 
         return back()->with('success', 'پاداش با موفقیت فعال شد.');
     }
