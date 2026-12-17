@@ -1097,6 +1097,9 @@ await test('branch management panel, live capacity and success toast keep their 
     assert.match(source, /}, 3300\)/);
     assert.match(controller, /'activeBranchCount' =>/);
     assert.match(controller, /->where\('status', 'active'\)/);
-    assert.match(entitlements, /Inactive branches still count toward the limit/);
+    assert.match(
+        entitlements,
+        /Inactive branches still count toward the limit/,
+    );
     assert.match(entitlements, /Branch::withoutGlobalScopes\(\)/);
 });

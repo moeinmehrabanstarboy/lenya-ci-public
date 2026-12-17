@@ -1,7 +1,14 @@
 import { Head, Link, router, useForm } from '@inertiajs/react';
 import { useEffect, useRef, useState } from 'react';
 import type { FormEvent } from 'react';
-import { ArrowRight, BarChart3, CheckCircle2, Plus, Search, X } from 'lucide-react';
+import {
+    ArrowRight,
+    BarChart3,
+    CheckCircle2,
+    Plus,
+    Search,
+    X,
+} from 'lucide-react';
 
 import InputError from '@/components/input-error';
 import { Button } from '@/components/ui/button';
@@ -141,14 +148,12 @@ export default function WorkspaceBranches({
     const quotaTone =
         branchQuota.remaining === 0 || branchQuota.used >= 8
             ? 'critical'
-            : (branchQuota.remaining !== null &&
-                    branchQuota.remaining <= 2) ||
+            : (branchQuota.remaining !== null && branchQuota.remaining <= 2) ||
                 branchQuota.used >= 6
               ? 'warning'
               : 'healthy';
     const quotaToneClasses = {
-        healthy:
-            'border-border/70 bg-muted/40 text-muted-foreground',
+        healthy: 'border-border/70 bg-muted/40 text-muted-foreground',
         warning:
             'border-amber-500/25 bg-amber-500/5 text-amber-700 dark:text-amber-300',
         critical:
@@ -163,8 +168,7 @@ export default function WorkspaceBranches({
         branchQuota.remaining === 0
             ? 'تمام ظرفیت شعب استفاده شده است.'
             : activeBranchCount >= 8 ||
-                (branchQuota.remaining !== null &&
-                    branchQuota.remaining <= 2)
+                (branchQuota.remaining !== null && branchQuota.remaining <= 2)
               ? 'در حال استفاده از آخرین ظرفیت شعب هستید.'
               : null;
     const toastId = toast?.id ?? null;
@@ -231,9 +235,7 @@ export default function WorkspaceBranches({
             );
         }, 3000);
         const removeTimer = window.setTimeout(() => {
-            setToast((current) =>
-                current?.id === toastId ? null : current,
-            );
+            setToast((current) => (current?.id === toastId ? null : current));
         }, 3300);
 
         return () => {
@@ -395,7 +397,7 @@ export default function WorkspaceBranches({
                     role="status"
                     aria-live="polite"
                     aria-atomic="true"
-                    className={`pointer-events-none fixed inset-x-4 top-4 z-[90] mx-auto flex max-w-sm items-center gap-3 rounded-2xl border border-emerald-500/20 bg-card/95 p-4 text-card-foreground shadow-xl shadow-emerald-950/10 backdrop-blur-xl transition-all duration-300 ease-out motion-reduce:transition-none sm:inset-x-auto sm:left-6 sm:top-6 ${
+                    className={`pointer-events-none fixed inset-x-4 top-4 z-[90] mx-auto flex max-w-sm items-center gap-3 rounded-2xl border border-emerald-500/20 bg-card/95 p-4 text-card-foreground shadow-xl shadow-emerald-950/10 backdrop-blur-xl transition-all duration-300 ease-out motion-reduce:transition-none sm:inset-x-auto sm:top-6 sm:left-6 ${
                         toast.phase === 'visible'
                             ? 'translate-y-0 scale-100 opacity-100'
                             : toast.phase === 'exit'
@@ -404,12 +406,9 @@ export default function WorkspaceBranches({
                     }`}
                 >
                     <span className="flex size-10 shrink-0 items-center justify-center rounded-full bg-emerald-500/10 text-emerald-600 dark:text-emerald-400">
-                        <CheckCircle2
-                            aria-hidden="true"
-                            className="size-5"
-                        />
+                        <CheckCircle2 aria-hidden="true" className="size-5" />
                     </span>
-                    <p className="text-sm font-semibold leading-6">
+                    <p className="text-sm leading-6 font-semibold">
                         شعبه جدید با موفقیت ثبت شد
                     </p>
                 </div>
@@ -520,7 +519,7 @@ export default function WorkspaceBranches({
                         {branchQuota.limit === null ? (
                             <>
                                 سهمیه مصرف‌شده:{' '}
-                                <strong className="font-semibold tabular-nums text-foreground">
+                                <strong className="font-semibold text-foreground tabular-nums">
                                     {branchQuota.used.toLocaleString('fa-IR')}
                                 </strong>
                                 · بدون سقف مشخص
@@ -538,7 +537,10 @@ export default function WorkspaceBranches({
                     </span>
                     {capacityNotice && (
                         <span
-                            className={`font-medium ${quotaToneClasses.split(' ').filter((name) => name.startsWith('text-')).join(' ')}`}
+                            className={`font-medium ${quotaToneClasses
+                                .split(' ')
+                                .filter((name) => name.startsWith('text-'))
+                                .join(' ')}`}
                         >
                             {capacityNotice}
                         </span>
@@ -570,15 +572,17 @@ export default function WorkspaceBranches({
                         inert={!isFormOpen}
                         className={`grid overflow-hidden transition-[grid-template-rows,opacity,transform] duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none ${
                             isFormOpen
-                                ? 'grid-rows-[1fr] translate-y-0 opacity-100'
-                                : 'pointer-events-none grid-rows-[0fr] -translate-y-2 opacity-0'
+                                ? 'translate-y-0 grid-rows-[1fr] opacity-100'
+                                : 'pointer-events-none -translate-y-2 grid-rows-[0fr] opacity-0'
                         }`}
                     >
                         <div className="min-h-0 overflow-hidden">
                             <BusinessTaskSection
                                 id="branch-form"
                                 className="workspace-branches-form scroll-mt-6"
-                                title={editing ? 'ویرایش شعبه' : 'افزودن شعبه جدید'}
+                                title={
+                                    editing ? 'ویرایش شعبه' : 'افزودن شعبه جدید'
+                                }
                                 description="فیلدهای این فرم با قرارداد فعلی ثبت و ویرایش شعب هماهنگ هستند."
                             >
                                 <form onSubmit={submit} className="space-y-5">
@@ -591,8 +595,15 @@ export default function WorkspaceBranches({
                                                 required,
                                                 maxLength,
                                             }) => (
-                                                <div key={key} className="space-y-2">
-                                                    <Label htmlFor={'branch-' + key}>
+                                                <div
+                                                    key={key}
+                                                    className="space-y-2"
+                                                >
+                                                    <Label
+                                                        htmlFor={
+                                                            'branch-' + key
+                                                        }
+                                                    >
                                                         {label}
                                                         {required ? ' *' : ''}
                                                     </Label>
@@ -605,7 +616,8 @@ export default function WorkspaceBranches({
                                                         onChange={(event) =>
                                                             form.setData(
                                                                 key,
-                                                                event.target.value,
+                                                                event.target
+                                                                    .value,
                                                             )
                                                         }
                                                         aria-invalid={Boolean(
@@ -614,7 +626,9 @@ export default function WorkspaceBranches({
                                                         className="h-11 rounded-xl bg-background/80 shadow-sm transition-[border-color,box-shadow] focus-visible:ring-2 focus-visible:ring-primary/20"
                                                     />
                                                     <InputError
-                                                        message={form.errors[key]}
+                                                        message={
+                                                            form.errors[key]
+                                                        }
                                                     />
                                                 </div>
                                             ),
@@ -637,9 +651,11 @@ export default function WorkspaceBranches({
                                                 aria-invalid={Boolean(
                                                     form.errors.address,
                                                 )}
-                                                className="w-full rounded-xl border border-input bg-background/80 px-3 py-3 text-sm shadow-sm outline-none transition-[border-color,box-shadow] focus-visible:ring-2 focus-visible:ring-primary/20"
+                                                className="w-full rounded-xl border border-input bg-background/80 px-3 py-3 text-sm shadow-sm transition-[border-color,box-shadow] outline-none focus-visible:ring-2 focus-visible:ring-primary/20"
                                             />
-                                            <InputError message={form.errors.address} />
+                                            <InputError
+                                                message={form.errors.address}
+                                            />
                                         </div>
                                     </div>
 
@@ -653,7 +669,8 @@ export default function WorkspaceBranches({
                                                     onChange={(event) =>
                                                         form.setData(
                                                             'is_main',
-                                                            event.target.checked,
+                                                            event.target
+                                                                .checked,
                                                         )
                                                     }
                                                 />
@@ -672,16 +689,22 @@ export default function WorkspaceBranches({
                                                             event.target.value,
                                                         )
                                                     }
-                                                    className="h-11 rounded-xl border border-input bg-background px-3 text-sm shadow-sm outline-none transition-[border-color,box-shadow] focus-visible:ring-2 focus-visible:ring-primary/20"
+                                                    className="h-11 rounded-xl border border-input bg-background px-3 text-sm shadow-sm transition-[border-color,box-shadow] outline-none focus-visible:ring-2 focus-visible:ring-primary/20"
                                                 >
-                                                    <option value="active">فعال</option>
+                                                    <option value="active">
+                                                        فعال
+                                                    </option>
                                                     <option value="inactive">
                                                         غیرفعال
                                                     </option>
                                                 </select>
                                             </div>
-                                            <InputError message={form.errors.is_main} />
-                                            <InputError message={form.errors.status} />
+                                            <InputError
+                                                message={form.errors.is_main}
+                                            />
+                                            <InputError
+                                                message={form.errors.status}
+                                            />
                                         </div>
                                         <div className="flex gap-2">
                                             <Button
@@ -701,7 +724,8 @@ export default function WorkspaceBranches({
                                                 disabled={
                                                     form.processing ||
                                                     (!editing &&
-                                                        (branchQuota.remaining === 0 ||
+                                                        (branchQuota.remaining ===
+                                                            0 ||
                                                             isReadOnly))
                                                 }
                                             >
@@ -718,8 +742,8 @@ export default function WorkspaceBranches({
                                             role="alert"
                                             className="text-sm text-destructive"
                                         >
-                                            ثبت اطلاعات با خطا روبه‌رو شد؛ موارد مشخص‌شده
-                                            را اصلاح کنید.
+                                            ثبت اطلاعات با خطا روبه‌رو شد؛ موارد
+                                            مشخص‌شده را اصلاح کنید.
                                         </p>
                                     )}
                                 </form>
