@@ -383,7 +383,37 @@ final class VerticalOperationsActionToolProvider implements ExecutableAiToolProv
                 'properties' => [
                     'guest_name' => ['type' => 'string', 'minLength' => 1, 'maxLength' => 160],
                     'contact' => ['type' => 'string', 'maxLength' => 80],
-                    'device_type' => ['type' => 'string', 'pattern' => '^[a-z][a-z0-9_-]{1,39}
+                    'device_type' => ['type' => 'string', 'pattern' => '^[a-z][a-z0-9_-]{1,39}$'],
+                    'party_size' => ['type' => 'integer', 'minimum' => 1, 'maximum' => 50],
+                ],
+            ],
+            'hospitality.housekeeping.task.transition' => [
+                'required' => ['task_id', 'expected_revision', 'next_status', 'reason'],
+                'properties' => [
+                    'task_id' => ['type' => 'integer', 'minimum' => 1],
+                    'expected_revision' => ['type' => 'integer', 'minimum' => 1],
+                    'next_status' => ['type' => 'string', 'enum' => ['in_progress', 'inspection', 'completed']],
+                    'reason' => ['type' => 'string', 'minLength' => 1, 'maxLength' => 500],
+                ],
+            ],
+            'restaurant.waitlist.transition' => [
+                'required' => ['entry_id', 'expected_revision', 'next_status', 'reason'],
+                'properties' => [
+                    'entry_id' => ['type' => 'integer', 'minimum' => 1],
+                    'expected_revision' => ['type' => 'integer', 'minimum' => 1],
+                    'next_status' => ['type' => 'string', 'enum' => ['ready', 'cancelled']],
+                    'reason' => ['type' => 'string', 'minLength' => 1, 'maxLength' => 500],
+                ],
+            ],
+            'gaming.waitlist.transition' => [
+                'required' => ['entry_id', 'expected_revision', 'next_status', 'reason'],
+                'properties' => [
+                    'entry_id' => ['type' => 'integer', 'minimum' => 1],
+                    'expected_revision' => ['type' => 'integer', 'minimum' => 1],
+                    'next_status' => ['type' => 'string', 'enum' => ['ready', 'cancelled']],
+                    'reason' => ['type' => 'string', 'minLength' => 1, 'maxLength' => 500],
+                ],
+            ],
         ];
 
         $schema = $schemas[$key] ?? throw new AuthorizationException('The requested vertical action is unavailable.');
