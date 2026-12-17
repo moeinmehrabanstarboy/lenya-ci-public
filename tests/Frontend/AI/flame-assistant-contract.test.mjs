@@ -262,7 +262,7 @@ void test('launcher microphone rail hides and leaves focus order while open', ()
 });
 
 void test('launcher remains above the floating panel and keeps its normal stacking level after close', () => {
-    assert.match(host, /style=\{\{ zIndex: open \? 2 : 80 \}\}/);
+    assert.match(host, /zIndex: dragging \? 2147483001 : open \? 2 : 80/);
 });
 
 
