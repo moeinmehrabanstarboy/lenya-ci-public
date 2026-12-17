@@ -133,8 +133,8 @@ final class SharedOperationsActionToolProvider implements ExecutableAiToolProvid
     }
 
     /** @param array<string, mixed> $arguments
-     *  @param array<string, mixed> $trustedContext
-     *  @return array<string, mixed>
+     * @param  array<string, mixed>  $trustedContext
+     * @return array<string, mixed>
      */
     public function preview(string $toolKey, array $arguments, array $trustedContext): array
     {
@@ -165,8 +165,8 @@ final class SharedOperationsActionToolProvider implements ExecutableAiToolProvid
     }
 
     /** @param array<string, mixed> $arguments
-     *  @param array<string, mixed> $trustedContext
-     *  @return array<string, mixed>
+     * @param  array<string, mixed>  $trustedContext
+     * @return array<string, mixed>
      */
     public function execute(string $toolKey, array $arguments, array $trustedContext): array
     {
