@@ -211,7 +211,7 @@ await test('branch deletion is single-flight and filtered empty states are recov
         'onStart: () => setDeleting(true)',
         'onFinish: () => setDeleting(false)',
         'شعبه با موفقیت حذف شد.',
-        'شعبه جدید با موفقیت ثبت شد.',
+        'شعبه جدید با موفقیت ثبت شد',
         'تغییرات شعبه با موفقیت ذخیره شد.',
         'disabled={deleting}',
         'حذف شعبه انجام نشد',
@@ -1052,4 +1052,47 @@ await test('branchless business dashboard shortcuts open a shared setup guide wi
     assert.match(guide, /از مالک یا مدیر فضای کاری بخواهید/);
     assert.match(guide, /ایجاد اولین شعبه/);
     assert.match(guide, /فعال‌سازی یا مدیریت شعب/);
+});
+
+
+await test('branch management panel, live capacity and success toast keep their accessibility contract', () => {
+    const source = compact(pages.branches);
+    const controller = read(
+        'app/Http/Controllers/Workspaces/ShowWorkspaceBranchesController.php',
+    );
+    const entitlements = read(
+        'app/Services/Subscriptions/EntitlementService.php',
+    );
+
+    for (const token of [
+        'activeBranchCount: number',
+        'aria-expanded={isFormOpen}',
+        'aria-controls="branch-form"',
+        'inert={!isFormOpen}',
+        'grid-rows-[0fr]',
+        'grid-rows-[1fr]',
+        'motion-reduce:transition-none',
+        "event.key !== 'Escape'",
+        "document.addEventListener('pointerdown'",
+        "only: ['branchQuota', 'activeBranchCount']",
+        'setToast({',
+        'شعبه جدید با موفقیت ثبت شد',
+        'تمام ظرفیت شعب استفاده شده است.',
+        'در حال استفاده از آخرین ظرفیت شعب هستید.',
+        'شعب فعال:',
+        'سهمیه مصرف‌شده:',
+        'aria-live="polite"',
+    ]) {
+        assert.ok(
+            source.includes(token),
+            'Missing branch management experience contract: ' + token,
+        );
+    }
+
+    assert.match(source, /}, 2700\)/);
+    assert.match(source, /}, 3000\)/);
+    assert.match(controller, /'activeBranchCount' =>/);
+    assert.match(controller, /->where\('status', 'active'\)/);
+    assert.match(entitlements, /Inactive branches still count toward the limit/);
+    assert.match(entitlements, /Branch::withoutGlobalScopes\(\)/);
 });

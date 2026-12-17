@@ -3692,3 +3692,35 @@ Set-Location $target
 4. SSE/Broadcasting فقط وقتی اضافه شود که polling واقعی برای وضعیت Export/Import اندازه‌گیری و تأیید شود.
 
 **قواعد:** فقط `development`؛ `main` دست‌نخورده؛ هیچ PR یا شاخه‌ای ادغام نشود؛ حفظ شاخه‌های تاریخی؛ عدم force push/reset مخرب.
+
+
+---
+
+## مأموریت دیترویت — پرداخت نهایی تجربه مدیریت شعب (شروع 2026-12-16 16:56 -08:00)
+
+- مخزن: `moeinmehrabanstarboy/lenya-ci-public`
+- شاخه اختصاصی: `feature/branches-management-polish`
+- شاخه پایه: `development`
+- HEAD پایه هنگام ایجاد شاخه: `8a1e3cb34df6353b6d6f3d6cf56e535425a8da96`
+- HEAD شاخه اختصاصی پس از ایجاد، پیش از اولین Commit اجرایی: `8a1e3cb34df6353b6d6f3d6cf56e535425a8da96`
+- SHA شاخه `main` در آغاز مأموریت: `6f878f5185a94fc7e0757593202f8948fccdd7bd`؛ تغییر داده نشده است.
+- دامنه: انیمیشن باز/بسته شدن فرم ایجاد/ویرایش، بستن با کلیک بیرون و Escape، Toast موفقیت سه‌ثانیه‌ای، نمایش کوچک ظرفیت و تعداد واقعی شعب فعال.
+- ساختار موجود بررسی شد: صفحه `resources/js/pages/workspaces/branches/index.tsx`، کنترلر `ShowWorkspaceBranchesController`، مسیر ثبت `StoreBranchController` و سرویس `CreateBranch`. منطق مجوز، اعتبارسنجی، قفل تراکنش، ساخت کد خودکار و enforcement سهمیه در این برش دست‌نخورده می‌ماند.
+- نکته دامنه‌ای مهم: `EntitlementService::workspaceBranchQuota()` عمداً شعب غیرفعال را هم در سهمیه مصرف‌شده حساب می‌کند و `assertCanCreateBranch()` نیز همین منطق را اجرا می‌کند. برای جلوگیری از نمایش نادرست، شمار شعب فعال جداگانه از جدول شعب در کنترلر محاسبه می‌شود؛ نشانگر ظرفیت از مصرف واقعی سهمیه استفاده می‌کند و هر دو عدد با برچسب جدا نمایش داده می‌شوند.
+- الهام طراحی بررسی شد: Apple Human Interface Guidelines — Motion (حرکت هدفمند، کوتاه، قابل کاهش)، Shopify Polaris — Toast (پیام کوتاه و غیرمسدودکننده)، Material Design 3 — Snackbar (اعلان polite، عدم جابه‌جایی focus، نمایش یک پیام در هر لحظه).
+- فایل‌های اجرایی این برش: `resources/js/pages/workspaces/branches/index.tsx`، `app/Http/Controllers/Workspaces/ShowWorkspaceBranchesController.php`، `tests/Frontend/CoreWorkspace/core-workspace.test.mjs`.
+- این Commit از شاخه پایه مستقل است و هنوز هیچ PR یا ادغامی ساخته/انجام نشده است.
+
+### وضعیت پیاده‌سازی
+- پنل بازشونده: پیاده‌سازی شده در کد این برش با انیمیشن grid-height/opacity/translate، Escape، pointer-down بیرون و reduced-motion.
+- پیام موفقیت ثبت شعبه: Toast منفرد با `role=status` و `aria-live=polite`؛ انقضای دقیقاً ۳۰۰۰ میلی‌ثانیه از زمان mount (شروع خروج در ۲۷۰۰ms و پایان خروج در ۳۰۰۰ms). Toast جدید، پیام قبلی را جایگزین می‌کند و روی هم انباشته نمی‌شوند.
+- ظرفیت: شمارش شعب فعال از Backend؛ نمایش جداگانه ظرفیت مصرف‌شده مطابق منطق واقعی entitlement.
+- تست قرارداد frontend: به‌روزرسانی شده؛ اجرای محلی هنوز انجام نشده است.
+
+### تست‌ها و اقدام بعدی
+- هیچ تست PHP، TypeScript، Oxfmt، build یا مرورگر در محیط فعلی اجرا نشده است؛ اتصال شبکه shell برای clone به GitHub در دسترس نبود. وضعیت CI پس از Commit باید روی SHA دقیق از GitHub Actions بررسی شود.
+- اقدام بعدی: ثبت Commit واحد روی همین شاخه، بررسی CI exact-head، اصلاح خطاهای واقعی و ثبت نتیجه نهایی تست‌ها در همین فایل.
+- موانع باقیمانده: QA واقعی pointer/Escape و motion در مرورگر، تست واکنش‌گرا RTL در موبایل/تبلت/دسکتاپ، و تأیید screen reader/keyboard. این موارد تا اجرای واقعی Completed اعلام نمی‌شوند.
+- محدودیت: به‌روزرسانی بین‌جلسه‌ای شمار ظرفیت از طریق Inertia partial reload هر ۱۵ ثانیه انجام می‌شود؛ عملیات ثبت/ویرایش نیز از پاسخ Inertia همان عملیات داده تازه دریافت می‌کند.
+
+**قواعد:** فقط `feature/branches-management-polish` برای این مأموریت؛ `development` و `main` کاملاً دست‌نخورده؛ هیچ PR یا ادغامی بدون اجازه صریح؛ عدم force push، reset، rebase یا حذف شاخه‌ها.
