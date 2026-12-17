@@ -257,60 +257,9 @@ jobs:
           gh workflow run operations-mysql.yml --ref "$GITHUB_HEAD_REF" --repo "$GITHUB_REPOSITORY"
           gh workflow run security-audit.yml --ref "$GITHUB_HEAD_REF" --repo "$GITHUB_REPOSITORY"
           gh workflow run payment-gateway.yml --ref "$GITHUB_HEAD_REF" --repo "$GITHUB_REPOSITORY"
-  flame-contract-format:
-    if: ${{ github.event_name == 'push' && github.ref == 'refs/heads/feature/flame-ai-assistant' && contains(github.event.head_commit.message, '[flame-format-once]') }}
-    runs-on: ubuntu-latest
-    timeout-minutes: 20
-    permissions:
-      contents: write
-      actions: write
-    steps:
-      - name: Checkout feature branch
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
-        with:
-          ref: feature/flame-ai-assistant
-          fetch-depth: 0
-
-      - name: Setup Node 22
-        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1
-        with:
-          node-version: '22'
-          cache: npm
-
-      - name: Install locked frontend dependencies
-        run: npm ci
-
-      - name: Apply canonical formatting and verify
-        run: |
-          set -euo pipefail
-          ./node_modules/.bin/vp fmt tests/Frontend/AI/flame-assistant-contract.test.mjs
-          ./node_modules/.bin/vp fmt --check tests/Frontend/AI/flame-assistant-contract.test.mjs
-          git diff --check
-
-      - name: Commit formatter output
-        run: |
-          set -euo pipefail
-          file="tests/Frontend/AI/flame-assistant-contract.test.mjs"
-          if ! git diff --quiet -- "$file"; then
-            git config user.name "github-actions[bot]"
-            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-            git add -- "$file"
-            git commit -m "style(ai): apply canonical formatter to flame contract"
-            git push origin HEAD:feature/flame-ai-assistant
-          fi
-
-      - name: Dispatch validation workflows
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: |
-          set -euo pipefail
-          gh workflow run tests.yml --ref feature/flame-ai-assistant --repo ${{ github.repository }}
-          gh workflow run operations-mysql.yml --ref feature/flame-ai-assistant --repo ${{ github.repository }}
-          gh workflow run security-audit.yml --ref feature/flame-ai-assistant --repo ${{ github.repository }}
-
   quality:
     needs: [format, format-commit]
-    if: ${{ always() && (needs.format.result == 'success' || needs.format.result == 'skipped') && needs.format.outputs.needs_commit != 'true' && !(github.event_name == 'push' && github.ref == 'refs/heads/feature/flame-ai-assistant' && contains(github.event.head_commit.message, '[flame-format-once]')) }}
+    if: ${{ always() && (needs.format.result == 'success' || needs.format.result == 'skipped') && needs.format.outputs.needs_commit != 'true' }}
     runs-on: ubuntu-latest
     timeout-minutes: 20
 
