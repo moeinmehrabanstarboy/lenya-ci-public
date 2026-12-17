@@ -110,10 +110,29 @@ class NavigationTargetRegistryTest extends TestCase
             ],
         ], $preview);
 
-        $this->assertSame([], $provider->definitions([
+        $privateDefinitions = $provider->definitions([
             'conversation_scope' => 'private',
             'user' => $owner,
-        ]));
+        ]);
+
+        $this->assertCount(1, $privateDefinitions);
+        $this->assertSame('navigation.open', $privateDefinitions[0]['key']);
+        $this->assertContains(
+            'personal.finance',
+            $privateDefinitions[0]['parameters']['properties']['target_key']['enum'],
+        );
+        $privatePreview = $provider->preview('navigation.open', [
+            'target_key' => 'personal.finance',
+        ], [
+            'conversation_scope' => 'private',
+            'user' => $owner,
+        ]);
+        $this->assertSame([
+            'target' => [
+                'id' => 'personal.finance',
+                'label' => 'مدیریت مالی شخصی',
+            ],
+        ], $privatePreview);
 
         $member = User::factory()->create();
         DB::table('tenant_user')->insert([
