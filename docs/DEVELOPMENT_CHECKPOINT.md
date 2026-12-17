@@ -4710,3 +4710,86 @@ All validation below ran against feature HEAD `41df52134434a293a272a589d7be479c1
 - Choslo PR #162 merge SHA remains `9ede1fc921502ef63c73a1ddd15968cbadbdf12e`; source branch remains preserved. The post-merge code is validated by the green exact-head quality/build tests.
 - Outstanding manual acceptance: run the booking flow in Windows/WAMP (Jalali two-month calendar, disabled blocked nights and checkout boundary, guest count and availability, room/rate filtering, validation/error recovery, retry/idempotency, RTL responsive keyboard/screen-reader review). CI Assistant 4 browser tests do not cover this.
 - Next: confirm the rerun MySQL 8.4 suite `50111118913` reaches completion and migration rollback/reapply succeeds; if it is still running, retain its state accurately. Then provide Windows fast-forward instructions for the owner's existing clean checkout; preserve the local database. No merge is pending or requested.
+
+
+### Choslo — completed automated validation and owner promotion (2026-12-17)
+- Final application/test code commit: `c05e57dc43d06ccdd27f5a24f92d610816c27110`.
+- Tests workflow `50111119676`: **success** — full SQLite PHPUnit, receipt integrity, workflow regression, SQLite migration rollback/reapply, static quality, OpenAPI lint, frontend contracts (`408 passed / 0 failed`), frontend build and loyalty regression.
+- MySQL 8.4 workflow `50111118913`: **success** — migrations, complete Laravel suite, and MySQL migration rollback/reapply.
+- Security audit `50111118903`: **success**. Frontend Oxfmt `50111118908`: **success**.
+- Supporting Assistant 4 browser/axe, AI browser-to-Laravel action/form lifecycle, Qwen3.5 inference/tool calls, and Persian Piper/Faster-Whisper round trip: **success**. Authenticated staging load was skipped by its guard; these checks do not substitute for Hospitality reservation-wizard browser acceptance.
+- PR #162 Choslo wizard merge SHA: `9ede1fc921502ef63c73a1ddd15968cbadbdf12e`; source branch retained.
+- Owner promotion PR #163 was created and merged by the assistant through the connected GitHub integration after the owner explicitly requested promotion. GitHub reports the merge actor as `moeinmehrabanstarboy`; merge time `2026-12-17T17:21:34Z`; merge commit `17131a8ca855bab4df546c1dd823e725ec40f938`. The merge used GitHub's normal PR merge operation; no force-push, rebase, or direct branch-ref update to `main` was used.
+- Formatter-only commit `1e5ca76d96fc9560a16201c2b561f6b1aaee6737` followed the promotion on `main`; the same commit was subsequently fast-forwarded to `development` with expected old SHA `36cc1e31e772d5d6213330295d54806328aa9cba`. A later checkpoint-only commit on `development` records the promotion. At the time of this correction `development` is one documentation commit ahead of `main`; no code divergence exists.
+- Remaining manual owner-side acceptance: test the Jalali two-month range, blocked nights and checkout-day boundary, capacity refresh after guest-count changes, room/rate choice, error recovery, idempotent retry, RTL/mobile/desktop, keyboard and screen-reader behavior in Windows/WAMP. No local or production database was modified by these changes.
+- Next: update the owner's existing clean WAMP checkout with a fast-forward, preserve its database, and perform the above manual acceptance. No branch or PR merge is pending.
+
+
+## Platform Missions & Rewards — تحلیل و طراحی (2026-12-17)
+
+- طراحی محصول در `docs/product/platform-missions-and-rewards.md` ثبت شد.
+- Commit سند: `cf2a7ad33c1ed3b3d388bc5024e25df07491968e`.
+- شاخه: `development`. HEAD فعلی هنگام ثبت Checkpoint: `cf2a7ad33c1ed3b3d388bc5024e25df07491968e`.
+- دامنه پیشنهادی سند: مأموریت و کیف امتیاز سراسری برای حساب `User` در Lenya؛ این دامنه از Loyalty فعلی Workspace جدا نگه داشته می‌شود.
+- یافته کلیدی: Loyalty فعلی با `tenant_id`، `workspace_id` و `party_id` کار می‌کند و صفحه پروفایل موجود، پروفایل عضو باشگاه مشتری در Workspace است، نه کیف امتیاز سراسری User.
+- الگوهای قابل استفاده از Loyalty فعلی: دفتر append-only، idempotency، تاریخ انقضا، برگشت امتیاز، سطح‌ها و بازخرید؛ جداول/مالکیت موجود نباید بدون تصمیم محصول با هویت سراسری کاربر ادغام شوند.
+- مأموریت‌های MVP پیشنهادی: تأیید ایمیل، تکمیل پروفایل، اولین رزرو تکمیل‌شده، بازخورد معتبر، دعوت دوست پس از رزرو تکمیل‌شده و فروشگاه کوچک مزایا.
+- فایل‌های application تغییر نکرده‌اند؛ فقط سند طراحی و این Checkpoint ثبت می‌شوند.
+- تست نرم‌افزاری اجرا نشده است؛ تغییرات این برش مستنداتی هستند.
+- تصمیم باز پیش از پیاده‌سازی: تعیین نهایی مخاطب (کاربر سراسری Lenya یا مشتریان یک Workspace) و محل/دامنه مصرف امتیاز.
+- `main` در بررسی پیش از این سند روی `1e5ca76d96fc9560a16201c2b561f6b1aaee6737` بود؛ این کار هیچ commit یا تغییری روی `main` انجام نداد.
+- اقدام بعدی: پس از تعیین دامنه هویت و اعتبار امتیاز، inventory رویدادهای واقعی ثبت‌نام/تأیید هویت/رزرو/پرداخت/تکمیل اقامت/لغو/استرداد/بازخورد را انجام بده و سپس طراحی schema و API را نهایی کن.
+
+
+## ادغام development به main — PR #163 تکمیل شد (2026-12-17)
+
+- مالک پروژه صریحاً درخواست ادغام `development` به `main` کرد.
+- PR #163 با عنوان `Merge validated development into main — 2026-12-17` از `development` به `main` ساخته و با روش **Merge Commit** ادغام شد.
+- SHA مبدا هنگام ایجاد PR: `36cc1e31e772d5d6213330295d54806328aa9cba`.
+- SHA مقصد قبل از ادغام: `6f878f5185a94fc7e0757593202f8948fccdd7bd`.
+- Merge commit: `17131a8ca855bab4df546c1dd823e725ec40f938`; والد اول main قبلی و والد دوم SHA مبدا development است. PR #163 در GitHub بسته و merged گزارش شده است.
+- commit خودکار formatter پس از ادغام: `1e5ca76d96fc9560a16201c2b561f6b1aaee6737`؛ فقط سه فایل رابط Assistant 4 را قالب‌بندی کرد. همین commit با fast-forward و expected SHA قبلی `36cc1e31e772d5d6213330295d54806328aa9cba` به `development` منتقل شد؛ force-push یا بازنویسی تاریخچه انجام نشد.
+- اعتبارسنجی پیش از ادغام روی کد application HEAD `c05e57dc43d06ccdd27f5a24f92d610816c27110`: تست SQLite/کیفیت/build و 408 تست قرارداد frontend در run `50111119676` موفق؛ MySQL 8.4 و rollback/reapply در run `50111118913` موفق؛ security run `50111118903` و frontend formatter run `50111118908` موفق.
+- بررسی post-merge روی merge commit `17131a8`: security run `50112694929` موفق شد؛ تست کامل run `50112695047` و MySQL run `50112694982` هنگام آخرین بررسی هنوز در حال اجرا بودند.
+- روی formatter HEAD `1e5ca76`، security run `50113019471` موفق است؛ tests `50113019491`، MySQL `50113019601`، Growth `50113019480`، settings browser `50113019473`، FAKAP browser `50113019742`، AI browser `50113019470` و Persian voice `50113019458` هنگام آخرین poll در حال اجرا بودند. این وضعیت‌ها تا مشاهده نتیجه نهایی نباید موفق فرض شوند.
+- آخرین refs هنگام تهیه این checkpoint: `main` روی `1e5ca76d96fc9560a16201c2b561f6b1aaee6737`. `development` شامل commitهای مستنداتی بعدی است؛ compare فعلی فقط مسیرهای مستنداتی را نشان می‌دهد و هیچ فایل اجرایی‌ای جلوتر از main ندارد. سند طراحی `docs/product/platform-missions-and-rewards.md` در commit جداگانه پس از promotion ایجاد شده و عمداً در این ادغام به main منتقل نشده است.
+- کاربر پذیرش دستی UI در Windows/WAMP (رزرو، تقویم، RTL، responsive و جریان‌های عملیاتی) را هنوز باید انجام دهد؛ CI جایگزین این پذیرش نیست.
+- وضعیت ادغام: **تکمیل‌شده**. PR یا merge دیگری برای انتقال کد این مجموعه باز نیست. `main` با force-push/rebase/reset تغییر نکرده است.
+
+
+## نتیجه بررسی‌های پس از ادغام PR #163 — وضعیت دقیق (2026-12-17)
+
+- main اکنون روی `1e5ca76d96fc9560a16201c2b561f6b1aaee6737` قرار دارد؛ merge commit ادغام `17131a8ca855bab4df546c1dd823e725ec40f938` و commit formatter پس از آن `1e5ca76d96fc9560a16201c2b561f6b1aaee6737` است.
+- اجرای tests روی merge commit اولیه 17131a8 با شکست static-format متوقف شد: سه فایل assistant-floating-panel.css، assistant-host.tsx، flame-assistant-visual.tsx از Oxfmt عبور نکردند. این سه فایل در commit formatter 1e5ca76 قالب‌بندی شدند.
+- تکرار تست روی HEAD قالب‌بندی‌شده 1e5ca76، run 50113019491، هنگام آخرین poll هنوز در مرحله static quality بود؛ تا اتمام run نتیجه نهایی ادعا نمی‌شود.
+- اجرای MySQL 8.4 روی merge commit 17131a8، run 50112694982، در آخرین بررسی هنوز در تست کامل Laravel بود؛ اجرای دوباره روی 1e5ca76، run 50113019601، نیز هنوز در تست کامل Laravel بود. migration آغازین هر دو اجرا موفق بود؛ rollback/reapply تا پایان suite pending است.
+- امنیت روی 17131a8 و 1e5ca76 موفق است (runs 50112694929, 50113019471). روی 1e5ca76، Settings browser، Growth validation و Persian voice موفق شدند (runs 50113019473, 50113019480, 50113019458). AI browser نیز در اجرای tests موفق شد.
+- FAKAP workspace browser run 50113019742 روی 1e5ca76 failure دارد: axe تضاد رنگی متن‌های بسیار روشن با پس‌زمینه سفید را در کارت‌های Workspace داشبورد گزارش کرده است (حدود 1.01–1.09 در برابر حداقل 4.5). این یک ایراد دسترس‌پذیری واقعی در داشبورد است؛ نباید به‌عنوان pass ثبت شود و نیازمند اصلاح مستقل روی development و اجرای مجدد browser QA است.
+- آخرین توسعه در checkpoint فعلی `e0bb5390bbe1c88c5362ac1789d208fb404026bc` است. اختلاف development با main صرفاً مستندات بعد از ترویج است؛ کد اجرایی ادغام‌شده در main موجود است. سند طراحی مأموریت‌ها نیز به‌صورت مستند جدا در development باقی مانده و در محدوده PR #163 نبود.
+- وضعیت ادغام: PR #163 merged/closed و تمام کد application از SHA مبدا 36cc1e31e772d5d6213330295d54806328aa9cba به main منتقل شده است. کار باقیمانده، تکمیل بررسی‌های CI پس از merge و رسیدگی جداگانه به ایراد کنتراست داشبورد است؛ نه خود ادغام.
+
+## اصلاح قراردادهای فرانت‌اند پس از ادغام — CI مجدد در انتظار (2026-12-17)
+
+- تست نهایی روی HEAD قالب‌بندی‌شده 1e5ca76، run 50113019491، به‌دلیل 5 assertion قدیمی شکست خورد؛ هیچ failure از اجرای PHPUnit SQLite یا static quality گزارش نشد. frontend build به‌علت توقف در مرحله contract tests اجرا نشد.
+- علت‌ها: (1) `aria-keyshortcuts` در JSX چندخطی شده بود؛ (2،3) خروجی `SectionCard` در finance-kit با `return (` و خط بعدی `<Card` فرمت شده بود؛ (4) assignment متغیر confirmation در organization/edit چندخطی بود؛ (5) selector CSS `.workspace-command-page > :is(...)` بعد از formatter newline/indent گرفت.
+- فقط تست‌های قرارداد اصلاح شدند و به whitespace/newline مقاوم شدند؛ هیچ منطق اجرایی production دستکاری نشد. commits: `5fb40abbab0d2ee11fbceb476ba0c4075d335c1f` (AI launcher), `0861fa6bc74eb9df67fc1b061873e700860cbb28` (BusinessVerticals), `0d7e3fccedb3e10417e29044ffcc22852e7f039b` (CoreWorkspace).
+- آخرین HEAD development هنگام ثبت: `0d7e3fccedb3e10417e29044ffcc22852e7f039b`; main: `1e5ca76d96fc9560a16201c2b561f6b1aaee6737`. تست‌های مربوطه در توسعه فقط با commits جدیدتر روی development قرار دارند؛ هنوز به main منتقل نشده‌اند.
+- CI روی HEAD `0d7e3fccedb3e10417e29044ffcc22852e7f039b`: security run `50114225985` success؛ tests run `50114225928` pending؛ operations MySQL run `50114225888` in progress (migration و سپس suite کامل Laravel/rollback-reapply)؛ formatter run `50114225978` pending. هیچ pass برای تست یا MySQL این HEAD ادعا نمی‌شود.
+- FAKAP workspace browser run `50113019742` همچنان failure مستقل کنتراست داشبورد را نشان می‌دهد: متن‌های بسیار روشن روی زمینه سفید. این مورد در این تغییر test-only اصلاح نشده است.
+- اقدام بعدی: تکمیل runهای بالا؛ اگر تست/formatter/MySQL روی exact HEAD سبز شدند، PR پیگیری برای انتقال اصلاحات تستی development به main ساخته و با روش merge عادی ادغام شود. ایراد کنتراست FAKAP باید به‌عنوان کار مستقل باقی بماند.
+
+## Missions Acquisition & Trial Rewards — بازتعریف دامنه محصول (2026-12-17)
+
+- درخواست مالک روشن کرد این قابلیت **موتور جذب مشتری و تبدیل به خریدار** است: ادمین مأموریت و امتیاز تعریف می‌کند؛ کاربر با تکمیل معتبر امتیاز می‌گیرد و برای دریافت دسترسی موقت نرم‌افزار/مزایا خرج می‌کند.
+- سند قبلی به‌طور کامل با مشخصات جدید جایگزین شد: `docs/product/platform-missions-and-rewards.md`.
+- Commit بازنگری سند: `fba0c5c1b5c603324eb44d46f6fe31896aac173e`.
+- دامنه کیف امتیاز: حساب سراسری `User`؛ با Loyalty مشتریان Workspace کاملاً جدا.
+- یافته اتصال پلن: پلن‌ها و امکانات در `plans` / `plan_entitlements`؛ `subscriptions` یکتا برای Tenant؛ `EntitlementService` مرجع مجوز امکانات؛ `ChangeSubscriptionPlan` جریان تغییر اشتراک موجود.
+- تصمیم معماری: Trial پاداشی باید به شکل Temporary Reward Grant مستقل و زمان‌دار روی Tenant شخصی کاربر اعمال شود؛ نباید payment جعلی یا subscription پولی جدید/تمدید خودکار ایجاد کند. پس از پایان grant، دسترسی به اشتراک پایه برگردد.
+- نردبان اقتصادی: یک جایزه ورودی قابل‌دستیابی از مأموریت‌های عادی؛ پلن Growth در MVP با امتیاز کامل قابل دریافت نباشد و امتیاز فقط با سقف مشخص تخفیف جزئی روی خرید پولی بدهد. پنل باید حداکثر امتیاز ممکن و آستانه جوایز را محاسبه کند.
+- مأموریت‌های نمونه: تأیید ایمیل/موبایل، تکمیل پروفایل، ساخت و راه‌اندازی فضای کاری، فعالیت واقعی محصول، دعوت کاربر جدید؛ مأموریت مدرک هویتی و ویدئو فقط بعد از تأیید معتبر امتیاز می‌گیرند.
+- حریم خصوصی: اصل مدرک و ویدئو تا حد ممکن توسط سرویس احراز هویت نگهداری شود؛ در صورت ضرورت ذخیره در Lenya، private encrypted storage، مجوز حداقلی، audit دسترسی، لینک موقت و حذف زمان‌بندی‌شده الزامی است. پردازش فنی چهره برای شناسایی می‌تواند داده بیومتریک حساس ایجاد کند؛ پیش از فعال‌سازی باید DPIA و بررسی حقوقی انجام شود. منابع رسمی در سند درج شده‌اند.
+- فایل‌های application، migration و tests در این برش تغییر نکرده‌اند. فقط سند محصول تغییر کرده است؛ تست نرم‌افزاری اجرا نشده است.
+- HEAD development هنگام ثبت این Checkpoint: `fba0c5c1b5c603324eb44d46f6fe31896aac173e`. main در بررسی: `1e5ca76d96fc9560a16201c2b561f6b1aaee6737` و هیچ تغییری روی main انجام نشده است.
+- گام بعدی توسعه: فاز صفر — inventory رویدادهای واقعی، دسترسی ادمین، مالکیت Tenant شخصی، و تحلیل ادغام Temporary Grant در EntitlementService؛ سپس migration/serviceهای فاز ۱.
+- هیچ PR یا merge انجام نشده است.
