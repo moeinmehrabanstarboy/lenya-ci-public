@@ -3,20 +3,20 @@
 namespace App\Ai\Actions;
 
 use App\Ai\Actions\Providers\ActionsToolProvider;
-use App\Ai\Knowledge\NavigationToolProvider;
-use App\Ai\Actions\Providers\PersonalFinanceReadToolProvider;
-use App\Ai\Actions\Providers\SharedOperationsActionToolProvider;
 use App\Ai\Actions\Providers\LoyaltyActionToolProvider;
-use App\Ai\Actions\Providers\ProjectAccountingActionToolProvider;
 use App\Ai\Actions\Providers\ManufacturingActionToolProvider;
 use App\Ai\Actions\Providers\PayrollActionToolProvider;
-use App\Ai\Actions\Providers\VerticalOperationsReadToolProvider;
+use App\Ai\Actions\Providers\PersonalFinanceReadToolProvider;
+use App\Ai\Actions\Providers\ProjectAccountingActionToolProvider;
+use App\Ai\Actions\Providers\SharedOperationsActionToolProvider;
 use App\Ai\Actions\Providers\VerticalOperationsActionToolProvider;
+use App\Ai\Actions\Providers\VerticalOperationsReadToolProvider;
 use App\Ai\Contracts\AiActionLifecycleProvider;
 use App\Ai\Forms\FormCatalogContextProvider;
 use App\Ai\Forms\FormDraftService;
 use App\Ai\Forms\FormRegistry;
 use App\Ai\Forms\FormsToolProvider;
+use App\Ai\Knowledge\NavigationToolProvider;
 use Illuminate\Support\ServiceProvider;
 
 final class ActionsServiceProvider extends ServiceProvider
