@@ -69,3 +69,28 @@ await test('primary reservations entry point opens the wizard and preserves the 
     assert.match(operations, /شروع رزرو مرحله‌ای/);
     assert.match(operations, /<details[\s\S]*?فرم تک‌صفحه‌ای قدیمی/);
 });
+
+await test('changing dates or guest count invalidates stale availability and loading state', () => {
+    assert.match(
+        wizard,
+        /function chooseDate[\\s\\S]*?availabilitySequence\\.current \\+= 1;\\s+setCheckingAvailability\\(false\\)/,
+    );
+    assert.match(
+        wizard,
+        /function changeGuestCount[\\s\\S]*?availabilitySequence\\.current \\+= 1;\\s+setCheckingAvailability\\(false\\)/,
+    );
+});
+
+await test('review presents the price estimate on small and large screens and defers the final amount to the server', () => {
+    assert.match(wizard, /جزئیات مبلغ اقامت/);
+    assert.match(wizard, /مبلغ تخمینی کل/);
+    assert.match(wizard, /مبلغ نهایی، مالیات، گردکردن ارز و مبلغ قطعی هنگام ثبت دوباره در سرور محاسبه و اعتبارسنجی می‌شوند/);
+});
+
+await test('the idempotency key is reused only for an identical submission payload', () => {
+    assert.match(
+        wizard,
+        /idempotencyAttempt\.current\?\.fingerprint === fingerprint/,
+    );
+    assert.match(wizard, /idempotencyAttempt\.current = \{ fingerprint, key \}/);
+});
