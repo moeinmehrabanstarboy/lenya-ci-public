@@ -1,44 +1,57 @@
 # وضعیت اجرایی — Lenya SPA + PWA
 
-**Status:** PWA FOUNDATION + INDEXEDDB DRAFTS — CURRENT CI GREEN  
+**Status:** PWA FOUNDATION + BOUNDED CACHE + CROSS-TAB DRAFT CLEANUP — EXACT-HEAD VALIDATION REQUIRED  
 **Branch:** `feature/lenya-spa-pwa-platform`  
-**Last verified code SHA:** `80ac8c6b692ffb86cd040d474d733ea0f04c3e21`  
-**Documentation checkpoint parent:** same code SHA; docs-only update follows.  
-**Observed development/main:** `0339f608ea3055254128e7008210a1311838a14d`
+**Last previously CI-verified application SHA:** `80ac8c6b692ffb86cd040d474d733ea0f04c3e21`  
+**Last observed development/main:** `0339f608ea3055254128e7008210a1311838a14d`
 
-## Completed
+## Completed implementation
 | Area | State |
 |---|---|
 | Laravel 13 / Inertia 3 / React 19 / Vite Plus baseline | Verified |
-| Initial inventory | 132 page modules / 92 component modules |
+| Initial source inventory | 132 page modules / 92 component modules |
 | PWA manifest, icons, offline fallback | Implemented |
 | Narrow Service Worker static cache | Implemented |
+| Fingerprinted build-asset cache cap (256) and eviction | Implemented in current branch code |
+| Concurrent cache-pruning serialization | Implemented in current branch code |
+| Removal of invalid/legacy asset cache entries | Implemented in current branch code |
 | Install/update/online status UI | Implemented |
 | IndexedDB scoped draft CRUD | Implemented |
 | Draft TTL/count/body bounds | Implemented |
-| SQLite + related test suite | Passed on SHA `80ac8c6` |
-| MySQL 8.4 full Laravel suite + migrations | Passed on SHA `80ac8c6` |
-| Frontend lint/contracts/OpenAPI/build | Passed on SHA `80ac8c6` |
-| Security audit | Passed on SHA `80ac8c6` |
-| Chromium PWA acceptance | 7/7 passed on SHA `80ac8c6` |
+| Previous-user draft cleanup | Implemented |
+| BroadcastChannel cross-tab cleanup | Implemented in current branch code |
+| Browser coverage for cache cap/concurrency/cleanup | Test cases added; exact-head run still required |
+| Previous CI on SHA `80ac8c6` | Passed; see TEST-REPORT.md |
 
-## Pending
+## Not yet accepted
 | Area | State |
 |---|---|
-| Explicit Service Worker cache size cap | Next implementation |
-| Cross-tab logout/account cleanup | Next implementation |
-| Draft restore UX in actual low-risk forms | Not integrated |
-| Business offline sync | Deliberately disabled pending server contracts |
+| Exact current-head CI after cache/cross-tab changes | Required |
 | Runtime route/API/policy inventory | Pending |
-| SPA navigation and performance measurements | Pending |
-| Android/iOS/Desktop install testing | Owner-device acceptance pending |
-| WAMP local acceptance | Owner-device acceptance pending |
+| SPA navigation, history, state and performance audit | Pending |
+| Actual low-risk form draft restore UX | Pending |
+| Business offline sync | Deliberately disabled pending server contracts |
+| Android/iOS/Desktop installation acceptance | Owner-device verification pending |
+| WAMP local acceptance | Owner-device verification pending |
+| Full page/component acceptance inventory | Pending |
 
-## Execution constraints
-- Local tests were not run in this tool environment; the pass results above are from GitHub Actions.
-- Feature commits only; development and main remain read-only.
-- No merge, rebase or cherry-pick without explicit authorization.
-- Never store credentials/session tokens or queue high-impact business mutations offline.
+## Git integration state
+- Feature branch is **32 commits ahead and 5 commits behind** current `development` at last comparison.
+- `development` and `main` were identical at SHA `0339f608ea3055254128e7008210a1311838a14d`.
+- Merge base is `dde626971bcd499065f0e8e3212116a949aecd3e`.
+- The feature branch must remain isolated while work and validation continue. No merge, rebase, cherry-pick or write to development/main is authorized by this continuation request.
+- Before integration, review the five newer development commits and resolve divergence only after explicit owner authorization for the chosen integration operation.
+
+## Security guardrails
+- Cache only same-origin fingerprinted Vite assets and the data-free offline document.
+- Authenticated HTML, Inertia responses, API/Sanctum, third-party requests and all non-GET traffic remain network-only.
+- IndexedDB is not encrypted and is restricted to low-sensitivity plain-text drafts.
+- No credentials, session tokens, payment data, financial records, reservations or privileged business mutations may be stored or queued.
+- Server authorization remains authoritative; client-side scope is not an authorization boundary.
 
 ## NEXT_ACTION
-Bound the Service Worker build-asset cache and propagate previous-user draft cleanup across tabs. Add browser acceptance tests and rerun all CI.
+1. Run exact-head formatter, frontend contracts, build, backend SQLite/MySQL, security and Chromium PWA workflows.
+2. Review runtime route/API/policy inventory and update page/component inventories.
+3. Audit Inertia navigation and shared props for performance and tenant/workspace state leakage.
+4. Integrate safe draft restore only into a verified low-risk form.
+5. Keep owner-device WAMP and mobile acceptance clearly marked as pending until actually run.
