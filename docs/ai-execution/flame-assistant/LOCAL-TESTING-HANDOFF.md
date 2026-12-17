@@ -259,3 +259,33 @@ Keep the existing `C:\\wamp64\\www\\lenya` development checkout untouched. Conti
 - One browser fixture issue was corrected: the full-page chat composer is now selected within `.lenya-ai-experience__chat-panel`, not by a global duplicate ID, and the locator uses the textarea's actual accessible name.
 - After merge, update the local preview by fetching `origin/development` and checking out the exact merged SHA only after confirming the preview worktree is clean. Do not copy the main project database into the preview and do not run migrations until a separate preview database is selected and verified.
 - Manual WAMP, microphone-permission and local Qwen/Ollama tests remain owner-side acceptance items.
+
+
+## Windows/WAMP handoff update — 2026-12-17
+
+The repository-side candidate now includes Flame AI Assistant and the latest development branch-management merge. Use the existing checkout at `C:\\wamp64\\www\\lenya`; do not clone over it or copy a production database into a test environment.
+
+After PR #159 is confirmed merged, run this PowerShell block from a fresh terminal. It deliberately stops if there are local modifications, so it cannot overwrite uncommitted work.
+
+```powershell
+$ErrorActionPreference = "Stop"
+$repo = "C:\\wamp64\\www\\lenya"
+
+Set-Location $repo
+git status --short --branch
+
+if (git status --porcelain) {
+    throw "Working tree is not clean. Preserve or commit local work before updating."
+}
+
+git fetch origin
+git switch development
+git pull --ff-only origin development
+
+git status --short --branch
+git log -1 --oneline
+```
+
+Expected final branch: `development`, tracking `origin/development`, with a clean worktree. The exact merge SHA will be recorded after the PR merge is verified.
+
+For application acceptance, use the project's normal local WAMP/Vite startup procedure. Test AI in a separate local environment, explicitly grant microphone permission only when testing voice, and verify Ollama/Qwen availability from the local machine. Do not run destructive migrations or alter the existing WAMP database as part of this checkout update.

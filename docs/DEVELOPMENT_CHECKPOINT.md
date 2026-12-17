@@ -4226,3 +4226,20 @@ Set-Location $target
 - `main` remains untouched at `6f878f5185a94fc7e0757593202f8948fccdd7bd`.
 
 **Next:** run current-head SQLite/MySQL/security/AI browser/FAKI checks, address only actual failures, then merge PR #159 into `development`.
+
+
+## Flame AI Assistant — final synchronization checkpoint — 2026-12-17
+
+- Authorized PR: #159, `feature/flame-ai-assistant` → `development`.
+- Feature source before synchronization: `ca31f58b4a973a2c6ccb49684f5da2e8ccf972b9`.
+- Latest development baseline integrated as the second parent: `e6c1c17d56ab5e86c1cedae1afa7f201335f1dd4`.
+- Two-parent feature synchronization commit: `291b6036d80bac308de8773845f3f595f233f5af`.
+- Preserved development work includes the branch management controller/UI and frontend regression tests; root checkpoint content keeps both append-only histories.
+- Browser-test corrections include an isolated AI rate-limit override for CI only, a real branch-update form lifecycle after explicit approval, and resilient Playwright document-ready navigation. Production rate limiting is unchanged.
+- At the time this checkpoint was written, PR #159 was open, mergeable, and ahead 180 / behind 0 relative to development. The merge itself had not yet been performed.
+- Manual local WAMP/visual/microphone/local-model acceptance remains the user's local verification step.
+- `main` remains untouched at `6f878f5185a94fc7e0757593202f8948fccdd7bd`.
+
+See `docs/ai-execution/flame-assistant/DEVELOPMENT_CHECKPOINT.md` and `LOCAL-TESTING-HANDOFF.md` for current CI and the safe Windows update procedure.
+
+**Next:** verify all CI on the candidate with this checkpoint, merge PR #159 into development only, then append the verified merge SHA and final results here.

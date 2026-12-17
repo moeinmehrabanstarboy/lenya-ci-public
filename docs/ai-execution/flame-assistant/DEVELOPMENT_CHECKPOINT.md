@@ -484,3 +484,27 @@ Applied decisions: keep custom motion purposeful and gesture-consistent; let use
 - `main` remains unchanged at `6f878f5185a94fc7e0757593202f8948fccdd7bd`.
 
 **Next:** complete CI on the synchronized candidate, fix any remaining actual failures, then merge PR #159 into `development` using the verified head SHA.
+
+
+## Latest development synchronization — 2026-12-17
+
+- Feature source immediately before synchronization: `ca31f58b4a973a2c6ccb49684f5da2e8ccf972b9`.
+- Latest development incorporated: `e6c1c17d56ab5e86c1cedae1afa7f201335f1dd4`.
+- Two-parent synchronization commit on this feature branch: `291b6036d80bac308de8773845f3f595f233f5af`; first parent is the Flame feature and second parent is latest development.
+- Development-side paths explicitly retained: `app/Http/Controllers/Workspaces/ShowWorkspaceBranchesController.php`, `resources/js/pages/workspaces/branches/index.tsx`, and `tests/Frontend/CoreWorkspace/core-workspace.test.mjs`.
+- Root checkpoint histories were merged append-only from the common ancestor; no development or feature history was discarded.
+- PR #159 now targets the current development tip. The compare is `ahead 180 / behind 0`, and GitHub reports the PR mergeable after synchronization.
+- The latest development change includes the merged branch-management UI and its tests/checkpoint. `main` remains unchanged at `6f878f5185a94fc7e0757593202f8948fccdd7bd`.
+
+## Browser QA findings and current candidate — 2026-12-17
+
+- The full Assistant 4 browser/accessibility job succeeded on candidate `c013120d8a896add42a98c795e2c2166a721e152`.
+- The first real action/form browser attempt revealed the isolated QA server's 30-request AI throttle was exhausted by the single full-flow test. Only the Laravel test-server step in `.github/workflows/ai-browser-validation.yml` now sets `AI_RATE_LIMIT_PER_USER=120`; the production default (30) is unchanged.
+- The form lifecycle now validates an approved update of the branch created by the preceding step, rather than trying to create a second branch in a quota-limited workspace. It checks that preview does not mutate data, then verifies persistence after explicit approval and execution.
+- The real API browser test now navigates with Playwright's `domcontentloaded` event (and explicit 60-second timeout) and separately waits for the required UI controls; this avoids the observed flaky wait for the full `load` event while Vite optimizes dependencies.
+- Candidate `c013120` passed WAMP setup/contracts, Core AI, Non-Moadian, security, payment and several frontend/visual suites; its API browser navigation still timed out. That test correction is included in `291b603`.
+- **Current validation target:** the final documented candidate produced after this checkpoint update. Do not mark CI complete until the full SQLite, MySQL 8.4, security, real API/action browser, frontend/type/build, WAMP-contract and dependent feature workflows finish successfully.
+- Owner-side Windows/WAMP visual review, microphone permission and local Qwen/Ollama inference remain manual acceptance items.
+- PR #159 is open, ready for review, not yet merged. Owner has explicitly authorized this specific merge into `development`; no authorization exists to merge anything into `main`.
+
+**Next:** complete CI on the documented candidate; fix only evidence-backed failures; then merge PR #159 into the current `development` SHA and verify the resulting merge commit.
