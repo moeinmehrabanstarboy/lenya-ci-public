@@ -160,8 +160,9 @@ final class PlatformMissionsController extends Controller
                 throw ValidationException::withMessages(['evidence_consent' => 'برای ارسال مدرک باید با سیاست نگهداری موافقت کنید.']);
             }
 
-            $path = $file->store('platform-missions/evidence', 'local');
-            if (! $path) {
+            $path = 'platform-missions/evidence/'.Str::uuid().'.enc';
+            $encryptedContent = Crypt::encryptString($file->getContent());
+            if (! Storage::disk('local')->put($path, $encryptedContent)) {
                 throw ValidationException::withMessages(['evidence_file' => 'ذخیره امن مدرک انجام نشد؛ دوباره تلاش کنید.']);
             }
 
