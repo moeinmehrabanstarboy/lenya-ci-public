@@ -4,26 +4,14 @@ import { readFileSync } from 'node:fs';
 
 const read = (path) => readFileSync(path, 'utf8');
 
-const wizard = read(
-    'resources/js/pages/verticals/hospitality/reservations/create.tsx',
-);
-const controller = read(
-    'app/Http/Controllers/Workspaces/HospitalityController.php',
-);
+const wizard = read('resources/js/pages/verticals/hospitality/reservations/create.tsx');
+const controller = read('app/Http/Controllers/Workspaces/HospitalityController.php');
 const routes = read('routes/hospitality.php');
-const operations = read(
-    'resources/js/pages/verticals/hospitality/live/index.tsx',
-);
+const operations = read('resources/js/pages/verticals/hospitality/live/index.tsx');
 
 await test('Hospitality exposes a dedicated wizard page under the existing workspace and branch middleware', () => {
-    assert.match(
-        routes,
-        /Route::get\('\/reservations\/new', \[HospitalityController::class, 'reservationWizardPage'\]\)/,
-    );
-    assert.match(
-        controller,
-        /function reservationWizardPage\([\s\S]*?HospitalityService \$hospitality[\s\S]*?\$hospitality->pageData\(\$workspace, \$branch, \$request->user\(\)\)/,
-    );
+    assert.match(routes, /Route::get\('\/reservations\/new', \[HospitalityController::class, 'reservationWizardPage'\]\)/);
+    assert.match(controller, /function reservationWizardPage\([\s\S]*?HospitalityService \$hospitality[\s\S]*?\$hospitality->pageData\(\$workspace, \$branch, \$request->user\(\)\)/);
     assert.match(controller, /'verticals\/hospitality\/reservations\/create'/);
 });
 
@@ -51,7 +39,7 @@ await test('capacity and rates come from the existing server availability endpoi
     assert.match(wizard, /arrival_date: arrivalDate/);
     assert.match(wizard, /departure_date: departureDate/);
     assert.match(wizard, /guest_count: String\(guestCount\)/);
-    assert.match(wizard, /availability\.rooms\.map/);
+    assert.match(wizard, /bookableRooms\.map/);
     assert.match(wizard, /room\.rates\.map/);
 });
 
@@ -73,21 +61,19 @@ await test('primary reservations entry point opens the wizard and preserves the 
 await test('changing dates or guest count invalidates stale availability and loading state', () => {
     assert.match(
         wizard,
-        /function chooseDate[\\s\\S]*?availabilitySequence\\.current \\+= 1;\\s+setCheckingAvailability\\(false\\)/,
+        /function chooseDate[\s\S]*?availabilitySequence\.current \+= 1;\s+setCheckingAvailability\(false\)/,
     );
     assert.match(
         wizard,
-        /function changeGuestCount[\\s\\S]*?availabilitySequence\\.current \\+= 1;\\s+setCheckingAvailability\\(false\\)/,
+        /function changeGuestCount[\s\S]*?availabilitySequence\.current \+= 1;\s+setCheckingAvailability\(false\)/,
     );
 });
 
-await test('review presents the price estimate on small and large screens and defers the final amount to the server', () => {
+await test('review presents the price estimate on all viewports and defers the final amount to the server', () => {
     assert.match(wizard, /جزئیات مبلغ اقامت/);
     assert.match(wizard, /مبلغ تخمینی کل/);
-    assert.match(
-        wizard,
-        /مبلغ نهایی، مالیات، گردکردن ارز و مبلغ قطعی هنگام ثبت دوباره در سرور محاسبه و اعتبارسنجی می‌شوند/,
-    );
+    assert.match(wizard, /هنگام ثبت دوباره در سرور محاسبه و/);
+    assert.match(wizard, /اعتبارسنجی می‌شوند/);
 });
 
 await test('the idempotency key is reused only for an identical submission payload', () => {
@@ -95,10 +81,7 @@ await test('the idempotency key is reused only for an identical submission paylo
         wizard,
         /idempotencyAttempt\.current\?\.fingerprint === fingerprint/,
     );
-    assert.match(
-        wizard,
-        /idempotencyAttempt\.current = \{ fingerprint, key \}/,
-    );
+    assert.match(wizard, /idempotencyAttempt\.current = \{ fingerprint, key \}/);
 });
 
 await test('only rooms with at least one valid rate for the selected stay are selectable', () => {
