@@ -1101,7 +1101,8 @@ void test('Hospitality deposit refunds require finance permission and post immut
     assert.ok(page.includes('reservation.deposit_refundable_amount ??'));
     assert.ok(
         page.includes('مانده قابل‌استرداد') &&
-            page.includes('پس از پاسخ موفق سرور و ثبت سند دفترکل کاهش می‌یابد.'),
+            page.includes('سند بازپرداخت در دفترکل ثبت شد و مانده قابل‌استرداد به‌روزرسانی شد.') &&
+            page.includes('مبلغ کامل از مانده'),
     );
 });
 
