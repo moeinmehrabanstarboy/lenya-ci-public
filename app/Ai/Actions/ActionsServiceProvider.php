@@ -4,6 +4,7 @@ namespace App\Ai\Actions;
 
 use App\Ai\Actions\Providers\ActionsToolProvider;
 use App\Ai\Actions\Providers\PersonalFinanceReadToolProvider;
+use App\Ai\Actions\Providers\SharedOperationsActionToolProvider;
 use App\Ai\Actions\Providers\VerticalOperationsReadToolProvider;
 use App\Ai\Contracts\AiActionLifecycleProvider;
 use App\Ai\Forms\FormCatalogContextProvider;
@@ -27,6 +28,7 @@ final class ActionsServiceProvider extends ServiceProvider
         $this->app->singleton(ActionsToolProvider::class);
         $this->app->singleton(VerticalOperationsReadToolProvider::class);
         $this->app->singleton(PersonalFinanceReadToolProvider::class);
+        $this->app->singleton(SharedOperationsActionToolProvider::class);
         $this->app->singleton(FormsToolProvider::class);
         $this->app->scoped(FormCatalogContextProvider::class);
         $this->app->tag(
@@ -35,6 +37,7 @@ final class ActionsServiceProvider extends ServiceProvider
                 FormsToolProvider::class,
                 PersonalFinanceReadToolProvider::class,
                 VerticalOperationsReadToolProvider::class,
+                SharedOperationsActionToolProvider::class,
             ],
             ToolRegistry::PROVIDER_TAG,
         );
