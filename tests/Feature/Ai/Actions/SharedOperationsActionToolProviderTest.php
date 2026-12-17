@@ -77,6 +77,19 @@ final class SharedOperationsActionToolProviderTest extends TestCase
             'operations.product.status.set',
         ], $keys);
 
+        foreach ([
+            ['operations.party.status.set', ['party_id' => 1, 'status' => 'inactive']],
+            ['operations.category.status.set', ['category_id' => 1, 'status' => 'inactive']],
+            ['operations.warehouse.status.set', ['warehouse_id' => 1, 'status' => 'inactive']],
+            ['operations.unit.status.set', ['unit_id' => 1, 'status' => 'inactive']],
+            ['operations.product.status.set', ['product_id' => 1, 'status' => 'inactive']],
+        ] as [$toolKey, $arguments]) {
+            $preview = $provider->preview($toolKey, $arguments, $context);
+            $this->assertSame($toolKey, $preview['operation']);
+            $this->assertNotSame('', $preview['subject_name']);
+            $this->assertStringContainsString('inactive', $preview['summary']);
+        }
+
         $partyArguments = [
             'name' => 'تأمین‌کننده آزمایشی',
             'type' => 'supplier',
