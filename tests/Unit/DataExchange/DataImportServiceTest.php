@@ -13,10 +13,8 @@ final class DataImportServiceTest extends TestCase
     {
         $smallFile = UploadedFile::fake()->create('upload.csv', 1);
 
-        return new class(
-            $smallFile->getPathname(),
-            $size,
-        ) extends UploadedFile {
+        return new class($smallFile->getPathname(), $size) extends UploadedFile
+        {
             public function __construct(string $path, private int|false $reportedSize)
             {
                 parent::__construct($path, 'upload.csv', 'text/csv', UPLOAD_ERR_OK, true);

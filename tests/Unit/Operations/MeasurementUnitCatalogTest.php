@@ -2,8 +2,8 @@
 
 namespace Tests\Unit\Operations;
 
-use App\Support\Operations\MeasurementUnitCatalog;
 use App\Support\Operations\Decimal;
+use App\Support\Operations\MeasurementUnitCatalog;
 use Illuminate\Validation\ValidationException;
 use Tests\TestCase;
 
@@ -25,7 +25,7 @@ final class MeasurementUnitCatalogTest extends TestCase
 
         $this->assertSame(
             '0.0000010000',
-            \App\Support\Operations\Decimal::divideToPrecision(
+            Decimal::divideToPrecision(
                 $units['SYS-MASS-MG']['factor_to_base'],
                 $units['SYS-MASS-KG']['factor_to_base'],
                 10,

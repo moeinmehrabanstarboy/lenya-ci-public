@@ -2,8 +2,8 @@
 
 namespace App\Support\Operations;
 
-use InvalidArgumentException;
 use Illuminate\Validation\ValidationException;
+use InvalidArgumentException;
 
 final class MeasurementUnitCatalog
 {

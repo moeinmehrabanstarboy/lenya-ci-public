@@ -234,8 +234,8 @@ return new class extends Migration
      * an external trigger body. Restore their exact stored SQL after the schema
      * changes so receipt immutability and snapshot behavior remain unchanged.
      *
-     * @param array<int, string> $tableNames
-     * @return array<int, object>
+     * @param  array<int, string>  $tableNames
+     * @return  array<int, object>
      */
     private function suspendSqliteTriggersReferencing(array $tableNames): array
     {
@@ -262,7 +262,7 @@ return new class extends Migration
     }
 
     /**
-     * @param array<int, object> $triggers
+     * @param  array<int, object>  $triggers
      */
     private function restoreSqliteTriggers(array $triggers): void
     {
