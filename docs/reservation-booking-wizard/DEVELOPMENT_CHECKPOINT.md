@@ -1,0 +1,63 @@
+# Checkpoint — Choslo / Hospitality Reservation Booking Wizard
+
+**آخرین به‌روزرسانی:** 2026-12-17  
+**مخزن:** `moeinmehrabanstarboy/lenya-ci-public`  
+**شاخه مأموریت:** `feature/reservation-booking-wizard`  
+**شاخه پایه:** `development`  
+**SHA پایه و HEAD هنگام ایجاد شاخه:** `cad7bb05e3c98a4560d5e224953330982dc0d569`  
+**main هنگام شروع:** `6f878f5185a94fc7e0757593202f8948fccdd7bd` — بدون تغییر.
+
+## وضعیت Git و حاکمیت
+- شاخه از آخرین development در زمان شروع ساخته شد.
+- Branch authorization دقیق در `AGENTS.md` و `docs/coordination/branch-governance.md` ثبت شده است.
+- Root checkpoint به مأموریت جدید اشاره می‌کند.
+- آخرین commit ثبت‌شده در این مرحله: `d09219e5aef8d7f115a1b08c8c955f13d479eade`.
+- تمام commitها فقط روی `feature/reservation-booking-wizard` هستند؛ هیچ تغییری روی development یا main انجام نشده است.
+- هیچ PR یا Merge انجام نشده است؛ ادغام نیازمند اجازه صریح جداگانه است.
+
+## معماری رزرو تأییدشده
+- صفحه اجرایی فعلی: `resources/js/pages/verticals/hospitality/live/index.tsx`؛ صفحه reservations فعلی به همین صفحه compatibility-export می‌کند.
+- UI فعلی فرم تک‌صفحه‌ای و باز/بسته‌شونده دارد.
+- تقویم مشترک فارسی برای تک‌تاریخ‌ها در `resources/js/components/ui/persian-date-picker.tsx` و تبدیل شمسی/Gregorian در `resources/js/lib/persian-calendar.js` وجود دارد.
+- ظرفیت از `GET /workspaces/{workspace}/branches/{branch}/hospitality/availability` دریافت می‌شود. `HospitalityService::availability` اعتبارسنجی تاریخ، تعداد مهمان، ظرفیت، اتاق‌های آماده/اشغال، overlap و تعرفه معتبر را انجام می‌دهد.
+- ایجاد رزرو از `POST /.../hospitality/reservations` استفاده می‌کند. `HospitalityService::createReservation` تراکنش، scope، permission، محاسبه دقیق قیمت، مالیات، پیش‌پرداخت، قفل اتاق/تعرفه، overlap، payload hash و idempotency را اعمال می‌کند.
+- مدل فعلی فقط یک اتاق، یک نرخ و یک `guest_count` دارد. تفکیک بزرگسال/کودک/سن و رزرو چنداتاقی در schema/API موجود نیست؛ رابط نباید این قابلیت‌ها را وانمود کند.
+- تاریخ‌های API در قالب ISO Gregorian `YYYY-MM-DD` باقی می‌مانند؛ فقط نمایش UI شمسی است.
+
+## کارهای تکمیل‌شده
+- اتصال GitHub، شاخه‌ها، HEADهای development/main، root checkpoint، AGENTS و branch governance بررسی شدند.
+- شاخه اختصاصی از development HEAD `cad7bb05e3c98a4560d5e224953330982dc0d569` ساخته شد.
+- شاخه جدید مطابق governance در AGENTS و Branch Governance مجاز شد.
+- Root checkpoint برای مأموریت به‌روز شد.
+- تجربه عمومی رزرو جاباما/جاجیگا به‌عنوان مرجع کلی تقویم بازه‌ای، نمایش تاریخ/نفرات و کاهش گام‌های ورودی بررسی شد؛ طراحی اختصاصی Lenya خواهد بود.
+
+## کارهای نیمه‌تمام / باز
+- صفحه مستقل wizard و route کنترلر/روت.
+- calendar range واقعی با انتخاب ورود/خروج، محدوده بصری، روزهای گذشته غیرفعال و تعداد شب‌ها.
+- مرحله تعداد مهمان، اتاق آزاد و تعرفه معتبر؛ بروزرسانی ظرفیت بعد از تغییر تعداد.
+- مرحله رزروکننده و بازبینی قیمت؛ نمایش برآورد واضح و تأکید بر قیمت نهایی سرور.
+- ثبت نهایی با idempotency موجود و حفظ state در بازگشت/خطا.
+- اتصال CTA اصلی و نگه‌داشتن فرم قدیمی به‌عنوان fallback بسته.
+- تست‌های قراردادی جدید، اجرای CI دقیق روی HEAD نهایی، build/type-check، security و بررسی responsive/accessibility.
+
+## فایل‌های تغییرکرده
+- `AGENTS.md`
+- `docs/coordination/branch-governance.md`
+- `docs/DEVELOPMENT_CHECKPOINT.md`
+- `docs/reservation-booking-wizard/DEVELOPMENT_CHECKPOINT.md`
+
+## تست‌ها و نتایج واقعی
+- جست‌وجوی branch/ref و تأیید پایه development: موفق.
+- بررسی controller/service/UI/test فعلی Hospitality: موفق.
+- بررسی Persian date picker/calendar helpers موجود: موفق.
+- تست اجرای محلی هنوز انجام نشده است.
+- بررسی وب منابع عمومی فقط برای الگوهای عمومی UX بوده است؛ هیچ کد یا محتوای آن‌ها کپی نمی‌شود.
+
+## اقدام دقیق بعدی
+1. ساخت صفحه Inertia مستقل برای wizard با همان pageData موجود.
+2. افزودن route GET و primary CTA از صفحه عملیات رزرو.
+3. پیاده‌سازی calendar range و fetch ظرفیت از endpoint فعلی.
+4. اتصال POST به createReservation موجود و ایجاد تست قراردادی.
+5. اجرای CI exact-head و اصلاح تمام شکست‌ها.
+
+**قواعد:** فقط `feature/reservation-booking-wizard`؛ هیچ commit روی development یا main؛ main دست‌نخورده؛ هیچ PR/merge بدون اجازه صریح؛ preserve تمام refهای تاریخی.
