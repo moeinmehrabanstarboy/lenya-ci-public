@@ -4537,3 +4537,18 @@ All validation below ran against feature HEAD `41df52134434a293a272a589d7be479c1
 - The previous formatter run `50106822417` completed Oxfmt and per-target checks, then failed only because its local commit was based on the earlier SHA `03ca56f` while the remote branch had advanced. The stale formatter commit was rejected as non-fast-forward; no formatter changes were pushed.
 - Added a harmless code comment to the current housekeeping page to trigger the same formatter workflow against the current development tree. Oxfmt will commit only via the repository workflow's normal fast-forward push.
 - No reset, force push, or merge was used. `main` remains unchanged.
+
+
+## Reservation booking wizard — Choslo status handoff (2026-12-17)
+
+- Repository: `moeinmehrabanstarboy/lenya-ci-public`; task branch: `feature/reservation-booking-wizard`.
+- Exact task-branch HEAD: `abc7f5ca25efa4a792e468bc54107be052487ead` (`test(hospitality): correct whitespace regex escapes`).
+- Current `development` HEAD when recorded: `0a87d8fbb6b8bb0aa04176ffdcc7239ec2dcd60b`; current `main` HEAD: `6f878f5185a94fc7e0757593202f8948fccdd7bd`.
+- Branch comparison against `development`: task branch is 56 commits ahead and 4 behind; the tree comparison reports 13 changed files. The task branch is therefore not a fast-forward candidate.
+- No pull request exists for this task branch. No merge, rebase, force-push, or branch deletion was performed.
+- Implemented scope recorded in `docs/reservation-booking-wizard/DEVELOPMENT_CHECKPOINT.md`: standalone multi-step reservation wizard; Persian two-month date-range calendar; nightly capacity API and blocked-night handling; guest-count/room/rate selection; guest details and price review; submit through existing reservation endpoint with idempotency; old single-page form retained as fallback; frontend contract and server feature coverage.
+- Exact-HEAD CI on `abc7f5c`: tests run `50104027055` **success** (full SQLite PHPUnit, purchase/workflow regressions, SQLite migration rollback/reapply, static quality, OpenAPI lint, frontend contracts, frontend build, loyalty regression); MySQL 8.4 run `50104026875` **success** (migrations, complete Laravel suite, rollback/reapply); security audit `50104027047` **success** (Composer and npm dependency audits).
+- Browser/axe, live inference, staging load and voice jobs were skipped by their workflow guards; they are not counted as passed. Manual RTL/mobile/desktop/keyboard/screen-reader browser acceptance remains pending.
+- The task-specific checkpoint has older intermediate CI notes and should be reconciled with the exact-HEAD run results before any future handoff.
+- Governance: `main` remains untouched. Per the current workflow, future development changes are to be made only on `development`; no PR or branch is to be merged without the owner's explicit instruction.
+- Next: perform owner-side browser acceptance of the wizard (date-range selection and departure-day edge case, blocked nights, guest capacity, room/rate availability, validation recovery, idempotent submission, RTL/responsive/keyboard behavior). Then review the integration strategy against the latest development tree; do not merge automatically.
