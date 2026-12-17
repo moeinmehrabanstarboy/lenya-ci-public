@@ -592,8 +592,9 @@ final class ActionsToolProvider implements ExecutableAiToolProvider
                 'preview_schema' => [
                     'type' => 'object',
                     'additionalProperties' => false,
-                    'required' => ['summary', 'workspace_name', 'project'],
+                    'required' => ['operation', 'summary', 'workspace_name', 'project'],
                     'properties' => [
+                        'operation' => ['type' => 'string', 'enum' => ['projects.project.create']],
                         'summary' => ['type' => 'string', 'maxLength' => 400],
                         'workspace_name' => ['type' => 'string', 'maxLength' => 180],
                         'project' => [
@@ -2387,6 +2388,7 @@ final class ActionsToolProvider implements ExecutableAiToolProvider
         }
 
         return [
+            'operation' => 'projects.project.create',
             'summary' => 'ثبت پروژه پس از تأیید صریح شما انجام خواهد شد.',
             'workspace_name' => (string) $workspace->name,
             'project' => [
