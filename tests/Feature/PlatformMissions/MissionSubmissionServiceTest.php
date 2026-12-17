@@ -8,6 +8,7 @@ use App\Services\PlatformMissions\MissionSubmissionService;
 use App\Services\PlatformMissions\PointsLedgerService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Validation\ValidationException;
+use Illuminate\Support\Facades\Storage;
 use Tests\TestCase;
 
 class MissionSubmissionServiceTest extends TestCase
@@ -75,6 +76,30 @@ class MissionSubmissionServiceTest extends TestCase
 
         $this->expectException(ValidationException::class);
         $service->review($second, $reviewer, 'approve');
+    }
+
+    public function test_resubmission_removes_rejected_private_evidence(): void
+    {
+        Storage::fake('local');
+        $user = User::factory()->create();
+        $reviewer = User::factory()->create();
+        $mission = $this->mission();
+        $path = 'platform-missions/evidence/rejected-proof.enc';
+        Storage::disk('local')->put($path, 'encrypted-evidence');
+
+        $service = app(MissionSubmissionService::class);
+        $first = $service->submit($user, $mission, 'شرح اول', [
+            'path' => $path,
+            'original_name' => 'proof.pdf',
+            'mime_type' => 'application/pdf',
+            'size_bytes' => 100,
+        ], true);
+        $service->review($first, $reviewer, 'reject', 'مدرک کافی نیست');
+        $second = $service->submit($user, $mission, 'شرح اصلاح‌شده', null, false);
+
+        Storage::disk('local')->assertMissing($path);
+        $this->assertNull($second->evidence_path);
+        $this->assertSame('شرح اصلاح‌شده', $second->evidence_text);
     }
 
     public function test_duplicate_submission_for_the_same_period_is_rejected(): void
