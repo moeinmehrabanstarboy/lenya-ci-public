@@ -3,6 +3,7 @@
 namespace App\Ai\Knowledge;
 
 use App\Models\User;
+use App\Models\Workspace;
 use App\Services\Gaming\GamingCenterService;
 use App\Services\Hospitality\HospitalityService;
 use App\Services\Restaurant\RestaurantService;
@@ -208,7 +209,15 @@ final class NavigationTargetRegistry
             return false;
         }
 
-        $workspace = $tenant->personalWorkspace()->first();
+        // Private conversations have no active Tenant, so the global
+        // Workspace scope would hide the owner’s own personal Workspace.
+        // Remove that scope only while pinning both ownership foreign keys.
+        $workspace = Workspace::withoutGlobalScopes()
+            ->where('tenant_id', $tenant->getKey())
+            ->where('personal_tenant_id', $tenant->getKey())
+            ->where('type', 'personal')
+            ->whereNull('archived_at')
+            ->first();
 
         return $workspace !== null
             && $workspace->isPersonal()
