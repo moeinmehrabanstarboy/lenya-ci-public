@@ -2126,6 +2126,28 @@ export default function HospitalityLiveOperations() {
                                 props.errors?.guest_phone,
                             )}
                         >
+                            <div className="mb-4 flex flex-col gap-3 rounded-2xl border border-primary/20 bg-primary/5 p-4 sm:flex-row sm:items-center sm:justify-between">
+                                <div className="space-y-1">
+                                    <p className="font-semibold">تجربه جدید ثبت رزرو</p>
+                                    <p className="text-sm leading-6 text-muted-foreground">
+                                        تاریخ‌ها، ظرفیت، اطلاعات رزروکننده و بازبینی مبلغ را در چند گام ساده تکمیل کنید.
+                                    </p>
+                                </div>
+                                <Button asChild className="min-h-11 shrink-0">
+                                    <Link href={base + '/reservations/new'}>
+                                        شروع رزرو مرحله‌ای
+                                        <CalendarDays className="size-4" />
+                                    </Link>
+                                </Button>
+                            </div>
+                            <details
+                                open={Object.keys(props.errors ?? {}).length > 0}
+                                className="rounded-xl border border-border/70 bg-background/50 p-3"
+                            >
+                                <summary className="min-h-10 cursor-pointer select-none py-2 text-sm font-medium text-muted-foreground">
+                                    فرم تک‌صفحه‌ای قدیمی (روش جایگزین)
+                                </summary>
+                                <div className="pt-3">
                             <form
                                 onSubmit={createReservation}
                                 className="grid gap-3 sm:grid-cols-2"
@@ -2457,6 +2479,8 @@ export default function HospitalityLiveOperations() {
                                     <Plus className="size-4" /> ثبت رزرو
                                 </Button>
                             </form>
+                                </div>
+                            </details>
                         </TaskDisclosure>
                     )}
                 </section>
