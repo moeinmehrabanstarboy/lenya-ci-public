@@ -86,10 +86,13 @@ await test('review presents the price estimate on all viewports and defers the f
     assert.match(wizard, /مبلغ تخمینی کل/);
     assert.match(
         wizard,
-        /مبلغ نهایی، مالیات، گردکردن ارز و مبلغ قطعی هنگام ثبت رزرو/,
+        /مبلغ نهایی، مالیات و قواعد\\s+گردکردن ارز هنگام ثبت رزرو\\s+دوباره در سرور محاسبه و\\s+اعتبارسنجی می‌شوند/,
     );
-    assert.match(wizard, /دوباره در سرور محاسبه و اعتبارسنجی می‌شوند/);
-    assert.match(wizard, /اعتبارسنجی می‌شوند/);
+    assert.match(wizard, /این مبلغ برآورد رابط کاربری است/);
+    assert.match(
+        wizard,
+        /مبلغ قطعی هنگام\\s+ثبت دوباره در سرور محاسبه می‌شوند/,
+    );
 });
 
 await test('the idempotency key is reused only for an identical submission payload', () => {
