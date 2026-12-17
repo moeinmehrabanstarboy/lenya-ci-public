@@ -175,3 +175,41 @@ Only Security Audit is currently verified green. Do not mark the branch fully va
 6. After CI is green, use the separate WAMP worktree handoff for owner-side testing. Keep development and main untouched until explicit authorization.
 
 **Current status:** testable feature candidate prepared; security audit green; SQLite and MySQL validation still running; dedicated AI browser and owner-side WAMP acceptance outstanding.
+
+
+## Resume update — CI failure repair and draft PR validation (2026-12-17)
+
+### Latest branch state
+- Feature branch HEAD: 820cd07ee68cbf2fcc7c18159fd3393fc4a64468.
+- Base branch development: 0339f608ea3055254128e7008210a1311838a14d; comparison is 58 commits ahead, 0 behind.
+- Draft PR #166 targets development: https://github.com/moeinmehrabanstarboy/lenya-ci-public/pull/166.
+- PR is deliberately Draft, open and unmerged. It exists to run PR-triggered validation and collect review feedback. No changes were made to development or main.
+
+### Diagnosed failures from previous exact candidate
+- SQLite quality run 50127283721 failed in full PHPUnit:
+  1. PromptComposerVerticalGuidanceTest used bare PHPUnit TestCase even though PromptComposer reads Laravel config. Corrected to extend Tests\TestCase, which boots the Laravel application.
+  2. OpenPersonalAccountPageNavigationTest expected a tenant-switch audit event while the request began with no tenant session; SetCurrentTenant middleware automatically selected the user's first tenant, so the switch service correctly observed no change and emitted no event. Updated the fixture to begin in a separate business tenant the owner belongs to, then verify the signed link switches to the personal tenant and records the audit event.
+- The MySQL 8.4 run 50127283812 was cancelled during the full suite; migration rollback/reapply was still running. It is not a pass and does not validate the fixed test candidate.
+
+### PR-triggered CI for HEAD 820cd07ee68cbf2fcc7c18159fd3393fc4a64468
+- PR run set is now active. Latest observed runs:
+  - AI browser validation 50128184587: in progress (real Laravel AI browser and approval lifecycle).
+  - AI live validation 50128184726: in progress (live Qwen inference and structured tool calls).
+  - Security audit 50128184996: in progress.
+  - AI Core validation 50128184793: SQLite regression in progress; static/frontend job queued.
+  - Assistant 2 validation 50128184712: MySQL/payment jobs in progress; quality/security queued.
+  - Non-Moadian review 50128184929: SQLite feature suites in progress.
+  - Persian voice validation 50128184646: in progress.
+  - Operations MySQL 50128185212, Juliet validation 50128185198, Faki validation 50128185089, Assistant 3 memory/RAG 50128184630, Assistant 4 validation 50128185033: queued or partially in progress.
+- No final green result has been observed for these PR runs yet. Poll to completion and inspect every failure before considering readiness.
+
+### Remaining release gates
+1. Confirm the repaired tests pass in fresh SQLite and MySQL CI runs on the current HEAD.
+2. Confirm AI browser/API approval lifecycle, live tool calls, privacy/scope isolation, voice persistence and frontend contracts/build.
+3. Review any skipped job and distinguish it from a passing job.
+4. Re-run security audit on current HEAD.
+5. Keep PR #166 Draft until all checks are green and review findings are resolved.
+6. Only after explicit user authorization may the PR be merged into development. main remains untouched.
+7. After an authorized merge, bring development to the owner's Windows/WAMP machine using a separate worktree and isolated database as documented in FULL-APPLICATION-INTELLIGENCE-LOCAL-TESTING.md; never overwrite the existing local checkout or its database.
+
+**Current status:** two test-fixture defects fixed; draft PR opened to trigger comprehensive validation; CI is running; not yet merge-ready.
