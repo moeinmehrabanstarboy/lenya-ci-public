@@ -4710,3 +4710,16 @@ All validation below ran against feature HEAD `41df52134434a293a272a589d7be479c1
 - Choslo PR #162 merge SHA remains `9ede1fc921502ef63c73a1ddd15968cbadbdf12e`; source branch remains preserved. The post-merge code is validated by the green exact-head quality/build tests.
 - Outstanding manual acceptance: run the booking flow in Windows/WAMP (Jalali two-month calendar, disabled blocked nights and checkout boundary, guest count and availability, room/rate filtering, validation/error recovery, retry/idempotency, RTL responsive keyboard/screen-reader review). CI Assistant 4 browser tests do not cover this.
 - Next: confirm the rerun MySQL 8.4 suite `50111118913` reaches completion and migration rollback/reapply succeeds; if it is still running, retain its state accurately. Then provide Windows fast-forward instructions for the owner's existing clean checkout; preserve the local database. No merge is pending or requested.
+
+
+### Choslo — completed automated validation and owner promotion (2026-12-17)
+- Final application/test code commit: `c05e57dc43d06ccdd27f5a24f92d610816c27110`.
+- Tests workflow `50111119676`: **success** — full SQLite PHPUnit, receipt integrity, workflow regression, SQLite migration rollback/reapply, static quality, OpenAPI lint, frontend contracts (`408 passed / 0 failed`), frontend build and loyalty regression.
+- MySQL 8.4 workflow `50111118913`: **success** — migrations, complete Laravel suite, and MySQL migration rollback/reapply.
+- Security audit `50111118903`: **success**. Frontend Oxfmt `50111118908`: **success**.
+- Supporting Assistant 4 browser/axe, AI browser-to-Laravel action/form lifecycle, Qwen3.5 inference/tool calls, and Persian Piper/Faster-Whisper round trip: **success**. Authenticated staging load was skipped by its guard; these checks do not substitute for Hospitality reservation-wizard browser acceptance.
+- PR #162 Choslo wizard merge SHA: `9ede1fc921502ef63c73a1ddd15968cbadbdf12e`; source branch retained.
+- Owner promotion PR #163 was merged by repository owner `moeinmehrabanstarboy` at `2026-12-17T17:21:34Z`, merge commit `17131a8ca855bab4df546c1dd823e725ec40f938`. The Assistant did not create or merge PR #163 and did not write to `main`.
+- Formatter-only commit `1e5ca76d96fc9560a16201c2b561f6b1aaee6737` followed the promotion. Latest observed refs at this checkpoint: `development` = `1e5ca76d96fc9560a16201c2b561f6b1aaee6737`; `main` = `1e5ca76d96fc9560a16201c2b561f6b1aaee6737` (same commit). No assistant writes were made to `main`.
+- Remaining manual owner-side acceptance: test the Jalali two-month range, blocked nights and checkout-day boundary, capacity refresh after guest-count changes, room/rate choice, error recovery, idempotent retry, RTL/mobile/desktop, keyboard and screen-reader behavior in Windows/WAMP. No local or production database was modified by these changes.
+- Next: update the owner's existing clean WAMP checkout with a fast-forward, preserve its database, and perform the above manual acceptance. No branch or PR merge is pending.
