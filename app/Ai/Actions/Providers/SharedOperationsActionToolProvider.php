@@ -173,6 +173,23 @@ final class SharedOperationsActionToolProvider implements ExecutableAiToolProvid
 
         $definitions[] = [
             ...$base,
+            'key' => 'operations.product.unit_conversion.set',
+            'title' => 'تعریف تبدیل واحد اختصاصی کالا',
+            'description' => 'Define or replace a product-specific conversion from a local/package unit to the product stock unit. The domain service restricts eligible dimensions and verifies tenant/workspace ownership. Requires explicit preview and approval.',
+            'input_schema' => [
+                'type' => 'object',
+                'additionalProperties' => false,
+                'required' => ['product_id', 'from_unit_id', 'purpose', 'factor'],
+                'properties' => [
+                    'product_id' => ['type' => 'integer', 'minimum' => 1],
+                    'from_unit_id' => ['type' => 'integer', 'minimum' => 1],
+                    'purpose' => ['type' => 'string', 'enum' => ['purchase', 'sales', 'all']],
+                    'factor' => ['type' => 'number', 'exclusiveMinimum' => 0, 'maximum' => 1000000000],
+                ],
+            ],
+        ];
+        $definitions[] = [
+            ...$base,
             'key' => 'operations.category.update',
             'title' => 'ویرایش دسته‌بندی',
             'description' => 'Rename a category in the active workspace. Existing product-history invariants are enforced by the domain service. Requires explicit preview and approval.',
@@ -267,6 +284,7 @@ final class SharedOperationsActionToolProvider implements ExecutableAiToolProvid
             'operations.warehouse.status.set' => 'تغییر وضعیت انبار شماره '.(int) $arguments['warehouse_id'].' به '.$arguments['status'],
             'operations.unit.status.set' => 'تغییر وضعیت واحد شماره '.(int) $arguments['unit_id'].' به '.$arguments['status'],
             'operations.product.status.set' => 'تغییر وضعیت کالا شماره '.(int) $arguments['product_id'].' به '.$arguments['status'],
+            'operations.product.unit_conversion.set' => 'تعریف ضریب تبدیل برای کالا شماره '.(int) $arguments['product_id'].' از واحد شماره '.(int) $arguments['from_unit_id'].' ('.$arguments['purpose'].')',
             'operations.category.update' => 'ویرایش دسته‌بندی شماره '.(int) $arguments['category_id'].' به «'.$subject.'»',
             'operations.warehouse.update' => 'ویرایش انبار شماره '.(int) $arguments['warehouse_id'].' به «'.$subject.'»',
             default => throw new AuthorizationException('The requested operations action is unavailable.'),
@@ -309,6 +327,7 @@ final class SharedOperationsActionToolProvider implements ExecutableAiToolProvid
                 $actor,
                 [...$arguments, 'idempotency_key' => $this->actionIdempotencyKey($trustedContext)],
             ),
+            'operations.product.unit_conversion.set' => $this->operations->storeProductUnitConversion($workspaceId, (int) $arguments['product_id'], $actor, $arguments),
             'operations.category.update' => (function () use ($workspaceId, $actor, $arguments): int { $this->operations->updateCategory($workspaceId, (int) $arguments['category_id'], $actor, (string) $arguments['name']); return (int) $arguments['category_id']; })(),
             'operations.warehouse.update' => (function () use ($workspaceId, $actor, $arguments): int { $this->operations->updateWarehouse($workspaceId, (int) $arguments['warehouse_id'], $actor, $arguments); return (int) $arguments['warehouse_id']; })(),
             'operations.party.status.set' => (function () use ($workspaceId, $actor, $arguments): int { $this->operations->setPartyStatus($workspaceId, (int) $arguments['party_id'], $actor, (string) $arguments['status']); return (int) $arguments['party_id']; })(),
@@ -327,6 +346,7 @@ final class SharedOperationsActionToolProvider implements ExecutableAiToolProvid
             'operations.product.create' => 'product',
             'operations.purchase.draft.create' => 'purchase_order',
             'operations.sale.draft.create' => 'sale_order',
+            'operations.product.unit_conversion.set' => 'product_unit_conversion',
             'operations.category.update' => 'category',
             'operations.warehouse.update' => 'warehouse',
             'operations.party.status.set' => 'party',
@@ -420,7 +440,7 @@ final class SharedOperationsActionToolProvider implements ExecutableAiToolProvid
             'properties' => [
                 'record_id' => ['type' => 'integer', 'minimum' => 1],
                 'name' => ['type' => 'string', 'maxLength' => 180],
-                'kind' => ['type' => 'string', 'enum' => ['party', 'unit', 'product', 'category', 'warehouse', 'purchase_order', 'sale_order']],
+                'kind' => ['type' => 'string', 'enum' => ['party', 'unit', 'product', 'category', 'warehouse', 'purchase_order', 'sale_order', 'product_unit_conversion']],
                 'status' => ['type' => 'string', 'enum' => ['created', 'draft_created', 'updated']],
             ],
         ];
