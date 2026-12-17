@@ -1,5 +1,5 @@
 import { Head, Link, router, useForm } from '@inertiajs/react';
-import { BadgeCheck, ClipboardList, Gift, Plus, Search, ShieldCheck, Users, Wallet } from 'lucide-react';
+import { BadgeCheck, ClipboardList, Gift, Plus, ShieldCheck, Users } from 'lucide-react';
 
 import AppLayout from '@/layouts/app-layout';
 import { Button } from '@/components/ui/button';
