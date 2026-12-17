@@ -875,7 +875,8 @@ export default function FlameAssistantVisual({
                     className="flame-assistant-visual__voice-button"
                     onClick={onMicrophoneClick}
                     onPointerDown={(event) => {
-                        if (!active || !showMicrophone || !onMicrophoneClick) return;
+                        if (!active || !showMicrophone || !onMicrophoneClick)
+                            return;
                         event.preventDefault();
                         event.currentTarget.setPointerCapture(event.pointerId);
                         window.dispatchEvent(
@@ -917,7 +918,12 @@ export default function FlameAssistantVisual({
                             );
                         }
                     }}
-                    disabled={!active || !showMicrophone || !onMicrophoneClick || microphoneBusy}
+                    disabled={
+                        !active ||
+                        !showMicrophone ||
+                        !onMicrophoneClick ||
+                        microphoneBusy
+                    }
                     aria-label="برای ضبط نگه دارید و برای پایان رها کنید"
                     title="برای ضبط نگه دارید؛ برای پایان رها کنید"
                     tabIndex={active && showMicrophone ? 0 : -1}
