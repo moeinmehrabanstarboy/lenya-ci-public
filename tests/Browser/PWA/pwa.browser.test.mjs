@@ -452,10 +452,10 @@ void describe('Lenya PWA offline, privacy and IndexedDB browser acceptance', () 
             };
         });
 
-        assert.match(result.responseContentType ?? '', /^text\\/javascript/i);
-        assert.match(result.responseText, /window\\.__lenyaCachedAsset/);
-        assert.match(result.cachedContentType ?? '', /^text\\/javascript/i);
-        assert.match(result.cachedText ?? '', /window\\.__lenyaCachedAsset/);
+        assert.match(result.responseContentType ?? '', /^text\/javascript/i);
+        assert.match(result.responseText, /window\.__lenyaCachedAsset/);
+        assert.match(result.cachedContentType ?? '', /^text\/javascript/i);
+        assert.match(result.cachedText ?? '', /window\.__lenyaCachedAsset/);
     });
 
     void it('keeps the fingerprinted asset cache bounded during concurrent requests', async () => {
