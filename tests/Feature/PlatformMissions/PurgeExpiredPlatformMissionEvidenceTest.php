@@ -41,7 +41,7 @@ class PurgeExpiredPlatformMissionEvidenceTest extends TestCase
             'period_key' => 'once',
             'progress_value' => 0,
             'target_value' => 1,
-            'status' => 'submitted',
+            'status' => 'rejected',
             'evidence_path' => $path,
             'evidence_original_name' => 'evidence.pdf',
             'evidence_mime_type' => 'application/pdf',
@@ -105,4 +105,82 @@ class PurgeExpiredPlatformMissionEvidenceTest extends TestCase
         $this->assertSame($path, $progress->fresh()->evidence_path);
         $this->assertNull($progress->fresh()->evidence_purged_at);
     }
+    public function test_reviewed_text_only_evidence_is_purged_after_retention(): void
+    {
+        Storage::fake('local');
+        $user = User::factory()->create();
+        $mission = PlatformMission::query()->create([
+            'code' => 'text-retention-'.str()->random(8),
+            'title' => 'مأموریت متنی',
+            'category' => 'general',
+            'mission_type' => 'manual',
+            'verification_method' => 'manual',
+            'points_reward' => 100,
+            'recurrence' => 'once',
+            'per_user_limit' => 1,
+            'evidence_required' => true,
+            'evidence_retention_days' => 1,
+            'status' => PlatformMission::STATUS_ACTIVE,
+        ]);
+
+        $progress = UserMissionProgress::query()->create([
+            'user_id' => $user->getKey(),
+            'platform_mission_id' => $mission->getKey(),
+            'period_key' => 'once',
+            'progress_value' => 0,
+            'target_value' => 1,
+            'status' => 'completed',
+            'evidence_text' => 'اطلاعات متنی خصوصی',
+            'evidence_retention_until' => now()->subDay(),
+            'submitted_at' => now()->subDays(2),
+            'reviewed_at' => now()->subDay(),
+            'completed_at' => now()->subDay(),
+        ]);
+
+        $this->artisan('platform-missions:purge-expired-evidence')
+            ->assertExitCode(0);
+
+        $this->assertNull($progress->fresh()->evidence_text);
+        $this->assertNotNull($progress->fresh()->evidence_purged_at);
+    }
+
+    public function test_pending_submission_is_not_purged_before_review(): void
+    {
+        Storage::fake('local');
+        $user = User::factory()->create();
+        $mission = PlatformMission::query()->create([
+            'code' => 'pending-retention-'.str()->random(8),
+            'title' => 'مأموریت در انتظار بررسی',
+            'category' => 'general',
+            'mission_type' => 'manual',
+            'verification_method' => 'manual',
+            'points_reward' => 100,
+            'recurrence' => 'once',
+            'per_user_limit' => 1,
+            'evidence_required' => true,
+            'evidence_retention_days' => 1,
+            'status' => PlatformMission::STATUS_ACTIVE,
+        ]);
+
+        $path = 'platform-missions/evidence/pending.enc';
+        Storage::disk('local')->put($path, Crypt::encryptString('pending evidence'));
+        $progress = UserMissionProgress::query()->create([
+            'user_id' => $user->getKey(),
+            'platform_mission_id' => $mission->getKey(),
+            'period_key' => 'once',
+            'progress_value' => 0,
+            'target_value' => 1,
+            'status' => 'submitted',
+            'evidence_path' => $path,
+            'evidence_retention_until' => now()->subDay(),
+            'submitted_at' => now()->subDays(2),
+        ]);
+
+        $this->artisan('platform-missions:purge-expired-evidence')
+            ->assertExitCode(0);
+
+        $this->assertTrue(Storage::disk('local')->exists($path));
+        $this->assertSame($path, $progress->fresh()->evidence_path);
+    }
+
 }
