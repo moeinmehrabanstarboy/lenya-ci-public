@@ -47,6 +47,16 @@ if (config('auth.email_verification_required', true)) {
 Route::middleware($dashboardMiddleware)->group(function () {
     Route::inertia('dashboard', 'dashboard')->name('dashboard');
 
+    Route::get('/missions', [PlatformMissionsController::class, 'index'])->name('missions.index');
+    Route::post('/missions/{mission}/submissions', [PlatformMissionsController::class, 'submit'])
+        ->whereNumber('mission')
+        ->middleware('throttle:10,1')
+        ->name('missions.submissions.store');
+    Route::post('/rewards/{reward}/redemptions', [PlatformMissionsController::class, 'redeem'])
+        ->whereNumber('reward')
+        ->middleware('throttle:5,1')
+        ->name('rewards.redemptions.store');
+
     Route::prefix('missions')->name('missions.')->group(function (): void {
         Route::get('/', [\\App\\Http\\Controllers\\PlatformMissionsController::class, 'index'])->name('index');
         Route::post('/{mission}/submit', [\\App\\Http\\Controllers\\PlatformMissionsController::class, 'submit'])
