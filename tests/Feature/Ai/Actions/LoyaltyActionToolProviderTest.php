@@ -43,6 +43,9 @@ final class LoyaltyActionToolProviderTest extends TestCase
             'loyalty.reward.status.set',
             'loyalty.campaign.draft.create',
         ], $keys);
+        $registryKeys = array_column(app(ToolRegistry::class)->availableTo($context), 'key');
+        $this->assertContains('loyalty.tier.create', $registryKeys);
+        $this->assertContains('loyalty.campaign.draft.create', $registryKeys);
 
         foreach ($definitions as $definition) {
             $this->assertSame('medium', $definition['risk']);

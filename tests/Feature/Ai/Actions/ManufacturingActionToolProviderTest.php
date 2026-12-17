@@ -43,6 +43,9 @@ final class ManufacturingActionToolProviderTest extends TestCase
             'manufacturing.bom.draft.create',
             'manufacturing.production_order.draft.create',
         ], $keys);
+        $registryKeys = array_column(app(ToolRegistry::class)->availableTo($context), 'key');
+        $this->assertContains('manufacturing.work_center.create', $registryKeys);
+        $this->assertContains('manufacturing.production_order.draft.create', $registryKeys);
 
         $cases = [
             ['manufacturing.work_center.create', ['name' => 'خط تولید A']],

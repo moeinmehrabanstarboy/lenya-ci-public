@@ -43,6 +43,9 @@ final class ProjectAccountingActionToolProviderTest extends TestCase
             'projects.stage.create',
             'projects.contract.draft.create',
         ], $keys);
+        $registryKeys = array_column(app(ToolRegistry::class)->availableTo($context), 'key');
+        $this->assertContains('projects.project.create', $registryKeys);
+        $this->assertContains('projects.contract.draft.create', $registryKeys);
         foreach ($definitions as $definition) {
             $this->assertSame(['projects.manage'], $definition['permissions']);
             $this->assertSame('medium', $definition['risk']);

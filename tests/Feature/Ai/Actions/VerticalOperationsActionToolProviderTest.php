@@ -47,6 +47,9 @@ final class VerticalOperationsActionToolProviderTest extends TestCase
 
             $this->assertContains($case['key'], $keys);
             $this->assertNotContains($case['other'], $keys);
+            $registryKeys = array_column(app(ToolRegistry::class)->availableTo($context), 'key');
+            $this->assertContains($case['key'], $registryKeys);
+            $this->assertNotContains($case['other'], $registryKeys);
 
             $before = [
                 'rooms' => DB::table('hospitality_rooms')->where('tenant_id', $tenant->getKey())->where('workspace_id', $workspace->getKey())->count(),
