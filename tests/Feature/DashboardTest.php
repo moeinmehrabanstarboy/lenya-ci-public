@@ -26,7 +26,6 @@ class DashboardTest extends TestCase
         $this->get(route('dashboard'))->assertOk();
     }
 
-
     public function test_dashboard_exposes_the_complete_navigation_tenancy_contract(): void
     {
         $user = User::factory()->create();
