@@ -48,17 +48,6 @@ Route::prefix('admin/growth')
     ->group(function (): void {
         Route::get('/', GrowthDashboardController::class)->name('dashboard');
 
-        Route::get('/missions', [PlatformMissionsAdminController::class, 'index'])->name('missions.index');
-        Route::post('/missions', [PlatformMissionsAdminController::class, 'storeMission'])->middleware('throttle:10,1')->name('missions.store');
-        Route::patch('/missions/{mission}', [PlatformMissionsAdminController::class, 'updateMission'])->whereNumber('mission')->middleware('throttle:20,1')->name('missions.update');
-        Route::patch('/missions/{mission}/status', [PlatformMissionsAdminController::class, 'missionStatus'])->whereNumber('mission')->middleware('throttle:20,1')->name('missions.status');
-        Route::post('/missions/submissions/{submission}/review', [PlatformMissionsAdminController::class, 'review'])->whereNumber('submission')->middleware('throttle:20,1')->name('missions.submissions.review');
-        Route::get('/missions/submissions/{submission}/evidence', [PlatformMissionsAdminController::class, 'downloadEvidence'])->whereNumber('submission')->name('missions.submissions.evidence');
-        Route::get('/missions/users', [PlatformMissionsAdminController::class, 'users'])->name('missions.users');
-        Route::get('/missions/users/{user}', [PlatformMissionsAdminController::class, 'userDetail'])->whereNumber('user')->name('missions.users.show');
-        Route::post('/missions/users/{user}/points', [PlatformMissionsAdminController::class, 'adjustPoints'])->whereNumber('user')->middleware('throttle:10,1')->name('missions.users.points');
-        Route::post('/missions/rewards', [PlatformMissionsAdminController::class, 'storeReward'])->middleware('throttle:10,1')->name('missions.rewards.store');
-        Route::patch('/missions/rewards/{reward}/status', [PlatformMissionsAdminController::class, 'updateRewardStatus'])->whereNumber('reward')->middleware('throttle:20,1')->name('missions.rewards.status');
         Route::get('/plans', [GrowthPlanCatalogController::class, 'index'])->name('plans.index');
         Route::patch('/plans/{plan}/quotas', [GrowthPlanCatalogController::class, 'update'])
             ->whereNumber('plan')
