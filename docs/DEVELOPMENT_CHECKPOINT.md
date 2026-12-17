@@ -4793,3 +4793,20 @@ All validation below ran against feature HEAD `41df52134434a293a272a589d7be479c1
 - HEAD development هنگام ثبت این Checkpoint: `fba0c5c1b5c603324eb44d46f6fe31896aac173e`. main در بررسی: `1e5ca76d96fc9560a16201c2b561f6b1aaee6737` و هیچ تغییری روی main انجام نشده است.
 - گام بعدی توسعه: فاز صفر — inventory رویدادهای واقعی، دسترسی ادمین، مالکیت Tenant شخصی، و تحلیل ادغام Temporary Grant در EntitlementService؛ سپس migration/serviceهای فاز ۱.
 - هیچ PR یا merge انجام نشده است.
+
+
+## Latest development → main promotion — PR #164 (2026-12-17)
+
+- Owner explicitly authorized promotion of the latest `development` branch to `main`.
+- Source HEAD at PR creation: `4e4d2d7674c03cbb9bd32792a6ec425c8022ae6d`.
+- `main` HEAD before merge: `1e5ca76d96fc9560a16201c2b561f6b1aaee6737`.
+- PR #164: https://github.com/moeinmehrabanstarboy/lenya-ci-public/pull/164 — merged and closed with GitHub's normal **Merge Commit** method.
+- Merge commit on `main`: `8cc39cf55bc68e36d044fd6fe85d7056b8beff03`.
+- Exact changed-file scope was five files: this checkpoint, `docs/product/platform-missions-and-rewards.md`, and three frontend contract tests. No application runtime files were included.
+- Latest code/test commit in the PR: `0d7e3fccedb3e10417e29044ffcc22852e7f039b`. Its four exact-commit workflows completed successfully: tests `50114225928`, MySQL 8.4 `50114225888`, security audit `50114225985`, and frontend formatter `50114225978`.
+- The two commits after that code/test commit were documentation-only (`fba0c5c` product design and `4e4d2d7` checkpoint refresh).
+- Post-merge Actions lookup did not return runs for merge SHA `8cc39cf`; post-merge CI is not claimed as passed.
+- Automated owner-side browser acceptance for reservation flows, Jalali calendar, RTL/responsive, keyboard and screen-reader behavior in Windows/WAMP remains pending.
+- Post-merge compare showed `development` is fully contained in `main`; `main` is one merge commit ahead solely because the merge commit is recorded on the target branch. No force-push, rebase, reset, squash or source-branch deletion occurred.
+
+**Next:** retain `development` as the working branch; verify post-merge CI when Actions results are available, complete owner-side WAMP acceptance, and continue the Platform Missions & Rewards implementation from the documented Phase 0 inventory.
