@@ -4663,3 +4663,12 @@ All validation below ran against feature HEAD `41df52134434a293a272a589d7be479c1
 - Source-head CI before integration remains green: tests `50104027055`, MySQL `50104026875`, security `50104027047`.
 - Manual browser acceptance for reservation calendar, RTL/responsive layouts, keyboard and screen-reader behavior remains pending.
 - `main` is unchanged at `6f878f5185a94fc7e0757593202f8948fccdd7bd`.
+
+### Chosi — exact integrated-head CI progress (2026-12-17)
+- Current development HEAD at checkpoint: `d7055dfa80a72c83a71ac5252cd757437cfe4dfa`; this is documentation-only after the application merge `9ede1fc921502ef63c73a1ddd15968cbadbdf12e`. No Hospitality application code changed in the docs-only follow-up.
+- On exact application merge commit `9ede1fc`: security audit `50109896207` **success**; frontend Oxfmt `50109896234` **success**; WAMP AI setup contracts `50109896356` **success**; Growth validation `50109896354` **success**.
+- Integrated tests run `50109896545`: full SQLite PHPUnit still **in progress**; Qwen3.5 model pull/version verification **success**, real Persian generation/function-call test **in progress**; Persian Piper/Faster-Whisper round trip **success**; Assistant4 browser fixture bootstrapped and real Laravel API server startup **in progress**. Staging load remains skipped by its workflow guard.
+- Integrated MySQL 8.4 run `50109896358`: migrations **success**; complete Laravel suite **in progress**. Do not report the full MySQL run as green until the suite and rollback/reapply finish.
+- Manual owner-side WAMP acceptance of the housekeeping form/submenu, assignment, inspection and completion remains pending. Browser/axe checks are AI Assistant 4 tests and do not replace the manual Hospitality workflow acceptance.
+- `main` remains unchanged at `6f878f5185a94fc7e0757593202f8948fccdd7bd`; no further merge, release or change to `main` was performed.
+- Next: collect final quality/SQLite/frontend contract/build, complete MySQL and browser run results for exact merge commit `9ede1fc`; fix only evidence-backed failures on `development`, update this checkpoint, then give safe WAMP fast-forward instructions.
