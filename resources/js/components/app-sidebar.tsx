@@ -64,18 +64,20 @@ export function AppSidebar() {
     const navItems: NavItem[] = [
         ...mainNavItems,
         { title: 'مأموریت‌ها و پاداش‌ها', href: '/missions', icon: Trophy },
-        ...(growth.isPlatformAdmin ? [
-              {
-                  title: 'مأموریت‌ها و پاداش‌ها (مدیریت)',
-                  href: '/admin/growth/missions',
-                  icon: ClipboardList,
-              },
-              {
-                  title: 'بازاریابی',
-                  href: '/admin/growth',
-                  icon: Megaphone,
-              },
-          ] : []),
+        ...(growth.isPlatformAdmin
+            ? [
+                  {
+                      title: 'مأموریت‌ها و پاداش‌ها (مدیریت)',
+                      href: '/admin/growth/missions',
+                      icon: ClipboardList,
+                  },
+                  {
+                      title: 'بازاریابی',
+                      href: '/admin/growth',
+                      icon: Megaphone,
+                  },
+              ]
+            : []),
     ];
 
     const currentTenant = tenancy.currentTenant;
