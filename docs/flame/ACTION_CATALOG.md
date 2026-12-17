@@ -12,7 +12,7 @@ This catalog records the tool definitions found in the current provider source f
 - `ActionsToolProvider`: **18** definitions (15 read, 3 write).
 - `SharedOperationsActionToolProvider`: **18** approved write definitions: seven create/draft actions, five scoped updates, five active/inactive status transitions and one product-specific unit conversion action for party, category, warehouse, measurement unit and product/service.
 - Conditional providers add: 3 vertical read tools, 1 private personal-finance read tool, 1 form-draft tool and 1 navigation tool.
-- Total distinct source-level keys across these providers: **67**; 46 are executable writes. The conversation-level list is filtered dynamically and the model tool list has a configurable maximum.
+- Total distinct source-level keys across these providers: **69**; 48 are executable writes. The conversation-level list is filtered dynamically and the model tool list has a configurable maximum.
 - `ToolRegistry` is the validated lifecycle registry for executable tools. `AiExtensionRegistry` supplies the broader model-facing catalog, including read-only, navigation and form-draft providers. They serve different parts of the runtime and should not be treated as interchangeable.
 
 ## Workspace ActionProvider definitions
@@ -128,6 +128,8 @@ All require `manufacturing.manage`, industrial profile support, preview, approva
 | `gaming.catalog_service.create` | `GamingCenterService::createCatalogService` | `gaming.manage` | Configuration permission, currency and idempotency |
 | `restaurant.reservation.create` | `RestaurantService::createReservation` | `restaurant.manage` | Creates pending reservation; guest PII excluded from preview/result |
 | `gaming.reservation.create` | `GamingCenterService::createReservation` | `gaming.manage` | Creates pending reservation; device, capacity and future-time rules enforced; guest PII excluded from preview/result |
+| `restaurant.waitlist.create` | `RestaurantService::createWaitlistEntry` | `restaurant.manage` | Creates waiting entry; branch/area constraints enforced; guest PII excluded from preview/result |
+| `gaming.waitlist.create` | `GamingCenterService::createWaitlistEntry` | `gaming.manage` | Creates waiting entry; device/capacity constraints enforced; guest PII excluded from preview/result |
 
 These six tools appear only when the matching business profile and an accessible branch are active. They use preview/approval and the existing domain services; no guest/player PII is included in tool output.
 
@@ -276,4 +278,4 @@ Official references:
 
 ## Full application coverage
 
-The complete domain-by-domain gap inventory is maintained in [OPERATION_COVERAGE_MATRIX.md](OPERATION_COVERAGE_MATRIX.md). It distinguishes model-facing reads, approved writes, human-only operations and not-yet-integrated route families. The current 67 source-level keys are still partial coverage of the application; do not describe them as unrestricted full-app control.
+The complete domain-by-domain gap inventory is maintained in [OPERATION_COVERAGE_MATRIX.md](OPERATION_COVERAGE_MATRIX.md). It distinguishes model-facing reads, approved writes, human-only operations and not-yet-integrated route families. The current 69 source-level keys are still partial coverage of the application; do not describe them as unrestricted full-app control.
