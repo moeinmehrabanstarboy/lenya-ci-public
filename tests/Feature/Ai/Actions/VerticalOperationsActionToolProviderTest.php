@@ -72,6 +72,45 @@ final class VerticalOperationsActionToolProviderTest extends TestCase
         }
     }
 
+    public function test_vertical_write_tools_are_not_available_to_branch_members_without_manage_permission(): void
+    {
+        [, $tenant, $workspace, $branch] = $this->createBusinessContext('hotel');
+        $member = User::factory()->create();
+        $tenant->users()->attach($member->getKey(), ['role' => 'member']);
+        $workspace->users()->attach($member->getKey(), [
+            'tenant_id' => $tenant->getKey(),
+            'role' => 'member',
+            'status' => 'active',
+        ]);
+        DB::table('branch_memberships')->insert([
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $workspace->getKey(),
+            'branch_id' => $branch->getKey(),
+            'user_id' => $member->getKey(),
+            'role' => 'employee',
+            'status' => 'active',
+            'is_default' => true,
+            'created_at' => now(),
+            'updated_at' => now(),
+        ]);
+
+        $context = [
+            'user' => $member,
+            'tenant' => $tenant,
+            'workspace' => $workspace,
+            'tenant_id' => (int) $tenant->getKey(),
+            'workspace_id' => (int) $workspace->getKey(),
+            'conversation_scope' => 'workspace',
+        ];
+
+        $available = app(\\App\\Ai\\Actions\\ToolRegistry::class)->availableTo($context);
+        $keys = array_column($available, 'key');
+
+        $this->assertNotContains('hospitality.room_type.create', $keys);
+        $this->assertNotContains('hospitality.room.create', $keys);
+        $this->assertNotContains('hospitality.housekeeping.task.create', $keys);
+    }
+
     /** @return array{0: User, 1: object, 2: object, 3: object, 4: array<string, mixed>} */
     private function createBusinessContext(string $businessType): array
     {
