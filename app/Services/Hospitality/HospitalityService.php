@@ -1042,7 +1042,7 @@ class HospitalityService
                                     $formatted[$field] = $formatAmount($formatted[$field]);
                                 }
                             }
-    
+
                             return $formatted;
                         })->values()
                         : collect(),
@@ -1052,7 +1052,7 @@ class HospitalityService
                             if (array_key_exists('amount', $formatted)) {
                                 $formatted['amount'] = $formatAmount($formatted['amount']);
                             }
-    
+
                             return $formatted;
                         })->values()
                         : collect(),
