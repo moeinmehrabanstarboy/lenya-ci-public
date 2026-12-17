@@ -2835,7 +2835,7 @@ class SharedOperationsServiceTest extends TestCase
             'dimension' => 'count',
         ]);
         $this->assertSame(
-            count(\\App\\Support\\Operations\\MeasurementUnitCatalog::defaults()),
+            count(\App\Support\Operations\MeasurementUnitCatalog::defaults()),
             DB::table('operations_units')
                 ->where('tenant_id', $tenant->id)
                 ->where('workspace_id', $workspace->id)
@@ -2878,7 +2878,7 @@ class SharedOperationsServiceTest extends TestCase
             ->where('id', $massProductId)
             ->first();
 
-        $metric = app(\\App\\Services\\Operations\\MeasurementUnitConversionService::class)->toStockUnit(
+        $metric = app(\App\Services\Operations\MeasurementUnitConversionService::class)->toStockUnit(
             (int) $tenant->getKey(),
             (int) $workspace->getKey(),
             $massProduct,
@@ -2918,7 +2918,7 @@ class SharedOperationsServiceTest extends TestCase
             ->where('workspace_id', $workspace->getKey())
             ->where('id', $countProductId)
             ->first();
-        $pack = app(\\App\\Services\\Operations\\MeasurementUnitConversionService::class)->toStockUnit(
+        $pack = app(\App\Services\Operations\MeasurementUnitConversionService::class)->toStockUnit(
             (int) $tenant->getKey(),
             (int) $workspace->getKey(),
             $countProduct,
@@ -2943,7 +2943,7 @@ class SharedOperationsServiceTest extends TestCase
             'purpose' => 'consumption',
             'factor' => '5',
         ]);
-        $handConversion = app(\\App\\Services\\Operations\\MeasurementUnitConversionService::class)->toStockUnit(
+        $handConversion = app(\App\Services\Operations\MeasurementUnitConversionService::class)->toStockUnit(
             (int) $tenant->getKey(),
             (int) $workspace->getKey(),
             $countProduct,
@@ -2966,7 +2966,7 @@ class SharedOperationsServiceTest extends TestCase
 
         [$otherOwner, $otherTenant, $otherWorkspace] = $this->business('فضای کاری جداگانه');
         $this->expectException(ValidationException::class);
-        app(\\App\\Services\\Operations\\MeasurementUnitConversionService::class)->toStockUnit(
+        app(\App\Services\Operations\MeasurementUnitConversionService::class)->toStockUnit(
             (int) $otherTenant->getKey(),
             (int) $otherWorkspace->getKey(),
             $countProduct,

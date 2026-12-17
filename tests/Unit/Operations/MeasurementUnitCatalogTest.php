@@ -24,7 +24,7 @@ final class MeasurementUnitCatalogTest extends TestCase
 
         $this->assertSame(
             '0.0000010000',
-            \\App\\Support\\Operations\\Decimal::divideToPrecision(
+            \App\Support\Operations\Decimal::divideToPrecision(
                 $units['SYS-MASS-MG']['factor_to_base'],
                 $units['SYS-MASS-KG']['factor_to_base'],
                 10,
