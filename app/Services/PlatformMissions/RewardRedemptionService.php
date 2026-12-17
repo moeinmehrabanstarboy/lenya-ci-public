@@ -108,7 +108,7 @@ final class RewardRedemptionService
                 ->where('user_id', $lockedUser->getKey())
                 ->where('platform_reward_id', $lockedReward->getKey())
                 ->count();
-            if ($userRedemptions >= (int) $lockedReward->max_per_user) {
+            if ((int) $lockedReward->max_per_user > 0 && $userRedemptions >= (int) $lockedReward->max_per_user) {
                 throw ValidationException::withMessages(['reward' => 'سقف دریافت این پاداش برای حساب شما تکمیل شده است.']);
             }
 

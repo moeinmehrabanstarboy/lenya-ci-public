@@ -200,7 +200,7 @@ final class PlatformMissionsAdminController extends Controller
                 'admin_adjustment',
                 null,
                 $request->user(),
-                $expiry,
+                $expiresAt,
                 'manual_credit',
             );
         } else {
@@ -242,7 +242,7 @@ final class PlatformMissionsAdminController extends Controller
             'points_cost' => ['required', 'integer', 'min:1', 'max:100000000'],
             'duration_days' => ['required', 'integer', 'min:1', 'max:365'],
             'max_total_redemptions' => ['nullable', 'integer', 'min:1'],
-            'max_per_user' => ['required', 'integer', 'min:1', 'max:100'],
+            'max_per_user' => ['required', 'integer', 'min:0', 'max:100'],
             'starts_at' => ['nullable', 'date'],
             'ends_at' => ['nullable', 'date', 'after:starts_at'],
             'status' => ['required', Rule::in(['draft', 'active', 'paused'])],
@@ -274,7 +274,7 @@ final class PlatformMissionsAdminController extends Controller
             'points_cost' => ['required', 'integer', 'min:1', 'max:100000000'],
             'duration_days' => ['required', 'integer', 'min:1', 'max:365'],
             'max_total_redemptions' => ['nullable', 'integer', 'min:1'],
-            'max_per_user' => ['required', 'integer', 'min:1', 'max:100'],
+            'max_per_user' => ['required', 'integer', 'min:0', 'max:100'],
         ]);
 
         $plan = Plan::query()->findOrFail($data['target_plan_id']);

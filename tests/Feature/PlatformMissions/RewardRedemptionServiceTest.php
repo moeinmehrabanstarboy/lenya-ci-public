@@ -82,6 +82,27 @@ class RewardRedemptionServiceTest extends TestCase
         $service->redeem($user, $secondReward, 'test:redemption:second-grant');
     }
 
+    public function test_zero_per_user_limit_means_unlimited_redemptions(): void
+    {
+        [$user, , $reward] = $this->fixture();
+        $reward->forceFill(['max_per_user' => 0])->save();
+        $points = app(PointsLedgerService::class);
+        $points->credit($user, 1000, 'اعتبار آزمایشی', 'test:reward:unlimited-credit', 'test');
+
+        $redemption = app(RewardRedemptionService::class)->redeem(
+            $user,
+            $reward,
+            'test:redemption:unlimited-limit',
+        );
+
+        $this->assertSame('active', $redemption->status);
+        $this->assertSame(0, $points->balance($user));
+        $this->assertDatabaseHas('reward_redemptions', [
+            'id' => $redemption->getKey(),
+            'status' => 'active',
+        ]);
+    }
+
     public function test_paid_business_plan_prevents_a_no_value_reward_redemption(): void
     {
         [$user, $tenant, $reward] = $this->fixture();
