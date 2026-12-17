@@ -3567,3 +3567,13 @@ php artisan serve --host=127.0.0.1 --port=8000
 - The previous code commit `b2fb20f7c73ae13eb9ad62aa3e6af3964a9f9f2b` had full tests and MySQL runs still executing at last poll; its security audit passed. It is superseded by this correction.
 - Manual WAMP visual/interaction acceptance and dedicated AI browser validation are still not completed.
 - PR #159 remains Draft/open/unmerged. `development` and `main` remain unchanged.
+
+
+## Final focus-contract alignment for SSR-safe portal — 2026-12-17
+
+- Test-only follow-up commit: `314d39b016b51600fdbea41618bc9022246719ed`.
+- Updated the frontend contract to assert the current focus-effect guard `if (!open || !portalReady) return;` after the client-hydration safeguard was introduced.
+- This commit contains no application behavior change; the animation and persistent portal code remain at `6f763a70ca20eced49172495770460d73fbb445a`.
+- Exact-head push workflows for `314d39b016b51600fdbea41618bc9022246719ed` had not appeared in the Actions listing at the time of this checkpoint update. The previous application commit's runs: tests `49937995553` pending; MySQL `49937995456` in progress; security audit `49937995525` success. Check the latest head for newly registered workflows before reporting final validation.
+- PR #159 remains Draft/open/unmerged. Latest verified `development` SHA `e83adac55c9f29788949b6dc11d39f3e59a690e9`; `main` SHA `6f878f5185a94fc7e0757593202f8948fccdd7bd`. Neither branch was changed.
+- Manual WAMP acceptance and AI browser validation remain open.
