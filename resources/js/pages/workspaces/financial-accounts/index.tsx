@@ -24,9 +24,11 @@ type Account = {
     isActive: boolean;
     hasTransactions: boolean;
     balance: string;
+    isShared?: boolean;
 };
 
 type Branch = { id: number; name: string };
+type SharedAccount = { id: number; name: string; type: AccountType; currency: string };
 
 type Props = {
     workspace: {
@@ -36,6 +38,7 @@ type Props = {
         defaultCurrency: string | null;
     };
     accounts: Account[];
+    sharedAccounts: SharedAccount[];
     branches: Branch[];
     canManage: boolean;
     reservationReturnUrl: string | null;
@@ -49,6 +52,7 @@ type AccountForm = {
     institution_name: string;
     reference_hint: string;
     branch_id: string;
+    shared_account_id: string;
 };
 
 const typeLabels: Record<AccountType, string> = {
@@ -61,6 +65,7 @@ const typeLabels: Record<AccountType, string> = {
 export default function WorkspaceFinancialAccounts({
     workspace,
     accounts,
+    sharedAccounts,
     branches,
     canManage,
     reservationReturnUrl,
@@ -91,6 +96,7 @@ export default function WorkspaceFinancialAccounts({
         institution_name: '',
         reference_hint: '',
         branch_id: '',
+        shared_account_id: '',
     });
 
     const form = useForm<AccountForm>({
@@ -100,6 +106,7 @@ export default function WorkspaceFinancialAccounts({
         institution_name: '',
         reference_hint: '',
         branch_id: '',
+        shared_account_id: '',
     });
 
     function startEditing(account: Account) {
@@ -111,6 +118,7 @@ export default function WorkspaceFinancialAccounts({
             institution_name: account.institutionName ?? '',
             reference_hint: account.referenceHint ?? '',
             branch_id: account.branchId ? String(account.branchId) : '',
+            shared_account_id: '',
         });
         editForm.clearErrors();
     }
@@ -193,6 +201,7 @@ export default function WorkspaceFinancialAccounts({
                         'institution_name',
                         'reference_hint',
                         'branch_id',
+                        'shared_account_id',
                     ),
             },
         );
@@ -347,6 +356,44 @@ export default function WorkspaceFinancialAccounts({
                                 <InputError message={form.errors.currency} />
                             </div>
 
+                            {workspace.type === 'business' && sharedAccounts.length > 0 && (
+                                <div className="space-y-2 md:col-span-2">
+                                    <Label htmlFor="shared_account_id">
+                                        اتصال به حساب شخصی
+                                    </Label>
+                                    <select
+                                        id="shared_account_id"
+                                        className="h-10 w-full rounded-md border bg-background px-3 text-sm"
+                                        value={form.data.shared_account_id}
+                                        onChange={(event) =>
+                                            form.setData(
+                                                'shared_account_id',
+                                                event.target.value,
+                                            )
+                                        }
+                                    >
+                                        <option value="">
+                                            حساب مستقل برای این فضای کاری
+                                        </option>
+                                        {sharedAccounts
+                                            .filter(
+                                                (account) =>
+                                                    account.type === form.data.type &&
+                                                    account.currency === form.data.currency,
+                                            )
+                                            .map((account) => (
+                                                <option key={account.id} value={account.id}>
+                                                    {account.name} · {account.currency}
+                                                </option>
+                                            ))}
+                                    </select>
+                                    <p className="text-xs leading-5 text-muted-foreground">
+                                        با انتخاب یک حساب شخصی، این حساب در کسب‌وکار فقط به‌عنوان مسیر ثبت دفترکل استفاده می‌شود و موجودی آن در نمای مالی شخصی یکپارچه خواهد بود.
+                                    </p>
+                                    <InputError message={form.errors.shared_account_id} />
+                                </div>
+                            )}
+
                             <div className="space-y-2">
                                 <Label htmlFor="institution_name">
                                     نام بانک یا مؤسسه (اختیاری)
@@ -458,6 +505,7 @@ export default function WorkspaceFinancialAccounts({
                                             <p className="mt-1 text-sm text-muted-foreground">
                                                 {typeLabels[account.type]} ·{' '}
                                                 {account.currency}
+                                                {account.isShared ? ' · پیوند به حساب شخصی' : ''}
                                             </p>
                                         </div>
                                         <span className="rounded-full bg-muted px-3 py-1 text-xs">
