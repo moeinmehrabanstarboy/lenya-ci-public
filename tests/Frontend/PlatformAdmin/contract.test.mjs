@@ -4,21 +4,27 @@ import test from 'node:test';
 
 const readSource = (path) => readFile(new URL(path, import.meta.url), 'utf8');
 
-const [dashboard, dashboardStyles, routes, navigation, controller, command, tenantMiddleware, workspaceMiddleware] =
-    await Promise.all([
-        readSource('../../../resources/js/pages/admin/dashboard.tsx'),
-        readSource('../../../resources/css/admin-dashboard-experience.css'),
-        readSource('../../../routes/growth.php'),
-        readSource(
-            '../../../resources/js/components/app-workspace-navigation.tsx',
-        ),
-        readSource(
-            '../../../app/Http/Controllers/PlatformAdmin/PlatformAdminDashboardController.php',
-        ),
-        readSource('../../../app/Console/Commands/SetupLocalPlatformAdmin.php'),
-        readSource('../../../app/Http/Middleware/SetCurrentTenant.php'),
-        readSource('../../../app/Http/Middleware/SetCurrentWorkspace.php'),
-    ]);
+const [
+    dashboard,
+    dashboardStyles,
+    routes,
+    navigation,
+    controller,
+    command,
+    tenantMiddleware,
+    workspaceMiddleware,
+] = await Promise.all([
+    readSource('../../../resources/js/pages/admin/dashboard.tsx'),
+    readSource('../../../resources/css/admin-dashboard-experience.css'),
+    readSource('../../../routes/growth.php'),
+    readSource('../../../resources/js/components/app-workspace-navigation.tsx'),
+    readSource(
+        '../../../app/Http/Controllers/PlatformAdmin/PlatformAdminDashboardController.php',
+    ),
+    readSource('../../../app/Console/Commands/SetupLocalPlatformAdmin.php'),
+    readSource('../../../app/Http/Middleware/SetCurrentTenant.php'),
+    readSource('../../../app/Http/Middleware/SetCurrentWorkspace.php'),
+]);
 
 void test('the platform dashboard and entry point use the platform-admin access gate', () => {
     assert.ok(
@@ -38,7 +44,9 @@ void test('platform-admin routes are independent of tenant and workspace context
     assert.ok(tenantMiddleware.includes("$request->is('admin', 'admin/*'"));
     assert.ok(workspaceMiddleware.includes("$request->is('admin', 'admin/*'"));
     assert.ok(tenantMiddleware.includes('must not require a selected tenant'));
-    assert.ok(workspaceMiddleware.includes('must not require a selected workspace'));
+    assert.ok(
+        workspaceMiddleware.includes('must not require a selected workspace'),
+    );
 });
 
 void test('the main admin surface is RTL, responsive, and respects reduced motion', () => {
