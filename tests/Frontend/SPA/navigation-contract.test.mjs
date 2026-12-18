@@ -127,8 +127,12 @@ void test('authenticated routes share the persistent app shell without global lo
 void test('route payload swaps do not animate or remount the shared content region', () => {
     assert.match(appContent, /id="main-content"/);
     assert.match(appContent, /lenya-app-content/);
-    assert.doesNotMatch(appContent, /usePage\(/);
-    assert.doesNotMatch(appContent, /useEffect\(/);
+    assert.match(appContent, /usePage\(/);
+    assert.match(appContent, /useEffect\(/);
+    assert.match(appContent, /component\.startsWith\('ai\/'\)/);
+    assert.match(appContent, /is-page-entering/);
+    assert.match(branchSetupDialog, /router\.visit\(branchesUrl/);
+    assert.match(branchSetupDialog, /onOpenChange\(false\)/);
     assert.doesNotMatch(appContent, /content\.animate\(/);
     assert.doesNotMatch(appContent, /filter:\s*'blur/);
     assert.doesNotMatch(appContent, /key=\{url\}/);
