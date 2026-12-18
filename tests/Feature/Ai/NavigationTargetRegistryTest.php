@@ -73,6 +73,19 @@ class NavigationTargetRegistryTest extends TestCase
 
         $targetKeys = array_column($result['targets'], 'key');
         $this->assertContains('workspace.store', $targetKeys);
+        $this->assertContains('workspace.store_orders', $targetKeys);
+        $this->assertContains('workspace.store_customers', $targetKeys);
+        $this->assertContains('workspace.store_suppliers', $targetKeys);
+        $this->assertContains('workspace.store_reports', $targetKeys);
+        $this->assertContains('workspace.store_purchase_payments', $targetKeys);
+        $this->assertContains('workspace.operations_catalog', $targetKeys);
+        $this->assertContains('workspace.operations_parties', $targetKeys);
+        $this->assertContains('workspace.operations_cash_register', $targetKeys);
+        $this->assertContains('workspace.operations_pos', $targetKeys);
+        $this->assertContains('workspace.payroll_components', $targetKeys);
+        $this->assertContains('workspace.payroll_time_entries', $targetKeys);
+        $this->assertContains('workspace.payroll_corrections', $targetKeys);
+        $this->assertContains('workspace.payroll_contract_revisions', $targetKeys);
         $this->assertContains('workspace.operations', $targetKeys);
         $this->assertContains('workspace.restaurant', $targetKeys);
         $this->assertContains('workspace.manufacturing', $targetKeys);
@@ -325,6 +338,7 @@ class NavigationTargetRegistryTest extends TestCase
 
         $this->assertArrayHasKey('workspace.hospitality.reservations', $targets->all());
         $this->assertArrayHasKey('workspace.hospitality.housekeeping', $targets->all());
+        $this->assertArrayHasKey('workspace.hospitality_reports', $targets->all());
         $this->assertArrayNotHasKey('workspace.restaurant.menu', $targets->all());
 
         $expectedUrl = route('workspaces.hospitality.reservations', [
