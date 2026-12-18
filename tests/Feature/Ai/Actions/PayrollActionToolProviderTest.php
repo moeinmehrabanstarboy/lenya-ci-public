@@ -5,6 +5,7 @@ namespace Tests\Feature\Ai\Actions;
 use App\Ai\Actions\ActionsServiceProvider;
 use App\Ai\Actions\Providers\PayrollActionToolProvider;
 use App\Ai\Actions\ToolRegistry;
+use App\Models\PayrollComponent;
 use App\Models\Plan;
 use App\Models\User;
 use App\Services\Tenancy\ProvisionPersonalTenant;
@@ -36,7 +37,7 @@ final class PayrollActionToolProviderTest extends TestCase
         $provider = app(PayrollActionToolProvider::class);
         $definitions = $provider->definitions($context);
 
-        $this->assertCount(1, $definitions);
+        $this->assertCount(2, $definitions);
         $this->assertSame('payroll.time_entry.create', $definitions[0]['key']);
         $registryKeys = array_column(app(ToolRegistry::class)->availableTo($context), 'key');
         $this->assertContains('payroll.time_entry.create', $registryKeys);
@@ -58,6 +59,49 @@ final class PayrollActionToolProviderTest extends TestCase
 
         $this->assertSame(0, DB::table('payroll_time_entries')->where('tenant_id', $tenant->getKey())->where('workspace_id', $workspace->getKey())->count());
         $this->assertSame(0, DB::table('ai_action_runs')->where('tenant_id', $tenant->getKey())->where('workspace_id', $workspace->getKey())->count());
+    }
+
+
+    public function test_payroll_component_directory_omits_default_amount_and_sensitive_calculation_fields(): void
+    {
+        [$owner, $tenant, $workspace, $context] = $this->createBusinessContext();
+
+        PayrollComponent::query()->create([
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $workspace->getKey(),
+            'branch_id' => null,
+            'code' => 'BASE_EARNING',
+            'name' => 'حقوق پایه',
+            'line_type' => 'earning',
+            'default_amount' => '250000.0000',
+            'is_taxable' => true,
+            'is_insurable' => true,
+            'is_active' => true,
+            'display_order' => 1,
+            'created_by' => $owner->getKey(),
+        ]);
+
+        $keys = array_column(app(ToolRegistry::class)->availableTo($context), 'key');
+        $this->assertContains('workspace.payroll.components.read', $keys);
+
+        $result = app(ToolRegistry::class)->preview(
+            'workspace.payroll.components.read',
+            [],
+            $context,
+        );
+
+        $this->assertSame(1, $result['total']);
+        $this->assertFalse($result['truncated']);
+        $this->assertCount(1, $result['components']);
+        $this->assertSame('BASE_EARNING', $result['components'][0]['code']);
+        $this->assertSame('حقوق پایه', $result['components'][0]['name']);
+        $this->assertSame('earning', $result['components'][0]['line_type']);
+        $this->assertSame('همه شعب', $result['components'][0]['branch_name']);
+
+        $encoded = json_encode($result, JSON_THROW_ON_ERROR | JSON_UNESCAPED_UNICODE);
+        foreach (['250000.0000', 'default_amount', 'is_taxable', 'is_insurable', 'employee_id'] as $sensitiveField) {
+            $this->assertStringNotContainsString($sensitiveField, $encoded);
+        }
     }
 
     public function test_payroll_write_tool_is_filtered_for_members_without_payroll_manage(): void
