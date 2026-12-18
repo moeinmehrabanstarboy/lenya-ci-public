@@ -2332,13 +2332,13 @@ class FinancialDocumentService
                 : $today;
         }
 
-        if (! is_string($value) || preg_match('/^\\d{4}-\\d{2}-\\d{2}$/', $value) !== 1) {
+        if (! is_string($value) || preg_match('/^\d{4}-\d{2}-\d{2}$/', $value) !== 1) {
             throw ValidationException::withMessages([$field => 'تاریخ باید به قالب سال-ماه-روز باشد.']);
         }
 
         try {
             $date = CarbonImmutable::parse($value, $timezone);
-        } catch (\\Throwable) {
+        } catch (\Throwable) {
             throw ValidationException::withMessages([$field => 'تاریخ انتخاب‌شده معتبر نیست.']);
         }
 
