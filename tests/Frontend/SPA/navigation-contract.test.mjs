@@ -32,6 +32,7 @@ const [
     navMain,
     dashboard,
     aiExperience,
+    aiExperienceStyles,
     operationsLive,
     reservationWizard,
     dataExchangeImport,
@@ -70,6 +71,10 @@ const [
     ),
     readFile(
         new URL('../../../resources/js/components/ai/lenya-ai-experience.tsx', import.meta.url),
+        'utf8',
+    ),
+    readFile(
+        new URL('../../../resources/js/components/ai/lenya-ai-experience.css', import.meta.url),
         'utf8',
     ),
     readFile(
@@ -146,6 +151,14 @@ void test('route payload swaps do not animate or remount the shared content regi
     assert.doesNotMatch(appContent, /content\.animate\(/);
     assert.doesNotMatch(appContent, /filter:\s*'blur/);
     assert.doesNotMatch(appContent, /key=\{url\}/);
+});
+
+
+void test('assistant workspace participates in the shared shell instead of covering it', () => {
+    const rootRule = aiExperienceStyles.match(/\.lenya-ai-experience\s*\{([^}]+)\}/)?.[1] ?? '';
+    assert.match(rootRule, /position:\s*relative/);
+    assert.doesNotMatch(rootRule, /position:\s*fixed/);
+    assert.doesNotMatch(aiExperienceStyles, /body:has\(\.lenya-ai-experience\)\s*\{\s*overflow:\s*hidden/);
 });
 
 void test('secondary workspace and assistant navigation stay inside the Inertia router', () => {
