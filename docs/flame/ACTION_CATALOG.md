@@ -19,13 +19,13 @@ This catalog records the tool definitions found in the current provider source f
 
 - `ActionsToolProvider`: **38** definitions (29 read, 9 write).
 - `SharedOperationsActionToolProvider`: **22** approved write definitions.
-- `VerticalOperationsActionToolProvider`: **32** approved workflow write definitions.
+- `VerticalOperationsActionToolProvider`: **33** approved workflow write definitions.
 - `ProjectAccountingActionToolProvider`: **3** approved draft/create writes (the fourth project create action is registered in ActionsToolProvider).
 - `ManufacturingActionToolProvider`: **4** approved draft/configuration writes.
 - `LoyaltyActionToolProvider`: **4** approved tier/reward/draft-campaign writes.
 - `PayrollActionToolProvider`: **2** definitions (1 read, 1 approved write).
 - Read/context providers add 3 profile-scoped vertical module summaries, 1 generic vertical-record read, 7 private personal-finance reads, 1 Loyalty aggregate read, 1 bounded Gaming reports read, 1 form-draft tool and 1 navigation tool.
-- Total distinct source-level keys after the financial-account, budget, category, dining-table and gaming-station lifecycle tranches: **120**; 75 are executable writes. The conversation-level list is filtered dynamically and the model tool list has a configurable maximum.
+- Total distinct source-level keys after the financial-account, budget, category, dining-table and gaming-station lifecycle tranches: **121**; 76 are executable writes. The conversation-level list is filtered dynamically and the model tool list has a configurable maximum.
 - `ToolRegistry` is the validated lifecycle registry for executable tools. `AiExtensionRegistry` supplies the broader model-facing catalog, including read-only, navigation and form-draft providers. They serve different parts of the runtime and should not be treated as interchangeable.
 
 ## Workspace ActionProvider definitions
@@ -333,6 +333,7 @@ All four actions use strict schemas, non-mutating previews, explicit approval, s
 | Tool key | Domain service | Permission | Allowed transition scope | Boundary |
 |---|---|---|---|---|
 | `hospitality.housekeeping.task.transition` | `HospitalityService::transitionHousekeepingTask` | `hospitality.manage` | `in_progress`, `inspection`, `completed` | Existing task only; requires expected revision and reason; branch scope is derived from trusted context. |
+| `hospitality.housekeeping.task.assign` | `HospitalityService::assignHousekeepingTask` | `hospitality.manage` | Exact unique active branch-staff name is resolved server-side; task revision and open status checked; explicit approval and idempotency |
 | `restaurant.waitlist.transition` | `RestaurantService::transitionWaitlistEntry` | `restaurant.manage` | `ready`, `cancelled` | Existing waitlist entry only; requires expected revision and reason; no table assignment or guest-contact side effect is exposed. |
 | `gaming.waitlist.transition` | `GamingCenterService::transitionWaitlistEntry` | `gaming.manage` | `ready`, `cancelled` | Existing waitlist entry only; requires expected revision and reason; station assignment is intentionally excluded. |
 
@@ -463,3 +464,8 @@ The earlier modifier-only action is generalized as `restaurant.menu_state.transi
 ## Gaming reservation confirmation — 2026-12-18
 
 `gaming.reservation.confirm` lets an authorized Gaming manager confirm a pending reservation and assign a compatible available station. The model must read the reservation and station selectors from the same accessible branch. Preview checks reservation status/revision, station ownership/availability, device type, capacity and any preferred-station constraint; `GamingCenterService::confirmReservation` rechecks active sessions, overlapping reservations and assigned waitlist entries under locks, then records an audit event. Explicit approval and idempotency are required. Guest identity/contact data is never included in the read contract or preview. Cancellation, no-show, arrival and session start/end remain separately controlled.
+
+
+## Hospitality housekeeping assignment — 2026-12-18
+
+`hospitality.housekeeping.task.assign` assigns an open branch housekeeping task to one active branch member. The model uses a task selector/revision from `vertical.records.read` and an exact name from `workspace.branch.staff.read`; the server resolves that name to exactly one active branch membership and rejects missing or ambiguous matches. The employee ID is never exposed in model-facing output. `HospitalityService::assignHousekeepingTask` rechecks branch membership, task status/revision, idempotency and audit under lock. Preview and explicit approval are required. The tool does not alter compensation, HR records or access roles.
