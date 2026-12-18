@@ -641,3 +641,15 @@
 - Automated tests/build/browser checks have not been executed in this GitHub-only environment; no passing result is claimed. Run `npm run test:frontend:contracts`, `npm run types:check`, `npm run build`, and the local WAMP route check.
 - `main` was verified at `0339f608ea3055254128e7008210a1311838a14d` and was not modified. No merge, rebase or cherry-pick.
 - Next: verify exact-head CI and confirm both `/announcements` and `/admin/growth/announcements` in the local browser after pulling `development`.
+
+### CI formatting correction — 2026-12-18
+
+- Rechecked refs before continuing: development `2ae60264431cb10cb635e72aba9dfd2adaad23ce`; main `0339f608ea3055254128e7008210a1311838a14d`.
+- Growth backend validation confirmed 60/60 focused feature tests passed (659 assertions), but Laravel Pint rejected the pre-existing single-line conditional in `PlatformAnnouncementController.php`.
+- Added braces and formatted the conditional; no runtime behavior or notification data contract changed.
+- Formatting correction commit: `0c5e80fe3e14203570456d1bcd4262b1bf2a45f4`.
+- The development frontend formatter had already succeeded and produced `2ae60264431cb10cb635e72aba9dfd2adaad23ce` from the implementation/checkpoint commits `ff243b0e29103e3b652d25f783ab7ac72af8f3fd` and `1f256c52eea6ca4ce131e11c8ed7e06753ed1fe5`.
+- Exact-head security audit passed on the preceding checkpoint head. The full tests, SQLite suite, frontend contracts/build and other database/browser jobs were still running or pending; no full green result is claimed.
+- Files changed in this correction: `app/Http/Controllers/Growth/PlatformAnnouncementController.php`, and this checkpoint.
+- Next: verify current-head Pint, frontend contract/type/build, full SQLite and MySQL workflows. Local WAMP browser confirmation is not available from this environment.
+- Main remains `0339f608ea3055254128e7008210a1311838a14d`, unchanged; all work stays on development; no merge.
