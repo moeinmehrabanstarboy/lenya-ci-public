@@ -102,11 +102,17 @@ final class ToolSchemaValidator
                 return;
             }
 
-            if (isset($schema['pattern'])
-                && (! is_string($schema['pattern']) || @preg_match($schema['pattern'], $value) !== 1)) {
-                $errors[$path] = 'The string format is invalid.';
+            if (isset($schema['pattern'])) {
+                $pattern = $schema['pattern'];
+                $regex = is_string($pattern) && preg_match('/^[~#%\\/!;@].*[~#%\\/!;@][imsxADSUXJu]*$/s', $pattern) === 1
+                    ? $pattern
+                    : (is_string($pattern) ? '~'.str_replace('~', '\\~', $pattern).'~u' : '');
 
-                return;
+                if ($regex === '' || @preg_match($regex, $value) !== 1) {
+                    $errors[$path] = 'The string format is invalid.';
+
+                    return;
+                }
             }
 
             if (($schema['format'] ?? null) === 'date') {
@@ -117,6 +123,25 @@ final class ToolSchemaValidator
                     || ($dateErrors !== false && ($dateErrors['warning_count'] > 0 || $dateErrors['error_count'] > 0))
                     || $date->format('Y-m-d') !== $value) {
                     $errors[$path] = 'Expected a valid ISO date (YYYY-MM-DD).';
+                }
+            }
+
+            if (($schema['format'] ?? null) === 'date-time') {
+                $dateTimePattern = '/^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(?:\\.\\d+)?(?:Z|[+-]\\d{2}:\\d{2})$/D';
+                $dateTime = false;
+                if (preg_match($dateTimePattern, $value) === 1) {
+                    try {
+                        $parsedDateTime = new \\DateTimeImmutable($value);
+                        $dateTime = $parsedDateTime->format('Y-m-d\\\\TH:i:s') === substr($value, 0, 19)
+                            ? $parsedDateTime
+                            : false;
+                    } catch (\\Throwable) {
+                        $dateTime = false;
+                    }
+                }
+
+                if ($dateTime === false) {
+                    $errors[$path] = 'Expected a valid RFC 3339 date-time.';
                 }
             }
 
