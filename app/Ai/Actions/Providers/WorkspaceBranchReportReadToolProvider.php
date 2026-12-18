@@ -348,7 +348,7 @@ final class WorkspaceBranchReportReadToolProvider implements ExecutableAiToolPro
     }
 
     /** @param array<string, mixed> $trustedContext
-     * @return array{0: User, 1: Tenant, 2: Workspace}|null
+     * @return array{0: User, 1: Tenant, 2: Workspace, 3: string}|null
      */
     private function workspaceScope(array $trustedContext): ?array
     {
@@ -442,12 +442,4 @@ final class WorkspaceBranchReportReadToolProvider implements ExecutableAiToolPro
             ->exists();
     }
 
-    /** @param array<string, mixed> $trustedContext
-     * @return array{0: User, 1: Tenant, 2: Workspace}
-     */
-    private function workspaceScopeOrFail(array $trustedContext): array
-    {
-        return $this->workspaceScope($trustedContext)
-            ?? throw new AuthorizationException('A trusted active business Workspace is required.');
-    }
 }
