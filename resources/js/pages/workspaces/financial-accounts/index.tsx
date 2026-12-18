@@ -771,10 +771,7 @@ export default function WorkspaceFinancialAccounts({
                                                 )}
                                                 <div className="space-y-2">
                                                     <Label
-                                                        htmlFor={
-                                                            'edit-institution-'
-                                                            account.id
-                                                        }
+                                                        htmlFor={'edit-institution-' + account.id}
                                                     >
                                                         بانک یا مؤسسه
                                                     </Label>

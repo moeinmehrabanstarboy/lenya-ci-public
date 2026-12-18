@@ -436,9 +436,17 @@ export default function PersonalFinanceAccounts({
                                     : ''}
                             </p>
                             {account.sharedWorkspaces &&
-                                account.sharedWorkspaces.some((name) => name !== workspace.name) && (
+                                account.sharedWorkspaces.some(
+                                    (name) => name !== workspace.name,
+                                ) && (
                                     <p className="mt-2 text-xs leading-5 text-muted-foreground">
-                                        در کسب‌وکارهای شما: {account.sharedWorkspaces.filter((name) => name !== workspace.name).join('، ')}
+                                        در کسب‌وکارهای شما:{' '}
+                                        {account.sharedWorkspaces
+                                            .filter(
+                                                (name) =>
+                                                    name !== workspace.name,
+                                            )
+                                            .join('، ')}
                                     </p>
                                 )}
                             <div className="mt-4 flex flex-wrap justify-between gap-2 border-t pt-3">
