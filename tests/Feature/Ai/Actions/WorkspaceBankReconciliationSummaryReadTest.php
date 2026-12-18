@@ -115,7 +115,7 @@ final class WorkspaceBankReconciliationSummaryReadTest extends TestCase
     {
         [$owner, , $workspace] = $this->createFinancialWorkspace();
 
-        $this->expectException(\\Illuminate\\Validation\\ValidationException::class);
+        $this->expectException(\Illuminate\Validation\ValidationException::class);
         app(FinancialDocumentService::class)->assistantBankReconciliationSummary(
             (int) $workspace->getKey(),
             $owner,
