@@ -323,3 +323,8 @@ The private-account navigation allowlist now includes the authenticated user's p
 ## Hospitality folio status summary — 2026-12-18
 
 The `vertical.records.read` tool now accepts the Hospitality-only `folio_summary` section. It groups the bounded stay sample by folio status and returns counts only. Guest identity, folio IDs, line items, balances, taxes, payments, ledger references and monetary values are excluded. The summary inherits the active Hospitality profile, tenant/workspace and branch checks; source truncation remains explicitly reported. A regression test verifies the section contract and absence of sensitive field names; final execution remains pending.
+
+
+## Restaurant menu item update — 2026-12-18
+
+The approved vertical action provider now exposes `restaurant.menu_item.update` for users with the active Restaurant profile and `restaurant.manage`. The model must first read the menu and use its opaque `selector_id`, `category_selector_id` and revision; the write requires the expected revision, target category, name and price, then delegates to `RestaurantService::updateMenuEntity`. The action remains preview-only until explicit approval, rechecks Workspace/profile/branch access, and uses the action lifecycle's idempotency key plus the service's immutable configuration event. The menu read returns only opaque selectors, revision and safe labels; it still excludes guest data and does not expose a customer/payment operation. A lifecycle regression test covers preview non-mutation, approval, revision increment and replay. Final test execution remains pending.
