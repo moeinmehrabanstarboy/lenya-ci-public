@@ -93,6 +93,7 @@ Project budget remains metadata; stages and contracts are draft-only. WBS approv
 | manufacturing.work_center.create | ManufacturingService::storeWorkCenter | manufacturing.manage | Required |
 | manufacturing.work_station.create | ManufacturingService::storeWorkStation | manufacturing.manage | Required |
 | manufacturing.bom.draft.create | ManufacturingService::storeBom | manufacturing.manage | Required |
+| manufacturing.bom.operation.draft.create | ManufacturingService::addBomOperation | manufacturing.view, manufacturing.manage | Required |
 | manufacturing.production_order.draft.create | ManufacturingService::createProductionOrder | manufacturing.manage | Required |
 | manufacturing.production_order.schedule | ManufacturingService::planOrderSchedule | manufacturing.manage | Required |
 | manufacturing.production_order.materials.reserve | ManufacturingService::reserveMaterials | manufacturing.manage | Required |
@@ -104,7 +105,7 @@ Project budget remains metadata; stages and contracts are draft-only. WBS approv
 
 Each action is a distinct approval-gated run. The lifecycle recomputes the preview before execution and invalidates approval when the preview snapshot changes. The domain service remains authoritative for current status, branch access, stock, capacity, quantity, idempotency and WIP validation. The detail-read tool exposes material/operation selectors only to the model for exact same-order follow-up calls.
 
-Cancellation, WIP reversal, direct costs, employee time logs, BOM approval and costing/ledger settings remain unavailable through Flame.
+The draft-BOM operation writer accepts only a standard duration and fixes labor/overhead rates to zero. Cancellation, WIP reversal, direct costs, employee time logs, BOM approval and costing/ledger settings remain unavailable through Flame.
 ## Newly exposed Hospitality, Restaurant and Gaming configuration writes
 
 | Tool key | Domain service | Permission | Approval |
@@ -411,7 +412,7 @@ The Budgets page now supports active expense-category lookup, approval-gated bud
 
 ## Exact provider inventory reconciliation — 2026-12-18
 
-The registered provider source now contains **135 distinct model-facing tool keys**, of which **90 are approval-gated business writes**: ActionsToolProvider 41; SharedOperationsActionToolProvider 22 writes; VerticalOperationsActionToolProvider 36 writes; ProjectAccountingActionToolProvider 3 writes; ManufacturingActionToolProvider 11 writes; LoyaltyActionToolProvider 4 writes; PayrollActionToolProvider 2 (1 read / 1 write); PersonalFinanceReadToolProvider 1; PersonalFinancePageReadToolProvider 6; VerticalOperationsReadToolProvider 5 (3 module summaries, 1 generic record read, 1 Gaming reports read); LoyaltyReadToolProvider 1; FormsToolProvider 1; NavigationToolProvider 1; WorkflowSequenceToolProvider 1 approval-gated write. Counts represent registered source keys, not per-user availability; forms.draft.create remains a temporary draft rather than a business write. Counts represent distinct model-facing keys, not per-user availability; `forms.draft.create` is a temporary draft rather than a business write.
+The registered provider source now contains **136 distinct model-facing tool keys**, of which **91 are approval-gated business writes**: ActionsToolProvider 41; SharedOperationsActionToolProvider 22 writes; VerticalOperationsActionToolProvider 36 writes; ProjectAccountingActionToolProvider 3 writes; ManufacturingActionToolProvider 11 writes; LoyaltyActionToolProvider 4 writes; PayrollActionToolProvider 2 (1 read / 1 write); PersonalFinanceReadToolProvider 1; PersonalFinancePageReadToolProvider 6; VerticalOperationsReadToolProvider 5 (3 module summaries, 1 generic record read, 1 Gaming reports read); LoyaltyReadToolProvider 1; FormsToolProvider 1; NavigationToolProvider 1; WorkflowSequenceToolProvider 1 approval-gated write. Counts represent registered source keys, not per-user availability; forms.draft.create remains a temporary draft rather than a business write. Counts represent distinct model-facing keys, not per-user availability; `forms.draft.create` is a temporary draft rather than a business write.
 
 
 ## Financial category configuration — 2026-12-18

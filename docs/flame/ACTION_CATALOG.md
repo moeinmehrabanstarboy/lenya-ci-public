@@ -25,7 +25,7 @@ This catalog records the tool definitions found in the current provider source f
 - `LoyaltyActionToolProvider`: **4** approved tier/reward/draft-campaign writes.
 - `PayrollActionToolProvider`: **2** definitions (1 read, 1 approved write).
 - Read/context providers add 3 profile-scoped vertical module summaries, 1 generic vertical-record read, 7 private personal-finance reads, 1 Loyalty aggregate read, 1 bounded Gaming reports read, 1 form-draft tool and 1 navigation tool.
-- Total distinct source-level model-facing keys after the Manufacturing production execution tranche: **135**; 90 are approval-gated business write definitions. `forms.draft.create` is a temporary data-collection draft, not an executable business write. The conversation-level list is filtered dynamically and the model tool list has a configurable maximum.
+- Total distinct source-level model-facing keys after the Manufacturing BOM operation tranche: **136**; 91 are approval-gated business write definitions. `forms.draft.create` is a temporary data-collection draft, not an executable business write. The conversation-level list is filtered dynamically and the model tool list has a configurable maximum.
 - `ToolRegistry` is the validated lifecycle registry for executable tools. `AiExtensionRegistry` supplies the broader model-facing catalog, including read-only, navigation and form-draft providers. They serve different parts of the runtime and should not be treated as interchangeable.
 
 ## Workspace ActionProvider definitions
@@ -157,6 +157,7 @@ All production-order writes below use ManufacturingActionToolProvider, invoke th
 | manufacturing.work_center.create | ManufacturingService::storeWorkCenter | Branch/workspace scope and shift-capacity checks | Required / manufacturing.manage |
 | manufacturing.work_station.create | ManufacturingService::storeWorkStation | Active parent work center and branch scope | Required / manufacturing.manage |
 | manufacturing.bom.draft.create | ManufacturingService::storeBom | Draft only; no BOM approval or stock movement | Required / manufacturing.manage |
+| manufacturing.bom.operation.draft.create | ManufacturingService::addBomOperation | Adds a zero-rate step only to a draft BOM; center/station membership and branch scope rechecked | Required / manufacturing.view + manufacturing.manage |
 | manufacturing.production_order.draft.create | ManufacturingService::createProductionOrder | Planned order only, approved BOM and active warehouse | Required / manufacturing.manage |
 | manufacturing.production_order.schedule | ManufacturingService::planOrderSchedule | Capacity-aware schedule revision; active work-center calendars and branch scope rechecked | Required / manufacturing.manage |
 | manufacturing.production_order.materials.reserve | ManufacturingService::reserveMaterials | Real inventory reservation; stock and branch are rechecked | Required / manufacturing.manage |
@@ -166,7 +167,7 @@ All production-order writes below use ManufacturingActionToolProvider, invoke th
 | manufacturing.production_order.output.record | ManufacturingService::recordOutput | Actual finished-goods receipt and WIP capitalization; active warehouse and positive WIP | Required / manufacturing.view + manufacturing.manage + finance.manage |
 | manufacturing.production_order.operation.transition | ManufacturingService::updateOperationStatus | Start/complete one operation belonging to selected in-progress order | Required / manufacturing.manage |
 
-The order detail read now returns model-only selector_id values for material and operation rows and the reserved material quantity. These fields are follow-up inputs only and must never be shown to the user. Scheduling, reservation, state transitions, material issue, output receipt and completion each have separate action runs and explicit approvals; approving a workflow parent does not approve a child action.
+The draft-BOM operation action adds a standard-time-only step with labor_rate and overhead_rate fixed to zero; costing rates remain human-controlled behind finance-specific controls. The order detail read now returns model-only selector_id values for material and operation rows and the reserved material quantity. These fields are follow-up inputs only and must never be shown to the user. Scheduling, reservation, state transitions, material issue, output receipt and completion each have separate action runs and explicit approvals; approving a workflow parent does not approve a child action.
 
 Not exposed through Flame: production-order cancellation, WIP reversal, direct-cost posting, employee/operator time logs, BOM approval, costing-policy changes and ledger-account mapping changes. These remain human-controlled until dedicated permission and approval designs are added.
 ## Vertical operations actions
