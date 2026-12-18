@@ -259,6 +259,7 @@ const page = {
         ...componentProps,
         auth: { user: null },
         growth: { isPlatformAdmin: true },
+        announcements: { unreadCount: 0, recent: [] },
         sidebarOpen: true,
         errors: {},
     },
