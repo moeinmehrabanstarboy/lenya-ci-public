@@ -460,3 +460,8 @@ The existing read and write catalog is intentionally narrower than the 51-page r
 ## Workspace Financial Accounts read coverage — 2026-12-18
 
 The Workspace Financial Accounts page now has `finance.accounts.read`. The provider returns a maximum of 100 account directory rows, requires finance.view, pins tenant/workspace membership, and filters branch members to active branch assignments (workspace-wide accounts are not visible to branch-only roles). The allowlist excludes institution name, account number, reference hint, balances and ledger links. Automated regression coverage is added in `FinancialAccountDirectoryReadToolTest`; execution is deferred to final verification.
+
+
+## Payroll component directory read coverage — 2026-12-18
+
+The shared Payroll components module is now covered by `workspace.payroll.components.read`, which returns a maximum of 100 active components with code, name, earning/deduction type and branch label. The query reuses PayrollAuthorization branch scope; default amount, taxable/insurable flags, formulas and employee details are excluded. Regression assertions are included in PayrollActionToolProviderTest; tests remain deferred to final verification.
