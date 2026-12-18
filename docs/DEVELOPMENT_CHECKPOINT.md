@@ -310,3 +310,19 @@
 - Pending exact-head CI after this change: SQLite/PHPUnit, static/Pint, OpenAPI/frontend contracts/build, MySQL 8.4, browser/API, document intelligence and Security.
 - `main` remains `0339f608ea3055254128e7008210a1311838a14d`; feature branch remains `aca7881bdc28be27468d42f97ec5ce34a8b91011`; PR #166 remains Draft/open/unmerged. No merge, rebase or cherry-pick.
 - Next: verify this exact-head CI, then continue with draft WBS stage updates only after preserving existing budgets for callers without finance-view/manage access and validating stage/revision ownership.
+
+
+## All business-profile review workspaces and branch staff — 2026-12-18
+
+- Working branch: development. Baseline before this tranche: 0606bc0957df1f9934ed62dc0191d53cb8daa8a7.
+- Extended app/Console/Commands/CreateLocalReviewUsers.php to enumerate WorkspaceProfileCatalog::all() and create one real Growth-plan business Workspace for every catalog profile, with one active main Branch each.
+- The catalog contains 14 entries: 13 concrete occupation profiles across commercial, industrial and contracting families, plus the generic commercial.legacy / other-commercial compatibility profile. The command intentionally includes all 14 catalog entries.
+- Each generated Organization receives the matching profile's canonical business_type, industry_type or contracting_type values. Workspaces are owned by the existing review.growth@lenya.test account on its legacy Growth plan; the plan's business_workspaces entitlement is multi. Each workspace has one branch, staying within the per-workspace branch quota.
+- The single review.branch@lenya.test employee account is attached with active tenant membership, active workspace membership and the employee branch role in all 14 profile branches. It remains attached to the existing Business-plan review workspace branch too (15 employee branch memberships total).
+- The previous command's two reserved Growth placeholder workspaces are safely repurposed as the first two catalog profiles when found; no workspaces or branches are deleted. Re-running the command reuses canonical profile IDs/slugs and does not create duplicates.
+- The command's summary now prints all profile names, profile IDs, Workspace IDs and Branch IDs. It does not print the password; the password is supplied using the --password option.
+- Updated tests/Feature/LocalReviewUsersCommandTest.php to assert all catalog profile IDs, organization profile attributes, one active main branch per profile workspace, employee memberships across all 14 profiles plus the separate Business test workspace, and rerun idempotency.
+- Source review confirmed the profile migration makes Organization.business_type nullable and adds nullable industry_type / contracting_type, allowing industrial, contracting and generic legacy profile records to be represented correctly.
+- Exact-head CI for implementation commit 24c81e7e495744678e3cc1a6cd0ebeac67d0bd4c: security-audit and operations-mysql were in progress; tests were pending at the latest poll. No passing result is claimed yet. PHP/Laravel test execution and local WAMP seeding have not been performed in this GitHub-only environment.
+- Latest development HEAD: 24c81e7e495744678e3cc1a6cd0ebeac67d0bd4c. Latest main observed: 0339f608ea3055254128e7008210a1311838a14d (unchanged). All changes are on development; no merge, rebase or cherry-pick.
+- Next: verify exact-head CI and address only failures confirmed by its logs; then run git pull --ff-only origin development, php artisan migrate, and php artisan lenya:seed-review-users --password=12345678 on the local WAMP checkout.
