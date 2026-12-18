@@ -28,6 +28,8 @@ export function AppContent({
 }: Props) {
     const { component, url } = usePage();
     const currentPath = pathnameOf(url);
+    const navigationContext = useRef({ component, currentPath });
+    navigationContext.current = { component, currentPath };
     const previousPage = useRef({ component, url });
     const pendingVisit = useRef<string | null>(null);
     const loadingTimer = useRef<number | null>(null);
@@ -64,22 +66,22 @@ export function AppContent({
             if (feedbackClearTimer.current !== null) return;
 
             const now = window.performance.now();
-            const progressElapsed = navigationStartedAt.current === null
-                ? ROUTE_PROGRESS_MIN_DURATION_MS
-                : now - navigationStartedAt.current;
-            const skeletonElapsed = skeletonVisibleAt.current === null
-                ? ROUTE_SKELETON_MIN_VISIBLE_MS
-                : now - skeletonVisibleAt.current;
+            const progressElapsed =
+                navigationStartedAt.current === null
+                    ? ROUTE_PROGRESS_MIN_DURATION_MS
+                    : now - navigationStartedAt.current;
             const progressRemaining = Math.max(
                 0,
                 ROUTE_PROGRESS_MIN_DURATION_MS - progressElapsed,
             );
-            const skeletonRemaining = skeletonVisibleAt.current === null
-                ? 0
-                : Math.max(
-                      0,
-                      ROUTE_SKELETON_MIN_VISIBLE_MS - skeletonElapsed,
-                  );
+            const skeletonRemaining =
+                skeletonVisibleAt.current === null
+                    ? 0
+                    : Math.max(
+                          0,
+                          ROUTE_SKELETON_MIN_VISIBLE_MS -
+                              (now - skeletonVisibleAt.current),
+                      );
             const remaining = Math.max(progressRemaining, skeletonRemaining);
 
             if (remaining === 0) {
@@ -106,10 +108,11 @@ export function AppContent({
                 String(visit.url),
                 window.location.origin,
             );
+            const context = navigationContext.current;
             if (
                 destination.origin !== window.location.origin ||
-                destination.pathname === currentPath ||
-                component.startsWith('ai/') ||
+                destination.pathname === context.currentPath ||
+                context.component.startsWith('ai/') ||
                 destination.pathname === '/ai' ||
                 destination.pathname.startsWith('/ai/')
             ) {
@@ -150,12 +153,13 @@ export function AppContent({
             clearLoadingTimer();
             if (feedbackClearTimer.current !== null) {
                 window.clearTimeout(feedbackClearTimer.current);
+                feedbackClearTimer.current = null;
             }
             removeStartListener();
             removeFinishListener();
             removeNavigateListener();
         };
-    }, [component, currentPath]);
+    }, []);
 
     useEffect(() => {
         const previous = previousPage.current;
