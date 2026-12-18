@@ -49,10 +49,15 @@ final class ManufacturingActionToolProviderTest extends TestCase
             'manufacturing.production_order.material.consume',
             'manufacturing.production_order.output.record',
             'manufacturing.production_order.operation.transition',
+            'manufacturing.bom.operation.draft.create',
         ], $keys);
         $this->assertSame(
             ['manufacturing.view', 'manufacturing.manage'],
             $definitions[4]['permissions'],
+        );
+        $this->assertSame(
+            ['manufacturing.view', 'manufacturing.manage'],
+            $definitions[11]['permissions'],
         );
         $this->assertSame(
             ['manufacturing.view', 'manufacturing.manage', 'finance.manage'],

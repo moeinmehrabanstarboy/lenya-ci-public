@@ -85,6 +85,20 @@ class ManufacturingOrdersReadToolTest extends TestCase
             ]],
             'idempotency_key' => 'ai-reader-bom-create-000001',
         ]);
+        $bomOperationPreview = app(ActionLifecycleService::class)->createPreview(
+            'manufacturing.bom.operation.draft.create',
+            [
+                'bom_id' => $bomId,
+                'work_center_id' => $centerId,
+                'name' => 'بسته‌بندی نهایی',
+                'standard_minutes' => '15',
+            ],
+            'manufacturing-bom-operation-preview-0001',
+            $context,
+        );
+        $this->assertSame('pending_approval', $bomOperationPreview->status);
+        $this->assertSame('manufacturing.bom.operation.draft.create', $bomOperationPreview->tool_key);
+
         $manufacturing->addBomOperation($workspace->getKey(), $owner, $bomId, [
             'work_center_id' => $centerId,
             'name' => 'مونتاژ نهایی',

@@ -37,6 +37,7 @@ final class ManufacturingActionToolProvider implements ExecutableAiToolProvider
         'manufacturing.production_order.material.consume' => 'ثبت مصرف مواد اولیه',
         'manufacturing.production_order.output.record' => 'ثبت خروجی تولید',
         'manufacturing.production_order.operation.transition' => 'تغییر وضعیت مرحله تولید',
+        'manufacturing.bom.operation.draft.create' => 'افزودن مرحله به پیش‌نویس فرمول ساخت',
     ];
 
     public function __construct(
@@ -176,7 +177,37 @@ final class ManufacturingActionToolProvider implements ExecutableAiToolProvider
                 ],
             ],
             ...$this->productionOrderActionDefinitions($base),
+            ...$this->bomActionDefinitions($base),
         ];
+    }
+
+    /**
+     * @param array<string, mixed> $base
+     * @return list<array<string, mixed>>
+     */
+    private function bomActionDefinitions(array $base): array
+    {
+        return [[
+            ...$base,
+            'risk' => 'medium',
+            'rate_limit_per_minute' => 3,
+            'permissions' => ['manufacturing.view', 'manufacturing.manage'],
+            'key' => 'manufacturing.bom.operation.draft.create',
+            'title' => self::TITLES['manufacturing.bom.operation.draft.create'],
+            'description' => 'Add one zero-rate operational step to an existing draft BOM. The BOM, active work center and optional station are revalidated in the authorized workspace; non-zero labor or overhead costing rates remain unavailable through this tool.',
+            'input_schema' => [
+                'type' => 'object',
+                'additionalProperties' => false,
+                'required' => ['bom_id', 'work_center_id', 'name', 'standard_minutes'],
+                'properties' => [
+                    'bom_id' => ['type' => 'integer', 'minimum' => 1],
+                    'work_center_id' => ['type' => 'integer', 'minimum' => 1],
+                    'work_station_id' => ['type' => 'integer', 'minimum' => 1],
+                    'name' => ['type' => 'string', 'minLength' => 1, 'maxLength' => 160],
+                    'standard_minutes' => ['type' => 'string', 'pattern' => '^[0-9]{1,8}(?:\\\\.[0-9]{1,4})?$'],
+                ],
+            ],
+        ]];
     }
 
     /**
@@ -313,6 +344,10 @@ final class ManufacturingActionToolProvider implements ExecutableAiToolProvider
             throw new AuthorizationException('The requested manufacturing action is unavailable.');
         }
 
+        if ($toolKey === 'manufacturing.bom.operation.draft.create') {
+            return $this->previewBomOperationAction($arguments, $trustedContext);
+        }
+
         if (in_array($toolKey, self::PRODUCTION_ORDER_ACTION_KEYS, true)) {
             return $this->previewProductionOrderAction($toolKey, $arguments, $trustedContext);
         }
@@ -344,6 +379,10 @@ final class ManufacturingActionToolProvider implements ExecutableAiToolProvider
      */
     public function execute(string $toolKey, array $arguments, array $trustedContext): array
     {
+        if ($toolKey === 'manufacturing.bom.operation.draft.create') {
+            return $this->executeBomOperationAction($arguments, $trustedContext);
+        }
+
         if (in_array($toolKey, self::PRODUCTION_ORDER_ACTION_KEYS, true)) {
             return $this->executeProductionOrderAction($toolKey, $arguments, $trustedContext);
         }
@@ -374,6 +413,70 @@ final class ManufacturingActionToolProvider implements ExecutableAiToolProvider
                 : (str_contains($toolKey, 'work_station') ? 'work_station'
                     : (str_contains($toolKey, '.bom.') ? 'bom' : 'production_order')),
             'status' => str_contains($toolKey, '.bom.') ? 'draft_created' : (str_contains($toolKey, 'production_order') ? 'planned' : 'created'),
+        ];
+    }
+
+    /** @param array<string, mixed> $arguments
+     * @param array<string, mixed> $trustedContext
+     * @return array<string, mixed>
+     */
+    private function previewBomOperationAction(array $arguments, array $trustedContext): array
+    {
+        [$actor, , $workspace] = $this->workspaceScopeOrFail($trustedContext);
+        $workStationId = isset($arguments['work_station_id']) ? (int) $arguments['work_station_id'] : null;
+        $context = $this->manufacturing->assistantBomOperationPreview(
+            (int) $workspace->getKey(),
+            (int) $arguments['bom_id'],
+            (int) $arguments['work_center_id'],
+            $workStationId,
+            $actor,
+        );
+
+        $station = $context['work_station_name'] !== null
+            ? '، ایستگاه «'.$context['work_station_name'].'»'
+            : '';
+
+        $subject = 'مرحله «'.trim((string) $arguments['name']).'» برای '.$context['product_name'];
+        return [
+            'operation' => 'manufacturing.bom.operation.draft.create',
+            'workspace_name' => mb_substr((string) $workspace->name, 0, 180, 'UTF-8'),
+            'subject_name' => mb_substr($subject, 0, 180, 'UTF-8'),
+            'summary' => mb_substr(
+                'افزودن مرحله با زمان استاندارد '.(string) $arguments['standard_minutes'].' دقیقه به '.$context['bom_name'].'، مرکز «'.$context['work_center_name'].'»'.$station.'؛ نرخ دستمزد و سربار صفر است و هیچ بهای مالی ثبت نمی‌شود.',
+                0,
+                400,
+                'UTF-8',
+            ),
+        ];
+    }
+
+    /** @param array<string, mixed> $arguments
+     * @param array<string, mixed> $trustedContext
+     * @return array<string, mixed>
+     */
+    private function executeBomOperationAction(array $arguments, array $trustedContext): array
+    {
+        [$actor, , $workspace] = $this->workspaceScopeOrFail($trustedContext);
+        $id = $this->manufacturing->addBomOperation(
+            (int) $workspace->getKey(),
+            $actor,
+            (int) $arguments['bom_id'],
+            [
+                'work_center_id' => (int) $arguments['work_center_id'],
+                'work_station_id' => isset($arguments['work_station_id']) ? (int) $arguments['work_station_id'] : null,
+                'name' => $arguments['name'],
+                'standard_minutes' => $arguments['standard_minutes'],
+                'labor_rate' => '0.0000',
+                'overhead_rate' => '0.0000',
+                'idempotency_key' => $this->actionIdempotencyKey($trustedContext),
+            ],
+        );
+
+        return [
+            'record_id' => $id,
+            'name' => mb_substr(trim((string) $arguments['name']), 0, 180, 'UTF-8'),
+            'kind' => 'bom_operation',
+            'status' => 'draft_created',
         ];
     }
 
@@ -661,7 +764,7 @@ final class ManufacturingActionToolProvider implements ExecutableAiToolProvider
             'properties' => [
                 'record_id' => ['type' => 'integer', 'minimum' => 1],
                 'name' => ['type' => 'string', 'maxLength' => 180],
-                'kind' => ['type' => 'string', 'enum' => ['work_center', 'work_station', 'bom', 'production_order', 'material_issue', 'production_output', 'production_operation']],
+                'kind' => ['type' => 'string', 'enum' => ['work_center', 'work_station', 'bom', 'bom_operation', 'production_order', 'material_issue', 'production_output', 'production_operation']],
                 'status' => ['type' => 'string', 'enum' => ['created', 'draft_created', 'planned', 'scheduled', 'reserved', 'in_progress', 'paused', 'completed', 'consumed', 'recorded', 'started']],
             ],
         ];
