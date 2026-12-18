@@ -16,6 +16,7 @@ use App\Services\Manufacturing\ManufacturingService;
 use App\Services\Operations\SharedOperationsService;
 use App\Services\Operations\StoreCatalogExtensionService;
 use App\Services\Payroll\PayrollAuthorization;
+use App\Services\Payroll\PayrollTimeEntryService;
 use App\Services\Projects\ProjectAccountingService;
 use App\Services\Workspaces\BuildVerticalOperationalReport;
 use App\Services\Workspaces\CreateBranch;
@@ -46,6 +47,7 @@ final class ActionsToolProvider implements ExecutableAiToolProvider
         private readonly SharedOperationsService $sharedOperations,
         private readonly StoreCatalogExtensionService $storeCatalogExtension,
         private readonly PayrollAuthorization $payrollAuthorization,
+        private readonly PayrollTimeEntryService $payrollTimeEntries,
         private readonly ProjectAccountingService $projects,
         private readonly CreateBranch $createBranch,
         private readonly ManageBranchMembers $branchMembers,
@@ -825,6 +827,63 @@ final class ActionsToolProvider implements ExecutableAiToolProvider
                                 ],
                             ],
                         ],
+                    ],
+                ],
+            ],
+            [
+                'key' => 'workspace.payroll.time.entries.summary.read',
+                'version' => '1.0.0',
+                'description' => 'Read a privacy-preserving aggregate of recent payroll time entries. The existing PayrollTimeEntryService enforces payroll.view and branch scope. Output contains only counts and total minutes by entry type/status; employee names, codes, IDs, notes and individual time-entry rows are never returned.',
+                'operation' => 'read',
+                'permissions' => ['payroll.view'],
+                'scope' => 'workspace',
+                'sensitivity' => 'payroll_operational',
+                'requires_approval' => false,
+                'timeout_ms' => 15_000,
+                'rate_limit_per_minute' => 8,
+                'idempotency' => 'not_required',
+                'input_schema' => [
+                    'type' => 'object',
+                    'additionalProperties' => false,
+                    'required' => [],
+                    'properties' => [],
+                ],
+                'output_schema' => [
+                    'type' => 'object',
+                    'additionalProperties' => false,
+                    'required' => ['workspace_name', 'sampled_entries', 'truncated', 'by_type', 'by_status', 'draft_periods_available'],
+                    'properties' => [
+                        'workspace_name' => ['type' => 'string', 'maxLength' => 180],
+                        'sampled_entries' => ['type' => 'integer', 'minimum' => 0, 'maximum' => 250],
+                        'truncated' => ['type' => 'boolean'],
+                        'by_type' => [
+                            'type' => 'array',
+                            'maxItems' => 10,
+                            'items' => [
+                                'type' => 'object',
+                                'additionalProperties' => false,
+                                'required' => ['type', 'count', 'total_minutes'],
+                                'properties' => [
+                                    'type' => ['type' => 'string', 'maxLength' => 24],
+                                    'count' => ['type' => 'integer', 'minimum' => 0],
+                                    'total_minutes' => ['type' => 'integer', 'minimum' => 0],
+                                ],
+                            ],
+                        ],
+                        'by_status' => [
+                            'type' => 'array',
+                            'maxItems' => 10,
+                            'items' => [
+                                'type' => 'object',
+                                'additionalProperties' => false,
+                                'required' => ['status', 'count'],
+                                'properties' => [
+                                    'status' => ['type' => 'string', 'maxLength' => 24],
+                                    'count' => ['type' => 'integer', 'minimum' => 0],
+                                ],
+                            ],
+                        ],
+                        'draft_periods_available' => ['type' => 'integer', 'minimum' => 0, 'maximum' => 12],
                     ],
                 ],
             ],
@@ -1816,6 +1875,7 @@ final class ActionsToolProvider implements ExecutableAiToolProvider
             'store.inventory.read', 'operations.inventory.read' => $this->previewWorkspaceInventory($trustedContext),
             'workspace.tax.submissions.read' => $this->previewWorkspaceTaxSubmissions($trustedContext),
             'workspace.payroll.runs.read' => $this->previewWorkspacePayrollRuns($trustedContext),
+            'workspace.payroll.time.entries.summary.read' => $this->previewWorkspacePayrollTimeEntries($trustedContext),
             'workspace.branches.read' => $this->previewWorkspaceBranches($trustedContext),
             'workspace.branch.staff.read' => $this->previewWorkspaceBranchStaff($arguments, $trustedContext),
             'operations.party.directory.read' => $this->previewOperationsPartyDirectory($arguments, $trustedContext),
@@ -2658,6 +2718,44 @@ final class ActionsToolProvider implements ExecutableAiToolProvider
             'total' => (int) $paginator->total(),
             'truncated' => (int) $paginator->total() > count($members),
             'members' => $members,
+        ];
+    }
+
+    /** @param array<string, mixed> $trustedContext
+     * @return array<string, mixed>
+     */
+    private function previewWorkspacePayrollTimeEntries(array $trustedContext): array
+    {
+        [$actor, , $workspace] = $this->trustedModels($trustedContext);
+        $this->assertCurrentWorkspace($workspace);
+
+        $data = $this->payrollTimeEntries->pageData($workspace, $actor);
+        $entries = collect($data['entries'] ?? []);
+        $byType = $entries
+            ->groupBy(static fn (array $entry): string => (string) ($entry['type'] ?? 'unknown'))
+            ->map(static fn ($group, string $type): array => [
+                'type' => mb_substr($type, 0, 24, 'UTF-8'),
+                'count' => $group->count(),
+                'total_minutes' => (int) $group->sum(static fn (array $entry): int => max(0, (int) ($entry['minutes'] ?? 0))),
+            ])
+            ->values()
+            ->all();
+        $byStatus = $entries
+            ->groupBy(static fn (array $entry): string => (string) ($entry['status'] ?? 'unknown'))
+            ->map(static fn ($group, string $status): array => [
+                'status' => mb_substr($status, 0, 24, 'UTF-8'),
+                'count' => $group->count(),
+            ])
+            ->values()
+            ->all();
+
+        return [
+            'workspace_name' => (string) $workspace->name,
+            'sampled_entries' => $entries->count(),
+            'truncated' => $entries->count() >= 250,
+            'by_type' => $byType,
+            'by_status' => $byStatus,
+            'draft_periods_available' => min(12, count($data['periods'] ?? [])),
         ];
     }
 
