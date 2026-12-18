@@ -29,7 +29,6 @@ use App\Ai\Forms\FormRegistry;
 use App\Ai\Forms\FormsToolProvider;
 use App\Ai\Knowledge\NavigationToolProvider;
 use App\Ai\Providers\GrowthPlatformAdminToolProvider;
-use App\Ai\Providers\GrowthPlatformAdminToolProvider;
 use Illuminate\Support\ServiceProvider;
 
 final class ActionsServiceProvider extends ServiceProvider
@@ -45,7 +44,6 @@ final class ActionsServiceProvider extends ServiceProvider
         $this->app->singleton(FormRegistry::class);
         $this->app->singleton(FormDraftService::class);
         $this->app->singleton(ActionsToolProvider::class);
-        $this->app->singleton(GrowthPlatformAdminToolProvider::class);
         $this->app->singleton(GrowthPlatformAdminToolProvider::class);
         $this->app->singleton(VerticalOperationsReadToolProvider::class);
         $this->app->singleton(AiActionWorkflowService::class);
@@ -75,7 +73,6 @@ final class ActionsServiceProvider extends ServiceProvider
         $this->app->tag(
             [
                 ActionsToolProvider::class,
-                GrowthPlatformAdminToolProvider::class,
                 GrowthPlatformAdminToolProvider::class,
                 FormsToolProvider::class,
                 PersonalFinanceReadToolProvider::class,
