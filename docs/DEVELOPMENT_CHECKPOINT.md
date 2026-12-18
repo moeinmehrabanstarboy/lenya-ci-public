@@ -5342,3 +5342,43 @@ All validation below ran against feature HEAD `41df52134434a293a272a589d7be479c1
 ### اصلاح دسترس‌پذیری نشانگر ناوبری
 - در Commit `03625e227c56d8a8abc772ae8a60b6ee062c8423` متن وضعیت زنده از داخل ناحیه بصری progress جدا شد؛ نوار صرفاً تزئینی و `aria-hidden` است و اعلان screen reader به‌صورت sibling مستقل باقی می‌ماند.
 - این اصلاح ساختاری است؛ تست‌ها همچنان تا اجرای واقعی CI/محیط محلی تأییدنشده‌اند.
+
+
+## بازطراحی بنیادی تجربه ناوبری و پوستهٔ پایدار — 2026-12-17
+
+**شاخه:** `development`  
+**HEAD مبنا:** `0d380039c9049e5cabeafcb65cf4c86e3da3a961`  
+**main هنگام شروع:** `0339f608ea3055254128e7008210a1311838a14d` — بدون تغییر.
+
+### تصمیم‌ها و تغییرات این برش
+- پوستهٔ احرازشدهٔ `AppLayout` برای همهٔ صفحات داخلی از جمله AI یکسان می‌شود؛ مقصدهای داخلی در همان پوستهٔ پایدار رندر می‌شوند.
+- نوار پیشرفت سراسری Inertia و نشانگر سفارشی ناوبری حذف شدند؛ از قابلیت رسمی `progress: false` استفاده شده است.
+- انیمیشن جابه‌جایی کل محتوای صفحه (ترجمه، blur و fade) حذف شد؛ این افکت تغییر صفحه را برجسته می‌کرد.
+- نوار اصلی ناوبری sticky شد تا هنگام پیمایش محتوا در جای خود بماند.
+- کامپوننت `InertiaNavigationFeedback` از bootstrap جدا و فایل آن حذف شد.
+- تست SPA برای نبود progress UI، نبود انیمیشن تعویض صفحه و پوستهٔ یکسان AI به‌روزرسانی شد.
+- سند اصول و نقشهٔ معماری در `docs/product/persistent-app-shell-navigation.md` اضافه شد.
+
+### فایل‌های تغییرکرده
+- `resources/js/app.tsx`
+- `resources/js/components/app-content.tsx`
+- `resources/css/app-navigation.css`
+- `resources/js/components/inertia-navigation-feedback.tsx` (حذف)
+- `tests/Frontend/SPA/navigation-contract.test.mjs`
+- `docs/product/persistent-app-shell-navigation.md` (جدید)
+- `docs/DEVELOPMENT_CHECKPOINT.md`
+
+### اعتبارسنجی
+- تست‌ها در محیط اجرای این دستیار قابل اجرا نیستند؛ اجرای Node/Vite/TypeScript و مرورگر واقعی به CI یا محیط محلی نیاز دارد.
+- تست قراردادی SPA در این commit به‌روزرسانی شده و CI دقیق همین commit باید نتیجه را تعیین کند.
+- حذف نشانگرها به معنای حذف تأخیر شبکه یا درخواست‌های سرور نیست؛ هدف حذف بازخوردهای بصری مزاحم است، نه پنهان‌کردن خطا یا جعل سرعت.
+- `main` روی `0339f608ea3055254128e7008210a1311838a14d` باقی می‌ماند.
+
+### مرحلهٔ بعد
+1. اجرای تست SPA، TypeScript، build و مرورگر روی exact HEAD.
+2. بررسی routeهایی که هنوز از native navigation یا layout مستقل استفاده می‌کنند.
+3. تکمیل shell چندناحیه‌ای با navigation پیش‌واکشی‌شده، حفظ وضعیت جست‌وجو/فیلتر و پنل جزئیات درون‌صفحه‌ای.
+4. بررسی جداگانهٔ AI و Settings تا layoutهای تو‌در‌تو باعث دوباره‌سازی shell نشوند.
+5. اجرای تست‌های واقعی در دسکتاپ و موبایل، شامل Back/Forward، تغییر workspace/tenant و شبکهٔ کند.
+
+**قواعد:** فقط `development`; هیچ ادغام یا تغییری روی `main` انجام نشد.

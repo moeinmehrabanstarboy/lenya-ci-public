@@ -136,18 +136,18 @@ void test('primary authenticated navigation uses Inertia links for internal page
 });
 
 void test('authenticated Inertia visits show persistent navigation feedback without a document reload', () => {
-    assert.match(navigationFeedback, /router\.on\('start'/);
-    assert.match(navigationFeedback, /router\.on\('finish'/);
-    assert.match(navigationFeedback, /role="progressbar"/);
-    assert.match(appBootstrap, /<InertiaNavigationFeedback\s*\/>/);
-    assert.match(appBootstrap, /showSpinner:\s*false/);
+    assert.match(appBootstrap, /progress:\s*false/);
+    assert.doesNotMatch(appBootstrap, /case name === 'ai\/index'/);
+    assert.match(appBootstrap, /default:\s*return \[AppLayout, AssistantShell\]/);
+    assert.doesNotMatch(appBootstrap, /InertiaNavigationFeedback/);
+    assert.doesNotMatch(appBootstrap, /showSpinner/);
 });
 
 void test('Inertia page changes animate the content area without remounting page state', () => {
     assert.match(appContent, /const \{ url \} = usePage\(\)/);
     assert.match(appContent, /previousUrl\.current === url/);
-    assert.match(appContent, /content\.animate\(/);
-    assert.match(appContent, /prefers-reduced-motion: reduce/);
+    assert.doesNotMatch(appContent, /content\.animate\(/);
+    assert.doesNotMatch(appContent, /filter:\s*'blur/);
     assert.doesNotMatch(appContent, /key=\{url\}/);
 });
 

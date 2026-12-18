@@ -1,6 +1,8 @@
 /* Product navigation: clear, calm, RTL-aware surfaces. */
 .lenya-app-nav {
-    position: relative;
+    position: sticky;
+    top: 0;
+    z-index: 40;
     isolation: isolate;
     border-bottom: 1px solid var(--lenya-color-border);
     background-color: var(--lenya-color-canvas);
@@ -417,56 +419,4 @@
 .lenya-legacy-app-header-sheet :where(a, button):focus-visible {
     outline: 2px solid var(--lenya-color-interactive);
     outline-offset: 3px;
-}
-
-
-/* Persistent Inertia navigation feedback: the shell remains still while page data changes. */
-.lenya-inertia-navigation {
-    position: fixed;
-    z-index: 120;
-    inset-block-start: 0;
-    inset-inline: 0;
-    height: 3px;
-    overflow: hidden;
-    pointer-events: none;
-    background: color-mix(
-        in srgb,
-        var(--lenya-color-interactive) 12%,
-        transparent
-    );
-}
-
-.lenya-inertia-navigation-bar {
-    display: block;
-    width: 42%;
-    height: 100%;
-    border-radius: 999px;
-    background: var(--lenya-color-interactive);
-    box-shadow: 0 0 12px
-        color-mix(in srgb, var(--lenya-color-interactive) 42%, transparent);
-    transform-origin: right center;
-    animation: lenya-inertia-navigation-progress 1.15s
-        cubic-bezier(0.35, 0, 0.25, 1) infinite;
-}
-
-@keyframes lenya-inertia-navigation-progress {
-    0% {
-        transform: translateX(145%) scaleX(0.48);
-    }
-
-    55% {
-        transform: translateX(65%) scaleX(0.92);
-    }
-
-    100% {
-        transform: translateX(-235%) scaleX(0.58);
-    }
-}
-
-@media (prefers-reduced-motion: reduce) {
-    .lenya-inertia-navigation-bar {
-        animation: none;
-        width: 100%;
-        transform: none;
-    }
 }

@@ -2,7 +2,6 @@ import { createInertiaApp } from '@inertiajs/react';
 import { Toaster } from '@/components/ui/sonner';
 import { TooltipProvider } from '@/components/ui/tooltip';
 import { AssistantShell } from '@/components/ai/assistant-host';
-import { InertiaNavigationFeedback } from '@/components/inertia-navigation-feedback';
 import { initializeTheme } from '@/hooks/use-appearance';
 import { registerPwa } from '@/pwa/register';
 import AppLayout from '@/layouts/app-layout';
@@ -17,8 +16,6 @@ void createInertiaApp({
         switch (true) {
             case name === 'welcome':
                 return null;
-            case name === 'ai/index':
-                return null;
             case name.startsWith('auth/'):
                 return AuthLayout;
             case name.startsWith('settings/'):
@@ -31,16 +28,13 @@ void createInertiaApp({
     withApp(app) {
         return (
             <TooltipProvider delayDuration={0}>
-                <InertiaNavigationFeedback />
                 {app}
                 <Toaster />
             </TooltipProvider>
         );
     },
-    progress: {
-        color: '#4B5563',
-        showSpinner: false,
-    },
+    // Keep route changes inside the persistent app shell without global loading UI.
+    progress: false,
 });
 
 initializeTheme();
