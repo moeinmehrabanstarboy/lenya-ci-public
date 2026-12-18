@@ -16,12 +16,12 @@ test('platform announcement publishing is admin-gated and batched', async () => 
     assert.match(routes, /PlatformAnnouncementController::class, 'index'/);
     assert.match(routes, /PlatformAnnouncementController::class, 'store'/);
     assert.match(routes, /EnsureGrowthPlatformAdmin::class/);
-    assert.match(middleware, /growth\\.platform_admin_ids/);
-    assert.match(controller, /chunkById\\(500/);
+    assert.match(middleware, /growth\.platform_admin_ids/);
+    assert.match(controller, /chunkById\(500/);
     assert.match(controller, /platform_announcement_user/);
-    assert.match(migration, /unique\\(\\['announcement_id', 'user_id'\\]\\)/);
-    assert.match(inertia, /Schema::hasTable\\('platform_announcement_user'\\)/);
-    assert.match(controller, /'setupRequired' => ! \\$tablesReady/);
+    assert.match(migration, /unique\(\['announcement_id', 'user_id'\]\)/);
+    assert.match(inertia, /Schema::hasTable\('platform_announcement_user'\)/);
+    assert.match(controller, /'setupRequired' => ! \$tablesReady/);
     assert.match(page, /php artisan migrate/);
 });
 
@@ -34,16 +34,16 @@ test('user inbox exposes per-user read state and navigation indicators', async (
         read('../../../resources/js/components/app-workspace-navigation.tsx'),
         read('../../../resources/js/pages/announcements/index.tsx'),
     ]);
-    assert.match(routes, /announcements\\/read-all/);
-    assert.match(controller, /where\\('user_id', \\$userId\\)/);
-    assert.match(controller, /whereNull\\('read_at'\\)/);
-    assert.match(controller, /Schema::hasTable\\('platform_announcements'\\)/);
-    assert.match(controller, /Schema::hasTable\\('platform_announcement_user'\\)/);
+    assert.match(routes, /announcements\/read-all/);
+    assert.match(controller, /where\('user_id', \$userId\)/);
+    assert.match(controller, /whereNull\('read_at'\)/);
+    assert.match(controller, /Schema::hasTable\('platform_announcements'\)/);
+    assert.match(controller, /Schema::hasTable\('platform_announcement_user'\)/);
     assert.match(controller, /'setupRequired' => true/);
     assert.match(inbox, /setupRequired/);
     assert.match(inbox, /php artisan migrate/);
     assert.match(inertia, /'unreadCount'/);
-    assert.match(bell, /router\\.reload/);
+    assert.match(bell, /router\.reload/);
     assert.match(bell, /lenya-notification-badge/);
     assert.match(sidebar, /lenya-workspace-announcement-count/);
     assert.match(inbox, /is-unread/);
