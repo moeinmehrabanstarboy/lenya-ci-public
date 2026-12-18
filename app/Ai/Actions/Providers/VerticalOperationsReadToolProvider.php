@@ -774,6 +774,8 @@ final class VerticalOperationsReadToolProvider implements AiToolProvider
                 'folio_status' => $this->safeLabel(data_get($stay, 'folio_status')),
             ])->values()->all(),
             ['hospitality', 'housekeeping'] => $source->take($limit)->map(fn (mixed $task): array => [
+                'selector_id' => (int) data_get($task, 'id', 0),
+                'revision' => (int) data_get($task, 'revision', 0),
                 'room_number' => $this->safeLabel(data_get($task, 'room_number')),
                 'task_type' => $this->safeLabel(data_get($task, 'task_type')),
                 'priority' => $this->safeLabel(data_get($task, 'priority')),
