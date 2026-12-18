@@ -18,9 +18,14 @@
 This catalog records the tool definitions found in the current provider source files. A tool is made available per conversation only after its provider evaluates the trusted conversation context, Workspace membership, role, profile and permissions. The static key count is not the same as the number of tools visible to every user.
 
 - `ActionsToolProvider`: **29** definitions (26 read, 3 write).
-- `SharedOperationsActionToolProvider`: **22** approved write definitions: seven create/draft actions, five scoped updates, five active/inactive status transitions, one product-specific unit conversion action, three inventory actions and one inventory-only purchase-return action.
-- `VerticalOperationsActionToolProvider`: **20** approved workflow actions, including waitlist and housekeeping state transitions. Conditional read/form/navigation providers add: 3 vertical read tools, 7 private personal-finance read tools, 1 form-draft tool and 1 navigation tool.
-- Total distinct source-level keys across these providers after the personal-page read tranches: **96**; 58 are executable writes. The conversation-level list is filtered dynamically and the model tool list has a configurable maximum.
+- `SharedOperationsActionToolProvider`: **22** approved write definitions.
+- `VerticalOperationsActionToolProvider`: **20** approved workflow write definitions.
+- `ProjectAccountingActionToolProvider`: **4** approved draft/create writes.
+- `ManufacturingActionToolProvider`: **4** approved draft/configuration writes.
+- `LoyaltyActionToolProvider`: **4** approved tier/reward/draft-campaign writes.
+- `PayrollActionToolProvider`: **2** definitions (1 read, 1 approved write).
+- Read/context providers add 3 vertical reads, 7 private personal-finance reads, 1 Loyalty aggregate read, 1 form-draft tool and 1 navigation tool.
+- Total distinct source-level keys after the personal-finance, financial-account and payroll-component read tranches: **98**; 58 are executable writes. The conversation-level list is filtered dynamically and the model tool list has a configurable maximum.
 - `ToolRegistry` is the validated lifecycle registry for executable tools. `AiExtensionRegistry` supplies the broader model-facing catalog, including read-only, navigation and form-draft providers. They serve different parts of the runtime and should not be treated as interchangeable.
 
 ## Workspace ActionProvider definitions
