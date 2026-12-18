@@ -1561,3 +1561,44 @@ Each action uses strict input schemas, requires expected revision and reason, pr
 - Continue page/operation reconciliation of the 131-page inventory; final full SQLite/MySQL, frontend, browser and security validation remains outstanding.
 
 **Status:** Not ready for merge. Keep PR #166 Draft/unmerged; leave development and main untouched.
+
+## Test-fixture correction tranche — 2026-12-18
+
+### Changes after the CI diagnosis
+- Updated FakeAiRuntime so configured tool chunks are consumed once; browser QA tool-call fixture is also one-shot. This prevents a test double from replaying the same model tool call forever after the orchestrator correctly requests a final assistant response.
+- Updated ActionLifecycleTest to expect the final assistant generation after a write preview.
+- Corrected ManufacturingOrdersReadToolTest material demand expectation to reflect planned production quantity multiplied by the BOM requirement.
+- Updated Store order-line test to compare the reported SKU with the persisted parent product SKU; the domain service assigns its own SKU rather than honoring the fixture's proposed literal.
+- Added the active tenant/workspace session to MultiActionPreviewOrchestrationTest so the request passes the same authenticated context checks as production.
+- Reset the AiExtensionRegistry singleton after replacing ConversationAccess in the registry unit-test fixture.
+- Reconciled navigation counts in the operation matrix and page inventory to 89 total destinations (75 Workspace + 14 private-account).
+
+### Changed files in this tranche
+- tests/Support/FakeAiRuntime.php
+- tests/Feature/Ai/Actions/ActionLifecycleTest.php
+- tests/Feature/Ai/Actions/ManufacturingOrdersReadToolTest.php
+- tests/Feature/Ai/Extensions/ToolProviderIntegrationTest.php
+- tests/Feature/Ai/MultiActionPreviewOrchestrationTest.php
+- tests/Unit/Ai/AiExtensionRegistryTest.php
+- docs/flame/OPERATION_COVERAGE_MATRIX.md
+- docs/flame/PAGE_CAPABILITY_INVENTORY.md
+- This checkpoint.
+
+### Validation
+- The exact-head test workflow for code SHA 6fdbb2298aa40d0ac13f9f2c9f58990c94720a54 is pending/queued at the latest poll.
+- The exact-head MySQL 8.4 workflow for that code SHA is in progress at the migrations stage; no pass is claimed yet.
+- Security audit for that code SHA completed successfully.
+- The LoyaltyReadToolProviderTest failure is not yet resolved; further diagnosis is required. The earlier red run also exposed a multi-action chat request context issue; the session fixture correction is awaiting CI.
+- No final verification or merge-readiness claim is made.
+
+### Current Git state
+- Latest branch HEAD before this checkpoint commit: a232a40fdb273ad2a0de6b2c102ee46e1e89699e.
+- PR #166 remains open, Draft, unmerged, and targets development.
+- development and main remain untouched.
+
+### Next implementation
+- Re-run focused CI and isolate remaining Loyalty read authorization/context failure. Confirm all test fixture corrections on both SQLite and MySQL.
+- Continue with persistent dependent workflow orchestration only after the current lifecycle contract and tests are green: durable workflow and step records, sequential dependency resolution, existing action-level approval for each write, authorization/scope revalidation at every step, idempotency, append-only audit events, bounded recovery/retry and cancellation.
+- Continue page-by-page reconciliation of all 131 page modules; financial posting, tax submission, credentials, security and external side effects remain human-only unless a purpose-built safe policy is established.
+
+**Status:** Still not ready for merge. Keep PR #166 Draft/unmerged; leave development and main untouched.
