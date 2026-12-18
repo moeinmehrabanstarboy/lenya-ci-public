@@ -87,7 +87,7 @@ function ReviewCard({ item }: { item: Submission }) {
                         {item.evidence_text || 'توضیحی ثبت نشده است.'}
                     </p>
                     {item.evidence_path && (
-                        <a
+                        <Link
                             className="mt-2 inline-block text-sm text-primary underline"
                             href={
                                 '/admin/growth/missions/submissions/' +
@@ -96,7 +96,7 @@ function ReviewCard({ item }: { item: Submission }) {
                             }
                         >
                             مشاهده مدرک خصوصی
-                        </a>
+                        </Link>
                     )}
                 </div>
                 <span className="rounded-full bg-amber-500/10 px-3 py-1 text-sm font-bold text-amber-700">

@@ -175,11 +175,14 @@ void test('the application navigation uses restrained semantic surfaces and moti
     assert.match(navigationCss, /\.lenya-app-nav-link\.is-active/);
     assert.match(navigationCss, /\.lenya-command-card:hover/);
     assert.match(navigationCss, /prefers-reduced-motion:\s*reduce/);
-    assert.doesNotMatch(
-        navigationCss,
-        /backdrop-filter|linear-gradient|radial-gradient/,
-    );
+    const mobileDockRule =
+        navigationCss.match(
+            /\.lenya-mobile-dock\s*\{\s*position:\s*fixed;[\s\S]*?\n\s*\}/,
+        )?.[0] ?? '';
+    assert.ok(mobileDockRule.includes('backdrop-filter: blur(22px)'));
+
     const nonSkipNavigationCss = navigationCss
+        .replace(mobileDockRule, '')
         .replace(/\.lenya-app-skip-link\s*\{[^}]*\}/s, '')
         .replace(/\.lenya-app-skip-link:focus\s*\{[^}]*\}/s, '');
     assert.doesNotMatch(

@@ -5512,3 +5512,16 @@ All validation below ran against feature HEAD `41df52134434a293a272a589d7be479c1
 - CI روی `c9e396...`: Security audit و MySQL موفق؛ Fakap 8 تست موفق و تست collapse به‌علت نمونه‌گیری پیش از پایان animation شکست خورد؛ Settings 9 تست موفق و یک document navigation به 404 fixture خورد؛ Tests quality در Oxfmt format check برای چهار فایل فرانت‌اند شکست خورد.
 - main هنگام این اصلاح: `0339f608ea3055254128e7008210a1311838a14d` و بدون تغییر.
 - پس از اصلاح تست‌ها، formatter فقط چهار فایل non-AI زیر را format می‌کند و سپس CI کامل را دوباره اجرا می‌کند: app-top-navigation، app-workspace-navigation، app-mobile-navigation و SPA contract.
+
+
+### اصلاح قراردادهای فرانت‌اند پس از اجرای full CI — 2026-12-17
+- روی commit قالب‌بندی‌شده `1ed0bbb3be2cb7a1f47778bf7393f5cba76bc49a`: security audit، MySQL 8.4، Fakap Playwright (شامل desktop collapse و mobile dock) و Settings Playwright (responsive و accessibility) موفق شدند.
+- full SQLite PHPUnit، purchase receipt integrity، workflow regression و migration rollback/reapply همگی موفق شدند.
+- frontend contract suite از 435 مورد، 431 مورد موفق و 4 مورد ناموفق داشت. بررسی دقیق:
+  1. قرارداد BusinessVerticals انتظار native `<form>` داشت درحالی‌که Payroll Reports از `<Form>` رسمی Inertia استفاده می‌کند؛ قرارداد اصلاح شد تا هر دو فرم معتبر باشند.
+  2. قرارداد CoreWorkspace هنوز پوستهٔ قبلی بدون sidebar را انتظار داشت؛ اکنون shell جدید شامل sidebar قابل‌جمع‌شدن، dock موبایل و Command Center مشترک را بررسی می‌کند.
+  3. قرارداد DesignSystem همهٔ blurها را ممنوع می‌کرد؛ dock موبایل به‌عنوان تنها سطح شیشه‌ای کنترل‌شده مجاز شد، درحالی‌که gradientها و blur در بقیهٔ ناوبری همچنان ممنوع‌اند.
+  4. صفحهٔ مأموریت‌ها برای لینک مدرک خصوصی از anchor داخلی native استفاده می‌کرد؛ به Inertia `Link` تبدیل شد تا ناوبری از سند HTML جدید جلوگیری کند.
+- تست‌های واقعی AI/Flame خارج از این اصلاح‌اند؛ هیچ فایل یا رفتار AI/Flame تغییر داده نشده است.
+- main هنگام این اصلاح: `0339f608ea3055254128e7008210a1311838a14d` و بدون تغییر.
+- formatter one-shot روی توسعه گسترش یافت تا همین چهار فایل جدید را نیز format کند؛ CI کامل بعد از commit قالب‌بندی‌شده دوباره اجرا می‌شود.

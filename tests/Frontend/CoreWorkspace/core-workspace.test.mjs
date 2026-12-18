@@ -750,21 +750,37 @@ await test('dashboard presents the immersive control center without replacing li
     );
 });
 
-await test('application shell uses the responsive top navigation instead of a persistent sidebar', async () => {
+await test('application shell keeps a persistent desktop rail and adaptive mobile dock', async () => {
     const layout = read('resources/js/layouts/app/app-sidebar-layout.tsx');
     const navigation = read('resources/js/components/app-top-navigation.tsx');
+    const workspaceNavigation = read(
+        'resources/js/components/app-workspace-navigation.tsx',
+    );
+    const mobileNavigation = read(
+        'resources/js/components/app-mobile-navigation.tsx',
+    );
 
     assert.match(layout, /AppShell variant="header"/);
-    assert.match(layout, /AppTopNavigation breadcrumbs=\{breadcrumbs\}/);
+    assert.ok(layout.includes('<AppWorkspaceNavigation'));
+    assert.ok(layout.includes('collapsed={sidebarCollapsed}'));
+    assert.ok(layout.includes('commandOpen={commandOpen}'));
+    assert.ok(layout.includes('<AppMobileNavigation'));
     assert.doesNotMatch(layout, /<AppSidebar\s*\/>|variant="sidebar"/);
-    assert.match(navigation, /aria-label="میانبرهای منتخب"/);
-    assert.match(navigation, /<Sheet\s/);
-    assert.match(navigation, /SheetClose\s+asChild/);
-    assert.match(navigation, /\/tenant\/switch/);
-    assert.match(navigation, /WorkspaceSwitcher/);
-    assert.match(navigation, /UserMenuContent/);
-});
 
+    assert.ok(navigation.includes('onCommandOpenChange'));
+    assert.ok(navigation.includes('controlledCommandOpen'));
+    assert.ok(navigation.includes('<Sheet'));
+    assert.ok(navigation.includes('SheetClose'));
+    assert.ok(navigation.includes('/tenant/switch'));
+    assert.ok(navigation.includes('WorkspaceSwitcher'));
+    assert.ok(navigation.includes('UserMenuContent'));
+
+    assert.ok(workspaceNavigation.includes('buildShortcutGroups'));
+    assert.ok(workspaceNavigation.includes('onToggleCollapsed'));
+    assert.ok(workspaceNavigation.includes('isCurrentOrParentUrl'));
+    assert.ok(mobileNavigation.includes('buildShortcutGroups'));
+    assert.ok(mobileNavigation.includes('onOpenCommandCenter'));
+});
 await test('top navigation is a searchable Lenya command center with capability-gated product shortcuts', () => {
     const navigation = read('resources/js/components/app-top-navigation.tsx');
     const styles = read('resources/css/app-navigation.css');
