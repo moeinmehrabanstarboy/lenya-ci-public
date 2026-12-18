@@ -588,22 +588,6 @@ function RewardRow({ item, plans }: { item: Reward; plans: Plan[] }) {
                         />
                     </label>
                     <label className="space-y-1 text-sm sm:col-span-2">
-                        <span>پلن</span>
-                        <select
-                            className="h-10 w-full rounded-lg border bg-background px-3"
-                            value={form.data.target_plan_id}
-                            onChange={(e) =>
-                                form.setData('target_plan_id', e.target.value)
-                            }
-                        >
-                            {plans.map((plan) => (
-                                <option key={plan.id} value={plan.id}>
-                                    {plan.name}
-                                </option>
-                            ))}
-                        </select>
-                    </label>
-                    <label className="space-y-1 text-sm sm:col-span-2">
                         <span>پلن هدف</span>
                         <select
                             required
