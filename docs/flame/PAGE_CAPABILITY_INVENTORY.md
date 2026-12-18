@@ -288,7 +288,7 @@ This tranche reconciles 17 vertical page modules with routes/restaurant.php and 
 
 | Page module | Route/controller evidence | Flame operation coverage and boundary |
 |---|---|---|
-| verticals/restaurant/index.tsx | RestaurantController::show and /data | Bounded module overview is available. Finance totals and guest identity remain excluded. |
+| verticals/restaurant/index.tsx | RestaurantController::show and /data | Bounded module overview plus `restaurant.table.availability.read` for exact future windows up to 24 hours. The read returns capacity-compatible table labels after branch-scoped reservation-overlap and active-order checks; selectors are model-only. Guest identity/contact, reservation IDs, orders and payment data remain excluded. The read does not reserve a table. |
 | verticals/restaurant/live/index.tsx | RestaurantController::show / index live payload | Overview only; no direct AI mutation. |
 | verticals/restaurant/menu/index.tsx | RestaurantController::menuPage; menu state, entity update and category/item/modifier create routes | Menu configuration reads plus approval-gated menu-item update, category/modifier-group/modifier create, reversible menu-state transitions and modifier-group attachment. No hard delete or detach is exposed. |
 | verticals/restaurant/floor/index.tsx | RestaurantController::floorPage; dining areas/tables create/update/status routes | Areas/tables are read; dining area/table create and approval-gated table update plus available/out_of_service transition are available. Update/status use expected revisions and reject occupied/reserved tables or open orders. Delete and seating/order workflows remain human-only. |
@@ -692,3 +692,8 @@ The hotel overview capability now includes `hospitality.availability.read`. Staf
 ## Hospitality calendar blocked-night read — 2026-12-18
 
 The Hotel overview now also exposes `hospitality.calendar.availability.read`, a branch-scoped blocked-night lookup capped at 70 days and 20 guests. It uses the existing HospitalityService calendar query and returns dates only. The existing stay-window lookup separately returns available room-type counts and rate options, with nightly amounts restricted to `finance.view`. Neither tool creates, modifies or guarantees a reservation, and guest identity/contact and room numbers remain excluded.
+
+
+## Restaurant table availability AI read — 2026-12-18
+
+The Restaurant overview now includes `restaurant.table.availability.read`. It accepts a future timezone-qualified booking window of up to 24 hours, party size and optional active area selector from the same branch. The domain service filters for enough capacity and excludes tables with overlapping confirmed/arrived/seated reservations or active orders, matching the existing confirmation path. The result is a snapshot only: it does not reserve or hold the table, and the subsequent user-approved reservation confirmation rechecks eligibility. Guest identity/contact, reservation IDs, order/payment data and internal selectors are never shown to the user.
