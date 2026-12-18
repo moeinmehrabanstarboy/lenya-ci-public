@@ -256,12 +256,18 @@ final class StoreVariantActionToolTest extends TestCase
             'plan_id' => Plan::query()->where('code', 'growth')->value('id'),
         ]);
 
+        $businessType = match ($profile) {
+            'commercial.restaurant' => 'restaurant',
+            'commercial.cafe' => 'cafe',
+            default => 'retail',
+        };
+
         $workspace = app(CreateBusinessWorkspace::class)->execute(
             $owner,
             ['name' => 'فضای کاری تنوع کالا', 'workspace_profile' => $profile],
             [
-                'name' => 'فروشگاه آزمایشی',
-                'business_type' => 'retail',
+                'name' => $businessType === 'restaurant' ? 'رستوران آزمایشی' : 'فروشگاه آزمایشی',
+                'business_type' => $businessType,
             ],
         );
         $this->workspaceContext->set($workspace);
