@@ -512,7 +512,7 @@ For approved Restaurant/Gaming follow-up operations, vertical.records.read retur
 
 ## Restaurant modifier configuration coverage — 2026-12-18
 
-The Restaurant menu modifier group and modifier configuration actions are now integrated as approval-gated creates. `modifier_groups` read records include a model-only selector for `restaurant.modifier_group.create` follow-up; `modifiers` records include a model-only selector and parent-group selector. The assistant must never present these internal IDs to users. The page-level operation is create/read covered; update/deactivate/archive semantics remain to be audited separately.
+The Restaurant menu modifier group and modifier configuration actions are now integrated as approval-gated creates. `modifier_groups` read records include a model-only selector for `restaurant.modifier_group.create` follow-up; `modifiers` records include a model-only selector and parent-group selector. The assistant must never present these internal IDs to users. The page-level operation is read/create covered, with reversible active/inactive and available/unavailable state transitions for categories, menu items, modifier groups and modifiers; destructive deletion remains unavailable.
 
 ## Restaurant modifier status operations — 2026-12-18
 
@@ -526,3 +526,8 @@ The Gaming catalog page now supports branch-owned tariff create, revision-checke
 ## Gaming tariff lifecycle — 2026-12-18
 
 Branch-owned gaming tariffs support create, revision-checked update and reversible activation/deactivation. The gaming catalog exposes model-only tariff selectors, revision and branch ID. Authorized managers can read inactive tariffs for reactivation; non-managers only see active catalog entries. Global Workspace tariffs are excluded from AI mutations. Full test execution remains deferred.
+
+
+## Restaurant menu category and item status coverage — 2026-12-18
+
+The Restaurant menu page now has approval-gated reversible state transitions for menu categories and menu items, in addition to modifier groups and modifiers. Category records and menu item records provide model-only selector/revision values. Menu item activation remains subject to an active category in the domain service. No delete or irreversible operation is exposed.
