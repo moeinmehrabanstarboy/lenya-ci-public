@@ -9,7 +9,7 @@
 
 This catalog records the explicit destinations exposed by `App\Ai\Knowledge\NavigationTargetRegistry`, not every Laravel HTTP route or every React page.
 
-- Explicit registered destinations: **69** (58 Workspace destinations and 11 private-account destinations).
+- Explicit registered destinations: **86** (75 Workspace destinations and 11 private-account destinations), matching the current `NavigationTargetRegistry` constants.
 - The pre-existing static page inventory records 131 React pages, 29 route files and 545 direct `Route::...` declarations. Those are source-level counts, not a runtime `php artisan route:list` export.
 - A destination is exposed only when the exact Laravel named route exists. Generated URLs must remain internal paths; protocol-relative and external URLs are rejected.
 - Several target keys intentionally point to the same named route with different route parameters, such as the Store and Operations tabs.
@@ -78,6 +78,24 @@ Workspace targets are resolved for the authenticated user and current active Wor
 | `workspace.webhooks` | وب‌هوک‌ها | `workspaces.webhooks.index` | `workspace.manage` | — | — |
 | `workspace.data_exchange` | ورود و خروج داده | `workspaces.data-exchange.index` | `workspace.manage` | — | — |
 | `workspace.sms` | پیامک‌ها | `workspaces.sms.index` | `workspace.manage` | — | — |
+
+| `workspace.payroll_components` | اجزای حقوق و دستمزد | `workspaces.payroll.components.index` | `payroll.view` | — | — |
+| `workspace.payroll_time_entries` | کارکرد و ورود زمان | `workspaces.payroll.time-entries.index` | `payroll.view` | — | — |
+| `workspace.payroll_corrections` | اصلاحات حقوق و دستمزد | `workspaces.payroll.corrections.index` | `payroll.view` | — | — |
+| `workspace.payroll_contract_revisions` | بازنگری قراردادهای پرسنلی | `workspaces.payroll.contract-revisions.index` | `payroll.view` | — | — |
+| `workspace.store_orders` | سفارش‌های فروشگاه | `workspaces.store.vertical` | `store.view` | store | page=orders |
+| `workspace.store_customers` | مشتریان فروشگاه | `workspaces.store.vertical` | `store.view` | store | page=customers |
+| `workspace.store_suppliers` | تأمین‌کنندگان فروشگاه | `workspaces.store.vertical` | `store.view` | store | page=suppliers |
+| `workspace.store_reports` | گزارش‌های فروشگاه | `workspaces.store.reports` | `reports.view` | store | — |
+| `workspace.store_purchase_payments` | پرداخت‌های خرید فروشگاه | `workspaces.store.purchase-payments.index` | `finance.view` | store | — |
+| `workspace.loyalty` | باشگاه مشتریان و وفاداری | `workspaces.loyalty.index` | `operations.view` | operations | — |
+| `workspace.operations_catalog` | کاتالوگ عملیات | `workspaces.operations.index` | `operations.view` | operations, inventory | section=catalog |
+| `workspace.operations_parties` | اشخاص و طرف‌های حساب | `workspaces.operations.parties.index` | `operations.view` | projects, operations, inventory | — |
+| `workspace.operations_cash_register` | صندوق و شیفت‌ها | `workspaces.operations.index` | `operations.view` | operations | section=cash-register |
+| `workspace.operations_pos` | فروش نقطه‌ای | `workspaces.operations.index` | `operations.view` | operations | section=pos |
+| `workspace.hospitality_reports` | گزارش‌های اقامتگاه | `workspaces.hospitality.reports` | `hospitality.view` | hospitality | — |
+| `workspace.restaurant_reports` | گزارش‌های رستوران | `workspaces.restaurant.reports` | `restaurant.view` | restaurant | — |
+| `workspace.gaming_reports` | گزارش‌های مرکز بازی | `workspaces.gaming.reports` | `gaming.view` | gaming | — |
 
 ## Private-account destinations
 
