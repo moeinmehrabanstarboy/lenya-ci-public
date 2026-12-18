@@ -4143,6 +4143,140 @@ class GamingCenterService
         ];
     }
 
+    /**
+     * Return a bounded, branch-scoped station availability snapshot for one booking window.
+     * This method never creates reservations, starts sessions, or holds a station.
+     *
+     * @return array<string, mixed>
+     */
+    public function stationAvailability(
+        int $workspaceId,
+        int $branchId,
+        User $actor,
+        string $startsAt,
+        string $endsAt,
+        string $deviceType,
+        int $partySize,
+        int $limit = 20,
+    ): array {
+        [$tenant, $workspace, $branch] = $this->context($workspaceId, $branchId, $actor);
+        $timezone = (string) DB::table('organizations')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->value('timezone');
+        $timezone = $timezone !== '' ? $timezone : (string) config('app.timezone');
+
+        try {
+            $start = CarbonImmutable::parse($startsAt, $timezone)->utc();
+            $end = CarbonImmutable::parse($endsAt, $timezone)->utc();
+        } catch (\\Throwable) {
+            throw ValidationException::withMessages([
+                'starts_at' => 'زمان شروع و پایان باید تاریخ‌وساعت معتبر باشند.',
+            ]);
+        }
+
+        $deviceType = strtolower(trim($deviceType));
+        $durationMinutes = $start->diffInMinutes($end);
+        if ($end->lessThanOrEqualTo($start)
+            || $durationMinutes > 1440
+            || $start->lessThanOrEqualTo(now()->utc())
+            || preg_match('/^[a-z][a-z0-9_-]{1,39}$/', $deviceType) !== 1
+            || $partySize < 1
+            || $partySize > 50
+            || $limit < 1
+            || $limit > 50) {
+            throw ValidationException::withMessages([
+                'availability' => 'بازه ایستگاه باید در آینده، مثبت و حداکثر ۲۴ ساعت باشد؛ نوع دستگاه، تعداد نفرات و محدودیت نتیجه نیز باید معتبر باشند.',
+            ]);
+        }
+
+        $stations = DB::table('gaming_stations')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('branch_id', $branch->id)
+            ->where('device_type', $deviceType)
+            ->where('capacity', '>=', $partySize)
+            ->where('status', 'available')
+            ->orderBy('code')
+            ->orderBy('id')
+            ->get(['id', 'code', 'name', 'device_type', 'capacity']);
+
+        $candidateIds = $stations
+            ->pluck('id')
+            ->map(static fn ($id): int => (int) $id)
+            ->all();
+
+        $activeSessionStationIds = $candidateIds === []
+            ? collect()
+            : DB::table('gaming_sessions')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->where('branch_id', $branch->id)
+                ->whereIn('station_id', $candidateIds)
+                ->where('status', 'active')
+                ->pluck('station_id')
+                ->map(static fn ($id): int => (int) $id);
+
+        $assignedWaitlistStationIds = $candidateIds === []
+            ? collect()
+            : DB::table('gaming_waitlist_entries')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->where('branch_id', $branch->id)
+                ->whereIn('station_id', $candidateIds)
+                ->where('status', 'assigned')
+                ->pluck('station_id')
+                ->map(static fn ($id): int => (int) $id);
+
+        $overlappingReservationStationIds = $candidateIds === []
+            ? collect()
+            : DB::table('gaming_reservations')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->where('branch_id', $branch->id)
+                ->whereIn('station_id', $candidateIds)
+                ->whereIn('status', ['confirmed', 'arrived', 'in_session'])
+                ->where('starts_at', '<', $end->toDateTimeString())
+                ->where('ends_at', '>', $start->toDateTimeString())
+                ->pluck('station_id')
+                ->map(static fn ($id): int => (int) $id);
+
+        $blockedStationIds = $activeSessionStationIds
+            ->merge($assignedWaitlistStationIds)
+            ->merge($overlappingReservationStationIds)
+            ->unique()
+            ->flip();
+
+        $available = $stations
+            ->reject(static fn (object $station): bool => isset($blockedStationIds[(int) $station->id]))
+            ->values();
+        $total = $available->count();
+
+        return [
+            'workspace_name' => mb_substr((string) $workspace->name, 0, 180, 'UTF-8'),
+            'branch_name' => mb_substr((string) $branch->name, 0, 160, 'UTF-8'),
+            'starts_at' => $start->toIso8601String(),
+            'ends_at' => $end->toIso8601String(),
+            'timezone' => $timezone,
+            'device_type' => $deviceType,
+            'party_size' => $partySize,
+            'total_available_stations' => $total,
+            'returned_stations' => min($limit, $total),
+            'truncated' => $total > $limit,
+            'stations' => $available->take($limit)->map(static fn (object $station): array => [
+                'selector_id' => (int) $station->id,
+                'station_id' => (int) $station->id,
+                'code' => mb_substr((string) $station->code, 0, 40, 'UTF-8'),
+                'name' => mb_substr((string) $station->name, 0, 120, 'UTF-8'),
+                'device_type' => mb_substr((string) $station->device_type, 0, 40, 'UTF-8'),
+                'capacity' => max(0, (int) $station->capacity),
+            ])->values()->all(),
+            'availability_is_snapshot' => true,
+            'notice' => 'این نتیجه فقط snapshot ظرفیت است؛ هنگام تأیید رزرو، وضعیت ایستگاه، نشست فعال، صف تخصیص‌یافته و رزروهای هم‌پوشان دوباره در سرویس اصلی بررسی می‌شوند و این ابزار ایستگاه را رزرو یا قفل نمی‌کند.',
+            'privacy' => 'Player names, contact details, reservation identifiers, session records and payment data are never returned.',
+        ];
+    }
+
     public function createReservation(int $workspaceId, int $branchId, User $actor, array $data): int
     {
         return DB::transaction(function () use ($workspaceId, $branchId, $actor, $data): int {
