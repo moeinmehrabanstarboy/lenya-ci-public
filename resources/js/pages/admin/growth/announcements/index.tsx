@@ -4,7 +4,6 @@ import { type FormEvent } from 'react';
 
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
-import AppLayout from '@/layouts/app-layout';
 
 type Announcement = { id: number; title: string; body: string; created_at: string; recipients_count: number; creator: { id: number; name: string } | null };
 type Props = {
@@ -21,7 +20,7 @@ export default function AdminAnnouncementsIndex({ announcements, stats, setupReq
     }
 
     return (
-        <AppLayout breadcrumbs={[{ title: 'مدیریت اعلانات', href: '/admin/growth/announcements' }]}>
+        <>
             <Head title="مدیریت اعلانات" />
             <div className="mx-auto max-w-6xl space-y-6" dir="rtl">
                 {setupRequired && <div role="alert" className="flex items-start gap-3 rounded-2xl border border-amber-500/40 bg-amber-500/10 p-4 text-sm leading-7"><AlertTriangle className="mt-1 size-5 shrink-0 text-amber-600" /><div><strong className="block">پایگاه داده اعلان‌ها هنوز آماده نیست</strong><span>برای فعال‌شدن این بخش، در پوشه پروژه دستور </span><code dir="ltr" className="rounded bg-background px-2 py-1">php artisan migrate</code><span> را اجرا کنید؛ سپس صفحه را تازه‌سازی کنید.</span></div></div>}
@@ -44,6 +43,6 @@ export default function AdminAnnouncementsIndex({ announcements, stats, setupReq
                     {announcements.links.length > 3 && <nav className="flex justify-center gap-2"><Button variant="outline" size="sm" disabled={!announcements.links[0]?.url} onClick={() => announcements.links[0]?.url && router.visit(announcements.links[0].url)}>قبلی</Button><Button variant="outline" size="sm" disabled={!announcements.links.at(-1)?.url} onClick={() => announcements.links.at(-1)?.url && router.visit(announcements.links.at(-1)!.url!)}>بعدی</Button></nav>}
                 </section>
             </div>
-        </AppLayout>
+        </>
     );
 }
