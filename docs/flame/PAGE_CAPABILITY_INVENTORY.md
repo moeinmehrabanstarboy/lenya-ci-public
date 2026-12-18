@@ -368,3 +368,28 @@ This tranche maps 25 additional page modules to their route families and current
 ### Core/admin boundary
 
 These routes are recorded for completeness, not as permission to expose them. No password, credential, session, MFA, invitation, subscription, lead-contact, campaign-spend, content-publishing, media-destruction or experiment-assignment tool is added by this audit. A future narrow read must be backed by an explicit permission and field allowlist.
+
+
+## Store and Commerce route-operation audit — 2026-12-18
+
+This audit maps the 19 Store page modules to routes/store-catalog.php, routes/operations.php and routes/business-finance.php. SharedOperationsController owns the shared Store/Operations routes; StoreCatalogExtensionController and StoreCatalogExtensionService own product/variant/price-list extensions.
+
+| Page module | Route/controller family | Flame coverage and operation boundary |
+|---|---|---|
+| verticals/store/index.tsx | SharedOperationsController::storePage | Store landing/navigation and bounded shared operational context; no unrestricted dashboard payload. |
+| verticals/store/live/index.tsx | SharedOperationsController::storePage | Live landing is navigation/overview only. |
+| verticals/store/customers/index.tsx, verticals/store/live/customers/index.tsx | operations parties routes → SharedOperationsController | Privacy-safe party directory exposes name/code/type/status only when permitted. Contact details, addresses and individual customer records are not exposed. Party create/update/status remain behind approved shared-operation actions only where their exact catalog contracts allow; no contact-field editing is enabled. |
+| verticals/store/suppliers/index.tsx, verticals/store/live/suppliers/index.tsx | operations parties routes → SharedOperationsController | Same privacy-safe party directory boundary; supplier contacts and bank/payment data are excluded. |
+| verticals/store/inventory/index.tsx, verticals/store/live/inventory/index.tsx | operations inventory and catalog routes → SharedOperationsController | Bounded inventory/catalog/reference reads are available. Inventory adjustment, same-branch transfer, stocktake and inventory-only purchase return use explicit preview/approval. Cross-branch transfer and valuation/cost changes are not enabled. |
+| verticals/store/products/index.tsx, verticals/store/live/products/index.tsx | store-catalog index/data/product detail → StoreCatalogExtensionController | Product catalog and safe reference data reads are available; selected product create/update/status actions use the shared approved lifecycle. Price lists and stock reservations remain UI-only. |
+| verticals/store/variants/index.tsx | product variants routes → StoreCatalogExtensionController | Bounded variant/reference reads are available. Variant create/update/status remain UI-only until dedicated revision/idempotency contracts are registered. |
+| verticals/store/sales/index.tsx, verticals/store/live/sales/index.tsx | operations sales routes → SharedOperationsController | Sales order status and bounded line detail reads are available. Draft sale preparation is approval-gated where catalogued; posting, POS posting, sale returns and financial settlement remain human-only. |
+| verticals/store/purchases/index.tsx, verticals/store/live/purchases/index.tsx | operations purchasing routes → SharedOperationsController | Purchase status and bounded line detail reads are available. Draft purchase preparation and inventory-only purchase return are approval-gated. Receipt is withheld because the domain method also creates a payable and queues notifications; payment is human-only. |
+| verticals/store/live/orders/index.tsx | operations sales/purchasing routes → SharedOperationsController | Bounded sales/purchase status and line reads only; order posting, external notifications and settlement are not exposed. |
+| verticals/store/reports/index.tsx | SharedOperationsController reporting sections | No dedicated comprehensive Store report tool; existing operational reads must not be presented as complete report coverage. |
+| verticals/store/returns/index.tsx | purchase return and sales return routes → SharedOperationsController | Purchase return is limited to already-received quantities and excludes refund/ledger fields. Sales return remains human-only because it can reverse loyalty/inventory journals and optionally refund money. |
+| verticals/store/live/purchase-payments/index.tsx | purchase-payments routes → BusinessFinancialIntegrationController | Human-only. Payment recording creates financial side effects and requires finance-specific human confirmation. |
+
+### Store operation boundaries
+
+The Store tools intentionally separate inventory-only actions from financial posting. Customer/supplier contact data, payment records, price-list management, stock-reservation lifecycle, purchase receipts with payable/notification side effects, sales posting/returns, POS posting and cash movements remain restricted unless a dedicated capability with explicit finance and side-effect policy exists.
