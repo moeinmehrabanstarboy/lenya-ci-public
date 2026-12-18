@@ -424,7 +424,7 @@ final class VerticalOperationsReadToolProvider implements AiToolProvider
         try {
             $start = CarbonImmutable::parse($startsAt)->utc();
             $end = CarbonImmutable::parse($endsAt)->utc();
-        } catch (\\Throwable) {
+        } catch (\Throwable) {
             throw ValidationException::withMessages([
                 'starts_at' => 'زمان شروع و پایان معتبر نیستند.',
             ]);
