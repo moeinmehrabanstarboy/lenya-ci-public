@@ -25,6 +25,7 @@ final class PromptComposerVerticalGuidanceTest extends TestCase
         self::assertStringContainsString('registered tool definitions supplied for this turn', $system);
         self::assertStringContainsString('payroll and HR', $system);
         self::assertStringContainsString('up to five distinct relevant read-only tool calls', $system);
+        self::assertStringContainsString('request only one tool call per model response', $system);
         self::assertStringContainsString('not a bypass of tenant, workspace, branch, role, field-level privacy', $system);
         self::assertStringContainsString('not currently exposed to the assistant', $system);
     }
