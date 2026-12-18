@@ -294,3 +294,12 @@ The interim 61/131 audit note above is superseded by the completed inventory map
 - New housekeeping task assignment action uses exact unique active branch staff name, resolves IDs server-side, and requires approval. Test added.
 - Exact-head CI: tests `50213929548` pending; MySQL `50213929428` queued; browser `50213929436` in progress; security `50213929459` in progress. Prior security success was on older SHA only.
 - Continue final audit and then full test matrix; keep PR Draft.
+
+## Latest verification handoff — 2026-12-18
+
+- Feature HEAD `e5b4419689a9500977eab5d3fe3ddd3da907cd34`; development `4bb10a64bf0262c091bcb477b8d28c4e64fc623c`; main `0339f608ea3055254128e7008210a1311838a14d` unchanged.
+- PR #166 remains open Draft/unmerged. No merge/rebase/cherry-pick.
+- Catalog 124 keys / 79 writes; 36 VerticalOperationsActionToolProvider writes.
+- Prior SQLite run `50213929548` failed at PHP parse stage from duplicated schema text; input schema has been rebuilt and stray tail removed. Do not mark as passing yet.
+- Exact-head runs: tests `50214639980` pending; MySQL `50214639977` in progress; browser `50214640004` in progress; security `50214639966` queued.
+- Continue verification and repair; final declaration only after all required checks pass.
