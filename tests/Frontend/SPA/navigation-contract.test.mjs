@@ -40,6 +40,7 @@ const [
     branchSetupDialog,
     workspaceNavigationStyles,
     workspaceSidebarStyles,
+    routeTransitionStyles,
     operationsLive,
     reservationWizard,
     dataExchangeImport,
@@ -63,6 +64,7 @@ const [
     readSource('../../../resources/js/components/workspaces/core/WorkspaceBranchSetupDialog.tsx'),
     readSource('../../../resources/css/app-navigation.css'),
     readSource('../../../resources/css/app-workspace-sidebar.css'),
+    readSource('../../../resources/css/route-transition.css'),
     readSource('../../../resources/js/components/workspaces/operations/operations-live-page.tsx'),
     readSource('../../../resources/js/pages/verticals/hospitality/reservations/create.tsx'),
     readSource('../../../resources/js/pages/workspaces/data-exchange/import.tsx'),
@@ -117,20 +119,32 @@ void test('authenticated routes share the persistent app shell without global lo
     assert.doesNotMatch(appBootstrap, /showSpinner/);
 });
 
-void test('route payload swaps do not animate or remount the shared content region', () => {
+void test('route transitions provide feedback without remounting the shared app shell', () => {
     assert.match(appContent, /id="main-content"/);
     assert.match(appContent, /lenya-app-content/);
     assert.match(appContent, /usePage\(/);
-    assert.match(appContent, /useEffect\(/);
-    assert.match(appContent, /component\.startsWith\('ai\/'\)/);
+    assert.match(appContent, /router\.on\('start'/);
+    assert.match(appContent, /router\.on\('finish'/);
+    assert.match(appContent, /router\.on\('navigate'/);
+    assert.match(appContent, /pendingVisit\.current/);
+    assert.match(appContent, /destination\.pathname === currentPath/);
+    assert.match(appContent, /aria-busy=\{navigationPending\}/);
+    assert.match(appContent, /data-active=\{navigationPending\}/);
     assert.match(appContent, /is-page-entering/);
-    assert.match(branchSetupDialog, /router\.visit\(branchesUrl/);
-    assert.match(branchSetupDialog, /onOpenChange\(false\)/);
+    assert.match(appContent, /previous\.component\.startsWith\('ai\/'\)/);
+    assert.match(appContent, /setPageEntering\(true\)/);
+    assert.match(appContent, /removeStartListener\(\)/);
     assert.doesNotMatch(appContent, /content\.animate\(/);
     assert.doesNotMatch(appContent, /filter:\s*'blur/);
     assert.doesNotMatch(appContent, /key=\{url\}/);
-});
 
+    assert.match(routeTransitionStyles, /\.lenya-route-progress\[data-active='true'\]/);
+    assert.match(routeTransitionStyles, /\.lenya-app-content\.is-page-entering/);
+    assert.match(routeTransitionStyles, /@keyframes lenya-route-progress-sweep/);
+    assert.match(routeTransitionStyles, /@keyframes lenya-route-page-enter/);
+    assert.match(routeTransitionStyles, /animation-delay/);
+    assert.match(routeTransitionStyles, /prefers-reduced-motion:\s*reduce/);
+});
 void test('assistant workspace participates in the shared shell without being altered', () => {
     const rootRule =
         aiExperienceStyles.match(/\.lenya-ai-experience\s*\{([^}]+)\}/)?.[1] ??

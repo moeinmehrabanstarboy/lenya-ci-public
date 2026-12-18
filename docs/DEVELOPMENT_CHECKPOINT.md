@@ -326,3 +326,17 @@
 - Exact-head CI for implementation commit 24c81e7e495744678e3cc1a6cd0ebeac67d0bd4c: security-audit and operations-mysql were in progress; tests were pending at the latest poll. No passing result is claimed yet. PHP/Laravel test execution and local WAMP seeding have not been performed in this GitHub-only environment.
 - Latest development HEAD: 24c81e7e495744678e3cc1a6cd0ebeac67d0bd4c. Latest main observed: 0339f608ea3055254128e7008210a1311838a14d (unchanged). All changes are on development; no merge, rebase or cherry-pick.
 - Next: verify exact-head CI and address only failures confirmed by its logs; then run git pull --ff-only origin development, php artisan migrate, and php artisan lenya:seed-review-users --password=12345678 on the local WAMP checkout.
+
+
+## SPA route loading and motion system — 2026-12-18
+
+- Starting development HEAD: `9f06937f4d7d0c37368dca818e92efee7f2844da`; main observed at `0339f608ea3055254128e7008210a1311838a14d` and was not modified.
+- Root cause: `AppContent` already toggled `is-page-entering`, but no matching route-entry animation was defined. Inertia's built-in progress UI was disabled, and no replacement route feedback existed.
+- Added a lightweight Inertia lifecycle indicator for cross-path GET navigation only. Same-path query/partial reloads and POST/PUT/PATCH/DELETE mutations do not trigger the global route bar. Older cancelled visits cannot hide a newer visit's progress.
+- Added short, staggered page-entry animation after the new page payload is ready. Existing content remains visible while the next payload is requested; no full-screen blocking loader or forced remount was introduced.
+- Navigation progress is exposed with `aria-busy`; the visual indicator is decorative. `prefers-reduced-motion` disables movement. Route transitions into/out of the AI/Flame workspace remain excluded so its motion model is unchanged.
+- Existing shape-aware Skeleton components and reduced-motion-safe shimmer remain the per-section loading mechanism; this global layer does not replace them with inaccurate generic placeholders.
+- Changed files: `resources/js/components/app-content.tsx`, `resources/css/app.css`, new `resources/css/route-transition.css`, `tests/Frontend/SPA/navigation-contract.test.mjs`, and this checkpoint.
+- Contract assertions updated. Local Node, TypeScript, Vite build, and browser validation have not been run in this GitHub-only environment. Exact-head GitHub Actions validation is pending.
+- Main remains `0339f608ea3055254128e7008210a1311838a14d`; all changes are restricted to `development`. No merge, rebase, or cherry-pick.
+- Next: verify exact-head CI and visually review slow/fast route changes, browser back/forward, RTL, dark/light themes, keyboard focus, and reduced-motion settings.
