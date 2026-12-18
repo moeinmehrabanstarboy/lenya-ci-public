@@ -795,8 +795,8 @@ class FinancialDocumentService
                     'issue_date' => (string) $document->issue_date,
                     'due_date' => (string) $document->due_date,
                     'currency' => strtoupper((string) $document->currency),
-                    'total_amount' => (string) $document->total_amount,
-                    'settled_amount' => (string) $document->settled_amount,
+                    'total_amount' => Decimal::add('0.0000', (string) $document->total_amount),
+                    'settled_amount' => Decimal::add('0.0000', (string) $document->settled_amount),
                     'remaining_amount' => Decimal::subtract(
                         (string) $document->total_amount,
                         (string) $document->settled_amount,
