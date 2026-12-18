@@ -85,6 +85,14 @@ final class GrowthPlatformAdminToolProviderTest extends TestCase
 
         $extensions = app(AiExtensionRegistry::class);
         $keys = array_column($extensions->toolDefinitions($context), 'key');
+        $this->assertCount(count(array_unique($keys)), $keys);
+        $this->assertSame(
+            1,
+            count(array_filter(
+                $keys,
+                static fn (string $key): bool => $key === 'growth.dashboard.summary.read',
+            )),
+        );
         $this->assertContains('growth.dashboard.summary.read', $keys);
 
         $preview = $extensions->preview('growth.dashboard.summary.read', [
