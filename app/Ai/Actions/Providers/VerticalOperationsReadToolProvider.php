@@ -544,7 +544,7 @@ final class VerticalOperationsReadToolProvider implements AiToolProvider
         try {
             $startDate = CarbonImmutable::createFromFormat('!Y-m-d', $start);
             $endDate = CarbonImmutable::createFromFormat('!Y-m-d', $end);
-        } catch (\\Throwable) {
+        } catch (\Throwable) {
             $startDate = null;
             $endDate = null;
         }
@@ -552,6 +552,7 @@ final class VerticalOperationsReadToolProvider implements AiToolProvider
             || $startDate->format('Y-m-d') !== $start
             || $endDate->format('Y-m-d') !== $end
             || $endDate->lessThan($startDate)
+            || $start < CarbonImmutable::now('UTC')->toDateString()
             || $startDate->diffInDays($endDate) > 70) {
             throw ValidationException::withMessages([
                 'end_date' => 'بازه تقویم باید معتبر، غیرمعکوس و حداکثر ۷۰ روز باشد.',
