@@ -7,6 +7,7 @@ use App\Models\User;
 use App\Services\Growth\GrowthDashboardMetrics;
 use Carbon\CarbonImmutable;
 use Illuminate\Auth\Access\AuthorizationException;
+use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Validation\ValidationException;
 
 final class GrowthPlatformAdminToolProvider implements AiToolProvider
@@ -49,7 +50,8 @@ final class GrowthPlatformAdminToolProvider implements AiToolProvider
      */
     public function preview(string $toolKey, array $arguments, array $trustedContext): array
     {
-        if ($toolKey !== self::KEY || ! $this->platformAdmin($trustedContext)) {
+        $admin = $this->platformAdmin($trustedContext);
+        if ($toolKey !== self::KEY || $admin === null) {
             throw new AuthorizationException('The Growth platform report is available only to an authorized platform administrator in a private conversation.');
         }
 
@@ -69,6 +71,8 @@ final class GrowthPlatformAdminToolProvider implements AiToolProvider
                 'to' => 'The Growth report window must be ordered and no longer than 93 days.',
             ]);
         }
+
+        $this->assertWithinRateLimit($admin);
 
         $metrics = $this->metrics->forPeriod($from->startOfDay(), $to->endOfDay());
         $trend = $this->metrics->dailyTrend($from->startOfDay(), $to->endOfDay());
@@ -120,6 +124,19 @@ final class GrowthPlatformAdminToolProvider implements AiToolProvider
         }
 
         return $result;
+    }
+
+    private function assertWithinRateLimit(User $admin): void
+    {
+        $key = 'growth-platform-admin-report:'.(int) $admin->getAuthIdentifier();
+
+        if (RateLimiter::tooManyAttempts($key, 8)) {
+            throw ValidationException::withMessages([
+                'tool_key' => 'The Growth platform report has reached its read limit for this minute.',
+            ]);
+        }
+
+        RateLimiter::hit($key, 60);
     }
 
     /** @param array<string, mixed> $trustedContext */
