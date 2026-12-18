@@ -38,5 +38,9 @@ final class PromptComposerVerticalGuidanceTest extends TestCase
         self::assertStringContainsString('integrations.sms.delivery.summary.read', $system);
         self::assertStringContainsString('aggregate status counts for the last 30 days', $system);
         self::assertStringContainsString('Never use it to change consent, edit templates, configure providers or send messages', $system);
+        self::assertStringContainsString('integrations.api_tokens.status.summary.read', $system);
+        self::assertStringContainsString('active Workspace owner/admin users with operations.view', $system);
+        self::assertStringContainsString('token names, prefixes, scopes, one-time secrets, hashes, IDs and creator details', $system);
+        self::assertStringContainsString('Never use it to issue, reveal, rotate or revoke an API token', $system);
     }
 }
