@@ -49,6 +49,7 @@ class NavigationTargetRegistryTest extends TestCase
         $workspace = Workspace::query()->create([
             'tenant_id' => $tenant->getKey(),
             'type' => 'business',
+            'workspace_profile' => 'commercial.retail',
             'name' => 'AI navigation workspace',
             'slug' => 'ai-navigation-workspace',
             'personal_tenant_id' => null,
@@ -87,15 +88,15 @@ class NavigationTargetRegistryTest extends TestCase
         $this->assertContains('workspace.payroll_corrections', $targetKeys);
         $this->assertContains('workspace.payroll_contract_revisions', $targetKeys);
         $this->assertContains('workspace.operations', $targetKeys);
-        $this->assertContains('workspace.restaurant', $targetKeys);
-        $this->assertContains('workspace.manufacturing', $targetKeys);
+        $this->assertNotContains('workspace.restaurant', $targetKeys);
+        $this->assertNotContains('workspace.manufacturing', $targetKeys);
         $this->assertContains('workspace.tax_invoices', $targetKeys);
         $this->assertContains('workspace.financial_accounts', $targetKeys);
         $this->assertContains('workspace.financial_balances', $targetKeys);
         $this->assertContains('workspace.payroll', $targetKeys);
         $this->assertContains('workspace.payroll_reports', $targetKeys);
         $this->assertContains('workspace.manufacturing', $targetKeys);
-        $this->assertContains('workspace.projects', $targetKeys);
+        $this->assertNotContains('workspace.projects', $targetKeys);
         $this->assertContains('workspace.api_tokens', $targetKeys);
         $this->assertContains('workspace.webhooks', $targetKeys);
 
