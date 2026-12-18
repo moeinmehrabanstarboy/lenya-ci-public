@@ -76,3 +76,15 @@
 - Updated files: app-workspace-navigation.tsx, app-workspace-sidebar.css, navigation-contract.test.mjs, and both development checkpoint documents.
 - Tests updated but not executed in this environment; browser verification remains pending.
 - AI/Flame untouched; main untouched; no merge.
+
+
+## Platform announcements — 2026-12-18 (backend foundation)
+
+- Base HEAD: `5a5f39fe09a21e52eff15ad834e8271422e527cb`; main observed as `0339f608ea3055254128e7008210a1311838a14d`.
+- Added platform-admin-only publishing routes under the existing `EnsureGrowthPlatformAdmin` protected admin route group.
+- Added persistent announcement and per-user recipient/read-state tables.
+- Added admin publisher controller and authenticated inbox/read actions.
+- Inertia shares a lightweight unread count and five recent announcements for the global header.
+- Recipients are inserted in bounded batches (500) to avoid loading all users at once.
+- Frontend surfaces and automated validation are the next step; no test result claimed yet.
+- AI/Flame and main remain untouched; no merge.

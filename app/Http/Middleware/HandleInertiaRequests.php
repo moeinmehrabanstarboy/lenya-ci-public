@@ -485,6 +485,14 @@ class HandleInertiaRequests extends Middleware
             'growth' => [
                 'isPlatformAdmin' => $isGrowthPlatformAdmin,
             ],
+            'announcements' => fn () => $user ? [
+                'unreadCount' => DB::table('platform_announcement_user')->where('user_id', $user->getKey())->whereNull('read_at')->count(),
+                'recent' => DB::table('platform_announcement_user as recipient')
+                    ->join('platform_announcements as announcement', 'announcement.id', '=', 'recipient.announcement_id')
+                    ->where('recipient.user_id', $user->getKey())
+                    ->select('announcement.id', 'announcement.title', 'announcement.body', 'announcement.created_at', 'recipient.read_at')
+                    ->orderByDesc('announcement.created_at')->limit(5)->get(),
+            ] : ['unreadCount' => 0, 'recent' => []],
             'tenancy' => [
                 'currentTenant' => $tenant
                     ? ['id' => $tenant->id, 'name' => $tenant->name]

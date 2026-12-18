@@ -15,6 +15,7 @@ use App\Http\Controllers\Growth\GrowthMarketingAgentController;
 use App\Http\Controllers\Growth\GrowthMediaController;
 use App\Http\Controllers\Growth\GrowthPlanCatalogController;
 use App\Http\Controllers\Growth\GrowthTrackingController;
+use App\Http\Controllers\Growth\PlatformAnnouncementController;
 use App\Http\Controllers\Growth\PlatformMissionsAdminController;
 use App\Http\Middleware\EnsureGrowthPlatformAdmin;
 use Illuminate\Support\Facades\Route;
@@ -47,6 +48,9 @@ Route::prefix('admin/growth')
     ->middleware(['auth', EnsureGrowthPlatformAdmin::class, 'throttle:growth-admin'])
     ->group(function (): void {
         Route::get('/', GrowthDashboardController::class)->name('dashboard');
+
+        Route::get('/announcements', [PlatformAnnouncementController::class, 'index'])->name('announcements.index');
+        Route::post('/announcements', [PlatformAnnouncementController::class, 'store'])->middleware('throttle:5,1')->name('announcements.store');
 
         Route::get('/plans', [GrowthPlanCatalogController::class, 'index'])->name('plans.index');
         Route::patch('/plans/{plan}/quotas', [GrowthPlanCatalogController::class, 'update'])
