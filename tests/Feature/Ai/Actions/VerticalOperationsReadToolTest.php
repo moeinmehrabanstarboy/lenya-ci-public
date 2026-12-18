@@ -75,7 +75,7 @@ final class VerticalOperationsReadToolTest extends TestCase
 
             $this->assertContains($case['tool_key'], $keys);
             $this->assertContains('vertical.records.read', $keys);
-            $expectedDefinitionCount = $case['business_type'] === 'hotel' ? 4 : (in_array($case['business_type'], ['gaming_center', 'restaurant', 'cafe'], true) ? 3 : 2);
+            $expectedDefinitionCount = in_array($case['business_type'], ['hotel', 'gaming_center'], true) ? 4 : (in_array($case['business_type'], ['restaurant', 'cafe'], true) ? 3 : 2);
             $this->assertCount($expectedDefinitionCount, $definitions, 'Only the current business profile may expose its own summary, detail and individually authorized aggregate tools.');
 
             $detailDefinition = collect($definitions)->firstWhere('key', 'vertical.records.read');
@@ -529,6 +529,166 @@ final class VerticalOperationsReadToolTest extends TestCase
         ], $context);
     }
 
+
+    public function test_gaming_station_availability_read_returns_only_compatible_free_stations(): void
+    {
+        [$owner, , $workspace, $branch, $context] = $this->createBusinessContext('gaming_center');
+        $gaming = app(\\App\\Services\\Gaming\\GamingCenterService::class);
+        $workspaceId = (int) $workspace->getKey();
+        $branchId = (int) $branch->getKey();
+
+        $smallStationId = $gaming->createStation($workspaceId, $branchId, $owner, [
+            'name' => 'ایستگاه کم‌ظرفیت',
+            'device_type' => 'playstation',
+            'capacity' => 2,
+            'idempotency_key' => 'gaming-ai-availability-small-0001',
+        ]);
+        $reservedStationId = $gaming->createStation($workspaceId, $branchId, $owner, [
+            'name' => 'ایستگاه رزروشده',
+            'device_type' => 'playstation',
+            'capacity' => 4,
+            'idempotency_key' => 'gaming-ai-availability-reserved-0001',
+        ]);
+        $availableStationId = $gaming->createStation($workspaceId, $branchId, $owner, [
+            'name' => 'ایستگاه آزاد',
+            'device_type' => 'playstation',
+            'capacity' => 6,
+            'idempotency_key' => 'gaming-ai-availability-free-0001',
+        ]);
+        $wrongDeviceStationId = $gaming->createStation($workspaceId, $branchId, $owner, [
+            'name' => 'ایستگاه رایانه',
+            'device_type' => 'pc',
+            'capacity' => 10,
+            'idempotency_key' => 'gaming-ai-availability-pc-0001',
+        ]);
+
+        $startsAt = now()->addDays(2)->setTime(18, 0)->toIso8601String();
+        $endsAt = now()->addDays(2)->setTime(20, 0)->toIso8601String();
+        $reservationId = $gaming->createReservation($workspaceId, $branchId, $owner, [
+            'guest_name' => 'هویت محرمانه بازیکن رزرو',
+            'contact' => 'private-gaming-reservation-contact',
+            'device_type' => 'playstation',
+            'party_size' => 4,
+            'duration_minutes' => 120,
+            'starts_at' => $startsAt,
+            'preferred_station_id' => $reservedStationId,
+            'idempotency_key' => 'gaming-ai-availability-reservation-0001',
+        ]);
+        $gaming->confirmReservation(
+            $workspaceId,
+            $branchId,
+            $reservationId,
+            $owner,
+            1,
+            $reservedStationId,
+            'gaming-ai-availability-confirm-0001',
+        );
+
+        $provider = app(VerticalOperationsReadToolProvider::class);
+        $keys = array_column($provider->definitions($context), 'key');
+        $this->assertContains('gaming.station.availability.read', $keys);
+
+        $result = $provider->preview('gaming.station.availability.read', [
+            'starts_at' => $startsAt,
+            'ends_at' => $endsAt,
+            'device_type' => 'playstation',
+            'party_size' => 3,
+        ], $context);
+
+        $this->assertSame('gaming', $result['module']);
+        $this->assertSame($branch->name, $result['branch_name']);
+        $this->assertSame('playstation', $result['device_type']);
+        $this->assertSame(3, $result['party_size']);
+        $this->assertSame(1, $result['total_available_stations']);
+        $this->assertSame(1, $result['returned_stations']);
+        $this->assertFalse($result['truncated']);
+        $this->assertCount(1, $result['stations']);
+        $this->assertSame($availableStationId, $result['stations'][0]['station_id']);
+        $this->assertSame('ایستگاه آزاد', $result['stations'][0]['name']);
+        $this->assertSame(6, $result['stations'][0]['capacity']);
+        $this->assertNotContains($smallStationId, array_column($result['stations'], 'station_id'));
+        $this->assertNotContains($reservedStationId, array_column($result['stations'], 'station_id'));
+        $this->assertNotContains($wrongDeviceStationId, array_column($result['stations'], 'station_id'));
+        $this->assertTrue($result['availability_is_snapshot']);
+
+        $encoded = json_encode($result, JSON_THROW_ON_ERROR | JSON_UNESCAPED_UNICODE);
+        foreach ([
+            'هویت محرمانه بازیکن رزرو',
+            'private-gaming-reservation-contact',
+            'guest_name',
+            'contact',
+            'reservation_id',
+            'session_id',
+            'payment_method',
+            'ledger_entry_id',
+        ] as $forbidden) {
+            $this->assertStringNotContainsString($forbidden, $encoded);
+        }
+
+        try {
+            $provider->preview('gaming.station.availability.read', [
+                'starts_at' => $startsAt,
+                'ends_at' => now()->addDays(3)->setTime(20, 0)->toIso8601String(),
+                'device_type' => 'playstation',
+                'party_size' => 3,
+            ], $context);
+            $this->fail('A Gaming station availability window longer than 24 hours must be rejected.');
+        } catch (\\Illuminate\\Validation\\ValidationException) {
+            $this->assertTrue(true);
+        }
+    }
+
+    public function test_gaming_station_availability_read_rechecks_branch_membership(): void
+    {
+        [$owner, $tenant, $workspace, $firstBranch] = $this->createBusinessContext('gaming_center');
+        $secondBranch = app(CreateBranch::class)->execute($workspace, $owner, [
+            'name' => 'شعبه مجاز گیمینگ',
+            'city' => 'کرج',
+        ]);
+
+        $member = User::factory()->create(['name' => 'کاربر شعبه‌ای گیمینگ']);
+        $tenant->users()->attach($member->getKey(), ['role' => 'member']);
+        $workspace->users()->attach($member->getKey(), [
+            'tenant_id' => $tenant->getKey(),
+            'role' => 'member',
+            'status' => 'active',
+        ]);
+        DB::table('branch_memberships')->insert([
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $workspace->getKey(),
+            'branch_id' => $secondBranch->getKey(),
+            'user_id' => $member->getKey(),
+            'role' => 'employee',
+            'status' => 'active',
+            'is_default' => true,
+            'created_at' => now(),
+            'updated_at' => now(),
+        ]);
+
+        $context = [
+            'user' => $member,
+            'tenant' => $tenant,
+            'workspace' => $workspace,
+            'tenant_id' => (int) $tenant->getKey(),
+            'workspace_id' => (int) $workspace->getKey(),
+            'conversation_scope' => 'workspace',
+            'request_id' => 'gaming-station-availability-branch-scope',
+        ];
+        $provider = app(VerticalOperationsReadToolProvider::class);
+        $this->assertContains(
+            'gaming.station.availability.read',
+            array_column($provider->definitions($context), 'key'),
+        );
+
+        $this->expectException(AuthorizationException::class);
+        $provider->preview('gaming.station.availability.read', [
+            'starts_at' => now()->addDays(2)->setTime(18, 0)->toIso8601String(),
+            'ends_at' => now()->addDays(2)->setTime(20, 0)->toIso8601String(),
+            'device_type' => 'playstation',
+            'party_size' => 2,
+            'branch_name' => $firstBranch->name,
+        ], $context);
+    }
 
     public function test_restaurant_table_availability_read_returns_only_compatible_free_tables(): void
     {
