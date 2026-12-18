@@ -986,6 +986,283 @@ final class ActionsToolProvider implements ExecutableAiToolProvider
                 ],
             ],
             [
+                'key' => 'projects.daily.logs.read',
+                'version' => '1.0.0',
+                'description' => 'Read a bounded list of project daily work logs. The result excludes creator identities, internal IDs, hashes, idempotency keys and other persistence metadata.',
+                'operation' => 'read',
+                'permissions' => ['projects.view'],
+                'scope' => 'workspace',
+                'sensitivity' => 'business_operational',
+                'requires_approval' => false,
+                'timeout_ms' => 15_000,
+                'rate_limit_per_minute' => 8,
+                'idempotency' => 'not_required',
+                'input_schema' => [
+                    'type' => 'object',
+                    'additionalProperties' => false,
+                    'required' => ['project_id'],
+                    'properties' => [
+                        'project_id' => ['type' => 'integer', 'minimum' => 1],
+                        'limit' => ['type' => 'integer', 'minimum' => 1, 'maximum' => 50],
+                    ],
+                ],
+                'output_schema' => [
+                    'type' => 'object',
+                    'additionalProperties' => false,
+                    'required' => ['workspace_name', 'project_title', 'total', 'truncated', 'logs'],
+                    'properties' => [
+                        'workspace_name' => ['type' => 'string', 'maxLength' => 180],
+                        'project_title' => ['type' => 'string', 'maxLength' => 180],
+                        'total' => ['type' => 'integer', 'minimum' => 0],
+                        'truncated' => ['type' => 'boolean'],
+                        'logs' => [
+                            'type' => 'array',
+                            'maxItems' => 50,
+                            'items' => [
+                                'type' => 'object',
+                                'additionalProperties' => false,
+                                'required' => ['log_date', 'work_description', 'issues', 'weather'],
+                                'properties' => [
+                                    'log_date' => ['type' => 'string', 'maxLength' => 10],
+                                    'work_description' => ['type' => 'string', 'maxLength' => 1200],
+                                    'issues' => ['type' => 'string', 'maxLength' => 800],
+                                    'weather' => ['type' => 'string', 'maxLength' => 120],
+                                    'workforce_count' => ['type' => 'integer', 'minimum' => 0],
+                                ],
+                            ],
+                        ],
+                    ],
+                ],
+            ],
+            [
+                'key' => 'projects.progress.reports.read',
+                'version' => '1.0.0',
+                'description' => 'Read a bounded list of project progress reports and their lifecycle status. Financial progress is included only when the actor has finance.view; submitter and approver identities are always excluded.',
+                'operation' => 'read',
+                'permissions' => ['projects.view'],
+                'scope' => 'workspace',
+                'sensitivity' => 'business_operational',
+                'requires_approval' => false,
+                'timeout_ms' => 15_000,
+                'rate_limit_per_minute' => 8,
+                'idempotency' => 'not_required',
+                'input_schema' => [
+                    'type' => 'object',
+                    'additionalProperties' => false,
+                    'required' => ['project_id'],
+                    'properties' => [
+                        'project_id' => ['type' => 'integer', 'minimum' => 1],
+                        'limit' => ['type' => 'integer', 'minimum' => 1, 'maximum' => 50],
+                    ],
+                ],
+                'output_schema' => [
+                    'type' => 'object',
+                    'additionalProperties' => false,
+                    'required' => ['workspace_name', 'project_title', 'total', 'truncated', 'reports'],
+                    'properties' => [
+                        'workspace_name' => ['type' => 'string', 'maxLength' => 180],
+                        'project_title' => ['type' => 'string', 'maxLength' => 180],
+                        'total' => ['type' => 'integer', 'minimum' => 0],
+                        'truncated' => ['type' => 'boolean'],
+                        'reports' => [
+                            'type' => 'array',
+                            'maxItems' => 50,
+                            'items' => [
+                                'type' => 'object',
+                                'additionalProperties' => false,
+                                'required' => ['report_id', 'report_number', 'period_start', 'period_end', 'status', 'summary', 'physical_progress_percent'],
+                                'properties' => [
+                                    'report_id' => ['type' => 'integer', 'minimum' => 1],
+                                    'report_number' => ['type' => 'string', 'maxLength' => 64],
+                                    'period_start' => ['type' => 'string', 'maxLength' => 10],
+                                    'period_end' => ['type' => 'string', 'maxLength' => 10],
+                                    'status' => ['type' => 'string', 'maxLength' => 24],
+                                    'summary' => ['type' => 'string', 'maxLength' => 1200],
+                                    'physical_progress_percent' => ['type' => 'string', 'maxLength' => 40],
+                                    'financial_progress_percent' => ['type' => 'string', 'maxLength' => 40],
+                                    'correction_of_report_number' => ['type' => 'string', 'maxLength' => 64],
+                                    'submitted_at' => ['type' => 'string', 'maxLength' => 40],
+                                    'approved_at' => ['type' => 'string', 'maxLength' => 40],
+                                    'rejected_at' => ['type' => 'string', 'maxLength' => 40],
+                                    'rejection_reason' => ['type' => 'string', 'maxLength' => 1000],
+                                ],
+                            ],
+                        ],
+                    ],
+                ],
+            ],
+            [
+                'key' => 'projects.contracts.read',
+                'version' => '1.0.0',
+                'description' => 'Read contract identifiers and a bounded summary of the latest contract revision for an authorized project. Requires both projects.view and finance.view. Legal terms, guarantee documents, partner contact details and signatures are excluded.',
+                'operation' => 'read',
+                'permissions' => ['projects.view', 'finance.view'],
+                'scope' => 'workspace',
+                'sensitivity' => 'financial',
+                'requires_approval' => false,
+                'timeout_ms' => 20_000,
+                'rate_limit_per_minute' => 6,
+                'idempotency' => 'not_required',
+                'input_schema' => [
+                    'type' => 'object',
+                    'additionalProperties' => false,
+                    'required' => ['project_id'],
+                    'properties' => [
+                        'project_id' => ['type' => 'integer', 'minimum' => 1],
+                        'limit' => ['type' => 'integer', 'minimum' => 1, 'maximum' => 50],
+                    ],
+                ],
+                'output_schema' => [
+                    'type' => 'object',
+                    'additionalProperties' => false,
+                    'required' => ['workspace_name', 'project_title', 'total', 'truncated', 'contracts'],
+                    'properties' => [
+                        'workspace_name' => ['type' => 'string', 'maxLength' => 180],
+                        'project_title' => ['type' => 'string', 'maxLength' => 180],
+                        'total' => ['type' => 'integer', 'minimum' => 0],
+                        'truncated' => ['type' => 'boolean'],
+                        'contracts' => [
+                            'type' => 'array',
+                            'maxItems' => 50,
+                            'items' => [
+                                'type' => 'object',
+                                'additionalProperties' => false,
+                                'required' => ['contract_id', 'contract_number', 'contract_type', 'status'],
+                                'properties' => [
+                                    'contract_id' => ['type' => 'integer', 'minimum' => 1],
+                                    'contract_number' => ['type' => 'string', 'maxLength' => 80],
+                                    'contract_type' => ['type' => 'string', 'maxLength' => 24],
+                                    'status' => ['type' => 'string', 'maxLength' => 24],
+                                    'latest_revision' => [
+                                        'type' => 'object',
+                                        'additionalProperties' => false,
+                                        'required' => ['revision_number', 'status', 'contract_amount', 'currency', 'advance_percent', 'retention_percent', 'starts_on', 'ends_on'],
+                                        'properties' => [
+                                            'revision_number' => ['type' => 'integer', 'minimum' => 1],
+                                            'status' => ['type' => 'string', 'maxLength' => 24],
+                                            'contract_amount' => ['type' => 'string', 'maxLength' => 64],
+                                            'currency' => ['type' => 'string', 'pattern' => '/^[A-Z]{3}$/'],
+                                            'advance_percent' => ['type' => 'string', 'maxLength' => 40],
+                                            'retention_percent' => ['type' => 'string', 'maxLength' => 40],
+                                            'starts_on' => ['type' => 'string', 'maxLength' => 10],
+                                            'ends_on' => ['type' => 'string', 'maxLength' => 10],
+                                        ],
+                                    ],
+                                ],
+                            ],
+                        ],
+                    ],
+                ],
+            ],
+            [
+                'key' => 'projects.valuations.read',
+                'version' => '1.0.0',
+                'description' => 'Read a bounded list of project valuations, including draft/approval/settlement status and aggregate amounts. Requires both projects.view and finance.view. Payment account names, journal IDs and payment notes are excluded.',
+                'operation' => 'read',
+                'permissions' => ['projects.view', 'finance.view'],
+                'scope' => 'workspace',
+                'sensitivity' => 'financial',
+                'requires_approval' => false,
+                'timeout_ms' => 20_000,
+                'rate_limit_per_minute' => 6,
+                'idempotency' => 'not_required',
+                'input_schema' => [
+                    'type' => 'object',
+                    'additionalProperties' => false,
+                    'required' => ['project_id'],
+                    'properties' => [
+                        'project_id' => ['type' => 'integer', 'minimum' => 1],
+                        'limit' => ['type' => 'integer', 'minimum' => 1, 'maximum' => 50],
+                    ],
+                ],
+                'output_schema' => [
+                    'type' => 'object',
+                    'additionalProperties' => false,
+                    'required' => ['workspace_name', 'project_title', 'total', 'truncated', 'valuations'],
+                    'properties' => [
+                        'workspace_name' => ['type' => 'string', 'maxLength' => 180],
+                        'project_title' => ['type' => 'string', 'maxLength' => 180],
+                        'total' => ['type' => 'integer', 'minimum' => 0],
+                        'truncated' => ['type' => 'boolean'],
+                        'valuations' => [
+                            'type' => 'array',
+                            'maxItems' => 50,
+                            'items' => [
+                                'type' => 'object',
+                                'additionalProperties' => false,
+                                'required' => ['valuation_id', 'contract_id', 'valuation_number', 'valuation_type', 'period_start', 'period_end', 'status', 'gross_amount', 'net_amount', 'received_amount'],
+                                'properties' => [
+                                    'valuation_id' => ['type' => 'integer', 'minimum' => 1],
+                                    'contract_id' => ['type' => 'integer', 'minimum' => 1],
+                                    'valuation_number' => ['type' => 'string', 'maxLength' => 64],
+                                    'valuation_type' => ['type' => 'string', 'maxLength' => 24],
+                                    'period_start' => ['type' => 'string', 'maxLength' => 10],
+                                    'period_end' => ['type' => 'string', 'maxLength' => 10],
+                                    'due_on' => ['type' => 'string', 'maxLength' => 10],
+                                    'status' => ['type' => 'string', 'maxLength' => 24],
+                                    'gross_amount' => ['type' => 'string', 'maxLength' => 64],
+                                    'net_amount' => ['type' => 'string', 'maxLength' => 64],
+                                    'received_amount' => ['type' => 'string', 'maxLength' => 64],
+                                    'retention_amount' => ['type' => 'string', 'maxLength' => 64],
+                                    'remaining_payable_amount' => ['type' => 'string', 'maxLength' => 64],
+                                    'has_active_correction' => ['type' => 'boolean'],
+                                ],
+                            ],
+                        ],
+                    ],
+                ],
+            ],
+            [
+                'key' => 'projects.documents.read',
+                'version' => '1.0.0',
+                'description' => 'Read only project document metadata. This tool never returns document bytes, storage paths, disk names, hashes, signed URLs or other file access material.',
+                'operation' => 'read',
+                'permissions' => ['projects.view'],
+                'scope' => 'workspace',
+                'sensitivity' => 'business_operational',
+                'requires_approval' => false,
+                'timeout_ms' => 15_000,
+                'rate_limit_per_minute' => 8,
+                'idempotency' => 'not_required',
+                'input_schema' => [
+                    'type' => 'object',
+                    'additionalProperties' => false,
+                    'required' => ['project_id'],
+                    'properties' => [
+                        'project_id' => ['type' => 'integer', 'minimum' => 1],
+                        'limit' => ['type' => 'integer', 'minimum' => 1, 'maximum' => 50],
+                    ],
+                ],
+                'output_schema' => [
+                    'type' => 'object',
+                    'additionalProperties' => false,
+                    'required' => ['workspace_name', 'project_title', 'total', 'truncated', 'documents'],
+                    'properties' => [
+                        'workspace_name' => ['type' => 'string', 'maxLength' => 180],
+                        'project_title' => ['type' => 'string', 'maxLength' => 180],
+                        'total' => ['type' => 'integer', 'minimum' => 0],
+                        'truncated' => ['type' => 'boolean'],
+                        'documents' => [
+                            'type' => 'array',
+                            'maxItems' => 50,
+                            'items' => [
+                                'type' => 'object',
+                                'additionalProperties' => false,
+                                'required' => ['document_id', 'name', 'mime_type', 'size_bytes', 'created_at'],
+                                'properties' => [
+                                    'document_id' => ['type' => 'integer', 'minimum' => 1],
+                                    'name' => ['type' => 'string', 'maxLength' => 255],
+                                    'mime_type' => ['type' => 'string', 'maxLength' => 120],
+                                    'size_bytes' => ['type' => 'integer', 'minimum' => 1],
+                                    'created_at' => ['type' => 'string', 'maxLength' => 40],
+                                    'progress_report_id' => ['type' => 'integer', 'minimum' => 1],
+                                ],
+                            ],
+                        ],
+                    ],
+                ],
+            ],
+            [
                 'key' => 'projects.project.create',
                 'version' => '1.0.0',
                 'title' => 'ایجاد پروژه جدید',
@@ -2579,6 +2856,11 @@ final class ActionsToolProvider implements ExecutableAiToolProvider
             'projects.list.read' => $this->previewProjectList($trustedContext),
             'projects.project.details.read' => $this->previewProjectDetails($arguments, $trustedContext),
             'projects.period.report.read' => $this->previewProjectPeriodReport($arguments, $trustedContext),
+            'projects.daily.logs.read' => $this->previewProjectDailyLogs($arguments, $trustedContext),
+            'projects.progress.reports.read' => $this->previewProjectProgressReports($arguments, $trustedContext),
+            'projects.contracts.read' => $this->previewProjectContracts($arguments, $trustedContext),
+            'projects.valuations.read' => $this->previewProjectValuations($arguments, $trustedContext),
+            'projects.documents.read' => $this->previewProjectDocuments($arguments, $trustedContext),
             'projects.project.create' => $this->previewProjectCreation($arguments, $trustedContext),
             'manufacturing.orders.read' => $this->previewManufacturingOrders($trustedContext),
             'manufacturing.order.details.read' => $this->previewManufacturingOrderDetails($arguments, $trustedContext),
@@ -5367,6 +5649,245 @@ final class ActionsToolProvider implements ExecutableAiToolProvider
                 'expenses' => Decimal::add((string) $row['expenses'], '0'),
                 'profit' => Decimal::add((string) $row['profit'], '0'),
             ], $visibleRows),
+        ];
+    }
+
+    /**
+     * Load one project using the same scoped domain service used by the project page.
+     *
+     * @param array<string, mixed> $arguments
+     * @param array<string, mixed> $trustedContext
+     * @return array{workspace: Workspace, details: array<string, mixed>, project: object}
+     */
+    private function projectReadContext(array $arguments, array $trustedContext): array
+    {
+        [$actor, , $workspace] = $this->trustedModels($trustedContext);
+        $this->assertCurrentWorkspace($workspace);
+
+        $projectId = (int) ($arguments['project_id'] ?? 0);
+        if ($projectId < 1) {
+            throw ValidationException::withMessages([
+                'project_id' => 'یک پروژه معتبر را از فهرست پروژه‌های مجاز انتخاب کنید.',
+            ]);
+        }
+
+        $details = $this->projects->dashboard(
+            (int) $workspace->getKey(),
+            $projectId,
+            $actor,
+        );
+        $project = $details['project'] ?? null;
+        if (! is_object($project)) {
+            throw (new ModelNotFoundException)->setModel(Workspace::class, [$workspace->getKey()]);
+        }
+
+        return ['workspace' => $workspace, 'details' => $details, 'project' => $project];
+    }
+
+    /** @param array<string, mixed> $arguments */
+    private function projectReadLimit(array $arguments): int
+    {
+        $limit = (int) ($arguments['limit'] ?? 50);
+        if ($limit < 1 || $limit > 50) {
+            throw ValidationException::withMessages([
+                'limit' => 'تعداد رکوردهای درخواستی باید بین ۱ تا ۵۰ باشد.',
+            ]);
+        }
+
+        return $limit;
+    }
+
+    /** @param array<string, mixed> $arguments
+     * @param array<string, mixed> $trustedContext
+     * @return array<string, mixed>
+     */
+    private function previewProjectDailyLogs(array $arguments, array $trustedContext): array
+    {
+        ['workspace' => $workspace, 'details' => $details, 'project' => $project] = $this->projectReadContext($arguments, $trustedContext);
+        $limit = $this->projectReadLimit($arguments);
+        $rows = collect($details['dailyLogs'] ?? []);
+        $items = $rows->take($limit)->map(static fn (object $log): array => [
+            'log_date' => mb_substr((string) ($log->log_date ?? ''), 0, 10, 'UTF-8'),
+            'work_description' => mb_substr((string) ($log->work_description ?? ''), 0, 1200, 'UTF-8'),
+            'issues' => mb_substr((string) ($log->issues ?? ''), 0, 800, 'UTF-8'),
+            'weather' => mb_substr((string) ($log->weather ?? ''), 0, 120, 'UTF-8'),
+            'workforce_count' => isset($log->workforce_count) ? max(0, (int) $log->workforce_count) : 0,
+        ])->values()->all();
+        $sampleCount = $rows->count();
+
+        return [
+            'workspace_name' => mb_substr((string) $workspace->name, 0, 180, 'UTF-8'),
+            'project_title' => mb_substr((string) ($project->title ?? ''), 0, 180, 'UTF-8'),
+            'total' => $sampleCount,
+            'truncated' => $sampleCount > count($items) || $sampleCount >= 100,
+            'logs' => $items,
+        ];
+    }
+
+    /** @param array<string, mixed> $arguments
+     * @param array<string, mixed> $trustedContext
+     * @return array<string, mixed>
+     */
+    private function previewProjectProgressReports(array $arguments, array $trustedContext): array
+    {
+        ['workspace' => $workspace, 'details' => $details, 'project' => $project] = $this->projectReadContext($arguments, $trustedContext);
+        $limit = $this->projectReadLimit($arguments);
+        $rows = collect($details['progressReports'] ?? []);
+        $items = $rows->take($limit)->map(function (object $report): array {
+            $item = [
+                'report_id' => (int) $report->id,
+                'report_number' => mb_substr((string) ($report->report_number ?? ''), 0, 64, 'UTF-8'),
+                'period_start' => mb_substr((string) ($report->period_start ?? ''), 0, 10, 'UTF-8'),
+                'period_end' => mb_substr((string) ($report->period_end ?? ''), 0, 10, 'UTF-8'),
+                'status' => mb_substr((string) ($report->status ?? ''), 0, 24, 'UTF-8'),
+                'summary' => mb_substr((string) ($report->summary ?? ''), 0, 1200, 'UTF-8'),
+                'physical_progress_percent' => $this->fixedDecimal($report->weighted_physical_progress ?? '0'),
+            ];
+            if (($report->weighted_financial_progress ?? null) !== null) {
+                $item['financial_progress_percent'] = $this->fixedDecimal($report->weighted_financial_progress);
+            }
+            if (($report->correction_of_report_number ?? null) !== null) {
+                $item['correction_of_report_number'] = mb_substr((string) $report->correction_of_report_number, 0, 64, 'UTF-8');
+            }
+            foreach (['submitted_at', 'approved_at', 'rejected_at'] as $dateField) {
+                if (($report->{$dateField} ?? null) !== null) {
+                    $item[$dateField] = mb_substr((string) $report->{$dateField}, 0, 40, 'UTF-8');
+                }
+            }
+            if (($report->rejection_reason ?? null) !== null && $report->rejection_reason !== '') {
+                $item['rejection_reason'] = mb_substr((string) $report->rejection_reason, 0, 1000, 'UTF-8');
+            }
+
+            return $item;
+        })->values()->all();
+
+        return [
+            'workspace_name' => mb_substr((string) $workspace->name, 0, 180, 'UTF-8'),
+            'project_title' => mb_substr((string) ($project->title ?? ''), 0, 180, 'UTF-8'),
+            'total' => $rows->count(),
+            'truncated' => $rows->count() > count($items),
+            'reports' => $items,
+        ];
+    }
+
+    /** @param array<string, mixed> $arguments
+     * @param array<string, mixed> $trustedContext
+     * @return array<string, mixed>
+     */
+    private function previewProjectContracts(array $arguments, array $trustedContext): array
+    {
+        ['workspace' => $workspace, 'details' => $details, 'project' => $project] = $this->projectReadContext($arguments, $trustedContext);
+        if (($details['canViewFinance'] ?? false) !== true) {
+            throw new AuthorizationException('برای مشاهده قراردادهای پروژه مجوز مشاهده مالی لازم است.');
+        }
+
+        $limit = $this->projectReadLimit($arguments);
+        $rows = collect($details['contracts'] ?? []);
+        $revisions = collect($details['contractRevisions'] ?? []);
+        $items = $rows->take($limit)->map(static function (object $contract) use ($revisions): array {
+            $item = [
+                'contract_id' => (int) $contract->id,
+                'contract_number' => mb_substr((string) ($contract->contract_number ?? ''), 0, 80, 'UTF-8'),
+                'contract_type' => mb_substr((string) ($contract->contract_type ?? ''), 0, 24, 'UTF-8'),
+                'status' => mb_substr((string) ($contract->status ?? ''), 0, 24, 'UTF-8'),
+            ];
+            $revision = $revisions->first(
+                static fn (object $candidate): bool => (int) ($candidate->contract_id ?? 0) === (int) $contract->id,
+            );
+            if ($revision !== null) {
+                $item['latest_revision'] = [
+                    'revision_number' => max(1, (int) ($revision->revision_number ?? 1)),
+                    'status' => mb_substr((string) ($revision->status ?? ''), 0, 24, 'UTF-8'),
+                    'contract_amount' => Decimal::add((string) ($revision->contract_amount ?? '0'), '0'),
+                    'currency' => strtoupper(mb_substr((string) ($revision->currency ?? ''), 0, 3, 'UTF-8')),
+                    'advance_percent' => Decimal::add((string) ($revision->advance_percent ?? '0'), '0'),
+                    'retention_percent' => Decimal::add((string) ($revision->retention_percent ?? '0'), '0'),
+                    'starts_on' => mb_substr((string) ($revision->starts_on ?? ''), 0, 10, 'UTF-8'),
+                    'ends_on' => mb_substr((string) ($revision->ends_on ?? ''), 0, 10, 'UTF-8'),
+                ];
+            }
+
+            return $item;
+        })->values()->all();
+
+        return [
+            'workspace_name' => mb_substr((string) $workspace->name, 0, 180, 'UTF-8'),
+            'project_title' => mb_substr((string) ($project->title ?? ''), 0, 180, 'UTF-8'),
+            'total' => $rows->count(),
+            'truncated' => $rows->count() > count($items),
+            'contracts' => $items,
+        ];
+    }
+
+    /** @param array<string, mixed> $arguments
+     * @param array<string, mixed> $trustedContext
+     * @return array<string, mixed>
+     */
+    private function previewProjectValuations(array $arguments, array $trustedContext): array
+    {
+        ['workspace' => $workspace, 'details' => $details, 'project' => $project] = $this->projectReadContext($arguments, $trustedContext);
+        if (($details['canViewFinance'] ?? false) !== true) {
+            throw new AuthorizationException('برای مشاهده صورت‌وضعیت‌های پروژه مجوز مشاهده مالی لازم است.');
+        }
+
+        $limit = $this->projectReadLimit($arguments);
+        $rows = collect($details['valuations'] ?? []);
+        $items = $rows->take($limit)->map(static fn (object $valuation): array => [
+            'valuation_id' => (int) $valuation->id,
+            'contract_id' => (int) $valuation->contract_id,
+            'valuation_number' => mb_substr((string) ($valuation->valuation_number ?? ''), 0, 64, 'UTF-8'),
+            'valuation_type' => mb_substr((string) ($valuation->valuation_type ?? ''), 0, 24, 'UTF-8'),
+            'period_start' => mb_substr((string) ($valuation->period_start ?? ''), 0, 10, 'UTF-8'),
+            'period_end' => mb_substr((string) ($valuation->period_end ?? ''), 0, 10, 'UTF-8'),
+            'due_on' => mb_substr((string) ($valuation->due_on ?? ''), 0, 10, 'UTF-8'),
+            'status' => mb_substr((string) ($valuation->status ?? ''), 0, 24, 'UTF-8'),
+            'gross_amount' => Decimal::add((string) ($valuation->gross_amount ?? '0'), '0'),
+            'net_amount' => Decimal::add((string) ($valuation->net_amount ?? '0'), '0'),
+            'received_amount' => Decimal::add((string) ($valuation->received_amount ?? '0'), '0'),
+            'retention_amount' => Decimal::add((string) ($valuation->retention_amount ?? '0'), '0'),
+            'remaining_payable_amount' => Decimal::add((string) ($valuation->remaining_payable_amount ?? '0'), '0'),
+            'has_active_correction' => (bool) ($valuation->has_active_correction ?? false),
+        ])->values()->all();
+
+        return [
+            'workspace_name' => mb_substr((string) $workspace->name, 0, 180, 'UTF-8'),
+            'project_title' => mb_substr((string) ($project->title ?? ''), 0, 180, 'UTF-8'),
+            'total' => $rows->count(),
+            'truncated' => $rows->count() > count($items),
+            'valuations' => $items,
+        ];
+    }
+
+    /** @param array<string, mixed> $arguments
+     * @param array<string, mixed> $trustedContext
+     * @return array<string, mixed>
+     */
+    private function previewProjectDocuments(array $arguments, array $trustedContext): array
+    {
+        ['workspace' => $workspace, 'details' => $details, 'project' => $project] = $this->projectReadContext($arguments, $trustedContext);
+        $limit = $this->projectReadLimit($arguments);
+        $rows = collect($details['documents'] ?? []);
+        $items = $rows->take($limit)->map(static function (object $document): array {
+            $item = [
+                'document_id' => (int) $document->id,
+                'name' => mb_substr((string) ($document->original_name ?? ''), 0, 255, 'UTF-8'),
+                'mime_type' => mb_substr((string) ($document->mime_type ?? ''), 0, 120, 'UTF-8'),
+                'size_bytes' => max(1, (int) ($document->size_bytes ?? 1)),
+                'created_at' => mb_substr((string) ($document->created_at ?? ''), 0, 40, 'UTF-8'),
+            ];
+            if (($document->progress_report_id ?? null) !== null) {
+                $item['progress_report_id'] = (int) $document->progress_report_id;
+            }
+
+            return $item;
+        })->values()->all();
+
+        return [
+            'workspace_name' => mb_substr((string) $workspace->name, 0, 180, 'UTF-8'),
+            'project_title' => mb_substr((string) ($project->title ?? ''), 0, 180, 'UTF-8'),
+            'total' => $rows->count(),
+            'truncated' => $rows->count() > count($items),
+            'documents' => $items,
         ];
     }
 
