@@ -9,6 +9,7 @@ use App\Models\Plan;
 use App\Models\User;
 use App\Services\Tenancy\ProvisionPersonalTenant;
 use App\Services\Workspaces\CreateBusinessWorkspace;
+use App\Services\Workspaces\CreateBranch;
 use App\Support\Tenancy\CurrentTenant;
 use App\Support\Workspaces\CurrentWorkspace;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -41,7 +42,10 @@ final class BranchTransferReadToolTest extends TestCase
             ['name' => 'سازمان انتقال شعب', 'business_type' => 'retail'],
         );
         app(CurrentWorkspace::class)->set($workspace);
-        $branch = $workspace->branches()->where('status', 'active')->firstOrFail();
+        $branch = app(CreateBranch::class)->execute($workspace, $owner, [
+            'name' => 'شعبه اصلی آزمون انتقال',
+            'city' => 'تهران',
+        ]);
 
         $conversation = AiConversation::query()->create([
             'user_id' => $owner->getKey(),
