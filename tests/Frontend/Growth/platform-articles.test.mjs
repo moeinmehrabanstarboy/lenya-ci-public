@@ -117,6 +117,24 @@ void test('editorial studio offers rich writing, media, SEO, scheduling and revi
     assert.ok(bootstrap.includes("name.startsWith('articles/')"));
 });
 
+void test('editorial studio supports image paste/drop, media reuse, editorial readiness, filtering and duplication', () => {
+    const editor = read('resources/js/pages/admin/growth/articles/index.tsx');
+    const adminController = read('app/Http/Controllers/Growth/PlatformArticleAdminController.php');
+    const media = read('app/Http/Controllers/Growth/GrowthMediaController.php');
+    const publicListing = read('resources/js/pages/articles/index.tsx');
+    const publicShow = read('resources/js/pages/articles/show.tsx');
+
+    for (const feature of ['onPaste=', 'onDrop=', 'uploadInlineFiles', 'insertLibraryImage', 'کتابخانه تصاویر', 'چک‌لیست', 'آمادگی انتشار', 'پیش‌نمایش نتیجه جست‌وجو', 'applyArticleFilters', 'duplicateArticle']) {
+        assert.ok(editor.includes(feature), feature);
+    }
+    assert.ok(adminController.includes("->orWhere('slug'"));
+    assert.ok(adminController.includes("'filters' => ['search' => $search, 'status' => $status]"));
+    assert.ok(media.includes("'Content-Disposition' => 'inline; filename="'.$filename.'"'"));
+    assert.ok(media.includes("Schema::hasTable($landingPageTable)"));
+    assert.ok(publicListing.includes('onError={() => setCoverFailed(true)}'));
+    assert.ok(publicShow.includes('تصویر این مقاله در دسترس نیست.'));
+});
+
 void test('admin article navigation remains admin-only and sidebar hover does not trigger navigation loading', () => {
     const nav = read('resources/js/components/app-workspace-navigation.tsx');
     const appContent = read('resources/js/components/app-content.tsx');

@@ -1,5 +1,6 @@
 import { Head, Link } from '@inertiajs/react';
 import { ArrowRight, BookOpen, Clock3 } from 'lucide-react';
+import { useState } from 'react';
 
 type Article = {
     title: string;
@@ -23,6 +24,8 @@ type Article = {
 };
 
 export default function ArticleShow({ article }: { article: Article }) {
+    const [coverFailed, setCoverFailed] = useState(false);
+
     return (
         <>
             <Head title={article.seo_title || article.title}>
@@ -77,13 +80,17 @@ export default function ArticleShow({ article }: { article: Article }) {
                             </span>
                         </div>
                     </header>
-                    {article.cover_image_url && (
+                    {article.cover_image_url && !coverFailed && (
                         <img
                             src={article.cover_image_url}
                             alt={article.cover_image_alt}
+                            loading="eager"
+                            decoding="async"
+                            onError={() => setCoverFailed(true)}
                             className="mt-8 aspect-[16/9] w-full rounded-[1.8rem] object-cover shadow-lg"
                         />
                     )}
+                    {article.cover_image_url && coverFailed && <div role="status" className="mt-8 grid aspect-[16/9] place-items-center rounded-[1.8rem] bg-muted text-sm text-muted-foreground"><BookOpen className="mb-2 size-8" />تصویر این مقاله در دسترس نیست.</div>}
                     {article.cover_caption && <p className="mt-2 text-center text-xs text-muted-foreground">{article.cover_caption}</p>}
                     <div
                         className="lenya-article-body mt-10 text-base leading-9"

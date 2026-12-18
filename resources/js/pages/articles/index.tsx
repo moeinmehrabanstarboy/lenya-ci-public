@@ -1,5 +1,6 @@
 import { Head, Link } from '@inertiajs/react';
 import { ArrowLeft, BookOpen, Clock3, Sparkles } from 'lucide-react';
+import { useState } from 'react';
 
 type ArticleCard = {
     id: number;
@@ -26,13 +27,18 @@ type Props = {
 };
 
 function ArticleCardView({ article }: { article: ArticleCard }) {
+    const [coverFailed, setCoverFailed] = useState(false);
+
     return (
         <article className="group overflow-hidden rounded-[1.6rem] border bg-card transition duration-300 hover:-translate-y-1 hover:shadow-xl">
             <Link href={'/articles/' + article.slug} className="block">
-                {article.cover_image_url ? (
+                {article.cover_image_url && !coverFailed ? (
                     <img
                         src={article.cover_image_url}
                         alt={article.cover_image_alt}
+                        loading="lazy"
+                        decoding="async"
+                        onError={() => setCoverFailed(true)}
                         className="aspect-[16/9] w-full object-cover transition duration-500 group-hover:scale-[1.03]"
                     />
                 ) : (
