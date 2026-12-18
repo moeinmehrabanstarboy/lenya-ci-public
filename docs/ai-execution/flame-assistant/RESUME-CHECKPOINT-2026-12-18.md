@@ -178,3 +178,10 @@ The interim 61/131 audit note above is superseded by the completed inventory map
 - Commit `172ab5d69f695747f60c4e08dfedb940347dfec1` adds `workspace.members.directory.read` to ActionsToolProvider. It requires members.view, returns up to 100 active members and exposes name/role/status only; email, phone, invitation tokens and permission internals are excluded.
 - Commit `5d21b4f07fb8dc29c739f04c1cfb6ca00312e57d` adds WorkspaceMemberDirectoryReadToolTest; `cc6312554a31b5d0d8d49e9a15b67957273571f3` removes an unused binding; `e43c15d72a0053744ca8ad4d22e010a8bade993f` makes assertions order-independent. No tests have run yet.
 - Catalog count is now 99 distinct source-level keys / 58 writes; ActionsToolProvider is 31 definitions (28 reads / 3 writes).
+
+
+## Branch transfer status read
+
+- Commit `1ff82c4b99df14a130809899a574725884dd9ae3` adds `workspace.branch.transfers.read` to ActionsToolProvider. It uses BranchOperationTransferService::pageData, requires operations.view and owner/admin/manager role, and returns bounded status/branch/timestamp/item-count metadata only. It does not expose cross-branch transfer mutations.
+- Commit `f53234cf8b8726795921cea18c7d8cbe9b2eef75` adds BranchTransferReadToolTest for the output contract; no test has run yet.
+- Catalog count is now 100 distinct keys / 58 writes; ActionsToolProvider is 32 definitions (29 reads / 3 writes).
