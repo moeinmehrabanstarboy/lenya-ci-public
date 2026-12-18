@@ -370,7 +370,7 @@ final class VerticalOperationsReadToolTest extends TestCase
                 'room_type_id' => $roomTypeId,
             ], $context);
             $this->fail('A stay longer than 31 nights must be rejected before the domain query.');
-        } catch (\\Illuminate\\Validation\\ValidationException) {
+        } catch (\Illuminate\Validation\ValidationException) {
             $this->assertTrue(true);
         }
     }
