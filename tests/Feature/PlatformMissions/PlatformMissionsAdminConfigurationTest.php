@@ -17,7 +17,7 @@ class PlatformMissionsAdminConfigurationTest extends TestCase
     {
         $admin = User::factory()->create();
         config(['growth.platform_admin_ids' => [(int) $admin->getKey()]]);
-        $plan = $this->plan('professional', 'Professional', 30);
+        $plan = $this->plan('professional-'.str()->random(8), 'Professional', 30);
 
         $this->actingAs($admin)->post('/admin/growth/rewards', [
             'title' => 'دسترسی حرفه‌ای',
@@ -41,8 +41,8 @@ class PlatformMissionsAdminConfigurationTest extends TestCase
     {
         $admin = User::factory()->create();
         config(['growth.platform_admin_ids' => [(int) $admin->getKey()]]);
-        $businessPlan = $this->plan('business', 'Business', 20);
-        $professionalPlan = $this->plan('professional', 'Professional', 30);
+        $businessPlan = $this->plan('business-test-'.str()->random(8), 'Business test', 20);
+        $professionalPlan = $this->plan('professional-'.str()->random(8), 'Professional', 30);
         $reward = PlatformReward::query()->create([
             'code' => 'editable-reward-'.str()->random(8),
             'title' => 'پاداش قابل ویرایش',
@@ -75,7 +75,7 @@ class PlatformMissionsAdminConfigurationTest extends TestCase
     {
         $admin = User::factory()->create();
         config(['growth.platform_admin_ids' => [(int) $admin->getKey()]]);
-        $plan = $this->plan('inactive-pro', 'Inactive Professional', 40);
+        $plan = $this->plan('inactive-pro-'.str()->random(8), 'Inactive Professional', 40);
         $plan->forceFill(['is_active' => false])->save();
 
         $this->actingAs($admin)->post('/admin/growth/rewards', [
