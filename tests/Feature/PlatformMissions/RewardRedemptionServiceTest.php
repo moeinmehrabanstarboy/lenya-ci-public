@@ -149,6 +149,7 @@ class RewardRedemptionServiceTest extends TestCase
         $targetPlan = Plan::query()->create([
             'code' => 'professional-'.str()->lower(str()->random(6)),
             'name' => 'Professional',
+            'tagline' => 'Professional plan',
             'level' => 30,
             'is_active' => true,
             'is_published' => true,
