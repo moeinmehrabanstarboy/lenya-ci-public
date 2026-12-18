@@ -336,6 +336,7 @@ export default function AdminArticlesIndex({ articles, mediaAssets: initialMedia
     const readiness = Math.round(editorialChecks.filter((item) => item.done).length / editorialChecks.length * 100);
     const readingMinutes = Math.max(1, Math.ceil(form.data.body.trim().split(/\s+/).filter(Boolean).length / 220));
 
+
     function toggleStatus(article: Article) {
         router.patch('/admin/growth/articles/' + article.id + '/status',
             { status: article.status === 'published' ? 'draft' : 'published' },
