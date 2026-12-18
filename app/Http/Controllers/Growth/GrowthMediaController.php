@@ -164,34 +164,30 @@ class GrowthMediaController extends Controller
             'request_id' => $request->header('X-Request-Id'),
         ]);
 
-        $response = response()->file(Storage::disk('local')->path($asset->path), [
-            'Content-Type' => $asset->mime_type,
-            'X-Content-Type-Options' => 'nosniff',
-            'Content-Security-Policy' => "default-src 'none'; sandbox",
-        ]);
-
-        $response->setPrivate();
-        $response->headers->set('Cache-Control', 'private, no-store, max-age=0');
-
-        return $response;
+        return $this->streamImage($asset, 'private, no-store, max-age=0');
     }
 
     private function isPublishedReference(GrowthMediaAsset $asset): bool
     {
-        $isLandingPageReference = GrowthLandingPage::query()
-            ->where('status', 'published')
-            ->whereNotNull('published_at')
-            ->get(['sections'])
-            ->contains(function (GrowthLandingPage $page) use ($asset): bool {
-                return collect($page->sections ?? [])->contains(function ($section) use ($asset): bool {
-                    return is_array($section)
-                        && isset($section['media_asset_id'])
-                        && (int) $section['media_asset_id'] === (int) $asset->id;
-                });
-            });
+        $landingPageTable = (new GrowthLandingPage)->getTable();
 
-        if ($isLandingPageReference) {
-            return true;
+        if (Schema::hasTable($landingPageTable) && Schema::hasColumn($landingPageTable, 'sections')) {
+            $isLandingPageReference = GrowthLandingPage::query()
+                ->where('status', 'published')
+                ->whereNotNull('published_at')
+                ->where('published_at', '<=', now())
+                ->get(['sections'])
+                ->contains(function (GrowthLandingPage $page) use ($asset): bool {
+                    return collect($page->sections ?? [])->contains(function ($section) use ($asset): bool {
+                        return is_array($section)
+                            && isset($section['media_asset_id'])
+                            && (int) $section['media_asset_id'] === (int) $asset->id;
+                    });
+                });
+
+            if ($isLandingPageReference) {
+                return true;
+            }
         }
 
         $publicPreviewUrl = '/growth/media/'.$asset->id.'/published-preview';
@@ -234,6 +230,36 @@ class GrowthMediaController extends Controller
                 ->exists();
     }
 
+    private function streamImage(GrowthMediaAsset $asset, string $cacheControl)
+    {
+        $disk = Storage::disk('local');
+        abort_unless($disk->exists($asset->path), 404);
+
+        $stream = $disk->readStream($asset->path);
+        abort_unless(is_resource($stream), 404);
+
+        $extension = strtolower(pathinfo($asset->path, PATHINFO_EXTENSION));
+        $filename = in_array($extension, ['jpg', 'jpeg', 'png', 'webp'], true)
+            ? 'lenya-media.'.$extension
+            : 'lenya-media';
+
+        return response()->stream(function () use ($stream): void {
+            try {
+                fpassthru($stream);
+            } finally {
+                if (is_resource($stream)) {
+                    fclose($stream);
+                }
+            }
+        }, 200, [
+            'Content-Type' => $asset->mime_type,
+            'Content-Disposition' => 'inline; filename="'.$filename.'"',
+            'X-Content-Type-Options' => 'nosniff',
+            'Content-Security-Policy' => "default-src 'none'; sandbox",
+            'Cache-Control' => $cacheControl,
+        ]);
+    }
+
     public function publicPreview(GrowthMediaAsset $asset)
     {
         abort_unless(
@@ -243,19 +269,9 @@ class GrowthMediaController extends Controller
             404,
         );
 
-        $isPublishedReference = $this->isPublishedReference($asset);
+        abort_unless($this->isPublishedReference($asset), 404);
 
-        abort_unless($isPublishedReference, 404);
-        abort_unless(Storage::disk('local')->exists($asset->path), 404);
-
-        $response = response()->file(Storage::disk('local')->path($asset->path), [
-            'Content-Type' => $asset->mime_type,
-            'X-Content-Type-Options' => 'nosniff',
-            'Content-Security-Policy' => "default-src 'none'; sandbox",
-            'Cache-Control' => 'public, max-age=300, stale-while-revalidate=60',
-        ]);
-
-        return $response;
+        return $this->streamImage($asset, 'public, max-age=300, stale-while-revalidate=60');
     }
 
     public function download(Request $request, GrowthMediaAsset $asset)

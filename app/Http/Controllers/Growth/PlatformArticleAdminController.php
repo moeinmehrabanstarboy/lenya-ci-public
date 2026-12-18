@@ -40,26 +40,42 @@ final class PlatformArticleAdminController extends Controller
         'is_featured',
     ];
 
-    public function index(): Response
+    public function index(Request $request): Response
     {
         $tableReady = Schema::hasTable('platform_articles')
             && Schema::hasTable('platform_article_revisions')
             && Schema::hasTable('growth_media_assets');
+        $search = mb_substr(trim((string) $request->query('search', '')), 0, 120);
+        $status = (string) $request->query('status', 'all');
+
+        if (! in_array($status, ['all', 'draft', 'published', 'scheduled'], true)) {
+            $status = 'all';
+        }
+
+        $articleQuery = PlatformArticle::query()
+            ->with('author:id,name')
+            ->withCount('revisions')
+            ->when($search !== '', function ($query) use ($search): void {
+                $query->where(function ($nested) use ($search): void {
+                    $nested->where('title', 'like', '%'.$search.'%')
+                        ->orWhere('slug', 'like', '%'.$search.'%')
+                        ->orWhere('excerpt', 'like', '%'.$search.'%');
+                });
+            })
+            ->when($status !== 'all', fn ($query) => $query->where('status', $status))
+            ->orderByDesc('updated_at');
 
         return Inertia::render('admin/growth/articles/index', [
             'articles' => $tableReady
-                ? PlatformArticle::query()
-                    ->with('author:id,name')
-                    ->withCount('revisions')
-                    ->orderByDesc('updated_at')
-                    ->paginate(12)
+                ? $articleQuery->paginate(12)->withQueryString()
                 : ['data' => [], 'links' => [], 'total' => 0],
+            'filters' => ['search' => $search, 'status' => $status],
             'mediaAssets' => Schema::hasTable('growth_media_assets')
                 ? GrowthMediaAsset::query()
                     ->where('disk', 'local')
                     ->whereIn('mime_type', ['image/jpeg', 'image/png', 'image/webp'])
                     ->latest()
-                    ->limit(40)
+                    ->limit(60)
                     ->get(['id', 'original_name', 'mime_type', 'alt_text', 'caption'])
                     ->map(fn (GrowthMediaAsset $asset): array => [
                         'id' => $asset->id,
