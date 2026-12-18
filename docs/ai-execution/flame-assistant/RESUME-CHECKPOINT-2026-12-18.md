@@ -285,3 +285,12 @@ The interim 61/131 audit note above is superseded by the completed inventory map
 - Recent features: Hospitality housekeeping assignment by exact branch staff name; Gaming waitlist ready/assign, reservation confirm/arrive, aggregate reports, branch tariff lifecycle; Restaurant menu state/modifier attachment/kitchen progression. Tests added, not run as final verification.
 - Exact-head CI: tests `50213802438` pending; MySQL `50213802501` queued; browser `50213802485` in progress; security `50213802450` pending.
 - Continue page/domain audit; run complete final matrix only after development is complete. Keep PR Draft.
+
+## Latest handoff — 2026-12-18
+
+- Feature HEAD `88b820d8f5d0fa37945f65d5ed49ac9b1b524515`; development `4bb10a64bf0262c091bcb477b8d28c4e64fc623c`; main `0339f608ea3055254128e7008210a1311838a14d` unchanged.
+- PR #166 open Draft/unmerged. Compare 710 ahead / 436 behind, diverged; merge base main.
+- Catalog 124 keys / 79 writes; VerticalOperationsActionToolProvider 36 writes; 131 route pages + shared Payroll module.
+- New housekeeping task assignment action uses exact unique active branch staff name, resolves IDs server-side, and requires approval. Test added.
+- Exact-head CI: tests `50213929548` pending; MySQL `50213929428` queued; browser `50213929436` in progress; security `50213929459` in progress. Prior security success was on older SHA only.
+- Continue final audit and then full test matrix; keep PR Draft.
