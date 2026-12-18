@@ -161,3 +161,31 @@ void test('points and evidence retention are scheduled and evidence is stored on
     assert.ok(adminPage.includes('<video'));
     assert.ok(adminPage.includes('<img'));
 });
+
+
+void test('admin review queue is searchable and independently paginated without a fixed 30-item cap', () => {
+    const controller = read('app/Http/Controllers/Growth/PlatformMissionsAdminController.php');
+    const page = read('resources/js/pages/admin/missions/index.tsx');
+
+    assert.ok(controller.includes("->paginate(10, ['*'], 'submission_page')"));
+    assert.ok(controller.includes("input('submission_search'"));
+    assert.ok(controller.includes("whereHas('user'"));
+    assert.ok(controller.includes("whereHas('mission'"));
+    assert.ok(!controller.includes('->limit(30)'));
+    assert.ok(page.includes('submissions.data.map'));
+    assert.ok(page.includes('submissions.links.map'));
+    assert.ok(page.includes('جستجو بر اساس نام کاربر، ایمیل یا عنوان مأموریت'));
+});
+
+void test('mission and reward campaigns expose scheduling and capacity through collapsed advanced settings', () => {
+    const controller = read('app/Http/Controllers/Growth/PlatformMissionsAdminController.php');
+    const page = read('resources/js/pages/admin/missions/index.tsx');
+
+    assert.ok(controller.includes("'ends_at' => ['nullable', 'date', 'after:starts_at']"));
+    assert.ok(controller.includes("'max_total_redemptions' => ['nullable', 'integer', 'min:1']"));
+    assert.ok(page.includes('زمان‌بندی و ظرفیت مأموریت'));
+    assert.ok(page.includes('زمان‌بندی و ظرفیت پاداش'));
+    assert.ok(page.includes('زمان‌بندی و ظرفیت انتشار'));
+    assert.ok(page.includes('type="datetime-local"'));
+    assert.ok(page.includes('max_total_redemptions'));
+});
