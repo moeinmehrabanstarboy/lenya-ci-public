@@ -112,6 +112,10 @@ final class LoyaltyReadToolProviderTest extends TestCase
         $keys = array_column($extensions->toolDefinitions($context), 'key');
         $this->assertContains('loyalty.overview.read', $keys);
 
+        // Exercise the domain read directly first so any service/schema failure is reported
+        // at its source instead of being hidden by the registry's stable runtime wrapper.
+        $loyalty->assistantOverview((int) $workspace->getKey(), $owner);
+
         $preview = $extensions->preview('loyalty.overview.read', [], $context);
         $result = $preview['result'];
 
