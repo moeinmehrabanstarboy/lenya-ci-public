@@ -1580,6 +1580,146 @@ class HospitalityService
         });
     }
 
+    /**
+     * Return a bounded, branch-scoped operational report without guest or financial data.
+     *
+     * @return array<string, mixed>
+     */
+    public function reportData(
+        int $workspaceId,
+        int $branchId,
+        User $actor,
+        string $from,
+        string $to,
+    ): array {
+        [$tenant, $workspace, $organization, $branch] = $this->context($workspaceId, $branchId, $actor);
+
+        $workspaceRole = DB::table('workspace_user')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('user_id', $actor->getKey())
+            ->where('status', 'active')
+            ->value('role');
+
+        if ($workspaceRole === null
+            || ! $this->permissions->allows((string) $workspaceRole, 'reports.view', (int) $workspace->getKey())) {
+            throw new AuthorizationException('برای مشاهده گزارش عملیاتی اقامتگاه مجوز reports.view لازم است.');
+        }
+
+        $timezone = trim((string) ($organization->timezone ?? '')) ?: (string) config('app.timezone');
+
+        try {
+            $fromDate = CarbonImmutable::createFromFormat('!Y-m-d', $from, $timezone);
+            $toDate = CarbonImmutable::createFromFormat('!Y-m-d', $to, $timezone);
+        } catch (\Throwable) {
+            $fromDate = null;
+            $toDate = null;
+        }
+
+        if (! $fromDate
+            || ! $toDate
+            || $fromDate->format('Y-m-d') !== $from
+            || $toDate->format('Y-m-d') !== $to
+            || $toDate->lessThan($fromDate)
+            || $fromDate->diffInDays($toDate) > 93) {
+            throw ValidationException::withMessages([
+                'from' => 'بازه گزارش باید معتبر، غیرمعکوس و حداکثر ۹۳ روز باشد.',
+            ]);
+        }
+
+        $fromAt = $fromDate->startOfDay()->utc()->toDateTimeString();
+        $toAt = $toDate->endOfDay()->utc()->toDateTimeString();
+        $tenantId = (int) $tenant->getKey();
+        $activeWorkspaceId = (int) $workspace->getKey();
+        $activeBranchId = (int) $branch->id;
+
+        $roomStatusCounts = DB::table('hospitality_rooms')
+            ->where('tenant_id', $tenantId)
+            ->where('workspace_id', $activeWorkspaceId)
+            ->where('branch_id', $activeBranchId)
+            ->select('operational_status as status')
+            ->selectRaw('COUNT(*) AS total')
+            ->groupBy('operational_status')
+            ->orderBy('operational_status')
+            ->get()
+            ->map(static fn (object $row): array => [
+                'status' => mb_substr((string) $row->status, 0, 32, 'UTF-8'),
+                'total' => max(0, (int) $row->total),
+            ])
+            ->values()
+            ->all();
+
+        $reservationStatusCounts = DB::table('hospitality_reservations')
+            ->where('tenant_id', $tenantId)
+            ->where('workspace_id', $activeWorkspaceId)
+            ->where('branch_id', $activeBranchId)
+            ->whereBetween('arrival_date', [$fromDate->toDateString(), $toDate->toDateString()])
+            ->select('status')
+            ->selectRaw('COUNT(*) AS total')
+            ->groupBy('status')
+            ->orderBy('status')
+            ->get()
+            ->map(static fn (object $row): array => [
+                'status' => mb_substr((string) $row->status, 0, 32, 'UTF-8'),
+                'total' => max(0, (int) $row->total),
+            ])
+            ->values()
+            ->all();
+
+        $arrivals = DB::table('hospitality_stays')
+            ->where('tenant_id', $tenantId)
+            ->where('workspace_id', $activeWorkspaceId)
+            ->where('branch_id', $activeBranchId)
+            ->whereNotNull('checked_in_at')
+            ->whereBetween('checked_in_at', [$fromAt, $toAt])
+            ->count();
+
+        $departures = DB::table('hospitality_stays')
+            ->where('tenant_id', $tenantId)
+            ->where('workspace_id', $activeWorkspaceId)
+            ->where('branch_id', $activeBranchId)
+            ->whereNotNull('checked_out_at')
+            ->whereBetween('checked_out_at', [$fromAt, $toAt])
+            ->count();
+
+        $housekeepingStatusCounts = DB::table('hospitality_housekeeping_tasks')
+            ->where('tenant_id', $tenantId)
+            ->where('workspace_id', $activeWorkspaceId)
+            ->where('branch_id', $activeBranchId)
+            ->whereBetween('created_at', [$fromAt, $toAt])
+            ->select('status')
+            ->selectRaw('COUNT(*) AS total')
+            ->groupBy('status')
+            ->orderBy('status')
+            ->get()
+            ->map(static fn (object $row): array => [
+                'status' => mb_substr((string) $row->status, 0, 32, 'UTF-8'),
+                'total' => max(0, (int) $row->total),
+            ])
+            ->values()
+            ->all();
+
+        return [
+            'workspace_name' => mb_substr((string) $workspace->name, 0, 180, 'UTF-8'),
+            'branch_name' => mb_substr((string) $branch->name, 0, 160, 'UTF-8'),
+            'from' => $fromDate->toDateString(),
+            'to' => $toDate->toDateString(),
+            'timezone' => $timezone,
+            'summary' => [
+                'rooms_total' => array_sum(array_column($roomStatusCounts, 'total')),
+                'scheduled_arrivals_total' => array_sum(array_column($reservationStatusCounts, 'total')),
+                'actual_check_ins_total' => max(0, (int) $arrivals),
+                'actual_check_outs_total' => max(0, (int) $departures),
+                'housekeeping_tasks_total' => array_sum(array_column($housekeepingStatusCounts, 'total')),
+            ],
+            'rooms_by_operational_status' => $roomStatusCounts,
+            'reservations_by_status' => $reservationStatusCounts,
+            'housekeeping_tasks_by_status' => $housekeepingStatusCounts,
+            'generated_at' => now()->utc()->toIso8601String(),
+            'privacy' => 'Only branch-scoped operational counts are returned. Guest identities, contacts, private notes, room numbers, reservation identifiers, folio amounts, deposits and payment records are never returned.',
+        ];
+    }
+
     public function createReservation(
         int $workspaceId,
         int $branchId,
