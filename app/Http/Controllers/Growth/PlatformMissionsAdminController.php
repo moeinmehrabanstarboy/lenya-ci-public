@@ -408,9 +408,15 @@ final class PlatformMissionsAdminController extends Controller
             'access_mode' => $request->boolean('inline') ? 'inline_preview' : 'download',
         ]);
 
-        $downloadName = Str::of($submission->evidence_original_name ?: 'mission-evidence')
-            ->replaceMatches('/[\r\n"\\]/', '_')
-            ->toString();
+        $downloadName = Str::limit(
+            str_replace(
+                ["\r", "\n", '"', "\\"],
+                '_',
+                (string) ($submission->evidence_original_name ?: 'mission-evidence'),
+            ),
+            255,
+            '',
+        );
 
         $mimeType = strtolower((string) $submission->evidence_mime_type);
         $inlinePreviewAllowed = in_array($mimeType, [
