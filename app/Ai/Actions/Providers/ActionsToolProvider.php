@@ -675,6 +675,82 @@ final class ActionsToolProvider implements ExecutableAiToolProvider
                 ],
             ],
             [
+                'key' => 'manufacturing.order.details.read',
+                'version' => '1.0.0',
+                'description' => 'Read the bounded operational details of one production order. First identify its exact order_id from manufacturing.orders.read. The server rechecks workspace membership, manufacturing.view and branch visibility. Employee identities, financial costs, account references, ledger links and internal event IDs are not returned.',
+                'operation' => 'read',
+                'permissions' => ['manufacturing.view'],
+                'scope' => 'workspace',
+                'sensitivity' => 'business_operational',
+                'requires_approval' => false,
+                'timeout_ms' => 20_000,
+                'rate_limit_per_minute' => 8,
+                'idempotency' => 'not_required',
+                'input_schema' => [
+                    'type' => 'object',
+                    'additionalProperties' => false,
+                    'required' => ['order_id'],
+                    'properties' => [
+                        'order_id' => ['type' => 'integer', 'minimum' => 1],
+                    ],
+                ],
+                'output_schema' => [
+                    'type' => 'object',
+                    'additionalProperties' => false,
+                    'required' => ['order', 'materials', 'operations'],
+                    'properties' => [
+                        'order' => [
+                            'type' => 'object',
+                            'additionalProperties' => false,
+                            'required' => ['order_number', 'product_name', 'planned_quantity', 'produced_quantity', 'status', 'schedule_status', 'planned_finish_on'],
+                            'properties' => [
+                                'order_number' => ['type' => 'string', 'maxLength' => 80],
+                                'product_name' => ['type' => 'string', 'maxLength' => 180],
+                                'planned_quantity' => ['type' => 'string', 'maxLength' => 40],
+                                'produced_quantity' => ['type' => 'string', 'maxLength' => 40],
+                                'status' => ['type' => 'string', 'maxLength' => 32],
+                                'schedule_status' => ['type' => 'string', 'enum' => ['not_scheduled', 'late', 'early', 'on_time', 'overdue', 'on_track']],
+                                'planned_finish_on' => ['type' => 'string', 'maxLength' => 10],
+                            ],
+                        ],
+                        'materials' => [
+                            'type' => 'array',
+                            'maxItems' => 50,
+                            'items' => [
+                                'type' => 'object',
+                                'additionalProperties' => false,
+                                'required' => ['product_name', 'sku', 'required_quantity', 'consumed_quantity', 'scrap_quantity', 'remaining_required_quantity'],
+                                'properties' => [
+                                    'product_name' => ['type' => 'string', 'maxLength' => 180],
+                                    'sku' => ['type' => 'string', 'maxLength' => 100],
+                                    'required_quantity' => ['type' => 'string', 'maxLength' => 40],
+                                    'consumed_quantity' => ['type' => 'string', 'maxLength' => 40],
+                                    'scrap_quantity' => ['type' => 'string', 'maxLength' => 40],
+                                    'remaining_required_quantity' => ['type' => 'string', 'maxLength' => 40],
+                                ],
+                            ],
+                        ],
+                        'operations' => [
+                            'type' => 'array',
+                            'maxItems' => 50,
+                            'items' => [
+                                'type' => 'object',
+                                'additionalProperties' => false,
+                                'required' => ['sequence', 'name', 'status', 'planned_minutes', 'actual_minutes', 'elapsed_seconds'],
+                                'properties' => [
+                                    'sequence' => ['type' => 'integer', 'minimum' => 0],
+                                    'name' => ['type' => 'string', 'maxLength' => 180],
+                                    'status' => ['type' => 'string', 'maxLength' => 32],
+                                    'planned_minutes' => ['type' => 'string', 'maxLength' => 40],
+                                    'actual_minutes' => ['type' => 'string', 'maxLength' => 40],
+                                    'elapsed_seconds' => ['type' => 'integer', 'minimum' => 0],
+                                ],
+                            ],
+                        ],
+                    ],
+                ],
+            ],
+            [
                 'key' => 'workspace.branch.create',
                 'version' => '1.0.0',
                 'title' => 'ایجاد شعبه جدید',
@@ -1278,6 +1354,7 @@ final class ActionsToolProvider implements ExecutableAiToolProvider
             'projects.period.report.read' => $this->previewProjectPeriodReport($arguments, $trustedContext),
             'projects.project.create' => $this->previewProjectCreation($arguments, $trustedContext),
             'manufacturing.orders.read' => $this->previewManufacturingOrders($trustedContext),
+            'manufacturing.order.details.read' => $this->previewManufacturingOrderDetails($arguments, $trustedContext),
             'workspace.branch.create' => $this->previewBranchCreation($arguments, $trustedContext),
             'store.catalog.products.read' => $this->previewStoreCatalogProducts($arguments, $trustedContext),
             'store.inventory.read', 'operations.inventory.read' => $this->previewWorkspaceInventory($trustedContext),
@@ -2566,6 +2643,78 @@ final class ActionsToolProvider implements ExecutableAiToolProvider
             'orders' => $orders,
         ];
     }
+
+    private function previewManufacturingOrderDetails(array $arguments, array $trustedContext): array
+    {
+        [$actor, , $workspace] = $this->trustedModels($trustedContext);
+        $this->assertCurrentWorkspace($workspace);
+
+        $orderId = (int) ($arguments['order_id'] ?? 0);
+        if ($orderId < 1) {
+            throw ValidationException::withMessages([
+                'order_id' => 'یک شناسه سفارش تولید معتبر لازم است.',
+            ]);
+        }
+
+        $details = $this->manufacturing->orderDetails(
+            (int) $workspace->getKey(),
+            $orderId,
+            $actor,
+        );
+        $order = $details['order'] ?? null;
+
+        if (! is_object($order)) {
+            throw (new ModelNotFoundException)->setModel(Workspace::class, [$workspace->getKey()]);
+        }
+
+        $label = static fn (mixed $value, int $limit = 180): string => mb_substr(
+            trim((string) ($value ?? '')),
+            0,
+            $limit,
+            'UTF-8',
+        );
+
+        return [
+            'order' => [
+                'order_number' => $label($order->order_number ?? ''),
+                'product_name' => $label($order->product_name ?? ''),
+                'planned_quantity' => $this->fixedDecimal($order->planned_quantity ?? '0'),
+                'produced_quantity' => $this->fixedDecimal($order->produced_quantity ?? '0'),
+                'status' => $label($order->status ?? '', 32),
+                'schedule_status' => in_array(
+                    $order->schedule_status ?? null,
+                    ['not_scheduled', 'late', 'early', 'on_time', 'overdue, 'on_track'],
+                    true,
+                ) ? $order->schedule_status : 'not_scheduled',
+                'planned_finish_on' => $label($order->planned_finish_on ?? '', 10),
+            ],
+            'materials' => collect($details['materials'] ?? [])
+                ->take(50)
+                ->map(fn (object $material): array => [
+                    'product_name' => $label($material->product_name ?? ''),
+                    'sku' => $label($material->sku ?? '', 100),
+                    'required_quantity' => $this->fixedDecimal($material->required_quantity ?? '0'),
+                    'consumed_quantity' => $this->fixedDecimal($material->consumed_quantity ?? '0'),
+                    'scrap_quantity' => $this->fixedDecimal($material->scrap_quantity ?? '0'),
+                    'remaining_required_quantity' => $this->fixedDecimal($material->remaining_required_quantity ?? '0'),
+                ])
+                ->values()
+                ->all(),
+            'operations' => collect($details['operations'] ?? [])
+                ->take(50)
+                ->map(fn (object $operation): array => [
+                    'sequence' => max(0, (int) ($operation->sequence ?? 0)),
+                    'name' => $label($operation->name ?? ''),
+                    'status' => $label($operation->status ?? '', 32),
+                    'planned_minutes' => $this->fixedDecimal($operation->planned_minutes ?? '0'),
+                    'actual_minutes' => $this->fixedDecimal($operation->actual_minutes ?? '0'),
+                    'elapsed_seconds' => max(0, (int) ($operation->elapsed_seconds ?? 0)),
+                ])
+                ->values()
+                ->all(),
+        ];
+    }
+
 
     private function fixedDecimal(mixed $value, int $scale = 4): string
     {
