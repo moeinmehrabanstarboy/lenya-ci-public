@@ -200,6 +200,7 @@ final class PersonalFinancePageReadToolProvider implements AiToolProvider
             ->where('is_active', true)
             ->whereNotNull('target_date')
             ->whereBetween('target_date', [$start->toDateString(), $monthEnd->toDateString()])
+            ->with('account:id,currency')
             ->orderBy('target_date')
             ->limit(100)
             ->get(['name', 'target_amount', 'target_date', 'financial_account_id'])
@@ -209,6 +210,7 @@ final class PersonalFinancePageReadToolProvider implements AiToolProvider
                 'type' => 'goal',
                 'title' => mb_substr('مهلت هدف: '.$goal->name, 0, 180, 'UTF-8'),
                 'amount' => (string) $goal->target_amount,
+                'currency' => $goal->account?->currency,
             ])->all();
 
         $budgets = FinancialBudget::query()
