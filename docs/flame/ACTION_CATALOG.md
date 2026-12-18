@@ -19,13 +19,13 @@ This catalog records the tool definitions found in the current provider source f
 
 - `ActionsToolProvider`: **38** definitions (29 read, 9 write).
 - `SharedOperationsActionToolProvider`: **22** approved write definitions.
-- `VerticalOperationsActionToolProvider`: **30** approved workflow write definitions.
+- `VerticalOperationsActionToolProvider`: **31** approved workflow write definitions.
 - `ProjectAccountingActionToolProvider`: **3** approved draft/create writes (the fourth project create action is registered in ActionsToolProvider).
 - `ManufacturingActionToolProvider`: **4** approved draft/configuration writes.
 - `LoyaltyActionToolProvider`: **4** approved tier/reward/draft-campaign writes.
 - `PayrollActionToolProvider`: **2** definitions (1 read, 1 approved write).
 - Read/context providers add 1 generic vertical-record read, 7 private personal-finance reads, 1 Loyalty aggregate read, 1 form-draft tool and 1 navigation tool.
-- Total distinct source-level keys after the financial-account, budget, category, dining-table and gaming-station lifecycle tranches: **114**; 73 are executable writes. The conversation-level list is filtered dynamically and the model tool list has a configurable maximum.
+- Total distinct source-level keys after the financial-account, budget, category, dining-table and gaming-station lifecycle tranches: **115**; 74 are executable writes. The conversation-level list is filtered dynamically and the model tool list has a configurable maximum.
 - `ToolRegistry` is the validated lifecycle registry for executable tools. `AiExtensionRegistry` supplies the broader model-facing catalog, including read-only, navigation and form-draft providers. They serve different parts of the runtime and should not be treated as interchangeable.
 
 ## Workspace ActionProvider definitions
@@ -153,6 +153,7 @@ All require `manufacturing.manage`, industrial profile support, preview, approva
 | `restaurant.modifier.create` | `RestaurantService::createModifier` | `restaurant.manage` | Requires an active modifier group in the same workspace; decimal price delta and currency are domain-validated |
 | `restaurant.menu_state.transition` | `RestaurantService::transitionMenuState` | `restaurant.manage` | Reversible active/inactive or available/unavailable transition for modifier groups/modifiers; expected revision, approval and idempotency |
 | `restaurant.menu_item.modifier_group.attach` | `RestaurantService::attachModifierGroup` | `restaurant.manage` | Menu item and active group must belong to the same workspace; preview/approval; repeat attachment is idempotent |
+| `restaurant.order.kitchen.transition` | `RestaurantService::transitionOrder` | `restaurant.manage` | Revision/status-checked progression only: submitted → confirmed → preparing → ready; completion and cancellation are excluded |
 | `gaming.tariff.create` | `GamingCenterService::createTariff` | `gaming.manage` | Configuration permission, currency and idempotency |
 | `gaming.tariff.update` | `GamingCenterService::updateTariff` | `gaming.manage` | Branch-owned tariff only, expected revision, organization currency, preview/approval/idempotency | 
 | `gaming.tariff.status.set` | `GamingCenterService::setTariffStatus` | `gaming.manage` | Reversible active/inactive status, branch-owned tariff, expected revision and idempotency |
@@ -446,3 +447,8 @@ The earlier modifier-only action is generalized as `restaurant.menu_state.transi
 ## Restaurant menu modifier-group attachment — 2026-12-18
 
 `restaurant.menu_item.modifier_group.attach` lets an authorized restaurant manager attach an existing active modifier group to a menu item. The assistant must obtain both opaque selectors from the menu and modifier-group read sections; preview verifies same-tenant/workspace ownership and active group status. Execution delegates to `RestaurantService::attachModifierGroup`, which locks both records, avoids duplicate pivot rows and writes an audit event. Explicit approval is required; no detach/delete action is exposed.
+
+
+## Restaurant kitchen order progression — 2026-12-18
+
+`restaurant.order.kitchen.transition` enables approval-gated kitchen progression for branch-owned orders through `submitted → confirmed → preparing → ready`. The order selector, current status and revision come from `vertical.records.read`. Preview rechecks branch ownership, expected status/revision and the exact forward transition. Execution delegates to `RestaurantService::transitionOrder` with trusted idempotency; only the non-terminal kitchen transitions are exposed. Completion (which consumes inventory) and cancellation (which releases inventory and may alter reservations) are deliberately excluded and remain user-controlled. The feature test verifies each transition requires approval and that terminal statuses are absent from the tool schema.
