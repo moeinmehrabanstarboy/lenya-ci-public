@@ -737,6 +737,18 @@ final class VerticalOperationsActionToolProvider implements ExecutableAiToolProv
                     'internal_note' => ['type' => 'string', 'maxLength' => 1000],
                 ],
             ],
+            'hospitality.rate.create' => [
+                'required' => ['room_type_id', 'name', 'nightly_rate', 'valid_from', 'minimum_nights', 'max_occupancy'],
+                'properties' => [
+                    'room_type_id' => ['type' => 'integer', 'minimum' => 1],
+                    'name' => ['type' => 'string', 'minLength' => 1, 'maxLength' => 120],
+                    'nightly_rate' => ['type' => 'string', 'pattern' => '^(?:0|[1-9][0-9]{0,15})(?:\\.[0-9]{1,4})?$'],
+                    'valid_from' => ['type' => 'string', 'format' => 'date'],
+                    'valid_until' => ['type' => 'string', 'format' => 'date'],
+                    'minimum_nights' => ['type' => 'integer', 'minimum' => 1, 'maximum' => 365],
+                    'max_occupancy' => ['type' => 'integer', 'minimum' => 1, 'maximum' => 300],
+                ],
+            ],
             'hospitality.housekeeping.task.create' => [
                 'required' => ['room_id', 'task_type', 'priority', 'title'],
                 'properties' => [
