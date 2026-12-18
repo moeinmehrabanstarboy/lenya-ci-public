@@ -578,6 +578,53 @@ final class ActionsToolProvider implements ExecutableAiToolProvider
                 ],
             ],
             [
+                'key' => 'projects.daily.logs.read',
+                'version' => '1.0.0',
+                'description' => 'Read the newest daily work logs for one project visible to the active workspace member. Returns bounded work descriptions, issues, weather and workforce counts only; database identifiers, employee identities, idempotency metadata and timestamps are excluded.',
+                'operation' => 'read',
+                'permissions' => ['projects.view'],
+                'scope' => 'workspace',
+                'sensitivity' => 'business_operational',
+                'requires_approval' => false,
+                'timeout_ms' => 20_000,
+                'rate_limit_per_minute' => 8,
+                'idempotency' => 'not_required',
+                'input_schema' => [
+                    'type' => 'object',
+                    'additionalProperties' => false,
+                    'required' => ['project_id'],
+                    'properties' => [
+                        'project_id' => ['type' => 'integer', 'minimum' => 1],
+                        'limit' => ['type' => 'integer', 'minimum' => 1, 'maximum' => 50],
+                    ],
+                ],
+                'output_schema' => [
+                    'type' => 'object',
+                    'additionalProperties' => false,
+                    'required' => ['available_count', 'truncated', 'logs'],
+                    'properties' => [
+                        'available_count' => ['type' => 'integer', 'minimum' => 0, 'maximum' => 100],
+                        'truncated' => ['type' => 'boolean'],
+                        'logs' => [
+                            'type' => 'array',
+                            'maxItems' => 50,
+                            'items' => [
+                                'type' => 'object',
+                                'additionalProperties' => false,
+                                'required' => ['log_date', 'work_description', 'issues', 'weather', 'workforce_count'],
+                                'properties' => [
+                                    'log_date' => ['type' => 'string', 'maxLength' => 10],
+                                    'work_description' => ['type' => 'string', 'maxLength' => 2000],
+                                    'issues' => ['type' => 'string', 'maxLength' => 500],
+                                    'weather' => ['type' => 'string', 'maxLength' => 100],
+                                    'workforce_count' => ['type' => 'integer', 'minimum' => 0, 'maximum' => 100000],
+                                ],
+                            ],
+                        ],
+                    ],
+                ],
+            ],
+            [
                 'key' => 'projects.period.report.read',
                 'version' => '1.0.0',
                 'description' => 'Read the authorized project accounting period report for a bounded date range. Requires both projects.view and finance.view. Each project row retains its currency. The existing domain service requires project currency to match its Organization base currency; this tool does not calculate a combined monetary total across projects.',
@@ -1427,6 +1474,7 @@ final class ActionsToolProvider implements ExecutableAiToolProvider
             'vertical.report.read' => $this->previewVerticalReport($arguments, $trustedContext),
             'projects.list.read' => $this->previewProjectList($trustedContext),
             'projects.project.details.read' => $this->previewProjectDetails($arguments, $trustedContext),
+            'projects.daily.logs.read' => $this->previewProjectDailyLogs($arguments, $trustedContext),
             'projects.period.report.read' => $this->previewProjectPeriodReport($arguments, $trustedContext),
             'projects.project.create' => $this->previewProjectCreation($arguments, $trustedContext),
             'manufacturing.orders.read' => $this->previewManufacturingOrders($trustedContext),
@@ -2706,6 +2754,59 @@ final class ActionsToolProvider implements ExecutableAiToolProvider
      * @param  array<string, mixed>  $trustedContext
      * @return array<string, mixed>
      */
+    /**
+     * @param  array<string, mixed>  $arguments
+     * @param  array<string, mixed>  $trustedContext
+     * @return array<string, mixed>
+     */
+    private function previewProjectDailyLogs(array $arguments, array $trustedContext): array
+    {
+        [$actor, , $workspace] = $this->trustedModels($trustedContext);
+        $this->assertCurrentWorkspace($workspace);
+
+        $projectId = (int) ($arguments['project_id'] ?? 0);
+        $limit = (int) ($arguments['limit'] ?? 20);
+
+        if ($projectId < 1) {
+            throw ValidationException::withMessages([
+                'project_id' => 'یک پروژه معتبر را از فهرست پروژه‌های مجاز انتخاب کنید.',
+            ]);
+        }
+
+        if ($limit < 1 || $limit > 50) {
+            throw ValidationException::withMessages([
+                'limit' => 'تعداد گزارش‌های روزانه باید بین ۱ تا ۵۰ باشد.',
+            ]);
+        }
+
+        // The domain service rechecks membership, project visibility and branch scope.
+        // Its raw daily-log records are reduced to a strict, bounded DTO before model exposure.
+        $details = $this->projects->dashboard(
+            (int) $workspace->getKey(),
+            $projectId,
+            $actor,
+        );
+        $availableLogs = collect($details['dailyLogs'] ?? []);
+        $visibleLogs = $availableLogs
+            ->take($limit)
+            ->map(static fn (object $log): array => [
+                'log_date' => mb_substr((string) ($log->log_date ?? ''), 0, 10, 'UTF-8'),
+                'work_description' => mb_substr((string) ($log->work_description ?? ''), 0, 2000, 'UTF-8'),
+                'issues' => mb_substr((string) ($log->issues ?? ''), 0, 500, 'UTF-8'),
+                'weather' => mb_substr((string) ($log->weather ?? ''), 0, 100, 'UTF-8'),
+                'workforce_count' => max(0, min(100000, (int) ($log->workforce_count ?? 0))),
+            ])
+            ->values()
+            ->all();
+        $availableCount = $availableLogs->count();
+
+        return [
+            'available_count' => $availableCount,
+            'truncated' => $availableCount > count($visibleLogs) || $availableCount >= 100,
+            'logs' => $visibleLogs,
+        ];
+    }
+
     private function previewProjectPeriodReport(array $arguments, array $trustedContext): array
     {
         [$actor, , $workspace] = $this->trustedModels($trustedContext);

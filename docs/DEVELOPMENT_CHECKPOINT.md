@@ -248,3 +248,14 @@
 - Pending exact-head CI for this project-details addition: SQLite full suite, static/Pint, MySQL 8.4 and migration rollback/reapply, Frontend/API/browser and Security.
 - `main` remains `0339f608ea3055254128e7008210a1311838a14d`; feature branch remains `aca7881bdc28be27468d42f97ec5ce34a8b91011`; PR #166 remains Draft/open/unmerged. No merge, rebase or cherry-pick.
 - Next: verify the exact-head CI results, fix only evidence-backed failures, then continue with the next project accounting read capability.
+
+
+## Project daily logs read capability and prior CI verification — 2026-12-18
+
+- Prior exact-head commit `6830b6a6b6547f4947d83dd6ecb51b247cfb6997` completed all validation: SQLite full PHPUnit, purchase-receipt integrity, SQLite workflow regressions, SQLite migration rollback/reapply, PHP/Pint/static checks, TypeScript, OpenAPI lint, frontend contracts, frontend build, loyalty regression, MySQL 8.4 full Laravel suite and MySQL migration rollback/reapply, browser/accessibility, real browser-to-Laravel API/action approval lifecycle, document-intelligence contracts, and security audit.
+- Added `projects.daily.logs.read` as a read-only workspace tool requiring `projects.view`. It reuses `ProjectAccountingService::dashboard` and relies on its tenant/workspace/project/branch checks, but maps the raw 100-record daily-log sample into a strict DTO with only date, bounded work description, issues, weather and workforce count. It excludes tenant/workspace/project/stage IDs, creator identity, database timestamps, idempotency key and payload hash.
+- Input requires `project_id`; optional `limit` is bounded from 1 to 50. Output caps text fields, caps returned records to 50, reports the known sample count and a conservative truncation flag when the domain service reaches its 100-record ceiling.
+- Feature tests cover newest-first order, output-field allowlist, text truncation, requested limit/truncation behavior, and denial for a user without tenant membership.
+- Pending exact-head CI after this change: SQLite/PHPUnit, static/Pint, TypeScript/OpenAPI/frontend contracts/build, MySQL 8.4, browser/API and Security.
+- `main` remains `0339f608ea3055254128e7008210a1311838a14d`; feature branch remains `aca7881bdc28be27468d42f97ec5ce34a8b91011`; PR #166 remains Draft/open/unmerged. No merge, rebase or cherry-pick.
+- Next: verify this exact-head CI, then continue with the next missing project operation only after review of its domain authorization and approval requirements.

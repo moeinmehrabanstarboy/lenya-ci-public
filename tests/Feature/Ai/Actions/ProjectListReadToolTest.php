@@ -88,6 +88,65 @@ class ProjectListReadToolTest extends TestCase
         $this->assertArrayNotHasKey('documents', $details);
         $this->assertArrayNotHasKey('valuations', $details);
         $this->assertArrayNotHasKey('valuationPayments', $details);
+
+
+        app(ProjectAccountingService::class)->createDailyLog($workspace->getKey(), $projectId, $owner, [
+            'log_date' => today()->subDay()->toDateString(),
+            'work_description' => str_repeat('الف', 2200),
+            'issues' => str_repeat('مشکل ', 120),
+            'weather' => 'آفتابی',
+            'workforce_count' => 12,
+            'idempotency_key' => 'ai-project-daily-log-0001',
+        ]);
+        app(ProjectAccountingService::class)->createDailyLog($workspace->getKey(), $projectId, $owner, [
+            'log_date' => today()->toDateString(),
+            'work_description' => 'گزارش روزانه جدید',
+            'issues' => 'تأخیر کوتاه در تأمین مصالح',
+            'weather' => 'ابری',
+            'workforce_count' => 8,
+            'idempotency_key' => 'ai-project-daily-log-0002',
+        ]);
+
+        $dailyLogs = app(ToolRegistry::class)->preview('projects.daily.logs.read', [
+            'project_id' => $projectId,
+            'limit' => 2,
+        ], $context);
+
+        $this->assertSame(2, $dailyLogs['available_count']);
+        $this->assertFalse($dailyLogs['truncated']);
+        $this->assertCount(2, $dailyLogs['logs']);
+        $this->assertSame(
+            ['log_date', 'work_description', 'issues', 'weather', 'workforce_count'],
+            array_keys($dailyLogs['logs'][0]),
+        );
+        $this->assertSame('گزارش روزانه جدید', $dailyLogs['logs'][0]['work_description']);
+        $this->assertSame(2000, mb_strlen($dailyLogs['logs'][1]['work_description']));
+        $this->assertSame(500, mb_strlen($dailyLogs['logs'][1]['issues']));
+        $this->assertSame(12, $dailyLogs['logs'][1]['workforce_count']);
+
+        $limitedDailyLogs = app(ToolRegistry::class)->preview('projects.daily.logs.read', [
+            'project_id' => $projectId,
+            'limit' => 1,
+        ], $context);
+        $this->assertSame(2, $limitedDailyLogs['available_count']);
+        $this->assertTrue($limitedDailyLogs['truncated']);
+        $this->assertCount(1, $limitedDailyLogs['logs']);
+
+        foreach ([
+            'id',
+            'tenant_id',
+            'workspace_id',
+            'project_id',
+            'stage_id',
+            'created_by',
+            'created_at',
+            'updated_at',
+            'idempotency_key',
+            'payload_hash',
+        ] as $internalField) {
+            $this->assertArrayNotHasKey($internalField, $dailyLogs['logs'][0]);
+            $this->assertArrayNotHasKey($internalField, $dailyLogs['logs'][1]);
+        }
     }
 
     public function test_user_without_tenant_membership_cannot_use_project_list_tool(): void
@@ -118,6 +177,23 @@ class ProjectListReadToolTest extends TestCase
 
         $this->expectException(AuthorizationException::class);
         app(ToolRegistry::class)->preview('projects.project.details.read', [
+            'project_id' => 1,
+        ], $context);
+    }
+
+    public function test_user_without_tenant_membership_cannot_read_project_daily_logs(): void
+    {
+        [$tenant, $workspace] = $this->createBusinessContext();
+        $member = User::factory()->create();
+        $context = [
+            'user' => $member,
+            'tenant' => $tenant,
+            'workspace' => $workspace,
+            'request_id' => 'project-daily-log-reader-denied',
+        ];
+
+        $this->expectException(AuthorizationException::class);
+        app(ToolRegistry::class)->preview('projects.daily.logs.read', [
             'project_id' => 1,
         ], $context);
     }
