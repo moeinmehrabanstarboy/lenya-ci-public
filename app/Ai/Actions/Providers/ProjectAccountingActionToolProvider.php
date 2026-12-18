@@ -25,6 +25,8 @@ final class ProjectAccountingActionToolProvider implements ExecutableAiToolProvi
         'projects.progress_report.submit' => 'ثبت گزارش پیشرفت پروژه',
         'projects.progress_report.approve' => 'تصویب گزارش پیشرفت پروژه',
         'projects.progress_report.reject' => 'برگشت گزارش پیشرفت پروژه',
+        'projects.contract.revision.create' => 'ایجاد نسخه پیش‌نویس قرارداد پروژه',
+        'projects.contract.revision.cancel' => 'لغو نسخه پیش‌نویس قرارداد پروژه',
         'projects.contract.draft.create' => 'ایجاد پیش‌نویس قرارداد پروژه',
     ];
 
@@ -246,8 +248,65 @@ final class ProjectAccountingActionToolProvider implements ExecutableAiToolProvi
             ],
             [
                 ...$base,
+                'key' => 'projects.contract.revision.create',
+                'title' => self::TITLES['projects.contract.revision.create'],
+                'description' => 'Create a financial contract revision in draft state only. It does not activate or sign the contract. Requires finance management permission and explicit approval to create the draft.',
+                'permissions' => ['projects.manage', 'finance.manage'],
+                'allowed_roles' => ['owner', 'admin', 'manager'],
+                'input_schema' => [
+                    'type' => 'object',
+                    'additionalProperties' => false,
+                    'required' => ['contract_id', 'contract_amount', 'currency'],
+                    'properties' => [
+                        'contract_id' => ['type' => 'integer', 'minimum' => 1],
+                        'contract_amount' => ['type' => 'string', 'pattern' => '^[0-9]{1,16}(?:\\.[0-9]{1,4})?$'],
+                        'currency' => ['type' => 'string', 'pattern' => '^[A-Z]{3}$'],
+                        'advance_percent' => ['type' => 'string', 'pattern' => '^[0-9]{1,3}(?:\\.[0-9]{1,4})?$'],
+                        'retention_percent' => ['type' => 'string', 'pattern' => '^[0-9]{1,3}(?:\\.[0-9]{1,4})?$'],
+                        'guarantee_amount' => ['type' => 'string', 'pattern' => '^[0-9]{1,16}(?:\\.[0-9]{1,4})?$'],
+                        'starts_on' => ['type' => 'string', 'format' => 'date'],
+                        'ends_on' => ['type' => 'string', 'format' => 'date'],
+                        'terms' => ['type' => 'string', 'maxLength' => 5000],
+                        'change_summary' => ['type' => 'string', 'maxLength' => 500],
+                        'milestones' => [
+                            'type' => 'array',
+                            'maxItems' => 100,
+                            'items' => [
+                                'type' => 'object',
+                                'additionalProperties' => false,
+                                'required' => ['title', 'amount'],
+                                'properties' => [
+                                    'title' => ['type' => 'string', 'minLength' => 1, 'maxLength' => 180],
+                                    'amount' => ['type' => 'string', 'pattern' => '^[0-9]{1,16}(?:\\.[0-9]{1,4})?$'],
+                                    'planned_on' => ['type' => 'string', 'format' => 'date'],
+                                ],
+                            ],
+                        ],
+                    ],
+                ],
+            ],
+            [
+                ...$base,
+                'key' => 'projects.contract.revision.cancel',
+                'title' => self::TITLES['projects.contract.revision.cancel'],
+                'description' => 'Cancel only an open draft contract revision. Approved and superseded contract revisions are immutable. Requires finance management permission and explicit approval.',
+                'permissions' => ['projects.manage', 'finance.manage'],
+                'allowed_roles' => ['owner', 'admin', 'manager'],
+                'input_schema' => [
+                    'type' => 'object',
+                    'additionalProperties' => false,
+                    'required' => ['revision_id'],
+                    'properties' => [
+                        'revision_id' => ['type' => 'integer', 'minimum' => 1],
+                    ],
+                ],
+            ],
+            [
+                ...$base,
                 'key' => 'projects.contract.draft.create',
                 'title' => self::TITLES['projects.contract.draft.create'],
+                'permissions' => ['projects.manage', 'finance.manage'],
+                'allowed_roles' => ['owner', 'admin', 'manager'],
                 'description' => 'Create a draft project contract with a workspace party. This does not approve, sign, activate or financially post the contract.',
                 'input_schema' => [
                     'type' => 'object',
@@ -285,6 +344,8 @@ final class ProjectAccountingActionToolProvider implements ExecutableAiToolProvi
             'projects.progress_report.submit' => 'گزارش پیشرفت پروژه شماره '.(int) $arguments['project_id'].' — '.trim((string) $arguments['period_start']).' تا '.trim((string) $arguments['period_end']).' — '.count($arguments['items']).' مرحله',
             'projects.progress_report.approve' => 'تصویب گزارش پیشرفت شماره '.(int) $arguments['report_id'],
             'projects.progress_report.reject' => 'برگشت گزارش پیشرفت شماره '.(int) $arguments['report_id'].' — '.trim((string) $arguments['reason']),
+            'projects.contract.revision.create' => 'ایجاد نسخه مالی پیش‌نویس برای قرارداد شماره '.(int) $arguments['contract_id'],
+            'projects.contract.revision.cancel' => 'لغو نسخه پیش‌نویس قرارداد شماره '.(int) $arguments['revision_id'],
             'projects.contract.draft.create' => 'قرارداد '.trim((string) $arguments['contract_number']).' برای پروژه شماره '.(int) $arguments['project_id'],
             default => '',
         };
@@ -326,12 +387,16 @@ final class ProjectAccountingActionToolProvider implements ExecutableAiToolProvi
         } elseif ($toolKey === 'projects.progress_report.reject') {
             $this->projects->rejectProgressReport($workspaceId, (int) $arguments['report_id'], $actor, (string) $arguments['reason']);
             $recordId = (int) $arguments['report_id'];
+        } elseif ($toolKey === 'projects.contract.revision.cancel') {
+            $this->projects->cancelContractRevision($workspaceId, (int) $arguments['revision_id'], $actor);
+            $recordId = (int) $arguments['revision_id'];
         } else {
             $recordId = match ($toolKey) {
                 'projects.daily_log.create' => $this->projects->createDailyLog($workspaceId, (int) $arguments['project_id'], $actor, [...$arguments, 'idempotency_key' => $idempotencyKey]),
                 'projects.stage.create' => $this->projects->createStage($workspaceId, (int) $arguments['project_id'], $actor, [...$arguments, 'idempotency_key' => $idempotencyKey]),
                 'projects.wbs.revision.create' => $this->projects->createWbsRevision($workspaceId, (int) $arguments['project_id'], $actor, [...$arguments, 'idempotency_key' => $idempotencyKey]),
                 'projects.progress_report.submit' => $this->projects->submitProgressReport($workspaceId, (int) $arguments['project_id'], $actor, [...$arguments, 'idempotency_key' => $idempotencyKey]),
+                'projects.contract.revision.create' => $this->projects->createContractRevision($workspaceId, (int) $arguments['contract_id'], $actor, [...$arguments, 'idempotency_key' => $idempotencyKey]),
                 'projects.contract.draft.create' => $this->projects->createContract($workspaceId, (int) $arguments['project_id'], $actor, [...$arguments, 'idempotency_key' => $idempotencyKey]),
                 default => throw new AuthorizationException('The requested project action is unavailable.'),
             };
@@ -347,6 +412,8 @@ final class ProjectAccountingActionToolProvider implements ExecutableAiToolProvi
             'projects.progress_report.submit' => 'گزارش پیشرفت پروژه شماره '.(int) $arguments['project_id'],
             'projects.progress_report.approve' => 'گزارش پیشرفت مصوب شماره '.(int) $arguments['report_id'],
             'projects.progress_report.reject' => 'گزارش پیشرفت برگشتی شماره '.(int) $arguments['report_id'],
+            'projects.contract.revision.create' => 'نسخه پیش‌نویس قرارداد شماره '.(int) $arguments['contract_id'],
+            'projects.contract.revision.cancel' => 'نسخه لغوشده قرارداد شماره '.(int) $arguments['revision_id'],
             'projects.contract.draft.create' => 'پیش‌نویس قرارداد '.trim((string) $arguments['contract_number']),
             default => '',
         };
@@ -359,6 +426,7 @@ final class ProjectAccountingActionToolProvider implements ExecutableAiToolProvi
                 'projects.stage.create', 'projects.stage.update' => 'stage',
                 'projects.wbs.revision.create', 'projects.wbs.revision.approve', 'projects.wbs.revision.cancel' => 'wbs_revision',
                 'projects.progress_report.submit', 'projects.progress_report.approve', 'projects.progress_report.reject' => 'progress_report',
+                'projects.contract.revision.create', 'projects.contract.revision.cancel' => 'contract_revision',
                 default => 'contract',
             },
             'status' => match ($toolKey) {
@@ -445,7 +513,7 @@ final class ProjectAccountingActionToolProvider implements ExecutableAiToolProvi
             'properties' => [
                 'record_id' => ['type' => 'integer', 'minimum' => 1],
                 'name' => ['type' => 'string', 'maxLength' => 180],
-                'kind' => ['type' => 'string', 'enum' => ['project', 'daily_log', 'stage', 'contract', 'wbs_revision', 'progress_report']],
+                'kind' => ['type' => 'string', 'enum' => ['project', 'daily_log', 'stage', 'contract', 'contract_revision', 'wbs_revision', 'progress_report']],
                 'status' => ['type' => 'string', 'enum' => ['created', 'draft_created', 'updated', 'approved', 'cancelled', 'submitted', 'rejected']],
             ],
         ];
