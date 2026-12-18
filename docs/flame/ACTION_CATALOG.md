@@ -24,7 +24,7 @@ This catalog records the tool definitions found in the current provider source f
 - `ManufacturingActionToolProvider`: **12** approved configuration, draft and production-order workflow writes.
 - `LoyaltyActionToolProvider`: **4** approved tier/reward/draft-campaign writes.
 - `PayrollActionToolProvider`: **2** definitions (1 read, 1 approved write).
-- Read/context providers add 3 profile-scoped vertical module summaries, 1 generic vertical-record read, 7 private personal-finance reads, 5 bounded Workspace financial reads (posted ledger details, bank reconciliation aggregates, privacy-minimized payables/receivables summaries, and cost-center directory), 1 scoped Data Exchange status read, 1 Webhook delivery summary read, 1 SMS delivery summary read, 1 API-token lifecycle summary read, 1 scoped branch report read, 1 Loyalty aggregate read, 1 bounded Gaming reports read, 1 Gaming station availability read, 1 Hospitality availability read, 1 Hospitality calendar availability read, 1 Restaurant table availability read, 1 Hospitality reports read, 1 Restaurant reports read, 1 form-draft tool and 1 navigation tool.
+- Read/context providers add 3 profile-scoped vertical module summaries, 1 generic vertical-record read, 7 private personal-finance reads, 5 bounded Workspace financial reads (posted ledger details, bank reconciliation aggregates, privacy-minimized payables/receivables summaries, and cost-center directory), 1 scoped Data Exchange status read, 1 Webhook delivery summary read, 1 SMS delivery summary read, 1 API-token lifecycle summary read, 1 scoped branch report read (VerticalOperationsReadToolProvider), 1 Loyalty aggregate read, 1 bounded Gaming reports read, 1 Gaming station availability read, 1 Hospitality availability read, 1 Hospitality calendar availability read, 1 Restaurant table availability read, 1 Hospitality reports read, 1 Restaurant reports read, 1 form-draft tool and 1 navigation tool.
 - Total distinct source-level model-facing keys after the Workspace branch-report tranche: **155**; 94 are approval-gated business write definitions. The configured default catalog cap is 192 definitions / 192,000 bytes; actual per-user lists remain permission/profile filtered. `forms.draft.create` is a temporary data-collection draft, not an executable business write. The conversation-level list is filtered dynamically and the model tool list has a configurable maximum.
 - `ToolRegistry` is the validated lifecycle registry for executable tools. `AiExtensionRegistry` supplies the broader model-facing catalog, including read-only, navigation and form-draft providers. They serve different parts of the runtime and should not be treated as interchangeable.
 
@@ -53,7 +53,7 @@ This catalog records the tool definitions found in the current provider source f
 | `integrations.webhook.delivery.summary.read` | خواندن | `operations.view` | owner, admin, manager | business_operational | — | خیر |
 | `integrations.sms.delivery.summary.read` | خواندن | `operations.view` | owner, admin, manager | business_operational | — | خیر |
 | `integrations.api_tokens.status.summary.read` | خواندن | `operations.view` | owner, admin | security_metadata | — | خیر |
-| `workspace.branch.reports.read` | خواندن | `branches.view` | گزارش‌گیرنده مجاز یا مدیر شعبه/سازمان | business_operational | — | خیر |
+| `workspace.branch.reports.read` | خواندن | `reports.view` یا عضویت فعال مدیر شعبه/سازمان | محدوده شعب مجاز | business_operational | — | خیر |
 | `finance.cheques.summary.read` | خواندن | `cheques.view` | هر نقش دارای مجوز | financial_operational | — | خیر |
 | `projects.period.report.read` | خواندن | `projects.view, finance.view` | هر نقش دارای مجوز | financial | — | خیر |
 | `projects.daily.logs.read` | خواندن | `projects.view` | هر نقش دارای مجوز | business_operational | — | خیر |
@@ -658,7 +658,7 @@ The read-only tool `integrations.sms.delivery.summary.read` calls `SmsService::a
 
 ## Workspace branch operations report read — 2026-12-18
 
-- Added `workspace.branch.reports.read` through `WorkspaceBranchReportReadToolProvider`, backed by the existing `BuildOrganizationBranchReport` domain service.
+- Added `workspace.branch.reports.read` through `VerticalOperationsReadToolProvider`, backed by the existing `BuildOrganizationBranchReport` domain service.
 - The provider is listed only for active Workspace users with report permission or an active organization-manager/branch-manager assignment. The normal tool permission guard still requires `branches.view`; the domain service independently rechecks Tenant membership, active Workspace membership, organization scope and branch-manager visibility.
 - The read defaults to the previous 30 days and rejects reversed, non-date-only or longer-than-93-day windows. It returns up to 50 authorized branch aggregates, operational counts and transfer status counts.
 - Financial sales and ledger aggregates are included only when the domain service confirms `finance.view`. Branch managers receive only their assigned branches and no financial amount fields.
