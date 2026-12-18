@@ -46,6 +46,8 @@ export function AppContent({
 
         const removeStartListener = router.on('start', (event) => {
             const visit = event.detail.visit;
+            const visitMeta = visit as typeof visit & { prefetch?: boolean };
+            if (visitMeta.prefetch === true) return;
             if (String(visit.method).toLowerCase() !== 'get') return;
 
             const destination = new URL(

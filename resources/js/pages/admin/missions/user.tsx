@@ -1,7 +1,6 @@
 import { Head, useForm } from '@inertiajs/react';
 import { Wallet } from 'lucide-react';
 
-import AppLayout from '@/layouts/app-layout';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
@@ -57,15 +56,7 @@ export default function MissionsUserDetail({
     });
 
     return (
-        <AppLayout
-            breadcrumbs={[
-                { title: 'کاربران', href: '/admin/growth/missions/users' },
-                {
-                    title: user.name,
-                    href: '/admin/growth/missions/users/' + user.id,
-                },
-            ]}
-        >
+        <>
             <Head title={'کیف امتیاز ' + user.name} />
             <main
                 dir="rtl"
@@ -286,6 +277,6 @@ export default function MissionsUserDetail({
                     </CardContent>
                 </Card>
             </main>
-        </AppLayout>
+        </>
     );
 }

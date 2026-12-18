@@ -1,7 +1,6 @@
 import { Head, Link, router } from '@inertiajs/react';
 import { Search, UserRound, Wallet } from 'lucide-react';
 
-import AppLayout from '@/layouts/app-layout';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
 
@@ -22,14 +21,7 @@ type Props = {
 
 export default function MissionsUsers({ users, filters }: Props) {
     return (
-        <AppLayout
-            breadcrumbs={[
-                {
-                    title: 'کاربران و امتیازها',
-                    href: '/admin/growth/missions/users',
-                },
-            ]}
-        >
+        <>
             <Head title="کاربران و کیف امتیاز" />
             <main
                 dir="rtl"
@@ -121,6 +113,6 @@ export default function MissionsUsers({ users, filters }: Props) {
                     ))}
                 </div>
             </main>
-        </AppLayout>
+        </>
     );
 }

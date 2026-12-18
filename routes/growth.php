@@ -16,11 +16,18 @@ use App\Http\Controllers\Growth\GrowthMarketingAgentController;
 use App\Http\Controllers\Growth\GrowthMediaController;
 use App\Http\Controllers\Growth\GrowthPlanCatalogController;
 use App\Http\Controllers\Growth\GrowthTrackingController;
+use App\Http\Controllers\Growth\PlatformArticleAdminController;
+use App\Http\Controllers\Growth\PublicArticleController;
 use App\Http\Controllers\Growth\PlatformAnnouncementController;
 use App\Http\Controllers\Growth\PlatformMissionsAdminController;
 use App\Http\Middleware\EnsureGrowthPlatformAdmin;
 use Illuminate\Support\Facades\Route;
 use Inertia\Inertia;
+
+Route::get('/articles', [PublicArticleController::class, 'index'])->name('articles.index');
+Route::get('/articles/{slug}', [PublicArticleController::class, 'show'])
+    ->where('slug', '[a-z0-9][a-z0-9-]*')
+    ->name('articles.show');
 
 Route::get('/solutions/{slug}', GrowthLandingPageController::class)
     ->where('slug', '[a-z0-9-]+')
@@ -56,6 +63,12 @@ Route::prefix('admin/growth')
         Route::get('/', GrowthDashboardController::class)->name('dashboard');
 
         Route::get('/announcements', [PlatformAnnouncementController::class, 'index'])->name('announcements.index');
+        Route::get('/articles', [PlatformArticleAdminController::class, 'index'])->name('articles.index');
+        Route::post('/articles', [PlatformArticleAdminController::class, 'store'])->middleware('throttle:10,1')->name('articles.store');
+        Route::patch('/articles/{article}/status', [PlatformArticleAdminController::class, 'updateStatus'])->whereNumber('article')->middleware('throttle:20,1')->name('articles.status');
+        Route::patch('/articles/{article}', [PlatformArticleAdminController::class, 'update'])->whereNumber('article')->middleware('throttle:10,1')->name('articles.update');
+
+
         Route::post('/announcements', [PlatformAnnouncementController::class, 'store'])->middleware('throttle:5,1')->name('announcements.store');
 
         Route::get('/plans', [GrowthPlanCatalogController::class, 'index'])->name('plans.index');

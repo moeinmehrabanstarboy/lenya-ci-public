@@ -1,0 +1,48 @@
+import { Head, Link } from '@inertiajs/react';
+import { ArrowRight, BookOpen, Clock3 } from 'lucide-react';
+
+type Article = {
+    title: string;
+    slug: string;
+    excerpt: string;
+    category: string;
+    tags: string[] | null;
+    cover_image_url: string | null;
+    published_at: string;
+    reading_minutes: number;
+    author: { id: number; name: string } | null;
+    bodyHtml: string;
+};
+
+export default function ArticleShow({ article }: { article: Article }) {
+    return (
+        <>
+            <Head title={article.title} />
+            <main dir="rtl" className="mx-auto max-w-4xl px-4 py-8 sm:px-6 lg:py-14">
+                <nav className="mb-7 flex items-center gap-2 text-sm text-muted-foreground">
+                    <Link href="/articles" className="font-semibold hover:text-primary">مجله لنیا</Link>
+                    <span>/</span><span className="truncate text-foreground">{article.title}</span>
+                </nav>
+                <article>
+                    <header className="space-y-5">
+                        <span className="inline-flex rounded-full bg-primary/10 px-3 py-1 text-xs font-bold text-primary">{article.category}</span>
+                        <h1 className="text-3xl font-black leading-[1.5] tracking-tight sm:text-5xl">{article.title}</h1>
+                        <p className="text-base leading-9 text-muted-foreground sm:text-lg">{article.excerpt}</p>
+                        <div className="flex flex-wrap items-center gap-4 border-y py-4 text-xs text-muted-foreground">
+                            <span className="font-bold text-foreground">{article.author?.name ?? 'تیم لنیا'}</span>
+                            <time dateTime={article.published_at}>{new Date(article.published_at).toLocaleDateString('fa-IR')}</time>
+                            <span className="inline-flex items-center gap-1"><Clock3 className="size-4" />{article.reading_minutes} دقیقه مطالعه</span>
+                        </div>
+                    </header>
+                    {article.cover_image_url && <img src={article.cover_image_url} alt="" className="mt-8 aspect-[16/9] w-full rounded-[1.8rem] object-cover shadow-lg" />}
+                    <div className="lenya-article-body mt-10 text-base leading-9" dangerouslySetInnerHTML={{ __html: article.bodyHtml }} />
+                    {article.tags && article.tags.length > 0 && <div className="mt-10 flex flex-wrap gap-2 border-t pt-6">{article.tags.map((tag) => <span key={tag} className="rounded-full bg-muted px-3 py-1.5 text-xs font-semibold text-muted-foreground">#{tag}</span>)}</div>}
+                    <div className="mt-12 rounded-[1.6rem] bg-muted/60 p-6 sm:p-8">
+                        <div className="flex items-center gap-3"><span className="grid size-11 place-items-center rounded-2xl bg-primary/10 text-primary"><BookOpen className="size-5" /></span><div><h2 className="font-black">نوشته‌های بیشتر در مجله لنیا</h2><p className="mt-1 text-sm text-muted-foreground">مطالب تازه را دنبال کنید و ایده‌های جدید پیدا کنید.</p></div></div>
+                        <Link href="/articles" className="mt-5 inline-flex items-center gap-2 font-bold text-primary">بازگشت به فهرست مقاله‌ها <ArrowRight className="size-4" /></Link>
+                    </div>
+                </article>
+            </main>
+        </>
+    );
+}

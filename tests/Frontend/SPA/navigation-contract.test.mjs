@@ -141,6 +141,7 @@ void test('route transitions provide feedback without remounting the shared app 
     assert.match(appContent, /lenya-app-content/);
     assert.match(appContent, /usePage\(/);
     assert.match(appContent, /router\.on\('start'/);
+    assert.match(appContent, /visitMeta\.prefetch === true/);
     assert.match(appContent, /router\.on\('finish'/);
     assert.match(appContent, /router\.on\('navigate'/);
     assert.match(appContent, /pendingVisit\.current/);
@@ -237,10 +238,10 @@ void test('workspace navigation is a contextual, keyboard-accessible information
     assert.match(workspaceNavigation, /currentUrl\.startsWith\(sectionPath\)/);
     assert.match(workspaceNavigation, /lenya-workspace-nav-item-current/);
     assert.match(workspaceNavigation, /WorkspaceBranchSetupDialog/);
-    assert.match(
-        workspaceNavigation,
-        /<Link[\s\S]*?href=\{item\.href\}[\s\S]*?prefetch/,
-    );
+    assert.match(workspaceNavigation, /<Link[\s\S]*?href=\{item\.href\}/);
+    assert.doesNotMatch(workspaceNavigation, /prefetch=/);
+    assert.match(workspaceNavigation, /PLATFORM_ADMIN_LINKS/);
+    assert.ok(workspaceNavigation.includes("'/admin/growth/articles'"));
     assert.match(
         workspaceSidebarStyles,
         /\.lenya-workspace-brand-mark[\s\S]*?\.lenya-workspace-context[\s\S]*?\.lenya-workspace-command-trigger/,

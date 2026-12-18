@@ -8,7 +8,6 @@ import {
     Users,
 } from 'lucide-react';
 
-import AppLayout from '@/layouts/app-layout';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 
@@ -577,11 +576,7 @@ export default function MissionsAdminIndex({
     });
 
     return (
-        <AppLayout
-            breadcrumbs={[
-                { title: 'مدیریت مأموریت‌ها', href: '/admin/growth/missions' },
-            ]}
-        >
+        <>
             <Head title="مدیریت مأموریت‌ها و پاداش‌ها" />
             <main
                 dir="rtl"
@@ -1158,6 +1153,6 @@ export default function MissionsAdminIndex({
                     </Card>
                 </section>
             </main>
-        </AppLayout>
+        </>
     );
 }

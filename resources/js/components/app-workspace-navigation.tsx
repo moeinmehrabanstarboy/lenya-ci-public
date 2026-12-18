@@ -1,15 +1,27 @@
 import { Link, usePage } from '@inertiajs/react';
 import {
+    Activity,
     Bell,
+    Bot,
+    CirclePlay,
+    BookOpen,
     Building2,
+    TrendingUp,
     ChevronDown,
     Command,
+    FileText,
+    FlaskConical,
     GitBranch,
+    Image,
     Layers3,
+    LayoutDashboard,
+    Megaphone,
     PanelRightClose,
     PanelRightOpen,
     Search,
     ShieldCheck,
+    Target,
+    Users,
 } from 'lucide-react';
 import { useEffect, useMemo, useState } from 'react';
 
@@ -30,6 +42,24 @@ type Props = {
     onOpenCommandCenter: () => void;
 };
 
+const PLATFORM_ADMIN_LINKS = [
+    { href: '/admin', title: 'نمای کلی مدیریت', icon: LayoutDashboard },
+    { href: '/admin/growth', title: 'مرکز رشد و بازاریابی', icon: Activity },
+    { href: '/admin/growth/missions', title: 'مأموریت‌ها و پاداش‌ها', icon: Target },
+    { href: '/admin/growth/missions/users', title: 'کاربران و کیف امتیاز', icon: Users },
+    { href: '/admin/growth/articles', title: 'انتشار مقاله', icon: BookOpen },
+    { href: '/admin/growth/announcements', title: 'مدیریت اعلانات', icon: Megaphone },
+    { href: '/admin/growth/content', title: 'محتوای صفحات سایت', icon: FileText },
+    { href: '/admin/growth/media', title: 'کتابخانه رسانه', icon: Image },
+    { href: '/admin/growth/plans', title: 'پلن‌ها و اشتراک‌ها', icon: Layers3 },
+    { href: '/admin/growth/leads', title: 'سرنخ‌های فروش', icon: Users },
+    { href: '/admin/growth/campaigns', title: 'کمپین‌ها', icon: TrendingUp },
+    { href: '/admin/growth/experiments', title: 'آزمایش‌ها', icon: FlaskConical },
+    { href: '/admin/growth/demos', title: 'سناریوهای نمایشی', icon: CirclePlay },
+    { href: '/admin/growth/agent', title: 'دستیار بازاریابی', icon: Bot },
+    { href: '/admin/growth/industries', title: 'صنایع و دسته‌ها', icon: Building2 },
+] as const;
+
 export function AppWorkspaceNavigation({
     collapsed,
     onToggleCollapsed,
@@ -37,19 +67,20 @@ export function AppWorkspaceNavigation({
 }: Props) {
     const { currentUrl } = useCurrentUrl();
     const { tenancy, announcements, growth } = usePage<{
-        tenancy: Tenancy;
+        tenancy?: Tenancy | null;
         announcements: { unreadCount: number };
         growth: { isPlatformAdmin: boolean };
     }>().props;
     const [branchGuideOpen, setBranchGuideOpen] = useState(false);
     const [openGroupId, setOpenGroupId] = useState<string | null>('core');
 
+    const currentWorkspaceId = tenancy?.currentWorkspaceId;
     const activeWorkspace =
-        tenancy.workspaces.find(
-            (workspace) => workspace.id === tenancy.currentWorkspaceId,
+        tenancy?.workspaces?.find(
+            (workspace) => workspace.id === currentWorkspaceId,
         ) ?? null;
     const canCreateWorkspace =
-        tenancy.subscription?.businessWorkspace.canCreate ?? false;
+        tenancy?.subscription?.businessWorkspace.canCreate ?? false;
     const groups = useMemo(
         () => buildShortcutGroups(activeWorkspace, canCreateWorkspace),
         [activeWorkspace, canCreateWorkspace],
@@ -58,6 +89,17 @@ export function AppWorkspaceNavigation({
     const activeGroupId =
         groups.find((group) => group.items.some((item) => isActive(item.href)))
             ?.id ?? null;
+
+    const activeAdminHref = growth.isPlatformAdmin
+        ? [...PLATFORM_ADMIN_LINKS]
+              .filter(
+                  (item) =>
+                      currentUrl === item.href ||
+                      currentUrl.startsWith(item.href + '/'),
+              )
+              .sort((left, right) => right.href.length - left.href.length)[0]
+              ?.href ?? null
+        : null;
 
     useEffect(() => {
         setOpenGroupId(activeGroupId);
@@ -126,9 +168,13 @@ export function AppWorkspaceNavigation({
                 </span>
                 {!collapsed && (
                     <span className="lenya-workspace-context-copy">
-                        <small>فضای فعال</small>
+                        <small>
+                            {growth.isPlatformAdmin ? 'سطح دسترسی' : 'فضای فعال'}
+                        </small>
                         <strong title={activeWorkspace?.name ?? 'مرکز مدیریت'}>
-                            {activeWorkspace?.name ?? 'مرکز مدیریت'}
+                            {growth.isPlatformAdmin && !activeWorkspace
+                                ? 'مدیر کل پلتفرم'
+                                : activeWorkspace?.name ?? 'مرکز مدیریت'}
                         </strong>
                     </span>
                 )}
@@ -202,56 +248,51 @@ export function AppWorkspaceNavigation({
                         </span>
                     )}
                 </Link>
+
                 {growth.isPlatformAdmin && (
-                    <Link
-                        href="/admin"
-                        aria-current={
-                            currentUrl === '/admin' ? 'page' : undefined
-                        }
-                        className={
-                            'lenya-workspace-nav-item lenya-workspace-admin-announcements' +
-                            (currentUrl === '/admin' ? ' is-active' : '')
-                        }
-                        title={collapsed ? 'مدیریت کل لنیا' : undefined}
+                    <section
+                        className="lenya-workspace-admin-nav"
+                        aria-label="مدیریت پلتفرم"
                     >
-                        <ShieldCheck
-                            aria-hidden="true"
-                            className="lenya-workspace-nav-item-icon"
-                        />
-                        {!collapsed && (
-                            <span className="lenya-workspace-nav-item-label">
-                                مدیریت کل لنیا
-                            </span>
-                        )}
-                    </Link>
+                        <div className="lenya-workspace-admin-nav-heading">
+                            <ShieldCheck aria-hidden="true" />
+                            {!collapsed && <span>پنل مدیریت لنیا</span>}
+                        </div>
+                        <div className="lenya-workspace-admin-nav-items">
+                            {PLATFORM_ADMIN_LINKS.map((item) => {
+                                const Icon = item.icon;
+                                const active = activeAdminHref === item.href;
+
+                                return (
+                                    <Link
+                                        key={item.href}
+                                        href={item.href}
+                                        aria-current={active ? 'page' : undefined}
+                                        title={collapsed ? item.title : undefined}
+                                        className={
+                                            'lenya-workspace-admin-nav-item' +
+                                            (active ? ' is-active' : '')
+                                        }
+                                    >
+                                        <Icon
+                                            aria-hidden="true"
+                                            className="lenya-workspace-nav-item-icon"
+                                        />
+                                        {!collapsed && (
+                                            <span>{item.title}</span>
+                                        )}
+                                        {!collapsed && active && (
+                                            <span className="lenya-workspace-admin-current">
+                                                فعال
+                                            </span>
+                                        )}
+                                    </Link>
+                                );
+                            })}
+                        </div>
+                    </section>
                 )}
-                {growth.isPlatformAdmin && (
-                    <Link
-                        href="/admin/growth/announcements"
-                        aria-current={
-                            isActive('/admin/growth/announcements')
-                                ? 'page'
-                                : undefined
-                        }
-                        className={
-                            'lenya-workspace-nav-item lenya-workspace-admin-announcements' +
-                            (isActive('/admin/growth/announcements')
-                                ? ' is-active'
-                                : '')
-                        }
-                        title={collapsed ? 'مدیریت اعلانات' : undefined}
-                    >
-                        <Bell
-                            aria-hidden="true"
-                            className="lenya-workspace-nav-item-icon"
-                        />
-                        {!collapsed && (
-                            <span className="lenya-workspace-nav-item-label">
-                                مدیریت اعلانات
-                            </span>
-                        )}
-                    </Link>
-                )}
+
                 {groups.map((group) => {
                     const activeGroup = group.id === activeGroupId;
                     const GroupIcon = group.items[0]?.icon;
@@ -337,11 +378,6 @@ export function AppWorkspaceNavigation({
                                             <Link
                                                 key={item.href}
                                                 href={item.href}
-                                                prefetch={
-                                                    !item.requiresActiveBranch ||
-                                                    (activeWorkspace?.active_branches_count ??
-                                                        0) > 0
-                                                }
                                                 aria-current={
                                                     active ? 'page' : undefined
                                                 }
