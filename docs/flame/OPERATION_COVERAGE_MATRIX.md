@@ -348,3 +348,8 @@ The Personal Finance Calendar page now has `personal.finance.calendar.read`, an 
 ## Personal finance calendar page read and regression coverage — 2026-12-18
 
 The owner-scoped `personal.finance.calendar.read` tool covers the Calendar page's current Solar Hijri month. It returns a bounded set of posted transaction events, active savings-goal deadlines and budget boundaries (100 per source, 300 combined), and excludes internal IDs/account selectors/payment references. `PersonalFinancePageReadToolTest` now covers private-only tool discovery, owner scoping, bounded read-only output and Tenant-context restoration. The tests are added but deliberately not executed until final verification.
+
+
+## Page audit progress — 2026-12-18
+
+The page inventory now includes route/controller/operation audits for 50 of 131 modules: Personal Finance (8), Hospitality (11), Restaurant (8), Gaming (9), and Core/Auth/Settings/Invitations/Plans/Growth (25). The remaining 81 page modules are not yet reconciled. These audits intentionally mark credentials, security, PII-heavy lead data, billing/settlement, public publishing, subscription changes and external effects as human-only; page visibility is not tool permission.
