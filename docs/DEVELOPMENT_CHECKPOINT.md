@@ -396,3 +396,12 @@
 - Added a contract assertion for the cleanup duration. No change to navigation filtering, page routing, or Flame exclusion.
 - Exact-head formatting, frontend tests/build, MySQL and browser validation must be rechecked after this commit.
 - Main untouched; no merge.
+
+
+### RTL-aware route progress — 2026-12-18
+
+- Base HEAD: `c1749f226e737920bf77351ae48fe915fbc15a0a`; main rechecked at `0339f608ea3055254128e7008210a1311838a14d`.
+- Changed the progress-bar origin to logical inline-start and added a mirrored sweep for `:dir(rtl)`. LTR retains its existing left-to-right animation; RTL now sweeps from the right edge toward the left.
+- Added SPA contract assertions for the logical origin and RTL keyframes. Reduced-motion mode remains static in either direction.
+- This is the last planned implementation refinement; exact-head formatting, frontend tests/build, MySQL and browser checks will be verified after it lands.
+- Main untouched; no merge.
