@@ -1,15 +1,15 @@
 <?php
 
-namespace Tests\\Feature\\Ai\\Actions;
+namespace Tests\Feature\Ai\Actions;
 
-use App\\Ai\\Actions\\ActionsServiceProvider;
-use App\\Ai\\Actions\\Providers\\PersonalFinancePageReadToolProvider;
-use App\\Models\\User;
-use App\\Services\\Tenancy\\ProvisionPersonalTenant;
-use App\\Support\\Tenancy\\CurrentTenant;
-use App\\Support\\Workspaces\\CurrentWorkspace;
-use Illuminate\\Foundation\\Testing\\RefreshDatabase;
-use Tests\\TestCase;
+use App\Ai\Actions\ActionsServiceProvider;
+use App\Ai\Actions\Providers\PersonalFinancePageReadToolProvider;
+use App\Models\User;
+use App\Services\Tenancy\ProvisionPersonalTenant;
+use App\Support\Tenancy\CurrentTenant;
+use App\Support\Workspaces\CurrentWorkspace;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Tests\TestCase;
 
 final class PersonalFinancePageReadToolTest extends TestCase
 {
@@ -47,7 +47,7 @@ final class PersonalFinancePageReadToolTest extends TestCase
 
         $this->assertSame('personal_finance', $result['module']);
         $this->assertSame('calendar', $result['resource']);
-        $this->assertMatchesRegularExpression('/^\\d{4}-(0[1-9]|1[0-2])$/', $result['month']);
+        $this->assertMatchesRegularExpression('/^\d{4}-(0[1-9]|1[0-2])$/', $result['month']);
         $this->assertSame([], $result['events']);
         $this->assertTrue($result['read_only']);
         $this->assertLessThanOrEqual(300, count($result['events']));
