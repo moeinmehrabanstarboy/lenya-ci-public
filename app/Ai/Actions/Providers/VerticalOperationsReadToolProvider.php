@@ -685,6 +685,9 @@ final class VerticalOperationsReadToolProvider implements AiToolProvider
                 $category = $categories->get(data_get($item, 'category_id'));
 
                 return [
+                    'selector_id' => (int) data_get($item, 'id', 0),
+                    'category_selector_id' => (int) data_get($item, 'category_id', 0),
+                    'revision' => (int) data_get($item, 'revision', 0),
                     'name' => $this->safeLabel(data_get($item, 'name')),
                     'category' => $this->safeLabel(data_get($category, 'name')),
                     'category_status' => $this->safeLabel(data_get($item, 'category_status')),
@@ -693,6 +696,8 @@ final class VerticalOperationsReadToolProvider implements AiToolProvider
                 ];
             })->values()->all(),
             ['restaurant', 'menu_categories'] => $source->take($limit)->map(fn (mixed $category): array => [
+                'selector_id' => (int) data_get($category, 'id', 0),
+                'revision' => (int) data_get($category, 'revision', 0),
                 'name' => $this->safeLabel(data_get($category, 'name')),
                 'sort_order' => (int) data_get($category, 'sort_order', 0),
                 'status' => $this->safeLabel(data_get($category, 'status')),
