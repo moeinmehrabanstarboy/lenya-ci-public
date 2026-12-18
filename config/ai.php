@@ -14,6 +14,7 @@ return [
 
     'orchestration' => [
         'max_read_tool_calls' => (int) env('AI_MAX_READ_TOOL_CALLS', 5),
+        'max_write_previews' => (int) env('AI_MAX_WRITE_PREVIEWS', 3),
     ],
 
     'rate_limit' => [
