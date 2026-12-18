@@ -1,67 +1,5596 @@
-# Checkpoint — Workspace Sidebar Redesign
+# Checkpoint توسعه Lenya — Apple HIG Redesign
 
-- Date: 2026-12-18
-- Repository: `moeinmehrabanstarboy/lenya-ci-public`
-- Active branch: `development`
-- Implementation commit: `0de30a640c92cbffd553bbe897d659e4340f91cb`
-- Main observed during this work: `0339f608ea3055254128e7008210a1311838a14d` (not modified).
+**به‌روزرسانی:** 2026-12-14  
+**مخزن:** `moeinmehrabanstarboy/lenya-ci-public`  
+**شاخه مجاز این مأموریت:** `development`  
+**HEAD قبل از برش اصلاحی:** `a43ea791f923cad4b279a3b8bc074ce7a3bcf9a0`  
+**HEAD اولیه مأموریت:** `9a2d5dfe78c617566c88bd812be6adb8f7cadc10`  
+**SHA شاخه main در آخرین بررسی:** `07fe48ae9e334db1a9d4c89b1adb380a08eaf424` — بدون تغییر.
 
-## Delivered
-- Reworked `resources/js/components/app-workspace-navigation.tsx` into a contextual workspace rail with brand identity, active-workspace card, navigation overview, command-center entry, grouped navigation, active-route treatment, and branch summary.
-- Added explicit React-controlled group expansion with `aria-expanded` / `aria-controls`; the active route's group is opened when navigation changes.
-- Reused the existing `buildShortcutGroups` permission-aware source of truth, Inertia links/prefetch, and branch-setup dialog behavior.
-- Connected the sidebar command trigger to the existing shared Command Center state in `app-sidebar-layout.tsx`.
-- Added isolated styles in `resources/css/app-workspace-sidebar.css`; semantic design tokens, RTL, collapsed rail, responsive breakpoint, focus-visible and reduced-motion behavior are retained.
-- Expanded `tests/Frontend/SPA/navigation-contract.test.mjs` for the new navigation architecture.
-- No AI/Flame source, styles, or behavior were changed.
+## وضعیت Git و حاکمیت
+- همه Commitهای مأموریت فقط روی `development` ثبت شده‌اند.
+- Commitهای توسعه: `c8ff2c011d27f29ffab6a8b9bc4d11413d8d8275` (پایه Design System/Inventory)، `b3b0362812775b17fdfe58d2b5afc8e140e96794` (Auth/Settings)، `a43ea791f923cad4b279a3b8bc074ce7a3bcf9a0` (پروب تشخیصی Oxfmt).
+- Commit `a43ea79` به‌صورت موقت یک گام تشخیصی در `.github/workflows/tests.yml` داشت تا خروجی canonical Oxfmt از CI دریافت شود. در برش اصلاحی، workflow به نسخه قبل از پروب بازگردانده می‌شود؛ نباید تغییری دائمی در CI باقی بماند.
+- شاخه منبع `feature/lenya-apple-hig-design-system-2026-12-13` با HEAD `ec0ab875e4715debe273510175b2ede66912d49f` برای ممیزی/بازیابی حفظ شده و Merge یا بازنویسی نشده است.
+- هیچ Merge یا Pull Requestی انجام نشده است. هیچ Force Push/Reset مخرب انجام نشده است.
+- دستور حاکمیتی موجود در `AGENTS.md` و `docs/coordination/branch-governance.md` برای همین مأموریت، ادامه مستقیم روی `development` را به‌عنوان دستور خاص مالک ثبت می‌کند. این استثنا مربوط به Apple HIG redesign است و دامنه شاخه‌های سایر دستیاران را تغییر نمی‌دهد.
 
-## Files
-- `resources/js/components/app-workspace-navigation.tsx`
-- `resources/js/layouts/app/app-sidebar-layout.tsx`
-- `resources/css/app-workspace-sidebar.css` (new)
+## موجودی تأییدشده
+- درخت Git هنگام ممیزی اولیه: 1,960 ورودی.
+- صفحات React/TypeScript: 131.
+- فایل‌های کامپوننت: 86.
+- فایل‌های Route: 29.
+- اعلان‌های مستقیم `Route::...` در اسکن static: 545.
+- 545 تعداد اعلان‌های static است، نه تعداد Routeهای نهایی Laravel؛ اجرای runtime `php artisan route:list` هنوز باید در CI/محیط Laravel استخراج و با Inventory تطبیق داده شود.
+- پشته حفظ‌شده: Laravel 13، Inertia 3، React 19، TypeScript، Tailwind CSS 4، Radix UI/shadcn، Lucide و Vite Plus. فونت فارسی Yekan حفظ می‌شود.
+
+## پیاده‌سازی انجام‌شده
+- توکن‌های semantic افزایشی برای Light/Dark، رنگ، typography، spacing، radius، elevation، blur، icon size، breakpoint و motion.
+- CSS پایه مشترک برای سطح‌ها، کنترل‌ها، focus، disabled، reduced motion و Skeleton.
+- Navigation مشترک با active state، surface و transitionهای سبک‌تر.
+- Breadcrumb RTL، جهت separator و aria-current page.
+- Skeletonهای شکل‌محور text/avatar/card/row.
+- برش اولیه Dashboard؛ نوار حساب به سازوکار reveal بازگردانده می‌شود تا Regression مرورگر رفع شود.
+- پوسته Auth مشترک با عنوان صفحه labelشده و ظاهر هماهنگ؛ فرم‌ها و منطق ورود/ثبت‌نام تغییر داده نشده‌اند.
+- Layout تنظیمات حساب با navigation فارسی و `aria-current`؛ Routeها و فرم‌های profile/security/appearance حفظ شده‌اند.
+- متن kicker در صفحه مدیریت پلن‌های Growth به توکن semantic success تغییر کرده تا کنتراست WCAG بهبود یابد؛ منطق Growth تغییر نکرده است.
+- تست‌های قرارداد Design System، Core Workspace و Auth/Settings.
+
+## وضعیت پذیرش صفحات و کامپوننت‌ها
+- صفحات کامل و پذیرش‌شده: **0 از 131**.
+- Dashboard: برش بصری اولیه و اصلاح reveal؛ پذیرش responsive/RTL/Light-Dark/keyboard/visual regression هنوز باز است.
+- Auth: فقط پوسته مشترک؛ هر صفحه و فرم به‌صورت مستقل باید بررسی و آزمون شود.
+- Settings: فقط Layout و navigation مشترک؛ فرم‌های پروفایل، امنیت، passkey، 2FA و ظاهر هنوز نیازمند مهاجرت/آزمون هستند.
+- Growth plans: فقط اصلاح کنتراست یک متن؛ صفحه تکمیل‌شده محسوب نمی‌شود.
+- Breadcrumb/Skeleton: foundation partial؛ هیچ‌کدام پذیرش کامل component-level نگرفته‌اند.
+- کامپوننت‌های کاملاً مهاجرت‌یافته و پذیرفته‌شده: 0 از 86.
+
+## نتایج CI واقعی
+
+### Commit `c8ff2c0`
+- Quality run `49379045688`: شکست فقط در format check؛ چهار فایل نیازمند Oxfmt بودند.
+- Dependency audit run `49379045552`: success.
+- این run را green حساب نکن.
+
+### Commit `b3b0362`
+- Quality run `49379500333`: شکست در format check سه فایل تازه Auth/Settings و Design System.
+- MySQL/Growth run `49379500350`: backend tests، frontend build/types و dependency audit موفق.
+- MySQL workflow run `49379500605`: success.
+- PowerShell/frontend contract run `49379500427`: success.
+- Assistant4 browser، Live Qwen و Live Piper در همان اجرای بررسی‌شده success.
+- Workspace dashboard/pricing Playwright run `49379500431`: شکست در دو مورد؛ timeout به‌علت حذف شدن `data-dashboard-reveal` از نوار حساب (Regression این مأموریت) و کنتراست ناکافی `#009966` در kicker صفحه Growth plans. هر دو در برش اصلاحی اصلاح شده‌اند؛ نتیجه بازآزمایی هنوز وجود ندارد.
+- برخی jobهای جداگانه AI staging و format در آن run skipped بودند؛ موفق محسوب نمی‌شوند.
+
+### Commit تشخیصی `a43ea79`
+- PHPUnit کامل، purchase receipt integrity، workflow regression و rollback/reapply migrations موفق.
+- Wayfinder generation، lint/static quality و OpenAPI contract lint موفق؛ پروب Oxfmt نسخه canonical سه فایل CSS/TSX را تولید کرد.
+- Frontend contract tests: 322 passed / 1 failed. شکست فقط assertion تست Auth/Settings بود که JSX را به‌صورت تک‌خطی فرض کرده بود؛ assertion اصلاح شده است.
+- Build پس از failure تست Frontend skipped شد؛ success محسوب نمی‌شود.
+- Assistant4 browser، Live Qwen و Live Piper موفق؛ format/format-commit و AI staging load در این run skipped.
+- این run به‌علت workflow probe و تست شکست‌خورده، پذیرش نهایی نیست.
+
+## فایل‌های اصلی این برش
+- `docs/DEVELOPMENT_CHECKPOINT.md`
+- `docs/UI_PAGE_INVENTORY.md`
+- `docs/HIG-APPLICATION-MATRIX.md`
+- `docs/design-system/apple-hig/*`
+- `resources/css/lenya-design-system.css`
+- `resources/css/app-ui-system.css`
+- `resources/css/app-navigation.css`
+- `resources/css/dashboard-experience.css`
+- `resources/js/layouts/auth/auth-simple-layout.tsx`
+- `resources/js/layouts/settings/layout.tsx`
+- `resources/js/pages/dashboard.tsx`
+- `resources/js/pages/admin/growth/plans/index.tsx`
+- `resources/js/components/breadcrumbs.tsx`
+- `resources/js/components/ui/breadcrumb.tsx`
+- `resources/js/components/ui/skeleton.tsx`
+- `tests/Frontend/DesignSystem/*`
+- `tests/Frontend/CoreWorkspace/core-workspace.test.mjs`
+
+## موانع و موارد باز
+- Route runtime export با `php artisan route:list` هنوز ایجاد/مقایسه نشده است.
+- مرورگر واقعی و screenshot regression برای همه 131 صفحه انجام نشده است.
+- Responsive/RTL و Light/Dark بصری، contrast audit سراسری، screen reader، keyboard traversal و test cross-tenant/workspace/branch کامل نشده‌اند.
+- TypeScript/build روی Commit نهایی برش اصلاحی باید دوباره سبز شود.
+- هیچ صفحه‌ای پیش از شواهد تست و بازبینی واقعی Completed اعلام نشود.
+
+## اقدام دقیق بعدی
+1. ref جاری development و main را دوباره بخوان.
+2. CI را روی Commit اصلاحی exact-head بررسی کن؛ به‌خصوص quality/frontend contracts/build و Fakap dashboard Playwright.
+3. اگر تستی شکست خورد، log دقیق را بررسی و فقط علت واقعی را اصلاح کن.
+4. Route runtime list را در CI/محیطی با Composer dependencies استخراج و به `docs/design-system/apple-hig/ROUTE-INVENTORY.md` اضافه کن.
+5. مرورگر RTL/Responsive/Light-Dark Dashboard و Auth/Settings را اجرا کن.
+6. سپس صفحه‌ها را با اولویت Auth/Settings، Workspace/Home و صفحات مالی، عمودی و اداری مرحله‌ای مهاجرت بده.
+7. این Checkpoint، STATUS، TASKS، TEST-REPORT و CHANGELOG پس از هر برش به‌روز شوند.
+
+**قواعد:** فقط `development`؛ `main` کاملاً دست‌نخورده؛ هیچ Merge یا PR بدون اجازه مالک؛ حفظ تمام شاخه‌های تاریخی؛ عدم force push، reset مخرب و حذف تغییرات ناشناخته.
+
+
+## ادامه مأموریت — برش فارسی‌سازی Auth (2026-12-14)
+
+**HEAD پیش از اصلاح Auth و بازیابی قالب:** `2a10b6bb24bf7dab6dab0fdf67fa28c0160d0513`.  
+**main:** `07fe48ae9e334db1a9d4c89b1adb380a08eaf424`؛ بدون تغییر.
+
+### تغییرات اجرایی این برش
+- Auth shell اکنون `lang="fa"` و `dir="rtl"` دارد.
+- Login، ثبت‌نام، فراموشی رمز، Reset، Confirm، 2FA و Verify Email فارسی‌سازی شدند؛ ایمیل و رمز در جهت LTR باقی می‌مانند.
+- برچسب‌های Passkey، وضعیت بارگذاری، OTP و Recovery Code فارسی شدند.
+- پیام وضعیت به‌صورت status announcement و رنگ semantic success نمایش داده می‌شود.
+- Verify Email دیگر main تودرتو در Auth shell ندارد و صفحه عنوان/توضیح مستقل دارد.
+- دسترس‌پذیری دکمه نمایش/پنهان‌سازی رمز عبور فارسی شده است.
+- Route helpers، form payloads، validation errors، reset behavior، tab order، Passkey options، 2FA state و resend/logout actions حفظ شده‌اند.
+- تست قراردادی جدید `tests/Frontend/Auth/auth-localization.test.mjs` به frontend contract script اضافه شده است.
+
+### کیفیت و شواهد آخرین Commit تأییدشده
+Commit `37a0a786299274c42c6f0ba8037198296bd1f620`:
+- Full SQLite PHPUnit، purchase integrity، workflow regression و migration rollback/reapply: success.
+- MySQL run `49381787165`: success.
+- Growth backend + frontend build/types + MySQL migrations: success.
+- Dependency vulnerability audit: success.
+- Workspace dashboard/pricing Playwright `49381786978`: success؛ Regression reveal و کنتراست برطرف شد.
+- Assistant4 browser و Live Qwen: success؛ Live Piper در آخرین بررسی هنوز in progress بود.
+- Quality: failed فقط روی قالب‌بندی `tests/Frontend/DesignSystem/lenya-design-system.test.mjs`؛ static lint، PHP suite و Wayfinder قبلاً از مراحل خود عبور کردند. پس از شکست format، OpenAPI/Frontend contract/Build skipped شدند؛ نباید سبز گزارش شوند.
+
+### کار جاری و اقدام بعدی
+1. اجرای Oxfmt canonical روی فایل‌های Auth، CSS و تست‌های جدید از طریق اجرای تشخیصی محدود CI؛ خروجی دقیق فایل‌ها از لاگ استخراج شود.
+2. workflow موقت تشخیصی بلافاصله در Commit بعدی به نسخه پایه بازگردد؛ probe دائمی نماند.
+3. تست Auth localization، تست Design System، Frontend contracts، TypeScript و Build روی exact final development SHA سبز شوند.
+4. نتیجه browser برای Auth و screenshot responsive/RTL/Light-Dark هنوز open است.
+5. این صفحات حتی پس از عبور تست قراردادی نیز Completed اعلام نشوند تا مرورگر و accessibility audit انجام شود.
+
+قواعد ثابت: فقط development، main دست‌نخورده، بدون Merge/PR، حفظ همه شاخه‌های تاریخی.
+
+
+## نتیجه اجرای تشخیصی Auth — 2026-12-14
+
+- Commit اجرا: `2a10b6bb24bf7dab6dab0fdf67fa28c0160d0513`.
+- HEAD توسعه پیش از اصلاح نهایی Auth؛ این Commit شامل یک probe موقت Oxfmt در workflow است. در Commit بعدی باید workflow دقیقاً به نسخه پایه `0b943a07c8041c9459d4b635e399c07bc3244e53` بازگردد.
+- PHPUnit کامل، purchase integrity، workflow regression، rollback/reapply migrations، Wayfinder، Oxfmt/static quality و OpenAPI contract lint: success.
+- frontend contract tests: 330 passed / 1 failed. شکست فقط assertion تست Shell بود که `lang="fa"` و `dir="rtl"` را در یک خط فرض می‌کرد؛ تست به بررسی مستقل دو ویژگی تغییر کرده است.
+- Build پس از failure تست Frontend skipped شد؛ success محسوب نمی‌شود.
+- PowerShell/frontend contract run `49383022858`: success.
+- Fakap Workspace Dashboard Playwright run `49383022824`: success.
+- Growth frontend build/types، backend tests، MySQL migrations و dependency audit: success.
+- Security audit run `49383022942`: success.
+- MySQL run `49383023044` و Live Qwen/Assistant4 browser در آخرین poll هنوز در جریان بودند؛ وضعیت نهایی باید جداگانه بررسی شود.
+- Formatter خروجی canonical 12 فایل را تولید کرده است. فایل‌ها از لاگ Action استخراج شده‌اند؛ در Commit اصلاحی workflow به baseline بازگردانده می‌شود.
+
+### اصلاحات Auth پس از اجرای تشخیصی
+- Assertion Shell جداگانه `lang="fa"` و `dir="rtl"` را بررسی می‌کند تا به line wrapping وابسته نباشد.
+- Register از فراخوانی داخلی AuthLayout خارج شده و از AuthLayout پیش‌فرض `app.tsx` به‌همراه `Register.layout` استفاده می‌کند؛ Form، route و payload دست‌نخورده هستند.
+- تست قرارداد اکنون عدم تودرتویی AuthLayout و حفظ `store.form()` را بررسی می‌کند.
+
+## نقطه ادامه
+1. نسخه canonical فایل‌های Oxfmt را در درخت Git بنشان و workflow probe را حذف کن.
+2. exact-head CI را روی Commit بدون probe اجرا کن؛ باید Frontend contract tests و Build نیز success شوند.
+3. اگر تست شکست خورد، بر اساس log همان SHA اصلاح کن.
+4. سپس QA واقعی Auth در مرورگر، موبایل، RTL/LTR، Light/Dark، focus و screen reader انجام شود.
+
+
+## Settings — برش پروفایل و ظاهر (2026-12-14)
+
+**مبنای این برش:** `f8a71894493f6f7b1701fe445b23098105546a9d` روی `development`.
+
+### تغییرات
+- صفحه Profile فارسی و RTL شد؛ نام فارسی/RTL و ایمیل/رمز عبور LTR باقی می‌مانند.
+- برچسب‌های Name/Email/Current password/Save به فارسی تبدیل شدند؛ پیام تأیید ایمیل با `role=status` و `aria-live=polite` اعلام می‌شود.
+- مسیر `ProfileController.update.form()`، مقادیر `auth.user`، validation errors، ارسال مجدد verification و شرط `canDeleteAccount` حفظ شدند.
+- صفحه Appearance و مسیر breadcrumb فارسی شدند.
+- کلیدهای Light/Dark/System به «روشن/تاریک/پیروی از سیستم» تبدیل شدند؛ هر گزینه `aria-pressed`، `type=button` و آیکون تزئینی `aria-hidden` دارد.
+- منطق `useAppearance()` و `updateAppearance(value)` تغییری نکرده است.
+- DeleteUser، Security page، Passkeys و Two-Factor management هنوز در انتظار مهاجرت اختصاصی‌اند؛ صفحه Profile هنوز Completed نیست.
+
+### CI قبلی روی Commit `f8a7189`
+- Quality: success.
+- SQLite PHPUnit: 1,217 tests / 10,170 assertions / 13 skipped؛ job success.
+- Frontend contract tests: 332 passed / 0 failed.
+- Wayfinder, static quality/Oxfmt, OpenAPI lint, frontend build: success.
+- Fakap dashboard/pricing Playwright: success.
+- Dependency audit: success.
+- Assistant4 browser, Live Qwen and Live Piper: success.
+- MySQL run `49384283793`: MySQL 8.4 migrations success؛ complete Laravel suite در آخرین poll هنوز in progress بود و باید دوباره بررسی شود.
+- AI staging-load و generic format jobs در workflow skipped بودند؛ نباید به‌عنوان success ثبت شوند.
+
+### کارهای باز
+- تست دقیق profile/appearance localization contracts پس از Commit این slice.
+- Build/TypeScript/Lint و browser QA روی exact Settings SHA.
+- Light/Dark screenshots، keyboard/focus، screen reader، responsive/RTL.
+- Delete account confirmation UI، Passkeys، Two-Factor setup/recovery و Active sessions در مرحله Security باقی می‌مانند.
+
+## Settings — گزارش نهایی این برش (2026-12-14)
+
+**آخرین Commit بررسی‌شده:** `a831399e3e1a68518e00a5b2a11c1969169350c6`
+
+### تغییرات
+- Profile: کپی فارسی/RTL، جهت LTR ایمیل و رمز، وضعیت تأیید ایمیل و labelها؛ Form و route اصلی حفظ شد.
+- Appearance: صفحه فارسی و RTL؛ انتخاب روشن/تاریک/سیستم فارسی؛ aria-pressed، type=button و آیکون تزئینی مخفی از screen reader.
+- فرم Profile همچنان ProfileController.update.form()، default values، validation errors، resend verification و شرط canDeleteAccount را مصرف می‌کند.
+- منطق theme همان useAppearance() و updateAppearance(value) است.
+- صفحه‌های Profile و Appearance partial هستند، نه Completed؛ DeleteUser هنوز در انتظار ترجمه/QA است.
+
+### CI واقعی روی Commit a831399
+- Quality job: success.
+- PHPUnit SQLite: 1,217 tests، 10,170 assertions، 13 skipped؛ job success.
+- Purchase receipt integrity، workflow regression، migration rollback/reapply: success.
+- Frontend contract tests: 334 passed، 0 failed.
+- Oxfmt/static quality، Wayfinder، OpenAPI lint، Frontend Build: success.
+- PowerShell/frontend contract job: success.
+- MySQL 8.4 کامل: migration و complete Laravel test suite و rollback/reapply: success.
+- Growth backend، Growth frontend build/types، Growth MySQL migrations، Growth dependency audit: success.
+- Dependency vulnerability audit: success.
+- Assistant4 browser، Live Qwen و Live Piper/Faster-Whisper: success.
+- Gated AI staging-load و generic format/format-commit jobs: skipped؛ success حساب نشده‌اند.
+- این CI اجرای مرورگر برای Settings profile/appearance نیست؛ Responsive/RTL/Light-Dark و keyboard/screen-reader acceptance این دو صفحه همچنان باز است.
+
+### گام بعدی
+1. Oxfmt canonical را اعمال و tests workflow را از probe موقت به blob اصلی 0b943a07c8041c9459d4b635e399c07bc3244e53 بازگردان.
+2. exact-head CI را روی Commit بدون probe اجرا کن.
+3. Settings security را با حفظ route/props/chisel markers، session revocation، Passkeys و 2FA ترجمه کن.
+4. مرورگر واقعی Settings را در RTL/LTR، موبایل/دسکتاپ، Light/Dark و keyboard بررسی کن.
+
+## Checkpoint تثبیت پس از Settings — 2026-12-14
+
+- آخرین Commit توسعه: `0cf5d290bf6b243a1729ef84392d01154a9b46aa`.
+- Commit قبلی Settings و تست‌ها: `a831399e3e1a68518e00a5b2a11c1969169350c6`.
+- Workflow استاندارد به blob اصلی `0b943a07c8041c9459d4b635e399c07bc3244e53` بازگشت؛ هیچ probe موقتی باقی نمانده است.
+- Oxfmt canonical روی فایل Settings contract test اعمال شد؛ سایر فایل‌های Settings با Oxfmt برابر بودند.
+- تست‌های منبع Settings روی a831399: 334 passed / 0 failed، Build success، PHPUnit SQLite success، MySQL 8.4 success، Growth/PowerShell/Security/AI checks success.
+- تست دقیق HEAD 0cf5 پس از بازگرداندن workflow در حال اجراست؛ وضعیت نتیجه باید از check-runs این SHA خوانده شود.
+- main: `07fe48ae9e334db1a9d4c89b1adb380a08eaf424`؛ بدون تغییر.
+
+### ادامه بعدی
+1. CI دقیق 0cf5 را تا پایان بررسی کن و failureهای احتمالی را از log همان SHA جداگانه رفع کن.
+2. امنیت Settings: صفحه Security، Passkeys، Two-Factor، Recovery Codes، مدیریت نشست‌ها و حذف حساب را فارسی و RTL کن؛ تمام route/form/chisel contracts را حفظ کن.
+3. Browser QA برای Profile/Appearance و سپس Security را اجرا کن.
+4. route:list runtime و مهاجرت صفحه‌به‌صفحه ادامه پیدا کند؛ هیچ صفحه/کامپوننت بدون شواهد کامل پذیرفته نشود.
+
+
+## Settings Security — برش فارسی‌سازی و حفاظت از جریان‌های حساس (2026-12-14)
+
+**HEAD مبنا:** `76039a888e10e4fb2449d336965a76408c74572a`.  
+**main:** `07fe48ae9e334db1a9d4c89b1adb380a08eaf424`؛ بدون تغییر.
+
+### تغییرات این برش
+- Security page: عنوان‌ها، رمز عبور، نشست‌های فعال، دستگاه‌ها، خاتمه نشست و خروج از همه دستگاه‌ها فارسی و RTL شدند؛ فیلدهای رمز LTR هستند.
+- Delete account: هشدار برگشت‌ناپذیری، Dialog تأیید، وضعیت عدم مجوز در Workspace و ورودی رمز فارسی شدند؛ `canDeleteAccount` و `ProfileController.destroy.form()` حفظ شدند.
+- Two-factor: عنوان‌ها، توضیحات، enable/disable، QR، کلید دستی، OTP، کدهای بازیابی، regenerate و وضعیت‌ها فارسی شدند.
+- Passkeys: Empty state، ثبت کلید، نام‌گذاری، حذف و پیام‌های پشتیبانی مرورگر فارسی شدند؛ APIهای ثبت و حذف حفظ شدند.
+- Session revoke/global sign-out همچنان DELETE routeهای قبلی و تأیید رمز عبور را مصرف می‌کنند.
+- Markerهای `@chisel-passkeys` و `@chisel-2fa` و شکل Props دست‌نخورده هستند.
+- تست قراردادی جدید `tests/Frontend/Settings/security-localization.test.mjs` رفتار server-side را قفل می‌کند و به frontend contracts اضافه شده است.
+
+### اعتبارسنجی پیش از Commit این برش
+- Commit پایدار والد: `0cf5d290bf6b243a1729ef84392d01154a9b46aa`.
+- Quality، Oxfmt/static quality، OpenAPI، Frontend contracts و Build در run `49387023572`: success.
+- MySQL run `49387023495`: success.
+- Dependency audit run `49387023438`: success.
+- Assistant4 browser در آخرین poll هنوز in progress؛ Qwen/Piper success.
+- این شواهد متعلق به والد است؛ Commit امنیت باید exact-head دوباره بررسی شود.
+
+### نقطه ادامه
+1. Oxfmt canonical این فایل‌ها از probe موقت CI استخراج شود.
+2. workflow به blob استاندارد `0b943a07c8041c9459d4b635e399c07bc3244e53` بازگردد؛ probe نباید باقی بماند.
+3. Frontend contracts، TypeScript، Build، PHPUnit، MySQL و Security audit روی exact final development SHA سبز شوند.
+4. مرورگر Security در موبایل/تبلت/دسکتاپ، RTL، Light/Dark، keyboard، focus و screen reader بررسی شود.
+5. این صفحه‌ها تا انجام Browser/Accessibility acceptance کامل اعلام نشوند.
+
+قواعد ثابت: فقط `development`؛ `main` دست‌نخورده؛ هیچ Merge/PR؛ حفظ شاخه‌های تاریخی؛ عدم force push/reset مخرب.
+
+
+## Settings Security — نتیجه CI و تثبیت workflow (2026-12-14)
+
+**Commit بررسی‌شده:** `f1bb027838a92636317bdb9975cc718ed964ce1d`  
+**برچسب وضعیت:** تست‌های کد موفق؛ browser QA اختصاصی Security هنوز باز.
+
+### نتایج واقعی اجرای Quality روی f1bb027
+- Full SQLite PHPUnit: 1,217 tests، 10,170 assertions، 13 skipped؛ job success.
+- Purchase receipt integrity: success.
+- SQLite workflow regression: success.
+- SQLite migration rollback/reapply: success.
+- Wayfinder generation: success.
+- Canonical Oxfmt extraction برای 10 فایل: success.
+- Static quality و lint: success، 267 فایل بدون lint warning/error.
+- Public OpenAPI lint: success.
+- Frontend contract tests: 339 passed، 0 failed، 0 skipped.
+- Security-specific frontend contract tests: 11 passed، 0 failed، 0 skipped.
+- Frontend build: success.
+- SQLite loyalty regression: success.
+- Assistant4 browser، Live Qwen و Live Piper/Faster-Whisper: success.
+- PowerShell/frontend contract: success.
+- Growth backend، Growth frontend build/types، Growth MySQL migrations و Growth dependency audit: success.
+- Dependency vulnerability audit: success.
+- Generic format/format-commit و gated authenticated AI staging load: skipped، success حساب نشده‌اند.
+- MySQL مستقل run `49388366752` در آخرین poll هنوز in progress بود؛ نتیجه نهایی باید جداگانه بررسی شود.
+
+### تثبیت فایل‌های قالب و CI
+- Oxfmt canonical برای package.json، Security page، DeleteUser، Two-Factor، Passkeys، recovery/setup و test جدید از لاگ Action استخراج شده است.
+- در Commit تثبیت، `.github/workflows/tests.yml` به blob اصلی `0b943a07c8041c9459d4b635e399c07bc3244e53` بازمی‌گردد؛ probe تشخیصی باقی نمی‌ماند.
+- پس از Commit تثبیت، exact-head CI با workflow استاندارد باید دوباره اجرا شود؛ نتایج f1bb شواهد والد هستند و جایگزین exact-head نخواهند بود.
+
+### باقی‌مانده‌های مأموریت
+- Security، Passkeys، 2FA و Delete Account هنوز Browser/visual acceptance ندارند.
+- Responsive/RTL و Light/Dark screenshot، keyboard/focus، screen-reader و contrast review اختصاصی Settings باز هستند.
+- فهرست runtime `php artisan route:list` هنوز باید در محیط Laravel استخراج و با Route Inventory تطبیق شود.
+- هیچ‌یک از 131 صفحه به‌عنوان Completed پذیرفته نشده است.
+
+قواعد حاکمیتی: فقط `development`؛ `main` دست‌نخورده؛ Merge/PR فقط با اجازه صریح؛ شاخه‌های تاریخی حفظ شوند.
+
+
+## Checkpoint تثبیت Security — exact-head تأییدشده (2026-12-14)
+
+**آخرین Commit توسعه:** `bb2574316695f44e21338ec5c9c41075a0d1f366`  
+**والد:** `f1bb027838a92636317bdb9975cc718ed964ce1d`  
+**main:** `07fe48ae9e334db1a9d4c89b1adb380a08eaf424` — بدون تغییر.  
+**Workflow:** `.github/workflows/tests.yml` به blob استاندارد `0b943a07c8041c9459d4b635e399c07bc3244e53` بازگشته است؛ probe موقت باقی نمانده.
+
+### تست‌های exact-head روی bb25743
+
+Tests workflow run `49389630443`:
+- Full SQLite PHPUnit: 1,217 tests، 10,170 assertions، 13 skipped؛ job success.
+- Purchase receipt integrity: success.
+- SQLite workflow regression: success.
+- SQLite migration rollback/reapply: success.
+- Wayfinder generation: success.
+- Oxfmt/static quality: success.
+- Public OpenAPI contract lint: success.
+- Frontend contract tests: 339 passed، 0 failed، 0 skipped.
+- Settings Security localization tests: 11 passed، 0 failed، 0 skipped.
+- Frontend build: success.
+- SQLite loyalty regression: success.
+- Assistant4 browser: success.
+- Live Qwen3.5 Persian inference/tool calls: success.
+- Live Piper/Faster-Whisper round trip: success.
+- Gated authenticated AI staging load، generic `format` و `format-commit`: skipped؛ پاس محسوب نشده‌اند.
+
+Independent MySQL run `49389630410`:
+- MySQL 8.4 migrations: success.
+- Complete Laravel suite against MySQL 8.4: success.
+- Latest MySQL migration rollback/reapply: success.
+
+Dependency security audit run `49389630495`: success.
+
+### ارزیابی پذیرش UI
+- رفتارهای حساس Security/Privacy با contract tests پوشش داده شده‌اند؛ هیچ backend route، permission gate، payload یا chisel marker تغییر نکرده است.
+- Browser QA اختصاصی Settings/Security هنوز اجرا نشده است؛ Playwright مرورگر داشبورد روی این Commit trigger نشده، چون مسیرهای تغییرکرده خارج از triggerهای workflow داشبورد هستند.
+- Responsive/RTL و Light/Dark، keyboard/focus، screen reader، contrast و snapshot مرورگر برای Settings هنوز pending است.
+- صفحات پذیرفته‌شده کامل: **0 از 131**؛ تست‌های قراردادی به‌تنهایی پذیرش بصری یک صفحه محسوب نمی‌شوند.
+
+### اقدام بعدی
+1. ساخت Settings Browser QA مبتنی بر Playwright برای Profile، Appearance، Security، Delete Account confirmation، Passkeys و 2FA در fixture مستقل با داده‌های mock؛ بدون اتصال به سرویس زنده یا تغییر دسترسی واقعی.
+2. تست موبایل/تبلت/دسکتاپ، overflow، RTL/LTR input، Light/Dark و axe WCAG A/AA.
+3. CI دقیق این test suite را روی development سبز کن و نتیجه را در Checkpoint ثبت کن.
+4. سپس از Settings به صفحات Workspace/Home و سایر دسته‌ها برو؛ هر صفحه با حفظ route/props/permissions و شواهد مستقل پذیرش شود.
+
+**قواعد:** فقط development؛ main دست‌نخورده؛ هیچ Merge/PR؛ حفظ شاخه‌های تاریخی؛ عدم force push/reset مخرب.
+
+
+## Snapshot پیشرفت مأموریت — 2026-12-14
+- شاخه development در زمان ثبت: `20c7eb3d0b693c35431826c020b4be9ae5953c04`؛ این Commit فقط Checkpoint/مستندات را ثبت کرده است.
+- `main` در تمام بررسی‌ها ثابت و بدون تغییر: `07fe48ae9e334db1a9d4c89b1adb380a08eaf424`.
+- Inventory: 131 صفحه؛ 12 صفحه با تغییرات partial و 119 صفحه در انتظار بازطراحی؛ 0 صفحه پذیرش کامل.
+- Components: 86 فایل؛ 12 فایل دست‌کم تغییر partial دارند و 74 فایل هنوز در انتظار ارزیابی/مهاجرت‌اند؛ 0 پذیرفته‌شده کامل.
+- TASKS checklist: 38 checked / 49 unchecked = 87 مدخل؛ تقریباً 44% از آیتم‌های چک‌لیست تکمیل شده‌اند. این عدد با پیشرفت کلی کل پروژه برابر نیست.
+- آخرین تست exact-head مربوط به Commit `bb25743`: Quality و MySQL مستقل و Dependency audit همگی success؛ جزئیات کامل در بخش قبلی این فایل.
+- اقدام بعدی: ساخت و اجرای Playwright/axe Settings QA؛ تا قبل از آن هیچ صفحه Settings به Completed تغییر وضعیت نمی‌دهد.
+
+
+## Settings Browser QA — exact-head result (2026-12-14)
+Latest code commit: 3b77c41f978cc744223c54da4c62a84cc6bdb986; parent: 8305303e0e78b69fb112274d50806c36e299b87e.
+Development at validation: 3b77c41f978cc744223c54da4c62a84cc6bdb986. Main remained untouched at 07fe48ae9e334db1a9d4c89b1adb380a08eaf424.
+
+### Browser QA implementation
+- Added tests/Browser/Settings harness, fixture, README, eight Playwright tests and a dedicated settings-browser workflow.
+- The fixture mounts real Inertia Profile, Appearance and Security modules using deterministic mock props.
+- The request guard rejects observed POST/PUT/PATCH/DELETE requests. No account deletion, session revocation, passkey registration/removal or 2FA enable/disable was submitted.
+- Coverage: RTL/lang and active navigation; profile field direction; account deletion permission gate/dialog; Light/Dark/System; keyboard password visibility; session layout; Passkey confirmation/register form visibility; no horizontal overflow at 375/768/1440; serious/critical axe WCAG 2.1 A/AA.
+
+### First browser run and correction
+- Commit 8305303, run 49393344353: 8 subtests, 4 passed / 4 failed. Real contrast findings: account warning 4.36:1, inactive appearance label 4.41:1 and authenticator badge 4.34:1.
+- Commit 3b77c41 fixed those three color values: warning text text-red-700; inactive appearance label text-neutral-600; authenticator badge text-foreground. Axe thresholds were not reduced.
+
+### Exact-head CI on 3b77c41
+Settings Browser run 49394245546: 8/8 tests passed, 57 assertions, 0 failures and 0 skips. Setup, SQLite fixture, Wayfinder, npm dependencies, Playwright/axe/Chromium and Vite startup all succeeded. Axe serious/critical WCAG 2.1 A/AA checks passed for tested states. Responsive overflow passed at 375px, 768px and 1440px.
+
+Tests workflow run 49394245233: 1,217 SQLite PHPUnit tests / 10,170 assertions / 13 skipped; purchase integrity, workflow regression, migration rollback/reapply, Wayfinder, Oxfmt/static quality, OpenAPI, 339 Frontend contracts, frontend build and loyalty regression all passed. Static quality found no warnings or lint errors in 269 files. Assistant4 browser, Live Qwen3.5 Persian and Live Piper/Faster-Whisper passed. Security audit run 49394245235 passed.
+
+Generic format, format-commit and gated authenticated AI staging-load jobs were skipped; they are not reported as passed. MySQL 8.4 full suite and migration rollback/reapply last passed on the earlier stable commit bb25743; this Settings presentation-only diff did not trigger a new MySQL run.
+
+### Acceptance boundary and next step
+- Browser checks use mock fixtures. No live WebAuthn registration/deletion, 2FA QR/OTP/recovery submission, session revoke or account deletion was performed.
+- Axe asserts serious/critical violations only; minor/moderate findings still require review. No screenshot baseline/pixel diff or manual screen-reader audit has been performed.
+- Profile, Appearance and Security have a successful browser smoke/accessibility pass but remain partial. Fully accepted pages: 0/131.
+- Next: extend isolated mocked states for 2FA OTP/recovery and passkey registration/removal; add visual snapshots; perform full keyboard and screen-reader review; then continue Workspace/Home and remaining page families.
+
+Governance: development only; main untouched; no merges/PRs; no force push/reset; preserve historical branches.
+
+
+## Follow-on Settings interaction QA — in progress (2026-12-14)
+
+**Latest code/test commit:** `c46cc0769c36e6f74d130b227fe79fc2568efe96`  
+**Parent:** `06517ca0145b249a6c5594e203297337c1e3bb3c`  
+**Current development at start of validation:** `c46cc0769c36e6f74d130b227fe79fc2568efe96`  
+**main:** `07fe48ae9e334db1a9d4c89b1adb380a08eaf424`, untouched.
+
+### Scope added
+- Extended `tests/Browser/Settings/harness.tsx` with real `TwoFactorRecoveryCodes` and `TwoFactorSetupModal` components, supplied only fixed demo values.
+- Added two Playwright scenarios:
+  1. Reveal/hide recovery codes, LTR code list, visible regenerate control, and hidden state.
+  2. Open mock QR/manual setup, proceed to the OTP confirmation screen, verify LTR and 6-digit enablement, then return without submitting.
+- Existing mutation guard remains active. No account, passkey, session, password, or two-factor server mutation is intended or submitted.
+- Added deterministic full-page PNG captures and a 7-day GitHub Actions screenshot artifact upload for profile, appearance, security, dark appearance, mock 2FA recovery, 2FA setup and filled-but-unsubmitted OTP states.
+
+### Validation state
+- Settings browser run for exact commit `c46cc07`: queued at checkpoint time; results are not yet known.
+- The previous exact-head `3b77c41` baseline remains validated: Settings Browser 8/8 / 57 assertions, full Quality success, and dependency audit success.
+- New target is 10 browser tests, plus screenshot artifact presence. Do not mark the new 2FA scenarios as passed until the run actually finishes.
+- If the 2FA UI test or WCAG scan fails, fix the component/fixture/test; do not lower axe thresholds or remove the no-mutation request guard.
+
+### Progress count reconciliation
+The current `TASKS.md` checklist before this follow-on slice has 44 checked / 53 unchecked = 97 items (about 45%). Earlier appended values of 42/52 were inconsistent and are superseded by this reconciled count. Page inventory is 131 total: 119 waiting, 12 partial, 0 fully accepted. Component inventory is 86 total: 74 waiting, 12 partial, 0 fully accepted.
+
+### Next action
+1. Inspect the Settings browser job for `c46cc07`; fix any fixture/test/accessibility defects.
+2. Confirm screenshot artifact and exact-head main CI; record all actual outcomes here and in `TEST-REPORT.md`.
+3. Then continue keyboard/screen-reader evidence and move to the remaining Workspace/Home page family.
+
+**Governance:** development only; no main change; no merge/PR; no force push/reset.
+
+
+## Correction cycle for mocked 2FA browser tests — 2026-12-14
+
+### First run on `c46cc0769c36e6f74d130b227fe79fc2568efe96`
+Settings Browser run `49399230198`:
+- 10 tests: 7 passed / 3 failed / 0 skipped.
+- Fail 1: initial navigation received the Vite welcome fallback while dependency optimization/HMR was changing. This is a startup race; no component exception was reported in that attempt.
+- Fail 8: the recovery-code button was not found through its accessible-name locator. Added an initial screenshot and detailed rendered-content assertion; use the stable `aria-controls="recovery-codes-section"` hook while retaining a text assertion.
+- Fail 9: `getByLabel("کلید راه‌اندازی")` matched both the readonly input and the copy button because the copy button's accessible name contains that phrase. Replaced with the exact input selector `input[aria-label="کلید راه‌اندازی"]`.
+- Screenshot artifact `settings-browser-screenshots-49399230198` uploaded successfully (artifact ID `16811213228`); incomplete run produced only `appearance-dark.png`, so it is not a full visual evidence set.
+
+### Corrective commit
+- `88ca0d113837d706204deab569108de5d0a1d960`: added a bounded retry for the transient Vite fallback, warms both the HTML fixture and module entry before browser tests, uses a stable recovery toggle selector, adds rendered-content diagnostics and captures the initial recovery state.
+- Exact-head rerun `49400505753` was queued at checkpoint time. No pass claim yet.
+- Current code and docs remain on development only. Main remains `07fe48ae9e334db1a9d4c89b1adb380a08eaf424`.
+
+### Next action
+Inspect run `49400505753`; resolve any residual 2FA fixture, OTP, accessibility or screenshot issues. Verify the artifact contains the expected visual captures and that no mutating request was made. Then update TEST-REPORT and TASKS with actual results.
+
+
+## Resume checkpoint — Settings browser stabilization on development (2026-12-14)
+
+**Latest code HEAD verified:** `0f9bc756bd29cdf53368c2302cdf4449c2268b55` (`development`).
+**main:** `07fe48ae9e334db1a9d4c89b1adb380a08eaf424`; compare against `main` is identical (0 ahead / 0 behind). No merge or PR was performed.
+
+### Work since the previous checkpoint
+- The previous exact-head run on `88ca0d1` completed with Settings Browser failure (3/10 failures) and Quality failure caused by the unformatted browser test file; MySQL and security audit passed.
+- Browser failures were traced to Vite serving its fallback page during dependency optimization, a contrast issue in the delete-account dialog description, and a brittle recovery-code accessible-name locator.
+- The current development branch includes follow-up fixes: the delete-account description uses foreground text; the recovery-code test uses the stable `aria-controls` hook; and the Settings HTML fixture is served separately by PHP on port 4175 while Vite serves the TSX module on port 4174. The retry/warm-up race was removed.
+- The Settings workflow now formats the browser test in the CI workspace and uploads the canonical formatted source for synchronization. No production mutation is exercised by the fixture.
+
+### Exact-head validation in progress for `0f9bc75`
+- Settings Browser run `49403590938`: in progress; fixture startup completed and Playwright suite is running.
+- Main Tests run `49403590927`: in progress. At checkpoint time, the Piper/Faster-Whisper round-trip job succeeded; SQLite PHPUnit and other browser/live inference jobs were still running. Generic `format` and `format-commit` plus gated authenticated staging load were skipped, not passed.
+- Independent MySQL run `49403590944`: in progress; migrations completed and full Laravel suite running.
+- Security audit run `49403590923`: success.
+- Do not report the branch as fully green until every required run above reaches a terminal conclusion and all failures are inspected.
+
+### Next action
+1. Poll runs `49403590938`, `49403590927`, and `49403590944` to completion; inspect exact failing job logs if any.
+2. Verify Settings screenshots artifact and that the mutation guard observed no POST/PUT/PATCH/DELETE request.
+3. If CI formatting remains the only failure, retrieve the canonical formatted test source from the Settings workflow artifact/log and commit that source on `development`; rerun exact-head Quality and Settings Browser.
+4. Update `STATUS.md`, `TASKS.md`, and `TEST-REPORT.md` with actual final results, then resume keyboard/screen-reader evidence and the next page family.
+
+**Governance:** development only; main untouched; no merge/PR; no force push/reset; preserve historical branches.
+
+
+## Resume checkpoint — Dashboard / Workspace directory design slice (2026-12-14)
+
+**Code HEAD at completion of this slice:** `0e61fbc4ec18e11ad215e81226bcd9cfd319b51f` on `development`.
+**Previous durable checkpoint:** `b768852df921a685924ac63ec42a86b71cee0465`.
+**main HEAD rechecked:** `07fe48ae9e334db1a9d4c89b1adb380a08eaf424` (unchanged). No merge, PR or main-branch write was performed.
+
+### User's updated execution order
+Complete page and component design/development first. Defer the consolidated test suite and the planned security review to the final phase. Do not start manual tests during intermediate design slices. GitHub Actions that may be automatically triggered by branch commits are not counted as deliberate validation; inspect and report them only in the final validation phase.
+
+### Completed in this slice
+- Reworked `resources/js/pages/dashboard.tsx`: added responsive workspace toolbar, shared search matching for personal/owned/collaborative workspaces, result count, explicit no-results state and reset action.
+- Shared workspaces now follow the selected name/branch-count sorting mode.
+- Refined `resources/js/components/workspaces/core/WorkspaceCard.tsx` visual hierarchy and spacing.
+- Refined `WorkspaceQuotaNotice.tsx`, `WorkspaceOwnershipRequests.tsx`, `WorkspaceTenantSwitcher.tsx` and `WorkspaceEmptyState.tsx` with dashboard-scoped presentation classes.
+- Extended `resources/css/dashboard-experience.css` with responsive toolbar, results, card, quota, ownership, tenant and empty-state styling.
+- Existing route targets, capability-based links, restore action, tenant switch endpoint and ownership-transfer password confirmation were preserved; no intentional business/API/security behavior change was made.
+
+### Files changed
+- `resources/js/pages/dashboard.tsx`
+- `resources/js/components/workspaces/core/WorkspaceCard.tsx`
+- `resources/js/components/workspaces/core/WorkspaceQuotaNotice.tsx`
+- `resources/js/components/workspaces/core/WorkspaceOwnershipRequests.tsx`
+- `resources/js/components/workspaces/core/WorkspaceTenantSwitcher.tsx`
+- `resources/js/components/workspaces/core/WorkspaceEmptyState.tsx`
+- `resources/css/dashboard-experience.css`
+- `docs/design-system/apple-hig/TASKS.md`
+- `docs/design-system/apple-hig/STATUS.md`
+- `docs/DEVELOPMENT_CHECKPOINT.md`
+
+### Validation status
+- No manual tests were run in this intermediate slice, by explicit user instruction.
+- No visual acceptance, keyboard/screen-reader acceptance, or security review is claimed.
+- The previous CI runs documented above belong to the Settings stabilization slice and are not validation of the Dashboard changes.
+- Final phase must run formatting/type/build, frontend contracts, PHPUnit/SQLite, MySQL/migrations where applicable, Playwright/axe, responsive/RTL/Light-Dark, screenshot review and the security review; record exact results and failures.
+
+### Next action
+Continue the next page/component family from the existing 131-page inventory and HIG matrix. Keep all work on `development`, update this checkpoint after each substantial slice, and defer final tests/security review until the design/development inventory is complete.
+
+**Governance:** development only; main untouched; no merge/PR; no force push/reset; no production mutation or public release.
+
+
+## Resume checkpoint — Workspace onboarding and branch management design (2026-12-14)
+
+**Code HEAD at completion of this slice:** `1e3f9647abfa5776aeb0d4d7b356fb3907241183` on `development`.
+**Previous code slice:** `0e61fbc4ec18e11ad215e81226bcd9cfd319b51f`.
+**main HEAD:** `07fe48ae9e334db1a9d4c89b1adb380a08eaf424` (unchanged on recheck).
+
+### Completed in this slice
+- Redesigned `resources/js/pages/workspaces/create.tsx` presentation: token-based hero, page hierarchy, stepper, section cards, review summary and form actions. Existing six-step state machine, validation and POST route were preserved.
+- Updated `resources/js/components/workspaces/core/OrganizationSection.tsx` and `WorkspaceOnboardingStepper.tsx` with reusable onboarding classes.
+- Refined `resources/js/pages/workspaces/branches/index.tsx` presentation for header, quota, feedback, create/edit form, filters, branch list, pagination and delete confirmation. Existing actions and endpoints were not intentionally changed.
+- Refined `resources/js/components/workspaces/core/BranchCard.tsx`.
+- Promoted shared quota and empty-state styling to `resources/css/app-ui-system.css`, preventing reusable components from depending on Dashboard-only stylesheet imports.
+- Continued the previous Dashboard/Workspace directory slice; no new API, data model, route or permission behavior was introduced.
+
+### Additional files changed
+- `resources/js/pages/workspaces/create.tsx`
+- `resources/js/components/workspaces/core/OrganizationSection.tsx`
+- `resources/js/components/workspaces/core/WorkspaceOnboardingStepper.tsx`
+- `resources/js/pages/workspaces/branches/index.tsx`
+- `resources/js/components/workspaces/core/BranchCard.tsx`
+- `resources/css/app-ui-system.css`
+- `resources/js/components/workspaces/core/WorkspaceQuotaNotice.tsx`
+- `resources/js/components/workspaces/core/WorkspaceEmptyState.tsx`
+- `resources/css/dashboard-experience.css`
+
+### Validation status
+- No manual tests were run in this intermediate slice, by explicit user instruction.
+- No browser, responsive, keyboard, screen-reader or security acceptance is claimed.
+- Final validation must include the onboarding step transitions and server validation mapping, branch CRUD/filters/pagination and main-branch replacement behavior, along with the full project regression and security review.
+- Preserve the no-mutation boundary for test fixtures; do not execute live create/delete/ownership operations during visual QA.
+
+### Next action
+Continue through the remaining Workspace management pages from `ROUTE-INVENTORY.md` (members, organization settings, workspace settings and branch sub-pages), then move to the next page family. Keep tests and the planned security review for the final phase only.
+
+**Governance:** development only; main untouched; no merge/PR; no force push/reset; no production mutation or public release.
+
+
+## Resume checkpoint — Workspace administration and branch subpages (2026-12-14)
+
+**Code HEAD at completion:** `cccb1deb05ca0cca900a43b8ec6a5ba7cc77208d` on `development`.
+**main HEAD rechecked:** `07fe48ae9e334db1a9d4c89b1adb380a08eaf424` (unchanged).
+
+### Completed in this slice
+- Refined `resources/js/pages/workspaces/organization/edit.tsx` and `settings/edit.tsx` using shared token-based page headers, form surfaces and review cards.
+- Refined `resources/js/pages/workspaces/members/index.tsx`: member administration header, invitation/role panels, member rows, status feedback and empty states.
+- Refined branch subpages:
+  - `resources/js/pages/workspaces/branches/members/index.tsx`
+  - `resources/js/pages/workspaces/branches/transfers/index.tsx`
+  - `resources/js/pages/workspaces/branches/reports/index.tsx`
+- Extended `resources/css/app-ui-system.css` with reusable Workspace organization/settings/member and branch subpage styles.
+- No route, endpoint, data contract or authorization behavior was intentionally changed.
+
+### Files changed in this slice
+- `resources/js/pages/workspaces/organization/edit.tsx`
+- `resources/js/pages/workspaces/settings/edit.tsx`
+- `resources/js/pages/workspaces/members/index.tsx`
+- `resources/js/pages/workspaces/branches/members/index.tsx`
+- `resources/js/pages/workspaces/branches/transfers/index.tsx`
+- `resources/js/pages/workspaces/branches/reports/index.tsx`
+- `resources/css/app-ui-system.css`
+
+### Validation status
+- No manual tests were run in this intermediate slice per the updated execution order.
+- No visual, responsive, keyboard, screen-reader or security acceptance is claimed.
+- Final tests must explicitly cover member role/assignment workflows, branch member actions, branch transfer state transitions and report filters. Security review must include authorization boundaries and tenant/workspace/branch isolation.
+
+### Next action
+Continue the Workspace inventory (remaining branch routes, workspace settings and financial workspace pages) before the final test/security phase. Maintain the current branch and checkpoint; do not merge.
+
+**Governance:** development only; main untouched; no merge/PR; no force push/reset; no production mutation or public release.
+
+
+## Resume checkpoint — Financial workspace foundations (2026-12-14)
+
+**Code HEAD at completion:** `a6be962bf177ae7e049c1337720e9bb16753973f` on `development`.
+**main HEAD rechecked:** `07fe48ae9e334db1a9d4c89b1adb380a08eaf424` (unchanged).
+
+### Completed in this slice
+- Updated `resources/css/workspace-command-page.css` to override legacy green-gradient Workspace headers and heavy shadows with neutral Lenya token surfaces, borders, typography, focus and reduced-motion behavior.
+- Updated `resources/css/financial-command-page.css` to replace the legacy green finance hero, ring decoration and high-elevation card treatment with shared Lenya tokens.
+- Added the financial command-page layer to:
+  - `resources/js/pages/workspaces/financial-accounts/index.tsx`
+  - `resources/js/pages/workspaces/budgets/index.tsx`
+  - `resources/js/pages/workspaces/financial-reports/index.tsx`
+- The existing ledger page already uses the financial command-page class and inherits the updated shared surface rules.
+- No financial calculations, data contracts, routes, exports, or permission checks were intentionally changed.
+
+### Files changed
+- `resources/css/workspace-command-page.css`
+- `resources/css/financial-command-page.css`
+- `resources/js/pages/workspaces/financial-accounts/index.tsx`
+- `resources/js/pages/workspaces/budgets/index.tsx`
+- `resources/js/pages/workspaces/financial-reports/index.tsx`
+
+### Validation status
+- No manual tests were run in this intermediate slice.
+- No financial, responsive, visual, keyboard or security acceptance is claimed.
+- Final tests must cover financial calculations, multi-currency presentation, ledger transactions/reversals, budget state, reports/export, and permission-scoped access. Security review must include tenant/workspace/branch isolation and financial action authorization.
+
+### Next action
+Continue the remaining financial workspace pages (balances, analytics, payables, receivables, cheques, bank reconciliation and tax invoices), then move to the remaining verticals. Keep all tests and the security review in the final phase.
+
+**Governance:** development only; main untouched; no merge/PR; no force push/reset; no production mutation or public release.
+
+
+## Resume checkpoint — Financial page family consolidation (2026-12-14)
+
+**Code HEAD at completion:** `dd670129a9358ece4ee58a203c9fd5624ee8d2e2` on `development`.
+**main HEAD rechecked:** `07fe48ae9e334db1a9d4c89b1adb380a08eaf424` (unchanged).
+
+### Completed
+- Applied the shared financial command-page styling to:
+  - `resources/js/pages/workspaces/cheques/index.tsx`
+  - `resources/js/pages/workspaces/cheques/aging.tsx`
+  - `resources/js/pages/workspaces/cheques/reminders.tsx`
+  - `resources/js/pages/workspaces/tax-invoices/fiscal-memories/index.tsx`
+  - `resources/js/pages/workspaces/tax-invoices/submissions/show.tsx`
+- The existing financial balances, analytics, payables, receivables, bank reconciliation and tax invoice pages already use the shared finance command class and inherit the neutral token overrides.
+- The cheque print page remains intentionally separate to preserve its print-specific output.
+- Shared finance CSS now removes legacy gradient hero styling and heavy shadow treatments in favor of Lenya semantic surfaces, while preserving route, financial and permission logic.
+
+### Files changed in this slice
+- `resources/css/workspace-command-page.css`
+- `resources/css/financial-command-page.css`
+- `resources/js/pages/workspaces/financial-accounts/index.tsx`
+- `resources/js/pages/workspaces/budgets/index.tsx`
+- `resources/js/pages/workspaces/financial-reports/index.tsx`
+- `resources/js/pages/workspaces/cheques/index.tsx`
+- `resources/js/pages/workspaces/cheques/aging.tsx`
+- `resources/js/pages/workspaces/cheques/reminders.tsx`
+- `resources/js/pages/workspaces/tax-invoices/fiscal-memories/index.tsx`
+- `resources/js/pages/workspaces/tax-invoices/submissions/show.tsx`
+
+### Validation status
+- No manual tests were run in this intermediate slice per the requested order.
+- No financial or tax acceptance is claimed.
+- Final tests must cover cheque lifecycle, tax invoice submission/schema/reconciliation actions, fiscal-memory assignment, bank reconciliation, multi-currency reports, and authorization. Do not trigger external tax submissions or financial postings during visual QA.
+
+### Next action
+Continue the remaining Workspace page inventory and vertical product pages. Run the full consolidated test and security phase only after all design/development slices are complete.
+
+**Governance:** development only; main untouched; no merge/PR; no force push/reset; no production mutation or public release.
+
+
+## Resume checkpoint — Projects, manufacturing, payroll and operations (2026-12-14)
+
+**Code HEAD at completion:** `3b0e3fd67b2057f42c0f75d98cbe7e959ba35431` on `development`.
+**main HEAD rechecked:** `07fe48ae9e334db1a9d4c89b1adb380a08eaf424` (unchanged).
+
+### Completed
+- Unified all Workspace command-page headers on neutral Lenya token surfaces in `resources/css/workspace-command-page.css`; the previous green gradient/decorative rings are disabled for the remaining command pages.
+- Applied the Workspace command shell to:
+  - `resources/js/pages/workspaces/projects/show.tsx`
+  - `resources/js/pages/workspaces/projects/report.tsx`
+  - `resources/js/pages/workspaces/manufacturing/order.tsx`
+  - `resources/js/pages/workspaces/payroll/index.tsx`
+  - `resources/js/pages/workspaces/payroll/reports/index.tsx`
+  - `resources/js/pages/workspaces/payroll/components.tsx`
+  - `resources/js/pages/workspaces/payroll/contract-revisions.tsx`
+  - `resources/js/pages/workspaces/payroll/corrections/index.tsx`
+  - `resources/js/pages/workspaces/payroll/time-entries/index.tsx`
+- Existing project overview and manufacturing overview already use the shared shell and now inherit the neutral header.
+- Updated `resources/css/operations-workspace.css` to normalize operations live header, module navigation, cards, forms, line items, tables and feedback using Lenya tokens.
+- Refined `resources/js/pages/workspaces/operations/index.tsx` dashboard header and prerequisite-guide panel. Seven child operations pages share the updated `OperationsLivePage` component.
+- Payslip detail/print-oriented screen remains intentionally separate from the command-page styling.
+
+### Files changed
+- `resources/css/workspace-command-page.css`
+- `resources/js/pages/workspaces/projects/show.tsx`
+- `resources/js/pages/workspaces/projects/report.tsx`
+- `resources/js/pages/workspaces/manufacturing/order.tsx`
+- `resources/js/pages/workspaces/payroll/index.tsx`
+- `resources/js/pages/workspaces/payroll/reports/index.tsx`
+- `resources/js/pages/workspaces/payroll/components.tsx`
+- `resources/js/pages/workspaces/payroll/contract-revisions.tsx`
+- `resources/js/pages/workspaces/payroll/corrections/index.tsx`
+- `resources/js/pages/workspaces/payroll/time-entries/index.tsx`
+- `resources/css/operations-workspace.css`
+- `resources/js/pages/workspaces/operations/index.tsx`
+
+### Validation status
+- No manual tests were run in this intermediate slice per the requested order.
+- No payroll, project, manufacturing or operations acceptance is claimed.
+- Final tests must include project workflows, manufacturing order and inventory posting, payroll calculations/corrections, branch/tenant permissions, and operations purchase/sales/POS/cash-register state transitions. Security review must include role and cross-branch isolation.
+
+### Next action
+Continue the remaining page inventory (remaining Workspace modules, vertical products, public/auth pages and admin Growth/AI) before final tests and security review. Keep all work on `development`.
+
+**Governance:** development only; main untouched; no merge/PR; no force push/reset; no production mutation or public release.
+
+
+## Resume checkpoint — Store, vertical live pages and Personal Finance (2026-12-14)
+
+**Code HEAD at completion:** `b19bedb3c81d1840d4f1d65e47435bc9bc9ad453` on `development`.
+**main HEAD rechecked:** `07fe48ae9e334db1a9d4c89b1adb380a08eaf424` (unchanged).
+
+### Completed
+- Store overview `resources/js/pages/verticals/store/live/index.tsx` and purchase payment `.../store/live/purchase-payments/index.tsx` now use the shared Workspace command shell.
+- Store's catalog, inventory, purchasing, sales, customers and orders modules reuse `OperationsLivePage`, which inherits the updated Operations token styles.
+- Gaming live overview, Hospitality live overview, Restaurant live overview and Restaurant orders pages now use the shared Workspace command shell.
+- Personal Finance shared shell `resources/js/components/verticals/personal-finance/finance-kit.tsx` now provides token-based brand, nav, selected navigation, page header and footer styles for eight personal finance pages.
+- Dedicated re-export pages and existing business logic were not rewritten; no financial calculations or access checks were intentionally changed.
+
+### Files changed
+- `resources/js/pages/verticals/store/live/index.tsx`
+- `resources/js/pages/verticals/store/live/purchase-payments/index.tsx`
+- `resources/js/pages/verticals/gaming/live/index.tsx`
+- `resources/js/pages/verticals/hospitality/live/index.tsx`
+- `resources/js/pages/verticals/restaurant/live/index.tsx`
+- `resources/js/pages/verticals/restaurant/orders/index.tsx`
+- `resources/js/components/verticals/personal-finance/finance-kit.tsx`
+- `resources/css/app-ui-system.css`
+
+### Validation status
+- No manual tests were run in this intermediate slice per the requested order.
+- No vertical business-flow, financial, visual or accessibility acceptance is claimed.
+- Final tests must cover Store purchases/payments/stock, Gaming sessions/stations/reservations, Hospitality rooms/reservations/check-in/folio, Restaurant orders/floor/billing and Personal Finance ledger/budgets/goals/recurring. Security review must include workspace/branch scope and payment/stock action authorization.
+
+### Next action
+Continue the remaining pages: other Store/vertical subpages, public/auth, admin Growth and AI. Keep tests and security review deferred until all design/development is complete.
+
+**Governance:** development only; main untouched; no merge/PR; no force push/reset; no production mutation or public release.
+
+
+## Resume checkpoint — Public/admin/navigation and remaining shells (2026-12-14)
+
+**Code HEAD at completion:** 6ab7701b304a2489a6feeadb931b7e1ac01b4796 on development.
+**main HEAD rechecked:** 07fe48ae9e334db1a9d4c89b1adb380a08eaf424 (unchanged).
+**Static React page inventory:** 131 page files (per docs/design-system/apple-hig/ROUTE-INVENTORY.md).
+
+### Completed in this slice
+- Growth admin secondary pages now use the shared page shell: agent, campaigns, content, demos, experiments, industries, leads, media and plans.
+- Shared Workspace shell applied to API tokens, data exchange/import, loyalty/member, SMS, webhooks and invitation acceptance.
+- Shared Workspace shell applied to Gaming reservations and waitlist, Restaurant reservations, Store variants and the reusable operational reports component. Re-export pages remain attached to their canonical live Workspace components.
+- Authentication page shell gained consistent styling for native inputs, links, validation messages and compact-screen panel spacing. Existing .lenya-auth-shell and auth page structure are preserved.
+- Public landing header gained a real mobile menu with accessible state, Escape-key dismissal and touch target sizing. Existing desktop links and login/register/dashboard destinations remain unchanged.
+- Application sidebar now uses token-based surface, active-row and focus styles; the sidebar class is preserved on its mobile Sheet. The generic Platform caption was localized.
+- AI assistant CSS now provides full keyboard focus and reduced-motion behavior while preserving its intentional full-screen dark experience.
+- Removed a duplicate flex/gap spacing declaration from the operations dashboard to avoid compounding the existing Tailwind space-y spacing.
+
+### Files changed
+- resources/js/pages/admin/growth/agent/index.tsx
+- resources/js/pages/admin/growth/campaigns/index.tsx
+- resources/js/pages/admin/growth/content/index.tsx
+- resources/js/pages/admin/growth/demos/index.tsx
+- resources/js/pages/admin/growth/experiments/index.tsx
+- resources/js/pages/admin/growth/industries/index.tsx
+- resources/js/pages/admin/growth/leads/index.tsx
+- resources/js/pages/admin/growth/media/index.tsx
+- resources/js/pages/admin/growth/plans/index.tsx
+- resources/js/pages/verticals/gaming/reservations/index.tsx
+- resources/js/pages/verticals/gaming/waitlist/index.tsx
+- resources/js/pages/verticals/restaurant/reservations/index.tsx
+- resources/js/pages/verticals/store/variants/index.tsx
+- resources/js/components/verticals/reports/operational-reports-page.tsx
+- resources/js/pages/workspaces/api-tokens/index.tsx
+- resources/js/pages/workspaces/data-exchange/index.tsx
+- resources/js/pages/workspaces/data-exchange/import.tsx
+- resources/js/pages/workspaces/loyalty/index.tsx
+- resources/js/pages/workspaces/loyalty/member.tsx
+- resources/js/pages/workspaces/sms/index.tsx
+- resources/js/pages/workspaces/webhooks/index.tsx
+- resources/js/pages/invitations/show.tsx
+- resources/js/components/landing/header.tsx
+- resources/js/components/app-sidebar.tsx
+- resources/js/components/nav-main.tsx
+- resources/js/components/ui/sidebar.tsx
+- resources/js/components/ai/lenya-ai-experience.css
+- resources/css/app-ui-system.css
+- resources/css/lenya-design-system.css
+- resources/css/operations-workspace.css
+
+### Validation status
+- No tests, builds, browser checks, accessibility scans or security review were run in this implementation slice per the requested order.
+- Do not claim all 131 screens visually accepted: implementation shell coverage is broad, but complete per-page visual QA is still outstanding.
+- Final stage must run the full project build/type/lint, frontend tests, PHP tests, migration/database variants, browser/Playwright/accessibility checks and security review, then record each actual result here.
+
+### Next action
+Continue the final static inventory reconciliation for remaining exceptions (especially special print screens and pages that intentionally reuse shared live components). Once design/development is complete, run the consolidated tests followed by the defensive security review. Do not start that final phase until implementation inventory is complete.
+
+**Governance:** development only; main untouched; no merge/PR; no force push/reset; no production mutation or public release.
+
+
+## Resume checkpoint — 131-page inventory reconciliation and print preview refinement (2026-12-14)
+
+**Code HEAD at completion:** a209f6f39411155544ea94c84910322a98a33c48 on development.
+**main HEAD rechecked:** 07fe48ae9e334db1a9d4c89b1adb380a08eaf424 (unchanged).
+**Static React inventory:** 131 page files. Git comparison from the initial development checkpoint shows 58 directly changed page files; the 73 unchanged files were reviewed and classified as existing shared-layout users, canonical re-export pages, or dedicated shell/print pages. No page was deleted or route rewritten as part of this styling pass.
+
+### Completed in this slice
+- Reconciled the remaining 75 pages that were not directly changed in the prior code comparison:
+  - Auth pages use the shared Lenya auth layout and now inherit the native-control/focus refinements.
+  - Settings pages use the shared Lenya settings layout.
+  - AI page re-exports the customized Lenya AI experience.
+  - Plans page uses the shared Workspace command shell.
+  - Gaming and Hospitality legacy route files mostly re-export the canonical live pages; their live pages use the shared Workspace/Operations shell. Reports reuse OperationalReportsPage.
+  - Personal Finance pages all use the shared FinanceShell.
+  - Restaurant and Store aliases reuse canonical live operations pages; reports reuse OperationalReportsPage.
+  - Remaining Workspace financial pages already use the shared financial command CSS; Operations children reuse OperationsLivePage; Manufacturing/Projects use Workspace command shell.
+- Added screen-only preview styling to `resources/js/pages/workspaces/cheques/print.tsx` and `resources/js/pages/workspaces/payroll/slips/show.tsx`, preserving existing `print:` utility classes and page-specific print sizing.
+- Corrected the Operations dashboard shell CSS to avoid duplicate spacing next to the existing `space-y` utility.
+- Updated `docs/design-system/apple-hig/TASKS.md` and `STATUS.md` to reflect the full static inventory review.
+
+### Additional files changed in this slice
+- `resources/js/pages/workspaces/cheques/print.tsx`
+- `resources/js/pages/workspaces/payroll/slips/show.tsx`
+- `resources/css/app-ui-system.css`
+- `resources/css/operations-workspace.css`
+
+### Validation status
+- No tests, builds, browser checks, accessibility scans or security review were run, per the user's explicit requested order.
+- Static inventory reconciliation is complete; full visual review is not complete and no page acceptance is claimed.
+- Final stage remains: format/type/lint/build checks; frontend and PHP regression suites; migration/database variants; Playwright responsive/RTL/Light-Dark; accessibility/keyboard/reduced-motion; then security review for auth, tenant/workspace/branch isolation, financial and operational mutations, uploads/exports, AI and external integrations.
+- Any external/live side effects in tests must be mocked or sandboxed; do not trigger real financial postings, provider submissions or production mutations.
+
+### Next action
+Continue design-only review of remaining shared UI components and page-level exceptions. Once implementation design is complete, proceed with the consolidated testing stage and then the defensive security review. Do not merge or create a PR without explicit authorization.
+
+**Governance:** development only; main untouched; no merge/PR; no force push/reset; no production mutation or public release.
+
+
+## Resume checkpoint — Global shared controls and UI primitives (2026-12-14)
+
+**Code HEAD at completion:** 5d2bf8ad77adfee994acf2e51f99d3271a34e80a on development.
+**main HEAD rechecked:** 07fe48ae9e334db1a9d4c89b1adb380a08eaf424 (unchanged).
+**Page inventory:** 131 React page files; 58 directly changed in this styling pass and 73 retained on existing shared shells, canonical re-exports, or specialized templates after static review.
+
+### Completed in this slice
+- Updated resources/css/app-ui-system.css to standardize interactive shared controls:
+  - button, input, select trigger and toggle radii use Lenya control tokens;
+  - buttons and toggles have minimum 44px interaction geometry;
+  - inputs and select triggers have a minimum 44px height;
+  - checkbox glyphs are slightly enlarged without turning the glyph itself into a giant control;
+  - select and dialog surfaces use semantic border/radius tokens;
+  - native range sliders use the semantic interactive color;
+  - reduced-motion preferences disable shared control transitions/animations.
+- The cheque and payroll slip pages have screen-only previews; the actual print layout is kept separate with existing print utility classes and paper sizing.
+- Inventory reconciliation now classifies all 131 page entries and their shared route/component behavior.
+
+### Files changed in this slice
+- resources/css/app-ui-system.css
+
+### Validation status
+- No build, lint, type check, tests, browser checks, accessibility scan or security review has been run, per the user's instruction to complete design/development first.
+- These global CSS changes affect every use of shared controls and must receive final responsive, keyboard, reduced-motion and regression checks.
+- Do not claim final completion until the consolidated tests and security review are actually run and recorded.
+
+### Next action
+Continue design-only review of remaining shared UI components and route exceptions. Once implementation design is complete, run the consolidated project validation suite, then the defensive security review; update this checkpoint with actual outcomes. Keep main untouched and do not merge.
+
+**Governance:** development only; main untouched; no merge/PR; no force push/reset; no production mutation or public release.
+
+
+## Resume checkpoint — Persian calendar and modal dismiss controls (2026-12-14)
+
+**Code HEAD at completion:** 2b70d8180d821abfa01a276353e14adefe07b3f1 on `development`.
+**main HEAD rechecked:** 07fe48ae9e334db1a9d4c89b1adb380a08eaf424 (unchanged).
+
+### Completed in this slice
+- Updated `resources/js/components/ui/persian-date-picker.tsx` so month navigation, date cells, Today/Close actions and the calendar trigger have 44px minimum targets.
+- Updated `resources/js/components/ui/dialog.tsx` and `sheet.tsx` to mark their internal dismiss buttons with stable data slots.
+- Updated `resources/css/app-ui-system.css` to give Dialog/Sheet dismiss buttons 44px square hit areas, token radii and visible focus rings with reduced-motion support.
+- These are presentation-only changes. Calendar range behavior, date parsing/formatting, Dialog/Sheet open state, form actions and endpoints were not intentionally changed.
+
+### Files changed
+- `resources/js/components/ui/persian-date-picker.tsx`
+- `resources/js/components/ui/dialog.tsx`
+- `resources/js/components/ui/sheet.tsx`
+- `resources/css/app-ui-system.css`
+
+### Validation status
+- No tests, builds, browser checks, accessibility scans or security reviews were run in this slice.
+- Final QA must verify date-picker selection and range boundaries, keyboard navigation, modal/sheet close behavior, focus return and 44px target interaction at small breakpoints.
+
+### Next action
+Continue the final design-only shared-component review and reconcile any additional remaining UI primitives. Keep the final test and security stage deferred until implementation is complete.
+
+**Governance:** development only; main untouched; no merge/PR; no force push/reset; no production mutation or public release.
+
+
+## Resume checkpoint — Shared primitive details and Persian calendar surface (2026-12-14)
+
+**Code HEAD at completion:** feba7308b2e442d08da6198651313fe411a6f87f on `development`.
+**main HEAD rechecked:** 07fe48ae9e334db1a9d4c89b1adb380a08eaf424 (unchanged).
+
+### Completed in this slice
+- Updated `resources/css/money-input.css`: moved the money input shell to neutral Lenya surface/border/radius tokens; removed the decorative glow; added 44px native input height, including compact density; focus uses the semantic interactive token.
+- Updated `resources/js/components/ui/input-otp.tsx` to use 44px one-time-code slots.
+- Updated `resources/css/app-ui-system.css` to provide 44px minimum targets for ToggleGroup, NavigationMenu triggers/links and breadcrumbs, plus consistent surfaces for shared Cards, Dropdowns, Sheets, Dialogs, tooltips and alerts.
+- Updated `resources/js/components/ui/persian-date-picker.tsx` and `app-ui-system.css` to apply token-based calendar popover/header styling and explicit focus feedback. Month navigation, date cells, Today/Close and calendar trigger use 44px minimum target geometry.
+- Added 44px target and visible focus styles for internal Dialog/Sheet dismiss buttons through named data slots in:
+  - `resources/js/components/ui/dialog.tsx`
+  - `resources/js/components/ui/sheet.tsx`
+- No data logic, validation boundaries, date conversion, monetary parsing, form submissions or business routes were intentionally changed.
+
+### Files changed
+- `resources/css/money-input.css`
+- `resources/js/components/ui/input-otp.tsx`
+- `resources/js/components/ui/persian-date-picker.tsx`
+- `resources/js/components/ui/dialog.tsx`
+- `resources/js/components/ui/sheet.tsx`
+- `resources/css/app-ui-system.css`
+
+### Validation status
+- No tests, builds, browser checks, accessibility scans or security reviews were run in this slice, per the requested order.
+- Final QA must verify money entry formatting/compact mode, OTP input, toggle group selection, navigation menu, Persian datepicker selection/range/keyboard, and Dialog/Sheet close/focus return at responsive breakpoints.
+- Avoid claiming HIG acceptance before keyboard and screen-reader testing confirms the new target geometry and focus states.
+
+### Next action
+Continue design-only review of shared primitives and remaining exception pages. When development is complete, run the consolidated test stage, followed by the defensive security review. Keep main untouched and do not merge without explicit permission.
+
+**Governance:** development only; main untouched; no merge/PR; no force push/reset; no production mutation or public release.
+
+
+## Resume checkpoint — Shared navigation and motion refinements (2026-12-14)
+
+**Code HEAD at completion:** 55ac42f4b04c74a1527d031a5252b3710646ce45 on `development`.
+**main HEAD rechecked:** 07fe48ae9e334db1a9d4c89b1adb380a08eaf424 (unchanged).
+
+### Completed in this slice
+- Updated `resources/css/app-ui-system.css` to normalize NavigationMenu content/viewport surfaces, keyboard focus rings, hover/active states, breadcrumb target height and reduced-motion behavior for OTP caret blink and menu animation.
+- Existing menu links and destinations, breadcrumb hrefs, OTP input behavior and authentication state were not changed.
+- This is the final shared primitive presentation pass currently in progress; final page-by-page visual QA and validation remain outstanding.
+
+### Files changed
+- `resources/css/app-ui-system.css`
+
+### Validation status
+- No tests, builds, browser checks, accessibility scans or security reviews were run in this slice.
+- Final stage must verify NavigationMenu focus/keyboard interactions, breadcrumb navigation, OTP entry, and reduced-motion behavior.
+
+### Next action
+Continue the final visual/source review of shared page components; then complete the full test suite followed by the defensive security review. Preserve the user's requested execution order and keep main untouched.
+
+**Governance:** development only; main untouched; no merge/PR; no force push/reset; no production mutation or public release.
+
+
+## Resume checkpoint — Actual public landing, Growth pages and content artifact previews (2026-12-14)
+
+**Code HEAD at completion:** 41fc1d2d09f502229515c8e38e75a44818536839 on `development`.
+**main HEAD rechecked:** 07fe48ae9e334db1a9d4c89b1adb380a08eaf424 (unchanged).
+**Change comparison from the initial development checkpoint:** 108 tracked files total; 58 React page source files directly modified, 16 Blade view files modified, 10 CSS stylesheets modified. The 131-page React inventory remains reconciled; page count is not a visual acceptance score.
+
+### Critical route/source clarification
+- `routes/web.php` maps `/` to `LandingController`.
+- `app/Http/Controllers/LandingController.php` renders `landing.index` using `resources/views/layouts/landing.blade.php` and Blade partials.
+- Therefore the React `resources/js/pages/welcome.tsx` is not the canonical public homepage. The actual Blade homepage has now been included in this design pass.
+- Dynamic public industry pages are rendered by `GrowthLandingPageController` using `resources/views/growth/landing-page.blade.php`.
+
+### Completed in this slice
+- Updated the actual public layout `resources/views/layouts/landing.blade.php` with the Lenya public-site body scope, semantic inline canvas/selection/focus variables and a keyboard skip-to-main link.
+- Scoped Blade sections with the shared public classes:
+  - `resources/views/landing/partials/header.blade.php`
+  - `hero.blade.php`, `stats.blade.php`, `ecosystem.blade.php`, `features.blade.php`, `solutions.blade.php`, `flow-demo.blade.php`, `architecture.blade.php`, `steps.blade.php`, `faq.blade.php`, `cta.blade.php`, `footer.blade.php`
+- Updated `resources/css/landing-experience.css` to normalize the real landing page's header, hero preview, stats, ecosystem, feature/industry cards, solution cards, flow, architecture, FAQ, CTA, footer and portalled solutions mega-menu using Lenya tokens. The mega-menu panel is moved to `document.body`; the body itself has the `lenya-public-site` class, so the scoped portalled-panel selectors continue to match.
+- Updated dynamic `resources/views/growth/landing-page.blade.php` with scoped Growth public classes and `resources/css/growth-landing.css` with token-based header, hero, content cards, request section, lead form, validation feedback, success dialog and consent banner styles.
+- Normalized the reusable public Blade button sizes (44px/48px) and header auth/dashboard actions.
+- Added a keyboard skip link and ensured mobile section navigation links receive 44px touch targets.
+- Repaired three literal backslash-n text sequences embedded in `resources/views/growth/content-artifact.blade.php` inline CSS; they now become real CSS line breaks. Improved only the screen toolbar/frame and keyboard focus; `@media print`, A4 dimensions, page breaks and poster/catalog print layout remain unchanged.
+- No public routes, controller queries, lead submission endpoints, CSRF fields, media URLs, experiment selection, consent storage/tracking event logic or business behavior were changed.
+
+### Files changed in this slice
+- `resources/views/layouts/landing.blade.php`
+- `resources/views/landing/partials/header.blade.php`
+- `resources/views/landing/partials/hero.blade.php`
+- `resources/views/landing/partials/stats.blade.php`
+- `resources/views/landing/partials/ecosystem.blade.php`
+- `resources/views/landing/partials/features.blade.php`
+- `resources/views/landing/partials/solutions.blade.php`
+- `resources/views/landing/partials/flow-demo.blade.php`
+- `resources/views/landing/partials/architecture.blade.php`
+- `resources/views/landing/partials/steps.blade.php`
+- `resources/views/landing/partials/faq.blade.php`
+- `resources/views/landing/partials/cta.blade.php`
+- `resources/views/landing/partials/footer.blade.php`
+- `resources/views/components/landing/button.blade.php`
+- `resources/views/growth/landing-page.blade.php`
+- `resources/views/growth/content-artifact.blade.php`
+- `resources/css/landing-experience.css`
+- `resources/css/growth-landing.css`
+
+### Validation status
+- No tests, builds, browser checks, accessibility scans or security reviews were run in this slice, per the user's explicit requested order.
+- Static source checks confirmed the three escaped CSS newline sequences were removed and print rules for A4 portrait/zero page margin, poster/catalog sizing, and screen toolbar hiding remained present.
+- This is not a substitute for browser/print verification. Final checks must cover:
+  - true `/` Blade public landing, mobile and desktop menu, industry preview selection, FAQ accordions, flow demo, scroll progress and reduced motion;
+  - published Growth landing routes, CSRF-protected lead form, field errors/status feedback, success dialog and opt-in consent/tracking behavior (use sandbox/mocks, no live contact submissions);
+  - generated artifact screen toolbar, poster/catalog previews and print/PDF page dimensions.
+- Do not claim the pages have passed visual or accessibility QA yet.
+
+### Next action
+Continue design-only reconciliation of any remaining shared component or page exceptions. Once implementation design is complete, run the consolidated build/type/lint, PHP/frontend/browser/accessibility test stage, followed by the defensive security review. Do not execute live lead submissions, financial postings, provider submissions or production mutations during QA.
+
+**Governance:** development only; main untouched; no merge/PR; no force push/reset; no production mutation or public release.
+
+
+## Resume checkpoint — Authenticated app chrome, navigation and skip links (2026-12-14)
+
+**Code HEAD at completion:** ed01c90cdd690086fab808c26fd2ed7e6ef855f2 on `development`.
+**main HEAD rechecked:** 07fe48ae9e334db1a9d4c89b1adb380a08eaf424 (unchanged).
+**Change comparison from initial development checkpoint:** 115 changed files total; 58 React page source files, 16 Blade views and 11 CSS files. This is a changed-file count, not a percent-complete or acceptance metric.
+
+### Completed in this slice
+- Refined `resources/js/components/app-top-navigation.tsx` and `resources/css/app-navigation.css`: selected navigation links, command center trigger, tenant selector and user menu controls now use 44px targets and token focus treatment.
+- Added accessible skip-to-main navigation on the authenticated app header. Updated `resources/js/components/app-content.tsx` so both sidebar and header content variants expose a focusable `#main-content` landmark target.
+- Refined `resources/js/components/app-sidebar-header.tsx` and `resources/css/app-ui-system.css` to align the top bar and SidebarTrigger with neutral Lenya navigation surfaces and focus states.
+- Updated `resources/js/components/workspaces/core/WorkspaceSwitcher.tsx` and `WorkspaceBranchSwitcher.tsx` to use 44px native select controls with token border/surface/focus styles.
+- Localized account menu labels in `resources/js/components/user-menu-content.tsx` and aligned icon/text spacing for RTL.
+- Updated command shortcut copy to indicate both Ctrl and Command (⌘) key variants.
+- No tenant/workspace/branch switching endpoints, route destinations, branch-setup gating, or capability checks were changed.
+
+### Files changed in this slice
+- `resources/js/components/app-top-navigation.tsx`
+- `resources/js/components/app-content.tsx`
+- `resources/css/app-navigation.css`
+- `resources/js/components/app-sidebar-header.tsx`
+- `resources/js/components/user-menu-content.tsx`
+- `resources/css/app-ui-system.css`
+- `resources/js/components/workspaces/core/WorkspaceSwitcher.tsx`
+- `resources/js/components/workspaces/core/WorkspaceBranchSwitcher.tsx`
+
+### Validation status
+- No tests, builds, browser checks, keyboard scans, screen-reader reviews or security reviews were run in this slice, per the user's requested execution order.
+- Final browser QA must verify skip-link focus/landmark navigation, app header at 320px–desktop widths, command-center focus/escape/return, tenant/workspace/branch selectors, user menu and RTL breadcrumbs.
+- No production/user tenant mutation has been triggered.
+
+### Next action
+Continue design-only review of any remaining shared app layout and page-family exceptions. After the implementation inventory is complete, run the consolidated project test/build/accessibility phase followed by the defensive security review. Keep `main` untouched and do not merge.
+
+**Governance:** development only; main untouched; no merge/PR; no force push/reset; no production mutation or public release.
+
+
+## Resume checkpoint — Alternate authenticated header and portal-layer fixes (2026-12-14)
+
+**Code HEAD at start of checkpoint:** 61e77ba56a29a43371df7fa2f870f8d12deea7cf on `development`.
+**main HEAD rechecked:** 07fe48ae9e334db1a9d4c89b1adb380a08eaf424 (unchanged).
+**Changes since prior code checkpoint `ed01c90cdd690086fab808c26fd2ed7e6ef855f2`:** 17 commits; 8 files in the compare result (includes checkpoint/status/task docs).
+
+### Completed in this slice
+- Finished the alternate authenticated `AppHeader` layout and its CSS:
+  - 44px mobile menu, desktop links, external link icons and profile trigger;
+  - moved the mobile Sheet to the right for RTL and gave its portalled content a direct `lenya-legacy-app-header-sheet` class;
+  - tokenized its portalled Sheet surface, links, focus/hover behavior;
+  - added a skip-to-main link and kept the shared `#main-content` target from `AppContent`;
+  - localized dashboard/documentation/menu labels, added accessible labels/current-page semantics and a stable navigation key;
+  - removed the inert Search button, which had no action, rather than leaving a dead control in the tab order.
+- Aligned alternate desktop active state and underline with the semantic Lenya interactive token.
+- Fixed the public landing solutions mega-menu portal styles. Its panel is moved to `document.body` by `resources/js/landing.ts`; the public body has `lenya-public-site`, so the token and reduced-motion selectors now correctly use `body.lenya-public-site .solution-menu-*`.
+- Confirmed the real public Blade layout loads `app.css`, `landing.css`, then `landing-experience.css`; the semantic landing overrides are loaded after the original landing motion stylesheet.
+- Static checks on the latest fetched sources: changed CSS brace balances are zero; the alternate header no longer contains the inert Search control and includes the skip link, RTL right-side sheet and desktop navigation label.
+
+### Files changed since prior checkpoint
+- `resources/js/components/app-header.tsx`
+- `resources/css/app-navigation.css`
+- `resources/css/landing-experience.css`
+- `resources/css/growth-landing.css`
+- `resources/views/growth/landing-page.blade.php`
+- `docs/DEVELOPMENT_CHECKPOINT.md`
+- `docs/design-system/apple-hig/TASKS.md`
+- `docs/design-system/apple-hig/STATUS.md`
+
+### Validation status
+- No local build, lint, type checks, tests, browser checks, accessibility scans or security review have been run in this slice.
+- GitHub Actions runs on the prior code head were repeatedly superseded as development commits were pushed. A current-head run set existed on `61e77ba` with tests and browser jobs pending and security audit in progress; these must be rechecked after the checkpoint commit.
+- No production actions or live workspace/tenant switching were triggered.
+
+### Next action
+Continue static design reconciliation for remaining shared UI components and route exceptions, then stop code changes before the final test stage. Once implementation is complete, run the consolidated build/type/lint, frontend/PHP, responsive/browser/keyboard/accessibility tests, then the defensive security review. Preserve `main` and do not merge.
+
+**Governance:** development only; main untouched; no merge/PR; no force push/reset; no production mutation or public release.
+
+
+## Resume checkpoint — Authentication layout variants and global document theme (2026-12-14)
+
+**Code HEAD at implementation completion:** 60515efd15ff91d732c212bd18168a7cafcf2208 on `development`.
+**main HEAD rechecked:** 07fe48ae9e334db1a9d4c89b1adb380a08eaf424 (unchanged).
+**Changes since prior code checkpoint `61e77ba56a29a43371df7fa2f870f8d12deea7cf`:** 7 files in the compare result (includes checkpoint/task/status docs).
+
+### Completed in this slice
+- Updated `resources/js/layouts/auth/auth-card-layout.tsx` to reuse the Lenya auth shell, frame, brand mark and panel/heading styling. Added a descriptive label for its home link and a labelled auth title.
+- Updated `resources/js/layouts/auth/auth-split-layout.tsx` to use the same semantic shell and responsive panel; replaced the older hard-coded zinc/white split treatment with tokenized neutral surfaces and brand color. The mobile form remains a full-width centered panel, and desktop split remains two-column.
+- Updated `resources/css/lenya-design-system.css` with the Card/Split variant tokens and semantic logo mark color. Existing simple-auth variant remains canonical and unchanged.
+- Updated `resources/views/app.blade.php`:
+  - removed duplicate Blade `@class(['dark' => ...])` directive that emitted duplicate `class` attributes on the document root;
+  - switched the initial HTML background from hard-coded light/dark OKLCH values to `var(--lenya-color-canvas)`, which follows the active theme tokens.
+- No login/register/reset/confirm/two-factor/passkey form logic, endpoints, validation rules or CSRF handling were changed.
+
+### Files changed in this slice
+- `resources/js/layouts/auth/auth-card-layout.tsx`
+- `resources/js/layouts/auth/auth-split-layout.tsx`
+- `resources/css/lenya-design-system.css`
+- `resources/views/app.blade.php`
+
+### Validation status
+- Static source checks confirmed the three auth layouts use the shared design language, the duplicate root dark class is gone, and the changed CSS brace balance is zero.
+- No build, type-check, tests, browser checks, keyboard/screen-reader scans or security reviews have been run in this slice.
+- Final authentication QA must cover light/dark modes, RTL layout, mobile safe-area/scrolling, password visibility, passkey/2FA, recovery-code toggle, error/status feedback and tab order.
+
+### Next action
+Continue the final static review of remaining shared UI components and route exceptions. Once implementation design is complete, run the consolidated build/type/lint, frontend/PHP and browser/accessibility tests, then the defensive security review. Keep `main` untouched and do not merge.
+
+**Governance:** development only; main untouched; no merge/PR; no force push/reset; no production mutation or public release.
+
+
+## Resume checkpoint — Shared auth/account controls and remaining UI primitives (2026-12-14)
+
+**Code HEAD at implementation completion:** 1201643f91a71cd66199a21e20264a2266040e60 on development.
+**main HEAD rechecked:** 07fe48ae9e334db1a9d4c89b1adb380a08eaf424 (unchanged).
+**Files changed since the preceding auth-layout checkpoint 976d657ee2e7a5a6ad509965a896de640bb26534:** 19 source/CSS files in the direct compare, plus no route/controller/business-logic changes.
+
+### Completed in this slice
+- Updated common account/security UI:
+  - password-input.tsx: 44px visibility control, logical pe-12 and end-0/rounded inline-end positioning for RTL and LTR fields.
+  - input-error.tsx: semantic danger token; text-link.tsx and heading.tsx: shared text/focus hierarchy.
+  - appearance-tabs.tsx: semantic surface/active states with 44px targets.
+  - app-logo.tsx: semantic brand mark and RTL-aligned wordmark.
+  - passkey-verify.tsx and alert-error.tsx: localized fallback/error copy.
+  - delete-user.tsx: semantic warning/blocked-state classes only; deletion eligibility and confirmation flow unchanged.
+  - manage-passkeys.tsx, passkey-item.tsx, passkey-register.tsx: tokenized list, empty state and registration form surface/responsive rows.
+  - two-factor-recovery-codes.tsx: scrollIntoView chooses instant behavior for reduced-motion users.
+  - two-factor-setup-modal.tsx: manual setup-key copy control uses 44px target and semantic border/focus.
+- Updated UI primitives:
+  - spinner.tsx: Persian accessible status label and reduced-motion animation suppression.
+  - navigation-menu.tsx: reduced-motion chevron transition suppression.
+  - sheet.tsx: localized close label.
+  - app-ui-system.css: passkey/security surfaces; semantic form/heading/brand/appearance colors; SelectItem and scroll controls get 44px targets; Sheet overlay/content and Select portal animations/transitions are disabled for reduced-motion users.
+- Previously reviewed shared components remain covered by earlier checkpoint slices: OTP slots, Persian calendar, Dialog/Sheet dismiss targets, cards, dropdown, navigation menu, workspace/branch/tenant switches, sidebar, public mobile menu and route shells.
+- No account deletion, ownership transfer, passkey registration/removal, 2FA enable/disable, recovery-code generation, route, request payload, validation or CSRF behavior was intentionally changed.
+
+### Files changed since preceding checkpoint
+- resources/css/app-ui-system.css
+- resources/js/components/alert-error.tsx
+- resources/js/components/app-logo.tsx
+- resources/js/components/app-top-navigation.tsx
+- resources/js/components/appearance-tabs.tsx
+- resources/js/components/delete-user.tsx
+- resources/js/components/heading.tsx
+- resources/js/components/input-error.tsx
+- resources/js/components/manage-passkeys.tsx
+- resources/js/components/passkey-item.tsx
+- resources/js/components/passkey-register.tsx
+- resources/js/components/passkey-verify.tsx
+- resources/js/components/password-input.tsx
+- resources/js/components/text-link.tsx
+- resources/js/components/two-factor-recovery-codes.tsx
+- resources/js/components/two-factor-setup-modal.tsx
+- resources/js/components/ui/navigation-menu.tsx
+- resources/js/components/ui/sheet.tsx
+- resources/js/components/ui/spinner.tsx
+
+### Validation status
+- Static source checks: changed CSS brace balances are zero; RTL/LTR password control uses logical padding/placement; Sheet and select portal style hooks are present; reduced-motion behavior is in place for recovery reveal, spinner, navigation chevron and Sheet/Select overlays; no routes/controllers or auth handlers were edited in this slice.
+- Current HEAD 1201643 GitHub Actions:
+  - Security audit run 49416379144: in progress at last poll.
+  - Tests run 49416379043: in progress; format, gated staging-load and format-commit jobs were skipped (not passed); live Piper, Qwen3.5, assistant browser and quality jobs were still running.
+  - Workspace browser run 49416379036: in progress.
+  - Settings browser run 49416379021: pending with no jobs at last poll.
+- No local build/type/lint, PHP/frontend suite, complete browser checks, screen-reader/keyboard audit or security review has been independently run from this session.
+- Do not claim visual/accessibility acceptance until the current-head workflows and final manual/browser coverage complete.
+
+### Next action
+Finish the remaining static pass over workspace/dashboard shared components and route exceptions, then stop implementation. Recheck exact HEAD and poll current-head CI. Once the source inventory is complete and no more code edits are needed, run the consolidated project validation stage followed by the defensive security review. Keep main unchanged; no merge/PR.
+
+**Governance:** development only; main untouched; no merge/PR; no force push/reset; no production mutation or public release.
+
+
+## Resume checkpoint — Dashboard landmark and workspace copy refinement (2026-12-14)
+
+**Development HEAD before this checkpoint update:** `81bf28a4d69fd7566c72de34a605adf989eb3b8e` on `development`.
+**Latest source-code HEAD:** `ebed75327860bc0255d4b6a949df5eba440cd3fb`.
+**main HEAD rechecked:** `07fe48ae9e334db1a9d4c89b1adb380a08eaf424` (unchanged).
+**Previous implementation checkpoint:** `1201643f91a71cd66199a21e20264a2266040e60`.
+
+### Completed since the previous implementation checkpoint
+- Continued the shared UI and vertical refinement already underway on `development`: semantic finance select surfaces, personal-finance shell tokens, workflow-return banner surface scoping, manufacturing prerequisite guide/status surfaces.
+- In `resources/js/pages/dashboard.tsx`, replaced the nested page-level `<main>` with a `<div>`. The authenticated `AppContent` already owns the main landmark, so this removes invalid nested main landmarks while preserving the dashboard wrapper class, RTL direction, CSS hooks and page content.
+- In `resources/js/components/workspaces/core/WorkspaceOwnershipRequests.tsx`, localized the ownership-transfer success feedback from mixed Persian/English wording to «مالکیت فضای کاری به شما منتقل شد».
+- Updated `docs/design-system/apple-hig/TASKS.md` and `STATUS.md` with the dashboard semantic refinement and its still-pending acceptance criteria.
+
+### Files changed since the previous implementation checkpoint
+- `resources/css/app-ui-system.css`
+- `resources/css/financial-command-page.css`
+- `resources/js/components/verticals/personal-finance/finance-select.tsx`
+- `resources/js/components/workspaces/WorkflowReturnBanner.tsx`
+- `resources/js/components/workspaces/manufacturing/prerequisite-guide-dialog.tsx`
+- `resources/js/pages/dashboard.tsx`
+- `resources/js/components/workspaces/core/WorkspaceOwnershipRequests.tsx`
+- `docs/design-system/apple-hig/TASKS.md`
+- `docs/design-system/apple-hig/STATUS.md`
+- `docs/DEVELOPMENT_CHECKPOINT.md`
+
+### Validation and workflow status
+- Static source review only for this slice: confirmed the authenticated shell renders the actual main landmark through `AppContent`, the dashboard now avoids nesting another main landmark, and the dashboard CSS/RTL wrapper remains intact.
+- No local build, lint, type-check, tests, browser checks, keyboard/screen-reader review or security review were run by this session; these remain deferred until implementation is complete as requested.
+- GitHub Actions automatically triggered by source pushes (not manually started as the final validation stage):
+  - On `e69ca50170ae27d586918a879c2649278d49f02c`: workspace browser success; security audit success; tests failed; Settings browser failed. Failure causes remain to be diagnosed during final validation.
+  - On `cb0a1c7305177c2580665ecf9398535016865074`: workspace browser and tests were still in progress at last poll; security audit run was cancelled after a newer push.
+  - On `ebed75327860bc0255d4b6a949df5eba440cd3fb`: tests pending and security audit in progress at last poll.
+- The latest docs-only commits advanced `development` to `81bf28a4d69fd7566c72de34a605adf989eb3b8e`; no workflow result is being claimed for that docs-only HEAD.
+
+### Next action
+Continue the static design reconciliation across remaining dashboard/workspace/organization/branch page exceptions and shared components. Keep all page acceptance states pending until route/role/props mapping and responsive, RTL, Light/Dark, keyboard and screen-reader coverage are evidenced. After implementation work is complete, run the consolidated build/type/lint, frontend/backend, browser/accessibility and defensive security validation on the exact final development SHA. Keep `main` unchanged; do not merge or create a PR.
+
+**Governance:** development only; main untouched; no merge/PR; no force push/reset; no production mutation or public release.
+
+
+## Resume checkpoint — Application-wide main landmark reconciliation (2026-12-14)
+
+**Development HEAD before this checkpoint update:** `f392d06658eccf4cc2fbfb2434c10fad9b9fe79f` on `development`.
+**main HEAD rechecked:** `07fe48ae9e334db1a9d4c89b1adb380a08eaf424` (unchanged).
+**Previous implementation checkpoint HEAD:** `81bf28a4d69fd7566c72de34a605adf989eb3b8e`.
+**Compare result:** 69 commits ahead from the previous checkpoint; 69 changed paths in the compare result (66 page files, one workspace component, and two design/status docs plus this checkpoint).
+
+### Completed in this slice
+- Audited the Inertia layout resolver and confirmed the default authenticated route chain is `AppLayout` → `AppSidebarLayout` → `AppContent`, where `AppContent` already renders the page's main landmark.
+- Replaced redundant page-level `<main>` wrappers with neutral `<div>` wrappers in 66 authenticated React pages. Existing class names, page content, RTL direction, responsive utility classes, and print-preview class names were preserved.
+- Retained the standalone public landing page main landmark; auth and AI entry pages without nested main wrappers were not modified.
+- Included the cheque and payroll print preview wrappers after confirming the print CSS does not depend on the element selector.
+- Continued Persian UI terminology cleanup in `WorkspaceCard.tsx` and `WorkspaceOwnershipRequests.tsx`.
+- Updated the HIG task and status documents. Page visual/design acceptance remains pending; this landmark correction does not mark any page as fully redesigned.
+
+### Files changed since the previous implementation checkpoint
+
+**Workspace and finance/payroll/project/branch pages**
+- `resources/js/pages/workspaces/api-tokens/index.tsx`
+- `resources/js/pages/workspaces/bank-reconciliation/index.tsx`
+- `resources/js/pages/workspaces/branches/index.tsx`
+- `resources/js/pages/workspaces/branches/members/index.tsx`
+- `resources/js/pages/workspaces/branches/reports/index.tsx`
+- `resources/js/pages/workspaces/branches/transfers/index.tsx`
+- `resources/js/pages/workspaces/budgets/index.tsx`
+- `resources/js/pages/workspaces/cheques/aging.tsx`
+- `resources/js/pages/workspaces/cheques/index.tsx`
+- `resources/js/pages/workspaces/cheques/print.tsx`
+- `resources/js/pages/workspaces/cheques/reminders.tsx`
+- `resources/js/pages/workspaces/create.tsx`
+- `resources/js/pages/workspaces/data-exchange/import.tsx`
+- `resources/js/pages/workspaces/data-exchange/index.tsx`
+- `resources/js/pages/workspaces/financial-accounts/index.tsx`
+- `resources/js/pages/workspaces/financial-analytics/index.tsx`
+- `resources/js/pages/workspaces/financial-balances/index.tsx`
+- `resources/js/pages/workspaces/financial-module-unavailable.tsx`
+- `resources/js/pages/workspaces/financial-payables/index.tsx`
+- `resources/js/pages/workspaces/financial-receivables/index.tsx`
+- `resources/js/pages/workspaces/financial-reports/index.tsx`
+- `resources/js/pages/workspaces/ledger/index.tsx`
+- `resources/js/pages/workspaces/loyalty/index.tsx`
+- `resources/js/pages/workspaces/loyalty/member.tsx`
+- `resources/js/pages/workspaces/manufacturing/index.tsx`
+- `resources/js/pages/workspaces/manufacturing/order.tsx`
+- `resources/js/pages/workspaces/organization/edit.tsx`
+- `resources/js/pages/workspaces/payroll/components.tsx`
+- `resources/js/pages/workspaces/payroll/contract-revisions.tsx`
+- `resources/js/pages/workspaces/payroll/corrections/index.tsx`
+- `resources/js/pages/workspaces/payroll/index.tsx`
+- `resources/js/pages/workspaces/payroll/reports/index.tsx`
+- `resources/js/pages/workspaces/payroll/slips/show.tsx`
+- `resources/js/pages/workspaces/payroll/time-entries/index.tsx`
+- `resources/js/pages/workspaces/projects/index.tsx`
+- `resources/js/pages/workspaces/projects/report.tsx`
+- `resources/js/pages/workspaces/projects/show.tsx`
+- `resources/js/pages/workspaces/settings/edit.tsx`
+- `resources/js/pages/workspaces/sms/index.tsx`
+- `resources/js/pages/workspaces/tax-invoices/fiscal-memories/index.tsx`
+- `resources/js/pages/workspaces/tax-invoices/index.tsx`
+- `resources/js/pages/workspaces/tax-invoices/submissions/show.tsx`
+- `resources/js/pages/workspaces/webhooks/index.tsx`
+
+**Admin Growth, invitation/plans and vertical pages**
+- `resources/js/pages/admin/growth/agent/index.tsx`
+- `resources/js/pages/admin/growth/campaigns/index.tsx`
+- `resources/js/pages/admin/growth/content/index.tsx`
+- `resources/js/pages/admin/growth/dashboard.tsx`
+- `resources/js/pages/admin/growth/demos/index.tsx`
+- `resources/js/pages/admin/growth/experiments/index.tsx`
+- `resources/js/pages/admin/growth/industries/index.tsx`
+- `resources/js/pages/admin/growth/leads/index.tsx`
+- `resources/js/pages/admin/growth/media/index.tsx`
+- `resources/js/pages/admin/growth/plans/index.tsx`
+- `resources/js/pages/invitations/show.tsx`
+- `resources/js/pages/plans/index.tsx`
+- `resources/js/pages/verticals/gaming/live/index.tsx`
+- `resources/js/pages/verticals/gaming/reservations/index.tsx`
+- `resources/js/pages/verticals/gaming/waitlist/index.tsx`
+- `resources/js/pages/verticals/hospitality/live/index.tsx`
+- `resources/js/pages/verticals/restaurant/live/index.tsx`
+- `resources/js/pages/verticals/restaurant/orders/index.tsx`
+- `resources/js/pages/verticals/restaurant/reservations/index.tsx`
+- `resources/js/pages/verticals/store/live/index.tsx`
+- `resources/js/pages/verticals/store/live/purchase-payments/index.tsx`
+- `resources/js/pages/verticals/store/variants/index.tsx`
+
+**Shared component and documentation**
+- `resources/js/components/workspaces/core/WorkspaceCard.tsx`
+- `docs/design-system/apple-hig/TASKS.md`
+- `docs/design-system/apple-hig/STATUS.md`
+- `docs/DEVELOPMENT_CHECKPOINT.md`
+
+### Validation status
+- Static source review: all 131 React page inventory entries were traversed by their page-family paths for page-level main wrappers; 66 redundant authenticated wrappers were corrected. The standalone public `welcome.tsx` main landmark remains intentional.
+- No local build, lint, type-check, tests, browser checks, keyboard/screen-reader review or security review were run in this slice, per the requested order.
+- GitHub Actions automatically triggered during the commit stream; the latest observed run set at the time of inspection was attached to source HEAD `4548a1942eb34241b44e400db525adab6bf75263`: security audit and workspace browser were in progress, tests pending, Growth validation queued. These are not final exact-HEAD validation results.
+
+### Next action
+Continue the design implementation and static reconciliation for the remaining shared UI components and page-family exceptions. Next prioritize a page-by-page visual/system pass on workspace and vertical modules, while recording route/Controller/middleware/Policy/props/API mapping and preserving all server behavior. Do not mark pages accepted from structural changes alone. After implementation is complete, run the consolidated exact-final-SHA build/type/lint, frontend/backend, browser/accessibility and defensive security validation. Keep `main` unchanged; no merge or PR.
+
+**Governance:** development only; main untouched; no merge/PR; no force push/reset; no production mutation or public release.
+
+
+## Resume checkpoint — Command-page touch target alignment (2026-12-14)
+
+**Development HEAD before this checkpoint update:** `ba28942bc4ae6a858560ff170c4dc2e5b590247e`.
+**Latest source-code HEAD:** `34d32f9028a345e6515c115112abea2acc63b5c3`.
+**main HEAD rechecked:** `07fe48ae9e334db1a9d4c89b1adb380a08eaf424` (unchanged).
+**Previous checkpoint implementation HEAD:** `f392d06658eccf4cc2fbfb2434c10fad9b9fe79f`.
+
+### Completed in this slice
+- Raised mobile buttons in `workspace-command-page.css` and `financial-command-page.css` from 2.65rem (42.4px) to 2.75rem (44px).
+- Raised financial header navigation links and finance prerequisite links from 2.45rem / 2.55rem to the shared 2.75rem (44px) minimum.
+- Kept the shared CSS token surfaces and existing responsive layout behavior intact.
+- Updated `TASKS.md` and `STATUS.md` to record the touch-target alignment and pending verification.
+
+### Files changed since the previous implementation checkpoint
+- `resources/css/workspace-command-page.css`
+- `resources/css/financial-command-page.css`
+- `docs/design-system/apple-hig/TASKS.md`
+- `docs/design-system/apple-hig/STATUS.md`
+- `docs/DEVELOPMENT_CHECKPOINT.md`
+
+### Validation status
+- Static source review confirms the three undersized control declarations now resolve to 44px. No test/build/browser/accessibility/security checks were run by this session; those remain deferred until implementation is complete.
+- GitHub Actions automatically triggered during the commit stream. At last poll, source HEAD `34d32f9028a345e6515c115112abea2acc63b5c3` had Settings Browser pending, Tests queued, Security Audit and Workspace Browser in progress. These are not final exact-HEAD results.
+
+### Next action
+Continue the systematic HIG review of shared command-page components and page-family exceptions, especially status, alert, filter, pagination, table and responsive interaction surfaces. Preserve route/permission/API/business behavior. Run the consolidated tests and defensive security review only after design/development is complete. Keep `main` unchanged; no merge or PR.
+
+**Governance:** development only; main untouched; no merge/PR; no force push/reset; no production mutation or public release.
+
+
+## Resume checkpoint — Shared Toggle and command-page touch geometry (2026-12-14)
+
+**Development HEAD before this checkpoint update:** `6ea29f0247f9e05a13d3400bce994adea639f4b1`.
+**Latest source-code HEAD:** `a42bc9065c07d83e32248a280e9cfd0e8f3f02f9`.
+**main HEAD rechecked:** `07fe48ae9e334db1a9d4c89b1adb380a08eaf424` (unchanged).
+**Previous checkpoint implementation HEAD:** `ba28942bc4ae6a858560ff170c4dc2e5b590247e`.
+
+### Completed in this slice
+- Raised the shared standalone Toggle and ToggleGroup base minimum height from 40px to 44px in `resources/css/app-ui-system.css`. The ToggleGroup-specific rule already had 44px; the base rule now aligns both primitives.
+- Previous command-page slice raised workspace/finance mobile buttons, finance header navigation links and finance prerequisite links to 44px.
+- Updated HIG task/status documentation. No control values, state handling, callbacks, routes or business logic changed.
+
+### Files changed since the previous implementation checkpoint
+- `resources/css/workspace-command-page.css`
+- `resources/css/financial-command-page.css`
+- `resources/css/app-ui-system.css`
+- `docs/design-system/apple-hig/TASKS.md`
+- `docs/design-system/apple-hig/STATUS.md`
+- `docs/DEVELOPMENT_CHECKPOINT.md`
+
+### Validation status
+- Static source review confirms the targeted touch controls now use 44px minimum geometry.
+- No local build, lint, type-check, tests, browser checks, keyboard/screen-reader review or security review were run by this session; those remain deferred until implementation is complete.
+- GitHub Actions automatically triggered on source HEAD `a42bc9065c07d83e32248a280e9cfd0e8f3f02f9`: Tests pending, Security Audit and Workspace Browser in progress, Settings Browser pending at last poll. These are not final exact-HEAD validation results.
+
+### Next action
+Continue the systematic review of shared controls and page-family exceptions. Audit remaining status/alert, filter, pagination, table and responsive interaction surfaces against the same token and 44px geometry; then continue visual redesign and route/props mapping. Run the consolidated tests and defensive security review only after design/development is complete. Keep `main` unchanged; no merge or PR.
+
+**Governance:** development only; main untouched; no merge/PR; no force push/reset; no production mutation or public release.
+
+
+## Resume checkpoint — Workspace member status contrast correction (2026-12-14)
+
+**Development HEAD before this checkpoint update:** `e855f1183506ea519ce26850706accfbe92850b1`.
+**Latest source-code HEAD:** `e1b8ae54c63ad95da7d3ea5162f88e17f071f502`.
+**main HEAD rechecked:** `07fe48ae9e334db1a9d4c89b1adb380a08eaf424` (unchanged).
+**Previous checkpoint implementation HEAD:** `6ea29f0247f9e05a13d3400bce994adea639f4b1`.
+
+### Completed in this slice
+- Fixed the workspace members header live-status text color in `workspace-command-page.css`: replaced a hard-coded pale-on-dark color inherited from the retired green hero with `var(--lenya-color-content-secondary)` for the neutral light/dark surface.
+- Updated the HIG task/status documents. No member state, live-region, role or permission behavior changed.
+
+### Files changed since the previous implementation checkpoint
+- `resources/css/app-ui-system.css`
+- `resources/css/workspace-command-page.css`
+- `resources/css/financial-command-page.css`
+- `docs/design-system/apple-hig/TASKS.md`
+- `docs/design-system/apple-hig/STATUS.md`
+- `docs/DEVELOPMENT_CHECKPOINT.md`
+
+### Validation status
+- Static source review found and corrected the remaining high-specificity legacy color override on the neutral workspace member header.
+- No local build, lint, type-check, tests, browser checks, contrast measurements, keyboard/screen-reader review or security review were run by this session; those remain deferred until implementation is complete.
+- GitHub Actions automatically triggered on source HEAD `e1b8ae54c63ad95da7d3ea5162f88e17f071f502`: Security Audit in progress; Tests, Settings Browser and Workspace Browser pending at last poll. These are not final exact-HEAD validation results.
+
+### Next action
+Continue the static design-system audit of shared status/alert, filter, pagination, table and responsive interaction surfaces. Measure and resolve remaining hard-coded colors or undersized targets without changing product behavior. Then complete page-family redesign and route/props mapping before final tests and defensive security review. Keep `main` unchanged; no merge or PR.
+
+**Governance:** development only; main untouched; no merge/PR; no force push/reset; no production mutation or public release.
+
+
+## Resume checkpoint — Branch pagination control refinement (2026-12-14)
+
+**Development HEAD before this checkpoint update:** `66f016982c700f6a6d048009ebc8cffbf54e8de7`.
+**Latest source-code HEAD:** `956defe02d05355831d3d7b8c63ff8f51cd28e1a`.
+**main HEAD rechecked:** `07fe48ae9e334db1a9d4c89b1adb380a08eaf424` (unchanged).
+**Previous checkpoint implementation HEAD:** `e855f1183506ea519ce26850706accfbe92850b1`.
+
+### Completed in this slice
+- Added semantic styling for `.workspace-branches-pagination` links in `app-ui-system.css`: inline-flex alignment, 44px minimum height, token-based border/radius/text colors, and interactive hover state.
+- Preserved the existing previous/next Inertia URLs and `preserveScroll` behavior.
+- Updated HIG task/status documentation.
+
+### Files changed since the previous implementation checkpoint
+- `resources/css/app-ui-system.css`
+- `docs/design-system/apple-hig/TASKS.md`
+- `docs/design-system/apple-hig/STATUS.md`
+- `docs/DEVELOPMENT_CHECKPOINT.md`
+
+### Validation status
+- Static source review confirms branch pagination links now meet the 44px target and use semantic token colors.
+- No local build, lint, type-check, tests, browser checks, contrast measurements, keyboard/screen-reader review or security review were run by this session; those remain deferred until implementation is complete.
+- GitHub Actions automatically triggered on source HEAD `956defe02d05355831d3d7b8c63ff8f51cd28e1a`: Workspace Browser and Security Audit in progress; Tests and Settings Browser pending at last poll. These are not final exact-HEAD validation results.
+
+### Next action
+Continue the systematic HIG review of shared status/alert, filter, pagination, table and responsive interaction surfaces, then continue page-family redesign and route/props mapping. Preserve all server behavior. Run the consolidated tests and defensive security review only after design/development is complete. Keep `main` unchanged; no merge or PR.
+
+**Governance:** development only; main untouched; no merge/PR; no force push/reset; no production mutation or public release.
+
+
+## Resume checkpoint — Shared Checkbox hit-area refinement (2026-12-14)
+
+**Development HEAD before this checkpoint update:** `cdd273a8e988b3ac79ed3698ad17a7cf63e60faf`.
+**Latest source-code HEAD:** `f1254242958d6f37cd38d2e23654c7f682fb74a4`.
+**main HEAD rechecked:** `07fe48ae9e334db1a9d4c89b1adb380a08eaf424` (unchanged).
+**Previous checkpoint implementation HEAD:** `66f016982c700f6a6d048009ebc8cffbf54e8de7`.
+
+### Completed in this slice
+- Expanded the shared Radix Checkbox root to a 44px square interactive hit target while keeping its visual checkbox at 18px, centered through a pseudo-element.
+- Applied semantic border/surface/interactive tokens for unchecked, checked and indeterminate visuals; the check mark uses the canvas token to remain theme-aware.
+- Retained existing Radix checked/disabled/invalid/focus semantics and did not change form state or callbacks.
+- Static CSS validation: balanced brace count (0 difference) and verified the final checkbox selector block after edits.
+- Updated HIG task/status documentation; form-row alignment and keyboard/screen-reader verification remain pending.
+
+### Files changed since the previous implementation checkpoint
+- `resources/css/app-ui-system.css`
+- `docs/design-system/apple-hig/TASKS.md`
+- `docs/design-system/apple-hig/STATUS.md`
+- `docs/DEVELOPMENT_CHECKPOINT.md`
+
+### Validation status
+- Static source/CSS review only; no local build, lint, type-check, tests, browser checks, keyboard/screen-reader review or security review were run by this session.
+- GitHub Actions automatically triggered on source HEAD `f1254242958d6f37cd38d2e23654c7f682fb74a4`: Workspace Browser and Security Audit in progress; Tests and Settings Browser pending at last poll. These are not final exact-HEAD validation results.
+
+### Next action
+Continue the shared UI primitive review (radio, switch, segmented controls, date/calendar, select, dialogs/sheets and alerts), then review page-family surfaces and route/props mapping. Verify component layout impacts before acceptance. Run consolidated tests and defensive security review only after design/development is complete. Keep `main` unchanged; no merge or PR.
+
+**Governance:** development only; main untouched; no merge/PR; no force push/reset; no production mutation or public release.
+
+
+## Resume checkpoint — Workspace lifecycle confirmation dialogs (2026-12-14)
+
+**Development HEAD before this checkpoint update:** `e4f0339959d123faf6fef6406da2af83aea68aca`.
+**Latest source-code HEAD:** `a5ccb2bc72612d2fbccc228e05556d0da0faea7d`.
+**main HEAD rechecked:** `07fe48ae9e334db1a9d4c89b1adb380a08eaf424` (unchanged).
+**Previous checkpoint implementation HEAD:** `cdd273a8e988b3ac79ed3698ad17a7cf63e60faf`.
+
+### Completed in this slice
+- Replaced the browser-native restore confirmation in `WorkspaceCard.tsx` with the shared Dialog, DialogTitle and DialogDescription primitives.
+- Replaced the browser-native archive confirmation in `workspaces/settings/edit.tsx` with the same shared Dialog primitives.
+- Preserved permission guards, endpoint paths, request payloads, preserve-scroll behavior, pending state, and the original warning that archived data is retained. Opening or dismissing either dialog does not send a mutation request.
+- Static source review confirms neither component retains `window.confirm` and both dialogs provide accessible title/description structure.
+- Updated HIG task/status documentation; focus management, Escape, keyboard and screen-reader behavior remain pending browser QA.
+
+### Files changed since the previous implementation checkpoint
+- `resources/css/app-ui-system.css`
+- `resources/js/components/workspaces/core/WorkspaceCard.tsx`
+- `resources/js/pages/workspaces/settings/edit.tsx`
+- `docs/design-system/apple-hig/TASKS.md`
+- `docs/design-system/apple-hig/STATUS.md`
+- `docs/DEVELOPMENT_CHECKPOINT.md`
+
+### Validation status
+- Static source inspection only. No local build, lint, type-check, tests, browser checks, keyboard/screen-reader review or security review were run by this session.
+- GitHub Actions automatically triggered on source HEAD `a5ccb2bc72612d2fbccc228e05556d0da0faea7d`: Security Audit and Tests in progress at last poll; Workspace Browser from the immediately preceding source commit was still in progress. These are not final exact-HEAD validation results.
+
+### Next action
+Continue replacing remaining browser-native confirmations and reviewing shared dialogs/alerts where this improves consistency without changing mutation semantics. Then continue the visual/page-family pass and route/props mapping. Run the consolidated tests and defensive security review only after design/development is complete. Keep `main` unchanged; no merge or PR.
+
+**Governance:** development only; main untouched; no merge/PR; no force push/reset; no production mutation or public release.
+
+
+## Resume checkpoint — Checkbox invalid-state visibility (2026-12-14)
+
+**Development HEAD before this checkpoint update:** `6b072dc370e074c722874bd8d6bd6b50538d1c62`.
+**Latest source-code HEAD:** `fa1033534dfb1fe56c7dbc4970774784703647f3`.
+**main HEAD rechecked:** `07fe48ae9e334db1a9d4c89b1adb380a08eaf424` (unchanged).
+**Previous checkpoint implementation HEAD:** `e4f0339959d123faf6fef6406da2af83aea68aca`.
+
+### Completed in this slice
+- Added visible semantic danger-token styling to the shared Checkbox pseudo-element for `aria-invalid=true`, including checked and indeterminate states. This ensures invalid state remains visible after the visual box was moved from the native root border to the centered pseudo-element.
+- Preserved Radix root focus/disabled behavior, `aria-invalid` semantics, form values and callbacks.
+- Updated HIG task/status documentation.
+
+### Files changed since the previous implementation checkpoint
+- `resources/css/app-ui-system.css`
+- `resources/js/components/workspaces/core/WorkspaceCard.tsx`
+- `resources/js/pages/workspaces/settings/edit.tsx`
+- `docs/design-system/apple-hig/TASKS.md`
+- `docs/design-system/apple-hig/STATUS.md`
+- `docs/DEVELOPMENT_CHECKPOINT.md`
+
+### Validation status
+- Static CSS/source review only. No local build, lint, type-check, tests, browser checks, contrast measurements, keyboard/screen-reader review or security review were run by this session.
+- GitHub Actions automatically triggered on source HEAD `fa1033534dfb1fe56c7dbc4970774784703647f3`: Security Audit in progress; Tests, Workspace Browser and Settings Browser pending at last poll. These are not final exact-HEAD validation results.
+
+### Next action
+Continue shared component/page-family review. Audit native radio/checkbox hit areas and remaining confirmation flows, then finish the responsive, RTL, Light/Dark, keyboard and screen-reader implementation pass before final consolidated tests and defensive security review. Keep `main` unchanged; no merge or PR.
+
+**Governance:** development only; main untouched; no merge/PR; no force push/reset; no production mutation or public release.
+
+
+## Resume checkpoint — Final validation results and blockers (2026-12-15)
+
+**Latest source-code HEAD:** `534582349f133d37256064641fe6e1451f9dad84` on `development`.
+**main HEAD rechecked:** `07fe48ae9e334db1a9d4c89b1adb380a08eaf424` (unchanged).
+**Final validation workflow:** [run 49425104214](https://github.com/moeinmehrabanstarboy/lenya-ci-public/actions/runs/49425104214) — completed with **failure**.
+**Security audit:** [run 49425104200](https://github.com/moeinmehrabanstarboy/lenya-ci-public/actions/runs/49425104200) — **success**.
+
+### Changes since the previous checkpoint
+- `resources/css/app.css`: darkened the light-theme muted foreground token to improve WCAG AA contrast.
+- `resources/css/app-ui-system.css`: strengthened the workspace destructive-warning text contrast by mixing the danger token with the content token.
+- `resources/js/components/app-header.tsx`:
+  - removed an unused `index` map parameter which failed the static lint gate;
+  - attempted Oxfmt normalization in two commits, including the single-argument map callback style.
+- Source commits in this slice: `83c19c996282fe0ed18812c765d4b73765ca3dd8`, `3af8507897ee317360bb775f864b4e2a44698652`, `f66805b46d83beae609ffe7262315b8525c1f0fb`, `cf80b5a48dbe137fbe7f886211e9251349319000`, `534582349f133d37256064641fe6e1451f9dad84`.
+
+### Final CI results on HEAD `534582349f`
+- **Passed:** full SQLite PHPUnit suite.
+- **Passed:** SQLite purchase-receipt integrity tests.
+- **Passed:** SQLite workflow regression tests.
+- **Passed:** migration rollback/reapply verification.
+- **Passed:** real Qwen3.5 Persian generation and function-call tests.
+- **Passed:** real Persian Piper + Faster-Whisper round-trip test.
+- **Passed:** dependency/security audit.
+- **Failed:** static quality gate. `vp check --no-fmt` passed with no lint warnings/errors, but `npm run format:check:changed` still reports Oxfmt formatting issues in `resources/js/components/app-header.tsx`. Because this gate failed, OpenAPI lint, frontend contract tests, frontend build and the separate SQLite loyalty regression job were skipped.
+- **Failed:** Assistant 4 browser/axe job. The first subtest, “clearly discloses externally approved API processing”, timed out waiting for the composer label `پیام خود را بنویسید`; diagnostic reported `composerCount: 0` on `/ai`. The remaining visible browser/axe subtests passed, including the axe scan, but the job as a whole failed.
+
+### Remaining work / next action
+1. Run the exact Oxfmt 0.76 formatter against `resources/js/components/app-header.tsx`, inspect its diff, apply only the formatter output and rerun `format:check:changed`.
+2. Diagnose why the approved-external-processing Assistant 4 fixture renders no composer. Inspect the runtime/rendered page and test preconditions; fix the root cause without weakening the assertion or bypassing accessibility checks.
+3. Rerun the full CI workflow on the resulting development HEAD. Confirm OpenAPI lint, frontend contracts, production build and remaining regression jobs now execute and pass.
+4. Only after all required gates pass, prepare the local-run instructions/package. Current branch is **not yet validated for local handoff**; do not describe it as a tested release.
+
+**Governance:** development only; `main` unchanged; no merge/PR; no force push/reset; no production mutation or public release.
+
+
+## Resume checkpoint — CI revalidation and local handoff (2026-12-15)
+
+**Development HEAD at checkpoint:** `09880de0e560eaefda0967db51b84a195b82a3df`.
+**main HEAD rechecked:** `07fe48ae9e334db1a9d4c89b1adb380a08eaf424` (unchanged).
+**Current full test run:** [49437965790](https://github.com/moeinmehrabanstarboy/lenya-ci-public/actions/runs/49437965790) — in progress on the exact development HEAD above.
+**Related run:** [operations-mysql 49437896949](https://github.com/moeinmehrabanstarboy/lenya-ci-public/actions/runs/49437896949) — in progress on `660e5a2`.
+**Security audit:** [49437896974](https://github.com/moeinmehrabanstarboy/lenya-ci-public/actions/runs/49437896974) — success on `660e5a2`.
+**Formatter:** [ai-context-panel-format 49437896948](https://github.com/moeinmehrabanstarboy/lenya-ci-public/actions/runs/49437896948) — success on `660e5a2`; its formatter commit is `09880de0e560eaefda0967db51b84a195b82a3df`.
+
+### Completed since the prior checkpoint
+- Normalized the affected `app-header.tsx` formatting and added it to the existing pinned Oxfmt formatter workflow.
+- Stabilized Assistant4 browser setup by explicitly selecting text mode before checking the composer; retained the real composer/accessibility assertion and added mode diagnostics.
+- Assistant4 browser/axe and real Laravel-backed AI browser workflows passed on the preceding run.
+- Fixed the dashboard frontend contract regression: the test had expected an outdated one-line object expression, while the component correctly used a wrapped multi-line expression. The test now asserts the current predicate semantics. The subsequent formatter workflow applied Oxfmt to the changed test file.
+- Prior exact results from the preceding cycle: full SQLite suite, OpenAPI lint, static checks and other regression groups passed; the frontend contract test failed on the stale dashboard assertion. That failure is addressed in the current HEAD but awaits the new full run.
+- MySQL 8.4 full Laravel suite and migration rollback/reapply passed on an earlier source commit; the latest MySQL run above is still active.
+
+### Current changed source / workflow commits
+- `660e5a2dacd4b3d68854ff5549b48c579d733d1d`: dashboard contract assertion update.
+- `09880de0e560eaefda0967db51b84a195b82a3df`: formatter-generated normalization of the dashboard test file.
+- Earlier in this validation slice: Assistant4 text-mode precondition/diagnostics and workflow scope updates, all on `development`.
+
+### Remaining validation and local handoff
+1. Poll run `49437965790` until complete. If it fails, inspect the first failing step and fix the source/test root cause without weakening assertions.
+2. Poll `49437896949` until MySQL migration and full-suite checks complete.
+3. Re-run security audit against the final exact HEAD if the final HEAD changes after the last successful audit.
+4. Confirm the final exact HEAD has successful static checks, OpenAPI lint, frontend contracts, production build, SQLite loyalty regression, Assistant4 browser/axe, Qwen/Persian voice checks, MySQL suite and security audit.
+5. Update this checkpoint with final exact SHA and actual results. Only then mark the branch ready for local checkout. Do not merge or modify main.
+6. Local target is Windows/WAMP. Existing guide: `docs/ai-execution/WAMP-LOCAL-AI-SETUP.md`; setup script: `scripts/setup-wamp-ai.ps1`. The script preserves existing `.env` and database settings, does not reset/migrate the database, and can skip optional Voice via `-SkipVoice`. Local AI requires Ollama/model installation; Voice dependencies/models are optional and downloaded separately. Do not include secrets or model weights in Git.
+
+**Governance:** development only; main untouched; no merge/PR; no force push/reset; no production mutation or public release.
+
+
+## تحویل محلی — نتایج نهایی اعتبارسنجی (2026-12-15)
+
+این بخش، وضعیت «در حال اجرا»ی مندرج در بخش پیشین را به‌روزرسانی می‌کند. هیچ تغییری روی `main` انجام نشده است.
+
+- **HEAD شاخه development هنگام ثبت این اصلاحیهٔ مستندات:** `792e5bfad84513b227955a7d648a15be10f0548a`؛ commitهای بعدی این اصلاحیه نیز فقط مستندات را تغییر می‌دهند.
+- **آخرین کد منبع تأییدشده با مجموعهٔ کامل تست‌های اصلی:** `09880de0e560eaefda0967db51b84a195b82a3df`.
+- **تست اصلی:** [run 49437965790](https://github.com/moeinmehrabanstarboy/lenya-ci-public/actions/runs/49437965790) روی SHA بالا، completed/success. همهٔ مراحل job کیفیت موفق شدند: full SQLite PHPUnit، purchase receipt integrity، workflow regression، migration rollback/reapply، Wayfinder، static quality، OpenAPI contract lint، frontend contract tests، frontend production build و SQLite loyalty regression.
+- jobهای مستقل format/format-commit، live voice، live Qwen، Assistant4 browser و gated staging load در همین run به‌صورت skipped بودند و success محسوب نشده‌اند.
+- **MySQL 8.4:** [run 49437896949](https://github.com/moeinmehrabanstarboy/lenya-ci-public/actions/runs/49437896949) روی `660e5a2dacd4b3d68854ff5549b48c579d733d1d`، completed/success؛ initialize، migrations، complete Laravel suite و rollback/reapply همگی موفق.
+- **Security audit:** [run 49437896974](https://github.com/moeinmehrabanstarboy/lenya-ci-public/actions/runs/49437896974) روی همان `660e5a2`، completed/success. مقایسهٔ Git نشان داد تنها تغییر از `660e5a2` تا `09880de`، قالب‌بندی فایل تست `tests/Frontend/CoreWorkspace/core-workspace.test.mjs` (+6/-2) بوده؛ فایل برنامه و dependency manifestها تغییر نکرده‌اند.
+- Commit `0d6564b` پس از کد آزموده‌شده فقط `docs/DEVELOPMENT_CHECKPOINT.md` را تغییر داده است. Commitهای مستندسازی تحویل نیز فایل‌های docs را تغییر می‌دهند، نه source/runtime.
+- مسیر اجرای محلی و دستورهای clone/update امن در `docs/LOCAL-DEVELOPMENT-HANDOFF.md` اضافه شد. راهنمای Windows/WAMP و setup script موجود نیز حفظ شده‌اند.
+- این محیط به شبکهٔ GitHub از shell محلی دسترسی نداشت؛ بنابراین clone/build در دستگاه Windows کاربر اجرا نشد. آماده‌سازی محلی به معنی ادعای تست روی لپ‌تاپ کاربر نیست.
+
+### وضعیت تحویل
+
+- **آماده برای checkout روی سیستم محلی و شروع بازبینی UI.**
+- این وضعیت به معنی تکمیل پذیرش ۱۳۱ صفحه/۸۶ کامپوننت نیست؛ طبق inventory فعلی، پذیرش بصری سراسری هنوز باز است. پس از تست مالک، ایرادها بر اساس شواهد مرورگر روی همین `development` اصلاح می‌شوند.
+- `main` بدون تغییر؛ هیچ Merge یا PR انجام نشده؛ هیچ Force Push، reset مخرب، حذف branch یا انتشار production انجام نشده است.
+
+**اقدام بعدی:** مالک، نسخهٔ `development` را طبق `docs/LOCAL-DEVELOPMENT-HANDOFF.md` روی WAMP دریافت و روی دیتابیس محلی جداگانه اجرا کند؛ سپس یافته‌های بازبینی را ثبت کند تا توسعهٔ UI از همان نقطه ادامه یابد.
+
+
+## Dashboard premium iOS-inspired — پیاده‌سازی و اعتبارسنجی (2026-12-15)
+
+**شاخه:** `development`
+**آخرین HEAD هنگام ثبت checkpoint:** `601f055e0997125d01ca33677d5da96918f5037e`
+**آخرین commit پیاده‌سازی:** `b996706d9983dfe19877ea4298b757e6e87617a6`
+**Commit بعدی formatter:** `601f055e0997125d01ca33677d5da96918f5037e` — فقط قالب‌بندی `tests/Frontend/DesignSystem/lenya-design-system.test.mjs` را تغییر داده است (۸ اضافه / ۳ حذف)؛ کد Dashboard و CSS را تغییر نداده است.
+**main:** `07fe48ae9e334db1a9d4c89b1adb380a08eaf424` — بدون تغییر.
+
+### تغییرات Dashboard
+- Hero به ترکیب responsive دو ستونه تبدیل شد: پیام/اقدام اصلی و کارت «نمای کلی حساب».
+- کارت خلاصه، تعداد فضای کاری، تعداد کسب‌وکارها، مجموع شعب، فضای انتخاب‌شده و نام پلن را از props واقعی tenancy می‌خواند؛ نمودار یا دادهٔ ساختگی اضافه نشده است.
+- چهار Stat tile با toneهای معنایی، radius/spacing هماهنگ و الگوی iOS-inspired ارتقا یافت.
+- toolbar جست‌وجو، فیلترهای segmented و کارت‌های فضاها بازپیرایی شدند.
+- در عرض‌های کوچک Hero تک‌ستونه می‌شود؛ reduced motion حفظ شده است.
+- هیچ route، endpoint، role/capability، tenant/workspace switching، دادهٔ سرور، فرم یا mutation تغییر نکرده است.
+- Liquid Glass یا blur به محتوای آماری اضافه نشده؛ Hero و کارت حساب سطوح solid/خوانا دارند. مرجع رسمی: Apple HIG Materials و Layout.
+
+### فایل‌های تغییرکرده
+- `resources/js/pages/dashboard.tsx`
+- `resources/css/dashboard-experience.css`
+- `tests/Frontend/DesignSystem/lenya-design-system.test.mjs`
+- `docs/design-system/apple-hig/TASKS.md`
+- `docs/design-system/apple-hig/STATUS.md`
+
+### شواهد CI روی تغییر Dashboard
+- Formatter run `49444089665`: success. Commit خودکار formatter فقط فایل تست Design System را در `601f055` مرتب کرد.
+- Security audit run `49444089683` روی `b996706`: success.
+- Full tests run `49444089603` روی `b996706`: هنگام commit formatter اجرای قدیمی در وضعیت cancelled/in-progress بود؛ job quality هنوز نتیجهٔ نهایی نداشت.
+- Full tests جدید `49444155821` روی `601f055`: در آخرین بررسی pending و هنوز jobها شروع نشده بودند.
+- MySQL run [49444089606](https://github.com/moeinmehrabanstarboy/lenya-ci-public/actions/runs/49444089606) روی `b996706`: migration در MySQL 8.4 موفق؛ complete Laravel suite در آخرین poll هنوز `in_progress` بود.
+- Dashboard Playwright run [49444089645](https://github.com/moeinmehrabanstarboy/lenya-ci-public/actions/runs/49444089645) روی `b996706`: **completed/success**؛ setup، migration SQLite، Wayfinder، Vite fixture server و Playwright dashboard/pricing/accessibility همگی موفق.
+- Settings browser run [49444089660](https://github.com/moeinmehrabanstarboy/lenya-ci-public/actions/runs/49444089660): setup و format fixture و آماده‌سازی Vite موفق؛ Playwright responsive/RTL/accessibility هنوز `in_progress` و QA مکمل است.
+- تست‌های CI، screenshots، responsive RTL/LTR، Light/Dark، keyboard و screen-reader هنوز نهایی/تأیید نشده‌اند.
+
+### ادامه دقیق کار
+1. وضعیت runهای `49444155821`، `49444089606`، `49444089645` و `49444089660` را روی exact SHA بررسی کن.
+2. در صورت شکست frontend contract، type-check یا build، log همان job را بخوان و فقط علت واقعی را در `development` اصلاح کن.
+3. اگر Playwright dashboard موفق شد screenshots و axe نتیجه را بررسی و در STATUS ثبت کن؛ در صورت شکست viewport/layout/contrast، علت را اصلاح و دوباره اجرا کن.
+4. روی لپ‌تاپ مالک: `git pull --ff-only origin development`، سپس `npm run build` و refresh صفحهٔ `/dashboard`. این محیط به localhost لپ‌تاپ دسترسی ندارد.
+5. Dashboard تا دریافت شواهد مرورگر واقعی و تأیید مالک، `partial` باقی بماند.
+
+**حاکمیت:** فقط `development`؛ `main` دست‌نخورده؛ بدون Merge/PR؛ بدون force push/reset مخرب؛ هیچ commit روی شاخهٔ main انجام نشود.
+
+
+### تکمیل QA مرورگر Dashboard
+- در آخرین بازبینی، job `Workspace dashboard and pricing Playwright QA` در run `49444089645` با وضعیت `completed/success` تمام شد.
+- این نتیجه تأیید می‌کند fixture با Laravel/SQLite و Vite ساخته شد و تست‌های مرورگر Dashboard/Pricing/Accessibility موفق بوده‌اند.
+- این موفقیت پذیرش دستی مالک در `127.0.0.1:8000`، تست روی دستگاه WAMP، بررسی همه صفحات/تم‌ها، یا پایان مأموریت کل ۱۳۱ صفحه نیست.
+
+**HEAD زمان ثبت این update:** `377e9c40be7c204f78e003f92327b1c1d75b8d20`; **main:** `07fe48ae9e334db1a9d4c89b1adb380a08eaf424` و unchanged.
+
+
+## Dashboard premium iOS-inspired — قالب‌بندی نهایی و CI (2026-12-15)
+
+**HEAD کد/شاخه development هنگام ثبت این بخش:** `2615bab3ec08feaac1a8008b790dc096cf44dbb7`
+**main:** `07fe48ae9e334db1a9d4c89b1adb380a08eaf424` — بدون تغییر.
+**Commit پیاده‌سازی:** `b996706d9983dfe19877ea4298b757e6e87617a6`.
+**Commit workflow formatter:** `a0257fe916a3505570548da09b49880a801c20e9` — فقط workflow را برای فرمت همین دو فایل Dashboard و اجرای CI گسترش داد.
+**Commit Oxfmt:** `2615bab3ec08feaac1a8008b790dc096cf44dbb7` — Oxfmt رسمی پروژه CSS و TSX داشبورد را قالب‌بندی کرد؛ منطق/رفتار تغییر نکرد.
+
+### CI نهایی تا این لحظه
+- Formatter run [49444762950](https://github.com/moeinmehrabanstarboy/lenya-ci-public/actions/runs/49444762950): **completed/success**؛ npm ci، اجرای Oxfmt و commit formatting روی development موفق.
+- Full test run [49444869264](https://github.com/moeinmehrabanstarboy/lenya-ci-public/actions/runs/49444869264) روی exact SHA `2615bab`: **in_progress** در آخرین poll. Setup PHP/Node، Composer، Laravel environment و validation tooling با موفقیت عبور کرده؛ ادامهٔ PHPUnit، static checks، OpenAPI، frontend contracts و build در صف job هستند.
+- MySQL run [49444089606](https://github.com/moeinmehrabanstarboy/lenya-ci-public/actions/runs/49444089606) روی `b996706`: **completed/success**؛ MySQL 8.4 migrations، complete Laravel suite و migration rollback/reapply موفق.
+- Dashboard browser run [49444089645](https://github.com/moeinmehrabanstarboy/lenya-ci-public/actions/runs/49444089645) روی `b996706`: **completed/success**؛ Playwright Dashboard/Pricing و accessibility موفق.
+- Settings browser run [49444089660](https://github.com/moeinmehrabanstarboy/lenya-ci-public/actions/runs/49444089660) روی `b996706`: **completed/success**؛ Settings RTL، responsive و accessibility موفق.
+- Security audit run [49444089683](https://github.com/moeinmehrabanstarboy/lenya-ci-public/actions/runs/49444089683) روی `b996706`: **completed/success**.
+- Test runهای `49444089603` و `49444155821` به علت commitهای formatter لغو شدند و نباید success تلقی شوند؛ اجرای جاری `49444869264` جایگزین آن‌هاست.
+- jobهای مستقل Qwen/Piper/Assistant4 و gated AI load که در اجرای جاری skipped هستند، موفق محسوب نمی‌شوند.
+
+### وضعیت دقیق Dashboard
+- Hero دو ستونهٔ responsive، کارت نمای کلی حساب مبتنی بر دادهٔ واقعی tenancy، چهار Stat tile tone-coded، نوار فیلتر segmented و toolbar مرتب‌تر پیاده شد.
+- منطق و routeها/permissionها/tenant selection/form payloadها/server data untouched ماندند.
+- Liquid Glass/blur به کارت‌های محتوایی اضافه نشد؛ سطوح داده solid/خوانا هستند.
+- Playwright/axe dashboard موفق است؛ Settings browser نیز موفق است.
+- پذیرش دستی مالک در Windows/WAMP و بررسی واقعی در `127.0.0.1:8000/dashboard` هنوز انجام نشده است. من به localhost دستگاه مالک دسترسی ندارم.
+- وضعیت Dashboard همچنان `partial` است تا تأیید مالک و بررسی دستی Light/Dark و اندازه‌های نمایشگر انجام شود؛ این به معنی تکمیل همهٔ ۱۳۱ صفحه نیست.
+
+### اقدام بعدی
+1. اجرای `49444869264` را تا پایان کامل پیگیری کن؛ اگر static quality/OpenAPI/frontend contracts/build شکست خورد، log همان step را بخوان و علت واقعی را روی development اصلاح کن.
+2. مطمئن شو تغییرات formatter روی exact SHA `2615bab` در تست contracts و build تأیید می‌شوند.
+3. مالک روی لپ‌تاپ از `git pull --ff-only origin development` استفاده کند، سپس `npm ci` (در صورت نصب‌نشدن dependencyها)، `npm run build` و صفحهٔ Dashboard را refresh کند.
+4. نتایج بصری/تعامل واقعی مالک را ثبت و ایرادهای باقیمانده را روی همین development رفع کن.
+
+**حاکمیت:** فقط `development`؛ `main` دست‌نخورده؛ هیچ PR یا Merge؛ بدون force push/reset مخرب؛ بدون انتشار production.
+
+
+## Dashboard premium iOS-inspired — footer و قراردادهای موجود (2026-12-15)
+
+**HEAD کد/شاخه development:** `59dfdd96a940652fdc2e99e818f734633d0de0f0`
+**main:** `07fe48ae9e334db1a9d4c89b1adb380a08eaf424` — بدون تغییر.
+**زنجیرهٔ مهم:** `b996706` پیاده‌سازی Hero/metrics؛ `a0257fe` گسترش workflow formatter؛ `2615bab` Oxfmt TSX/CSS؛ `09ba17e` کنتراست فیلترهای selected در Light/Dark؛ `ec10424` بازگرداندن footer زمینه حساب؛ `59dfdd9` Oxfmt نهایی footer و TSX/CSS.
+
+### علت شکست و اصلاح
+- Full test run روی `2615bab` تمام PHPUnit SQLite، purchase integrity، workflow regression، migration rollback/reapply، static quality و OpenAPI lint را با موفقیت گذراند؛ frontend contracts با assertion مشخص شکست خورد: `Dashboard is missing dashboard-hero-footer`.
+- علت: برش قبلی Hero، footer موجود در قرارداد workspace را حذف کرده بود؛ این یک regression واقعی در قرارداد UI بود، نه مشکل مجوز/endpoint/backend.
+- footer سه‌قسمتی دوباره اضافه شد: فضای حساب، فضای کاری فعال و پلن جاری. دو ردیف تکراری از کارت آمار حذف شدند و آمار عددی در کارت باقی ماند.
+- test contract جدید برای footer اضافه شد؛ تست قدیمی CoreWorkspace حفظ شده و ضعیف نشده است.
+- فیلتر selected در تم تاریک هم از متن سفید روی زمینه آبی روشن به متن interactive روی interactive-soft تبدیل شد؛ تست قراردادی این توکن‌ها را بررسی می‌کند.
+
+### وضعیت اجرای نسخه فعلی
+- Formatter run [49445437268](https://github.com/moeinmehrabanstarboy/lenya-ci-public/actions/runs/49445437268) روی `ec10424`: **completed/success**؛ Oxfmt روی فایل‌های تغییرکرده موفق و commit قالب‌بندی فقط فاصله‌ها/line wrapping را اصلاح کرد.
+- Full tests [49445514031](https://github.com/moeinmehrabanstarboy/lenya-ci-public/actions/runs/49445514031) روی exact SHA `59dfdd96a940652fdc2e99e818f734633d0de0f0`: در آخرین poll **pending** بود؛ پس از اتمام run قدیمی `49445247420` اجرا می‌شود.
+- Run قدیمی [49445247420](https://github.com/moeinmehrabanstarboy/lenya-ci-public/actions/runs/49445247420) روی `141cc27`: full SQLite PHPUnit و migration checks و static quality و OpenAPI از stepهای خود عبور کردند؛ frontend contract قدیمی به دلیل footer حذف‌شده fail کرد. در نسخهٔ فعلی footer برگشته و run جدید باید آن را تأیید کند.
+- Dashboard Playwright run [49445437225](https://github.com/moeinmehrabanstarboy/lenya-ci-public/actions/runs/49445437225) روی `ec10424`: setup موفق، browser dependency setup و Playwright در جریان در آخرین poll.
+- Settings browser run [49445437191](https://github.com/moeinmehrabanstarboy/lenya-ci-public/actions/runs/49445437191) روی `ec10424`: در جریان در آخرین poll.
+- MySQL run [49445437185](https://github.com/moeinmehrabanstarboy/lenya-ci-public/actions/runs/49445437185) روی `ec10424`: در حال اجرای MySQL 8.4 migration/suite.
+- Security audit [49445437435](https://github.com/moeinmehrabanstarboy/lenya-ci-public/actions/runs/49445437435) روی `ec10424`: success.
+- اجرای پیشین dashboard/pricing Playwright در `49444089645` و Settings browser در `49444089660` موفق بودند، اما پیش از footer correction بودند.
+
+### فایل‌های کد/تست مرتبط
+- `resources/js/pages/dashboard.tsx`
+- `resources/css/dashboard-experience.css`
+- `tests/Frontend/DesignSystem/lenya-design-system.test.mjs`
+- formatter workflow `.github/workflows/ai-context-panel-format.yml`
+
+### اقدام بعدی
+1. اجرای `49445514031` را تا پایان پیگیری کن؛ به‌ویژه تست‌های frontend contracts، production build و loyalty regression.
+2. منتظر نتیجهٔ browser و MySQL روی برش footerدار بمان؛ اگر fail شد، از همان log و screenshot نتیجه را بررسی و علت واقعی را اصلاح کن.
+3. از دستگاه مالک هنوز `127.0.0.1:8000/dashboard` را نمی‌توانم بررسی کنم؛ مالک باید `git pull --ff-only origin development` و سپس `npm run build` را اجرا کند و Dashboard را در مرورگر تأیید کند.
+4. Dashboard تا پذیرش دستی مالک و بررسی Light/Dark و اندازه‌های نمایشگر partial می‌ماند.
+
+**حاکمیت:** فقط `development`؛ `main` دست‌نخورده؛ بدون merge/PR؛ بدون force push/reset مخرب؛ بدون انتشار production.
+
+
+## آخرین وضعیت CI و مرورگر Dashboard — footer-restored (2026-12-15)
+
+**development HEAD هنگام ثبت:** `75615ccfdac866f05d451bc11766eee7746f5cfb`
+**main:** `07fe48ae9e334db1a9d4c89b1adb380a08eaf424` — unchanged.
+**آخرین source code SHA:** `59dfdd96a940652fdc2e99e818f734633d0de0f0`; HEAD جاری فقط checkpoint docs را بعد از آن به‌روز کرده است.
+
+### نتایج تأییدشده
+- Dashboard/Workspace/Pricing/Accessibility Playwright: [run 49445437225](https://github.com/moeinmehrabanstarboy/lenya-ci-public/actions/runs/49445437225) روی `ec104249`: **completed/success**؛ setup، migration SQLite، Wayfinder، نصب وابستگی‌ها، Vite fixture server و Playwright کامل شدند.
+- Settings RTL/responsive/accessibility Playwright: [run 49445437191](https://github.com/moeinmehrabanstarboy/lenya-ci-public/actions/runs/49445437191) روی `ec104249`: **completed/success**؛ شامل اجرای responsive/accessibility و upload screenshots.
+- Formatter: [run 49445437268](https://github.com/moeinmehrabanstarboy/lenya-ci-public/actions/runs/49445437268) روی `ec104249`: **completed/success**؛ Oxfmt روی footer-restored TSX/CSS موفق شد و commit `59dfdd9` فقط قالب‌بندی همان دو فایل را انجام داد.
+- Security audit: [run 49445437435](https://github.com/moeinmehrabanstarboy/lenya-ci-public/actions/runs/49445437435) روی `ec104249`: **completed/success**.
+
+### تست‌های هنوز باز
+- Full SQLite run [49445514031](https://github.com/moeinmehrabanstarboy/lenya-ci-public/actions/runs/49445514031) روی exact source `59dfdd9`: در آخرین poll in progress؛ PHPUnit کامل SQLite در حال اجرا بود، سپس purchase integrity، workflow regression، migration rollback/reapply، static quality، OpenAPI، frontend contract tests، production build و loyalty regression اجرا خواهند شد.
+- MySQL 8.4 run [49445437185](https://github.com/moeinmehrabanstarboy/lenya-ci-public/actions/runs/49445437185) روی `ec10424`: migration موفق؛ complete Laravel suite در حال اجرا بود و نتیجهٔ نهایی هنوز ثبت نشده بود.
+- تست‌های live Qwen/Piper و assistant4 که skipped هستند success محسوب نمی‌شوند.
+- Build production روی exact source `59dfdd9` هنوز به مرحلهٔ خود در job اصلی نرسیده است؛ تا نتیجه نیامده سبز اعلام نشود.
+
+### وضعیت کاربر/سیستم محلی
+- این محیط نمی‌تواند به `127.0.0.1:8000` روی لپ‌تاپ مالک دسترسی داشته باشد؛ build یا بازبینی در WAMP کاربر ادعا نشده است.
+- برای دریافت نسخهٔ جدید باید مالک در مسیر پروژه، روی شاخه development و working tree تمیز، `git pull --ff-only origin development` اجرا کند و سپس frontend build را اجرا کند.
+- Node مورد استفاده CI نسخهٔ 22 است؛ Node 24 دستگاه مالک ممکن است کار کند، اما برای parity بهتر Node 22 ترجیح دارد.
+- Dashboard هنوز partial است تا build نهایی، مرور دستی مالک، Light/Dark و اندازه‌های display تأیید شوند.
+
+**اقدام بعدی:** اجرای `49445514031` و `49445437185` را تا پایان بررسی کن؛ در صورت failure log همان step را بخوان، سپس Checkpoint را با نتیجهٔ نهایی exact-SHA به‌روز کن. فقط development؛ main دست‌نخورده، بدون PR/merge.
+
+
+## نتیجهٔ اصلی frontend CI و production build — Dashboard premium (2026-12-15)
+
+**کد منبع آزموده‌شده:** `59dfdd96a940652fdc2e99e818f734633d0de0f0`
+**HEAD توسعه هنگام ثبت:** `2be188ae8fed965d963aead54d68c8f1b0cfe142` — این HEAD فقط Checkpoint مستندات را بعد از source SHA آزموده‌شده تغییر داده.
+**main:** `07fe48ae9e334db1a9d4c89b1adb380a08eaf424` — بدون تغییر.
+
+### مراحل موفق روی exact source SHA
+Full tests [49445514031](https://github.com/moeinmehrabanstarboy/lenya-ci-public/actions/runs/49445514031):
+- Full SQLite PHPUnit: success.
+- SQLite purchase receipt integrity: success.
+- SQLite workflow regression: success.
+- SQLite migrations rollback/reapply: success.
+- PHP/Node setup و Composer install: success.
+- Frontend dependencies و Wayfinder definitions: success.
+- Static quality: success.
+- Public OpenAPI contract lint: success.
+- Frontend contract tests: success — footer contract restoration، live tenancy metrics، selected-filter token/contrast assertions شامل هستند.
+- Frontend production build: success.
+- SQLite loyalty regression: در آخرین poll هنوز in_progress بود؛ به‌محض تکمیل نتیجهٔ کل run را recheck کن. skipped jobهای live Qwen/Piper و assistant4 یا staging load، successful محسوب نمی‌شوند.
+
+### شواهد مستقل مکمل
+- MySQL 8.4 run [49445437185](https://github.com/moeinmehrabanstarboy/lenya-ci-public/actions/runs/49445437185) روی `ec10424`: **completed/success**؛ migrations، complete Laravel suite و rollback/reapply موفق.
+- Dashboard/Workspace/Pricing/Accessibility Playwright [49445437225](https://github.com/moeinmehrabanstarboy/lenya-ci-public/actions/runs/49445437225) روی `ec10424`: **completed/success**.
+- Settings RTL/responsive/accessibility Playwright [49445437191](https://github.com/moeinmehrabanstarboy/lenya-ci-public/actions/runs/49445437191) روی `ec10424`: **completed/success**.
+- Security audit [49445437435](https://github.com/moeinmehrabanstarboy/lenya-ci-public/actions/runs/49445437435) روی `ec10424`: **completed/success**.
+- Formatter [49445437268](https://github.com/moeinmehrabanstarboy/lenya-ci-public/actions/runs/49445437268) روی `ec10424`: **completed/success**؛ commit `59dfdd9` فایل‌های Dashboard TSX/CSS را فقط format کرد.
+
+### وضعیت دقیق تحویل
+- Dashboard از نظر کد، قراردادهای frontend، static quality، OpenAPI و production build تأیید شده است.
+- Browser QA روی همان footer-restored UI پیش از format-only commit موفق شد.
+- تنها step باز در suite اصلی، SQLite loyalty regression است؛ باید تا complete شدن بررسی شود.
+- روی لپ‌تاپ مالک build یا مرور دستی `127.0.0.1:8000/dashboard` انجام نشده؛ من به localhost دستگاه او دسترسی ندارم.
+- پذیرش بصری دستی در دستگاه مالک، Light/Dark، viewportهای موبایل/تبلت/دسکتاپ و تأیید نهایی مالک همچنان لازم است. Dashboard در STATUS برابر partial می‌ماند تا این بازبینی واقعی انجام شود.
+
+### اقدام بعدی
+1. اجرای `49445514031` را تا پایان loyalty regression پیگیری و نتیجهٔ نهایی run را همین‌جا ثبت کن.
+2. مالک در لپ‌تاپ از شاخهٔ development به‌روز شود و build محلی/مرورگر را اجرا کند.
+3. بعد از دریافت screenshot یا شرح ایرادهای محلی، فقط همان بخش‌ها را روی development اصلاح کن.
+
+**حاکمیت:** فقط `development`؛ main `07fe48ae9e334db1a9d4c89b1adb380a08eaf424` دست‌نخورده؛ بدون PR یا Merge؛ بدون force push/reset مخرب؛ بدون انتشار production.
+
+
+## تأیید نهایی CI برای Dashboard — 2026-12-15
+
+- **Source SHA:** `59dfdd96a940652fdc2e99e818f734633d0de0f0`; full run [49445514031](https://github.com/moeinmehrabanstarboy/lenya-ci-public/actions/runs/49445514031) **completed/success**.
+- Full SQLite PHPUnit، purchase integrity، workflow regression، migrations rollback/reapply، static quality، OpenAPI lint، frontend contracts، frontend production build و loyalty regression همگی موفق.
+- MySQL 8.4 run [49445437185](https://github.com/moeinmehrabanstarboy/lenya-ci-public/actions/runs/49445437185) **completed/success**: migration، full Laravel suite و rollback/reapply موفق.
+- Dashboard/Pricing/Accessibility Playwright [49445437225](https://github.com/moeinmehrabanstarboy/lenya-ci-public/actions/runs/49445437225) **success**.
+- Settings RTL/responsive/accessibility Playwright [49445437191](https://github.com/moeinmehrabanstarboy/lenya-ci-public/actions/runs/49445437191) **success**.
+- Security audit [49445437435](https://github.com/moeinmehrabanstarboy/lenya-ci-public/actions/runs/49445437435) **success**.
+- آخرین توسعه در `development` و Checkpoint ادامه دارد؛ `main` همچنان `07fe48ae9e334db1a9d4c89b1adb380a08eaf424` و دست‌نخورده است.
+- **Remaining:** کاربر باید `git pull --ff-only origin development` و `npm run build` را در WAMP اجرا کند و Dashboard را شخصاً در viewportهای mobile/tablet/desktop، RTL، Light/Dark، keyboard و reduced motion ببیند. هیچ دسترسی به localhost دستگاه مالک وجود ندارد.
+- Dashboard تنها پس از بازبینی و تأیید مالک می‌تواند Completed شود؛ این نتیجه، پذیرش ۱۳۱ صفحه/۸۶ کامپوننت یا کل مأموریت HIG نیست.
+
+
+## حذف راهنماهای شناسه‌های خودکار — 2026-12-15
+
+شاخه: development  
+HEAD مبنا: 290079bd8699e42a104bb121ab164e830eff0260  
+main: 07fe48ae9e334db1a9d4c89b1adb380a08eaf424 — بدون تغییر و خارج از دامنه این اصلاح.  
+هدف: حذف توضیحاتی که صرفاً به کاربر می‌گویند شناسه/کد یک منبع به‌صورت خودکار ساخته می‌شود؛ نمایش خود شناسه‌های ایجادشده و راهنمایی‌های عملیاتیِ واقعاً لازم حفظ می‌شوند.
+
+### اصلاحات رابط کاربری
+- گیم‌نت: توضیحات تولید خودکار کد/شناسه ایستگاه، تعرفه، بسته زمانی و خدمت جانبی حذف شدند.
+- عملیات مشترک: توضیحات تولید خودکار شناسه طرف تجاری، واحد اندازه‌گیری، SKU کالا/خدمت و انبار حذف شدند.
+- هتلداری: توضیح تولید خودکار شناسه نوع اتاق حذف شد.
+- تولید: توضیحات شناسه خط تولید و ایستگاه کاری حذف شد؛ در راهنمای ساخت ایستگاه کاری نیز فقط دستور عملی ساخت از کارت همان خط باقی ماند.
+- پروژه‌ها و مالی: توضیحات شناسه پروژه و مرحله حذف شد؛ راهنمای مرکز هزینه فقط اقدام لازم برای انتخاب/ثبت مرکز هزینه را نگه می‌دارد.
+- توضیحات مستقل از شناسه‌سازی خودکار، مثل انتخاب شعبه، مجوزها و هشدارهای مربوط به داده/عملیات، حفظ شدند.
+
+### صحت تولید کد و آزمون نگهبان
+- منطق سرور دست‌نخورده است: مولد شناسه در تراکنش اجرا می‌شود و کد ایستگاه با پیشوند نوع دستگاه و scope همان شعبه ساخته می‌شود.
+- تست Feature موجود test_station_and_tariff_codes_are_generated_per_device_type_and_branch همچنان قرارداد تولید کد انواع ایستگاه و جداسازی شعبه‌ها را پوشش می‌دهد.
+- تست Frontend جدید tests/Frontend/Workspaces/automatic-resource-codes.test.mjs اضافه و به npm run test:frontend:contracts متصل شد تا این متن‌های راهنما دوباره وارد UI نشوند و قرارداد تولید کد شعبه‌ای حفظ شود.
+- اجرای تست‌های CI روی Commit این برش پس از ثبت تغییرات باید بررسی و نتیجه در checkpoint بعدی ثبت شود؛ در این نقطه نتیجه‌ای ادعا نشده است.
+
+### فایل‌های تغییرکرده
+- resources/js/pages/verticals/gaming/live/index.tsx
+- resources/js/components/workspaces/operations/operations-live-page.tsx
+- resources/js/pages/verticals/hospitality/live/index.tsx
+- resources/js/pages/workspaces/manufacturing/index.tsx
+- resources/js/pages/workspaces/projects/index.tsx
+- resources/js/pages/workspaces/projects/show.tsx
+- tests/Frontend/Workspaces/automatic-resource-codes.test.mjs
+- package.json
+- docs/DEVELOPMENT_CHECKPOINT.md
+
+### اقدام بعدی
+1. اجرای npm run test:frontend:contracts و php artisan test tests/Feature/Gaming/GamingSessionWorkflowTest.php --filter=test_station_and_tariff_codes_are_generated_per_device_type_and_branch روی همین SHA.
+2. اجرای formatter و npm run build؛ سپس نتیجهٔ CI کامل را بررسی کن.
+3. اگر تستی شکست خورد، فقط علت واقعی را در همین شاخه اصلاح و این checkpoint را به‌روز کن.
+
+حاکمیت: فقط development؛ بدون commit/push/merge روی main؛ بدون PR یا Merge؛ بدون force push/reset مخرب.
+
+
+## اصلاح نمایش فرم اصلاح نتیجه نشست گیم‌نت — 2026-12-15
+
+**شاخه:** `development`  
+**HEAD کد اصلاح رابط:** `9054fe9ff4cc1522fcc45cad1ce2e366d3906c30`  
+**HEAD تست قرارداد:** `78882016f44fea66842f6803fb5d3ab2be78e21f`  
+**HEAD قبل از ثبت این checkpoint:** `78882016f44fea66842f6803fb5d3ab2be78e21f`  
+**main:** `07fe48ae9e334db1a9d4c89b1adb380a08eaf424` — در این کار تغییری نکرده است.
+
+### اصلاح انجام‌شده
+- فرم «برنده اصلاح‌شده / بازنده اصلاح‌شده / دلیل اصلاح» دیگر به‌صورت باز و دائمی زیر نتیجه هر نشست نمایش داده نمی‌شود.
+- فرم در بارگذاری اولیه مخفی است؛ دکمه «اصلاح نتیجه» آن را باز می‌کند و دکمه در حالت باز به «بستن فرم اصلاح» تغییر می‌کند.
+- وضعیت باز/بسته برای هر نشست جدا نگهداری می‌شود و با `aria-expanded` و `aria-controls` دسترس‌پذیر است.
+- پس از ثبت موفق اصلاح، فرم بسته می‌شود؛ در صورت خطای سرور باز می‌ماند تا کاربر بتواند ورودی را اصلاح کند.
+- نمایش امکان اصلاح همچنان به مجوز `canCorrectMatchResults` و فعال‌بودن ثبت نتایج وابسته است.
+- خلاصه نتیجه معتبر سرور و تاریخچه اصلاحات حفظ شده‌اند؛ عملیات اصلاح سمت سرور و تاریخچه append-only تغییری نکرده‌اند.
+
+### فایل‌های تغییرکرده
+- `resources/js/pages/verticals/gaming/live/index.tsx`
+- `tests/Frontend/BusinessVerticals/vertical-contract.test.mjs`
+- `docs/DEVELOPMENT_CHECKPOINT.md`
+
+### بررسی و تست
+- بررسی قرارداد در سورس: state فرم، حالت مخفی اولیه، ARIA state، toggle مستقل نشست و بسته‌شدن پس از `onSuccess` همگی در بررسی مستقیم تطبیق داده شدند.
+- تست نگهبان جدید در `vertical-contract.test.mjs` اضافه شد تا بازبودن دائمی فرم و نبودن رفتار collapse دوباره وارد UI نشود.
+- اجرای واقعی Node/TypeScript و نتیجه CI هنوز تأیید نشده است. هنگام ثبت این checkpoint، workflowهای commit تست در حال صف/اجرا بودند:
+  - [tests — 49530410832](https://github.com/moeinmehrabanstarboy/lenya-ci-public/actions/runs/49530410832): pending
+  - [operations-mysql — 49530410810](https://github.com/moeinmehrabanstarboy/lenya-ci-public/actions/runs/49530410810): in_progress
+  - [security-audit — 49530410664](https://github.com/moeinmehrabanstarboy/lenya-ci-public/actions/runs/49530410664): in_progress
+
+### اقدام بعدی
+1. CI مربوط به `78882016f44fea66842f6803fb5d3ab2be78e21f` را تا پایان بررسی کن؛ به‌خصوص frontend contracts، production build، PHPUnit و MySQL.
+2. اگر formatter روی فایل‌ها commit قالب‌بندی جداگانه ساخت، HEAD و نسخه نهایی فایل را دوباره بررسی و همین checkpoint را با SHA جدید همگام کن.
+3. در صورت شکست تست، علت را از log همان step پیدا و فقط روی `development` اصلاح کن.
+4. بررسی بصری نهایی روی WAMP مالک هنوز انجام نشده است؛ پس از دریافت نسخه به‌روز، فرم باید ابتدا مخفی باشد، با دکمه باز شود و بعد از اصلاح موفق بسته شود.
+
+**حاکمیت:** فقط `development`؛ `main` دست‌نخورده؛ بدون PR یا merge؛ بدون force-push/reset مخرب یا انتشار production.
+
+
+## تکمیل markup اصلاح نتیجه و قالب‌بندی — 2026-12-15
+
+**شاخه:** `development`  
+**آخرین commit کد و قالب‌بندی:** `ed2a526769ef44dd4dd2cf4c04a797f2f90d1b4f`  
+**commit اصلاح ساختار JSX:** `addb6e21a1739c901b7d3fe7832b21d099f963d2`  
+**تست قرارداد:** `tests/Frontend/BusinessVerticals/vertical-contract.test.mjs`  
+**main:** `07fe48ae9e334db1a9d4c89b1adb380a08eaf424` — بدون تغییر.
+
+### وضعیت نهایی رابط
+- اصلاح‌کننده نتیجه به‌صورت یک فرم مخفی در DOM می‌ماند تا `aria-controls` هدف معتبر داشته باشد.
+- دکمهٔ «اصلاح نتیجه» فرم را باز/بسته می‌کند و مقدار `aria-expanded` با وضعیت واقعی همگام است.
+- فرم در بارگذاری اولیه مخفی است؛ پس از ثبت موفق نیز با reset شدن state بسته می‌شود.
+- history نتیجه و محدودیت مجوز backend دست‌نخورده هستند.
+
+### بررسی‌ها و CI
+- اجرای formatter روی فایل TSX و commit قالب‌بندی خودکار: [49530683245](https://github.com/moeinmehrabanstarboy/lenya-ci-public/actions/runs/49530683245) **success**.
+- بررسی مستقیم قراردادهای state/hidden/ARIA/toggle/close-after-success: همه تطبیق داده شدند.
+- اجرای tests.yml روی exact source commit `ed2a526769ef44dd4dd2cf4c04a797f2f90d1b4f` در زمان ثبت این یادداشت **pending** است؛ هنوز نتیجهٔ تست نهایی وجود ندارد.
+- یک اجرای پیشین formatter روی JSX قبل از اصلاح ساختار خطای parser را گزارش کرد؛ markup در commit `addb6e2` اصلاح شد و اجرای formatter بعدی موفق شد. آن failure تاریخی نباید به‌عنوان نتیجهٔ تست نسخه نهایی تلقی شود.
+
+### فایل‌های کد/تست
+- `resources/js/pages/verticals/gaming/live/index.tsx`
+- `tests/Frontend/BusinessVerticals/vertical-contract.test.mjs`
+- `docs/DEVELOPMENT_CHECKPOINT.md`
+
+### اقدام بعدی
+1. اجرای tests روی `ed2a526` را تا پایان دنبال کن و frontend contracts، production build، PHPUnit و migration checks را بررسی کن.
+2. اگر تست شکست خورد، log همان step را بخوان، علت را روی `development` اصلاح و checkpoint را دوباره sync کن.
+3. بازبینی واقعی در مرورگر WAMP مالک هنوز انجام نشده است؛ نتیجهٔ مورد انتظار: ابتدا فقط دکمه دیده شود، فرم با کلیک باز و پس از اصلاح موفق دوباره مخفی شود.
+
+**حاکمیت:** فقط `development`؛ `main` دست‌نخورده؛ بدون PR یا merge؛ بدون force-push/reset مخرب یا انتشار production.
+
+
+## تایمر زنده و محاسبهٔ لحظه‌ای عملیات زمان‌محور — 2026-12-15
+
+**شاخه:** `development`  
+**HEAD والد:** `8c01607f34666e919dfd7aab66ae6a4328288bda`  
+**main:** `07fe48ae9e334db1a9d4c89b1adb380a08eaf424` — بدون تغییر.  
+**هدف:** نمایش بی‌نیاز از Refresh برای مدت سپری‌شدهٔ فرایندهای زمان‌محور؛ محاسبه بر مبنای timestamp ثبت‌شدهٔ سرور، نه زمان بازشدن صفحه.
+
+### پیاده‌سازی
+- کامپوننت مشترک `LiveElapsedTime` هر ثانیه فقط نمایش را تازه می‌کند؛ مقدار مبنا از snapshot مدت سرور می‌آید و هیچ درخواست شبکه‌ای در هر ثانیه ارسال نمی‌شود.
+- گیم‌نت: تایمر و برآورد مبلغ زنده روی کارت ایستگاه و فهرست نشست‌ها نمایش داده می‌شود. محاسبه از snapshot تعرفه/بسته همان نشست، حداقل واحد، واحد صورتحساب، precision و rounding policy ارز استفاده می‌کند. فقط کاربران دارای مجوز مشاهده مالی مبلغ را می‌بینند.
+- هتلداری: مدت اقامت از `checked_in_at` تا اکنون زنده است و پس از `checked_out_at` ثابت می‌ماند. مبلغ folio/نرخ شبانه تغییر خودکار نمی‌کند.
+- تولید: مدت اجرای هر عملیات از `started_at` محاسبه و با `completed_at` متوقف می‌شود. ثبت هزینه و دفتر مالی خودکار یا تغییری نکرده‌اند.
+- رستوران: زمان سپری‌شده در وضعیت فعلی صف آشپزخانه از آخرین رویداد وضعیت معتبر محاسبه می‌شود؛ قیمت آیتم‌ها ثابت می‌ماند.
+- حقوق و دستمزد و ثبت‌های تاریخی با مدت دستی، تایمر باز ندارند و به‌زور به تایمر زنده تبدیل نشده‌اند.
+
+### محافظت‌های صحت و مالی
+- تایمر مرورگر صرفاً presentation است؛ مرجع شروع/پایان و محاسبه نهایی نشست گیم‌نت همچنان backend است.
+- پیش‌نمایش هزینه هیچ پرداخت، صورتحساب، ledger entry یا mutation سروری ایجاد نمی‌کند.
+- دادهٔ snapshot تعرفه/قیمت فقط تحت `canViewFinance` از backend ارسال می‌شود.
+- هزینه‌های هتلداری/رستوران/تولید به‌صورت مصنوعی ثانیه‌ای افزایش داده نمی‌شوند.
+
+### فایل‌های تغییرکرده
+- `resources/js/components/workspaces/core/LiveElapsedTime.tsx` (جدید)
+- `resources/js/lib/gaming-billing-preview.ts` (جدید)
+- `app/Services/Gaming/GamingCenterService.php`
+- `resources/js/pages/verticals/gaming/live/index.tsx`
+- `app/Services/Hospitality/HospitalityService.php`
+- `resources/js/pages/verticals/hospitality/live/index.tsx`
+- `app/Services/Manufacturing/ManufacturingService.php`
+- `resources/js/pages/workspaces/manufacturing/order.tsx`
+- `app/Services/Restaurant/RestaurantService.php`
+- `resources/js/pages/verticals/restaurant/orders/index.tsx`
+- `tests/Frontend/Workspaces/live-elapsed-time.test.mjs` (جدید)
+- `package.json`
+- `docs/DEVELOPMENT_CHECKPOINT.md`
+
+### اعتبارسنجی
+- تست قراردادی جدید به `npm run test:frontend:contracts` متصل شده و آزمون اجرایی BigInt پیش‌نمایش قیمت (واحد تعرفه، حداقل واحد، اضافه‌زمان بسته و گردکردن ارز) نیز به آن افزوده شده است.
+- CI، formatter، production build و تست‌های PHP برای این برش هنوز در انتظار اجرای commit هستند؛ نتیجه‌ای به‌عنوان موفق اعلام نشده است.
+- بررسی بصری روی مرورگر WAMP مالک نیز هنوز انجام نشده است.
+
+### اقدام بعدی
+1. اجرای full CI روی commit این برش را تا پایان بررسی کن؛ به‌خصوص frontend contracts، TypeScript، production build، PHPUnit و MySQL.
+2. هر خطا را از log همان step اصلاح کن و checkpoint را با SHA/نتیجهٔ واقعی به‌روز کن.
+3. پس از تأیید CI، مالک نسخه را روی WAMP به‌روزرسانی و تایمرها/برآورد گیم‌نت را در صفحات مربوط بررسی کند.
+
+**حاکمیت:** فقط `development`؛ `main` دست‌نخورده؛ بدون PR یا merge؛ بدون force-push/reset مخرب یا انتشار production.
+
+
+## پوشش فرمت خودکار فایل‌های تایمر زنده — 2026-12-15
+
+- CI روی برش اولیهٔ تایمر، پیش از رسیدن به تست‌های قرارداد و build، در `format:check:changed` گزارش داد که Oxfmt باید روی فایل‌های جدید/به‌روزشدهٔ تایمر اجرا شود.
+- workflow موجود `.github/workflows/ai-context-panel-format.yml` قبلاً فقط برخی از فایل‌های gaming/hospitality را پوشش می‌داد و component مشترک، billing helper، صف رستوران، صفحهٔ سفارش تولید و تست اختصاصی را هدف نمی‌گرفت.
+- path filter و target list همان workflow گسترش یافت تا این پنج مسیر نیز با نسخهٔ pinned `vite-plus` قالب‌بندی و verify شوند؛ workflow فقط روی `development` commit formatter می‌کند و سپس `tests.yml` را روی همان شاخه dispatch می‌کند.
+- این تغییر فقط پوشش formatter را اضافه می‌کند؛ هیچ منطق برنامه/مالی یا branch دیگری تغییر نکرد.
+- اعتبارسنجی formatter برای فایل‌های جدید هنوز منتظر اجرای workflow پس از این commit است. CI کامل روی SHA نهایی formatter نیز باید دوباره بررسی شود.
+
+- برای اجرای formatter پس از این اصلاح، خود فایل workflow نیز به push path filter افزوده شد؛ نتیجهٔ اجرا هنوز باید بررسی شود.
+
+- اجرای formatter بعد از گسترش targetها برای عیب‌یابی متوقف شد؛ به‌روزرسانی بعدی workflow نام دقیق فایل را قبل از فراخوانی Oxfmt چاپ می‌کند تا علت خروج غیرصفر به‌طور قطعی مشخص شود.
+
+- علت دقیق شکست formatter run `49534966937` شناسایی شد: ویرگول‌های انتهای مسیرهای تازه به‌عنوان بخشی از رشتهٔ Bash array تفسیر می‌شدند. پنج ورودی به‌صورت عنصر مستقل بدون ویرگول اصلاح شدند؛ run بعدی باید آن‌ها را با Oxfmt قالب‌بندی کند.
+
+
+## پوشش شیفت صندوق و توقف عملیات تولید — 2026-12-15
+
+- صندوق عملیات: شیفت‌های مالی از `opened_at` تا `closed_at`/اکنون مدت می‌گیرند؛ شیفت باز تایمر زنده دارد و شیفت بسته ثابت می‌ماند. داده همچنان فقط برای مجازهای مشاهده مالی خوانده می‌شود.
+- تولید: تایمر عملیات از شروع تا تکمیل محاسبه می‌شود، اما دوره‌های توقف و ادامهٔ سفارش (`status_pause` / `status_resume`) از زمان اجرای فعال کسر می‌شوند؛ در وضعیت سفارش متوقف، تایمر UI نیز می‌ایستد. در صورت لغو، مبنا `cancelled_at` است.
+- کامپوننت مشترک تایمر در تغییر وضعیت running/stopped مدت جمع‌شده را حفظ می‌کند و با snapshot تازهٔ سرور دوباره همگام می‌شود.
+- آزمون قراردادی به‌روزرسانی شد تا تایمر صندوق و کسر توقف‌های تولید را محافظت کند.
+- این اصلاحات روی HEAD `0c70f228` انجام شده‌اند؛ formatter/CI روی commit جدید هنوز باید اجرا و تأیید شوند.
+
+
+## رفع شکست تست‌های قرارداد و آخرین بررسی CI — 2026-12-15
+
+**شاخه:** `development`  
+**HEAD ورودی:** `180e52884ecf70e3631204bfc6a43f8c7354d3b7`  
+**main:** `07fe48ae9e334db1a9d4c89b1adb380a08eaf424` — بدون تغییر.
+
+### نتایج واقعی روی نسخه قبلی
+- Formatter run `49536685331` روی commit `5c6b658`: **success**.
+- MySQL run `49536685522` روی همان commit: **success**.
+- Security audit run `49536685394` روی همان commit: **success**.
+- تست‌های SQLite روی commit قالب‌بندی‌شدهٔ `180e528`: PHPUnit، purchase integrity، workflow regression، migration rollback/reapply، static quality و OpenAPI **success**.
+- همان اجرا در frontend contract tests شکست خورد؛ run: [49536814775](https://github.com/moeinmehrabanstarboy/lenya-ci-public/actions/runs/49536814775).
+- علت‌های مشخص‌شده: سه قرارداد قدیمی به شکل exact import/شرط قدیمی وابسته بودند؛ چند regex پس از قالب‌بندی Oxfmt با line-wrap تطبیق نداشتند؛ assertion تایمر و تفریق توقف نیز شکل نهایی کد را پوشش نمی‌دادند. منطق اصلی PHP/فرانت‌اند در این شکست‌ها گزارش خطای static یا PHPUnit نداشت.
+- اصلاحات تستی حاضر: import مبتنی بر helper با regex گروهی، کنترل کامل قرار گرفتن تمام ستون‌های مالی در spread مجوزدار، و regex مقاوم به line-wrap برای فرم نتیجه؛ تست تایمر/preview نیز با ساختار واقعی interval، optional-chain و عبارت‌های مالی/توقف هماهنگ شده است.
+- این به‌روزرسانی هنوز اجرا نشده؛ نتیجه‌ای برای آن پیشاپیش اعلام نمی‌شود.
+
+### فایل‌های تست تغییرکرده
+- `tests/Frontend/Assistant4/vertical-ux-contract.test.mjs`
+- `tests/Frontend/BusinessVerticals/vertical-contract.test.mjs`
+- `tests/Frontend/Workspaces/live-elapsed-time.test.mjs`
+
+### اقدام بعدی
+1. اجرای formatter و tests روی commit جدید را بررسی کن.
+2. هر شکست تازه را از log همان test اصلاح کن؛ production build فقط پس از عبور contract tests تأیید می‌شود.
+3. بازبینی مرورگر WAMP و همگام‌سازی محلی همچنان باز است.
+
+**حاکمیت:** فقط `development`؛ `main` دست‌نخورده؛ بدون merge یا PR.
+
+
+## گسترش تایمر زنده به صف انتظار و خانه‌داری — 2026-12-15
+
+**شاخه:** `development`  
+**HEAD والد:** `078ad60d349e89f4c1f47a77b572b120075b76c0`  
+**main:** `07fe48ae9e334db1a9d4c89b1adb380a08eaf424` — دست‌نخورده.
+
+### قابلیت‌های افزوده‌شده
+- صف گیم‌نت: مدت انتظار از `joined_at` تا شروع نشست (یا وضعیت نهایی ثبت‌شده) محاسبه می‌شود. در وضعیت‌های `waiting`، `ready` و `assigned` تایمر زنده است؛ با `in_session`/وضعیت نهایی متوقف می‌شود.
+- صف انتظار رستوران: زمان انتظار از `joined_at` زنده است و در وضعیت‌های `waiting` و `ready` ادامه می‌یابد؛ لغو با زمان رویداد مربوط freeze می‌شود.
+- خانه‌داری هتل: تایمر از نخستین رویداد انتقال به `in_progress` شروع می‌شود، در `inspection` همچنان ادامه دارد و با `completed_at` ثابت می‌شود. برای کارهای قدیمی که رویداد شروع واقعی ندارند، تایمر مصنوعی ساخته نمی‌شود.
+- هر سه قابلیت از همان `LiveElapsedTime` مشترک و timestampهای سمت سرور استفاده می‌کنند؛ به ازای هر ثانیه درخواست شبکه‌ای جدید ارسال نمی‌شود.
+- formatter workflow برای صفحه‌های جدید صف گیم‌نت و رزرو/صف رستوران نیز trigger/target دریافت کرد.
+- تست‌های قراردادی برای شروع/توقف تایمرها و محاسبه‌ی backend اضافه شدند.
+
+### فایل‌های تغییرکرده
+- `app/Services/Gaming/GamingCenterService.php`
+- `resources/js/pages/verticals/gaming/waitlist/index.tsx`
+- `app/Services/Restaurant/RestaurantService.php`
+- `resources/js/pages/verticals/restaurant/reservations/index.tsx`
+- `app/Services/Hospitality/HospitalityService.php`
+- `resources/js/pages/verticals/hospitality/live/index.tsx`
+- `tests/Frontend/Workspaces/live-elapsed-time.test.mjs`
+- `.github/workflows/ai-context-panel-format.yml`
+- `docs/DEVELOPMENT_CHECKPOINT.md`
+
+### اعتبارسنجی پیش از این برش
+- تست‌های SQLite، frontend contract، production build، static quality، OpenAPI و loyalty روی `078ad60d`: **success** (run `49565856013`).
+- formatter، security audit و MySQL روی والد `296648ce`: **success**.
+- تست‌ها و formatter این برش هنوز در انتظار اجرا هستند و موفق اعلام نمی‌شوند.
+
+### اقدام بعدی
+1. formatter و CI را روی commit جدید بررسی کن.
+2. خطاهای جدید را از logs اصلاح کن؛ build و تست‌های MySQL/SQLite را روی همان commit نهایی کنترل کن.
+3. بازبینی مرورگر WAMP و همگام‌سازی محلی همچنان باز است.
+
+**حاکمیت:** فقط `development`؛ بدون تغییر `main`؛ بدون merge یا PR.
+
+
+## پایداری assertion پس از Oxfmt — 2026-12-15
+
+- بازبینی فایل‌های قالب‌بندی‌شده نشان داد Oxfmt شرط running صف رستوران را روی چند خط شکسته است؛ assertion مربوط به آن با `\s*` نسبت به line-wrap مقاوم شد.
+- این تغییر فقط تست است؛ منطق تایمرها تغییر نکرده است.
+- formatter و CI برای این اصلاح مجدداً اجرا خواهند شد.
+
+
+## انعطاف تست‌های تایمر در برابر line-wrap کامپوننت‌ها — 2026-12-15
+
+- بازبینی نسخه‌ی قالب‌بندی‌شده نشان داد Oxfmt فراخوانی `includes` در صف گیم‌نت و شرط وضعیت خانه‌داری را چندخطی می‌کند.
+- assertionها اکنون whitespace و trailing comma را می‌پذیرند؛ منطق تولیدی دست نخورده است.
+- این اصلاح نیز باید از formatter و contract tests عبور کند؛ نتیجه‌ی آن هنوز باز است.
+
+
+## اصلاح آخرین assertion چندخطی تایمر خانه‌داری — 2026-12-15
+
+- Oxfmt شرط نمایش `task.elapsed_seconds !== null` را به دو خط شکسته بود؛ assertion متناظر به `\s*` تغییر کرد تا پس از قالب‌بندی نیز معتبر بماند.
+- فقط تست و Checkpoint تغییر کرده‌اند؛ منطق زمان‌سنج بدون تغییر است.
+- CI قبلی هنوز در حال اجرا بود و نتیجه‌ی قراردادها/ساخت برای این اصلاح مجدداً بررسی می‌شود.
+
+
+## وضعیت آماده برای دریافت محلی و بازبینی — 2026-12-15
+
+**شاخه:** `development`  
+**آخرین commit کد تأییدشده:** `463379adc3e1008f7046be6afe1860602bb0afd6`  
+**SHA شاخه main هنگام این بررسی:** `07fe48ae9e334db1a9d4c89b1adb380a08eaf424` — در این مأموریت تغییر نکرده است.  
+**نتیجه:** <strong>آمادهٔ دریافت محلی و بازبینی بصری</strong>؛ ادغام یا انتشار انجام نشده است.
+
+### CI روی commit دقیق `463379a`
+- `tests` — run [49570402270](https://github.com/moeinmehrabanstarboy/lenya-ci-public/actions/runs/49570402270): **success**
+  - PHPUnit کامل SQLite: success
+  - purchase integrity و workflow regression: success
+  - migration rollback/reapply: success
+  - static quality و OpenAPI: success
+  - frontend contract tests: success
+  - production frontend build: success
+  - loyalty regression: success
+  - browser E2E، بررسی axe و چرخهٔ واقعی action/form: success
+  - آزمون واقعی Persian Qwen tool-calls و Piper/Whisper round-trip: success
+- `operations-mysql` — run [49570402279](https://github.com/moeinmehrabanstarboy/lenya-ci-public/actions/runs/49570402279): **success**؛ migration و کل Laravel suite روی MySQL 8.4 و rollback/reapply موفق.
+- `security-audit` — run [49570402213](https://github.com/moeinmehrabanstarboy/lenya-ci-public/actions/runs/49570402213): **success**؛ Composer و npm audits موفق.
+- `development-frontend-format` — run [49570402063](https://github.com/moeinmehrabanstarboy/lenya-ci-public/actions/runs/49570402063): **success**؛ Oxfmt روی development موفق.
+- بارگذاری staging احراز هویت‌شده به‌علت نیاز به تنظیمات/دسترسی staging در این run به‌صورت gated و skipped باقی مانده؛ این مورد را تست موفق staging محسوب نکن.
+
+### قابلیت‌های زمان‌محور حاضر در شاخه
+- گیم‌نت: تایمر زنده نشست، نمایش زمان روی کارت ایستگاه و فهرست نشست‌ها و پیش‌نمایش مبلغ بر مبنای snapshot تعرفه/بسته، فقط برای دارای مجوز مالی.
+- صف انتظار گیم‌نت و رستوران: زمان انتظار زنده از timestamp ورود و توقف با وضعیت نهایی.
+- هتلداری: مدت اقامت و زمان کار خانه‌داری زنده، توقف در خروج/تکمیل.
+- تولید: تایمر عملیات؛ دوره‌های توقف سفارش از زمان فعال کسر می‌شود و هنگام توقف تایمر می‌ایستد.
+- عملیات/صندوق: مدت شیفت باز زنده و ثابت‌شدن مدت پس از بستن.
+- رستوران: زمان سپری‌شده در وضعیت فعلی سفارش زنده.
+- تایمرها از snapshot سمت سرور شروع می‌شوند و برای هر ثانیه polling شبکه ایجاد نمی‌کنند؛ مبلغ نهایی و ثبت‌های مالی فقط در backend باقی می‌ماند.
+
+### فایل‌ها و دامنهٔ این برش
+- کامپوننت مشترک `resources/js/components/workspaces/core/LiveElapsedTime.tsx`
+- محاسبهٔ پیش‌نمایش گیم‌نت `resources/js/lib/gaming-billing-preview.ts`
+- سرویس‌ها و صفحات Gaming، Hospitality، Manufacturing، Restaurant، Operations و صف انتظار.
+- تست‌های `tests/Frontend/Workspaces/live-elapsed-time.test.mjs` و قراردادهای موجود.
+- workflow قالب‌بندی توسعه و این Checkpoint.
+
+### باقی‌مانده
+1. کاربر روی سیستم محلی، فقط در صورت clean بودن working tree، آخرین `origin/development` را با fast-forward دریافت کند.
+2. `composer install` و `npm ci` و `npm run build` را در محیط محلی اجرا و دیتابیس را مطابق تنظیمات محلی بررسی کند.
+3. بازبینی بصری/عملکردی واقعی تایمرها را در صفحات گیم‌نت، صف‌ها، هتلداری، تولید و شیفت صندوق انجام دهد؛ مخصوصاً تغییر وضعیت pause/resume و refresh/بازگشت زبانه.
+4. هر ایراد مشاهده‌شده با مسیر صفحه، مراحل بازتولید و تصویر/لاگ به development برگردانده شود.
+
+**دستور محلی امن (پس از اطمینان از clean بودن working tree):**
+```powershell
+git switch development
+git fetch origin development
+git status --short
+git pull --ff-only origin development
+composer install
+npm ci
+npm run build
+php artisan optimize:clear
+php artisan serve --host=127.0.0.1 --port=8000
+```
+
+**حاکمیت:** فقط `development`؛ بدون commit/push/merge/rebase روی `main`؛ بدون ادغام PR؛ بدون اجرای migration روی داده‌های واقعی در این مرحله.
+
+
+## اصلاح محاسبه تناسبی مبلغ نشست گیم‌نت — 2026-12-15
+
+**شاخه:** `development`  
+**والد:** `b3f759412b2aea1298f7fd33324353e0e53a0636`  
+**main:** `07fe48ae9e334db1a9d4c89b1adb380a08eaf424` — بدون تغییر.
+
+### علت قطعی خطا
+- در `endSession` مدت نشست بر واحد تعرفه تقسیم و با `ceil` رو به بالا گرد می‌شد؛ همچنین `minimum_units_snapshot` کف یک یا چند واحد کامل را تحمیل می‌کرد.
+- برای نرخ ساعتی ۱٬۵۰۰٬۰۰۰ ریال، نشست ۲۹ ثانیه‌ای به اشتباه یک ساعت کامل (۱٬۵۰۰٬۰۰۰ ریال) محاسبه می‌شد.
+- پیش‌نمایش زنده همان `ceil` و حداقل واحد را تکرار می‌کرد.
+
+### قانون جدید
+- تعرفهٔ عادی: مبلغ = نرخ یک واحد × ثانیه‌های واقعی استفاده ÷ ثانیه‌های همان واحد؛ سپس فقط یک‌بار مطابق دقت و سیاست گردکردن ارز سازمان گرد می‌شود. برای صفر ثانیه مبلغ صفر است.
+- `minimum_units` قدیمی دیگر کف صورتحساب ایجاد نمی‌کند؛ فیلد در ذخیره‌سازی برای سازگاری باقی می‌ماند اما در محاسبه مصرف نمی‌شود و ورودی گمراه‌کننده‌اش از فرم تعرفه حذف شده است.
+- قیمت پایهٔ بسته زمانی ثابت می‌ماند؛ اضافه‌زمان پس از پایان بسته با نسبت ثانیه‌های واقعی محاسبه می‌شود.
+- Backend با `Decimal::multiply` و تقسیم صحیح رشته‌ای، و پیش‌نمایش با `BigInt` همان نسبت را محاسبه می‌کنند؛ هر دو فقط در precision و rounding policy ارز سازمان گرد می‌شوند.
+
+### نمونه گزارش‌شده
+- تعرفه: ۱٬۵۰۰٬۰۰۰ ریال برای ۶۰ دقیقه؛ مدت: ۲۹ ثانیه.
+- مبلغ خام: ۱۲٬۰۸۳٫۳۳۳...؛ با precision صفر و half-up برای IRR: **۱۲٬۰۸۳ ریال** (`12083.0000`).
+- مبلغ قبلی اشتباه: ۱٬۵۰۰٬۰۰۰ ریال.
+
+### آزمون‌های افزوده/اصلاح‌شده
+- Feature test: شروع نشست، گذشت دقیق ۲۹ ثانیه، پایان نشست، تطبیق مدت، charge_amount، bill و bill item با ۱۲٬۰۸۳ ریال؛ حتی با snapshot حداقل ۱۰۰ واحد، کف اعمال نمی‌شود.
+- Frontend runtime test: صفر ثانیه، ۲۹ ثانیه، یک ساعت کامل، ۶۱ ثانیه، بی‌اثر بودن minimum_units، اضافه‌زمان بسته و گردکردن half-up/half-even.
+- تست موجود بسته زمانی اصلاح شده تا اضافه‌زمان ۳۰ دقیقه برای تعرفه ۱۰ به‌ازای ۶۰ دقیقه، ۵ محاسبه شود، نه ۱۰.
+- CI، formatter، SQLite/PHPUnit، frontend contracts/build، MySQL و security audit برای commit این اصلاح هنوز باید اجرا شوند.
+
+### فایل‌ها
+- `app/Services/Gaming/GamingCenterService.php`
+- `resources/js/lib/gaming-billing-preview.ts`
+- `resources/js/pages/verticals/gaming/live/index.tsx`
+- `tests/Feature/Gaming/GamingSessionWorkflowTest.php`
+- `tests/Frontend/Workspaces/live-elapsed-time.test.mjs`
+- `docs/DEVELOPMENT_CHECKPOINT.md`
+
+### اقدام بعدی
+1. اجرای formatter و CI کامل روی commit جدید.
+2. اصلاح هر خطای گزارش‌شده و ثبت نتیجه واقعی در Checkpoint.
+3. پس از تأیید CI، به‌روزرسانی WAMP و مقایسه مبلغ لایو/نهایی در تست کنترل‌شده.
+
+**حاکمیت:** فقط `development`؛ بدون تغییر `main`؛ بدون merge یا PR؛ بدون migration تغییردهنده داده در این برش.
+
+
+## اصلاح escape خطای نحوی در آزمون محاسبه تناسبی — 2026-12-15
+
+- CI روی commit قالب‌بندی‌شده `d0c44bc` شروع PHPUnit را با `syntax error, unexpected token \\\ ` در خط ۱۵۱ فایل `GamingSessionWorkflowTest.php` متوقف کرد؛ همین syntax error باعث توقف suite MySQL نیز شد.
+- علت: نام کلاس `Schema` در تست با دو جداکنندهٔ namespace ثبت شده بود. دو نام `InvalidArgumentException` در helper جدید backend هم به یک جداکننده اصلاح شدند.
+- الگوی regex مبلغ در TypeScript نیز از دو backslash به escape صحیح نقطهٔ اعشار تغییر کرد؛ assertion تست متناظر اصلاح شد.
+- نتیجهٔ قبلی formatter موفق بود؛ تست‌های PHP در آن run هنوز اجرا نشده بودند. پس از این اصلاح commit، PHPUnit، frontend contracts/build، MySQL و security audit دوباره بررسی می‌شوند.
+
+
+## اصلاح دادهٔ تست صدور فاکتور اپراتور پس از حذف حداقل واحد — 2026-12-15
+
+- PHPUnit روی commit `e1410b2` تمام suite را اجرا کرد اما تست مجوز دریافت وجه یک انتظار legacy داشت: `activeSessionFixture` را بدون گذشت زمان بلافاصله می‌بست و همچنان انتظار مبلغ یک واحد کامل را داشت.
+- خود منطق جدید درست عمل کرد و مبلغ صفر برای مدت صفر برگرداند؛ تست دسترسی اپراتور برای حفظ هدفش به‌روزرسانی شد تا قبل از پایان، `started_at` را یک ساعت عقب ببرد و صورتحساب ۱۰ واحدی واقعی بسازد.
+- انتظار مجوز/پرداخت همان است؛ فقط دادهٔ زمانی fixture اصلاح شد. منطق محصول به حداقل‌واحد قدیمی برگردانده نشده است.
+- CI جدید باید SQLite، MySQL، frontend contract/build، formatter و security را روی HEAD تازه تأیید کند.
+
+
+- Static quality run `49581746850` found only a Pint `fully_qualified_strict_types` style issue on the regression test's Schema reference; it was changed to a normal `use Illuminate\\Support\\Facades\\Schema` import. Business logic and expected values did not change.
+
+
+## انتقال تاریخچه گیم‌نت به گزارش‌ها و نمایش مرحله‌ای نشست‌های تکمیل‌شده — 2026-12-15
+
+**شاخه:** `development`  
+**HEAD ورودی:** `8fd203d50b4b187a33ec85205975cee85bc5cd69`  
+**main:** `07fe48ae9e334db1a9d4c89b1adb380a08eaf424` — در این تغییر دست‌نخورده می‌ماند.
+
+### تغییرات
+- دو پنل «تاریخچه نشست‌ها» و «تاریخچه ایستگاه‌ها» از صفحه عملیات زنده گیم‌نت برداشته می‌شوند تا نشست‌های فعال، پایان نشست و دریافت وجه بدون اسکرول غیرضروری در دسترس باشند.
+- داده‌های رویداد از payload صفحه عملیات حذف و در گزارش گیم‌نت، با محدودسازی tenant/workspace/branch و فیلتر بازه گزارش خوانده می‌شوند.
+- تاریخچه نشست‌ها اکنون نشست‌های تکمیل‌شده را بر اساس `ended_at DESC` مرتب می‌کند؛ ۵ نشست آخر در بارگذاری اولیه نمایش داده می‌شود.
+- «۱۰ نشست قبلی» تعداد موارد بارگذاری‌شده را هر بار ۱۰ مورد افزایش می‌دهد و «تمام نشست‌ها» فهرست کامل بازه را بارگذاری می‌کند. بازگشت به «۵ نشست اخیر» نیز در دسترس است.
+- رویدادهای تغییر وضعیت نشست‌ها در بخش بازشونده و تاریخچه ایستگاه‌ها در پنل دارای اسکرول داخلی نمایش داده می‌شوند.
+- مبلغ نشست فقط برای کاربری برگردانده و نمایش داده می‌شود که مجوز مالی دارد؛ بدون این مجوز هیچ فیلد مبلغ در پاسخ تاریخچه قرار نمی‌گیرد.
+- تست‌های feature و frontend contract برای ترتیب جدیدترین نشست، سقف ۵ مورد اولیه، بارگذاری همه موارد، انتقال تاریخچه و اعتبارسنجی حد نمایش اضافه/به‌روزرسانی شده‌اند.
+
+### فایل‌های تغییرکرده
+- `resources/js/pages/verticals/gaming/live/index.tsx`
+- `app/Services/Gaming/GamingCenterService.php`
+- `app/Services/Workspaces/BuildVerticalOperationalReport.php`
+- `app/Http/Controllers/Workspaces/VerticalOperationalReportController.php`
+- `resources/js/components/verticals/reports/operational-reports-page.tsx`
+- `tests/Feature/VerticalReports/OperationalReportsTest.php`
+- `tests/Frontend/BusinessVerticals/vertical-contract.test.mjs`
+- `docs/DEVELOPMENT_CHECKPOINT.md`
+
+### اعتبارسنجی
+- CI روی این commit پس از push شاخه اجرا می‌شود؛ نتایج formatter، frontend contract/build، PHPUnit، MySQL و security audit هنوز تأیید نشده‌اند.
+- تست محلی WAMP و بازبینی بصری مرورگر در این محیط اجرا نشده‌اند.
+
+### اقدام بعدی
+1. اجرای CI روی commit جدید و اصلاح هر شکست از log واقعی.
+2. بازبینی نهایی report page در مرورگر محلی، مخصوصاً ۵ نشست اولیه، «۱۰ نشست قبلی»، «تمام نشست‌ها» و بازنشانی به ۵ مورد.
+3. ثبت نتایج قطعی CI در همین Checkpoint.
+
+**حاکمیت:** فقط `development`؛ بدون commit/push/merge/rebase روی `main`؛ بدون PR یا ادغام؛ بدون تغییر داده عملیاتی.
+
+
+## تأیید نهایی انتقال تاریخچه گیم‌نت و آزمون‌های نسخهٔ قالب‌بندی‌شده — 2026-12-15
+
+**شاخه:** `development`  
+**آخرین commit کد و رابط کاربری:** `f06e375df7b65fcbab0e5a138af7425eaff2c56e`  
+**commit والدِ اصلاح قالب‌بندی:** `69d910c524a8798542544965b2b7edbd5623737f`  
+**main:** `07fe48ae9e334db1a9d4c89b1adb380a08eaf424` — بدون تغییر.
+
+### نتیجهٔ نهایی روی HEAD دقیق `f06e375`
+- workflow تست `49590083171`: **success**.
+- PHPUnit کامل روی SQLite: **success**.
+- SQLite purchase receipt integrity: **success**.
+- SQLite workflow regression: **success**.
+- migration rollback/reapply روی SQLite: **success**.
+- static quality شامل Pint و بررسی TypeScript/فرانت‌اند: **success**.
+- lint قرارداد عمومی OpenAPI: **success**.
+- frontend contract tests: **success**.
+- production frontend build: **success**.
+- SQLite loyalty regression: **success**.
+- workflow قالب‌بندی توسعه `49589821075`: **success**؛ Oxfmt فایل گزارش مشترک را قالب‌بندی کرد و commit قالب‌بندی فقط روی `development` ثبت شد.
+- security audit `49588854176`: **success** روی commit `69d910c`؛ تغییرات بعدی صرفاً formatter/workflow بوده و dependencyها یا منطق PHP را تغییر نداده‌اند.
+- MySQL 8.4 workflow `49588854075`: **success** روی commit `69d910c`؛ migration، suite کامل Laravel و rollback/reapply موفق.
+- در workflow پیشین `49588854124`، آزمون مرورگر Assistant4 و axe، آزمون زندهٔ Persian Piper/Faster-Whisper و Qwen3.5 همگی **success** بودند؛ تنها failure آن اجرا عدم تطبیق Oxfmt فایل گزارش مشترک بود که با افزودن آن فایل به workflow formatter و اجرای مجدد formatter برطرف شد.
+
+### وضعیت قابلیت
+- تاریخچه نشست‌ها و ایستگاه‌ها از صفحه عملیات زنده خارج شده و به گزارش گیم‌نت منتقل شده‌اند.
+- نشست‌های تکمیل‌شده با زمان پایان نزولی مرتب می‌شوند؛ جدیدترین نشست در ردیف اول و با برچسب «آخرین نشست» مشخص است.
+- بارگذاری اولیه ۵ مورد است؛ «۱۰ نشست قبلی» تعداد را ده مورد افزایش می‌دهد و «تمام نشست‌ها» همه نشست‌های تکمیل‌شده در بازهٔ گزارش را می‌آورد. امکان بازگشت به ۵ نشست اخیر نیز وجود دارد.
+- تاریخچه رویدادهای تغییر وضعیت نشست در بخش بازشونده قرار دارد و فهرست رویدادهای ایستگاه ارتفاع مستقل/اسکرول داخلی دارد.
+- تمام queryها branch/tenant/workspace-scoped هستند و مقادیر مالی فقط با مجوز مالی در payload قرار می‌گیرند.
+- صفحه عملیات زنده دیگر query یا payload رویدادهای تاریخچه را دریافت نمی‌کند.
+
+### فایل‌های اصلی این تغییر
+- `resources/js/pages/verticals/gaming/live/index.tsx`
+- `app/Services/Gaming/GamingCenterService.php`
+- `app/Services/Workspaces/BuildVerticalOperationalReport.php`
+- `app/Http/Controllers/Workspaces/VerticalOperationalReportController.php`
+- `resources/js/components/verticals/reports/operational-reports-page.tsx`
+- `tests/Feature/VerticalReports/OperationalReportsTest.php`
+- `tests/Frontend/BusinessVerticals/vertical-contract.test.mjs`
+- `.github/workflows/ai-context-panel-format.yml`
+
+### باقی‌مانده
+1. بازبینی بصری روی WAMP محلی کاربر، به‌ویژه در مسیرهای Gaming Sessions و Gaming Reports.
+2. کنترل تعاملی تعداد ۵، افزایش ۱۰تایی، «تمام نشست‌ها»، بازگشت به ۵ مورد، فیلتر بازه تاریخ و حالت کاربر بدون مجوز مالی.
+3. در صورت مشاهده ایراد بصری یا کاربردی، ثبت مراحل بازتولید و ادامهٔ اصلاح روی `development`.
+
+**حاکمیت:** فقط `development`؛ `main` دست‌نخورده؛ بدون PR یا merge؛ بدون تغییر داده عملیاتی.
+
+
+## تکمیل مسیر بازگشت به صفحه اصلی دسته‌بندی‌های اقامت‌داری و گیم‌نت — 2026-12-15
+
+**شاخه:** `development`  
+**HEAD ورودی:** `023f58b904e6bedc5ad262c814d816bb38bc20cb`  
+**Commitهای این برش:** `a2cd8faeed59661e2c383b37be7f5851159f2f6d` و `8aaa6613c74be52759f7d59ad28ead4023384377`  
+**main هنگام شروع:** `07fe48ae9e334db1a9d4c89b1adb380a08eaf424` — بدون تغییر.
+
+### تغییرات
+- کامپوننت مشترک `VerticalHomeLink` برای نمایش لینک واضح و یکپارچه به صفحه اصلی هر دسته‌بندی اضافه شد.
+- در منوی صفحات عملیاتی اقامت‌داری، لینک «صفحه اصلی اقامت‌داری» به مسیر اصلی همان workspace و branch اضافه شد.
+- در منوی صفحات عملیاتی گیم‌نت، لینک «داشبورد گیم‌نت» به مسیر اصلی همان workspace و branch اضافه شد.
+- لینک بازگشت رزروها و صف انتظار گیم‌نت با همان کامپوننت مشترک یکدست شد.
+- صفحه گزارش گیم‌نت و اقامت‌داری نیز مقصد بازگشت صحیح را از route نام‌گذاری‌شده سمت سرور دریافت می‌کند؛ لینک عمومی «خانه Lenya» حفظ شده است.
+- مسیرهای GET، کنترل دسترسی، داده‌های عملیاتی و منطق مالی تغییر نکردند.
+
+### فایل‌های تغییرکرده
+- `resources/js/components/verticals/vertical-home-link.tsx` (جدید)
+- `resources/js/pages/verticals/hospitality/live/index.tsx`
+- `resources/js/pages/verticals/gaming/live/index.tsx`
+- `resources/js/pages/verticals/gaming/reservations/index.tsx`
+- `resources/js/pages/verticals/gaming/waitlist/index.tsx`
+- `resources/js/components/verticals/reports/operational-reports-page.tsx`
+- `app/Http/Controllers/Workspaces/VerticalOperationalReportController.php`
+- `tests/Frontend/BusinessVerticals/vertical-contract.test.mjs`
+- `docs/DEVELOPMENT_CHECKPOINT.md`
+
+### اعتبارسنجی
+- آزمون قراردادی فرانت‌اند برای لینک بازگشت صفحات تو‌در‌تو اضافه شد.
+- اجرای محلی تست/formatter در این محیط انجام نشد؛ دسترسی شبکه برای clone مخزن برقرار نبود. نتیجه CI پس از ثبت commit باید از اجرای واقعی بررسی شود.
+- بازبینی تعاملی نهایی مسیرهای اقامت‌داری، گیم‌نت و گزارش‌ها در WAMP کاربر همچنان باقی است.
+
+### اقدام بعدی
+1. اجرای frontend contract tests، formatter، TypeScript/build و آزمون‌های مرتبط CI روی HEAD جدید.
+2. بازبینی مسیرهای رزرو، صورتحساب، خانه‌داری و گزارش‌های اقامت‌داری و صفحات نشست‌ها، ایستگاه‌ها، رزروها، صف انتظار و گزارش‌های گیم‌نت.
+3. بررسی چیدمان لینک در اندازه کوچک و RTL در WAMP.
+
+**حاکمیت:** فقط `development`؛ `main` دست‌نخورده؛ بدون PR یا merge؛ هیچ تغییر برگشت‌ناپذیر یا داده عملیاتی انجام نشد.
+
+
+## کارت‌های جمع‌شونده برای فرم‌های عملیاتی اقامت‌داری — 2026-12-15
+
+**شاخه توسعه:** `development`  
+**HEAD کد اعتبارسنجی‌شده:** `f33ea98775f058377cd311a9520c0ee57bb7274a`  
+**main:** `07fe48ae9e334db1a9d4c89b1adb380a08eaf424` — بدون تغییر.
+
+### تغییرات انجام‌شده
+- کامپوننت مشترک `TaskDisclosure` در `resources/js/components/workspaces/core/TaskDisclosure.tsx` ساخته شد.
+- کارت‌های «تعریف نوع اتاق»، «ثبت اتاق فیزیکی»، «تعریف تعرفه اتاق»، «ثبت رزرو» و «ایجاد وظیفه خانه‌داری» در حالت اولیه جمع و مخفی هستند.
+- کلیک روی کل ردیف عنوان/توضیح/آیکون، فرم همان مأموریت را باز و بسته می‌کند؛ کنترل با صفحه‌کلید و focus ring نیز فراهم است.
+- تعداد موارد ثبت‌شده یا وضعیت مرتبط در خلاصه کارت نمایش داده می‌شود. در صورت خطای اعتبارسنجی، کارت مربوطه باز می‌شود.
+- فرم‌های موجود، فیلدها، payloadها، routeها، کنترل دسترسی و منطق ثبت تغییر نکرده‌اند. فهرست اتاق‌ها، تعرفه‌ها و صف وظایف همچنان در دسترس می‌ماند.
+- شماره اتاق همچنان در محدوده هر شعبه یکتا است: کنترل سمت سرویس حفظ شده و ایندکس یکتای دیتابیس `hosp_rooms_number_unique` نیز روی `tenant_id, workspace_id, branch_id, room_number` وجود دارد؛ تغییری در منطق بک‌اند یا migration انجام نشد.
+- قرارداد قدیمی تست سوییچر شعبه اصلاح شد تا حضور `VerticalHomeLink` پیش از سوییچر در صفحات گیم‌نت و اقامت‌داری را هم پوشش دهد.
+
+### فایل‌های تغییرکرده
+- `resources/js/components/workspaces/core/TaskDisclosure.tsx` (جدید)
+- `resources/js/pages/verticals/hospitality/live/index.tsx`
+- `resources/js/pages/verticals/gaming/live/index.tsx` (فقط قالب‌بندی Oxfmt)
+- `tests/Frontend/BusinessVerticals/vertical-contract.test.mjs`
+- `tests/Frontend/CoreWorkspace/core-workspace.test.mjs`
+- `.github/workflows/ai-context-panel-format.yml`
+- `docs/DEVELOPMENT_CHECKPOINT.md`
+
+### commitهای این برش
+- `d26dfeb81c0c3883a639dc87332864794fc0e8ac` — کامپوننت جمع‌شونده
+- `f1ef9fa968bda79a34b5cd14b2433e0657009416` — تبدیل فرم‌های عملیاتی
+- `de75330b990fb83e06b39e66c4f435842c0dc4c2` — تست قرارداد فرم‌ها و یکتایی اتاق
+- `367131f3aeb543206e923882b99d3747dde54f55` و `2b238a9020902be4c3478cbeda0a8da5acec5857` — تنظیم مسیرها و targetهای formatter
+- `581176586997afef4a9695e5063fa857bf68bc8f` — اصلاح مرز JSX کارت رزرو
+- `aef486f072ff9ee744b0086745bed5ac2ccebd5e` — قالب‌بندی Oxfmt
+- `f33ea98775f058377cd311a9520c0ee57bb7274a` — اصلاح قرارداد قدیمی سوییچر شعبه
+
+### اعتبارسنجی روی HEAD بالا
+- workflow قالب‌بندی فرانت‌اند `49607967003`: موفق.
+- workflow تست `49607966906`: موفق؛ شامل PHPUnit کامل SQLite، یکپارچگی خرید، regression گردش‌کار، rollback/reapply مهاجرت‌ها، static quality، OpenAPI lint، تست‌های قراردادی فرانت‌اند، build فرانت‌اند و loyalty regression.
+- آزمون مرورگر و Axe، آزمون inference/function calls مدل Qwen و round-trip فارسی Piper/Faster-Whisper در همان workflow: موفق.
+- security audit `49607967261`: موفق.
+- workflow MySQL 8.4 با شناسه `49607966999`: موفق؛ migrationها، suite کامل Laravel و rollback/reapply مهاجرت‌ها روی MySQL 8.4 تأیید شد.
+- یک اجرای موقت پیش از اصلاح قرارداد قدیمی CoreWorkspace شکست خورد؛ آزمون روی HEAD نهایی `f33ea98` پس از اصلاح موفق شد.
+- بازبینی بصری و تعاملی روی WAMP محلی کاربر در این محیط انجام نشده است.
+
+### اقدام بعدی
+1. کاربر شاخه `development` را روی WAMP به‌روز کند و کارت‌ها را در نمایش RTL دسکتاپ و موبایل بررسی کند.
+2. باز و بسته‌شدن هر پنج فرم، بازشدن خودکار در خطای اعتبارسنجی و ثبت اتاق با شماره تکراری در همان شعبه را در دیتابیس محلی بررسی کند.
+3. در صورت مشاهده ایراد بصری یا تعاملی در WAMP، مرحله بازتولید را ثبت و روی `development` اصلاح کند.
+
+**حاکمیت:** فقط `development`؛ `main` دست‌نخورده؛ بدون PR یا merge؛ هیچ داده عملیاتی یا migration تغییری نکرده است.
+
+
+## یکسان‌سازی کارت‌های فرم‌دار در داشبوردهای کسب‌وکار — 2026-12-15
+
+**شاخه:** `development`  
+**HEAD ورودی:** `d1b8ee1764d282791aef83c98789c74ad6375bd8`  
+**main هنگام شروع:** `07fe48ae9e334db1a9d4c89b1adb380a08eaf424` — بدون تغییر.
+
+### پیاده‌سازی
+- کامپوننت مشترک `BusinessTaskCard` اضافه شد. محتوا را به‌صورت بازگشتی بررسی می‌کند و تنها وقتی کارت حاوی فرم واقعی HTML است آن را به کارت جمع‌شونده تبدیل می‌کند.
+- کارت‌های بدون فرم همان ظاهر و رفتار عادی خود را حفظ می‌کنند؛ کارت‌های آماری و فهرست‌های فاقد فرم به‌اشتباه جمع نمی‌شوند.
+- عنوان و توضیح موجود کارت برای ردیف باز/بسته‌شدن استفاده می‌شود و محتوای فرم تا زمان درخواست کاربر مخفی است.
+- فرم‌های داخل `TaskDisclosure` موجود دوباره در disclosure دیگری پیچیده نمی‌شوند.
+- با وجود خطای اعتبارسنجی Inertia در صفحه، کارت‌های فرم‌دار باز می‌شوند تا پیام خطا و فیلدهای مربوطه پنهان نمانند.
+- این الگو در صفحات عملیات زنده گیم‌نت، رزروها و صف انتظار، اقامت‌داری، رستوران، فروشگاه، تولید و عملیات مشترک Workspace فعال شد.
+- endpointها، payloadها، قواعد اعتبارسنجی، سطح دسترسی، منطق مالی و دیتابیس تغییر نکردند.
+
+### صفحات تحت پوشش
+- `resources/js/pages/verticals/gaming/live/index.tsx`
+- `resources/js/pages/verticals/gaming/reservations/index.tsx`
+- `resources/js/pages/verticals/gaming/waitlist/index.tsx`
+- `resources/js/pages/verticals/hospitality/live/index.tsx`
+- `resources/js/pages/verticals/restaurant/live/index.tsx`
+- `resources/js/pages/verticals/restaurant/reservations/index.tsx`
+- `resources/js/pages/verticals/store/variants/index.tsx`
+- `resources/js/pages/verticals/store/live/purchase-payments/index.tsx`
+- `resources/js/pages/workspaces/manufacturing/index.tsx`
+- `resources/js/pages/workspaces/manufacturing/order.tsx`
+- `resources/js/components/workspaces/operations/operations-live-page.tsx`
+
+### فایل‌های مشترک و تست
+- `resources/js/components/workspaces/core/BusinessTaskCard.tsx` (جدید)
+- `resources/js/components/workspaces/core/TaskDisclosure.tsx`
+- `tests/Frontend/BusinessVerticals/vertical-contract.test.mjs`
+- `.github/workflows/ai-context-panel-format.yml`
+- `docs/DEVELOPMENT_CHECKPOINT.md`
+
+### اعتبارسنجی
+- تست قراردادی برای اطمینان از استفاده صفحات کسب‌وکار از wrapper مشترک و تشخیص کارت‌های حاوی فرم اضافه شد.
+- نتیجه formatter، تست‌های CI، build و امنیت پس از اجرای workflow ثبت می‌شود.
+- بازبینی ظاهری دسکتاپ/موبایل و RTL در WAMP محلی کاربر لازم است.
+
+### اقدام بعدی
+1. اجرای formatter و CI کامل روی commit این برش.
+2. بازبینی کارت‌های چندفرمی، فرم‌های داخل پرونده‌ها و بازشدن خودکار در خطای اعتبارسنجی روی WAMP.
+3. در صورت مشاهده کارت تو در تو یا فرم نامناسب برای جمع‌شدن، فقط همان ساختار با حفظ الگوی مشترک اصلاح شود.
+
+
+### تکمیل رفتار کارت و حفظ عملیات سربرگ
+- در کارت‌های فرم‌دار، عناصر عملیاتی موجود در `CardHeader` (مانند دکمه ویرایش یا افزودن) از کنترل باز/بسته‌شدن جدا نگه داشته می‌شوند و همچنان قابل کلیک هستند.
+- محتوای عنوان و توضیح از سربرگ قبلی استخراج می‌شود و سربرگ اصلی حتی در ساختارهای JSX تو‌در‌تو دوباره نمایش داده نمی‌شود.
+- فقط خطاهای اعتبارسنجی رندرشده در همان کارت باعث بازشدن خودکار آن کارت می‌شوند؛ خطای یک فرم دیگر، همه کارت‌های صفحه را باز نمی‌کند.
+- نمایش `CardContent` و wrapperهای درونی به‌صورت بازگشتی حفظ می‌شود تا فرم‌ها و کامپوننت‌های داخل آن‌ها جابه‌جا یا حذف نشوند.
+
+
+## پوشش سراسری کارت‌های عملیاتی فرم‌دار — ادامه تا 2026-12-15
+
+**HEAD ورودی این مرحله:** `6bd295b4446c13ff712025fb1e193bd7cac9ff50`  
+**main:** `07fe48ae9e334db1a9d4c89b1adb380a08eaf424` — بدون تغییر.
+
+### دامنهٔ تکمیل‌شده تا این checkpoint
+- primitive مشترک `Card` اکنون فرم‌های درون کارت را شناسایی می‌کند؛ کارت‌های فاقد فرم ظاهر عادی خود را حفظ می‌کنند.
+- پوشش workspace به شعب، اعضای شعبه، انتقال موجودی، بودجه‌ها، چک‌ها، یادآوری چک، Import/Export، حساب‌ها، دفترکل، وفاداری، حقوق و دستمزد، پیامک، فاکتور مالیاتی و وب‌هوک گسترش یافته است.
+- بخش‌های عملیاتی قبلی شامل گیم‌نت، اقامت‌داری، رستوران، فروشگاه و تولید نیز از همان الگو استفاده می‌کنند.
+- سربرگ فرم‌ها، توضیح و دکمه‌های عملیاتی خارج از کنترل کلیک باز/بسته‌شدن نگه داشته می‌شوند.
+- خطاهای رندرشده در خود کارت باعث بازشدن همان کارت می‌شوند؛ خطای یک فرم نباید تمام کارت‌های صفحه را باز کند.
+- تست‌های قراردادی برای wrapper سراسری، TaskDisclosure و صفحه‌های کسب‌وکار به‌روز شده‌اند.
+
+### اصلاح CI
+- `resources/js/components/ui/card.tsx` از targetهای formatter حذف شد؛ Oxfmt آن را با پیام ignored/excluded رد می‌کند.
+- فهرست مسیرهای formatter و هر دو آرایهٔ target با تمام فایل‌های اجرایی تغییرکرده از مقایسهٔ `0c3caeb` تا HEAD تکمیل شدند.
+
+### فایل‌های پوشش‌داده‌شده در این مرحله
+- `resources/js/components/workspaces/core/BusinessTaskCard.tsx`
+- `resources/js/components/workspaces/core/BusinessTaskSection.tsx`
+- `resources/js/components/workspaces/core/OrganizationSection.tsx`
+- `resources/js/components/workspaces/core/TaskDisclosure.tsx`
+- `resources/js/pages/workspaces/api-tokens/index.tsx`
+- `resources/js/pages/workspaces/bank-reconciliation/index.tsx`
+- `resources/js/pages/workspaces/branches/index.tsx`
+- `resources/js/pages/workspaces/branches/members/index.tsx`
+- `resources/js/pages/workspaces/branches/reports/index.tsx`
+- `resources/js/pages/workspaces/branches/transfers/index.tsx`
+- `resources/js/pages/workspaces/budgets/index.tsx`
+- `resources/js/pages/workspaces/cheques/aging.tsx`
+- `resources/js/pages/workspaces/cheques/index.tsx`
+- `resources/js/pages/workspaces/cheques/reminders.tsx`
+- `resources/js/pages/workspaces/data-exchange/import.tsx`
+- `resources/js/pages/workspaces/data-exchange/index.tsx`
+- `resources/js/pages/workspaces/financial-accounts/index.tsx`
+- `resources/js/pages/workspaces/financial-analytics/index.tsx`
+- `resources/js/pages/workspaces/financial-balances/index.tsx`
+- `resources/js/pages/workspaces/financial-reports/index.tsx`
+- `resources/js/pages/workspaces/ledger/index.tsx`
+- `resources/js/pages/workspaces/loyalty/index.tsx`
+- `resources/js/pages/workspaces/members/index.tsx`
+- `resources/js/pages/workspaces/payroll/components.tsx`
+- `resources/js/pages/workspaces/payroll/contract-revisions.tsx`
+- `resources/js/pages/workspaces/payroll/index.tsx`
+- `resources/js/pages/workspaces/sms/index.tsx`
+- `resources/js/pages/workspaces/tax-invoices/index.tsx`
+- `resources/js/pages/workspaces/webhooks/index.tsx`
+- `tests/Frontend/BusinessVerticals/vertical-contract.test.mjs`
+
+### وضعیت آزمون
+- workflow تست و build کامل روی HEAD جدید باید پس از اصلاح formatter نهایی شود.
+- بازبینی تعاملی RTL در WAMP محلی هنوز لازم است.
+
+### اقدام بعدی
+1. اجرای مجدد formatter، تست‌های قراردادی، build، security audit و MySQL روی HEAD تازه.
+2. بازبینی بصری فرم‌های چندگانه، header actionها، کارت‌های تو‌در‌تو و validation error.
+3. به‌روزرسانی نتیجهٔ واقعی CI در checkpoint پس از پایان آن.
+
+**حاکمیت:** فقط `development`؛ `main` دست‌نخورده؛ بدون merge.
+
+**حاکمیت:** فقط `development`؛ `main` دست‌نخورده؛ بدون PR یا merge؛ هیچ داده عملیاتی یا migration تغییری نکرده است.
+
+- صفحات «حافظه‌های مالیاتی» و «نمایش ارسال فاکتور» نیز به لیست formatter و پوشش کارت‌های فرم‌دار اضافه شدند.
+
+## یکپارچه‌سازی کارت‌های فرم‌دار — ادامه تا 2026-12-15
+
+**شاخه:** `development`  
+**HEAD کدنویسی هنگام ثبت:** `e7a9fe58118d889fccb29763d53ae7a96ba0f348`  
+**main:** `07fe48ae9e334db1a9d4c89b1adb380a08eaf424` — بدون تغییر.  
+**سیاست ادغام:** هیچ PR یا merge انجام نشده است.
+
+### کارهای تکمیل‌شده در این ادامه
+- کارت‌های فرم‌دار با primitive مشترک `Card` و `BusinessTaskCard` به الگوی باز/بسته‌شونده یکسان متصل شدند؛ کارت فاقد فرم ظاهر عادی خود را حفظ می‌کند.
+- برای کارت‌هایی که فرم HTML بیرون از کارت قرار دارد اما فیلدهای فرم درون کارت‌اند، prop صریح `forceCollapsible` افزوده شد؛ `OrganizationSection` در ساخت فضای کاری و ویرایش سازمان از آن استفاده می‌کند.
+- کارت ساخت پیش‌نویس اصلاحیه حقوق، فیلترهای گزارش حقوق، ثبت ورودی کارکرد و فرم تنظیمات فضای کاری به `BusinessTaskSection` منتقل شدند.
+- فرم‌های زمینه‌ای لغو/رد اصلاحیه و رد ورودی کارکرد به `TaskDisclosure` بازطراحی شدند؛ هنگام بازشدن فرم، بدنه برای ورود دلیل در ابتدا باز است.
+- کارت‌های فرم‌دار امور مالی شخصی و پرداختنی‌ها نیز در آزمون قراردادی به استفاده از `SectionCard` یا `Card` مشترک مقید شدند.
+- خطای JSX فرم ایجاد دسته‌بندی دفترکل برطرف شد و شرط مجوز `canManageWorkspaceWide` روی همان فرم حفظ شد.
+- تشخیص خطای اعتبارسنجی کارت از کارت‌های تو‌در‌تو عبور نمی‌کند تا خطای یک فرم، کارت والد را بی‌دلیل باز نکند.
+- import استفاده‌نشده `Filter` در گزارش‌های مالی حذف شد.
+
+### فایل‌های کدنویسی مستقیم این مرحله
+- `resources/js/components/ui/card.tsx`
+- `resources/js/components/workspaces/core/BusinessTaskCard.tsx`
+- `resources/js/components/workspaces/core/OrganizationSection.tsx`
+- `resources/js/pages/workspaces/ledger/index.tsx`
+- `resources/js/pages/workspaces/financial-reports/index.tsx`
+- `resources/js/pages/workspaces/payroll/corrections/index.tsx`
+- `resources/js/pages/workspaces/payroll/reports/index.tsx`
+- `resources/js/pages/workspaces/payroll/time-entries/index.tsx`
+- `resources/js/pages/workspaces/settings/edit.tsx`
+- `tests/Frontend/BusinessVerticals/vertical-contract.test.mjs`
+- `.github/workflows/ai-context-panel-format.yml`
+
+### ثبت‌های شاخه
+- `a452d858b6dcf0e59c3e0852f5625a9f70840788` — حفظ مجوز فرم دفترکل، مرز خطای کارت‌های تو‌در‌تو و حذف import بلااستفاده.
+- `9411c90e78593d4b56cdb43deba21d4747caf38a` و `6986fe00bb0a074a735e150481f2e3818b491200` — commitهای خودکار formatter روی `development`.
+- `f96e919ac48d7a499ff6d67875099025aace8ac3` — پوشش فرم‌های جامانده حقوق و تنظیمات.
+- `e7a9fe58118d889fccb29763d53ae7a96ba0f348` — جمع‌شدن کارت‌های سازمانی داخل فرم والد.
+
+### نتیجه آزمون در لحظه ثبت
+- Security audit روی `e7a9fe58118d889fccb29763d53ae7a96ba0f348`: موفق.
+- Formatter روی `e7a9fe58118d889fccb29763d53ae7a96ba0f348`: در حال اجرا.
+- اجرای کامل MySQL روی `e7a9fe58118d889fccb29763d53ae7a96ba0f348`: در حال اجرا.
+- workflow تست کامل روی `e7a9fe58118d889fccb29763d53ae7a96ba0f348`: در صف؛ اجرای قبلی روی commitهای واسط با push بعدی لغو شده است.
+- اجرای formatter و security روی commitهای قبلی این زنجیره موفق بوده‌اند؛ نتیجه آن‌ها جایگزین تست commit نهایی محسوب نمی‌شود.
+- اجرای دستی مرورگر در WAMP/RTL روی لپ‌تاپ کاربر انجام نشده است.
+
+### اقدام بعدی
+1. پیگیری workflowهای formatter، security، MySQL و تست کامل روی آخرین commit کدنویسی؛ رفع هر خطای واقعی و ثبت نتیجه.
+2. تطبیق دوباره HEAD و وضعیت `main` و تکمیل checkpoint پس از پایان CI.
+3. بازبینی بصری باز/بسته‌شدن، فرم‌های چندگانه، خطاهای اعتبارسنجی و RTL در WAMP محلی.
+
+**حاکمیت:** فقط `development`؛ `main` دست‌نخورده؛ بدون merge.
+
+## ادامهٔ یکپارچه‌سازی کارت‌های فرم‌دار — به‌روزرسانی 2026-12-15
+
+**شاخه:** `development`  
+**آخرین commit کدنویسی و قالب‌بندی‌شده:** `5db91c70b3d276289f195c3e656f1c24557431a0`  
+**main:** `07fe48ae9e334db1a9d4c89b1adb380a08eaf424` — دست‌نخورده.  
+**سیاست:** بدون PR و بدون merge.
+
+### ادامهٔ کار نسبت به checkpoint قبلی
+- تمام کارت‌های متکی به `Card` مشترک، وقتی در درخت فرزندان خود فرم HTML دارند، به `TaskDisclosure` تبدیل می‌شوند؛ کارت‌های بدون فرم ظاهر معمولی قبلی را حفظ می‌کنند.
+- `Card.forceCollapsible` و `BusinessTaskCard.forceCollapsible` برای کارت‌هایی اضافه شدند که کنترل‌های فرم داخل کارت‌اند اما عنصر `<form>` در والد صفحه است. این حالت در `OrganizationSection` استفاده شده است.
+- فرم‌های ساخت/ویرایش سازمان، فرم تنظیمات فضای کاری، ثبت کارکرد، فیلتر گزارش حقوق، اصلاح حقوق و فرم‌های لغو/رد آن‌ها به رفتار جمع‌شونده یکسان منتقل شدند.
+- امور مالی شخصی و پرداختنی‌ها نیز در آزمون قراردادی به کارت مشترک مقید شده‌اند.
+- `TaskDisclosure` با `forceMount` محتوای بسته را mount‌شده نگه می‌دارد تا مقادیر فرم‌های uncontrolled با بستن کارت پاک نشوند.
+- فرم ایجاد دسته‌بندی دفترکل مجوز `canManageWorkspaceWide` را حفظ می‌کند؛ خطاهای فرم تو‌در‌تو نیز کارت والد را بی‌دلیل باز نمی‌کنند.
+- formatter خودکار، قالب‌بندی فایل‌های مشترک و تست‌ها را کامل کرد.
+
+### فایل‌های مهم تغییرکرده
+- `resources/js/components/ui/card.tsx`
+- `resources/js/components/workspaces/core/BusinessTaskCard.tsx`
+- `resources/js/components/workspaces/core/TaskDisclosure.tsx`
+- `resources/js/components/workspaces/core/OrganizationSection.tsx`
+- `resources/js/pages/workspaces/ledger/index.tsx`
+- `resources/js/pages/workspaces/financial-reports/index.tsx`
+- `resources/js/pages/workspaces/payroll/corrections/index.tsx`
+- `resources/js/pages/workspaces/payroll/reports/index.tsx`
+- `resources/js/pages/workspaces/payroll/time-entries/index.tsx`
+- `resources/js/pages/workspaces/settings/edit.tsx`
+- `tests/Frontend/BusinessVerticals/vertical-contract.test.mjs`
+- `.github/workflows/ai-context-panel-format.yml`
+
+### ثبت‌های مرتبط در development
+- `a452d858b6dcf0e59c3e0852f5625a9f70840788` — اصلاح مجوز دفترکل و خطاهای کارت تو‌در‌تو.
+- `f96e919ac48d7a499ff6d67875099025aace8ac3` — گسترش پوشش حقوق و تنظیمات.
+- `e7a9fe58118d889fccb29763d53ae7a96ba0f348` — کارت‌های فرم سازمان.
+- `4b55d63261b327556c1a3b75507024e7137fcc0f` — قالب‌بندی مؤلفه‌های کارت.
+- `11643be8297028fc6eb2711ee7a24f746b3a183b` — حفظ مقادیر فرم هنگام بستن کارت.
+- `5db91c70b3d276289f195c3e656f1c24557431a0` — commit خودکار formatter.
+
+### آزمون‌ها و وضعیت واقعی
+- Security audit روی `11643be8297028fc6eb2711ee7a24f746b3a183b`: موفق.
+- Formatter روی همان commit: موفق؛ تغییرات قالب‌بندی در `5db91c70b3d276289f195c3e656f1c24557431a0` ثبت شد.
+- PHPUnit کامل SQLite: موفق.
+- SQLite purchase receipt integrity: موفق.
+- آزمون زندهٔ Piper/Faster-Whisper فارسی: موفق.
+- اجرای کامل MySQL روی `11643be8297028fc6eb2711ee7a24f746b3a183b`: در حال اجرا هنگام ثبت این checkpoint.
+- regressionهای SQLite در مرحلهٔ اجرا هستند.
+- اجرای تازهٔ tests روی `5db91c70b3d276289f195c3e656f1c24557431a0` در صف است؛ اجرای قبلی شامل jobهای browser/Qwen بود که هنگام ثبت commit قالب‌بندی جدید لغو و با HEAD جدید دوباره صف‌بندی شدند.
+- بازبینی تعاملی ظاهری/RTL در WAMP محلی کاربر هنوز انجام نشده است.
+
+### اقدام بعدی
+1. پیگیری اجرای MySQL و regressionهای SQLite و workflow تست روی `5db91c70b3d276289f195c3e656f1c24557431a0`.
+2. بررسی نتیجهٔ static quality، frontend contract tests و build؛ رفع خطاهای واقعی و اجرای مجدد روی HEAD نهایی.
+3. به‌روزرسانی این checkpoint با نتایج نهایی و کنترل دوبارهٔ SHA شاخه‌ها.
+4. بررسی بصری باز/بسته‌شدن، فرم‌های چندگانه، ماندگاری مقدارها و RTL در WAMP محلی.
+
+**حاکمیت:** فقط `development`؛ `main` دست‌نخورده؛ بدون merge.
+
+## نتیجهٔ نهایی یکپارچه‌سازی کارت‌های فرم‌دار — 2026-12-15
+
+**شاخهٔ کد تأییدشده:** `development`  
+**HEAD کد/تست‌شده:** `5915ddc35fe223b1f3d70834206de0d0821e85ea`  
+**main:** `07fe48ae9e334db1a9d4c89b1adb380a08eaf424` — بدون تغییر.  
+**Merge / PR:** انجام نشده است.
+
+### اصلاح نهایی بعد از checkpoint قبلی
+- import جاافتادهٔ `BusinessTaskSection` در `resources/js/pages/workspaces/cheques/index.tsx` اضافه شد؛ خطاهای TypeScript مربوط به چهار استفادهٔ این صفحه رفع شدند.
+- تست قراردادی کارت‌های سازمان به‌جای وابستگی به JSX تک‌خطی، با regex مقاوم در برابر قالب‌بندی چندخطی، `forceCollapsible` را بررسی می‌کند. شکست قبلی فقط از assertion شکننده بود؛ خودِ رفتار کارت درست بود.
+- formatter خودکار آخرین commit را بررسی و با موفقیت تکمیل کرد؛ تغییر اضافی نیاز نبود.
+
+### وضعیت CI روی HEAD کد `5915ddc35fe223b1f3d70834206de0d0821e85ea`
+همهٔ workflowهای مرتبط با همین commit موفق شدند:
+- Security audit: موفق.
+- Formatter: موفق.
+- تست‌های کامل SQLite / PHPUnit: موفق.
+- SQLite purchase receipt integrity: موفق.
+- SQLite workflow regression: موفق.
+- SQLite migration rollback/reapply: موفق.
+- TypeScript و static quality checks: موفق.
+- OpenAPI lint: موفق.
+- Frontend contract tests: **361 تست، 361 موفق، صفر شکست**.
+- Frontend production build: موفق.
+- SQLite loyalty regression: موفق.
+- Browser / Assistant 4 و axe validation: موفق.
+- Piper و Faster-Whisper round-trip فارسی: موفق.
+- Qwen3.5 Persian inference و tool calls: موفق.
+- Operations MySQL 8.4، تست کامل Laravel و migration rollback/reapply: موفق.
+
+### نتیجهٔ کار UI
+- کارت‌های فرم‌دار از primitive مشترک `Card` و `BusinessTaskCard` استفاده می‌کنند و با رفتار یکسان باز/بسته می‌شوند.
+- کارت‌های بدون فرم ظاهر عادی خود را حفظ می‌کنند.
+- فرم‌های سازمانی که فرم اصلی در والد است با `forceCollapsible` پوشش داده شده‌اند.
+- فرم‌های باقی‌ماندهٔ حقوق و دستمزد، گزارش‌ها، تنظیمات، چک‌ها، امور مالی شخصی و پرداختنی‌ها پوشش داده شده‌اند.
+- محتوای بستهٔ فرم‌ها mount باقی می‌ماند تا مقدارهای uncontrolled از بین نروند.
+- خطاهای validation فقط کارت مربوطه را باز می‌کنند؛ کارت‌های تو‌در‌تو به‌اشتباه والد را باز نمی‌کنند.
+- شرط مجوز فرم دسته‌بندی دفترکل حفظ شده است.
+
+### فایل‌های مهم در این مجموعه
+- `resources/js/components/ui/card.tsx`
+- `resources/js/components/workspaces/core/BusinessTaskCard.tsx`
+- `resources/js/components/workspaces/core/TaskDisclosure.tsx`
+- `resources/js/components/workspaces/core/OrganizationSection.tsx`
+- `resources/js/pages/workspaces/cheques/index.tsx`
+- `resources/js/pages/workspaces/ledger/index.tsx`
+- `resources/js/pages/workspaces/financial-reports/index.tsx`
+- `resources/js/pages/workspaces/payroll/corrections/index.tsx`
+- `resources/js/pages/workspaces/payroll/reports/index.tsx`
+- `resources/js/pages/workspaces/payroll/time-entries/index.tsx`
+- `resources/js/pages/workspaces/settings/edit.tsx`
+- `tests/Frontend/BusinessVerticals/vertical-contract.test.mjs`
+- `.github/workflows/ai-context-panel-format.yml`
+
+### کار باقی‌مانده
+- بازبینی تعاملی ظاهری/RTL و نگه‌داری مقدار فرم‌ها روی WAMP محلی کاربر هنوز از این محیط انجام نشده است و باید پس از pull کردن development بررسی شود.
+
+**حاکمیت:** فقط `development`؛ `main` دست‌نخورده؛ بدون merge.
+
+
+
+## اصلاح باز/بسته‌نشدن کارت‌های فرم‌دار — 2026-12-15
+
+**شاخه:** development  
+**HEAD قبل از اصلاح:** 4dcf0fd28975f19e2a5ee9e6f03c67ee153d5e05  
+**main:** 07fe48ae9e334db1a9d4c89b1adb380a08eaf424 — بدون تغییر.  
+**Merge / PR:** انجام نشده است.
+
+### علت ریشه‌ای
+- TaskDisclosure برای حفظ state فیلدها از CollapsibleContent با forceMount استفاده می‌کرد.
+- در Radix Collapsible، forceMount باعث present ماندن محتوا می‌شود؛ در این وضعیت محاسبه داخلی hidden آن نیز محتوا را باز نگه می‌دارد. چون فرم باید برای حفظ مقدارها mount بماند، صرف اتکا به پنهان‌سازی داخلی Radix کافی نبود و کارت در حالت بسته همچنان دیده می‌شد.
+
+### اصلاح انجام‌شده
+- ویژگی hidden={!isOpen} به CollapsibleContent افزوده شد تا وضعیت واقعی کارت بر نمایش محتوا اعمال شود.
+- ویژگی aria-hidden={!isOpen} اضافه شد تا محتوای بسته از درخت دسترس‌پذیری نیز کنار برود.
+- forceMount حفظ شد؛ بنابراین فرم از DOM حذف نمی‌شود و مقدارهای uncontrolled هنگام بستن کارت باقی می‌مانند.
+- تست قراردادی برای الزام هم‌زمان حفظ mount و پنهان‌سازی حالت بسته اضافه شد.
+
+### فایل‌های تغییرکرده
+- resources/js/components/workspaces/core/TaskDisclosure.tsx
+- tests/Frontend/BusinessVerticals/vertical-contract.test.mjs
+
+### نتیجهٔ تست
+- تست‌های CI، TypeScript، formatter و build باید روی commit نهایی این اصلاح اجرا و نتیجهٔ واقعی در همین checkpoint ثبت شود.
+- بازبینی تعاملی محلی در WAMP هنوز توسط کاربر انجام نشده است.
+
+### اقدام بعدی
+1. اجرای workflowهای development و بررسی نتیجهٔ تست قراردادها، TypeScript، formatter و build.
+2. در صورت موفقیت، کنترل نهایی SHA شاخه‌ها و ثبت نتیجهٔ CI.
+3. بررسی دستی باز و بسته‌شدن کارت و ماندگاری مقادیر فرم پس از دریافت آخرین development در WAMP.
+
+**حاکمیت:** فقط development؛ main دست‌نخورده؛ بدون PR یا merge.
+
+### Snapshot وضعیت CI هنگام آخرین بررسی — 2026-12-15
+- Security audit روی commit کد/تست 01974c1dc54988e6109865263a137587ea05022d: موفق.
+- Operations MySQL روی همان commit: در حال اجرا؛ هنوز نتیجه نهایی ثبت نشده است.
+- workflow اصلی tests روی همان commit: در صف اجرا.
+- workflow formatter روی همان commit: در صف؛ اجرای formatter مربوط به commit کد 76a4b61935a200129f433fcb8897ee4ac031f5e7 هنوز در حال اجرا بود.
+- تا لحظه ثبت این وضعیت، شکست جدیدی از این workflowها گزارش نشده؛ موفقیت نهایی تست‌ها هنوز تأیید نشده است.
+- commit 346bc45d6b9682e7111198197cae989ff5a2cb14 فقط checkpoint را پس از تغییرات کد/تست به‌روزرسانی کرده و تغییر اجرایی دیگری ندارد.
+
+### به‌روزرسانی اجرایی CI پس از بررسی دقیق Radix — 2026-12-15
+**آخرین HEAD شاخه هنگام ثبت:** `29f70badc85f1ecbd53c2f281d3fc83ed2e12d13`  
+**commit کد اصلاح:** `76a4b61935a200129f433fcb8897ee4ac031f5e7`  
+**commit تست قراردادی:** `01974c1dc54988e6109865263a137587ea05022d`  
+**main:** `07fe48ae9e334db1a9d4c89b1adb380a08eaf424` — بدون تغییر.
+
+- منبع کامپوننت Radix Collapsible بررسی شد: وقتی `forceMount` فعال است، محتوا در حالت بسته نیز present باقی می‌ماند؛ ویژگی `hidden={!isOpen}` صریح در `CollapsibleContent` نمایش را با state واقعی کنترل می‌کند، بی‌آنکه فرم unmount شود.
+- Security audit برای commit تست 01974c1: موفق.
+- اجرای formatter برای commit 01974c1: در حال اجرا؛ نتیجه نهایی ثبت نشده.
+- اجرای Operations MySQL برای commit 01974c1: migrationهای MySQL 8.4 موفق؛ suite کامل Laravel در حال اجرا.
+- اجرای workflow اصلی tests برای commit تست 01974c1: در صف.
+- اجرای tests برای commit کد 76a4: suite کامل PHPUnit SQLite، purchase receipt integrity، SQLite workflow regression و migration rollback/reapply موفق؛ static quality در حال اجرا.
+- تا لحظهٔ این ثبت، failure تازه‌ای در workflowهای جاری مشاهده نشد؛ نتیجه نهایی build/TypeScript/contract test و MySQL هنوز تأیید نشده است.
+- آزمون تعاملی مرورگر روی WAMP محلی کاربر از این محیط انجام نشده است؛ بعد از pull کردن development باید کلیک باز/بسته و ماندگاری مقدار فرم به‌صورت واقعی بررسی شود.
+
+**اقدام بعدی:** پیگیری workflowهای 01974c1، بررسی هر commit احتمالی formatter روی development، و ثبت نتیجه نهایی فقط پس از تکمیل اجراها.
+
+**حاکمیت:** فقط development؛ main دست‌نخورده؛ بدون PR یا merge.
+
+### Snapshot جدید تست‌ها — 2026-12-15
+- در workflow tests روی commit کد `76a4b61935a200129f433fcb8897ee4ac031f5e7`، موارد زیر موفق شدند: full SQLite PHPUnit، purchase receipt integrity، SQLite workflow regression، migration rollback/reapply، static quality، OpenAPI lint و frontend contract tests.
+- همان workflow در مرحلهٔ Build frontend است؛ این اجرای قدیمی‌تر، assertion افزوده‌شده در commit تست `01974c1dc54988e6109865263a137587ea05022d` را شامل نمی‌شود.
+- workflow اصلی tests روی commit تست `01974c1dc54988e6109865263a137587ea05022d` هنوز در صف است؛ اجرای formatter برای همین commit هنوز ادامه دارد.
+- اجرای MySQL 8.4 روی commit تست `01974c1dc54988e6109865263a137587ea05022d`: migrationها موفق و تست کامل Laravel در حال اجراست.
+- Security audit روی `01974c1dc54988e6109865263a137587ea05022d` موفق است.
+- تا این snapshot، خطای شکست جدیدی گزارش نشده است. build frontend، formatter و suite کامل MySQL/تست نهایی هنوز نتیجه نهایی ندارند.
+
+### نتیجه نهایی CI اصلاح کارت‌های فرم‌دار — 2026-12-15
+**شاخه:** development  
+**HEAD قبل از ثبت این نتیجه:** `21e03e4f4d0849c0281c3c865d92e7d3aa821bb2`  
+**main:** `07fe48ae9e334db1a9d4c89b1adb380a08eaf424` — بدون تغییر.  
+**commit دقیق کد/تست اعتبارسنجی‌شده:** `01974c1dc54988e6109865263a137587ea05022d`.
+
+همه workflowهای مرتبط روی commit `01974c1dc54988e6109865263a137587ea05022d` با موفقیت تکمیل شدند:
+- Security audit / Dependency vulnerability audit: موفق.
+- Formatter اختصاصی development / Oxfmt: موفق؛ مرحلهٔ commit formatter نیز موفق.
+- Full SQLite PHPUnit suite: موفق.
+- SQLite purchase receipt integrity: موفق.
+- SQLite workflow regression: موفق.
+- SQLite migration rollback/reapply: موفق.
+- Static quality checks: موفق.
+- OpenAPI lint: موفق.
+- Frontend contract tests: موفق.
+- Frontend production build: موفق.
+- SQLite loyalty regression: موفق.
+- Operations MySQL 8.4: migrations، full Laravel suite و migration rollback/reapply همگی موفق.
+- Assistant4 browser و axe validation: موفق.
+- Persian Piper / Faster-Whisper round-trip: موفق.
+- Qwen3.5 Persian inference و tool calls: موفق.
+
+### وضعیت نسخهٔ قابل دریافت محلی
+- مقایسهٔ commit `01974c1` تا HEAD فعلی نشان داد تنها فایل تغییرکرده در commitهای بعدی `docs/DEVELOPMENT_CHECKPOINT.md` بوده است؛ کد اجرایی نهایی دقیقاً همان کد CI-تأییدشده است.
+- اصلاح UI در `resources/js/components/workspaces/core/TaskDisclosure.tsx` شامل `forceMount` همراه با `hidden={!isOpen}` و `aria-hidden={!isOpen}` است؛ تست قراردادی همین رفتار را الزام می‌کند.
+- نسخه برای دریافت و بررسی محلی روی `development` آماده است. اجرای تعاملی روی مرورگر و WAMP لپ‌تاپ کاربر هنوز باید روی همان سیستم انجام شود.
+
+**اقدام بعدی:** دریافت fast-forward شاخهٔ development در `C:\\wamp64\\www\\lenya`، نصب dependencyهای frontend از lockfile، اجرای `npm run build` و بررسی دستی کارت‌ها.
+
+**حاکمیت:** فقط development؛ main دست‌نخورده؛ بدون PR یا merge.
+
+## انتقال پایان/تسویه نشست گیم‌نت از کارت ایستگاه — 2026-12-15
+
+**شاخه:** `development`  
+**HEAD کد/تست نهایی:** `6a29bd5425e359779ed3a7ffa70d7e1e6fc138f7`  
+**commit قبل از فرمت نهایی:** `6faa8c58270ce71efe25248e5a5e338f31c0b919`  
+**main:** `07fe48ae9e334db1a9d4c89b1adb380a08eaf424` — بدون تغییر.  
+**Merge / PR:** انجام نشده است.
+
+### شرح تغییر
+- در کارت هر ایستگاه دارای نشست فعال، دکمهٔ «توقف و پایان نشست» اضافه شد؛ بنابراین اپراتور برای پایان کار لازم نیست به پایین صفحه و فهرست نشست‌ها برود.
+- دکمه پنجرهٔ Dialog راست‌به‌چپ و واکنش‌گرا را باز می‌کند و اطلاعات نشست، زمان زنده و برآورد لحظه‌ای هزینه را نشان می‌دهد.
+- پیش از پایان، امکان افزودن خدمت جانبی و در دستگاه‌های billiard/playstation ثبت برنده و بازنده در همان پنجره در دسترس است.
+- پایان نشست از همان endpoint فعلی Backend، با revision و idempotency key انجام می‌شود. محاسبه زمان و مبلغ نهایی همچنان سمت سرور باقی مانده است.
+- پس از پاسخ سرور، پنجره باز می‌ماند و اطلاعات به‌روزشدهٔ صورتحساب، اقلام، مبلغ پرداخت‌شده و مانده را نمایش می‌دهد؛ پرداخت جزئی یا تسویه کامل در همان پنجره انجام می‌شود.
+- پنجره پس از افزودن خدمت، پایان نشست یا پرداخت به کمک حفظ state باز می‌ماند تا گردش کار بین مراحل قطع نشود.
+- کنترل دسترسی فعلی حفظ شده: پایان فقط با مجوز مدیریت، و پرداخت فقط با مجوز دریافت وجه در دسترس است؛ انتخاب حساب و دسته درآمد برای کاربران دارای مجوز مدیریت مالی الزامی باقی مانده است.
+- برای کاربر فاقد مجوز مشاهده مالی، مبلغ‌ها در UI نمایش داده نمی‌شود و Backend همچنان مرجع محاسبه و اعتبارسنجی است.
+- قرارداد تست فرانت‌اند برای وجود کنترل در کارت ایستگاه، Dialog، مسیرهای endpoint و حفظ state تقویت شد.
+
+### فایل‌های تغییرکرده
+- `resources/js/pages/verticals/gaming/live/index.tsx`
+- `tests/Frontend/BusinessVerticals/vertical-contract.test.mjs`
+- همین checkpoint برای ثبت نتیجه و تحویل کار.
+
+### نتایج واقعی اعتبارسنجی
+- روی HEAD نهایی `6a29bd5425e359779ed3a7ffa70d7e1e6fc138f7`، workflow اجرای کامل tests با موفقیت تمام شد:
+  - Full SQLite PHPUnit: موفق.
+  - SQLite purchase receipt integrity: موفق.
+  - SQLite workflow regression: موفق.
+  - SQLite migration rollback/reapply: موفق.
+  - Static quality checks: موفق.
+  - OpenAPI lint: موفق.
+  - Frontend contract tests: **361 موفق، صفر شکست**.
+  - Frontend production build: موفق.
+  - SQLite loyalty regression: موفق.
+- روی commit قبل از فرمت نهایی `6faa8c58270ce71efe25248e5a5e338f31c0b919`:
+  - Formatter توسعه: موفق.
+  - Security/dependency audit: موفق.
+  - Operations MySQL 8.4: migrations، full Laravel suite و migration rollback/reapply: موفق.
+- مقایسهٔ `6faa8c5` تا `6a29bd5` نشان داد commit نهایی فقط تغییرات قالب‌بندی formatter در همان دو فایل بالا دارد؛ کد اجرایی جدید دیگری به آن افزوده نشده است.
+- آزمون تعاملی واقعی روی WAMP/مرورگر لپ‌تاپ کاربر از این محیط قابل اجرا نبود؛ بنابراین ظاهر نهایی و کلیک‌های واقعی در سیستم محلی هنوز باید بررسی شوند. workflow مرورگر مستقل در اجرای نهایی این مأموریت اجرا نشده/skip بوده و نباید به‌عنوان آزمون بصری این صفحه تلقی شود.
+
+### وضعیت تحویل
+- نسخهٔ آمادهٔ دریافت برای آزمایش محلی روی `development` است.
+- در local repo کاربر، پیش از pull باید `git status --short --branch` بررسی شود؛ هیچ فایل محلی را reset، stash یا حذف نکن.
+- پس از تأیید working tree تمیز، دریافت با fast-forward و اجرای `npm ci`، `npm run build` و `php artisan optimize:clear` انجام شود.
+- آزمایش سناریو: شروع یک نشست آزمایشی روی ایستگاه آزاد؛ کلیک دکمه توقف در همان کارت؛ افزودن خدمت آزمایشی در صورت نیاز؛ ثبت پایان؛ کنترل بازشدن مرحله تسویه؛ ثبت پرداخت یا تسویه کامل و تأیید آزادشدن ایستگاه و به‌روزشدن صورتحساب از Backend.
+
+**اقدام بعدی:** دریافت HEAD نهایی `6a29bd5425e359779ed3a7ffa70d7e1e6fc138f7` در `C:\\wamp64\\www\\lenya` و آزمون دستی همین مسیر در مرورگر محلی. هر خطای واقعی حاصل از آزمایش محلی باید با همین checkpoint و روی development ادامه یابد.
+
+**حاکمیت:** فقط `development`؛ `main` دست‌نخورده؛ بدون PR یا merge.
+
+
+## اصلاح گردش پایان نشست و ثبت روش دریافت وجه — 2026-12-15
+
+**شاخه:** `development`  
+**HEAD پایه:** `d9b1902c1d3975121592daba35baba4e5894cd81`  
+**main:** `07fe48ae9e334db1a9d4c89b1adb380a08eaf424` — بدون تغییر.  
+**Merge / PR:** انجام نشده است.
+
+### علت‌های فنی بررسی‌شده
+- پایان نشست، endpoint مستقل از پرداخت است: Backend وضعیت نشست را `completed` می‌کند و فاکتور را می‌سازد؛ پرداخت فقط با endpoint پرداخت صورتحساب ثبت می‌شود. بنابراین نمایش «پرداخت‌نشده» بعد از پایان نشست تا زمان ثبت وجه، وضعیت حسابداری صحیح است.
+- فهرست داده‌ی صفحه فقط ۱۰۰ نشست آخر به‌علاوه نشست‌های فعال را برمی‌گرداند. نشست فعال پس از پایان از بخش active خارج می‌شد و ممکن بود با عبور از پنجره‌ی ۱۰۰تایی از props صفحه حذف شود؛ پنجره‌ی بازشده هم نشست را صرفاً با شناسه از همین آرایه پیدا می‌کرد.
+- اطلاعات روش دریافت در رکورد پرداخت از حساب مالی انتخاب‌شده (نوع cash/bank/wallet/other) قابل بازیابی است؛ UI قبلی فقط مبلغ و سند دفترکل را نشان می‌داد و نوع/نام حساب را نمایش نمی‌داد.
+
+### اصلاحات این برش
+- نگهداری Snapshot محلی نشست انتخاب‌شده و همگام‌سازی آن با props پاسخ Inertia پس از افزودن خدمت، پایان نشست و پرداخت.
+- پاک‌سازی هم‌زمان شناسه و Snapshot پنجره هنگام بستن.
+- اضافه‌شدن آخرین ۱۰۰ نشست تکمیل‌شده به payload عملیاتی، مستقل از ۱۰۰ نشست اخیر، تا نشست تازه‌پایان‌یافته پس از انتقال وضعیت از active از دست نرود.
+- نمایش روشن «روش دریافت وجه و حساب مقصد» در پنجره‌ی تسویه و مشخص‌کردن نوع حساب در گزینه‌ها: نقدی، حساب بانکی، کیف پول و سایر.
+- اضافه‌شدن روش دریافت و نام حساب مقصد به سابقه‌ی هر پرداخت برای کاربران دارای مجوز مشاهده مالی؛ برای کاربران فاقد مجوز، جزئیات مالی همچنان پنهان می‌ماند.
+- توسعه تست Feature برای چرخه پایان نشست → فاکتور پرداخت‌نشده → تسویه و نمایش روش دریافت؛ توسعه تست قراردادی فرانت‌اند برای نگهداری نشست و کنترل‌های روش پرداخت.
+
+### فایل‌های تغییرکرده
+- `resources/js/pages/verticals/gaming/live/index.tsx`
+- `app/Services/Gaming/GamingCenterService.php`
+- `tests/Feature/Gaming/GamingSessionWorkflowTest.php`
+- `tests/Frontend/BusinessVerticals/vertical-contract.test.mjs`
+- `docs/DEVELOPMENT_CHECKPOINT.md`
+
+### اعتبارسنجی
+- وضعیت اجرای تست‌ها و build این برش پس از commit در ادامه‌ی همین Checkpoint ثبت خواهد شد.
+- آزمون تعاملی روی مرورگر و WAMP محلی کاربر از این محیط قابل اجرا نیست؛ باید پس از دریافت نسخه‌ی جدید روی سیستم محلی آزمایش شود.
+
+**اقدام بعدی:** اجرای CI روی HEAD جدید؛ بررسی SQLite PHPUnit، تست Feature گیم‌نت، تست‌های قراردادی Frontend، build، formatter، MySQL و Security audit. سپس دریافت fast-forward روی `C:\\wamp64\\www\\lenya` و آزمون سناریوی PC در همان پنجره.
+
+**حاکمیت:** فقط `development`؛ `main` دست‌نخورده؛ بدون PR یا merge.
+
+
+## رفع صفحه سفید پایان نشست و تثبیت مسیر پرداخت در بخش نشست‌ها — 2026-12-15
+
+**شاخه:** `development`  
+**HEAD پایه:** `f4a50823ca42917fbe1b964582b06e82541b5682`  
+**main:** `07fe48ae9e334db1a9d4c89b1adb380a08eaf424` — بدون تغییر.  
+**Merge / PR:** انجام نشده است.
+
+### بررسی و علت‌یابی
+- ذخیره نتیجه برنده/بازنده برای نشست‌های بیلیارد و پلی‌استیشن در Backend با تست Feature موجود موفق است؛ پایان نشست PC نیز فاکتور را ایجاد و ایستگاه را آزاد می‌کند.
+- CI روی commit قالب‌بندی‌شده `f4a50823` فقط به‌دلیل یک assertion حساس به whitespace در تست Frontend شکست خورد؛ formatter عبارت `account.type` را به چند خط شکسته بود. خود تست‌های Backend، تست‌های workflow و MySQL روی برش قبلی موفق بودند.
+- برای حذف ریسک تغییر ناگهانی شاخه رندر پنجره حین refresh Inertia، Snapshot نشست انتخاب‌شده اکنون نسبت به نسخه prop موقت اولویت دارد.
+- بعد از پاسخ موفق پایان نشست، پنجره بسته می‌شود و کاربر مستقیم به صفحه نشست‌ها می‌رود؛ همان‌جا نشست تکمیل‌شده با فاکتور پرداخت‌نشده و کنترل ثبت پرداخت نمایش داده می‌شود. هیچ پرداخت خودکاری انجام نمی‌شود و ثبت وجه همچنان فقط با اقدام صریح کاربر و کنترل‌های مالی فعلی صورت می‌گیرد.
+- صفحه نشست‌ها به شناسه پایدار `gaming-sessions` مجهز شد تا پس از هدایت، به فهرست پرداخت هدایت/اسکرول شود.
+
+### فایل‌های تغییرکرده
+- `resources/js/pages/verticals/gaming/live/index.tsx`
+- `tests/Feature/Gaming/GamingSessionWorkflowTest.php`
+- `tests/Frontend/BusinessVerticals/vertical-contract.test.mjs`
+- همین Checkpoint.
+
+### تست‌های افزوده/اصلاح‌شده
+- تست UI قرارداد: Snapshot اولویت‌دار، بستن Dialog پس از موفقیت، هدایت به صفحه نشست‌ها، ماندگاری بخش پرداخت در نشست‌ها و نوع حساب دریافت.
+- تست Feature PC: پس از پایان و ایجاد فاکتور پرداخت‌نشده، صفحه Inertia عملیات باید بدون خطا render شود.
+- تست Feature بیلیارد و پلی‌استیشن: پس از ثبت برنده/بازنده و پایان نشست، صفحه Inertia باید بدون خطا render شود.
+- assertion مربوط به نوع حساب در تست UI برای line wrapping formatter مقاوم شد.
+
+### اعتبارسنجی
+- CI جدید برای این commit پس از ثبت اجرا می‌شود؛ نتایج SQLite PHPUnit، workflow regression، Frontend contracts، production build، MySQL 8.4، formatter و security audit باید پیش از تحویل محلی ثبت شوند.
+- اجرای واقعی مرورگر و WAMP کاربر از این محیط ممکن نیست؛ پس از دریافت باید مسیر PC و بیلیارد/PlayStation در مرورگر محلی تأیید شود.
+
+**اقدام بعدی:** اجرای CI روی HEAD جدید و اصلاح هر شکست؛ سپس دریافت fast-forward در `C:\\wamp64\\www\\lenya` و آزمون سناریوی stop → ثبت نتیجه (در صورت نیاز) → انتقال به نشست‌ها → پرداخت فاکتور.
+
+**حاکمیت:** فقط `development`؛ `main` دست‌نخورده؛ بدون PR یا merge.
+
+- پوشش تست مسیر دقیق هدایت پس از پایان نیز افزوده شد: route `workspaces.gaming.sessions` پس از پایان PC و پس از ثبت نتیجه بیلیارد/پلی‌استیشن باید با موفقیت render شود.
+
+
+## رفع صفحه سفید پایان نشست با هدایت اتمیک به فهرست پرداخت — 2026-12-15
+
+**شاخه:** `development`  
+**HEAD پایه:** `d91a725da1ce414c55aa36c10d0cbec068dca4fd`  
+**main:** `07fe48ae9e334db1a9d4c89b1adb380a08eaf424` — بدون تغییر.  
+**Merge / PR:** انجام نشده است.
+
+### اصلاح
+- علت ناپایداری مسیر رابط کاربری، ترکیب `preserveState: true` با شروع یک `router.visit` دوم داخل callback موفق درخواست پایان بود؛ این کار می‌توانست Dialog و صفحهٔ قبلی را در طول دو انتقال Inertia نگه دارد.
+- Backend اکنون پاسخ پایان نشست را مستقیماً به Route رسمی `workspaces.gaming.sessions` هدایت می‌کند؛ بنابراین فقط یک انتقال Inertia رخ می‌دهد و state صفحهٔ عملیات به صفحهٔ نشست‌ها نشت نمی‌کند.
+- فرانت‌اند دیگر درخواست navigation دوم ایجاد نمی‌کند؛ بعد از بارگذاری موفق صفحهٔ نشست‌ها فقط ناحیهٔ `gaming-sessions` را به دید می‌آورد.
+- منطق ثبت برنده/بازنده، افزودن خدمات جانبی، محاسبه سمت سرور و ثبت وجه تغییر نکرده است.
+- فاکتور بعد از اتمام همچنان عمداً `open` و پرداخت‌نشده می‌ماند؛ این وضعیت خطا نیست. صفحهٔ نشست‌ها باید فاکتور را برای ثبت پرداخت صریح نشان دهد.
+- تست‌های Feature اکنون مقصد Redirect PC و بیلیارد/PlayStation و وجود فاکتور `open` را بررسی می‌کنند. تست قراردادی فرانت‌اند نیز نبود navigation دوم و preserveState در handler پایان را الزام می‌کند.
+
+### فایل‌های تغییرکرده
+- `app/Http/Controllers/Workspaces/GamingCenterController.php`
+- `resources/js/pages/verticals/gaming/live/index.tsx`
+- `tests/Feature/Gaming/GamingSessionWorkflowTest.php`
+- `tests/Frontend/BusinessVerticals/vertical-contract.test.mjs`
+- `docs/DEVELOPMENT_CHECKPOINT.md`
+
+### اعتبارسنجی
+- اجرای CI برای commit اصلاحی پس از ثبت تغییرات در حال انتظار است.
+- آزمون تعاملی روی مرورگر/WAMP محلی کاربر از این محیط قابل اجرا نیست؛ باید پس از دریافت نسخهٔ جدید در سیستم محلی تأیید شود.
+
+**اقدام بعدی:** اجرای کامل workflowهای tests، MySQL 8.4، formatter و security audit؛ سپس pull کردن fast-forward شاخهٔ development و آزمون PC، بیلیارد و پلی‌استیشن از پنجرهٔ پایان تا صفحهٔ پرداخت.
+
+**حاکمیت:** فقط `development`؛ `main` دست‌نخورده؛ بدون PR یا merge.
+
+
+## آخرین نقطه ادامه — پایان نشست گیم‌نت — 2026-12-15 22:08 UTC
+
+**شاخه:** `development`  
+**آخرین HEAD بررسی‌شده:** `b77b882752bc7fedc98791e6011ed043537c7249`  
+**زنجیره اصلاح:** `d91a725` → `50402774` → `73020131` → `23607e1c` → `b77b8827`  
+**main:** `07fe48ae9e334db1a9d4c89b1adb380a08eaf424` — تأییدشده بدون تغییر.  
+**Merge / PR:** هیچ‌کدام ایجاد یا ادغام نشده‌اند.
+
+### وضعیت دقیق کار
+- پایان نشست اکنون از Backend مستقیماً به route نام‌گذاری‌شده `workspaces.gaming.sessions` Redirect می‌کند.
+- handler فرانت‌اند پایان نشست دیگر `preserveState` و navigation دوم `router.visit` ندارد؛ بعد از بارگذاری موفق صفحه نشست‌ها صرفاً روی `#gaming-sessions` اسکرول می‌کند.
+- پایان نشست، ثبت برنده/بازنده (برای بیلیارد و پلی‌استیشن)، ایجاد فاکتور، و ثبت پرداخت همچنان عملیات تفکیک‌شده‌اند.
+- فاکتور دارای مبلغ مثبت پس از پایان باید `open` باشد؛ پرداخت فقط با اقدام صریح اپراتور ثبت می‌شود.
+- آخرین commit قالب‌بندی `b77b8827` فقط import مربوط به Controller را در تست قرارداد به شکل چندخطی تغییر داد؛ Oxfmt و مرحله ثبت commit موفق شدند.
+
+### تست‌ها و CI
+- `tests` روی commit `7302013178a8968616e685a7fbd4932822210eb2`:
+  - Full SQLite PHPUnit: موفق.
+  - SQLite purchase-receipt integrity: موفق.
+  - SQLite workflow regression: موفق.
+  - SQLite migration rollback/reapply: موفق.
+  - Static quality checks و Frontend build: در آخرین بررسی در حال اجرا.
+- `operations-mysql` روی همان commit:
+  - اجرای migrationهای MySQL 8.4: موفق.
+  - Full Laravel suite روی MySQL 8.4: در آخرین بررسی در حال اجرا.
+- `security-audit` روی `73020131` و `23607e1c`: موفق.
+- Formatter روی `23607e1c`: موفق؛ commit قالب‌بندی روی development با موفقیت ثبت شد.
+- اجرای مجدد `tests` روی HEAD نهایی `b77b8827`: ایجاد شده و در آخرین بررسی pending بود؛ باید نتیجهٔ آن بازبینی شود.
+- اجرای Browser/WAMP واقعی در سیستم محلی کاربر از این محیط انجام نشده است.
+
+### فایل‌های این اصلاح
+- `app/Http/Controllers/Workspaces/GamingCenterController.php`
+- `resources/js/pages/verticals/gaming/live/index.tsx`
+- `tests/Feature/Gaming/GamingSessionWorkflowTest.php`
+- `tests/Frontend/BusinessVerticals/vertical-contract.test.mjs`
+- `docs/DEVELOPMENT_CHECKPOINT.md`
+
+### اقدام بعدی
+1. وضعیت نهایی runهای `49658642038` (SQLite/static/build)، `49658642056` (MySQL 8.4) و `49659255288` (tests روی HEAD قالب‌بندی‌شده) را بررسی و نتیجه را همین‌جا ثبت کن.
+2. اگر تستی شکست خورد، job log و گام شکست را بررسی و فقط همان مشکل را روی `development` رفع کن.
+3. پس از تأیید CI، کاربر می‌تواند HEAD فعلی development را با fast-forward دریافت و سناریوهای PC، بیلیارد و پلی‌استیشن را در مرورگر WAMP آزمایش کند.
+
+**حاکمیت:** فقط `development`؛ `main` دست‌نخورده؛ بدون PR یا merge.
+
+
+### تکمیل وضعیت اجرای CI — 2026-12-15 22:10 UTC
+- اجرای `development-frontend-format` با شناسه `49658876298` روی commit `23607e1c`: موفق؛ Oxfmt و commit قالب‌بندی به `b77b8827` هر دو موفق.
+- اجرای `security-audit` با شناسه `49658876243` روی `23607e1c`: موفق.
+- اجرای `tests` با شناسه `49658642038` روی `73020131`: مراحل full SQLite PHPUnit، purchase-receipt integrity، workflow regression، rollback/reapply migration، static quality، OpenAPI lint، Frontend contracts، frontend build و loyalty regression همگی موفق شدند. اجرای workflow پس از پایان این مراحل در cleanup متوقف و به‌عنوان cancelled ثبت شد؛ هیچ گام تستی شکست نخورده بود.
+- اجرای `operations-mysql` با شناسه `49658642056` روی `73020131`: migrationهای MySQL 8.4 موفق؛ full Laravel suite هنوز در حال اجرا بود.
+- اجرای مجدد `tests` با شناسه `49659255288` روی commit `b77b8827`: از صف خارج شد؛ full SQLite PHPUnit در آخرین بررسی در حال اجرا بود.
+- آخرین HEAD قبل از این ثبت: `534f85f3b4c8bd12140250d26821327794360c3d`. این به‌روزرسانی فقط مستندات Checkpoint را تغییر می‌دهد.
+- `main` همچنان روی `07fe48ae9e334db1a9d4c89b1adb380a08eaf424` بدون تغییر؛ هیچ PR یا merge انجام نشده است.
+
+## مأموریت اصلاح فرم رزرو هتل و راهنمای ساخت حساب مالی — 2026-12-15
+
+**دستیار:** مونرو  
+**شاخه اختصاصی:** `feature/hotel-reservation-payment-account-guide`  
+**مبنای شاخه هنگام ایجاد:** `development` در commit `6a29bd5425e359779ed3a7ffa70d7e1e6fc138f7`  
+**آخرین HEAD توسعه در زمان ثبت این checkpoint:** `d9b1902c1d3975121592daba35baba4e5894cd81`  
+**HEAD کد این مأموریت پیش از ثبت checkpoint:** `a385a57fb7dac0416aac2f8763cca11875915a75`  
+**main:** `07fe48ae9e334db1a9d4c89b1adb380a08eaf424` — بدون تغییر.  
+**Merge / Rebase / PR:** انجام نشده است.
+
+### وضعیت اجرا
+- شاخه از آخرین `development` موجود هنگام شروع ساخته شد. پس از ساخت شاخه، development فقط با یک commit مستندسازی جلو رفت؛ مقایسهٔ commitها نشان می‌دهد از زمان ایجاد شاخه، تنها فایل تغییرکرده روی development برابر `docs/DEVELOPMENT_CHECKPOINT.md` بوده و فایل اجرایی دیگری تغییر نکرده است.
+- برای جلوگیری از حذف وضعیت مأموریت اخیر گیم‌نت، آخرین نسخهٔ checkpoint در development پیش از افزودن این بخش به شاخه اختصاصی منتقل شد؛ محتوای مأموریت‌های قبلی نگه داشته شد.
+- پیاده‌سازی فرم پیش‌پرداخت و مسیر راهنمای حساب انجام شده، اما این مأموریت هنوز **آمادهٔ ادغام اعلام نمی‌شود**؛ اجرای تست‌های خودکار و تست تعاملی باقی مانده است.
+
+### شرح تغییرات انجام‌شده
+- فرم رزرو فقط یک `MoneyInput` برای پیش‌پرداخت دارد؛ نمایش تکراری مبلغ از پیش‌نمایش پایه حذف شد.
+- `showTomanEquivalent` فعال است. مقدار ورودی بدون تبدیل، در واحد اصلی فضای کاری به `deposit_amount` فرستاده می‌شود؛ تبدیل نمایشی تومان از پیاده‌سازی موجود `MoneyInput` و منطق عددصحیح آن استفاده می‌کند و منطق تبدیل موازی یا ممیز شناور جدیدی اضافه نشده است.
+- فهرست حساب‌های قابل انتخاب با ارز فضای کاری و محدودهٔ شعبه (حساب همان شعبه یا حساب سراسری) فیلتر می‌شود. در صورت وجود حساب، انتخاب عادی نمایش داده می‌شود و Popup راهنما نمایش داده نمی‌شود.
+- در حالت نبود حساب سازگار، پیام راهنما و دکمهٔ بازکردن Dialog نمایش داده می‌شود. Dialog از primitive موجود Radix استفاده می‌کند تا Escape، کنترل فوکوس و بستن استاندارد را حفظ کند؛ اندازه برای موبایل و دسکتاپ محدود شده است.
+- پیش از انتقال، تاریخ‌ها، اتاق و تعرفه، اطلاعات مهمان، نرخ مالیات، مبلغ و حساب پیش‌پرداخت در `sessionStorage` همان تب ذخیره می‌شود. پیش‌نویس اعتبارسنجی ساختاری دارد، پس از ۳۰ دقیقه منقضی می‌شود و بعد از بازیابی حذف می‌شود.
+- پس از بازگشت، اتاق و تعرفه با درخواست تازهٔ بررسی ظرفیت اعتبارسنجی می‌شوند؛ انتخاب قبلی فقط در صورت موجودبودن مجدد حفظ می‌شود. حساب تازه‌ساخته‌شده در صورت حضور در فهرست فعال و سازگار خودکار انتخاب می‌شود؛ در غیر این صورت کاربر پیام مناسب می‌بیند و می‌تواند حساب دیگری انتخاب کند.
+- ایجاد حساب از همان مسیر موجود `workspaces.financial-accounts.index/store` استفاده می‌کند. مسیر بازگشت فقط در صورت مطابقت با همان workspace، مسیر رزرو و شعبهٔ فعال پذیرفته می‌شود؛ scheme، host، userinfo و fragment رد می‌شوند تا open redirect ایجاد نشود.
+- صفحهٔ حساب‌های مالی، پس از ساخت حساب یا لغو ساخت، لینک واضح بازگشت به فرم رزرو نشان می‌دهد. جریان معمول ساخت حساب بدون `return_to` رفتار قبلی `back()` را حفظ می‌کند.
+- بازگشت فرم را ارسال نمی‌کند. ثبت رزرو فقط با اقدام کاربر انجام می‌شود و کنترل‌های موجود سمت سرور و idempotency حفظ شده‌اند.
+- اگر کاربر مجوز عملیات مالی نداشته باشد، ثبت پیش‌پرداخت با پیام دسترسی متوقف می‌شود و Popup ساخت حساب به‌اشتباه او را وارد مسیر غیرقابل‌دسترسی نمی‌کند.
+- انتخاب حسابی که از فهرست فعال/مجاز خارج شود در UI پاک می‌شود؛ اعتبارسنجی نهایی همچنان در Backend انجام می‌شود.
+
+### فایل‌های تغییرکرده
+- `resources/js/pages/verticals/hospitality/live/index.tsx`
+- `app/Http/Controllers/Workspaces/WorkspaceFinancialAccountController.php`
+- `resources/js/pages/workspaces/financial-accounts/index.tsx`
+- `tests/Frontend/Financial/money-input.test.mjs`
+- `tests/Feature/Financial/FinancialAccountTest.php`
+- `docs/DEVELOPMENT_CHECKPOINT.md` — همین بخش به انتهای checkpoint اضافه شده است.
+
+### Commitهای این مأموریت
+- `c5a3ba8bfc600aeaf8e357e6a87e6d299dd0910a` — پیاده‌سازی اولیهٔ فیلد یکتا، راهنما، حفظ پیش‌نویس و تست‌ها.
+- `31179753e0f48b293e52beb8bf226530ecb1381b` — کنترل مجوز پیش‌پرداخت و اصلاح قرارداد تست/اعتبارسنجی مسیر بازگشت.
+- `a385a57fb7dac0416aac2f8763cca11875915a75` — بهبود واکنش‌گرایی Dialog و راهنمای دسترسی در صفحه حساب‌ها.
+- Commit به‌روزرسانی checkpoint پس از این بخش ثبت می‌شود؛ HEAD نهایی شاخه در GitHub باید پس از update بررسی شود.
+
+### نتایج واقعی تست و اعتبارسنجی
+- تست جدید فرانت‌اند به `tests/Frontend/Financial/money-input.test.mjs` افزوده شده است؛ **اجرا نشده**.
+- تست یکپارچهٔ PHP برای بازگشت امن، ایجاد حساب IRR و ردکردن URL خارجی به `tests/Feature/Financial/FinancialAccountTest.php` افزوده شده است؛ **اجرا نشده**.
+- `fetch_commit_workflow_runs` برای commit کد نتیجه‌ای برنگرداند و status check ثبت‌شده‌ای برای commit شاخه موجود نبود. علت قابل مشاهده: workflow اصلی `tests.yml` شاخه‌های `main`، `development`، `feat/**` و چند شاخهٔ مشخص را پوشش می‌دهد، اما نام شاخهٔ این مأموریت `feature/**` است؛ بنابراین push فعلی CI خودکار را فعال نکرده است.
+- تلاش برای clone شاخه به محیط موقت جهت اجرای تست محلی با خطای DNS در دسترسی به `github.com` متوقف شد. در این محیط تست‌های PHPUnit، TypeScript، frontend contract، build و مرورگر اجرا نشدند.
+- بررسی ایستای امنیتی انجام شد: مسیر بازگشت به همان workspace و branch فعال محدود است؛ مسیر خارجی پذیرفته نمی‌شود؛ پیش‌نویس فقط در sessionStorage و با عمر محدود نگه داشته می‌شود؛ بازگشت موجب submit خودکار یا ثبت تراکنش نمی‌شود. این بررسی جایگزین تست اجرایی یا audit وابستگی‌ها نیست.
+- هیچ تستی که اجرا نشده، موفق اعلام نشده است.
+
+### کارهای باقی‌مانده
+1. اجرای `npm run test:frontend:contracts` و تأیید تست جدید و قراردادهای موجود.
+2. اجرای `npm run types:check`، `npm run check` و `npm run format:check:changed`؛ رفع خطاهای واقعی و ثبت نتیجه.
+3. اجرای `npm run build`.
+4. اجرای تست‌های مرتبط PHP، حداقل `tests/Feature/Financial/FinancialAccountTest.php` و `tests/Feature/Hospitality/HospitalityReservationWorkflowTest.php`.
+5. اجرای audit وابستگی‌های Composer و npm و بررسی مجوزهای عملیات مالی.
+6. آزمون تعاملی در مرورگر روی حالت بدون حساب، یک حساب، چند حساب، لغو ساخت، ایجاد حساب، حساب غیرفعال/حذف‌شده، و نمایش موبایل/دسکتاپ؛ کنترل فوکوس و Escape نیز بررسی شود.
+7. پس از اتمام، نتایج واقعی همین بخش تکمیل و checkpoint دوباره به‌روز شود.
+
+**اقدام بعدی دقیق:** به آخرین HEAD همین شاخه برگرد، فایل‌های تغییرکرده را بازبینی کن، سپس تست‌های frontend و PHP و TypeScript/build را در محیطی که dependencyها در دسترس‌اند اجرا کن؛ بر اساس خروجی واقعی رفع اشکال کن. تا زمان تأیید تست‌ها، شاخه فقط برای ادامهٔ توسعه و بازبینی فنی نگه داشته شود.
+
+**حاکمیت:** فقط `feature/hotel-reservation-payment-account-guide`؛ به `development` یا `main` merge/rebase نشود؛ `main` دست‌نخورده بماند؛ PR ساخته نشود مگر با اجازهٔ صریح مالک.
+
+
+## پیگیری و اعتبارسنجی نهایی مأموریت رزرو هتل — 2026-12-15
+
+**شاخه اختصاصی:** `feature/hotel-reservation-payment-account-guide`  
+**آخرین commit کد و تست تأییدشده در CI:** `ffb1f80cf911656b6eff623f23323ab841435d93`  
+**HEAD شاخه پیش از این ثبت Checkpoint:** `ffb1f80cf911656b6eff623f23323ab841435d93`  
+**آخرین HEAD شاخه development هنگام این بررسی:** `f4a50823ca42917fbe1b964582b06e82541b5682`  
+**HEAD شاخه main:** `07fe48ae9e334db1a9d4c89b1adb380a08eaf424` — بدون تغییر.
+
+### وضعیت شاخه و مقایسه با development
+- شاخهٔ این مأموریت از merge-base برابر `6a29bd5425e359779ed3a7ffa70d7e1e6fc138f7` مستقل مانده است.
+- مقایسهٔ فعلی با development: این شاخه ۹ commit جلو و ۳ commit عقب است. تغییرات توسعه پس از merge-base مربوط به گیم‌نت و Checkpoint آن هستند: `app/Services/Gaming/GamingCenterService.php`، `resources/js/pages/verticals/gaming/live/index.tsx`، `tests/Feature/Gaming/GamingSessionWorkflowTest.php`، `tests/Frontend/BusinessVerticals/vertical-contract.test.mjs` و `docs/DEVELOPMENT_CHECKPOINT.md`.
+- این تغییرات در حوزهٔ مأموریت حاضر نیستند؛ برای حفظ جدایی شاخه و جلوگیری از تغییرات خارج از دامنه، هیچ merge، rebase یا cherry-pick انجام نشده است.
+- شاخهٔ main تغییر نکرده و هیچ PR یا mergeای ساخته/اجرا نشده است.
+
+### اصلاحات تکمیلی پس از Checkpoint اولیه
+- بازیابی پیش‌نویس تا زمان موفقیت بررسی دوبارهٔ ظرفیت، اطلاعات ذخیره‌شده را حفظ می‌کند. در شکست درخواست ظرفیت، داده‌های بازیابی‌شده از بین نمی‌روند و با بارگذاری دوباره امکان تلاش مجدد وجود دارد.
+- پس از بازیابی موفق، کلید پیش‌نویس از sessionStorage و پارامترهای موقت از نشانی صفحه پاک می‌شوند؛ پیش‌نویس خراب، منقضی یا غیرقابل‌خواندن نیز به‌صورت امن مدیریت می‌شود.
+- تست قراردادی فرانت‌اند به‌جای بررسی رشتهٔ escape‌شده، خودِ بخش پیش‌نمایش پایه را کنترل می‌کند تا عدم تکرار مبلغ پیش‌پرداخت را واقعی‌تر بررسی کند؛ همچنین ارسال مقدار اصلی ارز فضای کاری را کنترل می‌کند.
+- مسیرهای CI برای `feature/**` به workflowهای `tests.yml`، `operations-mysql.yml` و `security-audit.yml` اضافه شدند. Workflow فرمت نیز شاخهٔ اختصاصی این مأموریت را پوشش می‌دهد تا formatter و تست‌ها روی push اجرا شوند.
+- بازبینی منطق سرور تأیید کرد پیش از ثبت دفترکل، حساب پیش‌پرداخت باید متعلق به tenant و workspace جاری، فعال، هم‌ارز ارز رزرو و متعلق به همان شعبه یا سراسری باشد؛ مجوز `finance.manage` نیز سمت سرور اعمال می‌شود.
+- در تست یکپارچهٔ ساخت حساب، دو خطای مربوط به بازیابی رکورد و نوع شیء نتیجه اصلاح شدند؛ نسخهٔ نهایی تست داخل اجرای کامل PHPUnit با موفقیت گذشت.
+
+### نتایج نهایی CI روی commit کد `ffb1f80cf911656b6eff623f23323ab841435d93`
+- **SQLite PHPUnit:** موفق — ۱٬۲۱۹ تست، ۱۰٬۲۵۳ assertion، ۱۳ مورد Skip؛ بدون خطا.
+- **تست‌های رگرسیون SQLite:** موفق؛ تست‌های یکپارچگی مالی/عملیاتی، جریان Hospitality، migration rollback/reapply و Loyalty تکمیل شدند. تست Loyalty نیز ۸ مورد و ۵۷ assertion موفق داشت.
+- **Static quality و PHPStan / TypeScript:** موفق.
+- **Frontend contract tests:** موفق.
+- **Build فرانت‌اند:** موفق.
+- **OpenAPI lint:** موفق.
+- **فرمت Frontend با Oxfmt:** موفق؛ اجرای formatter در شاخهٔ اختصاصی با موفقیت انجام شد.
+- **MySQL 8.4:** موفق — ۱٬۲۱۸ تست موفق، ۱ مورد Skip و ۹٬۷۲۰ assertion؛ migrationها و rollback/reapply نیز موفق بودند.
+- **Security audit:** موفق؛ ممیزی وابستگی‌های Composer و npm هر دو بدون شکست workflow تمام شدند.
+
+### اجرای CI و پیوندها
+- Tests / SQLite / Frontend / Build: [run 49651501358](https://github.com/moeinmehrabanstarboy/lenya-ci-public/actions/runs/49651501358)
+- MySQL 8.4: [run 49651501501](https://github.com/moeinmehrabanstarboy/lenya-ci-public/actions/runs/49651501501)
+- Security audit: [run 49651501417](https://github.com/moeinmehrabanstarboy/lenya-ci-public/actions/runs/49651501417)
+- Frontend formatter: [run 49650721999](https://github.com/moeinmehrabanstarboy/lenya-ci-public/actions/runs/49650721999)
+
+### موارد باقی‌مانده برای آزمون روی سیستم محلی
+- اجرای تعاملی با دادهٔ واقعی محلی از این محیط ممکن نیست. پس از checkout شاخه روی WAMP، مسیرهای زیر باید در مرورگر کنترل شوند: رزرو با پیش‌پرداخت و بدون حساب سازگار؛ نمایش و بستن Dialog با Escape و کنترل فوکوس؛ انتقال به ساخت حساب؛ بازگشت با حفظ نام/تماس مهمان، تاریخ‌ها، تعداد نفرات، اتاق/تعرفه و مبلغ؛ انتخاب خودکار حساب تازه‌ساخته‌شده؛ رد حساب غیرفعال، ارز ناسازگار یا شعبهٔ نامعتبر؛ حالت بدون مجوز مالی؛ و نمایش موبایل/دسکتاپ.
+- پس از آزمون دستی، هر باگ جدید فقط روی همین شاخه رفع و دوباره تست می‌شود. در حال حاضر هیچ مورد CI باز یا شکست‌خورده‌ای برای commit تأییدشده باقی نمانده است.
+
+**وضعیت پس از ادغام:** ادغام با `development` انجام شد. تست‌های CI commit ادغام در این لحظه هنوز pending/in progress هستند؛ نتایج CI شاخهٔ مبدأ پیش از ادغام موفق بودند.
+
+**اقدام بعدی:** پس از ادغام، روی سیستم محلی شاخه `development` را با `git pull --ff-only origin development` به‌روز کنید (فقط در صورت clean بودن working tree)، سپس `composer install`، `npm ci`، `php artisan migrate` و `npm run build` را اجرا کرده و سناریوهای رزرو/پیش‌پرداخت را در مرورگر آزمایش کنید.
+
+**حاکمیت:** ادغام feature به `development` انجام شده است؛ `main` دست‌نخورده مانده و هیچ PR ساخته نشده است.
+
+
+## ثبت ادغام مأموریت رزرو هتل در development — 2026-12-15
+
+- **Merge commit:** `b09bb0c9577f7f0b12e85767d61e4173388685e7`
+- **والد اول (development پیش از ادغام):** `4b50cb72d0d86dc32de070d6e8d849d791df217b`
+- **والد دوم (شاخه مأموریت):** `cf90d0405f9358ad3af8fd01e0a8b3699f480b60`
+- ادغام با merge commit دووالدی انجام شد؛ هیچ rebase یا force push استفاده نشد.
+- تغییرات Gaming و Checkpointهای تازهٔ development حفظ شدند؛ تغییرات رزرو هتل و workflowهای CI از شاخهٔ مأموریت نیز وارد شدند.
+- شاخهٔ feature دست‌نخورده باقی مانده و همچنان برای مرجع و بازبینی در دسترس است.
+- **main:** `07fe48ae9e334db1a9d4c89b1adb380a08eaf424` — تأیید شد که تغییر نکرده است.
+- **CI شاخهٔ مبدأ پیش از ادغام:** SQLite/full tests، MySQL 8.4، frontend/static/build، formatter و security audit همگی موفق بودند.
+- **CI commit ادغام:** Security audit موفق شد؛ workflowهای tests و MySQL 8.4 در صف/حال اجرا بودند و formatter توسعه نیز در حال اجرا بود. نتیجهٔ نهایی این اجراها باید جداگانه بررسی شود؛ نتیجهٔ pending/in progress موفق تلقی نمی‌شود.
+- آزمون تعاملی نهایی روی WAMP محلی کاربر همچنان باقی است.
+
+**اقدام محلی:** در `C:\\wamp64\\www\\lenya` ابتدا `git status --short` را بررسی کنید؛ اگر working tree پاک است، `git switch development` و سپس `git pull --ff-only origin development` اجرا شود. پس از دریافت، `composer install`، `npm ci`، `php artisan migrate` و `npm run build` و آزمون دستی رزرو/پیش‌پرداخت انجام شوند.
+
+
+## پیگیری گیم‌نت پس از تغییرات هم‌زمان development — 2026-12-15 22:12 UTC
+
+- پس از commit `b77b8827`، شاخه `development` با merge commit `b09bb0c9577f7f0b12e85767d61e4173388685e7` از `feature/hotel-reservation-payment-account-guide` جلو رفت. این merge را دستیار این مأموریت ایجاد نکرده و آن را نیز revert نکرده است.
+- مقایسهٔ diff نشان داد merge مذکور فایل‌های `app/Http/Controllers/Workspaces/GamingCenterController.php`، `resources/js/pages/verticals/gaming/live/index.tsx` و تست‌های Gaming را تغییر نداده است؛ تغییرات مربوط به Workflowها، فرم رزرو هتل، حساب‌های مالی و Checkpoint هستند.
+- commit بعدی `02744d85d1165bccee0d9e02b4c5ef1702e253da` فقط Checkpoint را دربارهٔ merge به‌روز کرده است؛ در نتیجه کد گیم‌نت همان کدِ تست‌شده در `b77b8827` باقی مانده است.
+- روی `b77b8827`، job کیفیت شامل full SQLite PHPUnit، purchase receipt integrity، workflow regression، migration rollback/reapply، static quality، OpenAPI lint، Frontend contracts، frontend build و loyalty regression با نتیجهٔ موفق پایان یافت؛ workflow کلی به علت push هم‌زمان بعدی در سطح run به `cancelled` تغییر کرد.
+- MySQL 8.4 کامل روی `73020131` موفق شد: migrationها، full Laravel suite و rollback/reapply موفق.
+- Security audit روی `b09bb0c` موفق است.
+- روی merge فعلی `b09bb0c`: اجرای formatter و MySQL full suite ادامه دارد؛ اجرای tests نیز در حال اجراست. نتایج این سه workflow باید پیش از تأیید کامل HEAD جدید بررسی شود.
+- `main` همچنان `07fe48ae9e334db1a9d4c89b1adb380a08eaf424` و بدون تغییر است. هیچ PR یا merge توسط این مأموریت ایجاد نشده است.
+
+**نقطهٔ ادامه:** ابتدا وضعیت workflowهای `49659820719` (formatter)، `49659820741` (MySQL) و `49659820684` (tests) را بررسی کن. اگر branch باز هم جلو رفته بود، پیش از هر write diff را بررسی کن. تنها در صورت شکست تست، کد مربوط را روی `development` اصلاح کن. آزمون تعاملی WAMP هنوز توسط کاربر باید انجام شود.
+
+
+### Snapshot تازهٔ CI پس از merge — 2026-12-15 22:14 UTC
+- روی `b09bb0c`: `development-frontend-format` موفق؛ `security-audit` موفق؛ تست Piper/Faster-Whisper موفق.
+- روی همان commit: `tests`، job کیفیت/SQLite PHPUnit، Browser QA و Qwen هنوز در حال اجرا؛ `operations-mysql` پس از موفقیت migrationهای MySQL 8.4 در full Laravel suite بود.
+- تست‌ها روی `b77b8827` از نظر job کیفیت کامل و موفق شدند (Full SQLite PHPUnit، تست مالی، regression، migration rollback/reapply، static quality، OpenAPI lint، Frontend contracts، build و loyalty). run به‌علت push هم‌زمان merge جدید، در سطح workflow به cancelled تغییر کرد؛ job کیفیت موفق بود.
+- MySQL 8.4 روی `73020131` با full Laravel suite، migrationها و rollback/reapply موفق بود.
+- آخرین HEAD مستندات این بخش `71cb498b53e1749cc4bb59f58e25c8312132be7b` است؛ این commit صرفاً Checkpoint را تکمیل می‌کند. کد گیم‌نت پس از `b77b8827` در merge خارجی تغییر نکرده است.
+- `main` ثابت: `07fe48ae9e334db1a9d4c89b1adb380a08eaf424`.
+
+
+## ادغام مأموریت Martens در development — 2026-12-15
+
+- شاخه مبدأ: `feature/martens-auto-rent-income-payment`، HEAD هنگام ادغام: `92f28a3d218a2dc0f90edd4a214426d42e62c0c9`.
+- شاخه مقصد: `development`، HEAD پیش از ادغام: `9647091e156d59da7d51e0b32135f7e3bc7ea4dd`.
+- PR: #156؛ تغییرات آن در merge commit با دو والد (development و feature) وارد شده است.
+- روش: merge commit؛ بدون rebase و بدون force update.
+- فایل‌های کد ادغام‌شده: Controller، GamingCenterService، رابط مشترک نشست‌های گیم‌نت، تست Feature و قرارداد Frontend. نسخه‌های feature در فایل‌های مشترک شامل اصلاحات هم‌زمان development درباره انتقال نشست تکمیل‌شده، snapshot دیالوگ، و تست‌های رگرسیون بودند؛ تغییرات مستقل development در سایر فایل‌ها با استفاده از درخت development حفظ شدند.
+- دسته درآمد از UI و payload انتخاب حذف شده است؛ Controller شناسه دسته از درخواست نمی‌پذیرد و Service دسته سیستمی «اجاره دریافتی» را به‌صورت workspace-scoped تعیین و در اولین پرداخت در صورت نیاز آماده می‌کند. انتخاب حساب، مبلغ، پرداخت جزئی/کامل، مجوزها، ارز، شعبه و idempotency حفظ شده‌اند.
+- تست‌های Feature و Frontend گسترش یافته‌اند؛ با این حال اجرای تست محلی WAMP/مرورگر انجام نشده و GitHub Actions برای HEAD دقیق feature هیچ check/run ثبت نکرده بود. بنابراین موفقیت تست‌های پس از ادغام هنوز اثبات نشده است.
+- `main` در تمام این عملیات بدون تغییر باقی می‌ماند.
+- اقدام بعدی: اجرای CI روی commit ادغام‌شده، رسیدگی به شکست‌های واقعی و سپس آزمون دستی روی WAMP.
+
+
+
+### ثبت شناسه نهایی ادغام Martens
+- Merge commit: `40b1be8275dcd30dd7f15402c23915563d38094e`.
+- والد اول (development پیش از ادغام): `9647091e156d59da7d51e0b32135f7e3bc7ea4dd`.
+- والد دوم (feature مارتنز): `92f28a3d218a2dc0f90edd4a214426d42e62c0c9`.
+- PR #156 در GitHub به‌عنوان merged بسته شده است.
+- در زمان ثبت این یادداشت، ۹ check برای merge commit ایجاد شده بود؛ نتیجه نهایی آن‌ها هنوز در دسترس نبود.
+
+
+## ادغام انتخاب خودکار تعرفه ایستگاه‌های گیم‌نت در development — 2026-12-15
+
+- **Merge commit:** `a7775953c3325f6ce9bbbe6b781ec95a5df45186`
+- **والد اول:** `f3d1e1b010266800a0f7cd0d3e43fb2dbdaab453` (development پیش از ادغام، شامل ادغام Martens).
+- **والد دوم:** `60cbdb5d1f6cd3c503c26ad1a849e3af8cb0becf` (HEAD شاخهٔ `feat/stations-tariff-selection`).
+- **PR منبع:** #157؛ چون تغییرات بعدی development فایل‌های مشترک گیم‌نت را تغییر داده بودند، تعارض‌ها با حفظ نسخهٔ جاری development حل و سپس ادغام دووالدی انجام شد.
+- کدهای مستقل development، از جمله پرداخت درآمد اجاره، دریافت وجه نشست، Snapshot دیالوگ پایان نشست، تغییرات رزرو هتل، حساب‌های مالی و workflowها حفظ شدند.
+- در نبود تعرفهٔ فعال سازگار، کارت ایستگاه راهنمای ایجاد تعرفه نشان می‌دهد؛ با یک تعرفه، همان تعرفه خودکار انتخاب می‌شود؛ با چند تعرفه، انتخاب صریح لازم است.
+- سرور هنگام نبود `tariff_id` فقط در صورت وجود دقیقاً یک تعرفهٔ فعال سازگار برای tenant/workspace/device و شعبهٔ جاری یا تعرفهٔ سراسری آن را انتخاب می‌کند؛ حالت صفر یا چند تعرفه با خطای اعتبارسنجی رد می‌شود. شناسهٔ صریح نیز در سمت سرور از نظر tenant، workspace، فعال‌بودن، نوع دستگاه و محدودهٔ شعبه اعتبارسنجی می‌شود.
+- تست‌های Feature و Frontend برای حالت صفر/یک/چند تعرفه، ناسازگاری نوع دستگاه و تعرفهٔ شعبهٔ دیگر به تست‌های موجود development اضافه شدند. fixture ساخت شعبهٔ آزمایشی نیز با تنظیم `CurrentTenant` اصلاح شد.
+- **CI شاخهٔ مبدأ:** run `49661465230`، job کیفیت موفق؛ Full SQLite PHPUnit، تست‌های regression، migration rollback/reapply، static quality، OpenAPI lint، Frontend contracts و build همگی موفق. سایر jobهای شرطی در آن run اجرا نشدند.
+- **CI merge commit:** در زمان ثبت این Checkpoint هنوز نتیجهٔ نهایی بررسی نشده است؛ pending/in progress موفق تلقی نمی‌شود.
+- **main:** `07fe48ae9e334db1a9d4c89b1adb380a08eaf424` — تأیید شد که تغییری نکرده است.
+- آزمون تعاملی روی WAMP محلی کاربر هنوز انجام نشده است.
+
+**اقدام بعدی:** اجرای CI همین merge commit را بررسی کن؛ شکست واقعی را فقط در development اصلاح و Checkpoint را دوباره به‌روز کن. پس از pull محلی، حالات صفر/یک/چند تعرفه و شروع نشست را در مرورگر آزمایش کن.
+
+
+## رفع باگ پایان نشست و ثبت پرداخت در پنجرهٔ نشست گیم‌نت — 2026-12-15
+
+- **شاخه:** `development`
+- **Commit کد:** `01c84f9df8ef51397b7bf87bae730f75ebf46b1c`
+- **Commit والد:** `f781a762e27fd2ff1f0f3218289c09739929c2b4`
+- **ریشهٔ باگ:** پنجرهٔ نشست از `stationSessionDialogSnapshot` استفاده می‌کرد، اما callback پایان نشست Snapshot را با پاسخ سرور جایگزین نمی‌کرد. پس از پایان موفق، پنجره هنوز وضعیت `active` را می‌دید و وارد بخش صورتحساب/پرداخت نمی‌شد.
+- **اصلاح:** تابع `rememberSessionFromResponse` اکنون نشست تازه را برمی‌گرداند؛ callback پایان نشست آن را ثبت و وجود وضعیت `completed` و صورتحساب را تأیید می‌کند. در صورت نبودن اطلاعات تازه در پاسخ اولیه، فقط `sessions` از سرور دوباره بارگذاری می‌شود.
+- پس از ثبت پرداخت، ماندهٔ صورتحساب از Snapshot تازهٔ سرور خوانده می‌شود. اگر مانده صفر باشد، پیام موفقیت تسویه نمایش داده و پنجره بسته می‌شود؛ پرداخت جزئی پنجره را باز نگه می‌دارد و ماندهٔ جدید را نمایش می‌دهد.
+- **تست اضافه‌شده:** Frontend contract برای refresh وضعیت بعد از پایان نشست، نمایش فاکتور و بستن پنجره پس از تسویهٔ کامل.
+- **تست محلی WAMP/مرورگر:** هنوز اجرا نشده است.
+- **CI روی commit کد:** در انتظار/در حال اجرا؛ نتیجهٔ pending موفق محسوب نمی‌شود.
+- **main:** `07fe48ae9e334db1a9d4c89b1adb380a08eaf424`؛ بدون تغییر.
+
+**آزمون دستی لازم:** نشست فعال را پایان بده؛ باید وضعیت completed و فاکتور نهایی در همان پنجره دیده شود. پرداخت جزئی باید ماندهٔ جدید را نمایش دهد. پرداخت کامل باید پیام موفقیت بدهد، پنجره را ببندد و کاربر را به فهرست نشست‌ها برگرداند.
+
+
+## رفع سفید شدن صفحه هنگام توقف و پایان نشست گیمینگ — 2026-12-15
+
+- **شاخه:** `development`
+- **آخرین Commit کد و تست:** `8717a3474a7e62734d275a365f67234d8c93168b`
+- **ریشهٔ فنی اصلاح‌شده:** endpoint پایان نشست پس از تکمیل تراکنش، خودش به صفحهٔ مدیریت نشست‌ها Redirect می‌کند. callback موفقیت در رابط کاربری، در حالت نبود Snapshot کامل، یک `router.reload()` تو‌در‌تو آغاز می‌کرد؛ در نتیجه چرخهٔ ناوبری Inertia دو مرحله‌ای و وابسته به Snapshot قدیمی پنجره بود. مدیریت خطا نیز فقط اعتبارسنجی را پوشش می‌داد و برای پاسخ HTTP و خطای شبکه handler مشخص نداشت. این مسیر با یک ناوبری واحد و callbackهای صریح جایگزین شد.
+- **اصلاح رابط کاربری:** پس از موفقیت سرور، پنجره بسته می‌شود، پیام موفقیت فارسی روی صفحه باقی می‌ماند و فهرست نشست‌ها در دید کاربر قرار می‌گیرد. تا پایان درخواست، دکمه قفل و حالت «در حال پایان نشست…» نشان داده می‌شود. برای خطای اعتبارسنجی، 419، 409، سایر پاسخ‌های HTTP و خطای شبکه پیام فارسی تنظیم شده و پنجره/ورودی‌های کاربر حفظ می‌شوند.
+- **منطق سرور:** `GamingCenterService::endSession` دست‌کاری نشد؛ بازبینی کد نشان داد عملیات در `DB::transaction` انجام می‌شود، نشست و ردیف‌های مرتبط قفل می‌شوند، revision و idempotency اعتبارسنجی می‌شوند، مبلغ و مدت محاسبه و فاکتور ایجاد می‌شود، ایستگاه آزاد و رویداد/audit ثبت می‌شود. تست‌ها صحت همین مسیر را تأیید کردند.
+- **تست‌های افزوده/اصلاح‌شده:** درخواست پایان تکراری با همان کلید، فقط یک نشست/فاکتور تولید می‌کند؛ سناریوی بستهٔ زمانی ۹۰ دقیقه‌ای و دو خدمت جانبی، مبلغ‌ها و ردیف‌های فاکتور را بررسی می‌کند. قراردادهای Frontend برای callback موفقیت، حفظ پنجره در خطا، guard ارسال تکراری و حالت در حال پردازش به‌روز شدند. assertionهای قدیمی و حساس به line-break/ویرگول Oxfmt نیز با قالب فعلی هم‌راستا شدند.
+- **فایل‌های تغییرکرده نسبت به نقطهٔ شروع بررسی:**
+  - `resources/js/pages/verticals/gaming/live/index.tsx`
+  - `tests/Feature/Gaming/GamingSessionWorkflowTest.php`
+  - `tests/Frontend/BusinessVerticals/vertical-contract.test.mjs`
+  - `tests/Frontend/CoreWorkspace/core-workspace.test.mjs`
+  - `tests/Frontend/Workspaces/automatic-resource-codes.test.mjs`
+  - این Checkpoint
+- **CI نهایی:** tests run `49671837185` — موفق؛ Full SQLite PHPUnit، تست‌های فاکتور/Regression، migration rollback/reapply، static quality، OpenAPI lint، Frontend contracts و frontend build همگی موفق.
+- **MySQL:** run `49671837267` — موفق؛ migrations روی MySQL 8.4، کل Laravel suite و rollback/reapply موفق.
+- **Formatter:** run `49671837165` — موفق.
+- **امنیت:** run `49671837239` — audit وابستگی‌های Composer و npm موفق.
+- **main:** `07fe48ae9e334db1a9d4c89b1adb380a08eaf424` — بدون تغییر.
+- **محدودیت باقیمانده:** اجرای تعاملی روی مرورگر/WAMP سیستم کاربر از محیط CI ممکن نبود؛ تست build و قرارداد خودکار جای تست دستی در مرورگر را نمی‌گیرد.
+
+**اقدام بعدی برای تست محلی:** در پوشهٔ پروژهٔ WAMP، شاخهٔ `development` را با `origin/development` همگام کن؛ سپس وابستگی‌ها/assetها را طبق اسکریپت‌های همین مخزن به‌روز و صفحهٔ مدیریت نشست‌ها را آزمایش کن. سناریوهای لازم: پایان بدون خدمت، یک و چند خدمت جانبی، مدت کوتاه و طولانی، خطای HTTP/شبکه، دوبارکلیک/درخواست تکراری، صحت مبلغ فاکتور و آزادشدن ایستگاه. هر خطای واقعی مرورگر یا پاسخ Network را در Checkpoint بعدی ثبت کن.
+
+
+## تلاش ادغام development به main و مانع امنیتی — 2026-12-16
+
+- **PR:** #158 — مبدأ `development`، مقصد `main`؛ در وضعیت Draft نگه داشته شد.
+- **HEAD شاخه‌ها پیش از ثبت این یادداشت:** development=`efb9614738c36977e0ec22363a4ae7f9c5839963`؛ main=`07fe48ae9e334db1a9d4c89b1adb380a08eaf424`.
+- **مقایسه:** 666 commit در development و 1 commit یکتا در main نسبت به merge-base=`9a2d5dfe78c617566c88bd812be6adb8f7cadc10`. GitHub برای PR وضعیت `mergeable=true` گزارش کرد؛ تعارض ادغامی گزارش نشد.
+- **وضعیت ادغام:** انجام نشده؛ main بدون تغییر است.
+- **مانع CI روی HEAD قبلی PR:** run `49889605226`، job `Dependency vulnerability audit`، step `Audit Composer dependencies` با شکست پایان یافت. Composer audit تعداد 34 advisory در 7 بستهٔ `symfony/error-handler`، `symfony/http-foundation`، `symfony/http-kernel`، `symfony/mailer`، `symfony/mime`، `symfony/routing` و `symfony/serializer` گزارش کرد: 12 high، 17 medium و 5 low. مرحلهٔ npm به‌دلیل شکست Composer اجرا نشد.
+- **وابستگی‌ها:** نسخهٔ ثبت‌شده در `composer.lock` برای بسته‌های Symfony برابر `v8.2.1` است. Symfony نسخهٔ اصلاحی `8.2.2` را در 2026-12-16 منتشر کرده است: https://symfony.com/blog/symfony-8-2-2-released
+- **آخرین کد/تست تأییدشده پیش از این audit:** `8717a3474a7e62734d275a365f67234d8c93168b`؛ workflowهای tests، MySQL 8.4، formatter و security-audit در آن اجرا موفق بودند. HEAD فعلی پیش از این یادداشت فقط تغییر مستنداتی `efb9614738c36977e0ec22363a4ae7f9c5839963` را افزوده بود؛ این HEAD جدید با audit شکست‌خورده بررسی شد.
+- **محدودیت محیط:** clone محلی برای اجرای Composer به‌علت عدم دسترسی DNS به `github.com` انجام نشد؛ بنابراین هیچ به‌روزرسانی dependency یا تست محلی ادعا نمی‌شود.
+- **اقدام بعدی:** روی `development`، `composer.lock` را به نسخه‌های اصلاح‌شدهٔ سازگار Symfony به‌روزرسانی کن؛ سپس composer audit، تست‌های کامل، MySQL 8.4، formatter و سایر checkهای لازم را روی HEAD نهایی اجرا کن. فقط پس از موفقیت checkها، PR #158 را با merge commit ادغام کن.
+- **حاکمیت:** هیچ تغییر مستقیمی روی `main`، هیچ force-push/rebase و هیچ merge انجام نشده است.
+
+
+## رفع هشدارهای Composer و آماده‌سازی ادغام development به main — 2026-12-16
+
+### وضعیت شاخه و PR
+- شاخهٔ فعال توسعه: `development`.
+- **Commit کد و وابستگی‌های اصلاح‌شده:** `f5aec73397043dbbd949e00ff706e8f04679c643`.
+- **Commit قبلی Checkpoint و workflow نگهداری:** `4724384503393098b87e47fc8de3e23b02c27697`.
+- **PR ادغام:** #158، مبدأ `development`، مقصد `main`؛ در 2026-12-16 از Draft به Ready for review تغییر کرد؛ هنوز merge نشده است.
+- **HEAD شاخه main در آخرین بررسی:** `07fe48ae9e334db1a9d4c89b1adb380a08eaf424`؛ بدون تغییر.
+- مقایسهٔ تاریخچه قبل از ادغام: `development` دارای 666 commit و `main` دارای 1 commit یکتای جلوتر از merge-base بود؛ GitHub تعارض ادغامی گزارش نکرد.
+- هیچ force-push، rebase، reset یا بازنویسی تاریخی انجام نشده است.
+
+### اصلاح امنیتی
+- Workflow نگهداری به‌صورت محدود و guardشده برای اجرای خودکار روی `development` فعال شد؛ job فقط روی `development` یا شاخهٔ مجاز قدیمی اجرا می‌شود.
+- Composer با دستور `composer update 'symfony/*' --with-all-dependencies --no-interaction --prefer-dist --no-scripts` اجرا شد.
+- هفت بستهٔ آسیب‌پذیر Symfony به نسخهٔ اصلاحی `v8.2.2` رسیدند: `symfony/error-handler`، `symfony/http-foundation`، `symfony/http-kernel`، `symfony/mailer`، `symfony/mime`، `symfony/routing` و `symfony/serializer`.
+- فقط `composer.lock` در commit ارتقای وابستگی تغییر کرد؛ manifest پروژه `composer.json` تغییر نکرد.
+- `composer audit --locked --no-interaction --abandoned=report` موفق شد.
+- `composer install` و تست واحد `tests/Unit/Ai/OllamaChatRuntimeTest.php` موفق شدند.
+- CI امنیتی Composer و npm روی commit `f5aec733` موفق است؛ هشدارهای قبلی Composer دیگر در audit جدید گزارش نشدند.
+
+### شواهد CI روی commit کد `f5aec73397043dbbd949e00ff706e8f04679c643`
+- `ai-dependency-security-refresh` run **49891203601**: موفق.
+- `security-audit` با `workflow_dispatch` run **49891283697**: موفق؛ Composer و npm audit هر دو موفق.
+- `tests` run **49891288420**: موفق؛ Full SQLite PHPUnit، تست‌های receipt و regression، migration rollback/reapply، static quality، OpenAPI lint، Frontend contracts، build و loyalty regression موفق.
+- `operations-mysql` run **49891301487**: موفق؛ migrations روی MySQL 8.4، Full Laravel suite و rollback/reapply موفق.
+- `assistant-2-validation` run **49891296737**: موفق؛ quality، payment، security و MySQL موفق.
+- `assistant1-non-moadian-review` run **49891292944**: موفق.
+- `ai-browser-validation` run **49891316163**: موفق.
+- `ai-persian-voice-validation` run **49891310947**: موفق.
+- `ai-live-validation` run **49891305963**: موفق.
+- رویداد جدید `pull_request/ready_for_review` برای Security Audit در run **49892308975** هنگام ثبت این Checkpoint هنوز در حال اجرا بود؛ نتیجهٔ آن تا زمان تکمیل نباید موفق فرض شود.
+- لینک‌های runها:
+  - tests: https://github.com/moeinmehrabanstarboy/lenya-ci-public/actions/runs/49891288420
+  - MySQL 8.4: https://github.com/moeinmehrabanstarboy/lenya-ci-public/actions/runs/49891301487
+  - security audit: https://github.com/moeinmehrabanstarboy/lenya-ci-public/actions/runs/49891283697
+  - PR ready-for-review security audit: https://github.com/moeinmehrabanstarboy/lenya-ci-public/actions/runs/49892308975
+
+### اقدام باقی‌مانده و تحویل محلی
+1. نتیجهٔ run **49892308975** را بررسی کن؛ نتیجهٔ action_required اجرای قبلی Draft به‌عنوان موفق در نظر گرفته نشود.
+2. سر PR #158 و SHA دقیق head را دوباره بخوان؛ فقط اگر head همان SHA بررسی‌شده است و هیچ check الزامی در حال اجرا/ناموفق نیست، PR را با روش `merge` ادغام کن.
+3. پس از ادغام، SHA شاخهٔ `main` و merge commit را از GitHub دوباره بخوان و تأیید کن که `main` به commit ادغام اشاره می‌کند.
+4. روی سیستم WAMP کاربر، پس از اطمینان از پاک‌بودن working tree، remote را fetch و به `main` switch کن؛ سپس فقط fast-forward pull انجام بده. آزمون دستی WAMP/مرورگر هنوز توسط مالک انجام نشده است.
+
+**حاکمیت:** فقط `development` تغییر داده شد تا این مرحله؛ `main` تا ادغام موفق PR #158 بدون تغییر باقی بماند. هیچ branch دیگری ادغام یا حذف نشده است.
+
+
+## وضعیت پس از ادغام development به main — 2026-12-16
+
+### ادغام تأییدشده
+- **PR:** #158 — بسته‌شده و `merged=true`.
+- **Merge commit:** `9a74d143c1aa892bc9c6a792a49ed66e0fa71b9b`.
+- **زمان ادغام:** 2026-12-16 20:05:57 UTC.
+- **شاخهٔ مبدأ در زمان ادغام:** `development` در `676968b29e458c878ffb747ef86a79e405ef1a3b`.
+- **شاخهٔ مقصد:** `main`.
+
+### تغییر خودکار پس از ادغام
+- Workflow موجود `assistant-2-frontend-format` بلافاصله پس از ادغام روی `main` اجرا شد و commit قالب‌بندی خودکار ساخت:
+  - **SHA:** `6f878f5185a94fc7e0757593202f8948fccdd7bd`
+  - **پیام:** `style(fakap): apply Oxfmt to dashboard and pricing UI [assistant2-frontend-format]`
+  - **نویسنده:** `github-actions[bot]`
+  - **والد:** merge commit `9a74d143c1aa892bc9c6a792a49ed66e0fa71b9b`
+  - **دامنه:** 49 فایل CSS/TSX/HTML/test که workflow با Oxfmt قالب‌بندی کرد.
+- این commit توسط workflow مجاز `assistant-2-frontend-format.yml` با اجرای formatter ساخته و روی `main` push شد؛ دستیار توسعه مستقیماً روی `main` commit یا push نکرد.
+- در آخرین بررسی، HEAD شاخهٔ `main` برابر `6f878f5185a94fc7e0757593202f8948fccdd7bd` و HEAD شاخهٔ `development` برابر `676968b29e458c878ffb747ef86a79e405ef1a3b` بود.
+- لینک commit قالب‌بندی: https://github.com/moeinmehrabanstarboy/lenya-ci-public/commit/6f878f5185a94fc7e0757593202f8948fccdd7bd
+
+### CI پس از ادغام
+- **Security Audit** روی merge commit `9a74d143...`: run `49892620448` — موفق.
+- **Frontend formatter** روی merge commit `9a74d143...`: run `49892620428` — موفق؛ commit خودکار فوق را ایجاد کرد.
+- **Tests** روی merge commit `9a74d143...`: run `49892620434` — شکست در step `Run static quality checks`، زیرمرحلهٔ `format:check:changed`. علت مستند لاگ: 49 فایل در commit ادغام پیش از اجرای formatter خودکار، قالب‌بندی Oxfmt را نداشتند. Full SQLite PHPUnit، تست‌های receipt و regression، migration rollback/reapply و مراحل پیش از static quality موفق بودند. پس از شکست، مراحل بعدی skipped شدند.
+- **اقدام formatter بعد از شروع tests:** لاگ run `49892620428` تأیید می‌کند Oxfmt روی 49 فایل اجرا، commit `6f878f5185a94fc7e0757593202f8948fccdd7bd` ساخته و به `main` push شد. بنابراین خطای format در run مربوط به merge commit پیش از این commit قالب‌بندی رخ داده است؛ نتیجهٔ کامل tests روی HEAD فعلی `6f878f5` هنوز در GitHub ثبت/تأیید نشده است.
+- **MySQL 8.4** روی merge commit `9a74d143...`: run `49892620455`. Migrationهای MySQL موفق بودند؛ در آخرین ثبت، Full Laravel suite هنوز در حال اجرا بود و نتیجهٔ نهایی نامشخص است.
+- لینک اجراها:
+  - tests: https://github.com/moeinmehrabanstarboy/lenya-ci-public/actions/runs/49892620434
+  - MySQL 8.4: https://github.com/moeinmehrabanstarboy/lenya-ci-public/actions/runs/49892620455
+  - security-audit: https://github.com/moeinmehrabanstarboy/lenya-ci-public/actions/runs/49892620448
+  - formatter: https://github.com/moeinmehrabanstarboy/lenya-ci-public/actions/runs/49892620428
+
+### وضعیت دریافت محلی
+- **نسخهٔ فعلی main برای دریافت:** `6f878f5185a94fc7e0757593202f8948fccdd7bd`.
+- Checkpoint توسعه روی شاخهٔ `development` ثبت شده است؛ این یادداشت را به main انتقال نده مگر با مجوز تازه.
+- آزمون تعاملی محلی در WAMP کاربر هنوز توسط خود کاربر انجام نشده است.
+- برای دریافت روی سیستم کاربر، در `C:\\wamp64\\www\\lenya` ابتدا `git status --short` را بررسی کن؛ فقط در صورت clean بودن working tree، `git fetch origin`، `git switch main`، `git pull --ff-only origin main` و سپس `git rev-parse HEAD` اجرا شود. SHA مورد انتظار در زمان ثبت این یادداشت `6f878f5185a94fc7e0757593202f8948fccdd7bd` است.
+- اگر working tree کثیف باشد، switch/pull نکن؛ تغییرات محلی را ابتدا ذخیره/commit کن.
+- پس از دریافت، backup پایگاه دادهٔ محلی پیش از اجرای migration تهیه شود؛ سپس در صورت نیاز محیط توسعه، `composer install --no-interaction`، `npm ci`، `php artisan migrate` و `npm run build` اجرا و سناریوهای گیمینگ، رزرو/پرداخت، داشبورد و ورود بررسی شوند.
+
+**حاکمیت:** ادغام PR #158 با اجازهٔ صریح مالک انجام شد. پس از آن فقط workflow formatter موجود، commit قالب‌بندی خودکار روی `main` تولید کرده است. تغییرات توسعهٔ بعدی و به‌روزرسانی همین Checkpoint فقط روی `development` انجام شوند. هیچ force-push، rebase یا بازنویسی تاریخی انجام نشده است.
+
+
+## درخواست تکمیل رابط شعله و خوانایی حالت‌های صوتی — 2026-12-16
+
+### وضعیت مخزن و محدودیت شاخه
+- شاخهٔ جاری مجاز برای توسعه طبق دستور مالک: `development`؛ آخرین SHA مبنای PR #159 برابر `f09302e96c3c4c9c4998e4ff9d6117b58664fc75` است.
+- کد رابط شعله و پنجرهٔ شناور فعلاً روی `feature/flame-ai-assistant` قرار دارد؛ فایل `resources/js/components/ai/flame-assistant-visual.tsx` روی `development` وجود ندارد.
+- PR #159 از `feature/flame-ai-assistant` به `development`، در حال حاضر Draft/open/unmerged است؛ HEAD برابر `1da1a4e79aa31a919ea863e615d2a5b17a8ff277`، 118 commit جلوتر و 0 عقب‌تر از development.
+- طبق قانون دائمی مالک، توسعه فقط روی `development` انجام شود و ادغام PR یا انتقال این مجموعه تغییرات بدون اجازهٔ صریح انجام نشود. «ادامه بده» اجازهٔ ادغام محسوب نمی‌شود.
+- در این مرحله هیچ commit/push/merge روی `main` انجام نشده است.
+
+### اصلاحات درخواست‌شده که روی شاخهٔ feature موجودند
+- فاصلهٔ بیشتر بین شعله، حلقهٔ مداری و میکروفون؛ بزرگ‌تر شدن محدود شعله؛ بازطراحی چشم‌های متقارن و حالت خواب.
+- پنجرهٔ FAKI به‌صورت Portal به `document.body` متصل شده و لایهٔ overlay/مرکزچینی/قفل اسکرول و focus management دارد.
+- تم تاریک مستقل روی پنجرهٔ شناور فعال شده تا چون Portal بیرون از ریشهٔ تم برنامه است، variantهای تیره درست اعمال شوند.
+- پیام صوتی کاربر و پاسخ صوتی FAKI سطوح آبی مجزا و player با `color-scheme: dark` دارند.
+- وضعیت‌های صوتی از هم قابل تشخیص‌اند: آماده/شنیدن فیروزه‌ای، ضبط کاربر صورتی/قرمز، پردازش یا پاسخ فاکی بنفش؛ پنل live voice، textarea، وضعیت‌ها و دکمه‌ها نیز رنگ متن و پس‌زمینهٔ مستقل دارند.
+- حالت انتخابی چت و وضعیت میکروفون/گفتار از طریق data attributeها به CSS وصل شده‌اند.
+
+### شواهد CI روی HEAD دقیق PR #159
+موفق:
+- `assistant-4-validation` run **49916609893**؛ شامل formatter اختصاصی Assistant 4.
+- `assistant1-core-validation` run **49916610110**؛ SQLite و static/frontend checks.
+- `Faki AI Experience Validation` run **49916609891**؛ frontend، TypeScript/build، persistence/ownership در MySQL 8.4، private voice isolation و visual/responsive در 1680×936.
+- `ai-persian-voice-validation` run **49916609897**.
+- `wamp-ai-setup-validation` run **49916609895**.
+- `operations-mysql` run **49916610105**.
+- `payment-gateway` run **49916609941**.
+- `security-audit` run **49916609892** و push security run **49916603128**.
+- `assistant1-non-moadian-review` run **49916610042** و `Juliet AI Experience Validation` run **49916610064**.
+
+ناموفق و نیازمند اصلاح:
+- `tests` push run **49916603102** و PR run **49916610359**: تست قرارداد شمارهٔ 99 در `tests/Frontend/Assistant4/vertical-ux-contract.test.mjs:2243` هنوز وجود `querySelector<HTMLTextAreaElement>('textarea')` را مستقیماً در floating panel انتظار دارد؛ این assertion با ساختار فعلی focus management هماهنگ نیست و باید قرارداد تست با رفتار واقعی/رفتن focus به textarea تطبیق داده شود.
+- `ai-browser-validation` run **49916609888**: هر 11 تست مرورگر در انتظار نمایش textarea با برچسب «پیام خود را بنویسید» timeout شدند؛ علت اولیهٔ mount/fixture هنوز ریشه‌یابی نشده و باید پیش از تحویل محلی اصلاح شود.
+- `assistant-2-validation` run **49916609848** در آخرین poll هنوز در حال اجرا بود؛ نتیجهٔ نهایی در این یادداشت ادعا نمی‌شود.
+
+### فایل‌های رابط در شاخهٔ feature
+- `resources/js/components/ai/flame-assistant-visual.tsx`
+- `resources/js/components/ai/flame-assistant-visual.css`
+- `resources/js/components/ai/assistant-floating-panel.tsx`
+- `resources/js/components/ai/assistant-floating-panel.css`
+- `resources/js/components/ai/assistant-chat.tsx`
+- `resources/js/components/ai/assistant-composer.tsx`
+- `resources/js/components/ai/assistant-message.tsx`
+- `tests/Frontend/AI/flame-assistant-contract.test.mjs`
+
+### اقدام بعدی
+1. تا دریافت اجازهٔ مشخص برای استثنا از قانون توسعهٔ فقط روی `development`، هیچ تغییر دیگری روی `feature/flame-ai-assistant` انجام نشود و PR #159 ادغام نشود.
+2. پس از تعیین مسیر مجاز توسط مالک، تست قرارداد focus اصلاح و علت عدم mount شدن صفحه در browser fixture ریشه‌یابی شود.
+3. همان HEAD نهایی باید frontend contracts، browser/accessibility، TypeScript/build، static checks و تست‌های MySQL/SQLite را سبز کند.
+4. سپس handoff دقیق محلی با SHA نهایی و دستورات دریافت امن در WAMP به‌روز شود. آزمون بصری واقعی روی سیستم مالک هنوز انجام نشده است.
+
+**حاکمیت:** این یادداشت فقط روی `development` ثبت شده است. `main` دست‌نخورده است؛ هیچ merge/rebase/force-push یا تغییر در PR #159 انجام نشده است.
+
+
+## برداشت خط مبنای عملکرد کل اپلیکیشن — 2026-12-16
+
+### وضعیت Git و شاخه
+- شاخه پیش از گزارش: `development` در `e83adac55c9f29788949b6dc11d39f3e59a690e9`.
+- گزارش با commit `1623f6f8834ee2540c82b44080d598622d43aa17` فقط روی `development` ثبت شد.
+- در زمان این به‌روزرسانی، HEAD شاخه `development` برابر `1623f6f8834ee2540c82b44080d598622d43aa17` است.
+- `main` در زمان بررسی روی `6f878f5185a94fc7e0757593202f8948fccdd7bd` بود و در این مأموریت تغییر داده نشد.
+- PR #159 همچنان Draft/open/unmerged است؛ head مشاهده‌شده هنگام بررسی `7c1efa5ea5042fbc540ee9d7cd72046f4f33b042` بود. Checkpoint قدیمی SHA دیگری برای این PR داشت؛ این اختلاف در گزارش ثبت می‌شود و هیچ ادغام/انتقالی انجام نشد.
+- برای commit مبنای `e83adac55c9f29788949b6dc11d39f3e59a690e9` اجرای push در GitHub Actions یافت نشد؛ این commit تغییر مستنداتی بود.
+
+### کارهای انجام‌شده
+- موجودی کامل Git tree شاخه بررسی شد: 1,583 فایل tracked، حجم 25,550,334 bytes (24.37 MiB).
+- شمارش و توزیع فایل‌های PHP، TSX، صفحات React، Controllerها، Modelها، Migrationها، تست‌ها، workflowها و وابستگی‌ها ثبت شد.
+- 29 فایل route بررسی شد؛ 552 محل تعریف route در سورس شمرده شد. این عدد با تعداد نهایی routeهای resolveشده توسط Artisan یکسان فرض نشده است.
+- فایل‌های TSX بزرگ، فایل‌های عمومی، فونت، وضعیت build output، Service Worker و تنظیمات cache/session/queue بررسی شدند.
+- ابزارهای benchmark موجود بررسی شدند: اسکریپت WAMP فعلی Ollama را benchmark می‌کند و Load harness موجود محدود به AI staging است؛ هیچ‌کدام در این اجرا بنچمارک جامع وب نیستند.
+- گزارش تفصیلی در `docs/performance/PERFORMANCE_BASELINE_2026-12-16.md` ثبت شد.
+
+### نتایج و محدودیت‌های واقعی
+- این اجرا ممیزی ایستا بود؛ build نهایی Vite در این محیط ساخته نشد.
+- حجم chunkهای JS/CSS و gzip/Brotli، زمان پاسخ HTTP، P50/P95/P99، تعداد/زمان SQL queryها، LCP/INP/CLS و ظرفیت هم‌زمانی هنوز اندازه‌گیری نشده‌اند.
+- دلیل: محیط WAMP کاربر روی `127.0.0.1:8000` از محیط ابزار قابل دسترسی نیست؛ URL استقرار/staging نیز برای آزمون ارائه نشده است. هیچ ترافیک آزمایشی به سرور خارجی ارسال نشد.
+- اجرای Load test موجود نیازمند staging جداگانه و تنظیم مجاز است؛ اجرا نشد.
+- هیچ کد اجرایی برنامه، تنظیم production، dependency، migration یا رفتار کاربر تغییر نکرد؛ فقط مستندات baseline/checkpoint اضافه شدند.
+
+### فایل‌های تغییرکرده
+- `docs/performance/PERFORMANCE_BASELINE_2026-12-16.md` — گزارش خط مبنای ایستا.
+- `docs/DEVELOPMENT_CHECKPOINT.md` — همین ثبت وضعیت.
+
+### تست‌ها
+- شمارش استاتیک Git tree و route source انجام شد.
+- تست build، تست مرورگر و آزمون بار در این مأموریت اجرا نشدند؛ علت/محدودیت در گزارش آمده است.
+
+### اقدام بعدی
+- برای تکمیل baseline runtime، روی ماشین WAMP خود کاربر باید route:list، build output و اندازه gzip/Brotli جمع‌آوری شود؛ سپس درخواست‌های صفحات اصلی با session معتبر زمان‌گیری و SQL query telemetry به تفکیک route ثبت شود.
+- قبل از تغییرات بهینه‌سازی، یک baseline قابل تکرار از همان DB/data و نسخه PHP/Node/Composer محیط مقصد بایگانی شود.
+- توسعه بعدی فقط روی `development`؛ `main` بدون اجازهٔ ادغام صریح دست‌نخورده بماند. PR #159 ادغام نشود.
+
+
+## مأموریت دیوید — چرخه کامل رزرو تا خروج میهمان (2026-12-16)
+
+- **شاخه اختصاصی:** `feature/reservation-checkin-checkout-lifecycle`
+- **شاخه مبنا:** `development`
+- **HEAD مبنا هنگام ایجاد شاخه:** `f09302e96c3c4c9c4998e4ff9d6117b58664fc75`
+- **HEAD اولیه شاخه مأموریت:** `f09302e96c3c4c9c4998e4ff9d6117b58664fc75`
+- **شاخه main هنگام شروع:** `6f878f5185a94fc7e0757593202f8948fccdd7bd`
+- **وضعیت حاکمیتی:** فقط شاخه مأموریت مجاز به تغییر است. `development` و `main` نباید تغییر کنند؛ PR یا ادغام بدون اجازه جداگانه ممنوع است.
+- **وضعیت شروع:** شاخه ایجاد و تأیید شد. بررسی معماری واقعی Hospitality، Controller/Routes، schema جداول اقامت، پرداخت و فاکتور، UI مشترک، migrationها و تست‌های موجود انجام شد.
+- **یافته ریشه‌ای اولیه:** `checkOut()` در حال حاضر پیش از تسویه نهایی، اقامت را completed می‌کند و اتاق را به cleaning می‌برد؛ سپس فقط پس از خروج، اجازه پرداخت به `settleFolio()` داده می‌شود. این ترتیب با الزام تسویه پیش از خروج تعارض دارد و اولویت اصلاح است.
+- **قابلیت‌های موجود که باید حفظ شوند:** تراکنش و قفل ردیف رزرو/اتاق/فاکتور، revision و idempotency، نرخ snapshot، تمدید فعلی که اقلام accommodation در folio باز را به‌روزرسانی می‌کند، ثبت پرداخت در `hospitality_folio_payments`، دفترکل دوبل، Audit، Tenant/Workspace/Branch scoping و صفحه React مشترک.
+- **کارهای انجام‌شده:** ایجاد شاخه؛ ثبت مأموریت در `AGENTS.md` و `docs/coordination/branch-governance.md`؛ بررسی اولیه Checkpoint و ساختار پروژه.
+- **کارهای نیمه‌تمام:** طراحی و اجرای تغییر ترتیب شناسایی درآمد/تسویه/خروج، اصلاح پرداخت قبل از خروج، وضعیت due-for-checkout زمان‌بندی‌شده، ثبت عامل پذیرش/خروج و تاریخچه تمدید، UI و تست رگرسیون.
+- **کارهای شروع‌نشده:** migrationهای سازگار با داده قدیمی، command و Scheduler، UI کامل، audit امنیتی نهایی و تست دقیق تمام سناریوها.
+- **فایل‌های تغییرکرده:** `AGENTS.md`، `docs/coordination/branch-governance.md`، `docs/DEVELOPMENT_CHECKPOINT.md` و checkpoint اختصاصی این مأموریت.
+- **Migration:** هنوز هیچ Migration اجرایی ساخته نشده است.
+- **تست‌ها:** هنوز اجرا نشده‌اند؛ هیچ نتیجه موفقی ادعا نمی‌شود.
+- **وضعیت Git:** تغییرات فقط روی شاخه مأموریت Commit می‌شوند؛ Push شاخه مأموریت در صورت امکان. هیچ تغییری روی main/development انجام نشده است.
+- **آخرین نقطه توقف:** بررسی ترتیب فعلی عملیات `checkOut()` و `settleFolio()` و شناسایی نقص تسویه بعد از خروج.
+- **اقدام دقیق بعدی:** schema و جزئیات کامل `HospitalityService` و تست‌های Billing را دوباره از همین branch بخوان؛ سپس helper مشترک شناسایی فاکتور را طراحی کن تا پرداخت در زمان اقامت بتواند بدهی را در دفترکل ثبت و تسویه کند و خروج تنها پس از مانده صفر، رزرو معتبر و تأیید مجاز انجام شود. هم‌زمان lock order و idempotency را با تست رقابت پوشش بده.
+- **محدودیت‌های باز:** مدل تاریخ ورود/خروج فعلاً date-only است؛ سیاست ساعت ورود/خروج هتل در تنظیمات فعلی هنوز مشخص نشده و نباید ساعت یا تعرفه قراردادی از طرف خود فرض شود. Scheduler فعلی Hospitality وجود ندارد.
+
+
+## به‌روزرسانی میان‌دوره‌ای دیوید — 2026-12-16
+
+### وضعیت واقعی شاخه
+- شاخهٔ مأموریت: `feature/reservation-checkin-checkout-lifecycle`
+- شاخهٔ مبنا: `development` در `f09302e96c3c4c9c4998e4ff9d6117b58664fc75`
+- آخرین commit عملیاتی پیش از این checkpoint: `e72533a5a350a2e0d5444a6c4ac9f4995a6616ba`
+- HEAD شاخهٔ `development` در آخرین بررسی: `f09302e96c3c4c9c4998e4ff9d6117b58664fc75`
+- HEAD شاخهٔ `main` در آخرین بررسی: `6f878f5185a94fc7e0757593202f8948fccdd7bd`
+- هیچ commit، push یا merge روی `main` یا `development` انجام نشده است.
+
+### پیاده‌سازی انجام‌شده
+- سرویس تشخیص فاکتور اقامت از مسیر خروج جدا و قابل استفاده در مسیر پرداخت شد.
+- پرداخت فاکتور برای اقامت فعال و پیش از خروج قابل ثبت است؛ ارقام از ماندهٔ واقعی فاکتور و دفترکل سرور محاسبه می‌شوند.
+- خروج نهایی تا تسویهٔ کامل ماندهٔ فاکتور رد می‌شود و ردشدن در همان تراکنش، تغییر وضعیت اتاق/اقامت ایجاد نمی‌کند.
+- زمان ورود/خروج رزرو، عامل ثبت پذیرش و خروج و ساختار تاریخچهٔ رویداد/تمدید به migration افزوده شد.
+- پذیرش بر اساس تاریخ/زمان محلی سازمان بررسی می‌شود؛ سابقهٔ پذیرش و تمدید در ساختار قابل ممیزی نگهداری می‌شود.
+- اصلاح کاربر برای بازپرداخت لغو رزرو انجام شد: ورودی مبلغ در رابط حذف شده، مبلغ قابل استرداد read-only نشان داده می‌شود و سرور کل ماندهٔ ثبت‌شده را بازپرداخت می‌کند.
+- API دیگر مبلغ بازپرداخت را از کلاینت نمی‌پذیرد. مبلغ کل از `deposit_refundable_amount` خوانده شده و پس از موفقیت صفر می‌شود. کلید تکرارپذیری بدون وابستگی به مبلغ محاسبه می‌شود تا replay همان درخواست امن باقی بماند.
+- تست Billing به سناریوی مبلغ کل خودکار، نادیده‌گرفتن مبلغ ارسالی قدیمی/دستکاری‌شده، جلوگیری از بازپرداخت دوم و حفظ مبلغ در Inertia تغییر کرد.
+
+### فایل‌های تغییرکرده
+- `app/Services/Hospitality/HospitalityService.php`
+- `app/Http/Controllers/Workspaces/HospitalityController.php`
+- `database/migrations/2026_12_16_230000_add_hospitality_lifecycle_audit_and_time.php`
+- `resources/js/pages/verticals/hospitality/live/index.tsx`
+- `tests/Feature/Hospitality/HospitalityBillingWorkflowTest.php`
+- `AGENTS.md`
+- `docs/coordination/branch-governance.md`
+- `docs/DEVELOPMENT_CHECKPOINT.md`
+- `docs/reservation-checkin-checkout-lifecycle/DEVELOPMENT_CHECKPOINT.md`
+
+### Migration و تست
+- Migration افزوده شده؛ روی محیط واقعی یا CI هنوز اجرای موفق آن تأیید نشده است.
+- تست Billing اصلاح شده اما نتیجهٔ نهایی تست روی HEAD عملیاتی هنوز تأیید نشده است.
+- اجراهای CI مربوط به commitهای قبل‌تر به علت pushهای متوالی لغو شدند؛ این لغو، شکست تست محسوب نمی‌شود و موفقیت هم نیست.
+- برای HEAD `e72533a5a350a2e0d5444a6c4ac9f4995a6616ba` در زمان ثبت این checkpoint:
+  - tests run: `49917582388` — pending
+  - security-audit run: `49917582286` — in_progress
+  - operations-mysql run: `49917582291` — in_progress
+- هیچ تستی تا این لحظه موفق اعلام نمی‌شود.
+
+### باقی‌مانده و اقدام بعدی
+1. اجرای کامل تست‌ها و Migration روی دقیق‌ترین HEAD و بررسی لاگ هر شکست.
+2. تکمیل و تست scheduler منطقه‌زمان‌آگاه برای تبدیل وضعیت به `checkout_due` و `awaiting_settlement` بدون ثبت خروج واقعی.
+3. تکمیل وضعیت‌های UI، اطلاعات زمان باقی‌مانده، عامل پذیرش/خروج و نمایش سابقهٔ تمدید.
+4. بررسی مجدد ترتیب قفل‌ها، وضعیت folio پس از اعمال پیش‌پرداخت و ماندهٔ واقعی قابل پرداخت، سپس تست سناریوهای هم‌زمان.
+5. تکمیل تست تمدید از هر دو مسیر رزرو و پذیرش، تداخل، مجوز، replay و فاکتور.
+6. اجرای نهایی formatter، PHP tests، MySQL tests، frontend type/build و security audit؛ فقط نتایج واقعی ثبت شوند.
+
+**آخرین نقطهٔ توسعه:** اصلاح بازپرداخت پیش‌پرداخت لغو رزرو و حذف ورودی مبلغ از UI/API؛ پس از تثبیت checkpoint، ابتدا CI مربوط به HEAD جدید را بررسی کن و بر اساس اولین شکست واقعی ادامه بده.
+
+
+## Checkpoint تازه — مأموریت دیوید / چرخه رزرو تا خروج (2026-12-16، وضعیت موقت CI)
+
+- مخزن: `moeinmehrabanstarboy/lenya-ci-public`
+- شاخه اختصاصی: `feature/reservation-checkin-checkout-lifecycle`
+- HEAD کد در زمان این checkpoint: `4bf2d95b2f7df4ae252191ab0b907d7a3a841776`
+- شاخه مبنا: `development`؛ merge-base هنگام ایجاد شاخه: `f09302e96c3c4c9c4998e4ff9d6117b58664fc75`
+- HEAD فعلی `development`: `bb76ade874a4b9d08e62ba0cee5b72af07856ae3`
+- HEAD فعلی `main`: `6f878f5185a94fc7e0757593202f8948fccdd7bd`
+- وضعیت ادغام: هیچ PR یا merge انجام نشده؛ شاخه‌های `development` و `main` مستقیماً تغییر نکرده‌اند.
+
+### پیاده‌سازی موجود روی شاخه
+- پرداخت فاکتور در طول اقامت فعال است؛ خروج واقعی فقط پس از شناسایی مالی فاکتور، تسویه کامل مانده و تأیید مسئول مجاز ثبت می‌شود.
+- پیش‌پرداخت رزرو هنگام شناسایی فاکتور فقط یک‌بار اعمال می‌شود؛ مانده از مقادیر واقعی دفترکل/فاکتور سمت سرور محاسبه می‌شود.
+- پرداخت‌های جزئی، replay/idempotency و افزودن خدمت یا تمدید پس از پرداخت با سند افزایشی دفترکل پوشش داده شده‌اند؛ سوابق پرداخت قبلی بازنویسی نمی‌شوند.
+- پذیرش و خروج، عامل ثبت‌کننده و سوابق رخداد دارند؛ ساعت ورود/خروج با منطقه زمانی سازمان اعتبارسنجی می‌شود.
+- تمدید تاریخ خروج، تداخل رزرو و تعرفه شبانه را اعتبارسنجی می‌کند و سابقه زمان قبلی/جدید، علت و کاربر ثبت‌کننده را نگه می‌دارد.
+- زمان‌بند سرور هر دقیقه رزرو پذیرش‌نشده منقضی و اقامت سررسیدشده را به `checkout_due` یا `awaiting_settlement` می‌برد؛ هرگز خروج واقعی، آزادسازی اتاق یا تسویه خودکار انجام نمی‌دهد.
+- برای کارکنان فعال شعبه و مدیران مجاز فضای کاری، اعلان پایدار دیتابیسی زمان خروج ذخیره می‌شود؛ صفحه رزرو/اقامت نیز وضعیت را هر ۶۰ ثانیه تازه می‌کند.
+- بازپرداخت رزرو لغوشده یا منقضی‌شده مبلغ دستی نمی‌خواهد؛ سرور تمام مانده قابل‌استرداد را از رکورد معتبر می‌خواند و پرداخت تکراری را idempotent رد می‌کند.
+- نرخ محدودسازی درخواست‌ها برای هر عملیات Hospitality مستقل است تا درخواست پرداخت، پذیرش و خروج در یک bucket مشترک یکدیگر را مسدود نکنند.
+
+### فایل‌های تغییرکرده
+- `AGENTS.md` و `docs/coordination/branch-governance.md`
+- `app/Http/Controllers/Workspaces/HospitalityController.php`
+- `app/Notifications/HospitalityCheckoutDueNotification.php` (جدید)
+- `app/Providers/AppServiceProvider.php`
+- `app/Services/Hospitality/HospitalityService.php`
+- `database/migrations/2026_12_16_230000_add_hospitality_lifecycle_audit_and_time.php` (جدید و additive)
+- `resources/js/pages/verticals/hospitality/live/index.tsx`
+- `routes/console.php` و `routes/hospitality.php`
+- `tests/Feature/Hospitality/HospitalityBillingWorkflowTest.php`
+- `tests/Feature/Hospitality/HospitalityReservationWorkflowTest.php`
+- `tests/Frontend/Assistant4/vertical-ux-contract.test.mjs`
+- این دو فایل Checkpoint.
+
+### نتیجه واقعی CI تا زمان ثبت
+- روی HEAD `4bf2d95b2f7df4ae252191ab0b907d7a3a841776`:
+  - `tests` run `49928196908`: در حال اجرا؛ هنوز موفق/ناموفق نهایی نیست.
+  - `operations-mysql` run `49928196808`: در حال اجرا؛ هنوز موفق/ناموفق نهایی نیست.
+  - `security-audit` run `49928196813`: موفق.
+- تأییدهای قبلی که نباید با CI فعلی اشتباه شوند:
+  - روی HEAD `e9caec9dd580a1b29a5cec4a347d46154dc8473f`: کل PHPUnit و تست‌های workflow/SQLite migration rollback-reapply موفق شدند؛ Static فقط به‌دلیل فرمت فایل React متوقف شد.
+  - Oxfmt رسمی مخزن در run `49927918999` موفق شد و UI و تست قرارداد را قالب‌بندی کرد؛ commit قالب‌بندی `a44fd41ba0c2805e5a675ac689c6fcde96a51e92` است.
+  - اجرای کامل MySQL 8.4 و rollback/reapply روی commit بک‌اند `0f69f514ff8828b075557b1a5a88ee088ff27107` در run `49925892578` موفق بود؛ اجرای جدید برای HEAD فعلی در حال انجام است.
+- در نتیجه، تا پایان runهای فعلی، شاخه هنوز به‌عنوان تحویل نهایی/سبز اعلام نمی‌شود.
+
+### محدودیت‌های شناخته‌شده
+- در مدل فعلی تعرفه، نرخ ساعتی خروج دیرهنگام تعریف نشده است؛ تمدید صرفاً به‌اندازه چند ساعت/در همان شب پذیرفته نمی‌شود و برای جلوگیری از قیمت‌گذاری ساختگی، تمدید باید حداقل یک شب کاملِ قابل تعرفه اضافه کند.
+- تنظیمات سیاست ساعت پیش‌فرض ورود/خروج هتل در معماری فعلی وجود ندارد؛ ساعت‌های اختیاری رزرو استفاده می‌شوند و ساعت فرضی قراردادی ساخته نشده است.
+- اعلان خروج در جدول اعلان‌های Laravel و کارت/بنر Hospitality ذخیره و نمایش داده می‌شود؛ مرکز اعلان عمومی سراسری با زنگ اعلان جدیدی در این مأموریت ساخته نشده است.
+- تست CI جایگزین تست بصری واقعی در مرورگر محلی روی موبایل/دسکتاپ نیست.
+
+### اقدام بعدی دقیق
+1. وضعیت نهایی runهای `49928196908` و `49928196808` را بررسی کن؛ در صورت شکست، فقط اولین خطای واقعی را از log بخوان و روی همین شاخه اصلاح کن.
+2. نتیجه TypeScript/Oxfmt، تست قرارداد فرانت‌اند و `npm run build` را از CI تأیید کن.
+3. پس از سبزشدن همه بررسی‌ها، همین Checkpoint و root checkpoint را با commit نهایی/نتایج به‌روزرسانی کن.
+4. سپس دستور دریافت شاخه در سیستم محلی را اجرا کن؛ قبل از migration از دیتابیس نسخه پشتیبان بگیر و برای آزمون از کپی دیتابیس/نام دیتابیس جدا استفاده کن؛ از `migrate:fresh` استفاده نکن.
+
+### دستورالعمل ادامه روی سیستم محلی Windows/WAMP
+- مسیر شناخته‌شده مخزن محلی: `C:\\wamp64\\www\\lenya`.
+- ابتدا `git status --porcelain` را بررسی کن؛ اگر تغییر محلی وجود دارد، قبل از switch/pull آن را commit یا stash کن.
+- سپس `git fetch origin` و شاخه اختصاصی بالا را checkout کن و فقط با `git pull --ff-only origin feature/reservation-checkin-checkout-lifecycle` به‌روز کن.
+- قبل از تغییر دیتابیس، از دیتابیس فعلی SQL backup بگیر و یک دیتابیس آزمایشی جدا بساز؛ `.env` آزمایشی را به همان دیتابیس کپی‌شده متصل کن.
+- سپس `composer install --no-interaction`، `npm ci`، `php artisan migrate` و `npm run build` را اجرا کن. migration روی دیتابیس واقعی/اصلی بدون backup و انتخاب صریح دیتابیس آزمایشی اجرا نشود.
+- برای آزمودن scheduler در ترمینال جداگانه `php artisan schedule:work` را اجرا کن؛ برنامه وب در `http://127.0.0.1:8000` با `php artisan serve --host=127.0.0.1 --port=8000` بالا می‌آید.
+
+**آخرین نقطه توسعه:** پیاده‌سازی و regression contract polling انجام شده؛ کد فرانت‌اند به‌وسیله Oxfmt رسمی قالب‌بندی شده؛ CI دقیق commit `4bf2d95b2f7df4ae252191ab0b907d7a3a841776` در جریان است. ادامه کار باید با بررسی همین runها باشد، نه شروع دوباره از ابتدا.
+
+
+## دیوید — نقطه تحویل نهایی و آماده‌سازی نسخه محلی (2026-12-17)
+
+این بخش جدیدترین وضعیت معتبر مأموریت است و گزارش‌های قدیمی‌تر را برای وضعیت فعلی جایگزین می‌کند.
+
+- **Repository:** `moeinmehrabanstarboy/lenya-ci-public`
+- **شاخه مأموریت:** `feature/reservation-checkin-checkout-lifecycle`
+- **والد commit نهایی Checkpoint:** `ec937f34b77dc608534de9186883441ac51812eb`
+- **آخرین HEAD کد و آزمون:** `f38aa2e35b46508680c2b7d0607a30395669c05f`؛ Checkpointهای این ثبت با commitهای بعدی جلوتر خواهند رفت.
+- **آخرین HEAD کاملاً سبز پیش از اصلاح جدید:** `b59c6183a3207d301f1d52a52695c847732c4d84`؛ CI کد جدید `352c3a510e1c3be972c535e91482b2680d606e6c` هنوز در حال تکمیل است.
+- **آخرین commit پیش از این Checkpoint:** `docs(hospitality): clarify checkpoint parent and resume HEAD source [skip ci]`
+- **Integration merge commit:** `3f6ae81d42145e1f4b211dde3770d4eb9fe556bd` — دارای دو والد (HEAD پیشین development و HEAD شاخه David).
+- **HEAD فعلی main در زمان ثبت:** `6f878f5185a94fc7e0757593202f8948fccdd7bd`
+- شاخهٔ David با merge commit واقعی `3f6ae81d42145e1f4b211dde3770d4eb9fe556bd` در `development` ادغام شد.
+- root Checkpoint در merge، هم بخش David و هم Performance Baseline شاخه development را حفظ کرده است؛ دو گزارش مستقل بعدی performance نیز روی development ثبت شده‌اند.
+- شاخهٔ feature با HEAD `9f1f5f5e054eb4d7d49c2ff343df5a689a671028` برای audit/recovery حفظ شده است.
+- `main` در SHA `6f878f5185a94fc7e0757593202f8948fccdd7bd` باقی ماند و تغییر نکرد. هیچ force-push، rebase، reset یا حذف شاخه‌ای انجام نشده است.
+
+### قابلیت‌های تحویل‌شده
+
+- چرخهٔ پذیرش و اقامت با اعتبارسنجی منطقه زمانی و ثبت عامل.
+- زمان‌بند سرور برای انقضای رزرو پذیرش‌نشده و علامت‌گذاری پایان زمان اقامت؛ بدون خروج خودکار و بدون آزادسازی خودکار اتاق.
+- تمدید با کنترل تداخل و تاریخچه؛ ثبت هزینه‌های جدید پس از پرداخت‌های قبلی به‌صورت سند افزایشی.
+- پرداخت در طول اقامت، اعمال یک‌باره پیش‌پرداخت، محاسبهٔ مانده در سرور، جلوگیری از پرداخت تکراری و الزام تسویه پیش از خروج.
+- بازپرداخت خودکار کل ماندهٔ قابل‌استرداد رزرو لغوشده/منقضی‌شده؛ فرم بدون ورودی مبلغ و سابقهٔ دفترکل قابل ممیزی.
+- وضعیت‌های UI، شمارنده زمان، اطلاعات کاربر ثبت‌کننده و refresh دوره‌ای؛ محدودیت نرخ مستقل برای عملیات Hospitality.
+- رزرو بازه‌های آینده روی اتاقی که اکنون `occupied` است، فقط در صورت نداشتن هم‌پوشانی؛ check-in همچنان تا `ready` شدن عملیاتی اتاق متوقف می‌ماند و رزرو آینده مانع تمدید متداخل اقامت قبلی می‌شود.
+
+### فایل‌های اصلی
+
+`AGENTS.md`, `app/Http/Controllers/Workspaces/HospitalityController.php`, `app/Notifications/HospitalityCheckoutDueNotification.php`, `app/Providers/AppServiceProvider.php`, `app/Services/Hospitality/HospitalityService.php`, `database/migrations/2026_12_16_230000_add_hospitality_lifecycle_audit_and_time.php`, `docs/coordination/branch-governance.md`, `docs/reservation-checkin-checkout-lifecycle/DEVELOPMENT_CHECKPOINT.md`, `resources/js/pages/verticals/hospitality/live/index.tsx`, `routes/console.php`, `routes/hospitality.php`, `tests/Feature/Hospitality/HospitalityBillingWorkflowTest.php`, `tests/Feature/Hospitality/HospitalityReservationWorkflowTest.php`, `tests/Frontend/Assistant4/vertical-ux-contract.test.mjs`.
+
+### نتیجهٔ نهایی CI روی HEAD کد دقیق
+
+- Tests run `49937932462`: **success** — PHPUnit SQLite، purchase integrity، Hospitality workflow regression، SQLite migration rollback/reapply، static quality، Wayfinder، OpenAPI lint، frontend contracts، frontend build و SQLite loyalty regression.
+- Operations MySQL run `49937932335`: **success** — Migration، کل Laravel suite و rollback/reapply روی MySQL 8.4.
+- Security audit run `49937932440`: **success**.
+- این سه run همگی روی HEAD دقیق `b59c6183a3207d301f1d52a52695c847732c4d84` اجرا شده‌اند و آن SHA کاملاً سبز است.
+- اصلاح رزرو اتاق اشغال و آزمون رگرسیون آن در commitهای `0b75be666a5e291870327559a71bd6db0b59508c` و `352c3a510e1c3be972c535e91482b2680d606e6c` ثبت شده‌اند.
+- CI روی SHA دقیق `f38aa2e35b46508680c2b7d0607a30395669c05f` کاملاً **success** است: Tests run `49942015986` (کل SQLite PHPUnit، purchase integrity، Hospitality workflow regression، SQLite rollback/reapply، static quality/Pint، Wayfinder، OpenAPI lint، frontend contracts، Vite build و SQLite loyalty regression)؛ Operations MySQL run `49942016042` (migration، کل Laravel suite روی MySQL 8.4 و rollback/reapply)؛ Security audit run `49942016000`. هر سه run روی همین SHA اجرا و با موفقیت تمام شده‌اند.
+
+### مقایسه با development و نکتهٔ مستنداتی پیش از ادغام
+
+- مقایسهٔ قبل از ادغام: feature در برابر development برابر 68 commit جلو و 3 commit عقب بود؛ merge-base برابر `f09302e96c3c4c9c4998e4ff9d6117b58664fc75` بود. اختلاف سه commit صرفاً مستنداتی بود و در merge، مستندات performance و گزارش David هر دو حفظ شدند.
+- سه commit جدید development فقط مستندات baseline عملکرد و checkpoint شعله را اضافه کرده‌اند؛ کد اجرایی feature از آن‌ها عقب نیست.
+- `docs/DEVELOPMENT_CHECKPOINT.md` در merge با تلفیق هر دو گزارش مستقل، هم بخش David و هم Performance Baseline را حفظ کرد. `AGENTS.md` و `docs/coordination/branch-governance.md` نیز assignment دیوید را در development ثبت دارند.
+- ادغام مستقیم با اجازهٔ صریح مالک انجام شد؛ PR ساخته نشد. `main` همچنان `6f878f5185a94fc7e0757593202f8948fccdd7bd` است و دست‌نخورده باقی مانده است.
+
+### محدودیت‌های باقی‌مانده
+
+- تعرفه ساعتی late checkout در تنظیمات فعلی وجود ندارد؛ تمدید کمتر از یک شب کامل پذیرفته نمی‌شود.
+- ساعات پیش‌فرض ورود/خروج در سازمان تعریف نشده‌اند؛ زمان‌ها اختیاری باقی مانده‌اند.
+- مرکز اعلان عمومی سراسری در محدوده این مأموریت توسعه داده نشده است.
+- بازبینی بصری مرورگر روی سیستم محلی هنوز باید انجام شود.
+
+### تحویل امن روی Windows / WAMP
+
+برای دست‌نخوردن پروژه و worktreeهای فعلی در `C:\\wamp64\\www\\lenya`، شاخهٔ آزمایشی را در مسیر مستقل زیر clone کن:
+
+`C:\\wamp64\\www\\lenya-hospitality-test`
+
+```powershell
+$repo = "https://github.com/moeinmehrabanstarboy/lenya-ci-public.git"
+$branch = "feature/reservation-checkin-checkout-lifecycle"
+$target = "C:\\wamp64\\www\\lenya-hospitality-test"
+$source = "C:\\wamp64\\www\\lenya"
+
+if (Test-Path $target) {
+    throw "Destination already exists. Do not overwrite it."
+}
+
+git clone --single-branch --branch $branch $repo $target
+if ($LASTEXITCODE -ne 0) { throw "Git clone failed." }
+
+Copy-Item "$source\\.env" "$target\\.env"
+Set-Location $target
+```
+
+در محیط clone، دیتابیس فعلی را backup بگیر و یک دیتابیس مستقل `lenya_hospitality_test` بساز؛ backup را فقط به همان دیتابیس تست import کن. در فایل `.env` داخل clone، `DB_DATABASE=lenya_hospitality_test` و `APP_URL=http://127.0.0.1:8001` را تنظیم کن. پیش از migration، `php artisan tinker --execute="dump(DB::connection()->getDatabaseName());"` باید `lenya_hospitality_test` را برگرداند. سپس `composer install --no-interaction`، `npm ci`، `php artisan config:clear`، `php artisan migrate` و `npm run build` را اجرا کن. اجرای `migrate:fresh` ممنوع است. در دو ترمینال جدا `php artisan schedule:work` و `php artisan serve --host=127.0.0.1 --port=8001` را اجرا کن؛ آدرس آزمایش `http://127.0.0.1:8001` است.
+
+**آخرین نقطه توسعه:** چرخهٔ رزرو تا خروج با merge commit `3f6ae81d42145e1f4b211dde3770d4eb9fe556bd` در development ادغام شد. CI روی HEAD کد `f38aa2e35b46508680c2b7d0607a30395669c05f` کاملاً سبز است. هر دو بخش David و Performance Baseline در root Checkpoint حفظ شده‌اند. اقدام بعدی دریافت آخرین `development` در clone مستقل و بازبینی روی WAMP است. شاخه `main` تغییر نکرده است.
+
+
+## بررسی راهکارهای انتقال سریع‌تر داده — 2026-12-16
+
+**Commit مبنای بررسی:** `bb76ade874a4b9d08e62ba0cee5b72af07856ae3`  
+**Commit ثبت گزارش:** `ca8446a2f0cccec8c305b64f108e18fc18b965fd` — فقط روی `development`.  
+**main هنگام بررسی:** `6f878f5185a94fc7e0757593202f8948fccdd7bd`؛ بدون تغییر.
+
+### یافته‌های تأییدشده
+- نسخه‌های lock‌شده Inertia: React/Core `3.11.0` و Laravel adapter `v3.8.0`.
+- `HandleInertiaRequests::share()` چندین بخش داده شامل tenant/workspace/عضویت/permission/entitlement/transfer را قبل از return آماده می‌کند؛ `tenancy` یک prop سطح‌بالای بزرگ است.
+- Import/Export API از پاسخ `202 Accepted`، status URL و مسیر download مستقل استفاده می‌کند؛ download خصوصی با `private, no-store` محافظت شده است.
+- `public/.htaccess` در repo فقط rewrite rules دارد؛ وضعیت Gzip/Brotli و cache در وب‌سرور یا CDN واقعی هنوز نامعلوم است.
+- cache پیش‌فرض config برابر database است؛ env نمونه نیز cache/session/queue را database و broadcast را log نشان می‌دهد. runtime مقصد باید مستقل بررسی شود.
+- پنل دستیار در `assistant-host.tsx` import ایستا دارد و نامزد dynamic import است.
+- `@laravel/multiplex` ابزار TUI اجرای هم‌زمان commandهای ترمینال است، نه بهینه‌ساز انتقال شبکه.
+
+### تغییرات و تست‌ها
+- فقط سند `docs/performance/DATA_TRANSFER_OPTIMIZATION_REVIEW_2026-12-16.md` اضافه شد.
+- کد اجرایی، dependency، migration، تنظیم runtime، route behavior، permissions یا data flow تغییر نکرد.
+- تست اپلیکیشن اجرا نشد؛ این برش مستندسازی/ممیزی است. اعداد runtime هنوز ثبت نشده‌اند چون WAMP محلی در محیط ممیزی قابل دسترسی نبود.
+
+### اقدام بعدی
+1. baseline واقعی bytes/TTFB/query/build روی WAMP کاربر ثبت شود.
+2. در صورت شروع پیاده‌سازی، ابتدا shared props و lazy/deferred/partial reload روی `development` با تست tenant isolation و permission invalidation اصلاح شود.
+3. سپس compression/cache/code splitting به‌صورت مرحله‌ای با before/after benchmark اجرا شود.
+4. SSE/Broadcasting فقط وقتی اضافه شود که polling واقعی برای وضعیت Export/Import اندازه‌گیری و تأیید شود.
+
+**قواعد:** فقط `development`؛ `main` دست‌نخورده؛ هیچ PR یا شاخه‌ای ادغام نشود؛ حفظ شاخه‌های تاریخی؛ عدم force push/reset مخرب.
+
+
+---
+
+## مأموریت دیترویت — پرداخت نهایی تجربه مدیریت شعب (شروع 2026-12-16 16:56 -08:00)
+
+- مخزن: `moeinmehrabanstarboy/lenya-ci-public`
+- شاخه اختصاصی: `feature/branches-management-polish`
+- شاخه پایه: `development`
+- HEAD پایه هنگام ایجاد شاخه: `8a1e3cb34df6353b6d6f3d6cf56e535425a8da96`
+- HEAD شاخه اختصاصی پس از ایجاد، پیش از اولین Commit اجرایی: `8a1e3cb34df6353b6d6f3d6cf56e535425a8da96`
+- SHA شاخه `main` در آغاز مأموریت: `6f878f5185a94fc7e0757593202f8948fccdd7bd`؛ تغییر داده نشده است.
+- دامنه: انیمیشن باز/بسته شدن فرم ایجاد/ویرایش، بستن با کلیک بیرون و Escape، Toast موفقیت سه‌ثانیه‌ای، نمایش کوچک ظرفیت و تعداد واقعی شعب فعال.
+- ساختار موجود بررسی شد: صفحه `resources/js/pages/workspaces/branches/index.tsx`، کنترلر `ShowWorkspaceBranchesController`، مسیر ثبت `StoreBranchController` و سرویس `CreateBranch`. منطق مجوز، اعتبارسنجی، قفل تراکنش، ساخت کد خودکار و enforcement سهمیه در این برش دست‌نخورده می‌ماند.
+- نکته دامنه‌ای مهم: `EntitlementService::workspaceBranchQuota()` عمداً شعب غیرفعال را هم در سهمیه مصرف‌شده حساب می‌کند و `assertCanCreateBranch()` نیز همین منطق را اجرا می‌کند. برای جلوگیری از نمایش نادرست، شمار شعب فعال جداگانه از جدول شعب در کنترلر محاسبه می‌شود؛ نشانگر ظرفیت از مصرف واقعی سهمیه استفاده می‌کند و هر دو عدد با برچسب جدا نمایش داده می‌شوند.
+- الهام طراحی بررسی شد: Apple Human Interface Guidelines — Motion (حرکت هدفمند، کوتاه، قابل کاهش)، Shopify Polaris — Toast (پیام کوتاه و غیرمسدودکننده)، Material Design 3 — Snackbar (اعلان polite، عدم جابه‌جایی focus، نمایش یک پیام در هر لحظه).
+- فایل‌های اجرایی این برش: `resources/js/pages/workspaces/branches/index.tsx`، `app/Http/Controllers/Workspaces/ShowWorkspaceBranchesController.php`، `tests/Frontend/CoreWorkspace/core-workspace.test.mjs`.
+- این Commit از شاخه پایه مستقل است و هنوز هیچ PR یا ادغامی ساخته/انجام نشده است.
+
+### وضعیت پیاده‌سازی
+- پنل بازشونده: پیاده‌سازی شده در کد این برش با انیمیشن grid-height/opacity/translate، Escape، pointer-down بیرون و reduced-motion.
+- پیام موفقیت ثبت شعبه: Toast منفرد با `role=status` و `aria-live=polite`؛ پیام ۳۰۰۰ میلی‌ثانیه کامل قابل مشاهده می‌ماند، خروج از ۳۰۰۰ms آغاز و پس از transition در ۳۳۰۰ms حذف می‌شود. Toast جدید، پیام قبلی را جایگزین می‌کند و روی هم انباشته نمی‌شوند.
+- ظرفیت: شمارش شعب فعال از Backend؛ نمایش جداگانه ظرفیت مصرف‌شده مطابق منطق واقعی entitlement.
+- تست قرارداد frontend: به‌روزرسانی شده؛ اجرای آن در CI روی HEAD نهایی باید تأیید شود.
+
+### تست‌ها و اقدام بعدی
+- اجرای محلی به‌دلیل نبود دسترسی شبکه shell به GitHub انجام نشد. در CI روی Commit `0859bd286a9a4afdb99278bd3731b8cd62de55f9`: PHPUnit کامل SQLite، تست‌های receipt و workflow regression و rollback/reapply مهاجرت‌ها موفق شدند؛ PHP lint و TypeScript/lint scanner موفق شدند؛ npm ci در گزارش خود ۰ آسیب‌پذیری نشان داد. Static quality شکست خورد چون Oxfmt همین دو فایل فرانت‌اند را نیازمند قالب‌بندی تشخیص داد. MySQL 8.4 migration موفق شد و suite کامل MySQL در زمان بررسی در حال اجرا بود. Security audit جداگانه به advisory سطح High برای Guzzle 8.7.0 شکست خورد.
+- اقدام بعدی: اصلاح قالب‌بندی Oxfmt در صفحه و تست قرارداد، ثبت Commit روی همین شاخه و اجرای مجدد CI روی SHA نهایی؛ سپس ثبت نتیجه نهایی MySQL و Frontend contract/build.
+- موانع باقیمانده: QA واقعی pointer/Escape و motion در مرورگر، تست واکنش‌گرا RTL در موبایل/تبلت/دسکتاپ، و تأیید screen reader/keyboard. این موارد تا اجرای واقعی Completed اعلام نمی‌شوند.
+- محدودیت: به‌روزرسانی بین‌جلسه‌ای شمار ظرفیت از طریق Inertia partial reload هر ۱۵ ثانیه انجام می‌شود؛ عملیات ثبت/ویرایش نیز از پاسخ Inertia همان عملیات داده تازه دریافت می‌کند.
+
+**قواعد:** فقط `feature/branches-management-polish` برای این مأموریت؛ `development` و `main` کاملاً دست‌نخورده؛ هیچ PR یا ادغامی بدون اجازه صریح؛ عدم force push، reset، rebase یا حذف شاخه‌ها.
+
+
+### بازبینی کد و CI — 2026-12-16 (منطقه زمانی اجرای مالک: UTC-08:00)
+
+- Commit نخست: `0279d400ca1ad637fa550db1eaa2b6ce5dfe1362`.
+- بازبینی کد نشان داد که در نسخه نخست، رنگ نشانگر «شعب فعال» از `branchQuota.used` محاسبه می‌شد؛ این دو معیار یکسان نیستند، چون سهمیه همه شعب غیرفعال را نیز می‌شمارد. در اصلاح بعدی، سبز/زرد/قرمز نشانگر اصلی دقیقاً از `activeBranchCount` با مرزهای ۰–۵، ۶–۷ و ۸ به بالا محاسبه می‌شود و مصرف واقعی entitlement در نشانگر ثانویه جداگانه می‌آید.
+- زمان Toast اصلاح شد تا پیام سه ثانیه کامل قابل مشاهده بماند؛ شروع خروج در ۳۰۰۰ms و حذف پس از پایان transition در ۳۳۰۰ms انجام می‌شود.
+- CI روی SHA نخست: `operations-mysql` run `49946604775` و `tests` run `49946605081` در زمان بررسی هنوز در حال اجرا بودند. jobهای AI/browser/format-gated در همان workflow skipped بودند و success محسوب نمی‌شوند.
+- `security-audit` run `49946604470` شکست خورد، نه به‌علت تغییر UI، بلکه به‌علت advisory با شدت High برای نسخه قفل‌شده `guzzlehttp/guzzle 8.7.0` (affected range `>=8.0.0,<8.8.1`, advisory `PKSA-m2sm-vwsc-j9wy`, GHSA `GHSA-jxpx-53gf-mvvw`). این نسخه در `composer.lock` پیش از اجرای این مأموریت وجود داشته و تغییر dependency خارج از دامنه UI فعلی است؛ مورد امنیتی باز محسوب می‌شود و نباید در گزارش نهایی سبز اعلام شود.
+- لاگ امنیتی همچنین سه پکیج abandoned را گزارش کرد؛ آن‌ها علت exit code نبودند. به‌علت شکست audit در مرحله Composer، npm audit در همان run اجرا نشد.
+- هیچ نتیجه نهایی تست PHP/Frontend/Build/MySQL روی SHA نخست در این ثبت موجود نیست؛ پس از تکمیل runها، نتایج دقیق آن‌ها باید اضافه شود.
+- اقدام بعدی: تکمیل این اصلاح UI، اجرای formatter/tests/build از طریق CI روی HEAD جدید و بازبینی نتایج دقیق runها؛ سپس تصمیم‌گیری جداگانه درباره remediation نسخه Guzzle، بدون دست‌کاری `main` یا `development`.
+
+
+### نتیجه CI اولیه و اصلاح قالب‌بندی — 2026-12-16 (UTC-08:00)
+
+- در CI روی `0859bd286a9a4afdb99278bd3731b8cd62de55f9`:
+  - full SQLite PHPUnit: موفق
+  - SQLite purchase receipt integrity: موفق
+  - SQLite workflow regression: موفق
+  - migration rollback/reapply: موفق
+  - PHP lint و TypeScript/static lint scanner: موفق
+  - Oxfmt changed-files check: ناموفق؛ دو فایل `resources/js/pages/workspaces/branches/index.tsx` و `tests/Frontend/CoreWorkspace/core-workspace.test.mjs` نیازمند formatting بودند.
+  - به‌دلیل شکست static quality، frontend contract tests و frontend build در آن run اجرا نشدند.
+  - MySQL 8.4 migration: موفق؛ suite کامل MySQL در حال اجرا بود و اجرای مجدد روی Commit قالب‌بندی‌شده برای تأیید exact-head لازم است.
+- اصلاح جاری فقط قالب‌بندی JSX تو‌در‌تو و فاصله‌های اضافه تست frontend را تغییر می‌دهد؛ منطق اجرایی جدیدی اضافه یا حذف نمی‌شود.
+- Guzzle: `composer.lock` شامل `guzzlehttp/guzzle 8.7.0` است. advisory گزارش‌شده نسخه‌های `>=8.0.0,<8.8.1` را affected می‌داند. در بررسی Packagist، آخرین نسخه منتشرشده قابل مشاهده `8.8.0` بود، پس آن هم در بازه آسیب‌پذیر قرار می‌گیرد؛ ارتقای صوری به نسخه منتشرنشده یا استثنا کردن advisory انجام نشده است. این gate امنیتیِ موجود در dependency baseline و مانع باز است.
+- Commit پیشین این مرحله: `0859bd286a9a4afdb99278bd3731b8cd62de55f9`.
+
+
+---
+
+## جمع‌بندی وضعیت پس از اجرای formatter canonical — 2026-12-16
+
+- شاخه: `feature/branches-management-polish`
+- شاخه پایه: `development` با SHA فعلی بررسی‌شده `8a1e3cb34df6353b6d6f3d6cf56e535425a8da96`
+- `main` با SHA فعلی بررسی‌شده `6f878f5185a94fc7e0757593202f8948fccdd7bd`؛ دست‌نخورده.
+- HEAD قبل از این ثبت: `6328714657bca9abb978236d41d92c8f4d2d0f95`
+- اجرای formatter در GitHub Actions، run `49948358793`: موفق. نصب وابستگی‌ها، اجرای `vp fmt`، اجرای `vp fmt --check` روی هر دو فایل فرانت‌اند و پاک‌سازی workflow موقت موفق بودند.
+- فایل کمکی `.github/workflows/branch-management-format-export.yml` حذف شد و `.github/workflows/tests.yml` به محتوای پیش از آزمایش formatter بازگردانده شد. هر دو فایل در درخت نهایی نباید تغییر باقی‌مانده داشته باشند.
+- CI مربوط به MySQL 8.4، run `49947669734` روی SHA `9e73c4892eeb8567099946df974f683154ba79da`: **موفق**. مراحل migration، suite کامل Laravel و rollback/reapply آخرین migrationها همگی موفق شدند. پس از آن فقط قالب‌بندی canonical و پاک‌سازی فایل‌های کمکی انجام شد؛ برای اطمینان، CI روی HEAD جدید نیز پیگیری می‌شود.
+- روی SHA `9e73c489...` تست‌های کامل PHPUnit/SQLite، receipt integrity، workflow regression و rollback/reapply موفق بودند؛ job اصلی فقط به‌دلیل Oxfmt شکست خورد و در نتیجه frontend contract و build در همان run اجرا نشدند. علت قالب‌بندی با formatter واقعی مخزن رفع شده است؛ اجرای دوباره تست‌ها روی HEAD جدید در جریان این تحویل پیگیری می‌شود.
+- یک regression assertion اضافه می‌شود تا منطق رنگ `شعب فعال` فقط از `activeBranchCount` استفاده کند و از `branchQuota.used/remaining` که شعب غیرفعال را هم در سهمیه می‌شمارد مستقل بماند.
+- Security audit، run `49947669879`: شکست به‌علت advisory سطح High برای `guzzlehttp/guzzle 8.7.0` از dependency baseline شاخه پایه؛ npm audit در همان job به‌علت توقف در مرحله Composer اجرا نشد. در مسیر `npm ci` گزارش zero vulnerabilities دیده شد. این هشدار در این مأموریت پنهان یا suppress نمی‌شود و ارتقا به نسخه منتشرنشده نیز انجام نشده است.
+- QA دستی مرورگر، بررسی واقعی صفحه‌خوان، اندازه‌های موبایل/تبلت و تعامل زنده هنوز انجام نشده‌اند؛ job مرورگر در CI skipped بود. این موارد نباید Completed تلقی شوند.
+- اقدام بعدی: تأیید CI پس از Commit این regression test و checkpoint روی exact HEAD (SQLite، frontend contract/build، MySQL و security audit)، سپس ثبت SHAها و نتایج نهایی همین فایل.
+- تاریخچه شامل چند Commit موقت برای اجرای formatter از GitHub Actions است؛ درخت نهایی باید فقط تغییرات چهار فایل مأموریت را داشته باشد. هیچ PR یا ادغامی ساخته نشده است.
+
+**محدودیت دائمی:** فقط `feature/branches-management-polish`؛ هیچ تغییری روی `development` یا `main`؛ بدون PR یا merge بدون اجازه صریح؛ بدون force push، reset، rebase یا حذف شاخه‌ها.
+
+
+### اصلاح خطای TypeScript پیش از ادغام — 2026-12-16
+
+- در CI روی HEAD قبلی `d3065c0032fc152f74cb2748d47b3eb689296192`:
+  - MySQL 8.4 کامل: موفق (run `49948646310`).
+  - Oxfmt و lint scanner: موفق.
+  - TypeScript `tsc --noEmit`: ناموفق با `TS2353` در `resources/js/pages/workspaces/branches/index.tsx:211`؛ گزینه `preserveState` عضو نوع `ReloadOptions<RequestPayload>` برای `router.reload` نیست.
+  - full SQLite PHPUnit و migration rollback/reapply قبل از رسیدن به static quality موفق شدند؛ frontend contract و build به علت fail شدن static quality اجرا نشدند.
+  - security audit همچنان به advisory High در `guzzlehttp/guzzle 8.7.0` شکست خورد؛ وابستگی در baseline شاخه پایه است و در این اصلاح UI تغییر داده نمی‌شود.
+- اصلاح: گزینه ناسازگار `preserveState` از `router.reload` حذف شد. Inertia `reload` برای reload جاری state صفحه را حفظ می‌کند؛ `preserveScroll` و partial reload محدود به `branchQuota` و `activeBranchCount` باقی مانده‌اند.
+- این اصلاح لازم است تا خطای TypeScript رفع شود؛ ادغام به `development` تا تأیید exact-head CI بعد از همین Commit انجام نمی‌شود.
+
+
+### تکمیل اصلاح TypeScript Inertia reload — 2026-12-16
+
+- در CI exact-head روی `6974d434d2a30d19f5bec4f4aeeccf15c99b91cf`:
+  - full SQLite PHPUnit و suiteهای افزودهٔ Assistant 2/receipt/migration موفق شدند.
+  - PHP lint، lint scanner و Oxfmt موفق شدند.
+  - TypeScript `tsc --noEmit` خطای `TS2561` داد: `preserveScroll` نیز برای `ReloadOptions<RequestPayload>` در نسخه نصب‌شده قابل قبول نیست.
+  - بنابراین هر دو گزینهٔ `preserveState` و `preserveScroll` از `router.reload` حذف می‌شوند. API reload در این نسخه خودش state و scroll جاری را برای reload همان صفحه حفظ می‌کند؛ گزینهٔ partial reload `only: ['branchQuota', 'activeBranchCount']` باقی می‌ماند.
+  - MySQL و تست‌های PR همچنان در حال اجرا بودند؛ نتیجه نهایی exact-head پس از این اصلاح دوباره بررسی می‌شود.
+- Security audit مستقل همچنان به advisory High برای Guzzle 8.7.0 (وابستگی baseline) شکست می‌خورد و npm audit در همان job اجرا نمی‌شود.
+- Commit پیش از اصلاح: `6974d434d2a30d19f5bec4f4aeeccf15c99b91cf`.
+
+---
+
+## نتیجه نهایی مأموریت مدیریت شعب — ادغام در development
+
+- مخزن: `moeinmehrabanstarboy/lenya-ci-public`
+- شاخه کاری: `feature/branches-management-polish`
+- Commit نهایی شاخه کاری: `28cb1fc05fafd10cb71ce57183affa18e54c453d`
+- PR: [#160](https://github.com/moeinmehrabanstarboy/lenya-ci-public/pull/160)
+- روش ادغام: Squash
+- وضعیت PR: `closed / merged`
+- SHA ادغام: `3546793c86cd521714489aac82d2e8818b636d1d`
+- HEAD فعلی `development`: `3546793c86cd521714489aac82d2e8818b636d1d`
+- HEAD فعلی `main`: `6f878f5185a94fc7e0757593202f8948fccdd7bd`؛ دست‌نخورده باقی مانده است.
+- شاخه کاری `feature/branches-management-polish` پس از ادغام حذف نشده و برای مرجع حفظ شده است.
+
+### نتیجه نهایی CI روی Commit شاخه کاری `28cb1fc...`
+
+- workflow اصلی Tests روی Push، run `49952198006`: **success**.
+  - Full SQLite PHPUnit: موفق
+  - SQLite purchase receipt integrity: موفق
+  - SQLite workflow regression: موفق
+  - SQLite migration rollback/reapply: موفق
+  - Frontend dependencies و Wayfinder: موفق
+  - PHP lint / ESLint و static checks: موفق
+  - TypeScript `tsc --noEmit`: موفق
+  - Oxfmt changed-files check: موفق
+  - OpenAPI lint: موفق
+  - Frontend contract tests: موفق
+  - Frontend build: موفق
+  - SQLite loyalty regression: موفق
+- تست‌های PR، run `49952206429`: **success**.
+- اعتبارسنجی Assistant 2، run `49952206285`:
+  - Quality (شامل frontend contract و build): **success**
+  - Payment gateway: **success**
+  - MySQL 8.4: **success**
+  - Security: **failure** به‌علت advisory ثبت‌شده در بخش زیر.
+- MySQL operations، run `49952206283`: **success**.
+  - MySQL 8.4 migrations: موفق
+  - Complete Laravel suite against MySQL 8.4: موفق
+  - Latest MySQL migrations rollback/reapply: موفق
+- Payment gateway workflow، run `49952206653`: **success**.
+- Non-Moadian feature suites، run `49952206803`: **success**.
+
+### مورد امنیتی باز
+
+- Security audit، runهای `49952198086` و `49952206280`: **failure** در مرحله Composer audit.
+- علت: advisory با شدت High برای `guzzlehttp/guzzle 8.7.0`، شناسه `PKSA-m2sm-vwsc-j9wy` / `GHSA-jxpx-53gf-mvvw`؛ این نسخه در dependency baseline موجود بوده و در مأموریت مدیریت شعب تغییر نکرده است.
+- به‌دلیل توقف Composer audit، مرحله npm audit در همان job اجرا نشده است؛ در نصب frontend با `npm ci` گزارش zero vulnerabilities ثبت شد.
+- این هشدار عمداً suppress نشده و باید جداگانه با نسخهٔ واقعاً patched و تست سازگاری رفع شود. این مورد مانع موفقیت functional CI نیست، اما وضعیت security audit را سبز نمی‌کند.
+
+### محدودیت QA دستی
+
+- QA دستی مرورگر برای کلیک بیرون، Escape، رفتار reduced-motion، صفحه‌خوان و اندازه‌های موبایل/تبلت/دسکتاپ در این محیط انجام نشده است. هیچ‌یک به‌عنوان تست موفق اعلام نمی‌شوند و بهتر است در نسخهٔ محلی کاربر بررسی شوند.
+
+### وضعیت نهایی
+
+- قابلیت مدیریت شعب در `development` ادغام شده است.
+- PR شمارهٔ 160 بسته و ادغام‌شده است.
+- تمام تست‌های کاربردی/Frontend و suite کامل SQLite و MySQL روی Commit نهایی شاخه موفق شدند.
+- هشدار High مربوط به Guzzle و QA دستی مرورگر همچنان موارد پیگیری هستند.
+- `main` بدون تغییر باقی مانده است.
+
+**ادامه کار:** هر توسعه بعدی فقط طبق مأموریت جدید و پس از بررسی Checkpoint و HEAD فعلی انجام شود. برای این مأموریت ادغام دیگری باقی نمانده است.
+
+
+## Owner-assigned Flame AI Assistant workstream — 2026-12-16
+
+- **Feature branch:** `feature/flame-ai-assistant`, created from `development` after the branch registry and `AGENTS.md` were updated for this owner-assigned scope.
+- **Verified base SHA:** `f09302e96c3c4c9c4998e4ff9d6117b58664fc75`.
+- **Recovery checkpoint:** `docs/ai-execution/flame-assistant/DEVELOPMENT_CHECKPOINT.md`.
+- **Scope:** integrate the owner-provided `glyph_flame_energy_orbit_gentle_wakeup.html` flame as the global AI launcher and visual identity for the existing `/ai` experience, preserving existing chat, workspace, tools, history and voice contracts.
+- **Initial inspection:** the existing launcher is `resources/js/components/ai/assistant-host.tsx`; floating chat uses `assistant-floating-panel.tsx` and `AssistantChat`; full-screen AI uses `lenya-ai-experience.tsx` and its CSS; actual text/voice flows are owned by `AssistantChat` and `AssistantComposer`.
+- **Implementation state:** started; no application-code change or test run recorded yet.
+- **Next:** port flame visual to a lifecycle-safe React canvas component, wire the floating launcher and microphone to existing AI components, align `/ai`, then add and run focused tests and supported project checks.
+- **Governance:** feature work only on `feature/flame-ai-assistant`; no direct feature commits to `development`/ `main`; no PR or merge without explicit request; `main` untouched.
+
+
+## Flame AI Assistant — implementation checkpoint update — 2026-12-16
+
+- Work branch: `feature/flame-ai-assistant`; based on development governance commit `f09302e96c3c4c9c4998e4ff9d6117b58664fc75`.
+- Detailed recovery record: `docs/ai-execution/flame-assistant/DEVELOPMENT_CHECKPOINT.md`.
+- Implemented the reusable transparent glyph flame, sleep/wake eyes, travelling ring with delayed halo, responsive voice waves, cleanup and reduced-motion support.
+- Replaced only the real global AI launcher; connected flame press/release to the existing `usePushToTalk` and voice composer. No microphone capture occurs without the user's press.
+- Floating panel and full `/ai` experience now use the flame visual and existing `AssistantChat`/AI endpoints. Text, voice-message, live-voice, history, tools and workspace handling stay in existing code.
+- Added real runtime/chat/composer status callbacks and frontend integration contract tests.
+- Functional implementation at the time of this note: `9554ff86166b694d24fd9f4316c72e9663cd0709`; feature validation and additional checkpoint commits follow.
+- Current test state: initial push runs were cancelled as newer commits superseded them; no complete CI result is yet claimed. Run stable-head frontend/backend/static/security and dedicated AI browser/accessibility validation before handoff.
+- Manual WAMP acceptance, browser microphone permissions and local model behavior remain outstanding.
+- The feature branch remains separate; no PR merge or change to `main` has been performed.
+
+
+## Flame AI Assistant — final implementation and verification handoff (2026-12-16)
+
+- **Feature branch:** `feature/flame-ai-assistant`
+- **Validated implementation HEAD:** `532f6f24b9c3b99238301a253583ad1ac6101b3b`
+- **Base:** `development` at `f09302e96c3c4c9c4998e4ff9d6117b58664fc75`; verified compare was 49 ahead / 0 behind.
+- **Detailed recovery log:** `docs/ai-execution/flame-assistant/DEVELOPMENT_CHECKPOINT.md`
+- Delivered a reusable transparent glyph flame, gentle sleeping/waking eyes, travelling energy orbit with delayed halo, voice waves and lifecycle-safe canvas renderer.
+- Replaced only the global AI launcher. The floating panel and full `/ai` view reuse the current `AssistantChat`, authenticated APIs, workspace scope, history, tools and text/voice flows.
+- The flame mic is a user-operated hold/release control bridged to the existing `usePushToTalk` hook; no hidden or automatic capture.
+- Status changes are connected to real runtime, chat, transcription and live-voice states.
+- **Passed at the validated implementation HEAD:** Assistant 4 formatting validation; AI Core static/frontend and SQLite tests; security audits; non-Moadian SQLite suites; WAMP PowerShell/setup contracts; Assistant 2 static quality and security.
+- **Pending at last poll:** full browser/accessibility lifecycle test, Piper/Faster-Whisper live round trip, and the full push/PR quality test runs.
+- **Infrastructure blockers:** MySQL/payment jobs fail at container initialization (Docker image pull/auth/rate-limit), before those application tests execute. These are not recorded as code-test passes.
+- Owner-side manual WAMP test with the actual local model and browser microphone permissions remains outstanding.
+- Draft PR #159 is open against `development`, not merged. `main` remains untouched.
+
+
+## FAKI floating window and flame visual refinement — 2026-12-16
+
+- Feature branch: `feature/flame-ai-assistant`; application/test code HEAD at checkpoint time: `f7da6c89209de9df0199fb38cb858c061cdafecf`; base development SHA: `f09302e96c3c4c9c4998e4ff9d6117b58664fc75`.
+- PR #159 remains Draft/open/unmerged. The feature branch compares 93 commits ahead and 0 behind development at this checkpoint.
+- Refined flame size, orbit/microphone separation and mirrored eye placement/design, including a closed-eye expression for the sleeping state.
+- Floating FAKI modal is rendered in a body-level portal with a high z-index, full-screen overlay, centered mobile layout, page scroll lock, Escape/backdrop close and keyboard focus containment. It now covers the global navbar/menu as well as page content.
+- Removed the duplicate chat toolbar from the floating modal only; the full `/ai` page toolbar remains. Chat history space expanded and the text composer remains one line until the user types, then grows up to 176px.
+- Changed files are recorded in `docs/ai-execution/flame-assistant/DEVELOPMENT_CHECKPOINT.md`; local setup/acceptance steps are in `docs/ai-execution/flame-assistant/LOCAL-TESTING-HANDOFF.md`.
+- Current-head CI at last poll: `tests` run `49912909516` pending; `operations-mysql` run `49912909557` queued; `security-audit` run `49912909694` pending. An intermediate Oxfmt failure was corrected after the failed run; current-head validation remains pending.
+- No local WAMP browser/microphone acceptance is claimed. Next: poll final-head CI, fix/retest any failure, then hand the feature branch to the owner for local validation.
+- Governance: `development` and `main` were not changed; PR #159 was not merged.
+
+
+## FAKI audio/live voice color contrast refinement — 2026-12-16
+
+- Feature branch: `feature/flame-ai-assistant`; code HEAD at this update: `b8fc38b3c8ab7b29f351a71be2c824ec55eff8f9`; base development SHA: `f09302e96c3c4c9c4998e4ff9d6117b58664fc75`.
+- PR #159 remains Draft/open/unmerged. The branch was 101 commits ahead and 0 behind development at the last compare before this documentation update.
+- Fixed portal theme inheritance by adding the dark theme root class to the body-level floating dialog.
+- Added distinct audio message bubble surfaces and dark native audio controls. Voice-message control colors separate ready/listening (cyan), recording (rose) and transcription (violet). Live-voice surfaces, labels, transcript editing and actions now use the same accessible high-contrast state palette.
+- Added frontend regression contracts for audio bubbles, native media controls and recording/live voice state colors.
+- Detailed implementation/checkpoint: `docs/ai-execution/flame-assistant/DEVELOPMENT_CHECKPOINT.md`; local Windows handoff: `docs/ai-execution/flame-assistant/LOCAL-TESTING-HANDOFF.md`.
+- At last poll: tests run `49913667007` pending, operations-MySQL run `49913666832` queued, security run `49913666914` in progress; PR browser/voice/FAKI visual and formatter runs queued or in progress. No success is claimed before final results.
+- Local WAMP acceptance remains outstanding. `development` and `main` were not changed and PR #159 remains unmerged.
+
+
+## FAKI inner-toolbar removal and compact composer — 2026-12-16
+
+- **Branch:** `feature/flame-ai-assistant`; **tested code candidate:** `2ca0c47a6018fbdccbdaa070c6d49757996c3def`.
+- **UI commit:** `3682f996911a0467840608110302c83a12edec6d`; test-contract correction: `b340c078da6abb249717b91a5fa07d4e9b564185`; Oxfmt follow-up: `2ca0c47a6018fbdccbdaa070c6d49757996c3def`.
+- Removed the redundant inner `AssistantChat` toolbar from both the floating chat and the full `/ai` page using the existing `hideHeader` contract. The outer floating-panel header and its close/mode controls remain.
+- Freed message-view height; changed the full-page welcome top spacing from a fixed 96px to responsive `clamp(1.5rem, 5vh, 3.25rem)`.
+- Redesigned the text composer as a compact translucent, rounded input surface; textarea starts at 40px, grows to 144px then scrolls internally. Mic/send buttons are 36px. Existing Enter/Shift+Enter, push-to-talk, voice-message and live-voice behavior remain.
+- Changed files: `resources/js/components/ai/lenya-ai-experience.tsx`, `resources/js/components/ai/assistant-composer.tsx`, `resources/js/components/ai/assistant-floating-panel.css`, `resources/js/components/ai/lenya-ai-experience.css`, `tests/Frontend/AI/flame-assistant-contract.test.mjs`.
+- Added/updated contracts for toolbar visibility, responsive welcome spacing and the compact composer. Direct static source review passed 15 focused assertions; this is not a substitute for the repository CI suite.
+- Exact-head CI for code candidate `2ca0c47`: tests run `49922741119`, operations-MySQL run `49922741106`, security run `49922741048`. Their results were still running at this checkpoint update; no final green status is claimed here.
+- Earlier candidate `3682f99` failed static quality due a malformed test regex; fixed in `b340c07`. Candidate `b340c07` then failed Oxfmt on the new contract test only; corrected in `2ca0c47`. The current exact-head workflow is responsible for validating those fixes.
+- Prior AI browser run `49916609888` on an older head failed while waiting for the fixture composer to mount; it has not been revalidated on this UI candidate and remains a separate outstanding browser risk. Current push workflow's Assistant4 browser job is skipped by its branch condition.
+- Local Windows/WAMP visual, microphone and local Qwen/Ollama acceptance have not been performed. Follow the isolated preview worktree instructions in `docs/ai-execution/flame-assistant/LOCAL-TESTING-HANDOFF.md`.
+- PR #159 remains Draft/open/unmerged. `development` was at `e83adac55c9f29788949b6dc11d39f3e59a690e9` and `main` at `6f878f5185a94fc7e0757593202f8948fccdd7bd` when checked; neither was modified. Do not merge without explicit owner approval.
+
+
+## Focus contract correction and exact-head validation — 2026-12-16
+
+- **Feature branch:** `feature/flame-ai-assistant`; **application/test code commit:** `540fcf7db37f47558c0f137af5233439434e289d`.
+- Updated `tests/Frontend/Assistant4/vertical-ux-contract.test.mjs`: the focus contract now checks the actual panel's `handleKeyDown` listener, not the obsolete `closeOnEscape` callback name. The actual component still implements initial composer focus, Escape close, visible focusable filtering, Tab/Shift+Tab wrapping, and listener cleanup.
+- The preceding exact-head test on `ca2c9d4` failed only at this listener-name assertion. It was corrected in `540fcf7`; no production focus implementation was weakened or bypassed.
+- Exact-head push checks for `540fcf7`: security audit run `49925016145` — success; full tests run `49925016077` — still running in full SQLite PHPUnit stage at checkpoint time; MySQL 8.4 run `49925016084` — still running the complete Laravel suite. Do not mark the branch fully CI-green until these latest runs conclude. Previous candidate runs were cancelled by newer pushes and do not count as final failures/passes.
+- Repository-pinned Oxfmt verified both affected contract files in run `49924375772` before the final one-line listener-name correction. The current full CI includes the exact new content and reruns static formatting.
+- Current `tests.yml` workflow skips its `assistant4-browser` job on this branch due to its branch allowlist. Older AI browser run `49916609888` failed waiting for the fixture composer to mount and has not been revalidated after the current changes. This remains an open browser-validation item, separate from the toolbar/composer static contracts.
+- Preview handoff is documented below. Manual WAMP visual acceptance, microphone permissions and local Qwen/Ollama availability remain unverified.
+- PR #159 remains Draft/open/unmerged. Latest verified `development`: `e83adac55c9f29788949b6dc11d39f3e59a690e9`; `main`: `6f878f5185a94fc7e0757593202f8948fccdd7bd`. Neither branch was changed; no merge was performed.
+- **Next action:** poll exact-head runs `49925016077` and `49925016084`; repair any concrete failure on `feature/flame-ai-assistant`, refresh this checkpoint, then perform isolated local WAMP acceptance before asking for merge permission.
+
+
+## Exact-head CI completed — 2026-12-16
+
+- Validated application/test code commit: `540fcf7db37f47558c0f137af5233439434e289d`.
+- `tests` run `49925016077` — **success**. Passed: AI load-test tooling validation, full SQLite PHPUnit, purchase receipt integrity, workflow regression tests, migration rollback/reapply, static quality (including changed-file formatting), OpenAPI lint, frontend contract suite, frontend build, and separate SQLite loyalty regression.
+- `operations-mysql` run `49925016084` — **success**. Passed MySQL 8.4 migrations, full Laravel test suite and migration rollback/reapply.
+- `security-audit` run `49925016145` — **success**.
+- Browser caveat: `assistant4-browser` was skipped by the branch condition; older AI browser fixture run `49916609888` did not find the fixture composer. Do not infer browser acceptance from green static/frontend contracts.
+- Local WAMP visual acceptance, mic permissions and Qwen/Ollama availability remain pending. The separate worktree preview procedure in `LOCAL-TESTING-HANDOFF.md` is ready; use a separate preview database.
+- Current documentation-only commit will follow this code commit; it does not change application/test content. PR #159 remains Draft/open/unmerged. Latest `development` SHA: `e83adac55c9f29788949b6dc11d39f3e59a690e9`; latest `main` SHA: `6f878f5185a94fc7e0757593202f8948fccdd7bd`. Neither changed.
+- Next: owner pulls the isolated preview, visually checks dashboard `/dashboard` and `/ai`, confirms microphone and local model behavior, then decides whether to authorize PR merge. No merge is performed by this checkpoint.
+
+
+## Persistent flame launcher and angular visor eyes — 2026-12-16
+
+### Source state
+- Branch: `feature/flame-ai-assistant`.
+- Parent HEAD before this change: `39b73b49e355f9cff4211c9282d9db84e26fe506`.
+- PR #159 remains Draft/open/unmerged and targets `development`.
+- This update does not modify `development` or `main`.
+
+### Changes
+- The same flame launcher is now rendered inside the floating dialog overlay while the dialog is open, at the same fixed viewport coordinates as the normal launcher (bottom-right). It is layered above the panel and backdrop.
+- Clicking that flame invokes the existing close/toggle path, closes the dialog and restores the application without requiring the header X button. The X button, Escape and backdrop dismissal remain as fallbacks.
+- The dialog's accessible root now contains both the chat panel and the flame launcher; the keyboard focus cycle includes the launcher so the visible close control is reachable by keyboard as well.
+- The backdrop blur is painted by a non-interactive pseudo-layer, not the overlay ancestor, so it does not capture fixed-position descendants or shift the launcher's established position.
+- Replaced rounded white cartoon eyes and circular pupils with narrow angular cyan visor slits, sharper brow geometry and matching sharp sleeping eyelids. Wake/sleep timing and reduced-motion behavior are preserved.
+- Added regression contracts for the persistent launcher, focus containment and the angular eye treatment.
+
+### Files changed
+- `resources/js/components/ai/assistant-host.tsx`
+- `resources/js/components/ai/assistant-floating-panel.tsx`
+- `resources/js/components/ai/assistant-floating-panel.css`
+- `resources/js/components/ai/flame-assistant-visual.tsx`
+- `tests/Frontend/AI/flame-assistant-contract.test.mjs`
+- `tests/Frontend/Assistant4/vertical-ux-contract.test.mjs`
+- `docs/DEVELOPMENT_CHECKPOINT.md`
+- `docs/ai-execution/flame-assistant/DEVELOPMENT_CHECKPOINT.md`
+- `docs/ai-execution/flame-assistant/LOCAL-TESTING-HANDOFF.md`
+
+### Validation
+- Source transformation guards passed: all expected change anchors were found and rewritten.
+- Repository Node contract suite, Oxfmt, TypeScript/Vite build and GitHub CI: pending on the resulting branch commit.
+- Manual Windows/WAMP visual test remains necessary to confirm the launcher stays at the exact familiar screen position with the owner’s page chrome and zoom settings.
+
+### Next action
+1. Run the new exact-head tests and formatting/build checks; fix any real failure on this branch.
+2. On WAMP, open FAKI, close it by clicking the flame in the bottom-right, then reopen it. Verify the flame stays at its established bottom-right position, is not dimmed by the backdrop, and both pointer and keyboard focus work.
+3. Keep PR #159 Draft and unmerged until the owner explicitly decides otherwise.
+
+
+## Fixed launcher baseline while the dialog is open — 2026-12-16
+
+- Follow-up to the persistent-launcher change: the launcher microphone rail is collapsed while the modal is open. This keeps the canvas stage at the same fixed bottom-right viewport coordinates and prevents the expanded voice control from lifting the flame by its own height.
+- The standard composer and the three in-panel modes remain available; the launcher microphone remains available again when the panel closes.
+- The visibility prop is accessibility-aware: the hidden launcher mic is removed from keyboard focus and the accessibility tree while the dialog is open.
+- Parent HEAD: `4bdeb3c4f8a2c344970924d237e39448f72556e0`. Exact resulting branch HEAD and CI conclusions are recorded after the update.
+- Manual WAMP visual acceptance is still required for actual viewport/safe-area behavior.
+
+
+## JSX formatting and launcher layer contract — 2026-12-16
+
+- Normalized the AssistantLauncher JSX indentation after the two UI slices and replaced the conditional utility-class string with an explicit numeric zIndex style (2 above the modal while open, 80 in its normal closed state).
+- Added a stable frontend contract for the open/closed launcher stacking level.
+- Source parent: e93d94d71abb7e89aea3a3304fc02fbc8a8ce944.
+- Exact-head formatting, frontend contracts, build, MySQL and security validation remain pending on the resulting commit. Earlier exact-head CI from 540fcf7 is green but does not validate these changes.
+- Manual WAMP visual acceptance remains open. PR #159 remains Draft/open/unmerged; no changes to development or main.
+
+
+## Latest recorded state — 2026-12-16
+
+- Feature branch: feature/flame-ai-assistant.
+- Latest application/test code commit: 1fcb3cbfed62b4ea5d535e696538e20ed281a354.
+- Changes since 39b73b49: persistent flame launcher in the floating modal, accessible dialog/focus scope including the launcher, blur pseudo-layer, angular cyan visor eyes, launcher microphone rail collapsed while open to preserve exact flame position, normalized JSX formatting and expanded regression assertions.
+- Exact-head CI snapshot for code commit 1fcb3cbfed62b4ea5d535e696538e20ed281a354:
+  - tests run 49936204764: pending (the prior run on e93d94d is still executing quality/SQLite PHPUnit; this latest run has not started its quality job yet).
+  - operations-mysql run 49936204730: in progress.
+  - security-audit run 49936204766: success.
+  - AI browser validation remains skipped by the branch filter; do not treat as passed.
+- Manual Windows/WAMP visual and interaction acceptance is still outstanding. Required acceptance: flame remains at bottom-right at the same position while FAKI is open; clicking it closes the panel; X/Escape/backdrop remain available; the visor eyes read clearly at launcher size.
+- Governance: PR #159 remains Draft/open/unmerged and targets development. development SHA e83adac55c9f29788949b6dc11d39f3e59a690e9 and main SHA 6f878f5185a94fc7e0757593202f8948fccdd7bd were unchanged in this review. No merge or main/development write was performed.
+- Next: wait for exact-head tests and MySQL run conclusions; repair only concrete failures on feature/flame-ai-assistant; then pull the latest feature branch into the owner's local checkout for WAMP confirmation. Never merge PR #159 without explicit permission.
+
+
+## FAKI wake/sleep transition refinement — 2026-12-17
+
+**Application/test commit:** `b2fb20f7c73ae13eb9ad62aa3e6af3964a9f9f2b` on `feature/flame-ai-assistant`.
+
+### Implementation
+- The floating panel and flame launcher are now kept mounted in the same portal tree. Opening/closing changes visibility and interaction state instead of unmounting and recreating the canvas; the flame can therefore finish its wake and sleep animation without a visual reset.
+- Opening the panel animates the backdrop and panel with opacity/transform transitions; closing reverses them smoothly. The flame remains fixed in its established bottom-right position and above the panel.
+- Keyboard Escape, backdrop and X close paths remain available. While closed, dialog semantics, focus handling and body scroll locking are inactive; the hidden panel is inert and excluded from accessibility navigation.
+- Reduced-motion preferences use short transitions; canvas animation still respects the existing reduced-motion behavior.
+- Wake sequence now reaches the awake state over about 1.22 seconds and sleep eases over 820ms.
+- Eye geometry is larger and more legible at launcher size, with a higher-contrast cyan visor edge, defined inner aperture/core and a sharper sleeping eyelid.
+- Backdrop blur is lighter to reduce the transition's rendering cost.
+
+### Files changed
+- `resources/js/components/ai/assistant-host.tsx`
+- `resources/js/components/ai/assistant-floating-panel.tsx`
+- `resources/js/components/ai/assistant-floating-panel.css`
+- `resources/js/components/ai/flame-assistant-visual.tsx`
+- `tests/Frontend/AI/flame-assistant-contract.test.mjs`
+
+### Validation snapshot
+- GitHub Actions for code commit `b2fb20f7c73ae13eb9ad62aa3e6af3964a9f9f2b` at checkpoint creation: tests run `49937789489` — in progress; operations-MySQL run `49937789412` — in progress; security-audit run `49937789488` — in progress.
+- No exact-head job is reported as passed until GitHub reports success.
+- Dedicated AI browser automation remains unverified on this branch; owner-side WAMP interaction/visual acceptance is still required.
+
+### Governance and next action
+- PR #159 remains Draft/open/unmerged and targets `development`.
+- Last verified `development` SHA: `e83adac55c9f29788949b6dc11d39f3e59a690e9`; `main` SHA: `6f878f5185a94fc7e0757593202f8948fccdd7bd`. Neither branch was changed.
+- Poll exact-head CI, repair only concrete failures on this feature branch, then update the owner's isolated WAMP preview for manual acceptance. Never merge without explicit owner approval.
+
+
+## SSR-safe persistent portal follow-up — 2026-12-17
+
+**Application/test correction:** `6f763a70ca20eced49172495770460d73fbb445a`.
+- Added a client-mount readiness guard before creating the `document.body` portal. This preserves the always-mounted flame/panel behavior after hydration while avoiding a server-render reference to `document`.
+- Added a static regression assertion for the hydration guard.
+- Exact-head push workflows: tests run `49937995553` pending; operations-MySQL run `49937995456` pending; security-audit run `49937995525` in progress. Recheck their completed conclusions before reporting.
+- The previous code commit `b2fb20f7c73ae13eb9ad62aa3e6af3964a9f9f2b` had full tests and MySQL runs still executing at last poll; its security audit passed. It is superseded by this correction.
+- Manual WAMP visual/interaction acceptance and dedicated AI browser validation are still not completed.
+- PR #159 remains Draft/open/unmerged. `development` and `main` remain unchanged.
+
+
+## Final focus-contract alignment for SSR-safe portal — 2026-12-17
+
+- Test-only follow-up commit: `314d39b016b51600fdbea41618bc9022246719ed`.
+- Updated the frontend contract to assert the current focus-effect guard `if (!open || !portalReady) return;` after the client-hydration safeguard was introduced.
+- This commit contains no application behavior change; the animation and persistent portal code remain at `6f763a70ca20eced49172495770460d73fbb445a`.
+- Exact-head push workflows for `314d39b016b51600fdbea41618bc9022246719ed` had not appeared in the Actions listing at the time of this checkpoint update. The previous application commit's runs: tests `49937995553` pending; MySQL `49937995456` in progress; security audit `49937995525` success. Check the latest head for newly registered workflows before reporting final validation.
+- PR #159 remains Draft/open/unmerged. Latest verified `development` SHA `e83adac55c9f29788949b6dc11d39f3e59a690e9`; `main` SHA `6f878f5185a94fc7e0757593202f8948fccdd7bd`. Neither branch was changed.
+- Manual WAMP acceptance and AI browser validation remain open.
+
+
+## CI poll update — 2026-12-17
+
+- Exact application/test commit: `314d39b016b51600fdbea41618bc9022246719ed`.
+- Security audit run `49938160244`: **success**.
+- Tests run `49938160324`: **in progress**; quality job `153919310655` is currently running the full SQLite PHPUnit suite. Purchase/workflow/migration checks, static quality, OpenAPI lint, frontend contracts and build have not started yet in this job.
+- MySQL run `49938160212`: **in progress**; MySQL 8.4 migrations are currently running. Complete Laravel suite and rollback/reapply checks have not started yet.
+- AI browser job is **skipped** by branch filter, so it remains an owner-side WAMP acceptance item.
+- At this poll, no test or MySQL conclusion is available. Do not mark the branch CI-complete yet.
+- No branch governance changes: PR #159 remains Draft/open/unmerged; development SHA `e83adac55c9f29788949b6dc11d39f3e59a690e9` and main SHA `6f878f5185a94fc7e0757593202f8948fccdd7bd` remain unchanged.
+
+
+
+
+## درخواست تکمیل رابط شعله و خوانایی حالت‌های صوتی — 2026-12-16
+
+### وضعیت مخزن و محدودیت شاخه
+- شاخهٔ جاری مجاز برای توسعه طبق دستور مالک: `development`؛ آخرین SHA مبنای PR #159 برابر `f09302e96c3c4c9c4998e4ff9d6117b58664fc75` است.
+- کد رابط شعله و پنجرهٔ شناور فعلاً روی `feature/flame-ai-assistant` قرار دارد؛ فایل `resources/js/components/ai/flame-assistant-visual.tsx` روی `development` وجود ندارد.
+- PR #159 از `feature/flame-ai-assistant` به `development`، در حال حاضر Draft/open/unmerged است؛ HEAD برابر `1da1a4e79aa31a919ea863e615d2a5b17a8ff277`، 118 commit جلوتر و 0 عقب‌تر از development.
+- طبق قانون دائمی مالک، توسعه فقط روی `development` انجام شود و ادغام PR یا انتقال این مجموعه تغییرات بدون اجازهٔ صریح انجام نشود. «ادامه بده» اجازهٔ ادغام محسوب نمی‌شود.
+- در این مرحله هیچ commit/push/merge روی `main` انجام نشده است.
+
+### اصلاحات درخواست‌شده که روی شاخهٔ feature موجودند
+- فاصلهٔ بیشتر بین شعله، حلقهٔ مداری و میکروفون؛ بزرگ‌تر شدن محدود شعله؛ بازطراحی چشم‌های متقارن و حالت خواب.
+- پنجرهٔ FAKI به‌صورت Portal به `document.body` متصل شده و لایهٔ overlay/مرکزچینی/قفل اسکرول و focus management دارد.
+- تم تاریک مستقل روی پنجرهٔ شناور فعال شده تا چون Portal بیرون از ریشهٔ تم برنامه است، variantهای تیره درست اعمال شوند.
+- پیام صوتی کاربر و پاسخ صوتی FAKI سطوح آبی مجزا و player با `color-scheme: dark` دارند.
+- وضعیت‌های صوتی از هم قابل تشخیص‌اند: آماده/شنیدن فیروزه‌ای، ضبط کاربر صورتی/قرمز، پردازش یا پاسخ فاکی بنفش؛ پنل live voice، textarea، وضعیت‌ها و دکمه‌ها نیز رنگ متن و پس‌زمینهٔ مستقل دارند.
+- حالت انتخابی چت و وضعیت میکروفون/گفتار از طریق data attributeها به CSS وصل شده‌اند.
+
+### شواهد CI روی HEAD دقیق PR #159
+موفق:
+- `assistant-4-validation` run **49916609893**؛ شامل formatter اختصاصی Assistant 4.
+- `assistant1-core-validation` run **49916610110**؛ SQLite و static/frontend checks.
+- `Faki AI Experience Validation` run **49916609891**؛ frontend، TypeScript/build، persistence/ownership در MySQL 8.4، private voice isolation و visual/responsive در 1680×936.
+- `ai-persian-voice-validation` run **49916609897**.
+- `wamp-ai-setup-validation` run **49916609895**.
+- `operations-mysql` run **49916610105**.
+- `payment-gateway` run **49916609941**.
+- `security-audit` run **49916609892** و push security run **49916603128**.
+- `assistant1-non-moadian-review` run **49916610042** و `Juliet AI Experience Validation` run **49916610064**.
+
+ناموفق و نیازمند اصلاح:
+- `tests` push run **49916603102** و PR run **49916610359**: تست قرارداد شمارهٔ 99 در `tests/Frontend/Assistant4/vertical-ux-contract.test.mjs:2243` هنوز وجود `querySelector<HTMLTextAreaElement>('textarea')` را مستقیماً در floating panel انتظار دارد؛ این assertion با ساختار فعلی focus management هماهنگ نیست و باید قرارداد تست با رفتار واقعی/رفتن focus به textarea تطبیق داده شود.
+- `ai-browser-validation` run **49916609888**: هر 11 تست مرورگر در انتظار نمایش textarea با برچسب «پیام خود را بنویسید» timeout شدند؛ علت اولیهٔ mount/fixture هنوز ریشه‌یابی نشده و باید پیش از تحویل محلی اصلاح شود.
+- `assistant-2-validation` run **49916609848** در آخرین poll هنوز در حال اجرا بود؛ نتیجهٔ نهایی در این یادداشت ادعا نمی‌شود.
+
+### فایل‌های رابط در شاخهٔ feature
+- `resources/js/components/ai/flame-assistant-visual.tsx`
+- `resources/js/components/ai/flame-assistant-visual.css`
+- `resources/js/components/ai/assistant-floating-panel.tsx`
+- `resources/js/components/ai/assistant-floating-panel.css`
+- `resources/js/components/ai/assistant-chat.tsx`
+- `resources/js/components/ai/assistant-composer.tsx`
+- `resources/js/components/ai/assistant-message.tsx`
+- `tests/Frontend/AI/flame-assistant-contract.test.mjs`
+
+### اقدام بعدی
+1. تا دریافت اجازهٔ مشخص برای استثنا از قانون توسعهٔ فقط روی `development`، هیچ تغییر دیگری روی `feature/flame-ai-assistant` انجام نشود و PR #159 ادغام نشود.
+2. پس از تعیین مسیر مجاز توسط مالک، تست قرارداد focus اصلاح و علت عدم mount شدن صفحه در browser fixture ریشه‌یابی شود.
+3. همان HEAD نهایی باید frontend contracts، browser/accessibility، TypeScript/build، static checks و تست‌های MySQL/SQLite را سبز کند.
+4. سپس handoff دقیق محلی با SHA نهایی و دستورات دریافت امن در WAMP به‌روز شود. آزمون بصری واقعی روی سیستم مالک هنوز انجام نشده است.
+
+**حاکمیت:** این یادداشت فقط روی `development` ثبت شده است. `main` دست‌نخورده است؛ هیچ merge/rebase/force-push یا تغییر در PR #159 انجام نشده است.
+
+
+## برداشت خط مبنای عملکرد کل اپلیکیشن — 2026-12-16
+
+### وضعیت Git و شاخه
+- شاخه پیش از گزارش: `development` در `e83adac55c9f29788949b6dc11d39f3e59a690e9`.
+- گزارش با commit `1623f6f8834ee2540c82b44080d598622d43aa17` فقط روی `development` ثبت شد.
+- در زمان این به‌روزرسانی، HEAD شاخه `development` برابر `1623f6f8834ee2540c82b44080d598622d43aa17` است.
+- `main` در زمان بررسی روی `6f878f5185a94fc7e0757593202f8948fccdd7bd` بود و در این مأموریت تغییر داده نشد.
+- PR #159 همچنان Draft/open/unmerged است؛ head مشاهده‌شده هنگام بررسی `7c1efa5ea5042fbc540ee9d7cd72046f4f33b042` بود. Checkpoint قدیمی SHA دیگری برای این PR داشت؛ این اختلاف در گزارش ثبت می‌شود و هیچ ادغام/انتقالی انجام نشد.
+- برای commit مبنای `e83adac55c9f29788949b6dc11d39f3e59a690e9` اجرای push در GitHub Actions یافت نشد؛ این commit تغییر مستنداتی بود.
+
+### کارهای انجام‌شده
+- موجودی کامل Git tree شاخه بررسی شد: 1,583 فایل tracked، حجم 25,550,334 bytes (24.37 MiB).
+- شمارش و توزیع فایل‌های PHP، TSX، صفحات React، Controllerها، Modelها، Migrationها، تست‌ها، workflowها و وابستگی‌ها ثبت شد.
+- 29 فایل route بررسی شد؛ 552 محل تعریف route در سورس شمرده شد. این عدد با تعداد نهایی routeهای resolveشده توسط Artisan یکسان فرض نشده است.
+- فایل‌های TSX بزرگ، فایل‌های عمومی، فونت، وضعیت build output، Service Worker و تنظیمات cache/session/queue بررسی شدند.
+- ابزارهای benchmark موجود بررسی شدند: اسکریپت WAMP فعلی Ollama را benchmark می‌کند و Load harness موجود محدود به AI staging است؛ هیچ‌کدام در این اجرا بنچمارک جامع وب نیستند.
+- گزارش تفصیلی در `docs/performance/PERFORMANCE_BASELINE_2026-12-16.md` ثبت شد.
+
+### نتایج و محدودیت‌های واقعی
+- این اجرا ممیزی ایستا بود؛ build نهایی Vite در این محیط ساخته نشد.
+- حجم chunkهای JS/CSS و gzip/Brotli، زمان پاسخ HTTP، P50/P95/P99، تعداد/زمان SQL queryها، LCP/INP/CLS و ظرفیت هم‌زمانی هنوز اندازه‌گیری نشده‌اند.
+- دلیل: محیط WAMP کاربر روی `127.0.0.1:8000` از محیط ابزار قابل دسترسی نیست؛ URL استقرار/staging نیز برای آزمون ارائه نشده است. هیچ ترافیک آزمایشی به سرور خارجی ارسال نشد.
+- اجرای Load test موجود نیازمند staging جداگانه و تنظیم مجاز است؛ اجرا نشد.
+- هیچ کد اجرایی برنامه، تنظیم production، dependency، migration یا رفتار کاربر تغییر نکرد؛ فقط مستندات baseline/checkpoint اضافه شدند.
+
+### فایل‌های تغییرکرده
+- `docs/performance/PERFORMANCE_BASELINE_2026-12-16.md` — گزارش خط مبنای ایستا.
+- `docs/DEVELOPMENT_CHECKPOINT.md` — همین ثبت وضعیت.
+
+### تست‌ها
+- شمارش استاتیک Git tree و route source انجام شد.
+- تست build، تست مرورگر و آزمون بار در این مأموریت اجرا نشدند؛ علت/محدودیت در گزارش آمده است.
+
+### اقدام بعدی
+- برای تکمیل baseline runtime، روی ماشین WAMP خود کاربر باید route:list، build output و اندازه gzip/Brotli جمع‌آوری شود؛ سپس درخواست‌های صفحات اصلی با session معتبر زمان‌گیری و SQL query telemetry به تفکیک route ثبت شود.
+- قبل از تغییرات بهینه‌سازی، یک baseline قابل تکرار از همان DB/data و نسخه PHP/Node/Composer محیط مقصد بایگانی شود.
+- توسعه بعدی فقط روی `development`؛ `main` بدون اجازهٔ ادغام صریح دست‌نخورده بماند. PR #159 ادغام نشود.
+
+
+## Synchronization before FAKI Flame merge — 2026-12-17
+
+- Owner explicitly resumed and authorized completing the merge of PR #159 into `development`.
+- Verified common ancestor: `f09302e96c3c4c9c4998e4ff9d6117b58664fc75`.
+- Latest source refs before synchronization: `development` = `bb76ade874a4b9d08e62ba0cee5b72af07856ae3`; `feature/flame-ai-assistant` = `76ce1759cbe4be314443abf72f4b254c4b40f961`.
+- Development-only changes since the common ancestor were limited to this checkpoint and `docs/performance/PERFORMANCE_BASELINE_2026-12-16.md`. Both are being preserved in the feature-side merge tree.
+- The feature branch contained a one-off formatter workflow added solely to format the Flame contract and dispatch validation. The formatter run completed successfully; that temporary workflow is removed from the resulting tree by restoring the common-ancestor `.github/workflows/tests.yml`. The actual formatted contract remains.
+- The root checkpoint additions from both branches are retained below/in sequence; the Flame-specific checkpoint and local handoff remain in `docs/ai-execution/flame-assistant/`.
+- Full SQLite/MySQL/security/browser validation of the synchronized merge candidate is pending. No claim of green CI is made here.
+- `main` remains unchanged at `6f878f5185a94fc7e0757593202f8948fccdd7bd`.
+
+**Current action:** create a two-parent synchronization commit with `feature/flame-ai-assistant` as first parent and `development` as second parent; after CI, complete PR #159 into `development`.
+
+
+## Flame AI Assistant — synchronization with latest development before PR #159 merge — 2026-12-17
+
+- Owner explicitly authorized completing PR #159 into `development`.
+- Latest development parent brought into this candidate: `8a1e3cb34df6353b6d6f3d6cf56e535425a8da96` (74 commits after prior base `bb76ade874a4b9d08e62ba0cee5b72af07856ae3`).
+- Feature source parent: `9f106e97a4fa4faa1fe62120a8648acc72931a75`; feature work and all 74 newer development commits are preserved.
+- The current overlapping source paths were reconciled without dropping either side: root checkpoint retains the full development and Flame append-only histories; `tests/Frontend/Assistant4/vertical-ux-contract.test.mjs` retains both the development hospitality refresh regression and the Flame focus-management regression assertions.
+- Browser CI on prior candidate exposed stale Assistant 4 fixture assumptions; browser helper was corrected on the feature branch to scope composer lookup to the full-page chat and use its actual accessible textbox name. This corrected fixture is included in this candidate.
+- All SQLite tests/build, static/frontend/OpenAPI checks, security, payment, core AI, non-Moadian, FAKI frontend/visual/accessibility snapshot, FAKI MySQL voice/chat checks and live Persian voice round-trip were green on the pre-sync feature candidate. Re-run validation against the synchronized candidate before merging.
+- Manual owner-side WAMP, microphone-permission and local Qwen/Ollama acceptance remain outstanding.
+- `main` remains untouched at `6f878f5185a94fc7e0757593202f8948fccdd7bd`.
+
+**Next:** run current-head SQLite/MySQL/security/AI browser/FAKI checks, address only actual failures, then merge PR #159 into `development`.
+
+
+## Flame AI Assistant — final synchronization checkpoint — 2026-12-17
+
+- Authorized PR: #159, `feature/flame-ai-assistant` → `development`.
+- Feature source before synchronization: `ca31f58b4a973a2c6ccb49684f5da2e8ccf972b9`.
+- Latest development baseline integrated as the second parent: `e6c1c17d56ab5e86c1cedae1afa7f201335f1dd4`.
+- Two-parent feature synchronization commit: `291b6036d80bac308de8773845f3f595f233f5af`.
+- Preserved development work includes the branch management controller/UI and frontend regression tests; root checkpoint content keeps both append-only histories.
+- Browser-test corrections include an isolated AI rate-limit override for CI only, a real branch-update form lifecycle after explicit approval, and resilient Playwright document-ready navigation. Production rate limiting is unchanged.
+- At the time this checkpoint was written, PR #159 was open, mergeable, and ahead 180 / behind 0 relative to development. The merge itself had not yet been performed.
+- Manual local WAMP/visual/microphone/local-model acceptance remains the user's local verification step.
+- `main` remains untouched at `6f878f5185a94fc7e0757593202f8948fccdd7bd`.
+
+See `docs/ai-execution/flame-assistant/DEVELOPMENT_CHECKPOINT.md` and `LOCAL-TESTING-HANDOFF.md` for current CI and the safe Windows update procedure.
+
+**Next:** verify all CI on the candidate with this checkpoint, merge PR #159 into development only, then append the verified merge SHA and final results here.
+
+## Final Flame AI Assistant merge — 2026-12-17
+
+- PR #159: **merged and closed** — `feature/flame-ai-assistant` → `development`.
+- Feature head merged: `28d46c5392e4522cffc6f073928e1f8f06666c3b`.
+- Development baseline before merge: `e6c1c17d56ab5e86c1cedae1afa7f201335f1dd4`.
+- Merge commit: `2d0c1ea66f7355d1d7625806d95c84475ac6a1bf`.
+- Merge parents: development first, feature branch second.
+- Development included the latest branch-management UI/controller/frontend regression work and retained both checkpoint histories.
+- Main was not modified; verified SHA remains `6f878f5185a94fc7e0757593202f8948fccdd7bd`.
+
+### Final CI results on feature head `28d46c5`
+
+All listed workflows completed successfully:
+
+- Tests run `49953546277`: full SQLite PHPUnit, purchase receipt integrity, workflow regression, SQLite migration rollback/reapply, static checks, OpenAPI lint, frontend contracts, production build and loyalty regression — **success**.
+- Operations MySQL run `49953546325`: MySQL 8.4 migrations, complete Laravel suite and migration rollback/reapply — **success**.
+- AI browser run `49953546333`: Assistant 4 browser/accessibility, real Laravel API, form preview, explicit approval and execution lifecycle — **success**.
+- Security audit run `49953546285` — **success**.
+- Assistant 2 run `49953546402`: quality, security, payment and MySQL — **success**.
+- Assistant 4 validation run `49953546471` — **success**.
+- Assistant 1 Core run `49953546372` and Non-Moadian run `49953546286` — **success**.
+- Payment gateway run `49953546360` — **success**.
+- WAMP setup/contracts run `49953546310` — **success** (PowerShell parsing, private CPython runtime, safe setup smoke test and WAMP contracts).
+- Persian voice run `49953546481` — **success** (Piper/Whisper, WebSocket round trip and replay protection).
+- FAKI run `49953546371` and Juliet run `49953546280` — **success** (frontend, voice isolation, MySQL checks and visual/responsive validation).
+
+Gated live staging inference/load checks were skipped by their workflow guards; they are not reported as passed. Owner-side local WAMP visual review, microphone-permission verification and local Qwen/Ollama inference remain manual acceptance tasks.
+
+### Repository state after merge
+
+- `development` merge commit: `2d0c1ea66f7355d1d7625806d95c84475ac6a1bf`.
+- `main`: unchanged at `6f878f5185a94fc7e0757593202f8948fccdd7bd`.
+- No other PR or branch was merged by this operation.
+- The safe local Windows update instructions are in `docs/ai-execution/flame-assistant/LOCAL-TESTING-HANDOFF.md`.
+
+**Next:** update the existing WAMP checkout by fast-forwarding local `development` to `origin/development`; keep the current local database intact and perform manual AI/microphone acceptance separately.
+
+## Hospitality local schema mismatch — 2026-12-17
+
+- Symptom reported on the local hospitality landing page: MySQL error 1054 because the query selects `hospitality_reservations.arrival_time` and `departure_time`, while the connected local database does not have those columns.
+- Root cause confirmed from the current `development` tree: the original migration `2026_12_01_175000_create_hospitality_domain_tables.php` creates `arrival_date` and `departure_date`; the later additive migration `2026_12_16_230000_add_hospitality_lifecycle_audit_and_time.php` adds the two nullable time columns and the related stay lifecycle schema. The service and controller correctly depend on the newer schema; removing the fields from the query or adding a silent fallback would hide an unapplied migration and break the check-in/checkout time policy.
+- MySQL 8.4 CI on integrated code HEAD `2d0c1ea66f7355d1d7625806d95c84475ac6a1bf`: run `49954579985` succeeded for migrations, the complete Laravel MySQL suite, and migration rollback/reapply. This supports that the migration is valid on a clean MySQL database.
+- No application-code change is indicated by this error alone. Local resolution is to update the existing checkout to `origin/development`, confirm the active database name, run `php artisan migrate` (never `migrate:fresh`), clear application caches, and verify both columns exist. Do not run migration commands until the intended local database has been confirmed.
+- Local database access is not available from this repository review, so application of the migration and a browser re-test remain pending on the user's WAMP machine.
+- Separate CI note: run `49954580073` had an unrelated Assistant4 browser failure because the branch-list request returned HTTP 429 instead of 200; it does not concern Hospitality or the MySQL migration. The dedicated MySQL workflow above passed.
+- Development HEAD at the start of this diagnosis: `16334127581a63b6f0f70d206084ad1857f64887`. Main remains untouched at `6f878f5185a94fc7e0757593202f8948fccdd7bd`.
+
+
+## Flame launcher Drag & Drop, face and burning-glyph refinement — 2026-12-17
+
+- Implemented directly on `development` after re-reading the latest branch and both root/Flame checkpoints. Starting application/test HEAD: `51dc6902544528a6fa858f58c1822d8326eee72a`; current `main` remains `6f878f5185a94fc7e0757593202f8948fccdd7bd`.
+- Launcher position is stored under `lenya.ai.flame-launcher.position.v1` in browser localStorage, restored on mount, clamped to viewport gutters on drag and window resize, and preserved as the launcher moves with the existing persistent portal across panel open/close and Inertia page navigation.
+- Pointer drag starts only from the flame stage (not the microphone control), uses pointer capture on the flame button so a non-drag press still opens the assistant, suppresses the click after an actual drag, and supports keyboard repositioning using Alt + arrow keys (Shift + arrow for larger steps).
+- While dragging, the flame stage performs a restrained side-to-side wiggle; `prefers-reduced-motion` disables the wiggle. Touch input uses pointer events and the stage's `touch-action: none`.
+- Simplified both eyes to smooth cyan light slits with a minimal luminous core; retained the existing wake/sleep timing and reduced-motion behavior.
+- Replaced the rigid row/column code matrix with individual glyph embers emitted near the flame core; they rise, gain outward lateral drift, rotate gently, shift hue and shrink/fade as they burn out. Particle count is bounded.
+- Updated frontend regression contracts for persistent position, pointer/click behavior, keyboard movement, wiggle/reduced-motion, simplified eyes and ember trajectories.
+- Application paths: `resources/js/components/ai/assistant-host.tsx`, `resources/js/components/ai/flame-assistant-visual.tsx`, `resources/js/components/ai/flame-assistant-visual.css`, `resources/js/components/ai/assistant-floating-panel.css`; tests: `tests/Frontend/AI/flame-assistant-contract.test.mjs`.
+- CI validation on the resulting exact commit is pending. Local WAMP visual acceptance (drag on desktop/touch, reload persistence, mobile edge clamping and animation review) remains pending and must not be reported as passed until the owner runs it.
+- This is a direct additive update to `development`; no feature branch or PR was created. No merge operation was performed. `main` remains untouched.
+
+
+### Drag-and-drop contract follow-up — 2026-12-17
+
+- Accessibility hint and keyboard shortcuts are now exposed only for the floating launcher variant; the full-page hero flame is not advertised as draggable.
+- Corrected the regression contract to read the touch-action declaration from the visual stylesheet rather than the TSX source.
+
+
+### Browser coverage follow-up — 2026-12-17
+
+- Added a real Playwright regression test for the floating flame: drag to a new viewport location, verify that a drag does not activate the launcher, confirm the localStorage position, reload and verify the restored coordinates, then confirm a normal click still opens the assistant.
+- The exact-head browser, frontend, build, MySQL and security workflows must be checked before declaring this work CI-green.
+
+
+### Regression contract source alignment — 2026-12-17
+
+- Moved the Alt+Arrow keyboard-shortcut assertion to the FlameVisual component contract, where the launcher-only accessibility shortcut is declared. This corrects the test source reference without changing runtime behavior.
+
+
+### Drag browser fixture reload correction — 2026-12-17
+
+- The first Playwright drag run confirmed the launcher moved and stored its position, but the reload assertion timed out because the Inertia fixture replaces the static fixture URL with `/dashboard` during boot. A browser reload then requested that simulated app route instead of the static fixture file.
+- The E2E now restores the fixture URL (preserving the `launcher=true` mode) with same-origin history state before triggering a full document reload. This keeps localStorage intact while ensuring the harness reconstructs the launcher after reload.
+- The first run's 12 other Assistant 4 browser/accessibility tests passed; the new drag test failed only at the fixture reload locator. Re-run the exact-head browser test after this correction.
+
+
+### Static-quality correction — 2026-12-17
+
+- Exact code validation found a single lint-blocking no-unused-vars warning in `resources/js/components/ai/flame-assistant-visual.tsx`: the old `flameTime` local remained after replacing the glyph matrix with ember particles.
+- Removed that obsolete declaration; no drawing behavior depends on it. Re-run static quality, frontend contracts, build, and the full exact-head test workflow.
+- On the app-code candidate before this cleanup, the browser suite passed all 13 tests including drag/reload/click persistence, real Laravel AI API browser validation and action approval lifecycle passed, voice validation passed, and security audit passed. MySQL 8.4 migration passed and the full Laravel suite was still running. The CI static step failed only on the unused variable warning; later dependent OpenAPI/frontend/build stages were skipped.
+- Formatter commit `1334dc91648a3e495f16827bd1cf6de672f4d767` changed only formatting in the new Playwright browser test; it did not alter application behavior.
+
+
+## Local WAMP handoff for Flame launcher — 2026-12-17
+
+- Application commit: `80edf02be98feafc30e96ca14b8326f47430119c` on `development`.
+- Implemented: persistent free-position Drag & Drop with viewport clamping, click suppression, keyboard movement, subtle drag wiggle, simplified glowing eyes, and rising ember-like glyphs. Removed the stale `flameTime` lint warning.
+- Validation evidence before this documentation update: 13/13 Assistant 4 browser/accessibility tests passed including drag/reload/click; real browser-to-Laravel API and action/form lifecycle passed; security and Persian voice passed on the predecessor. MySQL 8.4 suite passed on the previous candidate. Exact-head tests after the lint fix were running; do not mark the overall suite/build green until completed.
+- Safe WAMP update procedure, startup and manual acceptance steps are in `docs/ai-execution/flame-assistant/LOCAL-TESTING-HANDOFF.md`, section “Current WAMP test handoff”.
+- `main` remains unchanged at `6f878f5185a94fc7e0757593202f8948fccdd7bd`. No merge/rebase/write was made to `main`.
+
+
+## Flame launcher inertia and wall-bounce physics — 2026-12-17
+
+- Implemented on `development`, based on the verified launcher drag implementation at `38a1d62c9c6775c9cbd3e77c3546328a7f58a6fe`.
+- New application commit: `d137454c76d2f97dcc5d20d0ca61aee5d35058d4`; follow-up grab-interruption fix: `7cb31aa13e3383ae8c78d202ee19c9838fe304a4`; flight feedback CSS: `2c3f23eb5af2e512748852f391aa8ff3d2208cbb`; frontend contract: `13822a0beee89e4ec0d66ca0e1361cffa56d5fca`.
+- Drag samples are smoothed into a release velocity. A low-speed release remains in place; a faster release starts bounded inertia, clamps to viewport edges, bounces with restitution 0.58 and slows through frame-rate-adjusted friction. Reduced-motion preference disables the throw. Grabbing a moving launcher cancels the active physics frame. Final resting position is persisted using the existing localStorage key.
+- Added a subtle flight glow/tilt and disabled it for reduced-motion users.
+- Files changed: `resources/js/components/ai/assistant-host.tsx`, `resources/js/components/ai/assistant-floating-panel.css`, `tests/Frontend/AI/flame-assistant-contract.test.mjs`.
+- Exact-head CI for `13822a0beee89e4ec0d66ca0e1361cffa56d5fca`: tests run `49961297816` pending; security audit `49961297854` in progress; operations MySQL `49961297900` in progress at checkpoint time. No suite is reported green until completed. Prior candidate `80edf02` had a failing quality job and Assistant 4 action/form E2E step; those findings are separate from this new candidate and must be inspected if they recur.
+- Local WAMP visual acceptance (slow drop, fast toss, repeated edge bounces, grab-during-flight, reload persistence, mobile/reduced-motion) remains pending.
+- Current `development` HEAD: `13822a0beee89e4ec0d66ca0e1361cffa56d5fca`. `main` remains unchanged at `6f878f5185a94fc7e0757593202f8948fccdd7bd`. No PR was merged and no main operation was performed.
+- Next: verify exact-head CI, correct any evidence-backed formatting/test failures, then provide the owner the updated WAMP fast-forward instructions.
+
+
+## Flame launcher microphone cleanup and final CI — 2026-12-17
+
+- Removed the decorative horizontal mic-stand path segment \`M51 58h18\` from \`resources/js/components/ai/flame-assistant-visual.tsx\`. The curved holder and vertical stem remain; the colored line below the microphone is gone.
+- Corrected launcher pointer-up state so \`setDragging(false)\` always runs, including when a fast release starts inertia.
+- Updated the browser drag test to wait for \`data-throwing='false'\` before checking the final resting position and its localStorage value.
+- Updated the frontend contract for the current z-index rule while dragging and added a regression assertion that the SVG no longer contains \`M51 58h18\`.
+- App/test commit sequence: \`688485e58844b2e62c783bcd65f20c1fa4fc028a\` (pointer-up state), \`e3227245bc2c2473865bbea9e0dc3f8a53e6c64c\` (mic underline removal), \`7bb32f702603c91e62053615e9c519ee212fd7e3\` (contract), \`493068c822b78ecc3fc985f5c05918716e059ee3\` (z-index contract), \`a15417d2eb8d643458abafe8d206cd8d9e434684\` (wait for inertia settlement).
+- The first complete test run exposed an isolated CI-only 429 in the real action/form browser lifecycle. Added \`AI_RATE_LIMIT_PER_USER: '120'\` only to the test workflow's isolated Laravel API server in \`.github/workflows/tests.yml\`; production throttling and runtime application configuration are unchanged. Initial run \`49962308642\` failed; corrected full run on \`0258b54d4c673f2b15fc3cfeb542e9a765a66bb5\`, run \`49962932820\`, completed **successfully**.
+- Corrected full tests \`49962932820\`: quality/SQLite full suite, purchase receipt, workflow regression, SQLite migration rollback/reapply, static quality, OpenAPI lint, frontend contracts, frontend build and loyalty regression — **success**; Assistant 4 browser/axe tests **13/13**, real API/action/form lifecycle **success**; live Qwen3.5 inference **success**; Persian Piper/Faster-Whisper round trip **success**.
+- Related successful validations on application candidate \`a15417d2eb8d643458abafe8d206cd8d9e434684\`: AI browser \`49962308632\`, Persian voice \`49962308635\`, security audit \`49962308696\`, frontend format \`49962308646\`, and operations MySQL 8.4 \`49962308652\` — all **success**. Staging load testing was skipped by its explicit workflow guard and is not reported as passed.
+- Current branch head when this checkpoint was prepared: \`0258b54d4c673f2b15fc3cfeb542e9a765a66bb5\` on \`development\`. \`main\` remains unchanged at \`6f878f5185a94fc7e0757593202f8948fccdd7bd\`. No PR/branch merge was performed.
+- No database migration or production rate-limit change was made. Manual owner-side WAMP visual acceptance remains pending.
+- Next: fast-forward the existing Windows checkout from \`origin/development\` using the clean-tree guard and \`git pull --ff-only\`; then verify the mic underline is gone after waking the flame and test slow/fast drag, wall bounces, interruption by re-grabbing, reload persistence, touch and reduced-motion behavior. Preserve the existing local database.
+
+
+## Flame launcher microphone visibility toggle fix — 2026-12-17
+
+- Root cause: \`AssistantLauncher\` passed \`showMicrophone={!open}\` into \`FlameAssistantVisual\`. The first flame click sets both \`awake=true\` and \`open=true\`, so the microphone visibility condition became false immediately even though the flame was awake. The second click closes the assistant and sets \`awake=false\`.
+- Fixed by binding \`showMicrophone={awake}\`, matching the existing visual visibility contract \`active && showMicrophone\`. First flame click wakes the flame, opens the assistant and reveals the microphone rail; the next flame click closes/sleeps the assistant and hides the microphone again. Existing panel open/close and mic push-to-talk callbacks are preserved.
+- Added frontend contract coverage for the awake-state binding and toggle path.
+- Added real Playwright browser coverage: \`shows the microphone after waking the flame and hides it on the next flame click\`.
+- Code/test commits: \`c2ada06270ac34616d25b6fe93b9e9290262c15d\` (runtime fix), \`7d3a09a79f6c506d31fc3d6df766dfa39e0f78f8\` (frontend contract), \`b9ecd25d654a16b85647e07cbc6b7f3d83496fa3\` (browser regression). The development frontend formatter completed successfully and produced formatting-only commit \`faaa07f334cb80309382277e8a7c64a918b4c9ef\`.
+- Browser workflow run \`49963909976\` on code candidate \`b9ecd25d654a16b85647e07cbc6b7f3d83496fa3\`: Assistant 4 browser/axe **14 passed, 0 failed**; the newly added microphone toggle test passed; real browser-to-Laravel API and action/form lifecycle passed. The entire AI browser workflow completed successfully.
+- Security audit \`49963909654\`, Persian voice workflow \`49963909686\`, and development frontend format \`49963909846\` on the same candidate completed successfully.
+- Full tests workflow \`49964172593\` on formatter-updated head \`faaa07f334cb80309382277e8a7c64a918b4c9ef\` is in progress; the quality job is running the full SQLite PHPUnit suite. Operations MySQL 8.4 run \`49963909668\` has passed migrations and is still running the full Laravel suite. Do not report either full-suite workflow as green until completed.
+- Latest branch state when checkpoint was written: \`development\` = \`faaa07f334cb80309382277e8a7c64a918b4c9ef\`; \`main\` remains unchanged at \`6f878f5185a94fc7e0757593202f8948fccdd7bd\`. No merge or PR operation was performed.
+- No database migration or production configuration change was made. Manual Windows/WAMP verification remains pending.
+- Next: verify completion of the full SQLite and MySQL runs, then fast-forward the existing Windows checkout from \`origin/development\` using the clean-tree guard and \`git pull --ff-only\`. Test: click Flame once to show the mic, click again to hide it, and confirm the mic control can still invoke push-to-talk when shown. Preserve the existing local database.
+
+
+## Measurement units catalog — CI fixes and development sync (2026-12-17)
+
+- Open PR: #161, source `feature/measurement-units-catalog` → `development`. It remains unmerged until exact-head CI is green.
+- Feature head synchronized: `b21733cdbfff0ddfd68d182e7342872b00e6d455`; latest development parent: `98d41d8216759401049ef89228854164c6185a29`. The sync commit uses both parents so no feature changes are lost.
+- `main` remains unchanged at `6f878f5185a94fc7e0757593202f8948fccdd7bd`.
+
+### Delivered
+- Workspace-scoped catalog with 29 standard SI/UCUM units across mass, count, packaging, volume, length and area.
+- Product-specific conversion records for packaging and non-universal count units; exact-decimal quantity and price/valuation conversion.
+- Unit use in product create/edit, purchase/sales lines, inventory adjustments, transfers, stocktakes and reports.
+- Historical unit IDs retained. Legacy aliases resolve to canonical meanings; historical document quantity/unit/factor snapshots are immutable.
+- System defaults are protected from editing/deactivation.
+- Migration includes SQLite trigger suspension/restoration around affected table rebuilds, including rollback.
+- Upload size guard is a shared production method using `UploadedFile::getSize()`; unit tests cover over-limit, exact 10 MiB, empty and unknown sizes without creating large files.
+
+### Latest fixes based on CI evidence
+- Removed a duplicate `MeasurementUnitCatalog` import in `SharedOperationsService.php`. The duplicate caused PHP class-loading failure when the integrated AI actions provider resolved this service, stopping both PHPUnit Quality and the MySQL test job before rollback/re-apply checks.
+- Unit conversion now uses `Decimal::multiplyDivide()` to avoid intermediate rounding; purchase/sales unit pricing and inventory valuation use the same exact arithmetic.
+- Diagnostic markers were removed from production and tests. The full-service upload-limit feature test was replaced by small focused unit tests for the shared guard.
+
+### CI evidence
+- Candidate `228031e`: dependency audit **success**; Quality and MySQL jobs **failure** because the duplicate import caused a PHP process termination at `AiExtensionRegistryTest::test_optional_extension_discovery_handles_the_integrated_provider_set`. The MySQL job failed at the same PHP test before it reached migration rollback/re-apply; it was not a migration failure.
+- Candidate `b21733c` contains the duplicate-import fix. Its exact-head CI is pending/running at checkpoint time. No pass is claimed yet.
+- Skipped browser/live voice/staging jobs are not counted as passed unless their actual workflow result is `success`.
+
+### Latest development work preserved
+- Synchronized newest development commits, including the microphone-toggle fix and the updated AI browser/contract tests, plus the workflow and Flame WAMP handoff updates.
+- Copied latest versions of `.github/workflows/tests.yml`, `assistant-host.tsx`, `assistant4.browser.test.mjs`, `flame-assistant-contract.test.mjs`, the Flame checkpoint and local handoff.
+- Keep the existing database during local testing; manual WAMP acceptance is still required after merge.
+
+### Next
+1. Inspect Quality, SQLite, MySQL rollback/re-apply, security, payment and frontend build on the synchronized feature head.
+2. Resolve remaining failures and ensure the PR is mergeable against current `development`.
+3. Merge PR #161 into `development` only after all required checks are green.
+4. Record the merge SHA and provide the Windows fast-forward/update commands for the existing checkout.
+5. Never modify or merge into `main`.
+
+## Measurement units catalog — sale snapshot argument fix and exact-head CI rerun (2026-12-17)
+
+- Feature branch exact HEAD: `c6d59ddc819d1531931b83664d8d828299ab2c52`.
+- Base `development`: `98d41d8216759401049ef89228854164c6185a29`; branch is 63 commits ahead and 0 behind. The PR remains #161, targeting only `development`.
+- `main` remains unchanged at `6f878f5185a94fc7e0757593202f8948fccdd7bd`.
+
+### Corrections committed on the feature branch
+- `dd235fe33a31e6849fa44e7de010b1875cb2b7a2`: corrected the `postSale()` → `applyStock()` positional argument list. A missing nullable currency argument shifted entered quantity, entered unit ID and conversion factor into the wrong parameters. This caused MySQL composite-FK failures when posting sales and corrupted immutable unit snapshots. The call now explicitly supplies the null currency slot before the entered-quantity snapshot.
+- `c6d59ddc819d1531931b83664d8d828299ab2c52`: aligned the inherited Flame frontend contract test with the current awake-state microphone visibility binding (`showMicrophone={awake}` this does not change application runtime behavior.
+
+### Previous exact-head CI evidence (before these two corrections)
+- Quality run `49969509775`: full SQLite PHPUnit **success** (1,237 tests / 10,484 assertions / 13 skipped), purchase receipt integrity, workflow regression, SQLite migration rollback/reapply, static quality and OpenAPI lint **success**; frontend contracts **388 passed / 1 failed** because the inherited Flame test expected the obsolete `showMicrophone={!open}` binding. Build was skipped after that failure.
+- MySQL run `49969509784`: MySQL 8.4 migrations and measurement-unit migration rollback/reapply **success**; complete Laravel suite **1,224 passed / 12 failed**. All 12 failures shared the same positional argument shift in sale stock movement insertion, now corrected in `dd235fe`.
+- Security audit run `49969509788`: **success**.
+- Earlier candidate `b21733cdbfff0ddfd68d182e7342872b00e6d455` had additional stale test expectations; those were corrected on later feature commits and are not the current branch contents.
+
+### Exact-head CI after corrections
+- Push tests run: `49971812740` (queued/pending at checkpoint time).
+- Push MySQL 8.4 run: `49971812791` (in progress).
+- Push security audit: `49971812796` (in progress).
+- PR tests run: `49971816725` (in progress).
+- PR MySQL 8.4 run: `49971816565` (in progress).
+- PR security audit: `49971816596` (in progress).
+- PR payment gateway: `49971816599` (in progress).
+- Assistant 2 validation: `49971816842` (in progress).
+- Assistant 1 non-Moadian review: `49971816582` (in progress).
+- No success is claimed for any run still pending/in progress. The gated AI staging load, live inference, voice and browser jobs that are skipped by workflow guards are not counted as passed.
+
+### Next actions
+1. Poll the exact-head runs above and inspect any failing job logs.
+2. Confirm the full SQLite suite, MySQL 8.4 full suite + rollback/reapply, frontend contracts, frontend build, static quality and security audit are successful on exact HEAD `c6d59dd`.
+3. If any test fails, fix the actual cause on this feature branch and rerun exact-head CI.
+4. Only after all required checks are green, merge PR #161 into `development`; never target or modify `main`.
+5. Record the real merge SHA and final development SHA, then give the owner safe Windows fast-forward instructions. Preserve the existing local database; manual WAMP browser acceptance remains pending.
+
+## Measurement unit catalog — PR #161 merged into development (2026-12-17)
+
+- Pull request: #161, `feature/measurement-units-catalog` → `development`.
+- Merge commit: `419101b48083c711b79231d2306513a00ddefb0d`.
+- Feature branch head at merge: `41df52134434a293a272a589d7be479c1d95f82d`.
+- Development parent before merge: `98d41d8216759401049ef89228854164c6185a29`.
+- `main` remains unchanged at `6f878f5185a94fc7e0757593202f8948fccdd7bd`. No operation was performed on `main`.
+
+### Delivered and corrected
+- Workspace-scoped default catalog of 29 standard SI/UCUM measurement units spanning mass, count, packaging, volume, length and area.
+- Exact-decimal standard conversion and product-specific conversion records for packaging and non-universal count units.
+- Integrated unit selection and immutable quantity/unit/conversion-factor snapshots across products, purchases/sales, adjustments, transfers, stocktakes and reports.
+- Historical unit IDs and legacy aliases preserved; standard system units are protected from editing/deactivation.
+- Fixed sale posting's positional `applyStock()` argument list so entered quantity/unit/factor snapshots are passed in the correct slots. This resolved the MySQL composite-FK failure and prevents corrupted snapshots.
+- Updated the inherited Flame microphone contract assertion to the existing `showMicrophone={awake}` runtime binding.
+- Ran Oxfmt on the two CI-flagged files and verified `vp fmt --check`; temporary formatter workflow was removed after its successful run.
+
+### Exact feature-head CI evidence before merge
+All validation below ran against feature HEAD `41df52134434a293a272a589d7be479c1d95f82d`:
+- Tests workflow `49973081606`: **success** — full SQLite PHPUnit suite; receipt and workflow regression suites; SQLite migration rollback/reapply; static quality; OpenAPI lint; frontend contracts; frontend build; loyalty regression.
+- Assistant 2 validation `49973097226`: **success** — Assistant 2 Actions/Forms SQLite tests; static quality; frontend contracts/build; security; payment; complete MySQL 8.4 Laravel suite and MySQL migration rollback/reapply.
+- Operations MySQL `49973085069`: **success** — MySQL 8.4 migrations, complete Laravel suite and migration rollback/reapply.
+- Security audit `49973088088`: **success**.
+- Payment gateway `49973090950`: **success**.
+- Assistant 1 non-Moadian review `49973093914`: **success**.
+- The one-off formatter `49973027377`: **success**.
+- Gated staging load, live inference, voice and browser checks were skipped by their workflow guards; they are not reported as passed. Manual Windows/WAMP visual and workflow acceptance remains pending.
+
+### Post-merge verification
+- PR #161 reports merged with merge SHA `419101b48083c711b79231d2306513a00ddefb0d`.
+- Development push validation was started on the merge commit: tests `49973883316` (queued at checkpoint time), operations MySQL `49973883381` (in progress), security audit `49973883309` (in progress), and development frontend format `49973883335` (in progress). These post-merge runs must be inspected to completion; pre-merge exact-head CI evidence is recorded separately above.
+- Preserve the existing local database. No local or production migration was run by this GitHub merge operation.
+- Next: verify post-merge development CI and give the owner the fast-forward commands for the existing Windows checkout; then run the manual WAMP acceptance steps for catalog creation, product-specific conversions and purchase/sale/stocktake snapshots.
+
+
+## Housekeeping UX redesign — Chosi (2026-12-17)
+
+- Scope: hospitality housekeeping form, task queue and vertical subnavigation. All writes are on `development`; no PR or merge operation was performed.
+- Base development HEAD: `cad7bb05e3c98a4560d5e224953330982dc0d569`.
+- Base `main`: `6f878f5185a94fc7e0757593202f8948fccdd7bd` (unchanged).
+- Frontend change: task creation now uses two explicit steps (room/type, then title/description/priority); server validation errors return the user to the relevant step.
+- Frontend change: rooms already occupied or carrying an active housekeeping task are excluded from the new-task room picker, preventing avoidable duplicate-task submissions. Backend validation remains authoritative.
+- Frontend change: queue now supports text search, task-type filter, status filters and count summaries; empty filtered results include a one-click filter reset. The combined operations page retains the all-status default; the dedicated housekeeping page opens on active tasks.
+- Frontend change: housekeeping/reservation/folio navigation is grouped as a semantic nav and marks the active subpage with `aria-current`.
+- Preserved: existing POST/PATCH endpoints, idempotency keys, optimistic revision checks, branch/tenant scoping, assignment membership validation, task status transitions, inspection reason requirement, and task event history.
+- Added frontend contract test: `tests/Frontend/Hospitality/housekeeping-ux.test.mjs`; wired into `test:frontend:contracts`.
+- Files changed: `resources/js/pages/verticals/hospitality/live/index.tsx`, `package.json`, `tests/Frontend/Hospitality/housekeeping-ux.test.mjs`, `docs/DEVELOPMENT_CHECKPOINT.md`.
+- Tests: not yet executed in this environment; exact-head GitHub Actions validation must be inspected after the commit. No local browser/WAMP test is claimed.
+- Next: inspect Actions for the new exact development HEAD; correct any formatter/type/frontend contract failure, then run WAMP browser acceptance for two-step creation, room eligibility, filters, assignment, inspection and completion.
+- Governance: `main` unchanged; no branches deleted, no force push/reset, no merge/PR.
+
+
+### Contract-test correction after initial commit review
+- Review caught that the test incorrectly expected the page to concatenate the base URL at the call site; the page intentionally uses the shared `post()` helper, which prefixes the workspace/branch base URL.
+- The assertion now checks the `post('/housekeeping/tasks')` call and the shared `router.post(base + path)` helper separately.
+- Correction commit: pending CI; no test pass is claimed until the new exact development head completes validation.
+
+### CI progress after route-contract correction — 2026-12-17
+- Current development HEAD: `5fdd55e055ca2a2dddf7edd1fe2574fecadf4239`; application UX commit: `03ca56f61833b60d4ab55b017adfb510a800b1df`; route-contract assertion correction: `5fdd55e055ca2a2dddf7edd1fe2574fecadf4239`.
+- The new frontend contract initially asserted a literal `base + '/housekeeping/tasks'` at the page call site. Review confirmed the page intentionally uses its shared `post('/housekeeping/tasks')` helper, which prefixes `base + path`. The test now checks the helper call and URL-prefix behavior separately.
+- Exact corrected-head security audit run `50106994242`: **success**.
+- Exact corrected-head tests run `50106994385`: **pending** at checkpoint time.
+- Exact corrected-head operations MySQL run `50106994300`: **in progress** at checkpoint time.
+- Older application-head tests run `50106822432`: still in progress at checkpoint time; results are not used to declare the corrected HEAD green. Older MySQL run `50106822500` was cancelled after the branch advanced.
+- WAMP AI setup contracts on application commit `03ca56f` (run `50106822433`) and Growth validation (run `50106822498`) completed successfully; these are supporting workflows and do not replace the exact corrected-head tests/MySQL validation.
+- Frontend formatter run `50106822417`: pinned Oxfmt formatting step succeeded. Its formatter-only local commit was rejected by Git as non-fast-forward after newer commits reached `development`; no formatter commit was pushed and no remote code was changed by that failed step.
+- No production/database migration was run. Manual WAMP visual acceptance for two-step task creation, filters, room eligibility, assignment, inspection and completion remains pending.
+- `main` remains `6f878f5185a94fc7e0757593202f8948fccdd7bd`; no PR or merge operation was performed.
+- Next: inspect corrected-head tests and MySQL run results; fix only evidence-backed failures, update this checkpoint, then perform manual WAMP acceptance.
+
+
+### Formatter recovery on the latest development tree
+- The previous formatter run `50106822417` completed Oxfmt and per-target checks, then failed only because its local commit was based on the earlier SHA `03ca56f` while the remote branch had advanced. The stale formatter commit was rejected as non-fast-forward; no formatter changes were pushed.
+- Added a harmless code comment to the current housekeeping page to trigger the same formatter workflow against the current development tree. Oxfmt will commit only via the repository workflow's normal fast-forward push.
+- No reset, force push, or merge was used. `main` remains unchanged.
+
+
+## Reservation booking wizard — Choslo status handoff (2026-12-17)
+
+- Repository: `moeinmehrabanstarboy/lenya-ci-public`; task branch: `feature/reservation-booking-wizard`.
+- Exact task-branch HEAD: `abc7f5ca25efa4a792e468bc54107be052487ead` (`test(hospitality): correct whitespace regex escapes`).
+- Current `development` HEAD when recorded: `0a87d8fbb6b8bb0aa04176ffdcc7239ec2dcd60b`; current `main` HEAD: `6f878f5185a94fc7e0757593202f8948fccdd7bd`.
+- Branch comparison against `development`: task branch is 56 commits ahead and 4 behind; the tree comparison reports 13 changed files. The task branch is therefore not a fast-forward candidate.
+- No pull request exists for this task branch. No merge, rebase, force-push, or branch deletion was performed.
+- Implemented scope recorded in `docs/reservation-booking-wizard/DEVELOPMENT_CHECKPOINT.md`: standalone multi-step reservation wizard; Persian two-month date-range calendar; nightly capacity API and blocked-night handling; guest-count/room/rate selection; guest details and price review; submit through existing reservation endpoint with idempotency; old single-page form retained as fallback; frontend contract and server feature coverage.
+- Exact-HEAD CI on `abc7f5c`: tests run `50104027055` **success** (full SQLite PHPUnit, purchase/workflow regressions, SQLite migration rollback/reapply, static quality, OpenAPI lint, frontend contracts, frontend build, loyalty regression); MySQL 8.4 run `50104026875` **success** (migrations, complete Laravel suite, rollback/reapply); security audit `50104027047` **success** (Composer and npm dependency audits).
+- Browser/axe, live inference, staging load and voice jobs were skipped by their workflow guards; they are not counted as passed. Manual RTL/mobile/desktop/keyboard/screen-reader browser acceptance remains pending.
+- The task-specific checkpoint has older intermediate CI notes and should be reconciled with the exact-HEAD run results before any future handoff.
+- Governance: `main` remains untouched. Per the current workflow, future development changes are to be made only on `development`; no PR or branch is to be merged without the owner's explicit instruction.
+- Next: perform owner-side browser acceptance of the wizard (date-range selection and departure-day edge case, blocked nights, guest capacity, room/rate availability, validation recovery, idempotent submission, RTL/responsive/keyboard behavior). Then review the integration strategy against the latest development tree; do not merge automatically.
+
+
+### Housekeeping route-state refinement — 2026-12-17
+- Reset housekeeping search/type/status filters when the Inertia page mode changes. This prevents a filter selected on the dedicated housekeeping page from hiding history when navigating back to combined operations, and restores the dedicated page's active-task default.
+- Base for this refinement: development `8a95c904d01f057285b38d942b842e8e1cd5029f`; `main` remains `6f878f5185a94fc7e0757593202f8948fccdd7bd`.
+- Existing booking, room, task, assignment, inspection and audit APIs remain unchanged.
+- Exact MySQL 8.4 run on the previous corrected code head `5fdd55e055ca2a2dddf7edd1fe2574fecadf4239` completed successfully, including full Laravel suite and migration rollback/reapply. Exact-head security audit also succeeded. Full SQLite/quality/frontend contract/build validation is still pending.
+- This page update intentionally triggers the repository's Oxfmt workflow again on the current development tree; its commit must be a fast-forward from the new branch head.
+
+### Housekeeping disclosure route-state fix — Chosi (2026-12-17)
+- Root cause: Hospitality subpages re-export the same live React page. The shared TaskDisclosure reads defaultOpen only during its first mount, so navigating between page modes can preserve the previous disclosure's open/closed state.
+- Fix: the housekeeping task disclosure is keyed by pageMode, so it remounts when Inertia changes between the combined operations page and the dedicated housekeeping page. The dedicated page opens the form by default; the combined page starts closed. Manual toggling remains available.
+- Also reset the two-step task form to step 1 when the page mode changes, alongside the existing search/type/status filter reset.
+- Added frontend contract assertions for the page-mode key, default-open contract and step reset. No change to TaskDisclosure shared behavior, server endpoints, authorization, idempotency, task revisions, status transitions or audit events.
+- Files changed: resources/js/pages/verticals/hospitality/live/index.tsx, tests/Frontend/Hospitality/housekeeping-ux.test.mjs, docs/DEVELOPMENT_CHECKPOINT.md.
+- Formatter baseline: Oxfmt succeeded on page and housekeeping contract test in run 50108176927; formatter commit 901f85e40242b81a4bd7e2343ad9923b20fcbabd. The formatter workflow now includes the contract test in its push trigger and both target lists (config commit b07c84effb718b5a35cc29c9f94595a43326ff09).
+- At this checkpoint, corrected-route behavior is committed to development only after CAS verification; exact-head CI must be checked before declaring the implementation complete. Manual WAMP visual acceptance remains pending.
+- main remains 6f878f5185a94fc7e0757593202f8948fccdd7bd; no PR or merge operation was performed.
+
+
+### Validation-aware step reset — 2026-12-17
+- Follow-up to the route-state fix: a navigation reset now returns the task wizard to step 1 only when no housekeeping validation error is present. This prevents a direct page response containing a title/description error from being reset away from the second step.
+- The reset effect declares its validation dependency explicitly and retains the page-mode filter reset behavior.
+- The housekeeping UX contract test now asserts validation-aware reset semantics.
+- Base: `ca8bc43c7c8d1a6a973ff53684ba344df0bfc283`; `main` unchanged at `6f878f5185a94fc7e0757593202f8948fccdd7bd`.
+- New exact-head CI is required; no pass is claimed for this follow-up yet.
+
+### Frontend contract formatting correction — Chosi (2026-12-17)
+- Exact tests run `50108803452` on formatted application head `901f85e40242b81a4bd7e2343ad9923b20fcbabd`: SQLite PHPUnit, receipt integrity, workflow regressions, SQLite migration rollback/reapply, static quality and OpenAPI lint all succeeded. Frontend contract suite completed **390 passed / 2 failed**.
+- Both failing test cases were static assertions requiring single-line JSX `aria-current` expressions. Oxfmt correctly wrapped those attributes across multiple lines. The failures were in the test regexes, not runtime behavior or TypeScript compilation.
+- Corrected the step-1, step-2 and active-submenu assertions to allow whitespace/newlines around JSX expressions. The actual `aria-current` behavior and application code are unchanged by this test-only correction.
+- New exact-head CI must confirm the corrected contract suite and frontend build on the current development branch. No green status is claimed until then.
+
+## Choslo — Hospitality Reservation Booking Wizard (2026-12-17)
+
+- شاخه مأموریت `feature/reservation-booking-wizard` از development HEAD `cad7bb05e3c98a4560d5e224953330982dc0d569` ایجاد شد.
+- main در SHA `6f878f5185a94fc7e0757593202f8948fccdd7bd` باقی مانده است.
+- استثنای owner-assigned این مأموریت در `AGENTS.md` و `docs/coordination/branch-governance.md` در شاخه مأموریت ثبت شده است.
+- دامنه: UI چندمرحله‌ای رزرو روی همان Hospitality availability/createReservation موجود؛ هیچ منطق ظرفیت، قیمت، permission، ledger یا idempotency جایگزین نمی‌شود.
+- در schema فعلی فقط یک اتاق/تعرفه و تعداد کل مهمان پشتیبانی می‌شود؛ UI تفکیک بزرگسال/کودک یا چند اتاق را جعل نمی‌کند.
+- جزئیات و گام بعد در `docs/reservation-booking-wizard/DEVELOPMENT_CHECKPOINT.md` نگهداری می‌شود.
+
+
+## Choslo — Hospitality Reservation Booking Wizard progress (2026-12-17)
+
+- Implementation HEAD under validation: edab29eec1015b75367596f89472ed690c35e804.
+- Branch feature/reservation-booking-wizard was cut from development cad7bb05e3c98a4560d5e224953330982dc0d569; comparison reports 21 commits ahead / 0 behind at this point.
+- main remains 6f878f5185a94fc7e0757593202f8948fccdd7bd. No changes to development or main, and no PR/merge.
+- Branch governance exception is registered in AGENTS.md and docs/coordination/branch-governance.md; a dedicated checkpoint exists under docs/reservation-booking-wizard/.
+- Added separate Inertia route/page at /workspaces/{workspace}/branches/{branch}/hospitality/reservations/new; primary reservations CTA now opens the Wizard, with the old single-form workflow retained behind a collapsed fallback.
+- Wizard now has Jalali range selection, guest count, server availability, filtering to rooms with at least one valid rate for the full selected stay, room/rate choice, reserver info, review and estimate, and final confirmation.
+- Final POST uses existing HospitalityController::storeReservation / HospitalityService::createReservation; idempotency key is stable per identical payload. Existing backend capacity, scoped permission, rate validation, transaction, overlap and decimal-price protections remain authoritative.
+- Current schema supports one room, one rate and total guest count only; no unsupported adult/child split or multiple room UI was added.
+- Temporary Oxfmt workflow was used and removed. Formatter job 50097392189 succeeded; formatter output is committed in the feature branch.
+- Security audit run 50097679860 on implementation/test commit edab29e: success.
+- Full tests run 50097679962 and MySQL run 50097680046 on edab29e: queued/pending at checkpoint update. Earlier runs on different intermediate SHAs were cancelled or in progress; they are not final acceptance evidence.
+- No local browser/device QA has been run in this session. Responsive/keyboard/screen-reader manual verification remains open.
+- Files changed: AGENTS.md, docs/coordination/branch-governance.md, both checkpoints, app/Http/Controllers/Workspaces/HospitalityController.php, routes/hospitality.php, resources/js/pages/verticals/hospitality/live/index.tsx, resources/js/pages/verticals/hospitality/reservations/create.tsx, tests/Frontend/Hospitality/reservation-booking-wizard.test.mjs, package.json.
+- Next: wait for exact implementation HEAD CI jobs 50097679962 / 50097680046; fix any reported failures; repeat final tests after fixes; do not merge without explicit owner approval.
+
+## Choslo — calendar capacity API and Feature test (2026-12-17)
+
+- HEAD قبل از این برش: `5987b09cf89a487a87283847e7c44f0a79752554`.
+- API فقط‌خواندنی `GET .../availability/calendar` در همان scope احراز هویت Workspace و Branch اضافه شد. پاسخ، شب‌هایی را که هیچ اتاق فعال با ظرفیت لازم آزاد نیست در قالب ISO برمی‌گرداند.
+- وضعیت هر شب بر پایه بازه نیمه‌باز محاسبه می‌شود: روز ورود شب را اشغال می‌کند، روز خروج شب اقامت بعدی نیست و مسدود نمی‌شود.
+- API تقویم صرفاً راهنمای UI است؛ اعتبارسنجی قطعی بازه و ایجاد رزرو همچنان توسط availability و createReservation موجود انجام می‌شود.
+- تست Feature دو رزرو در هر دو اتاق fixture را ثبت می‌کند و انتظار دارد شب‌های ۵ و ۶ دسامبر مسدود و روز خروج ۷ دسامبر قابل انتخاب بماند.
+- فایل‌های این برش: HospitalityService, HospitalityController, routes/hospitality.php, HospitalityReservationWorkflowTest و هر دو Checkpoint.
+- CI اجرای این تست روی commit این برش هنوز در انتظار است؛ اجرای محلی در این محیط انجام نشده است.
+- main در SHA `6f878f5185a94fc7e0757593202f8948fccdd7bd` دست‌نخورده است؛ هیچ commit روی development یا ادغام انجام نشده است.
+
+
+## Choslo — blocked-night calendar integration (2026-12-17)
+
+- Current feature branch code/documentation HEAD before checkpoint refresh: 4310c082cd2dc7cf62e9bfecca2fda6eb2a75354. Base: development cad7bb05e3c98a4560d5e224953330982dc0d569. Compare: 36 commits ahead, 0 behind.
+- Owner-authored commit c1ef4084ce4a095e481e4c7413c045c81b527a59 added GET /hospitality/availability/calendar and HospitalityService::calendarAvailability, plus a Feature test. Changes were preserved and integrated with the Wizard.
+- Wizard Jalali range calendar now fetches blocked nights from the branch-scoped endpoint using visible two-month interval and current guest count. Fully booked nights are disabled; the final checkout date may still be selected when the prior stay nights are available, respecting half-open reservation semantics.
+- Calendar displays loading/error status and a distinct visual legend for blocked nights. The final complete-stay availability endpoint remains authoritative before room/rate selection and the reservation create transaction remains authoritative at submit.
+- Added frontend contract tests for the new route, payload, disabled state and checkout-day semantics. Corrected the route assertion to read routes/hospitality.php rather than the UI page.
+- Oxfmt workflow run 50099503847: success; it formatted/verified reservation wizard source and contract test. Temporary formatter workflow was removed in commit 4310c082cd2dc7cf62e9bfecca2fda6eb2a75354.
+- Security audit run 50099443603 on test/code commit dc26db5d72d1d8a783f9b373b24376faf4b3c4fe: success.
+- Full tests run 50099443145 on dc26db5d72d1d8a783f9b373b24376faf4b3c4fe: in progress; full SQLite PHPUnit step still executing. Static quality, frontend contracts, build and later stages have not been verified yet.
+- MySQL run 50099443237 on the same code/test commit: in progress; MySQL 8.4 migrations executing. Full MySQL suite and rollback/reapply remain pending.
+- No local browser/device, visual RTL, responsive, keyboard or screen-reader QA has been performed.
+- Current feature branch HEAD 4310c082 contains the same functional code/test content as dc26 plus formatter verification and removal of the temporary workflow. main remains 6f878f5185a94fc7e0757593202f8948fccdd7bd; development remains cad7bb05e3c98a4560d5e224953330982dc0d569. Neither has been changed. No PR or merge.
+- Current changed files include AGENTS.md, HospitalityController.php, HospitalityService.php, root and mission checkpoints, branch-governance.md, package.json, Hospitality live page, new reservation wizard page, routes/hospitality.php, HospitalityReservationWorkflowTest.php and the new frontend contract test.
+- Next: collect final quality/frontend contract/build and MySQL results from runs 50099443145 and 50099443237; fix failures if any; rerun affected CI on the final code. Then do browser QA (or report honestly if unavailable). Do not merge without explicit owner approval.
+
+## Reservation booking wizard — Choslo integration (2026-12-17)
+
+- Owner explicitly authorized integration of `feature/reservation-booking-wizard` into `development`.
+- Exact source HEAD: `abc7f5ca25efa4a792e468bc54107be052487ead`; exact target HEAD before integration: `6ec57265bf56caa450bdcb7f1a45fceb544165ba`.
+- PR #162 targets `development`. Both workstreams advanced from common base `cad7bb05e3c98a4560d5e224953330982dc0d569`, producing conflicts in the Hospitality live page, frontend contract script, and root checkpoint.
+- Resolved without dropping concurrent work: merged non-overlapping housekeeping and reservation edits in the Hospitality live page; combined both frontend contract suites; retained the housekeeping checkpoint and reservation history.
+- The latest housekeeping frontend contract correction at `6ec57265bf56caa450bdcb7f1a45fceb544165ba` is preserved as the first parent. The merge commit has `development` first and the exact reservation feature HEAD second. No force-push or history rewrite is used.
+- Source-head validation: SQLite/full quality workflow `50104027055` **success**; MySQL 8.4 workflow `50104026875` **success**; dependency audit `50104027047` **success**.
+- Browser/axe, staging load, live inference, and voice jobs were skipped by their workflow guards. Manual wizard RTL, responsive, keyboard and screen-reader acceptance remains pending.
+- Integrated-head CI must complete before this is described as fully validated.
+- `main` remains unchanged at `6f878f5185a94fc7e0757593202f8948fccdd7bd`. Preserve the source branch for audit/recovery.
+
+
+### Final integration record — 2026-12-17
+
+- PR #162 (`feature/reservation-booking-wizard` → `development`) is **merged and closed**.
+- Merge commit: `9ede1fc921502ef63c73a1ddd15968cbadbdf12e`; first parent `6ec57265bf56caa450bdcb7f1a45fceb544165ba`, second parent (source feature HEAD) `abc7f5ca25efa4a792e468bc54107be052487ead`.
+- The source branch is retained at `abc7f5ca25efa4a792e468bc54107be052487ead`; no force-push, rebase or history rewrite was used.
+- Verified compare: `feature/reservation-booking-wizard` is an ancestor of `development` (0 commits ahead / 12 behind at verification).
+- Post-merge checks on exact merge commit `9ede1fc`: tests `50109896545` pending/queued; MySQL 8.4 `50109896358` in progress; security audit `50109896207` in progress; frontend format `50109896234` in progress; WAMP AI setup contracts `50109896356` in progress; Growth validation `50109896354` in progress. No integrated-head pass is claimed yet.
+- Source-head CI before integration remains green: tests `50104027055`, MySQL `50104026875`, security `50104027047`.
+- Manual browser acceptance for reservation calendar, RTL/responsive layouts, keyboard and screen-reader behavior remains pending.
+- `main` is unchanged at `6f878f5185a94fc7e0757593202f8948fccdd7bd`.
+
+### Chosi — exact integrated-head CI progress (2026-12-17)
+- Current development HEAD at checkpoint: `d7055dfa80a72c83a71ac5252cd757437cfe4dfa`; this is documentation-only after the application merge `9ede1fc921502ef63c73a1ddd15968cbadbdf12e`. No Hospitality application code changed in the docs-only follow-up.
+- On exact application merge commit `9ede1fc`: security audit `50109896207` **success**; frontend Oxfmt `50109896234` **success**; WAMP AI setup contracts `50109896356` **success**; Growth validation `50109896354` **success**.
+- Integrated tests run `50109896545`: full SQLite PHPUnit still **in progress**; Qwen3.5 model pull/version verification **success**, real Persian generation/function-call test **in progress**; Persian Piper/Faster-Whisper round trip **success**; Assistant4 browser fixture bootstrapped and real Laravel API server startup **in progress**. Staging load remains skipped by its workflow guard.
+- Integrated MySQL 8.4 run `50109896358`: migrations **success**; complete Laravel suite **in progress**. Do not report the full MySQL run as green until the suite and rollback/reapply finish.
+- Manual owner-side WAMP acceptance of the housekeeping form/submenu, assignment, inspection and completion remains pending. Browser/axe checks are AI Assistant 4 tests and do not replace the manual Hospitality workflow acceptance.
+- `main` remains unchanged at `6f878f5185a94fc7e0757593202f8948fccdd7bd`; no further merge, release or change to `main` was performed.
+- Next: collect final quality/SQLite/frontend contract/build, complete MySQL and browser run results for exact merge commit `9ede1fc`; fix only evidence-backed failures on `development`, update this checkpoint, then give safe WAMP fast-forward instructions.
+
+
+### Choslo — integrated-head CI checkpoint (2026-12-17, live run)
+- Development application merge SHA: `9ede1fc921502ef63c73a1ddd15968cbadbdf12e`; latest development HEAD when recorded: `f2cec11b9b62cc4feb11ec1128c184639123813a` (documentation-only update after merge). Main remains `6f878f5185a94fc7e0757593202f8948fccdd7bd`.
+- PR #162 is merged and closed. The feature source branch remains preserved at `abc7f5ca25efa4a792e468bc54107be052487ead`; no source-branch deletion, force push or history rewrite.
+- Exact merge-head security audit `50109896207`: **success**.
+- Exact merge-head frontend Oxfmt `50109896234`: **success**, including the development-only formatter commit step.
+- Exact merge-head Growth validation `50109896354`: **success**.
+- Exact merge-head WAMP AI setup contracts `50109896356`: **success**.
+- Exact merge-head test workflow `50109896545`: still **in progress**. Confirmed successes so far: full SQLite PHPUnit suite; SQLite purchase receipt integrity; SQLite workflow regression tests; SQLite migration rollback/reapply; PHP/Node dependency installation; Wayfinder generation. Static quality is running; OpenAPI lint, frontend contract suite, frontend build and loyalty regression remain pending at this checkpoint.
+- Exact merge-head MySQL 8.4 workflow `50109896358`: migrations **success**; complete Laravel suite **in progress**; MySQL migration rollback/reapply pending.
+- AI-only jobs in the general tests workflow: Persian Piper/Faster-Whisper round trip **success**; Assistant 4 browser/axe and real AI API/action-form lifecycle **success**; Qwen3.5 live inference still **in progress**; staging load was skipped by its guard. These AI jobs are not Hospitality Wizard browser acceptance.
+- Manual Choslo acceptance remains pending: actual reservation workflow in the Windows/WAMP browser; test two-month Jalali range, blocked-night handling, valid checkout-day selection, guest-count changes, room/rate validation, step recovery after server errors, idempotent retry, RTL/mobile/desktop, keyboard and screen-reader behavior.
+- No database or production migration was run manually. No code change was made to resolve any CI issue in this checkpoint update.
+- Next: poll `50109896545` and `50109896358` to completion; inspect logs for any failures; update this checkpoint with final outcomes. Then carry out or record owner-side WAMP acceptance. `main` must stay untouched.
+
+### Chosi — exact integrated CI result and contract matcher fix (2026-12-17)
+- Exact application merge commit under test: `9ede1fc921502ef63c73a1ddd15968cbadbdf12e`; latest development HEAD before this test-only correction: `3c5ac6d2d405e4223dd642c93c0baca4ea738a22` (documentation-only commit after the merge).
+- Test run `50109896545`: SQLite full PHPUnit, receipt integrity, workflow regression, SQLite migration rollback/reapply, static quality and OpenAPI lint **success**. Frontend contract suite **407 passed / 1 failed**; frontend build was skipped because the contract suite stopped the quality job.
+- The only failed assertion was in `tests/Frontend/Hospitality/housekeeping-ux.test.mjs`: it expected the maintenance description requirement as the single-line text `taskType === 'maintenance' &&`. Oxfmt wrapped the equivalent JSX expression across lines in the integrated page. Runtime validation still checks `taskType === 'maintenance'` together with a trimmed non-empty description; the issue is the contract regex's whitespace assumption.
+- Corrected that assertion to allow whitespace/newlines between `taskType`, `===`, the maintenance literal and `&&`. This is a test-only adjustment; no application behavior changed.
+- MySQL 8.4 run `50109896358`: full Laravel suite **success** and MySQL migrations plus rollback/reapply **success**.
+- Exact merge-head security `50109896207`, frontend Oxfmt `50109896234`, WAMP AI setup contracts `50109896356`, Growth validation `50109896354`, Persian Qwen3.5 inference/function calls, Persian Piper/Whisper round trip, and Assistant 4 browser/axe plus real AI action/form lifecycle all **success**.
+- Corrected frontend contracts must be rerun and the frontend build must pass on the new development head before the integrated branch is called fully green. Manual Windows/WAMP Hospitality housekeeping and reservation acceptance remains pending.
+- `main` remains unchanged at `6f878f5185a94fc7e0757593202f8948fccdd7bd`; no merge, rebase or release action was performed in this correction.
+
+
+### Choslo + Chosi integrated CI — corrected development head (2026-12-17)
+- Current application/test HEAD: `c05e57dc43d06ccdd27f5a24f92d610816c27110`; `main` unchanged at `6f878f5185a94fc7e0757593202f8948fccdd7bd`.
+- Tests workflow `50111119676` on `c05e57d`: **success**. Full SQLite PHPUnit, receipt integrity, workflow regression tests, SQLite migration rollback/reapply, frontend dependencies, Wayfinder, static quality, OpenAPI lint, frontend contracts, frontend build and SQLite loyalty regression all passed.
+- Frontend contract suite: **408 passed / 0 failed**. The previously failing housekeeping test only assumed a single-line expression; commit `c05e57d` changed its matcher to tolerate Oxfmt whitespace/newlines. No application runtime code was changed by this correction.
+- Security audit `50111118903`: **success**.
+- Development frontend formatter `50111118908`: **success**, including the development-only formatter workflow.
+- AI/browser supporting checks in `50111119676`: Assistant 4 browser/axe and browser-to-real-Laravel action/form lifecycle **success**; Live Qwen3.5 inference/tool calls **success**; Persian Piper/Faster-Whisper round trip **success**. Authenticated staging load was skipped by its guard. These AI tests are not Hospitality Wizard browser acceptance.
+- MySQL 8.4 merge-head workflow `50109896358`: full Laravel suite and migration rollback/reapply **success**. Re-run after the test-only correction, `50111118913`, had successful MySQL migrations and its complete Laravel suite was still **in progress** when recorded; rollback/reapply was pending. No new failure observed.
+- Choslo PR #162 merge SHA remains `9ede1fc921502ef63c73a1ddd15968cbadbdf12e`; source branch remains preserved. The post-merge code is validated by the green exact-head quality/build tests.
+- Outstanding manual acceptance: run the booking flow in Windows/WAMP (Jalali two-month calendar, disabled blocked nights and checkout boundary, guest count and availability, room/rate filtering, validation/error recovery, retry/idempotency, RTL responsive keyboard/screen-reader review). CI Assistant 4 browser tests do not cover this.
+- Next: confirm the rerun MySQL 8.4 suite `50111118913` reaches completion and migration rollback/reapply succeeds; if it is still running, retain its state accurately. Then provide Windows fast-forward instructions for the owner's existing clean checkout; preserve the local database. No merge is pending or requested.
+
+
+### Choslo — completed automated validation and owner promotion (2026-12-17)
+- Final application/test code commit: `c05e57dc43d06ccdd27f5a24f92d610816c27110`.
+- Tests workflow `50111119676`: **success** — full SQLite PHPUnit, receipt integrity, workflow regression, SQLite migration rollback/reapply, static quality, OpenAPI lint, frontend contracts (`408 passed / 0 failed`), frontend build and loyalty regression.
+- MySQL 8.4 workflow `50111118913`: **success** — migrations, complete Laravel suite, and MySQL migration rollback/reapply.
+- Security audit `50111118903`: **success**. Frontend Oxfmt `50111118908`: **success**.
+- Supporting Assistant 4 browser/axe, AI browser-to-Laravel action/form lifecycle, Qwen3.5 inference/tool calls, and Persian Piper/Faster-Whisper round trip: **success**. Authenticated staging load was skipped by its guard; these checks do not substitute for Hospitality reservation-wizard browser acceptance.
+- PR #162 Choslo wizard merge SHA: `9ede1fc921502ef63c73a1ddd15968cbadbdf12e`; source branch retained.
+- Owner promotion PR #163 was created and merged by the assistant through the connected GitHub integration after the owner explicitly requested promotion. GitHub reports the merge actor as `moeinmehrabanstarboy`; merge time `2026-12-17T17:21:34Z`; merge commit `17131a8ca855bab4df546c1dd823e725ec40f938`. The merge used GitHub's normal PR merge operation; no force-push, rebase, or direct branch-ref update to `main` was used.
+- Formatter-only commit `1e5ca76d96fc9560a16201c2b561f6b1aaee6737` followed the promotion on `main`; the same commit was subsequently fast-forwarded to `development` with expected old SHA `36cc1e31e772d5d6213330295d54806328aa9cba`. A later checkpoint-only commit on `development` records the promotion. At the time of this correction `development` is one documentation commit ahead of `main`; no code divergence exists.
+- Remaining manual owner-side acceptance: test the Jalali two-month range, blocked nights and checkout-day boundary, capacity refresh after guest-count changes, room/rate choice, error recovery, idempotent retry, RTL/mobile/desktop, keyboard and screen-reader behavior in Windows/WAMP. No local or production database was modified by these changes.
+- Next: update the owner's existing clean WAMP checkout with a fast-forward, preserve its database, and perform the above manual acceptance. No branch or PR merge is pending.
+
+
+## Platform Missions & Rewards — تحلیل و طراحی (2026-12-17)
+
+- طراحی محصول در `docs/product/platform-missions-and-rewards.md` ثبت شد.
+- Commit سند: `cf2a7ad33c1ed3b3d388bc5024e25df07491968e`.
+- شاخه: `development`. HEAD فعلی هنگام ثبت Checkpoint: `cf2a7ad33c1ed3b3d388bc5024e25df07491968e`.
+- دامنه پیشنهادی سند: مأموریت و کیف امتیاز سراسری برای حساب `User` در Lenya؛ این دامنه از Loyalty فعلی Workspace جدا نگه داشته می‌شود.
+- یافته کلیدی: Loyalty فعلی با `tenant_id`، `workspace_id` و `party_id` کار می‌کند و صفحه پروفایل موجود، پروفایل عضو باشگاه مشتری در Workspace است، نه کیف امتیاز سراسری User.
+- الگوهای قابل استفاده از Loyalty فعلی: دفتر append-only، idempotency، تاریخ انقضا، برگشت امتیاز، سطح‌ها و بازخرید؛ جداول/مالکیت موجود نباید بدون تصمیم محصول با هویت سراسری کاربر ادغام شوند.
+- مأموریت‌های MVP پیشنهادی: تأیید ایمیل، تکمیل پروفایل، اولین رزرو تکمیل‌شده، بازخورد معتبر، دعوت دوست پس از رزرو تکمیل‌شده و فروشگاه کوچک مزایا.
+- فایل‌های application تغییر نکرده‌اند؛ فقط سند طراحی و این Checkpoint ثبت می‌شوند.
+- تست نرم‌افزاری اجرا نشده است؛ تغییرات این برش مستنداتی هستند.
+- تصمیم باز پیش از پیاده‌سازی: تعیین نهایی مخاطب (کاربر سراسری Lenya یا مشتریان یک Workspace) و محل/دامنه مصرف امتیاز.
+- `main` در بررسی پیش از این سند روی `1e5ca76d96fc9560a16201c2b561f6b1aaee6737` بود؛ این کار هیچ commit یا تغییری روی `main` انجام نداد.
+- اقدام بعدی: پس از تعیین دامنه هویت و اعتبار امتیاز، inventory رویدادهای واقعی ثبت‌نام/تأیید هویت/رزرو/پرداخت/تکمیل اقامت/لغو/استرداد/بازخورد را انجام بده و سپس طراحی schema و API را نهایی کن.
+
+
+## ادغام development به main — PR #163 تکمیل شد (2026-12-17)
+
+- مالک پروژه صریحاً درخواست ادغام `development` به `main` کرد.
+- PR #163 با عنوان `Merge validated development into main — 2026-12-17` از `development` به `main` ساخته و با روش **Merge Commit** ادغام شد.
+- SHA مبدا هنگام ایجاد PR: `36cc1e31e772d5d6213330295d54806328aa9cba`.
+- SHA مقصد قبل از ادغام: `6f878f5185a94fc7e0757593202f8948fccdd7bd`.
+- Merge commit: `17131a8ca855bab4df546c1dd823e725ec40f938`; والد اول main قبلی و والد دوم SHA مبدا development است. PR #163 در GitHub بسته و merged گزارش شده است.
+- commit خودکار formatter پس از ادغام: `1e5ca76d96fc9560a16201c2b561f6b1aaee6737`؛ فقط سه فایل رابط Assistant 4 را قالب‌بندی کرد. همین commit با fast-forward و expected SHA قبلی `36cc1e31e772d5d6213330295d54806328aa9cba` به `development` منتقل شد؛ force-push یا بازنویسی تاریخچه انجام نشد.
+- اعتبارسنجی پیش از ادغام روی کد application HEAD `c05e57dc43d06ccdd27f5a24f92d610816c27110`: تست SQLite/کیفیت/build و 408 تست قرارداد frontend در run `50111119676` موفق؛ MySQL 8.4 و rollback/reapply در run `50111118913` موفق؛ security run `50111118903` و frontend formatter run `50111118908` موفق.
+- بررسی post-merge روی merge commit `17131a8`: security run `50112694929` موفق شد؛ تست کامل run `50112695047` و MySQL run `50112694982` هنگام آخرین بررسی هنوز در حال اجرا بودند.
+- روی formatter HEAD `1e5ca76`، security run `50113019471` موفق است؛ tests `50113019491`، MySQL `50113019601`، Growth `50113019480`، settings browser `50113019473`، FAKAP browser `50113019742`، AI browser `50113019470` و Persian voice `50113019458` هنگام آخرین poll در حال اجرا بودند. این وضعیت‌ها تا مشاهده نتیجه نهایی نباید موفق فرض شوند.
+- آخرین refs هنگام تهیه این checkpoint: `main` روی `1e5ca76d96fc9560a16201c2b561f6b1aaee6737`. `development` شامل commitهای مستنداتی بعدی است؛ compare فعلی فقط مسیرهای مستنداتی را نشان می‌دهد و هیچ فایل اجرایی‌ای جلوتر از main ندارد. سند طراحی `docs/product/platform-missions-and-rewards.md` در commit جداگانه پس از promotion ایجاد شده و عمداً در این ادغام به main منتقل نشده است.
+- کاربر پذیرش دستی UI در Windows/WAMP (رزرو، تقویم، RTL، responsive و جریان‌های عملیاتی) را هنوز باید انجام دهد؛ CI جایگزین این پذیرش نیست.
+- وضعیت ادغام: **تکمیل‌شده**. PR یا merge دیگری برای انتقال کد این مجموعه باز نیست. `main` با force-push/rebase/reset تغییر نکرده است.
+
+
+## نتیجه بررسی‌های پس از ادغام PR #163 — وضعیت دقیق (2026-12-17)
+
+- main اکنون روی `1e5ca76d96fc9560a16201c2b561f6b1aaee6737` قرار دارد؛ merge commit ادغام `17131a8ca855bab4df546c1dd823e725ec40f938` و commit formatter پس از آن `1e5ca76d96fc9560a16201c2b561f6b1aaee6737` است.
+- اجرای tests روی merge commit اولیه 17131a8 با شکست static-format متوقف شد: سه فایل assistant-floating-panel.css، assistant-host.tsx، flame-assistant-visual.tsx از Oxfmt عبور نکردند. این سه فایل در commit formatter 1e5ca76 قالب‌بندی شدند.
+- تکرار تست روی HEAD قالب‌بندی‌شده 1e5ca76، run 50113019491، هنگام آخرین poll هنوز در مرحله static quality بود؛ تا اتمام run نتیجه نهایی ادعا نمی‌شود.
+- اجرای MySQL 8.4 روی merge commit 17131a8، run 50112694982، در آخرین بررسی هنوز در تست کامل Laravel بود؛ اجرای دوباره روی 1e5ca76، run 50113019601، نیز هنوز در تست کامل Laravel بود. migration آغازین هر دو اجرا موفق بود؛ rollback/reapply تا پایان suite pending است.
+- امنیت روی 17131a8 و 1e5ca76 موفق است (runs 50112694929, 50113019471). روی 1e5ca76، Settings browser، Growth validation و Persian voice موفق شدند (runs 50113019473, 50113019480, 50113019458). AI browser نیز در اجرای tests موفق شد.
+- FAKAP workspace browser run 50113019742 روی 1e5ca76 failure دارد: axe تضاد رنگی متن‌های بسیار روشن با پس‌زمینه سفید را در کارت‌های Workspace داشبورد گزارش کرده است (حدود 1.01–1.09 در برابر حداقل 4.5). این یک ایراد دسترس‌پذیری واقعی در داشبورد است؛ نباید به‌عنوان pass ثبت شود و نیازمند اصلاح مستقل روی development و اجرای مجدد browser QA است.
+- آخرین توسعه در checkpoint فعلی `e0bb5390bbe1c88c5362ac1789d208fb404026bc` است. اختلاف development با main صرفاً مستندات بعد از ترویج است؛ کد اجرایی ادغام‌شده در main موجود است. سند طراحی مأموریت‌ها نیز به‌صورت مستند جدا در development باقی مانده و در محدوده PR #163 نبود.
+- وضعیت ادغام: PR #163 merged/closed و تمام کد application از SHA مبدا 36cc1e31e772d5d6213330295d54806328aa9cba به main منتقل شده است. کار باقیمانده، تکمیل بررسی‌های CI پس از merge و رسیدگی جداگانه به ایراد کنتراست داشبورد است؛ نه خود ادغام.
+
+## اصلاح قراردادهای فرانت‌اند پس از ادغام — CI مجدد در انتظار (2026-12-17)
+
+- تست نهایی روی HEAD قالب‌بندی‌شده 1e5ca76، run 50113019491، به‌دلیل 5 assertion قدیمی شکست خورد؛ هیچ failure از اجرای PHPUnit SQLite یا static quality گزارش نشد. frontend build به‌علت توقف در مرحله contract tests اجرا نشد.
+- علت‌ها: (1) `aria-keyshortcuts` در JSX چندخطی شده بود؛ (2،3) خروجی `SectionCard` در finance-kit با `return (` و خط بعدی `<Card` فرمت شده بود؛ (4) assignment متغیر confirmation در organization/edit چندخطی بود؛ (5) selector CSS `.workspace-command-page > :is(...)` بعد از formatter newline/indent گرفت.
+- فقط تست‌های قرارداد اصلاح شدند و به whitespace/newline مقاوم شدند؛ هیچ منطق اجرایی production دستکاری نشد. commits: `5fb40abbab0d2ee11fbceb476ba0c4075d335c1f` (AI launcher), `0861fa6bc74eb9df67fc1b061873e700860cbb28` (BusinessVerticals), `0d7e3fccedb3e10417e29044ffcc22852e7f039b` (CoreWorkspace).
+- آخرین HEAD development هنگام ثبت: `0d7e3fccedb3e10417e29044ffcc22852e7f039b`; main: `1e5ca76d96fc9560a16201c2b561f6b1aaee6737`. تست‌های مربوطه در توسعه فقط با commits جدیدتر روی development قرار دارند؛ هنوز به main منتقل نشده‌اند.
+- CI روی HEAD `0d7e3fccedb3e10417e29044ffcc22852e7f039b`: security run `50114225985` success؛ tests run `50114225928` pending؛ operations MySQL run `50114225888` in progress (migration و سپس suite کامل Laravel/rollback-reapply)؛ formatter run `50114225978` pending. هیچ pass برای تست یا MySQL این HEAD ادعا نمی‌شود.
+- FAKAP workspace browser run `50113019742` همچنان failure مستقل کنتراست داشبورد را نشان می‌دهد: متن‌های بسیار روشن روی زمینه سفید. این مورد در این تغییر test-only اصلاح نشده است.
+- اقدام بعدی: تکمیل runهای بالا؛ اگر تست/formatter/MySQL روی exact HEAD سبز شدند، PR پیگیری برای انتقال اصلاحات تستی development به main ساخته و با روش merge عادی ادغام شود. ایراد کنتراست FAKAP باید به‌عنوان کار مستقل باقی بماند.
+
+## Missions Acquisition & Trial Rewards — بازتعریف دامنه محصول (2026-12-17)
+
+- درخواست مالک روشن کرد این قابلیت **موتور جذب مشتری و تبدیل به خریدار** است: ادمین مأموریت و امتیاز تعریف می‌کند؛ کاربر با تکمیل معتبر امتیاز می‌گیرد و برای دریافت دسترسی موقت نرم‌افزار/مزایا خرج می‌کند.
+- سند قبلی به‌طور کامل با مشخصات جدید جایگزین شد: `docs/product/platform-missions-and-rewards.md`.
+- Commit بازنگری سند: `fba0c5c1b5c603324eb44d46f6fe31896aac173e`.
+- دامنه کیف امتیاز: حساب سراسری `User`؛ با Loyalty مشتریان Workspace کاملاً جدا.
+- یافته اتصال پلن: پلن‌ها و امکانات در `plans` / `plan_entitlements`؛ `subscriptions` یکتا برای Tenant؛ `EntitlementService` مرجع مجوز امکانات؛ `ChangeSubscriptionPlan` جریان تغییر اشتراک موجود.
+- تصمیم معماری: Trial پاداشی باید به شکل Temporary Reward Grant مستقل و زمان‌دار روی Tenant شخصی کاربر اعمال شود؛ نباید payment جعلی یا subscription پولی جدید/تمدید خودکار ایجاد کند. پس از پایان grant، دسترسی به اشتراک پایه برگردد.
+- نردبان اقتصادی: یک جایزه ورودی قابل‌دستیابی از مأموریت‌های عادی؛ پلن Growth در MVP با امتیاز کامل قابل دریافت نباشد و امتیاز فقط با سقف مشخص تخفیف جزئی روی خرید پولی بدهد. پنل باید حداکثر امتیاز ممکن و آستانه جوایز را محاسبه کند.
+- مأموریت‌های نمونه: تأیید ایمیل/موبایل، تکمیل پروفایل، ساخت و راه‌اندازی فضای کاری، فعالیت واقعی محصول، دعوت کاربر جدید؛ مأموریت مدرک هویتی و ویدئو فقط بعد از تأیید معتبر امتیاز می‌گیرند.
+- حریم خصوصی: اصل مدرک و ویدئو تا حد ممکن توسط سرویس احراز هویت نگهداری شود؛ در صورت ضرورت ذخیره در Lenya، private encrypted storage، مجوز حداقلی، audit دسترسی، لینک موقت و حذف زمان‌بندی‌شده الزامی است. پردازش فنی چهره برای شناسایی می‌تواند داده بیومتریک حساس ایجاد کند؛ پیش از فعال‌سازی باید DPIA و بررسی حقوقی انجام شود. منابع رسمی در سند درج شده‌اند.
+- فایل‌های application، migration و tests در این برش تغییر نکرده‌اند. فقط سند محصول تغییر کرده است؛ تست نرم‌افزاری اجرا نشده است.
+- HEAD development هنگام ثبت این Checkpoint: `fba0c5c1b5c603324eb44d46f6fe31896aac173e`. main در بررسی: `1e5ca76d96fc9560a16201c2b561f6b1aaee6737` و هیچ تغییری روی main انجام نشده است.
+- گام بعدی توسعه: فاز صفر — inventory رویدادهای واقعی، دسترسی ادمین، مالکیت Tenant شخصی، و تحلیل ادغام Temporary Grant در EntitlementService؛ سپس migration/serviceهای فاز ۱.
+- هیچ PR یا merge انجام نشده است.
+
+
+## Latest development → main promotion — PR #164 (2026-12-17)
+
+- Owner explicitly authorized promotion of the latest `development` branch to `main`.
+- Source HEAD at PR creation: `4e4d2d7674c03cbb9bd32792a6ec425c8022ae6d`.
+- `main` HEAD before merge: `1e5ca76d96fc9560a16201c2b561f6b1aaee6737`.
+- PR #164: https://github.com/moeinmehrabanstarboy/lenya-ci-public/pull/164 — merged and closed with GitHub's normal **Merge Commit** method.
+- Merge commit on `main`: `8cc39cf55bc68e36d044fd6fe85d7056b8beff03`.
+- Exact changed-file scope was five files: this checkpoint, `docs/product/platform-missions-and-rewards.md`, and three frontend contract tests. No application runtime files were included.
+- Latest code/test commit in the PR: `0d7e3fccedb3e10417e29044ffcc22852e7f039b`. Its four exact-commit workflows completed successfully: tests `50114225928`, MySQL 8.4 `50114225888`, security audit `50114225985`, and frontend formatter `50114225978`.
+- The two commits after that code/test commit were documentation-only (`fba0c5c` product design and `4e4d2d7` checkpoint refresh).
+- Post-merge Actions lookup did not return runs for merge SHA `8cc39cf`; post-merge CI is not claimed as passed.
+- Automated owner-side browser acceptance for reservation flows, Jalali calendar, RTL/responsive, keyboard and screen-reader behavior in Windows/WAMP remains pending.
+- Post-merge compare showed `development` is fully contained in `main`; `main` is one merge commit ahead solely because the merge commit is recorded on the target branch. No force-push, rebase, reset, squash or source-branch deletion occurred.
+
+**Next:** retain `development` as the working branch; verify post-merge CI when Actions results are available, complete owner-side WAMP acceptance, and continue the Platform Missions & Rewards implementation from the documented Phase 0 inventory.
+
+## SPA/PWA feature integration and post-merge validation — 2026-12-17
+
+- Feature branch: `feature/lenya-spa-pwa-platform`.
+- PR #167: https://github.com/moeinmehrabanstarboy/lenya-ci-public/pull/167 — closed and merged into `development` using GitHub Merge Commit.
+- Feature head: `a63e663af0db625af53e136da7a3f75f75d3a0d5`; merge commit: `f060d3369a710d5fd2e4feca8b59902a43f3ad4d`.
+- Verified branch refs immediately after review: `development` = `f060d3369a710d5fd2e4feca8b59902a43f3ad4d`; `main` = `0339f608ea3055254128e7008210a1311838a14d`. No changes were made to `main`.
+- Latest push-triggered CI on the exact merge commit:
+  - WAMP AI setup validation run `50139918636`: **success**.
+  - Security audit `50139918697`: **queued** at last poll.
+  - Tests `50139918760`: **queued** at last poll; live inference/voice and browser/quality jobs had not started. Authenticated staging load and formatter jobs were skipped by workflow guards/conditions.
+  - MySQL 8.4 run `50139918586`: **queued**.
+  - Frontend formatter run `50139919267`: **queued**.
+  - Growth validation run `50139919656`: **queued**.
+- On the pre-merge feature head, Faki DOM-driven visual/responsive validation had a real failure: Playwright login timed out waiting for `input[name="email"]`. The separate private voice persistence/access-isolation test passed. This failure must not be reported as fixed or green without a successful rerun.
+- Security audit and other checks recorded on earlier feature commits do not replace exact-merge-head CI. No claim is made that all tests passed.
+- Manual Windows/WAMP browser acceptance remains outstanding.
+- Files changed by this checkpoint-only follow-up: `docs/DEVELOPMENT_CHECKPOINT.md`. No application code changed in this follow-up.
+- Next: poll all queued runs on merge SHA `f060d3369a710d5fd2e4feca8b59902a43f3ad4d`; investigate and rerun the Faki visual login failure; record final outcomes. Keep all further development on `development`; leave `main` untouched unless separately authorized.
+
+ 
+## Dashboard blank-render resilience — 2026-12-17
+
+- Owner reported that opening the dashboard can show a blank/white page.
+- Live ref verification before the fix: `development` = `f4b3b51e8288ec749569697dc8143c33e31d2c47`; `main` = `0339f608ea3055254128e7008210a1311838a14d`. `development` is 101 commits ahead of `main`; no changes were made to `main`.
+- Source inspection found a fail-closed visual state: `.dashboard-motion-ready [data-dashboard-reveal]:not(.is-dashboard-visible)` set dashboard regions to `opacity: 0` until IntersectionObserver reported intersection. If observation stalled or failed after the global class was added, page content could remain invisible.
+- Defensive fix on `development`: reveal animation is now non-blocking and the not-yet-observed elements remain visible. Added a frontend regression assertion in `tests/Frontend/CoreWorkspace/core-workspace.test.mjs`.
+- Commits: CSS `da41cfb33cd9c1c731423fa6c42ccea1cfb340cc`; regression test `aaa9c6be80d6675d4f0eaa9975cb2f9beba91aeb`.
+- Tests have not yet been executed in this environment; no pass is claimed. Exact-head GitHub Actions must be checked after the final checkpoint update.
+- Root-cause confidence: this fixes a concrete dashboard blanking failure mode found in source; it does not yet prove it is the only cause of the owner's observed blank screen. Browser/WAMP verification remains required.
+- Next: run the Core Workspace frontend contract, TypeScript check, production build and dashboard browser test on the updated development head; then update the local WAMP checkout without touching its database.
+- `main` remains untouched. All work is directly on `development`.
+
+
+## Dashboard blank-page root cause — Inertia context violation (2026-12-17)
+
+- Owner supplied the browser console exception: `usePage must be used within the Inertia component`.
+- Root cause confirmed from source: `resources/js/app.tsx` used `withApp` to render `PwaStatus` as a sibling of the Inertia app element. `PwaStatus` calls `usePage()` to obtain the authenticated user ID, so it was rendered outside Inertia's page context and threw during the initial React render. This explains the black/blank page.
+- Corrective changes, all directly on `development`:
+  - `c6f6ccb587f9d1df15deeed2cee580907248e0c0`: remove page-aware `PwaStatus` from the global `withApp` sibling tree; keep the context-independent toaster there.
+  - `7365b71ec3b842dd146501af22d681f15a7c21af`: render `PwaStatus` from `AppLayout`, inside the Inertia page/layout tree.
+  - `084b4951337a84be8d06834d69676ff7c7a46d39`: update PWA contract test to assert the component remains inside the Inertia layout and is not mounted as a global sibling.
+- Validation status: source-level regression assertion added. Runtime/browser test and full frontend test suite have not yet been executed on this exact HEAD; no green status is claimed.
+- Previous dashboard reveal resilience fix remains in place. The Inertia exception is the confirmed cause of the current blank render.
+- Latest development before checkpoint append: `084b4951337a84be8d06834d69676ff7c7a46d39`. `main` remains `0339f608ea3055254128e7008210a1311838a14d`; no main-branch operations performed.
+- Next: verify this checkpoint commit, inspect exact-head CI, then have owner update local `development` with fast-forward only and hard-refresh dashboard. If browser still errors, capture the new first console exception.
+
+
+## PWA status named-export build correction — 2026-12-17
+
+- Owner ran local `npm run types:check` and `npm run build`; both exposed the same compile-time issue: `PwaStatus` is a named export, but `app-layout.tsx` imported it as default.
+- Fixed `resources/js/layouts/app-layout.tsx` to use `import { PwaStatus } ...` (commit `fb0e962c441ec43f108b69b490d7f12dc1a3beae`).
+- Tightened `tests/Frontend/PWA/pwa-contract.test.mjs` to assert the named import (commit `e9b4eaf62a2483c6e4c116dff7776c38d54d58c4`).
+- The original Inertia context fix remains: PwaStatus is rendered from AppLayout, not as a global sibling in `withApp`.
+- Validation: the user's reported local typecheck/build failed before this correction. They have not yet rerun either command on the corrected HEAD; do not claim a successful build.
+- Latest development code commit before this checkpoint update: `e9b4eaf62a2483c6e4c116dff7776c38d54d58c4`. `main` remains untouched at `0339f608ea3055254128e7008210a1311838a14d`.
+- Next: owner pulls `origin/development` with fast-forward only and reruns `npm run types:check`, `npm run test:frontend:contracts`, and `npm run build`; inspect any new first error before further edits.
+
+
+## SPA navigation and page-transition continuation — 2026-12-17
+
+- Resume verification: live `development` HEAD was `3b762344293a273d4a8435c3db04bc5477011ff0`; live `main` HEAD was `0339f608ea3055254128e7008210a1311838a14d`. The PWA feature branch is an ancestor of development (0 commits ahead, 17 behind); no branch reconciliation is required for this continuation. No operation was made on `main`.
+- Source inspection confirms the main authenticated navigation surfaces (top navigation, legacy header, sidebar, dashboard and primary nav list) use Inertia `Link` for internal page destinations. The only inspected native anchors in these shared shells are the skip-to-content anchor and explicit external links opened in a new tab.
+- Added a lightweight Inertia URL-change transition to `AppContent`. It animates the existing content region only, does not key/remount page content, and respects `prefers-reduced-motion`.
+- Added a frontend contract test for the shared navigation link contract and transition behavior; included it in `npm run test:frontend:contracts`.
+- Files changed: `resources/js/components/app-content.tsx`, `package.json`, new `tests/Frontend/SPA/navigation-contract.test.mjs`, and this checkpoint.
+- Tests/build have not yet been executed in this environment. No typecheck, contract-suite, production-build or real-browser pass is claimed.
+- Important limitation: this focused source audit does not yet prove every one of the 132 page modules and 93 component modules is free of native internal anchors, nor does it prove that the owner's local browser is receiving Inertia responses. A full route/link inventory and authenticated browser navigation acceptance remain required.
+- Next: inspect all page/component internal-navigation patterns, add authenticated Inertia history/back-forward browser coverage where the test harness supports it, run exact-HEAD CI, and complete owner-side WAMP acceptance. Continue only on `development`; leave `main` untouched.
+
+
+## SPA/Inertia navigation regression fixes — 2026-12-17
+
+- Resume audit confirmed the live `development` branch now contains the SPA/PWA feature via PR #167; current working ref at this checkpoint update: `ae4755f0e404d22dc3416cabf7367c3f44782753`. The current `main` ref remains `0339f608ea3055254128e7008210a1311838a14d`; no operation was made on `main`.
+- The user-provided DevTools screenshot had the `Doc` filter selected and showed `0 / 5 requests`: the five recorded requests were not Document requests. This is consistent with Inertia/XHR navigation, but the screenshot alone does not prove all navigation paths or history behavior.
+- Source review: authenticated shared navigation uses Inertia `Link` components; `AppContent` animates the existing content region on URL changes without keying/remounting page content and respects reduced-motion preference. The SPA contract test exists and is included in `npm run test:frontend:contracts`.
+- Exact-head CI on prior development SHA `ec40f558cca37fbdd217f2655d99bde005cef83b` exposed: (1) a partial reload test passed request headers as GET data instead of HTTP headers; (2) tenant-switch test expected an active workspace even though the request never selected one and `CurrentWorkspace` is request-scoped; (3) PWA contract regex was over-escaped; (4) PHP/MySQL runs therefore had two feature-test failures and frontend lint failed on the regex.
+- Corrections committed only on `development`: `a4687fc34bf066c0f3265e9e1f92e22a1fde3c43` (send Inertia partial headers via `withHeaders`), `ebf0c2bde413c4cc874b459834b7e6f1b30216c3` (assert no workspace is active until selected while still checking target tenant workspace isolation), `009582b199d25c6fcaef28ecec102ff32c60852e` and `ae4755f0e404d22dc3416cabf7367c3f44782753` (correct PWA import assertion escaping).
+- The latest source/test SHA `ae4755f0e404d22dc3416cabf7367c3f44782753` currently has no GitHub check runs returned yet. Do not mark the fixes validated or CI green until a fresh exact-head run completes. The earlier failed run had 1,246 passed / 2 failed / 1 skipped in one SQLite workflow, and the MySQL run showed the same two failures; frontend build itself completed before lint stopped the quality job.
+- Runtime application code for SPA navigation was not changed in this correction slice; only regression tests were corrected. Existing SPA acceptance remains incomplete: full 132-page/93-component link audit, authenticated browser Back/Forward + preserve-state/scroll checks, tenant/workspace navigation stress, accessibility/responsive/RTL checks, and owner-side WAMP acceptance.
+- Next actions: (1) obtain exact-head CI for `ae4755f` (PHP/SQLite, MySQL, frontend lint/contracts/build, security and browser); (2) fix any real failures; (3) build authenticated browser coverage that counts document navigations versus Inertia XHR visits and exercises Back/Forward; (4) audit all internal anchors and route links; (5) complete the page/component acceptance inventory and local WAMP handoff.
+- Governance: continue only on `development`; leave `main` untouched; no merge/PR or branch reconciliation without explicit authorization.
+
+
+## SPA route-link audit and corrections — 2026-12-17
+
+- Resume verification: branch development was at 3204fa059a546287d1ed52c1cd6687b37ee1ec16; main remained 0339f608ea3055254128e7008210a1311838a14d. Work is restricted to development.
+- Enumerated all 132 resources/js/pages/**/*.tsx modules and 93 resources/js/components/**/*.tsx modules from the recursive Git tree and inspected navigation primitives (<a>, window.location, location.assign/replace).
+- Found and corrected internal full-document navigation in:
+  - Hospitality reservation wizard: replaced two window.location.assign calls with router.visit.
+  - Data exchange: replaced internal return/detail links and import pagination with Inertia Link.
+  - Loyalty: replaced member detail, return-to-list and pagination links with Inertia Link.
+  - AI experience: converted /ai, settings/profile and settings navigation anchors to Inertia Link.
+  - Operations live workspace: converted section navigation and pagination to Inertia Link.
+- Kept genuine file downloads/CSV exports, explicit external links/new-tab links, fragment skip links, and the PWA apply-update reload action as native browser behavior; those are not page-navigation regressions.
+- Added SPA contract assertions for the corrected route surfaces in tests/Frontend/SPA/navigation-contract.test.mjs; the existing test:frontend:contracts script already includes this contract.
+- Commits for this slice: 2cf9484, c7a81f8, b9e30f6, d6aa78a, c240141, 8bfb0c6, 4d477c3, fcf6d99, f8bf460, df4d9c3, 3051f32.
+- Exact-head CI for 3051f327b15717299e46a9a16b66ba34ab53c964 had begun; MySQL job was queued at last poll. No frontend or backend test pass is claimed yet.
+- Remaining before SPA acceptance: run exact-head typecheck/contracts/build/PHP tests and fix any failures; add or execute authenticated browser acceptance for internal navigation (zero additional Document requests), Back/Forward, persistent shell/state, scroll, tenant/workspace switches and network/error recovery; complete owner WAMP acceptance. Existing Inertia progress indicator and Link prefetch are already configured; this slice closes confirmed hard-navigation gaps rather than replacing the framework.
+- Governance: main untouched; no merge/rebase/cherry-pick performed.
+
+
+## SPA navigation audit follow-up — 2026-12-17
+
+- Latest code/test commit for the navigation sweep: ab8895c3c509461f984a410695d9dbc64bace500. Checkpoint documentation is being updated on development after this code/test commit.
+- Verified JSX link tag pairing after conversion in the AI experience, data exchange, loyalty and operations live navigation surfaces. Native anchors remaining in the audited page/component modules are for file downloads/exports, explicit external/new-tab destinations, in-page fragment navigation, and the explicit PWA update reload action.
+- Expanded tests/Frontend/SPA/navigation-contract.test.mjs to guard the identified internal navigation paths and router.visit usage. This is included by package.json test:frontend:contracts.
+- Latest exact-head CI observation for the code/test change: the MySQL job was still in progress; no completed exact-head frontend contract, TypeScript, build or full PHP test result was available. Do not mark the suite passed.
+- Current limitations: no authenticated real-browser run has yet demonstrated zero Document navigations for all audited routes, browser Back/Forward, preservation of workspace shell/state, or network interruption recovery. Owner-side WAMP acceptance remains outstanding.
+- Main remains unchanged at 0339f608ea3055254128e7008210a1311838a14d. Development is the only branch modified.
+
+
+## Expanded SPA route audit guard and prefetch — 2026-12-17
+
+- Latest source/test commit before this checkpoint append: c5b3fdc61252b4e2bdd495be7b8fbc23fe21b749.
+- The SPA contract now recursively scans all TypeScript/TSX modules under resources/js/pages and resources/js/components and rejects native anchors that could navigate to an internal route, except explicit fragment links, downloads, external links, and new-tab destinations. It also rejects window.location.assign/replace in those modules.
+- Converted the operations prototype navigation to Inertia Link and explicitly marked secure receipt, media, CSV, import-error, payroll snapshot and tax snapshot endpoints as file downloads so they remain native download actions rather than document navigation.
+- Added Inertia prefetch to the app header's internal destinations, AI experience navigation, operations section links, data-exchange detail links, and loyalty member links.
+- Exact-head workflows for c5b3fdc are pending: tests run 50155212448, frontend format run 50155212599, security audit 50155212578. No result is claimed yet.
+- Browser acceptance for real authenticated navigation/history and WAMP acceptance are still outstanding. Continue fixing any scanner/CI failures before declaring SPA completion.
+- main remains 0339f608ea3055254128e7008210a1311838a14d and untouched; all changes remain on development.
+
+
+## SPA form navigation sweep — 2026-12-17
+
+- Additional sweep of all 132 page modules for native forms found one true full-document GET navigation: resources/js/pages/workspaces/payroll/reports/index.tsx.
+- Converted that form to the Inertia Form component with GET, preserveScroll and preserveState so report filtering updates the Inertia page instead of performing a document reload.
+- Added a contract test to protect this behavior. The wider SPA contract now scans page/component modules for native internal anchors and hard location.assign/replace navigations; explicit downloads, external/new-tab links and fragment anchors remain native.
+- Source/test commit: b51f9daac5cb89a809b156bf4faf0e0fcb9c87ee.
+- Exact-head workflows started: tests 50155782419 (quality queued), MySQL 50155782445 (in progress), security audit 50155782553 (in progress). No green test/build claim until all complete.
+- main remains unchanged; only development is modified.
+## دستیار سوم — مأموریت Platform Missions & Rewards (2026-12-17)
+
+- مخزن: `moeinmehrabanstarboy/lenya-ci-public`.
+- شاخه کاری اختصاصی: `feature/mission-rewards-points-system-2026-12-17`.
+- شاخه مبنا: `development` در SHA `0339f608ea3055254128e7008210a1311838a14d`.
+- HEAD هنگام ایجاد شاخه: `0339f608ea3055254128e7008210a1311838a14d`. شاخه اختصاصی از همین commit ساخته شد؛ هنوز کد اجرایی در آن ثبت نشده است.
+- آخرین وضعیت بررسی‌شده: `development` و `main` هر دو روی `0339f608ea3055254128e7008210a1311838a14d` بودند. این مأموریت هیچ تغییر مستقیمی روی آن دو شاخه انجام نمی‌دهد.
+- شرح کامل مأموریت در فایل بارگذاری‌شده مالک (سیستم مأموریت‌ها، امتیاز، انقضای شمسی، جوایز، پنل کاربر/مدیر، امنیت و تست) مبناست.
+- سند محصول موجود `docs/product/platform-missions-and-rewards.md` در development دامنه و معماری اولیه را تعریف کرده بود؛ این سند در شاخه مأموریت با inventory واقعی تکمیل شد.
+- یافته‌های فاز صفر: wallet متعلق به User سراسری است و از Loyalty Workspace جدا می‌ماند؛ eventهای معتبر فعلی ثبت‌نام و تأیید ایمیل از Registered/Verified، ذخیره پروفایل از ProfileController، و provision فضای شخصی از ProvisionPersonalTenant می‌گذرند؛ مدیریت پلتفرم از GROWTH_PLATFORM_ADMIN_IDS/EnsureGrowthPlatformAdmin استفاده می‌کند؛ Tenant شخصی دارای personal_owner_id است؛ catalog پلن‌ها در plans/plan_entitlements و مرجع دسترسی EntitlementService است؛ دیسک خصوصی local در storage/app/private موجود است.
+- مدل اشتراک پاداشی: Temporary Reward Grant مستقل روی Tenant شخصی؛ بدون درج/تغییر اشتراک پولی یا پرداخت جعلی؛ با پایان grant، دسترسی پایه برمی‌گردد و دسترسی پولی بالاتر کم نمی‌شود.
+- محدودیت فعلی مخزن: مدل User فیلد phone و گروه سراسری ندارد. OTP تلفن و audience گروهی تا ایجاد زیرساخت معتبر در این شاخه فعال نمی‌شوند. پلن Growth جایزه تمام‌امتیازی نیست.
+- سیاست زمانی: زمان سرور و ذخیره‌سازی UTC؛ محاسبه چرخه مأموریت در Asia/Tehran؛ نمایش تاریخ با تقویم شمسی موجود frontend.
+- شواهد/مدارک: فقط private encrypted storage، مجوز محدود، لینک غیرعمومی، audit مشاهده/دانلود و حذف زمان‌بندی‌شده؛ مأموریت هویتی/ویدئویی تا بررسی قانونی/DPIA و سرویس تایید معتبر، پیش‌فرض فعال نمی‌شود.
+- فایل‌های تغییرکرده تا این نقطه: docs/product/platform-missions-and-rewards.md و docs/DEVELOPMENT_CHECKPOINT.md (در اولین commit شاخه اختصاصی).
+- Migrationها/کد اجرایی: هنوز ایجاد نشده.
+- تست اجراشده: بررسی GitHub tree/source و معماری؛ هیچ تست PHP/Frontend/CI برای کد مأموریت اجرا نشده.
+- مشکلات/ریسک باز: نیاز به تعیین بودجه اقتصادی و مبلغ امتیاز reward پیش از rollout عمومی؛ اضافه‌کردن phone/OTP فقط در صورت فراهم شدن منبع معتبر؛ پوشش browser QA پس از ساخت صفحات.
+- گام دقیق بعدی: migrationها و مدل‌های Missions, User Points Ledger, Rewards, Reward Redemptions, Temporary Grants و Platform Mission Audit؛ سپس serviceهای PointsLedger/MissionEvaluator و تست‌های idempotency/FIFO/concurrency.
+- قواعد: فقط branch اختصاصی فعلی؛ هیچ تغییر روی main/development؛ هیچ PR یا merge بدون اجازه صریح؛ Force Push ممنوع.
+
+
+## دستیار سوم — مأموریت Platform Missions & Rewards (به‌روزرسانی 2026-12-17)
+
+### وضعیت مخزن و شاخه
+- Repository: moeinmehrabanstarboy/lenya-ci-public
+- شاخه کاری اختصاصی: feature/mission-rewards-points-system-2026-12-17
+- شاخه مبنا: development در SHA 0339f608ea3055254128e7008210a1311838a14d
+- آخرین commit کد تأییدشده در این checkpoint: 1203dda33a663f77d188b6864df49ce52ea807de
+- GitHub compare در همین commit: 158 commit جلوتر از development و 0 commit عقب‌تر.
+- main و development دست‌نخورده‌اند؛ هیچ merge یا PR انجام نشده است.
+- این checkpoint فقط وضعیت شاخه feature را ثبت می‌کند. هیچ مجوز ادغامی از آن برداشت نشود.
+
+### پیاده‌سازی انجام‌شده
+- Migration و مدل‌های مأموریت، پیشرفت، ledger امتیاز، پاداش، redemption، grant موقت و audit.
+- کیف امتیاز سراسری User با ledger append-only، idempotency، FIFO بر اساس انقضای lot، جلوگیری از overdraft و snapshot موجودی.
+- انقضای امتیاز با زمان Asia/Tehran و ذخیره UTC؛ نمایش تاریخ فارسی/شمسی در UI.
+- مأموریت‌های event از allowlist backend؛ ثبت‌نام، تأیید ایمیل، تکمیل پروفایل پس از ذخیره پروفایل و ایجاد فضای شخصی.
+- backfill رویدادهای پایدار حساب‌های قدیمی هنگام Login؛ profile_completed عمداً از backfill حذف شد تا صرف ورود یا تأیید ایمیل امتیاز پروفایل ندهد.
+- مأموریت manual با ارسال توضیح/مدرک، بررسی مدیر، علت اجباری رد، سقف کلی، سقف هر کاربر، cooldown و دوره‌های once/daily/weekly/monthly.
+- per_user_limit برابر صفر به‌معنی نامحدود برای مأموریت‌های تکرارشونده؛ کنترل سقف و cooldown هم هنگام ارسال و هم هنگام تأیید نهایی.
+- پاداش موقت Business روی Tenant شخصی، کنترل سطح پلن پایه، جلوگیری از stacking و تراکنش اتمیک redemption/debit/grant.
+- پایان grant بدون دست‌کاری اشتراک پایه و بدون ساخت پرداخت جعلی.
+- مدارک رمزگذاری‌شده با Crypt در private local disk؛ دانلود فقط برای مدیر پلتفرم با audit؛ purge پس از تصمیم بررسی و پایان مهلت نگهداری.
+- صفحات Inertia کاربر و مدیر: مأموریت‌ها، کیف امتیاز، تاریخچه، فروشگاه پاداش، بررسی درخواست‌ها، جست‌وجوی کاربران، تنظیم دستی امتیاز، ویرایش مأموریت و پاداش.
+- routeهای کاربر زیر dashboard middleware و routeهای مدیر زیر EnsureGrowthPlatformAdmin و throttle.
+- مستند محصول در docs/product/platform-missions-and-rewards.md به‌روزرسانی شده است.
+
+### فایل‌ها و تست‌ها
+- Backend: app/Models، app/Services/PlatformMissions، app/Services/Subscriptions/EntitlementService، app/Services/Tenancy/ProvisionPersonalTenant، app/Http/Controllers/PlatformMissionsController.php، app/Http/Controllers/Growth/PlatformMissionsAdminController.php، app/Console/Commands، app/Providers، config/platform_missions.php، routes/web.php و routes/growth.php.
+- Frontend: resources/js/pages/missions/index.tsx، resources/js/pages/admin/missions/* و resources/js/components/app-sidebar.tsx.
+- Database: migration اصلی Platform Missions & Rewards.
+- Tests: PointsLedgerServiceTest، MissionEvaluatorTest، MissionSubmissionServiceTest، RewardRedemptionServiceTest، PersonalWorkspaceMissionLifecycleTest، PurgeExpiredPlatformMissionEvidenceTest و tests/Frontend/PlatformMissions/contract.test.mjs.
+- package.json اسکریپت frontend contract را به تست‌ها اضافه کرده است.
+
+### تست و CI — نتیجه واقعی
+- اجرای قبلی PHPUnit در commit قدیمی به خطای parse در PurgeExpiredPlatformMissionEvidenceTest.php خط 3 برخورد کرد؛ namespace در نسخه فعلی فایل بررسی و اصلاح شده است.
+- پس از اصلاح، اجرای موفق کامل PHPUnit هنوز تأیید نشده است.
+- آخرین run قابل مشاهده برای commit `73a27cda78a0d35667bf002aed3881da226027ad`: هر سه workflow یعنی tests، operations-mysql و security-audit با وضعیت `cancelled` پایان یافتند؛ هیچ‌کدام نتیجه موفق ندارند.
+- هیچ اجرای محلی PHP/Composer/Node، build، formatter یا browser QA در این محیط انجام نشده است. هیچ‌یک را pass فرض نکن.
+
+### موارد باقی‌مانده پیش از ادغام
+1. گرفتن نتیجه نهایی PHPUnit و اصلاح تمام شکست‌ها.
+2. اجرای frontend contract suite، TypeScript، formatter و production build.
+3. تکمیل و تأیید MySQL migration/rollback و تست یکپارچگی.
+4. اجرای dependency/security audit و رفع موارد باقیمانده.
+5. مرور مجدد قفل‌گذاری و idempotency در تراکنش‌های redemption، review و expiry.
+6. QA واقعی RTL، موبایل/دسکتاپ، keyboard/screen reader و اجرای Windows/WAMP.
+7. تأیید بودجه اقتصادی و مقادیر امتیاز/هزینه reward پیش از فعال‌سازی عمومی.
+8. محدودیت‌های ثبت‌شده: گروه‌های سراسری و OTP تلفن در مدل فعلی وجود ندارند؛ مأموریت‌های هویتی/ویدئویی تا تکمیل DPIA و اتصال سرویس تأیید معتبر فعال نشوند.
+
+### اقدام بعدی دقیق
+- اجرای پایدار CI را روی HEAD فعلی بگیر؛ پس از دریافت نتیجه PHPUnit، frontend contracts/build، MySQL migration/rollback و security، همین checkpoint را با نتایج واقعی به‌روز کن. تا آن زمان شاخه آماده ادغام نیست.
+- پس از سبز شدن CI، مرور نهایی diff با development و آماده‌سازی گزارش تحویل انجام شود.
+- فقط با اجازه صریح مالک، merge به development انجام شود؛ main همچنان ممنوع‌التغییر است.
+
+## دستیار سوم — اصلاح وضعیت CI و checkpoint اجرایی (2026-12-17)
+
+- آخرین HEAD پیش از این checkpoint: `2e90a616784d961cd41e18dca6a28a940e8aa9fa`.
+- شاخه: `feature/mission-rewards-points-system-2026-12-17`؛ مبنا: `development` در `0339f608ea3055254128e7008210a1311838a14d`. مقایسه GitHub: feature برابر ۱۵۳ commit جلو و صفر commit عقب است. هیچ merge یا تغییر مستقیمی روی development/main انجام نشده است.
+- اصلاحات مهم پس از اجرای ناموفق CI:
+  - مدل `UserPointsLedger` صریحاً به جدول واقعی `user_points_ledger` متصل شد؛ migration عمداً از نام singular استفاده می‌کند.
+  - fixture تست redemption پیش از ساخت Subscription، `CurrentTenant` را تنظیم می‌کند تا TenantScope معتبر باشد.
+  - فایل evidence پیش از ذخیره با Laravel Crypt رمزگذاری می‌شود؛ دانلود فقط از endpoint مدیر، با رمزگشایی در سرور و audit انجام می‌شود.
+  - retention مدارک و متن evidence از زمان review محاسبه می‌شود؛ درخواست‌های در انتظار بررسی purge نمی‌شوند و پس از پایان مهلت، فایل/متن پاک و audit می‌شود.
+  - رویداد provision فضای شخصی فقط هنگام ایجاد واقعی workspace اجرا می‌شود؛ login باعث اعطای retroactive امتیاز نمی‌شود.
+  - مأموریت‌های event به recurrence یک‌باره محدود شده‌اند؛ مأموریت‌های دستی می‌توانند با per-user limit برابر صفر بدون سقف تکرار شوند.
+  - محاسبه انقضای امتیاز و grant با timezone `Asia/Tehran` انجام و timestampها به UTC تبدیل می‌شوند.
+- تست‌های اضافه‌شده در شاخه: PointsLedgerService، MissionEvaluator، MissionSubmissionService، RewardRedemptionService، evidence storage، evidence purge، personal workspace lifecycle و frontend contract.
+- نتیجه واقعی CI:
+  - run شماره `50130848261` روی commit قدیمی `fab07436688765ec748f93571d76f400c359234a`: تست‌ها با ۱۸ خطا پایان یافتند؛ ۱۴ خطا از نام جدول ledger و ۴ خطا از نبود CurrentTenant در fixture تست redemption بود. اصلاح هر دو مورد پس از آن commit انجام شده است؛ این run اثبات‌کننده وضعیت فعلی نیست.
+  - runهای commit `73a27cda78a0d35667bf002aed3881da226027ad`: tests، operations-mysql و security-audit همگی `cancelled` شدند.
+  - برای HEAD پیش از این checkpoint، اجرای موفق جدیدی در GitHub Actions مشاهده نشد. هیچ تست محلی PHP/Composer/Node، build، formatter یا browser QA اجرا نشده است.
+- محدودیت‌های محصول باقی‌مانده: هدف‌گیری گروه‌های کاربری هنوز در مدل فعلی وجود ندارد و فقط user IDs پشتیبانی می‌شود؛ اعلان پیش‌دستانه انقضا هنوز به notification channel متصل نیست و فعلاً هشدار در داشبورد وجود دارد؛ تصویر/آیکون اختصاصی مأموریت و پاداش در فرم‌های مدیر تکمیل نشده؛ نوع پاداش اجرایی فعلی temporary Business plan است. مأموریت‌های هویتی/ویدئویی تا تکمیل DPIA و اتصال سرویس معتبر فعال نشوند.
+- وضعیت تحویل: پیاده‌سازی کاربردی در شاخه وجود دارد، اما تا اجرای سبز PHPUnit، MySQL migration/rollback، frontend contracts، TypeScript، formatter، production build و security audit، شاخه آماده ادغام اعلام نمی‌شود.
+- اقدام بعدی دقیق: ابتدا CI کامل را روی HEAD فعلی/این checkpoint commit اجرا و نتایج هر سه workflow را بررسی کن؛ شکست‌ها را اصلاح کن؛ سپس browser QA و بررسی نهایی diff با development را انجام بده. هیچ PR یا merge بدون اجازه صریح مالک ایجاد یا اجرا نشود.
+
+
+
+## دستیار سوم — اصلاحات پس از بررسی CI و تکمیل زمان‌بندی (2026-12-17)
+
+### وضعیت شاخه
+- شاخه کاری: `feature/mission-rewards-points-system-2026-12-17`.
+- شاخه مبنا: `development` در SHA `0339f608ea3055254128e7008210a1311838a14d`.
+- آخرین commit اجرایی پیش از این checkpoint: `f2267ae9c40fbd34e1661616b7fe58966a04d142`.
+- آخرین commit مستند محصول پیش از این checkpoint: `24af592412a388722342447afd4c8b6ca6c98ee4`.
+- Compare پس از اصلاحات کد: feature برابر 165 commit جلو و صفر commit عقب بود؛ با دو commit مستند بعدی شمار جلوتر بودن افزایش یافته است. برای عدد نهایی، compare پس از ثبت این checkpoint دوباره بررسی شود.
+- در این مأموریت هیچ تغییری روی `development` یا `main` انجام نشده؛ هیچ PR یا merge ایجاد نشده است.
+
+### یافته‌های دقیق CI و اصلاحات
+- run تست‌ها `50132273377` روی commit `1203dda33a663f77d188b6864df49ce52ea807de`:
+  - PHPUnit: 1,269 tests، 10,629 assertions، 13 skipped، پنج error و یک failure.
+  - پنج error از ساخت دوباره Subscription برای همان Tenant در fixture تست‌های `RewardRedemptionServiceTest` ناشی می‌شد؛ ایجاد اولیه تکراری حذف شد (commit `420a730269e92882d7126359cc1967667a25410e`).
+  - failure تست `MissionEvaluatorTest` از آن بود که `UserFactory` به‌صورت پیش‌فرض ایمیل تأییدشده می‌سازد؛ fixture به `User::factory()->unverified()` تغییر کرد (commit `5707de8a5122daff05b61c0a48a0c04a7fbdae1c`).
+  - این اصلاحات هنوز در اجرای جدید PHPUnit تأیید نشده‌اند.
+- run MySQL `50132273427` روی همان commit لغو شد؛ migration/rollback و تست MySQL برای اصلاحات اخیر هنوز تأیید نشده‌اند.
+- run امنیت وابستگی‌ها `50132273636` روی همان commit موفق شد؛ این نتیجه به commitهای بعدی کد نسبت داده نمی‌شود.
+- پس از commitهای اصلاحی، جست‌وجوی Actions برای SHA دقیق commit جدید run تازه‌ای برنگرداند. هیچ اجرای محلی PHP/Composer/Node، formatter، build یا browser QA در این محیط انجام نشده است.
+
+### اصلاحات تکمیلی در بازبینی کد
+- namespace فایل `PrunePlatformMissionEvidence.php` دارای جداکننده‌های escape‌شده و نامعتبر بود؛ به namespace استاندارد PHP اصلاح شد (commit `3d965842f2f0c582b659c586ca1df3201e8c4936`).
+- چهار فرمان حیاتی قبلاً در Scheduler ثبت نشده بودند. اکنون در `routes/console.php` با timezone پیکربندی‌شده (پیش‌فرض Asia/Tehran) و جلوگیری از هم‌پوشانی زمان‌بندی شده‌اند (commit `f2267ae9c40fbd34e1661616b7fe58966a04d142`):
+  - انقضای امتیازها: روزانه 02:30.
+  - انقضای grantهای پاداش: هر ساعت.
+  - پاک‌سازی مدارک منقضی: روزانه 03:45.
+  - اعلان انقضای امتیاز: روزانه 09:00؛ برای 7 و 1 روز مانده، با ثبت یکتای lot/بازه.
+- تست‌های اعلان انقضا در کد وجود دارند؛ اجرای موفق آن‌ها هنوز تأیید نشده است.
+- مستند محصول نیز این زمان‌بندی‌ها و وضعیت CI را ثبت کرده است (commit `24af592412a388722342447afd4c8b6ca6c98ee4`).
+
+### اقدام بعدی دقیق
+1. اجرای مجدد PHPUnit روی HEAD فعلی و رفع هر خطای جدید بر اساس log همان SHA.
+2. اجرای MySQL 8.4 migration/rollback و تست‌های کامل.
+3. اجرای frontend contracts، TypeScript، formatter، production build و dependency audit روی exact HEAD.
+4. بررسی `schedule:list` و اجرای کنترل‌شده فرمان‌های انقضا/یادآوری در محیط تست؛ اطمینان از اینکه Scheduler سرور فعال است.
+5. QA واقعی RTL، موبایل/دسکتاپ، keyboard/screen reader و Windows/WAMP.
+6. بررسی نهایی diff با `development`؛ تا سبز شدن شواهد، شاخه آماده ادغام اعلام نشود.
+
+**قواعد:** فقط شاخه feature فعلی برای این مأموریت؛ `development` و `main` دست‌نخورده؛ هیچ PR یا merge بدون اجازه صریح مالک؛ بدون force push یا reset مخرب.
+
+
+## دستیار سوم — بازبینی تکمیلی، صف CI و آماده‌سازی نسخه محلی (2026-12-17)
+
+### نقطه واقعی ادامه
+- شاخه: `feature/mission-rewards-points-system-2026-12-17`.
+- آخرین commit کد: `c9b57c699f2d2012872706a73e2716f6df8c6280`.
+- آخرین commit مستند محصول: `e8348028a7ba7caafa56cdc1a24d69c315cc9648`.
+- شاخه `development` در SHA مبنا `0339f608ea3055254128e7008210a1311838a14d` باقی است؛ feature در آخرین compare برابر 173 commit جلو و صفر commit عقب بود.
+- هیچ تغییری روی `development` یا `main` انجام نشده؛ merge و PR ایجاد نشده است.
+
+### اصلاحات پس از CI
+- خطای static quality در `resources/js/pages/admin/missions/users.tsx` از فراخوانی `toString()` روی مقدار `FormData.get()` بود. مقدار با `typeof search === 'string'` محدود شد (commit `4111915ce3c1ef7302baf5b25b2b0dd05709182d`).
+- زمان‌بندی مأموریت‌ها قبلاً هم در `PlatformMissionsServiceProvider` و هم در `routes/console.php` ثبت شده بود؛ ثبت دوم حذف شد و provider تنها منبع زمان‌بندی است (commit `dc983c4dd15d8117ecfb83039dac4a92c4761306`).
+- cadence واقعی provider: انقضای امتیاز و grant هر دقیقه؛ پاک‌سازی مدارک روزانه 01:10؛ یادآوری انقضا روزانه 08:00 به وقت Asia/Tehran.
+- مدت lock برای فرمان‌های دقیقه‌ای صریحاً به 2 دقیقه محدود شد تا crash فرمان، قفل پیش‌فرض 24 ساعته ایجاد نکند (commit `c9b57c699f2d2012872706a73e2716f6df8c6280`).
+- مستند محصول با cadence واقعی provider همگام شد (commit `e8348028a7ba7caafa56cdc1a24d69c315cc9648`).
+
+### شواهد تست و CI
+- run `50135322418` روی commit `1e4806c6c31b7c5981aa4d818f57050010a3a0bc`:
+  - full SQLite PHPUnit suite: موفق.
+  - SQLite purchase receipt integrity tests: موفق.
+  - SQLite workflow regression tests: موفق.
+  - SQLite migration rollback/reapply: موفق.
+  - static quality: شکست فقط به‌علت یک هشدار `typescript(no-base-to-string)` در صفحه جست‌وجوی کاربران؛ اصلاح در commit `4111915...` انجام شد.
+  - frontend contracts/build و loyalty regression در این run به‌دلیل توقف quality اجرا نشدند.
+- run MySQL `50135939018` لغو شد بر اثر push بعدی هنگام اجرای migration؛ اجرای کامل MySQL هنوز اثبات نشده است.
+- run security audit `50136244187` روی کد فعلی `c9b57c...`: موفق؛ Composer audit و npm audit هر دو موفق.
+- اعتبارسنجی کد فعلی: runs `50136244362` (tests) و `50136244194` (operations-mysql) هنوز در صف GitHub Actions هستند. وضعیت نهایی آن‌ها در ادامه بررسی شود.
+- هیچ تست محلی PHP/Composer/Node، formatter یا browser QA در محیط دستیار اجرا نشده است؛ فقط نتایج CI بالا شواهد معتبرند.
+
+### اقدام بعدی
+1. پیگیری runهای `50136244362` و `50136244194` تا پایان؛ اگر quality هنوز هشدار/خطا داد، log همان SHA را بررسی و اصلاح کن.
+2. اطمینان از اجرای کامل frontend contracts، TypeScript/static quality، OpenAPI lint، build و loyalty regression.
+3. اطمینان از MySQL 8.4 migration، suite کامل و rollback/reapply.
+4. بررسی نهایی Scheduler و تست واقعی پنل کاربر/مدیر روی نسخه لوکال Windows/WAMP.
+5. پس از سبز شدن CI، راهنمای checkout همین feature branch برای تست لوکال ارائه شود؛ هیچ merge یا تغییر روی `development`/ `main` بدون اجازه صریح انجام نشود.
+
+**وضعیت فعلی:** پیاده‌سازی feature برای آزمایش محلی نزدیک است، اما تا پایان CI و QA، «آماده ادغام» یا «نسخه نهایی تأییدشده» محسوب نمی‌شود.
+
+
+## دستیار سوم — پشتیبانی ویدئوی مدرک مأموریت و رفع خطای TypeScript (2026-12-17)
+
+### آخرین نقطه واقعی
+- شاخه: `feature/mission-rewards-points-system-2026-12-17`.
+- آخرین commit کد: `c40a0d25a69937b6e9529b308916db95c6b70296`.
+- آخرین commit مستند محصول: `7eb57fe1a0fe9d3eb3aac90eedf5321b536aea12`.
+- feature در آخرین compare برابر 181 commit جلو و صفر commit عقب از `development` با SHA مبنای `0339f608ea3055254128e7008210a1311838a14d` بود.
+- `development` و `main` دست‌نخورده‌اند؛ merge/PR ایجاد نشده است.
+
+### تکمیل دامنه مأموریت‌ها
+- [x] پشتیبانی مدرک PDF/تصویر تا 5MB.
+- [x] پشتیبانی ویدئوی MP4/WebM/MOV تا 20MB؛ محدودیت جداگانه سمت سرور و accept مناسب در رابط کاربر.
+- [x] ویدئو نیز مانند سایر مدارک با Crypt رمزگذاری و روی دیسک خصوصی ذخیره می‌شود؛ دانلود فقط مدیر پلتفرم با audit؛ مهلت نگهداری پس از review آغاز می‌شود.
+- [x] نسخه رضایت مدرک به `2026-12-17-v2` ارتقا یافت.
+- [x] تست Feature برای ارسال و رمزگذاری ویدئو و تست قرارداد frontend برای فرمت/حد حجم افزوده شد.
+- [x] خطای TypeScript ورودی تاریخ در صفحه جزئیات کاربر با native input و `event.target.value` اصلاح شد (commit `8b07181c1818f89c3dfa521a7bb64b62f0863b2d`).
+
+### CI
+- run `50136244362` روی commit `c9b57c...`: full SQLite PHPUnit، purchase integrity، workflow regression و SQLite migration rollback/reapply موفق؛ static quality lint بدون هشدار بود، اما TypeScript به‌علت event handler ورودی تاریخ شکست خورد. این مورد در commit `8b07181...` اصلاح شد.
+- پس از افزودن ویدئو، runهای جدید روی commit `c40a0d25...`: tests `50138147804`، MySQL `50138147773` و security audit `50138147834` ایجاد شده‌اند؛ در زمان این checkpoint هنوز در صف/در حال اجرا و بدون نتیجه نهایی‌اند.
+- اجرای موفق TypeScript، frontend contract suite، OpenAPI lint، build و MySQL 8.4 روی آخرین کد هنوز تأیید نشده است.
+
+### اقدام بعدی
+1. پیگیری runهای `50138147804`, `50138147773`, `50138147834` تا نتیجه نهایی.
+2. رفع هر خطای تازه از لاگ همان commit و اجرای مجدد.
+3. پس از سبز شدن CI، راهنمای checkout شاخه feature برای تست محلی Windows/WAMP و URLهای پنل کاربر/مدیر آماده شود.
+4. QA مرورگر واقعی و تست داده/جریان‌های mission, evidence, approval, points expiry, reward redemption و grant expiry.
+5. تا اجازه صریح، هیچ ادغامی به `development` یا `main` انجام نشود.
+
+**وضعیت:** دامنه مأموریت و مدرک ویدئویی اکنون با مثال احراز هویت ویدیویی پوشش داده شده است؛ هنوز منتظر CI نهایی و QA لوکال است و آماده ادغام اعلام نمی‌شود.
+
+
+## پیگیری TypeScript و قالب‌بندی صفحه جزئیات کاربر (2026-12-17)
+- آخرین commit کد: `edad0b53c7e7318b0c16876794aabef2f85f38e8`؛ آخرین commit مستند قبلی: `671349a7e67444dcbcc1a7ad140f2ac729420166`.
+- run `50137466810` روی commit `8b07181...`: TypeScript check موفق شد و lint بدون هشدار بود؛ مرحله static quality فقط به‌دلیل فرمت فایل `resources/js/pages/admin/missions/user.tsx` شکست خورد.
+- همان فایل بازقالب‌بندی شد (commit `edad0b53...`)؛ نتیجه formatter روی این نسخه هنوز تأیید نشده است.
+- runهای جدید برای نسخه فعلی: tests `50138567445` و security audit `50138567448` در صف/در حال اجرا؛ run MySQL `50138147773` مربوط به تغییرات backend و پشتیبانی ویدئو هنوز در صف است.
+- اقدام بعدی: منتظر نتیجه formatter/TypeScript و اجرای Feature/Frontend tests روی HEAD فعلی؛ سپس MySQL 8.4، OpenAPI lint، build و security را تأیید کن. اگر formatter دوباره شکست خورد، خروجی دقیق Oxfmt را مبنا قرار بده و فایل را اصلاح کن.
+
+
+## پیگیری قالب‌بندی Oxfmt و اجرای نهایی پس از اصلاح (2026-12-17)
+- آخرین commit کد: `52bcea9e1d19efec363fda8bbe03f0e1e961eb0b`.
+- آخرین commit محصول: `7eb57fe1a0fe9d3eb3aac90eedf5321b536aea12`.
+- run `50137466810` نشان داد TypeScript check موفق شده، اما formatter فایل `resources/js/pages/admin/missions/user.tsx` را رد کرده است. فایل با JSX چندخطی و خطوط زیر عرض 120 بازقالب‌بندی شد (commit `edad0b53...` و اصلاح تکمیلی `52bcea9...`).
+- اجرای تازه روی HEAD کد: tests `50138952457` و security audit `50138952357`؛ در زمان ثبت این checkpoint در صف‌اند.
+- MySQL 8.4 run `50138147773` مربوط به تغییرات backend و ویدئو هنوز queued است.
+- compare آخر: feature برابر 185 commit جلو و صفر عقب از development؛ هیچ تغییر روی development/main و هیچ merge/PR وجود ندارد.
+- اقدام بعدی: منتظر اجرای tests/security/MySQL؛ پس از آن باید formatter، TypeScript، frontend contract، OpenAPI lint، build و Feature tests و migration rollback سبز باشند. سپس QA لوکال Windows/WAMP.
+
+
+## آخرین اصلاح امنیتی و CI نهایی (2026-12-17)
+- آخرین commit کد: `90fa93eb8407146e97820679392480bd7f5fb67e`.
+- محدودیت حجم مدرک ویدئویی اکنون بر اساس MIME تشخیص‌داده‌شده توسط سرور تعیین می‌شود، نه پسوند ارسالی کاربر؛ از استفاده از سقف 20MB ویدئو برای فایل غیر ویدئویی با پسوند جعلی جلوگیری می‌کند.
+- آخرین runها روی همین commit: tests `50139226838`، MySQL 8.4 `50139226776` و security audit `50139226769`؛ همگی در زمان ثبت این checkpoint در صف/در حال اجرا هستند.
+- runهای قبلی روی commit `52bcea9...` با push اصلاح MIME لغو شدند و نتیجه نهایی محسوب نمی‌شوند.
+- آخرین compare قبلی feature برابر 187 commit جلو و صفر عقب از development بود؛ بعد از commit مستند حاضر compare نهایی دوباره بررسی شود.
+- هیچ merge/PR یا تغییری روی development/main انجام نشده است.
+
+
+## تغییر مبنای development پس از پیشرفت PWA (2026-12-17)
+- شاخه `development` اکنون روی `f060d3369a710d5fd2e4feca8b59902a43f3ad4d` است و نسبت به merge-base مأموریت (`0339f608ea3055254128e7008210a1311838a14d`) صد commit جلو رفته است؛ آخرین promotion مربوط به PR #167 و ادغام SPA/PWA است.
+- شاخه مأموریت نسبت به development فعلی 188 commit جلو و 100 commit عقب است؛ وضعیت compare: diverged.
+- تغییرات جدید development عمدتاً PWA، runtime route inventory، اصلاحات Dashboard/Tenant switching و UI inventory هستند. فایل‌های هم‌پوشان مستقیم در compare شامل `package.json` و `docs/DEVELOPMENT_CHECKPOINT.md` هستند؛ ادغام احتمالی نیازمند تطبیق این دو فایل و اجرای مجدد CI است.
+- هیچ merge، rebase، cherry-pick یا force-push انجام نشده؛ شاخه مأموریت مستقل باقی مانده و `development`/`main` دست‌نخورده‌اند.
+- برای تست محلی مستقل می‌توان feature branch را جداگانه checkout/worktree کرد؛ اما این نسخه شامل 100 commit جدید development نیست و نباید به‌عنوان build یکپارچه با HEAD فعلی development معرفی شود.
+- قبل از هر integration، اجازه صریح مالک لازم است؛ پس از اجازه، ابتدا package scripts و checkpoint را با نسخه development جدید reconcile کن و سپس migration/CI را از نو اجرا کن.
+
+
+## آخرین نتیجه CI و به‌روزرسانی مبنای توسعه (2026-12-17)
+- آخرین کد مأموریت: `90fa93eb8407146e97820679392480bd7f5fb67e`; آخرین commit checkpoint این شاخه پیش از این یادداشت: `cdd6e3482cb90f2d54027417e95e766e838e40d2`.
+- run MySQL 8.4 `50139226776`: موفق؛ migrationها، کل Laravel suite و rollback/reapply همگی success.
+- run security audit `50139226769`: موفق؛ Composer و npm audit هر دو success.
+- run tests `50139226838`: همچنان queued؛ نتیجه PHPUnit/frontend/formatter روی exact code HEAD هنوز نهایی نشده است.
+- development از `f060d3369a710d5fd2e4feca8b59902a43f3ad4d` به `f4b3b51e8288ec749569697dc8143c33e31d2c47` جلو رفته است؛ اکنون feature نسبت به development فعلی 189 commit جلو و 101 commit عقب است.
+- development checkpoint جدید بخش SPA/PWA را ثبت کرده و صراحتاً ادامه کار را روی development توصیه می‌کند؛ با این حال برای مأموریت جاری هیچ ادغام/بازپایه‌گذاری انجام نشده و feature branch مستقل باقی است.
+- main طبق آخرین checkpoint development روی `0339f608ea3055254128e7008210a1311838a14d` بوده و در این مأموریت دست‌نخورده باقی مانده است.
+- برای تست محلی مستقل از نسخه فعلی feature branch استفاده شود؛ این build هنوز 101 commit جدید development را شامل نمی‌شود. ادغام یا rebase فقط با اجازه مشخص کاربر.
+
+
+## رفع Pint و تغییر تازه development (2026-12-17)
+- آخرین commit کد: `7ec12f7bd2dac483086686a6201439cf33d86b0f`.
+- run `50139226838` روی commit قبلی `90fa93e...`: full SQLite PHPUnit، purchase integrity، workflow regression و SQLite migration rollback/reapply موفق شدند؛ static quality فقط به‌دلیل یک style issue در `PlatformMissionsController.php` شکست خورد (Carbon به‌صورت fully-qualified استفاده شده بود). در commit `7ec12f7...` به import موجود `Carbon::now()` تغییر کرد.
+- MySQL 8.4 و security audit روی commit `90fa93e...` موفق بودند؛ commit `7ec12f...` فقط اصلاح سبک PHP دارد و برای اثبات exact HEAD، runهای تازه لازم‌اند.
+- runهای exact HEAD `7ec12f...`: tests `50142902647`، MySQL `50142902482`، security `50142902450`؛ در زمان ثبت این checkpoint در صف‌اند.
+- development اکنون روی `8a6d5ce042b0c25f94ad11ab04ae6e52511a1920` است؛ feature نسبت به development فعلی 191 commit جلو و 104 commit عقب است. تغییرات تازه development شامل اصلاح non-blocking dashboard reveal و regression assertion است.
+- هیچ merge، rebase، cherry-pick یا force-push انجام نشده؛ main و development دست‌نخورده‌اند.
+
+
+## ادغام مأموریت Platform Missions & Rewards — وضعیت یکپارچه‌سازی (2026-12-17)
+
+- شاخه منبع: `feature/mission-rewards-points-system-2026-12-17`؛ HEAD کاندید: `ab8a161673ee0b7424351de4a75f278a40fa3ee7`.
+- HEAD مبنای توسعه هنگام reconciliation: `3b762344293a273d4a8435c3db04bc5477011ff0`؛ merge-base قدیمی: `0339f608ea3055254128e7008210a1311838a14d`.
+- دو فایل هم‌پوشان reconciled شدند: `package.json` (حفظ تست PWA و افزودن تست PlatformMissions) و همین Checkpoint (حفظ تاریخچه development و افزودن سوابق مأموریت).
+- قراردادهای frontend اصلاح شدند: ورودی تاریخ/زمان جزئیات کاربر از کنترل مشترک شمسی استفاده می‌کند؛ قرارداد route با middleware واقعی dashboard هم‌راستا شد.
+- CI قبلی روی `7ec12f7`: SQLite PHPUnit و migration rollback/reapply موفق؛ static quality و OpenAPI lint موفق؛ frontend contracts دارای 2 شکست، اکنون روی شاخه رفع شده‌اند؛ MySQL 8.4 کامل موفق و dependency audits موفق.
+- اجرای جدید روی `ab8a161673ee0b7424351de4a75f278a40fa3ee7`: tests run `50146980226` و operations-mysql run `50146980274` در زمان این ثبت queued/in progress؛ security-audit run `50146980192` موفق. نتایج نهایی قبل از merge مجدداً بررسی شوند.
+- TypeScript، production build و browser/WAMP QA روی exact integration head هنوز تأیید نشده‌اند؛ هیچ‌کدام را pass فرض نکن.
+- `main` در `0339f608ea3055254128e7008210a1311838a14d` باقی می‌ماند و نباید تغییر کند. شاخه منبع حفظ شود؛ بدون force-push/reset.
+
+**گام بعدی:** تثبیت merge tree با والدین feature و development، بررسی exact-head CI و سپس merge PR #168 فقط با نتیجه سبز و mergeability قطعی.
+
+## بازبینی امنیتی نهایی و رفع رگرسیون‌های مأموریت (2026-12-17)
+
+- ادغام درختی برای رفع واگرایی انجام شد: commit `f783478a7963b1ff61c60401876bebc89c804417` با والدهای `feature` قبلی و `development` در زمان `3b762344293a273d4a8435c3db04bc5477011ff0`. در نتیجه development در تاریخچه شاخه feature حضور دارد و compare اکنون 195 commit جلو / صفر عقب است؛ PR #168 همچنان باز است.
+- `package.json` هر دو قرارداد PWA و PlatformMissions را در یک script نگه می‌دارد. `docs/DEVELOPMENT_CHECKPOINT.md` بر پایه محتوای development ادغام و تاریخچه مأموریت نیز به آن افزوده شد.
+- اصلاح عدم پاداش‌دهیย้อนหลัง: listener رویداد Login که وضعیت ثبت‌نام/تأیید قبلی را دوباره ارزیابی می‌کرد، حذف شد؛ متد `syncUserState` نیز حذف شد. Registered و Verified فقط از lifecycle event واقعی پاداش می‌گیرند. تست `test_login_never_replays_registration_or_verification_missions` این قاعده را پوشش می‌دهد.
+- تعدیل دستی امتیاز در `PlatformMissionsAdminController::adjustPoints` اکنون در تراکنش اتمی دفترکل + ممیزی انجام می‌شود؛ قفل کاربر، تطبیق idempotency key/payload، و حفظ زمان انقضای قبلی در retry اعمال شده است.
+- تست `PlatformMissionsAdminAdjustPointsTest` retry با فاصله دو روز، جلوگیری از double-credit و rollback برای payload ناسازگار را می‌سنجد.
+- commits اصلاحی پس از merge-tree: `e0f4f80c0afd54e3a813d765648663bc44ab830c`, `dc7ca4ef5c1e993cc18ca8660f7374becf2a6ce0`, `93da2f921965a148ced5ccd49cf4bdef65a50fc0`, `e506fb02d63df95ee42adef28deb0cac1bb2f148`, `90c675e468d5e84b20fb6a6758ddbda5ee3f7bff`, `34dc271c96a95281e8c4015686f8a220f2750f03`.
+- آخرین HEAD کد پیش از این checkpoint update: `34dc271c96a95281e8c4015686f8a220f2750f03`. اجرای exact HEAD: tests `50148136051` pending، MySQL `50148136017` pending، security audit `50148136016` in progress. پس از این به‌روزرسانی مستندات، SHA جدید و runهای تازه باید بررسی شوند.
+- وضعیت refs هنگام این ثبت: development `3b762344293a273d4a8435c3db04bc5477011ff0`; main `0339f608ea3055254128e7008210a1311838a14d` (بدون تغییر). PR #168 قابل merge از نظر conflict است، ولی تا سبز شدن CI نهایی ادغام نکن.
+- TypeScript/build روی exact final head و browser/WAMP acceptance هنوز بدون نتیجه معتبر هستند؛ آن‌ها را موفق فرض نکن.
+
+**گام بعدی:** اجرای CI روی HEAD به‌روز را تا نتیجه نهایی بررسی کن؛ در صورت سبز بودن، PR #168 را فقط به `development` ادغام و سپس HEADهای development/main و Checkpoint را دوباره تأیید کن.
+
+
+## همگام‌سازی دوباره با توسعه SPA navigation (2026-12-17)
+
+- شاخه `development` پس از اولین reconciliation جلو رفت و به `ec40f558cca37fbdd217f2655d99bde005cef83b` رسید؛ commit جدید `feat(spa): add shared navigation transitions and contracts` بود.
+- تغییرات جدید توسعه در `resources/js/components/app-content.tsx` و `tests/Frontend/SPA/navigation-contract.test.mjs` حفظ شدند؛ فایل‌های feature فقط روی مسیرهای خود overlay شدند.
+- اسکریپت frontend contracts در `package.json` اکنون هر سه قرارداد PWA، SPA navigation و PlatformMissions را اجرا می‌کند.
+- ادغام درختی جدید با والدین feature قبلی `4809c54233410e9420ed860f10515e5ff2a4af28` و development جدید `ec40f558cca37fbdd217f2655d99bde005cef83b` ساخته می‌شود؛ بدون rebase یا force-push.
+- تغییرات دفاعی مأموریت در HEAD فعلی حفظ شده‌اند: حذف replay lifecycle reward روی Login، تراکنش اتمی و idempotent تعدیل امتیاز، و تست‌های رگرسیون متناظر.
+- پس از این sync، runهای CI قبلی مربوط به HEAD قدیمی هستند؛ exact HEAD جدید باید جداگانه سبز شود. PR #168 فقط پس از تکمیل CI merge شود.
+- `main` همچنان روی `0339f608ea3055254128e7008210a1311838a14d` باقی می‌ماند و نباید تغییر کند.
+
+
+## بازهمگام‌سازی مأموریت با توسعهٔ هم‌زمان — 2026-12-17
+
+- development هنگام این reconciliation روی `3204fa059a546287d1ed52c1cd6687b37ee1ec16` قرار داشت؛ source feature پیش از reconciliation روی `21c1e22291adb7b6ac459a141c99074567875bc7` بود.
+- شش commit جدید development نسبت به پایهٔ قبلی بررسی شد. تغییرات فایل‌های `tests/Feature/DashboardTest.php`، `tests/Feature/Security/TenantSwitchTest.php` و `tests/Frontend/PWA/pwa-contract.test.mjs` از development نگه داشته شد؛ checkpoint جدید development حفظ و سوابق مأموریت به انتهای آن اضافه شد.
+- `package.json` از development گرفته شد و فقط تست `tests/Frontend/PlatformMissions/contract.test.mjs` به اسکریپت قراردادهای frontend اضافه شد؛ تست‌های PWA و SPA navigation باقی مانده‌اند.
+- برای اجرای Oxfmt روی هفت فایل فرانت‌اند، workflow موقت و محدود به همین شاخه اضافه شده است؛ پس از ثبت commit قالب‌بندی حذف می‌شود.
+- نتیجه‌های CI مربوط به HEAD قبلی برای HEAD ادغام‌شده معتبر نیستند. CI کامل، MySQL، security، payment، WAMP و validationهای وابسته باید روی HEAD نهایی اجرا و ارزیابی شوند.
+- وضعیت main همچنان `0339f608ea3055254128e7008210a1311838a14d` است و در این مأموریت نباید تغییر کند.
+
+
+## تکمیل قالب‌بندی و پاک‌سازی workflow موقت — 2026-12-17
+
+- workflow موقت Oxfmt روی commit ادغام‌شده `dbc6e8332b270bd45697385504637bc036824d55` با نتیجه موفق پایان یافت؛ commit قالب‌بندی `033d4c0f9f42df21b012594492966c1c3a57f4e6` ساخته شد و هفت فایل فرانت‌اند با formatter پین‌شده پروژه به‌روزرسانی شدند.
+- workflow موقت `.github/workflows/mission-rewards-format.yml` پس از تکمیل قالب‌بندی حذف می‌شود تا زیرساخت موقتی وارد development نشود.
+- اجرای CI روی HEAD قبلی `dbc6e8332b270bd45697385504637bc036824d55` متعلق به پیش از قالب‌بندی است؛ نتیجه آن جایگزین اجرای exact-head نهایی نیست.
+- HEAD فعلی کاندید پیش از این پاک‌سازی: `033d4c0f9f42df21b012594492966c1c3a57f4e6`. development هنگام ثبت این note: `3204fa059a546287d1ed52c1cd6687b37ee1ec16`. main همچنان `0339f608ea3055254128e7008210a1311838a14d` و بدون تغییر.
+- گام بعد: اجرای تست‌های pull_request روی commit پاک‌سازی‌شده، تأیید کامل quality/MySQL/security/payment/WAMP و سپس merge PR #168 به development.
+
+
+## Platform Missions & Rewards reconciliation — 2026-12-17
+- Reconciled feature branch against development `239d7929a1c5bd966bb21588076471f03c807f6c` using common base `3204fa059a546287d1ed52c1cd6687b37ee1ec16`; merge commit uses development as first parent and feature as second parent.
+- Overlaid all 49 feature-only paths onto the latest development tree. The only overlap was this checkpoint; development history was retained and mission history appended.
+- `package.json` retains PWA and SPA contract tests and adds the PlatformMissions contract test.
+- Fixed two PHP test failures found on both source heads: partial Inertia response now asserts the partial JSON payload directly; tenant-switch fixture now creates its active `workspace_user` membership.
+- Pre-merge CI on development `b51f9da` and feature `b3b41ce`: SQLite test job failed on those two tests; MySQL suite failed (details not fully available in captured log); security audit passed. Exact merge-head CI remains authoritative.
+- `main` verified at `0339f608ea3055254128e7008210a1311838a14d` before merge and was not modified. No force-push, reset, rebase, source-branch deletion, or check bypass.
+- Remaining: exact-head PHP/SQLite, MySQL 8.4, security, frontend contracts/build/typecheck, payment/WAMP validation and owner-side Windows/WAMP browser acceptance.
+
+**Next:** inspect exact-head CI and resolve every remaining failure before declaring the branch release-ready.
+
+
+## Post-merge verification — Platform Missions & Rewards — 2026-12-17
+- PR #168 was merged into `development` with GitHub reporting merge commit `2703ee8816833fed5ec946f0149e1ed25e50749b`; the merge commit parents are the previously recorded development HEAD and feature HEAD `b3b41ceb0ac43fb450fd2c1cf626772a00b8abca`.
+- `development` after merge: `2703ee8816833fed5ec946f0149e1ed25e50749b`. `main` verified unchanged at `0339f608ea3055254128e7008210a1311838a14d`.
+- PR #168 is closed with `merged=true`. Feature branch is an ancestor of development (44 commits ahead, 0 behind); no force update or branch deletion was used.
+- Exact merge-head CI at last poll: tests run `50185137292` in progress (SQLite full PHPUnit stage); MySQL 8.4 run `50185137439` in progress; security audit `50185137374` in progress; frontend formatter `50185137361` in progress; Growth validation `50185137367` in progress; WAMP/AI setup validation `50185137609` in progress. No success is claimed while these are pending.
+- Two test fixes were included in the merge tree: partial Inertia response contract assertion and tenant-switch fixture workspace membership. They require exact-head CI confirmation.
+- Owner-side Windows/WAMP browser acceptance, final TypeScript/build verification on the local machine, and any remaining MySQL failures are still outstanding.
+
+**Next:** poll the listed workflows, fix any failures only on `development`, update this checkpoint with final results, and keep `main` untouched.
+
+
+## Local migration repair — subscription reward grants — 2026-12-18
+
+- Local error reported: MySQL database `lenia_migration_test1` is missing `subscription_reward_grants` while workspace settings entitlement resolution queries it.
+- Root cause in repository: the table is defined inside `2026_12_17_180000_create_platform_missions_and_rewards_tables.php`, but an already-migrated/local schema can drift (migration recorded while table is absent), leaving runtime model/service references without the table.
+- Added defensive repair migration `2026_12_18_000100_repair_missing_subscription_reward_grants_table.php`. It creates the exact table, foreign keys and indexes only when absent; it is a no-op on fresh/healthy databases where the original migration already created it. Its down() intentionally does not drop live grants.
+- Commit: b10e540bdd630a3029f28d11fe342d4353432742 on development.
+- No production data was queried or altered; no destructive migration or reset was run. CI and user-side WAMP migration execution are pending.
+- main remains untouched.
+- Next: verify exact-head CI, then locally run `php artisan migrate --force` (not migrate:fresh), confirm table exists and retry /workspaces/11/settings.
+
+
+## برش تجربه ناوبری SPA — 2026-12-17
+
+**شاخه:** `development`  
+**HEAD کد این برش:** `62a69a2190423e3609352297ee76c9794338b092`  
+**HEAD قبلی:** `fac514adcd9efd83d06ef1cd3f821c55c0901e1f`  
+**main هنگام شروع و پایان بررسی:** `0339f608ea3055254128e7008210a1311838a14d` — بدون تغییر.
+
+### تغییرات
+- کامپوننت سراسری `resources/js/components/inertia-navigation-feedback.tsx` اضافه شد؛ رویدادهای شروع/پایان بازدید Inertia را شنود می‌کند و نشانگر باریک و ثابت بالای برنامه را نمایش می‌دهد.
+- کامپوننت در ریشه React و کنار اپلیکیشن Inertia mount شد تا هنگام تعویض payload صفحه از بین نرود.
+- Spinner پیش‌فرض نوار پیشرفت Inertia غیرفعال شد تا بازخورد تکراری ایجاد نشود.
+- انتقال محتوای مرکزی در `resources/js/components/app-content.tsx` نرم‌تر شد: fade، جابه‌جایی کوتاه و blur بسیار کم؛ احترام به `prefers-reduced-motion` حفظ شد.
+- استایل نشانگر در `resources/css/app-navigation.css` اضافه شد؛ بدون overlay روی محتوای تعاملی و با پشتیبانی reduced motion.
+- تست قراردادی SPA برای وجود بازخورد پایدار و رویدادهای Inertia گسترش یافت.
+
+### فایل‌های تغییرکرده
+- `resources/js/components/inertia-navigation-feedback.tsx` (جدید)
+- `resources/js/app.tsx`
+- `resources/js/components/app-content.tsx`
+- `resources/css/app-navigation.css`
 - `tests/Frontend/SPA/navigation-contract.test.mjs`
-- This checkpoint file.
+- `docs/DEVELOPMENT_CHECKPOINT.md`
+- `docs/ai-execution/assistant-1-spa-pwa/CHECKPOINT.md`
 
-## Validation
-- GitHub Actions for implementation commit `0de30a640c92cbffd553bbe897d659e4340f91cb` were observed queued/pending/in-progress at the last poll: security-audit, tests, operations-mysql, fakap-workspace-browser, settings-browser. No result is claimed as passing.
-- Local Node tests, TypeScript, build, and visual/manual browser review have not been run in this environment.
-- A prior line in `docs/DEVELOPMENT_CHECKPOINT.md` incorrectly called `006b1936a25bca8fa366bfcbc29a14f6ec359a71` the final HEAD. The actual starting branch HEAD for this task was `dab0ab3f738f8062fab452582ac8fd0beab4a553`; this companion checkpoint records the reconciliation without rewriting the large historical checkpoint file.
+### تست و اعتبارسنجی
+- تست قراردادی جدید اضافه شده، اما اجرای محلی Node/Vite/TypeScript در محیط WAMP کاربر از اینجا ممکن نیست.
+- برای SHA نهایی این برش، GitHub Actions push run در زمان بررسی پیدا نشد؛ بنابراین تست‌ها **اجراشده/سبز اعلام نمی‌شوند**.
+- آزمایش مرورگر واقعی و بررسی اینکه header/nav در همه گروه‌های layout بدون remount باقی بماند، هنوز نیازمند اجرای محلی است.
+- کاربر قبلاً در صفحه حساب‌های مالی مشاهده کرده که درخواست ناوبری از نوع Fetch/XHR است و فیلتر Doc خالی مانده؛ این شواهد فقط همان مسیر را پوشش می‌دهد.
 
-## Next
-1. Poll CI on the latest development HEAD and fix only evidence-backed failures.
-2. Verify keyboard traversal, group expand/collapse, active route behavior, RTL, dark/light themes, narrow viewport and collapsed rail in a real browser.
-3. Keep AI/Flame paths untouched.
-4. Work only on `development`; do not merge or modify `main` without explicit authorization.
+### اقدام بعدی
+1. اجرای `npm run test:frontend:contracts` و `npm run types:check` و `npm run build` روی محیط توسعه.
+2. تست مرورگر چند مسیر بین layoutهای یکسان و متفاوت؛ بررسی event listener cleanup در StrictMode و progress bar در بازدیدهای سریع/لغوشده.
+3. اگر تست‌ها موفق بودند، بازخورد ناوبری برای تغییر tenant/workspace و عملیات فرم‌ها را جداگانه بررسی کن.
+4. طراحی بصری کامل shell و صفحات هنوز در دامنه این برش انجام نشده؛ این تغییر فقط feedback و transition ناوبری را بهبود می‌دهد.
 
-
-## اصلاح شلوغی، انیمیشن زیرمنو و اسکرول نامرئی — 2026-12-18
-
-- مبنای این مرحله: `8dffb5394a8d2669a91ca8e42d7c98b003bdbfce` روی `development`.
-- گروه‌ها به آکاردئون تک‌باز تبدیل شدند؛ هم‌زمان فقط یک دسته باز است و با تغییر مسیر، دستهٔ مرتبط باز می‌شود.
-- توضیحات ثانویه و شمارنده‌های تکراری از ردیف دسته‌ها حذف شدند.
-- باز و بسته‌شدن زیرمنوها با انیمیشن ارتفاع شبکه‌ای، محوشدن و جابه‌جایی کوتاه انجام می‌شود؛ hover آیکون‌ها و آیتم‌ها نیز بازخورد ظریف دارد.
-- نوار اسکرول در WebKit، Firefox و حالت سازگار MS مخفی است؛ خود اسکرول حفظ می‌شود.
-- reduced-motion رعایت شده است.
-- تست‌های قراردادی برای آکاردئون تک‌باز، پنل انیمیشنی و scrollbar نامرئی به‌روز شدند.
-- تست واقعی هنوز اجرا نشده؛ نتیجه CI باید روی commit نهایی بررسی شود.
-- AI/Flame بدون تغییر؛ main دست‌نخورده؛ بدون ادغام.
+**قواعد:** فقط `development`؛ `main` بدون تغییر؛ هیچ Merge/PR انجام نشد.
 
 
-### تکمیل دسترس‌پذیری و اعتبارسنجی ساختاری
-- پنل بسته با `visibility: hidden` از ترتیب فوکوس و دسترس‌پذیری بصری خارج می‌شود و هنگام بازشدن با همان گذار نرم ظاهر می‌شود.
-- پارامتر بلااستفادهٔ map حذف شد.
-- تست قراردادی اکنون به‌جای قرارداد قدیمی `hidden`، آکاردئون انیمیشنی و مخفی‌بودن scrollbar را بررسی می‌کند.
-- CI برای commit پیاده‌سازی قبلی هنوز در این لحظه run تازه‌ای گزارش نکرده است؛ تست‌های محلی/مرورگر اجرا نشده‌اند.
-
-- در پنل بسته، لینک‌ها و دکمه‌های زیرمنو با `tabIndex=-1` از ترتیب پیمایش صفحه‌کلید خارج می‌شوند؛ با بازشدن گروه دوباره قابل پیمایش‌اند.
+### اصلاح دسترس‌پذیری نشانگر ناوبری
+- در Commit `03625e227c56d8a8abc772ae8a60b6ee062c8423` متن وضعیت زنده از داخل ناحیه بصری progress جدا شد؛ نوار صرفاً تزئینی و `aria-hidden` است و اعلان screen reader به‌صورت sibling مستقل باقی می‌ماند.
+- این اصلاح ساختاری است؛ تست‌ها همچنان تا اجرای واقعی CI/محیط محلی تأییدنشده‌اند.
 
 
-## وضعیت نهایی این دور اصلاح — 2026-12-17
+## بازطراحی بنیادی تجربه ناوبری و پوستهٔ پایدار — 2026-12-17
 
-- آخرین commit کد: `d3ac071191d0a62b755163f7985d430c56236f87`.
-- شاخه فعال: `development`.
-- تغییر نهایی دسترس‌پذیری: لینک‌ها و دکمه‌های داخل گروه بسته با `tabIndex=-1` از ترتیب Tab خارج می‌شوند؛ تست قراردادی تعداد هر دو مورد را بررسی می‌کند.
-- بررسی ساختاری فایل‌ها از GitHub انجام شد؛ اجرای محلی Node/TypeScript/build/browser در این محیط در دسترس نبود.
-- برای commit نهایی، GitHub Actions هنوز run قابل مشاهده‌ای برنگرداند؛ بنابراین نتیجه تست سبز تأیید نشده است.
-- آخرین main مشاهده‌شده: `0339f608ea3055254128e7008210a1311838a14d`؛ بدون تغییر.
-- کارهای باقی‌مانده: اجرای `npm run test:frontend` (یا اسکریپت متناظر پروژه)، typecheck/build و مرور واقعی باز/بسته‌شدن گروه‌ها، فوکوس صفحه‌کلید و اسکرول در مرورگر.
+**شاخه:** `development`  
+**HEAD مبنا:** `0d380039c9049e5cabeafcb65cf4c86e3da3a961`  
+**main هنگام شروع:** `0339f608ea3055254128e7008210a1311838a14d` — بدون تغییر.
+
+### تصمیم‌ها و تغییرات این برش
+- پوستهٔ احرازشدهٔ `AppLayout` برای همهٔ صفحات داخلی از جمله AI یکسان می‌شود؛ مقصدهای داخلی در همان پوستهٔ پایدار رندر می‌شوند.
+- نوار پیشرفت سراسری Inertia و نشانگر سفارشی ناوبری حذف شدند؛ از قابلیت رسمی `progress: false` استفاده شده است.
+- انیمیشن جابه‌جایی کل محتوای صفحه (ترجمه، blur و fade) حذف شد؛ این افکت تغییر صفحه را برجسته می‌کرد.
+- نوار اصلی ناوبری sticky شد تا هنگام پیمایش محتوا در جای خود بماند.
+- کامپوننت `InertiaNavigationFeedback` از bootstrap جدا و فایل آن حذف شد.
+- تست SPA برای نبود progress UI، نبود انیمیشن تعویض صفحه و پوستهٔ یکسان AI به‌روزرسانی شد.
+- سند اصول و نقشهٔ معماری در `docs/product/persistent-app-shell-navigation.md` اضافه شد.
+
+### فایل‌های تغییرکرده
+- `resources/js/app.tsx`
+- `resources/js/components/app-content.tsx`
+- `resources/css/app-navigation.css`
+- `resources/js/components/inertia-navigation-feedback.tsx` (حذف)
+- `tests/Frontend/SPA/navigation-contract.test.mjs`
+- `docs/product/persistent-app-shell-navigation.md` (جدید)
+- `docs/DEVELOPMENT_CHECKPOINT.md`
+
+### اعتبارسنجی
+- تست‌ها در محیط اجرای این دستیار قابل اجرا نیستند؛ اجرای Node/Vite/TypeScript و مرورگر واقعی به CI یا محیط محلی نیاز دارد.
+- تست قراردادی SPA در این commit به‌روزرسانی شده و CI دقیق همین commit باید نتیجه را تعیین کند.
+- حذف نشانگرها به معنای حذف تأخیر شبکه یا درخواست‌های سرور نیست؛ هدف حذف بازخوردهای بصری مزاحم است، نه پنهان‌کردن خطا یا جعل سرعت.
+- `main` روی `0339f608ea3055254128e7008210a1311838a14d` باقی می‌ماند.
+
+### مرحلهٔ بعد
+1. اجرای تست SPA، TypeScript، build و مرورگر روی exact HEAD.
+2. بررسی routeهایی که هنوز از native navigation یا layout مستقل استفاده می‌کنند.
+3. تکمیل shell چندناحیه‌ای با navigation پیش‌واکشی‌شده، حفظ وضعیت جست‌وجو/فیلتر و پنل جزئیات درون‌صفحه‌ای.
+4. بررسی جداگانهٔ AI و Settings تا layoutهای تو‌در‌تو باعث دوباره‌سازی shell نشوند.
+5. اجرای تست‌های واقعی در دسکتاپ و موبایل، شامل Back/Forward، تغییر workspace/tenant و شبکهٔ کند.
+
+**قواعد:** فقط `development`; هیچ ادغام یا تغییری روی `main` انجام نشد.
+
+
+### اصلاح قرارداد SPA پس از حذف نشانگر ناوبری — 2026-12-17
+- پس از حذف فایل `InertiaNavigationFeedback`، تست قرارداد ابتدا هنوز آن فایل را می‌خواند و انتظار داشت `usePage(url)` داخل AppContent باقی بماند. این ناسازگاری در commit بعدی اصلاح شد.
+- تست دیگر فایل حذف‌شده را بارگذاری نمی‌کند؛ به‌جای آن نبود progress UI، نبود animation و وجود ناحیهٔ محتوای پایدار را بررسی می‌کند.
+- main هنگام این اصلاح: `0339f608ea3055254128e7008210a1311838a14d` و بدون تغییر.
+- تست محلی اجرا نشده؛ نتیجهٔ CI روی HEAD جدید باید ثبت شود.
+
+
+### هم‌ترازسازی محیط دستیار با پوستهٔ سراسری — 2026-12-17
+- پس از مشترک‌شدن AppLayout برای مسیر AI، مشخص شد CSS قدیمی محیط دستیار را با `position: fixed; inset: 0` روی کل viewport قرار می‌دهد و هدر سراسری را می‌پوشاند.
+- ریشهٔ محیط AI اکنون در جریان عادی صفحه قرار می‌گیرد، ارتفاع آن به فضای زیر ناوبری محدود می‌شود و قفل اسکرول سراسری body حذف شده است؛ چیدمان سه‌پنلی داخلی حفظ شده است.
+- تست SPA اکنون قرارداد عدم پوشاندن shell توسط AI را نیز بررسی می‌کند.
+- main هنگام این اصلاح: `0339f608ea3055254128e7008210a1311838a14d` و بدون تغییر.
+- تست مرورگر و CI برای این تغییر هنوز در انتظار نتیجه‌اند.
+
+
+### محدودسازی کامل CSS سراسری محیط AI — 2026-12-17
+- رنگ‌بندی تیرهٔ AI از `:root:has(...)` به خود پنل منتقل شد؛ selectorهای html/body/#app که روی کل سند اثر می‌گذاشتند حذف شدند.
+- قرارداد SPA علاوه بر position ثابت، عدم تغییر global color-scheme و عدم دستکاری global body توسط CSS دستیار را کنترل می‌کند.
+- main هنگام این اصلاح: `0339f608ea3055254128e7008210a1311838a14d` و بدون تغییر.
+- CI exact-head در حال اجراست؛ این اصلاح هنوز تست مرورگر سبز دریافت نکرده است.
+
+
+## پوستهٔ چندناحیه‌ای شبیه تجربهٔ Telegram — 2026-12-17
+
+**HEAD مبنا:** `6a60ae66e47a4a5dbcf47e349eeefcc3ab82946e`  
+**main:** `0339f608ea3055254128e7008210a1311838a14d` — بدون تغییر.
+
+### تغییرات
+- ناوبری اصلی از چند میانبر محدود در نوار بالا به یک پنل پایدار سمت راست منتقل شد؛ پنل از همان گروه‌ها و مجوزهای موجود `buildShortcutGroups` تغذیه می‌شود تا فهرست قابلیت‌ها دو منبع حقیقت نداشته باشد.
+- گروه‌ها قابل باز و بسته‌شدن هستند، مسیر فعال مشخص می‌شود و مقصدها با Inertia Link و prefetch باز می‌شوند.
+- در عرض کمتر از 1280px پنل کناری پنهان می‌شود و مرکز فرمان فعلی مسیر دسترسی موبایل/تبلت باقی می‌ماند.
+- نوار بالا برای برند، جست‌وجو، حساب، tenant و workspace باقی می‌ماند؛ محتوای اصلی در ستون جدا حرکت می‌کند.
+- منطق نیاز به شعبهٔ فعال حفظ شده؛ مسیرهای شعبه‌محور در نبود شعبه به راهنمای راه‌اندازی متصل می‌شوند.
+
+### فایل‌ها
+- `resources/js/components/app-workspace-navigation.tsx` (جدید)
+- `resources/js/components/app-top-navigation.tsx`
+- `resources/js/layouts/app/app-sidebar-layout.tsx`
+- `resources/css/app-navigation.css`
+- `tests/Frontend/SPA/navigation-contract.test.mjs`
+- `docs/DEVELOPMENT_CHECKPOINT.md`
+
+### اعتبارسنجی
+- این تغییر هنوز روی محیط مرورگر واقعی تست نشده است. CI باید TypeScript، قرارداد SPA، build و browser checks را تأیید کند.
+- پنل در breakpointهای دسکتاپ/تبلت/موبایل و جهت RTL باید با دادهٔ واقعی workspace بررسی شود.
+- main روی `0339f608ea3055254128e7008210a1311838a14d` باقی می‌ماند.
+
+**اقدام بعدی:** اجرای CI exact-head؛ سپس اصلاح هر خطای build/contract و browser QA قبل از تبدیل صفحات پرتردد به split-view.
+
+
+### اصلاح قرارداد ناوبری و انتخاب فضای کاری پیش‌فرض — 2026-12-17
+- تست PHP روی commit `6a60ae66e47a4a5dbcf47e349eeefcc3ab82946e` یک انتظار قدیمی را نشان داد: پس از تغییر tenant و درخواست بعدی، middleware عمداً اولین workspace فعال را انتخاب و در session ذخیره می‌کند؛ بنابراین انتظار `currentWorkspaceId = null` نادرست بود.
+- تست `TenantSwitchTest` اکنون رفتار واقعی `SetCurrentWorkspace` را می‌سنجد: workspace شخصی tenant مقصد به‌عنوان workspace فعال اولیه انتخاب می‌شود.
+- قرارداد SPA بازنویسی شد تا ترتیب بارگذاری فایل‌ها با متغیرهای تست منطبق باشد؛ همچنین layout چندناحیه‌ای، prefetch، breakpoint موبایل و sticky sidebar بررسی می‌شوند.
+- CI روی commit `6a60ae66e47a4a5dbcf47e349eeefcc3ab82946e`: security و AI browser موفق؛ SQLite suite یک شکست داشت که همین‌جا اصلاح شد؛ MySQL در زمان بررسی هنوز در حال اجرا بود.
+- main هنگام این اصلاح: `0339f608ea3055254128e7008210a1311838a14d` و بدون تغییر.
+- نتیجهٔ نهایی باید از CI روی HEAD جدید `development` تأیید شود.
+
+
+### اصلاح جهت ستون‌های پوستهٔ RTL — 2026-12-17
+- بررسی ساختار Grid نشان داد در جهت RTL اولین track از سمت راست قرار می‌گیرد؛ تعریف قبلی اندازهٔ ستون‌ها می‌توانست پنل ناوبری را به عرض محتوای اصلی تبدیل کند.
+- ترتیب ستون‌ها اصلاح شد تا ستون اول (سمت راست در RTL) عرض ثابت 17.5rem برای ناوبری داشته باشد و ستون دوم فضای باقی‌مانده را برای محتوای اصلی بگیرد.
+- قرارداد SPA اکنون ترتیب trackها را نیز بررسی می‌کند.
+- main هنگام این اصلاح: `0339f608ea3055254128e7008210a1311838a14d` و بدون تغییر.
+
+
+### اصلاح browser assertion برای نوار حساب داشبورد — 2026-12-17
+- تست مرورگر workspace روی commit `ee1599a` در انتظار کلاس اختیاری `is-dashboard-visible` ماند و timeout شد؛ این کلاس فقط پس از ورود عنصر به محدودهٔ IntersectionObserver افزوده می‌شود و بخشی از قرارداد نمایش یا صحت محتوای حساب نیست.
+- تست اکنون حضور واقعی `.dashboard-account-bar` و opacity قابل‌مشاهدهٔ آن را می‌سنجد؛ بررسی overflow افقی و axe accessibility بدون تغییر باقی مانده است.
+- این اصلاح تست را به رفتار واقعی UI وابسته می‌کند، نه به جزئیات پیاده‌سازی reveal animation.
+- main هنگام این اصلاح: `0339f608ea3055254128e7008210a1311838a14d` و بدون تغییر.
+
+
+### پاک‌سازی هشدار lint و نتیجهٔ تست‌های اصلی — 2026-12-17
+- روی commit `6031fbb`: تست کامل PHPUnit/SQLite و تست‌های regression و rollback/reapply مهاجرت‌ها موفق شدند؛ browser QA داشبورد/پلن‌ها موفق شد؛ MySQL 8.4 موفق شد؛ security audit موفق شد.
+- تنها شکست job کیفیت، هشدار ESLint `no-useless-escape` در regex تست SPA بود (escape غیرضروری `#`). escape حذف شد؛ معنای تشخیص fragment link حفظ شده است.
+- CI جدید باید lint، تست قرارداد SPA، build و کل مجموعه را روی HEAD تازه تأیید کند.
+- main هنگام این اصلاح: `0339f608ea3055254128e7008210a1311838a14d` و بدون تغییر.
+
+
+## بازطراحی پوستهٔ چندحالته و ناوبری موبایل — 2026-12-17
+
+**شاخه:** `development`  
+**HEAD مبنا:** `339d9afdc349c51b066db2373754d598fe0132ea`  
+**main هنگام شروع:** `0339f608ea3055254128e7008210a1311838a14d` — بدون تغییر.
+
+### تغییرات
+- ناوبری دسکتاپ دو حالت دارد: پنل کامل 17.5rem و ریل فشردهٔ 4.75rem با آیکون‌ها و عنوان‌های دسترس‌پذیر.
+- وضعیت باز/بسته بودن پنل در layout مشترک نگهداری می‌شود تا با تغییر مسیر Inertia از بین نرود.
+- مسیر فعال با تطبیق مسیر والد نیز مشخص می‌شود؛ در صفحات جزئی‌تر، ماژول اصلی همچنان روشن می‌ماند.
+- نوار پایین موبایل/تبلت به‌صورت dock شیشه‌ای با رعایت safe-area اضافه شد. سه میانبر از همان فهرست مجاز فضای کاری انتخاب می‌شوند و دکمهٔ «همه» همان Command Center مشترک را باز می‌کند.
+- برای جلوگیری از نمایش ناوبری تکراری، دکمهٔ Command Center در نوار بالایی فقط روی نمایشگرهای بزرگ دیده می‌شود؛ در نمایشگرهای کوچک از dock به همان پنل دسترسی داریم.
+- حالت کم‌حرکتی سیستم رعایت شده و نوار موبایل برای محتوای اصلی فضای پایین رزرو می‌کند.
+- منطق راه‌اندازی شعبه برای مسیرهای نیازمند شعبه در ناوبری دسکتاپ و موبایل حفظ شده است.
+- **هیچ فایل اجرایی/استایلی AI یا Flame در این برش تغییر نکرده است.** همهٔ مسیرهای `resources/js/components/ai/`، صفحهٔ `resources/js/pages/ai/` و تست‌های شعله خارج از فایل‌های این commit هستند.
+
+### فایل‌های تغییرکرده
+- `resources/js/components/app-top-navigation.tsx`
+- `resources/js/components/app-workspace-navigation.tsx`
+- `resources/js/components/app-mobile-navigation.tsx` (جدید)
+- `resources/js/layouts/app/app-sidebar-layout.tsx`
+- `resources/css/app-navigation.css`
+- `tests/Frontend/SPA/navigation-contract.test.mjs`
+- `tests/Browser/Fakap/fakap.browser.test.mjs`
+- `docs/DEVELOPMENT_CHECKPOINT.md`
+
+### اعتبارسنجی
+- روی HEAD مبنا `339d9afdc349c51b066db2373754d598fe0132ea`: security audit موفق بود؛ تست کامل SQLite و regressionهای مالی/گردش‌کار و migration rollback/reapply موفق شدند؛ job کیفیت فقط در مرحلهٔ format check به‌خاطر قالب‌بندی تست SPA شکست خورد؛ MySQL 8.4 در زمان آخرین poll هنوز در حال اجرا بود.
+- تست مرورگر داشبورد و پلن‌ها روی commit `6031fbb94d8248dbbee8f9f93d3ec3a065282dec` موفق شد.
+- در این برش دو تست مرورگر برای ریل فشرده و نوار پایین موبایل اضافه شد؛ نتیجهٔ CI exact-head باید تأیید کند.
+- تست‌های Windows/WAMP و بررسی واقعی موبایل/دسکتاپ توسط مالک هنوز انجام نشده‌اند.
+
+### اقدام بعدی
+1. تأیید lint، formatting، TypeScript، build و تست‌های SPA روی exact HEAD.
+2. اجرای Playwright برای desktop rail و mobile dock، سپس بررسی accessibility، Back/Forward و tenant/workspace switching.
+3. ثبت خروجی نهایی CI و ادامهٔ اصلاح مشکلات احتمالی فقط روی `development`.
+4. فایل‌های AI/Flame را در تغییرات بعدی نیز خارج از محدوده نگه دار؛ تغییرات آیندهٔ shell نباید میکروفون، حرکت/بیدارشدن شعله، drag، صدای زنده یا پنل گفتگو را بشکنند.
+
+**قواعد:** فقط `development`; هیچ commit/merge روی `main` انجام نشد.
+
+
+### اصلاح browser QA ناوبری پوسته — 2026-12-17
+- روی commit `c9e396fff308f269a7257fada2bd95bd6017c41e` تست Fakap عرض ریل را در همان لحظهٔ کلیک می‌خواند، درحالی‌که transition شبکه‌ای 180ms هنوز در حال اجرا بود. تست اکنون منتظر رسیدن عرض ریل به حداکثر 80px می‌ماند و سپس مقایسه را انجام می‌دهد.
+- Settings browser run یک درخواست `GET /settings/profile` ثبت کرد و static PHP server به‌دلیل نبود route fallback، 404 برگرداند. Router محدود به سه مسیر Settings اضافه شد؛ در درخواست Inertia پاسخ 409/X-Inertia-Location می‌دهد و در document request خود fixture را برمی‌گرداند. Harness مسیر واقعی URL را به صفحهٔ fixture درست نگاشت می‌کند.
+- برای اجرای مستقل و دقیق browser QA، `workflow_dispatch` به workflowهای Fakap و Settings افزوده شد؛ تست‌های production یا routeهای واقعی دست‌کاری نشده‌اند.
+- CI روی `c9e396...`: Security audit و MySQL موفق؛ Fakap 8 تست موفق و تست collapse به‌علت نمونه‌گیری پیش از پایان animation شکست خورد؛ Settings 9 تست موفق و یک document navigation به 404 fixture خورد؛ Tests quality در Oxfmt format check برای چهار فایل فرانت‌اند شکست خورد.
+- main هنگام این اصلاح: `0339f608ea3055254128e7008210a1311838a14d` و بدون تغییر.
+- پس از اصلاح تست‌ها، formatter فقط چهار فایل non-AI زیر را format می‌کند و سپس CI کامل را دوباره اجرا می‌کند: app-top-navigation، app-workspace-navigation، app-mobile-navigation و SPA contract.
+
+
+### اصلاح قراردادهای فرانت‌اند پس از اجرای full CI — 2026-12-17
+- روی commit قالب‌بندی‌شده `1ed0bbb3be2cb7a1f47778bf7393f5cba76bc49a`: security audit، MySQL 8.4، Fakap Playwright (شامل desktop collapse و mobile dock) و Settings Playwright (responsive و accessibility) موفق شدند.
+- full SQLite PHPUnit، purchase receipt integrity، workflow regression و migration rollback/reapply همگی موفق شدند.
+- frontend contract suite از 435 مورد، 431 مورد موفق و 4 مورد ناموفق داشت. بررسی دقیق:
+  1. قرارداد BusinessVerticals انتظار native `<form>` داشت درحالی‌که Payroll Reports از `<Form>` رسمی Inertia استفاده می‌کند؛ قرارداد اصلاح شد تا هر دو فرم معتبر باشند.
+  2. قرارداد CoreWorkspace هنوز پوستهٔ قبلی بدون sidebar را انتظار داشت؛ اکنون shell جدید شامل sidebar قابل‌جمع‌شدن، dock موبایل و Command Center مشترک را بررسی می‌کند.
+  3. قرارداد DesignSystem همهٔ blurها را ممنوع می‌کرد؛ dock موبایل به‌عنوان تنها سطح شیشه‌ای کنترل‌شده مجاز شد، درحالی‌که gradientها و blur در بقیهٔ ناوبری همچنان ممنوع‌اند.
+  4. صفحهٔ مأموریت‌ها برای لینک مدرک خصوصی از anchor داخلی native استفاده می‌کرد؛ به Inertia `Link` تبدیل شد تا ناوبری از سند HTML جدید جلوگیری کند.
+- تست‌های واقعی AI/Flame خارج از این اصلاح‌اند؛ هیچ فایل یا رفتار AI/Flame تغییر داده نشده است.
+- main هنگام این اصلاح: `0339f608ea3055254128e7008210a1311838a14d` و بدون تغییر.
+- formatter one-shot روی توسعه گسترش یافت تا همین چهار فایل جدید را نیز format کند؛ CI کامل بعد از commit قالب‌بندی‌شده دوباره اجرا می‌شود.
+
+
+### اثبات مرورگری ناوبری SPA و حفظ پوسته — 2026-12-17
+- روی commit `7a35ebc4b59189116c30325769836e97612902ea`: security audit، MySQL 8.4، Settings Playwright، Fakap Playwright، تست کامل SQLite، purchase receipt integrity، workflow regression، rollback/reapply مهاجرت‌ها، static quality، OpenAPI lint، همهٔ frontend contracts، frontend build و loyalty regression همگی موفق شدند.
+- یک تست Playwright جدید به fixture Fakap افزوده شد: لینک داخلی آزمایشی پاسخ Inertia معتبر دریافت می‌کند؛ تست بررسی می‌کند هدر `X-Inertia: true` ارسال شده، درخواست document navigation جدید رخ نداده و همان DOM node پوستهٔ اصلی پس از تغییر URL حفظ شده است.
+- این تست fixture-only است و backend/route production اضافه نمی‌کند.
+- SHAهای فایل‌های AI و Flame در این commit و تمام commitهای این فاز بدون تغییر مانده‌اند؛ فایل‌های آنها در diff وجود ندارند.
+- main: `0339f608ea3055254128e7008210a1311838a14d` بدون تغییر.
+- اقدام بعدی: اجرای Fakap Playwright و frontend CI روی commitی که این اثبات SPA را اضافه می‌کند؛ در صورت سبز بودن، نتیجه در Checkpoint ثبت شود.
+
+
+### اثبات واقعی ناوبری Inertia در Playwright — 2026-12-17
+- روی commit `a30343057b6666a95335906cd672ab3443a236ff` یک Link تستی در harness Fakap اضافه شد که پاسخ Inertia واقعی‌نما با `X-Inertia: true` دریافت می‌کند.
+- تست browser درخواست document navigation جدید را رد می‌کند و identity همان DOM node پوستهٔ `.lenya-workspace-shell` را پس از تغییر URL کنترل می‌کند.
+- این آزمون fixture-only است؛ endpoint production یا رفتارهای AI/Flame را تغییر نمی‌دهد.
+- دو فایل harness و Playwright به formatter محدود UI افزوده شدند؛ هیچ فایل AI به فهرست formatter اضافه نشده است.
+- main همچنان باید در `0339f608ea3055254128e7008210a1311838a14d` باقی بماند.
+
+
+## اصلاح مسیر راه‌اندازی شعبه و تجربهٔ انتقال محتوای مرکزی — 2026-12-18
+
+**شاخه:** `development`  
+**HEAD مبنا:** `9ca87375953d177120825b1f7e94464b02a92108`  
+**main هنگام شروع:** `0339f608ea3055254128e7008210a1311838a14d` — بدون تغییر.
+
+### تغییرات
+- اقدام اصلی پنجرهٔ راهنمای شعبه از ترکیب Dialog/Link به اجرای صریح `router.visit` تغییر کرد؛ ابتدا Dialog بسته می‌شود و سپس مسیر مدیریت شعب همان فضای کاری با Inertia باز می‌شود.
+- پنل محتوای مرکزی هنگام تغییر صفحه، انتقال کوتاه و محدود opacity/translate/scale می‌گیرد؛ پوسته و سایدبار ثابت می‌مانند و حرکت کل viewport انجام نمی‌شود.
+- انیمیشن در `prefers-reduced-motion` غیرفعال است.
+- مسیرهای `ai/*` عمداً از این افکت مستثنا هستند تا تجربهٔ AI/Flame دست‌نخورده بماند.
+- تست قرارداد SPA برای ناوبری صریح شعبه، انتقال محدود محتوای مرکزی، reduced motion و استثنای AI گسترش یافت.
+
+### فایل‌های تغییرکرده
+- `resources/js/components/workspaces/core/WorkspaceBranchSetupDialog.tsx`
+- `resources/js/components/app-content.tsx`
+- `resources/css/app-navigation.css`
+- `tests/Frontend/SPA/navigation-contract.test.mjs`
+- `docs/DEVELOPMENT_CHECKPOINT.md`
+
+### اعتبارسنجی
+- تغییرات روی شاخهٔ `development` ثبت می‌شوند؛ تست‌های Node/TypeScript/build و مرورگر از این محیط اجرا نشده‌اند و تا اجرای CI سبز اعلام نمی‌شوند.
+- پس از ثبت تغییرات، CI exact-head و تست دستی مسیر «کسب‌وکار ← داشبورد ← بدون شعبه ← ایجاد اولین شعبه» باید بررسی شود.
+- انیمیشن باید با ناوبری سریع، Back/Forward، صفحه‌های AI و حالت reduced motion بررسی شود.
+
+### اقدام بعدی
+1. اجرای CI exact-head شامل frontend contracts، typecheck و build.
+2. تست دستی پنجرهٔ راهنمای شعبه و تأیید رسیدن به صفحهٔ مدیریت شعب.
+3. بررسی حس بصری انتقال در صفحات پرتردد و اصلاح فقط بر اساس نتیجهٔ واقعی مرورگر.
+
+**قواعد:** فقط `development`؛ هیچ commit، push یا merge روی `main` انجام نشود؛ هیچ ادغامی انجام نشد.
+
+
+### تکمیل نهایی اصلاحات پوسته — 006b193
+- اصلاح تکمیلی: کلاس انتقال محتوای مرکزی به layout نوع header نیز اعمال شد؛ نسخهٔ اولیه فقط مسیر sidebar را پوشش می‌داد.
+- قرارداد SPA به‌روز شد تا رفتار جدید usePage/effect، استثنای AI و هدایت صریح شعبه را بررسی کند.
+- HEAD نهایی شاخه development: `006b1936a25bca8fa366bfcbc29a14f6ec359a71`.
+- main در آخرین بررسی: `0339f608ea3055254128e7008210a1311838a14d`؛ بدون تغییر در این مأموریت.
+- CI push برای HEAD نهایی هنوز در GitHub قابل مشاهده نیست؛ تست‌ها سبز محسوب نمی‌شوند.
+
+
+## Sidebar active-location polish — 2026-12-18
+
+- Removed the “ناوبری هوشمند” heading and redundant navigation counts while preserving command-center search.
+- Improved active route matching to respect path-segment boundaries.
+- Added explicit current-section state with aria-current, accent styling, and a distinct active icon.
+- Added a “اینجا هستید” marker and stronger surface treatment to the current destination.
+- The active group's panel continues to open automatically after Inertia navigation.
+- Updated navigation contract tests. Automated execution and browser visual verification remain pending.
+- AI/Flame source remains untouched; main remains untouched; no merge.

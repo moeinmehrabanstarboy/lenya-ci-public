@@ -33,7 +33,7 @@ export function AppWorkspaceNavigation({
     onToggleCollapsed,
     onOpenCommandCenter,
 }: Props) {
-    const { isCurrentOrParentUrl } = useCurrentUrl();
+    const { currentUrl } = useCurrentUrl();
     const { tenancy } = usePage<{ tenancy: Tenancy }>().props;
     const [branchGuideOpen, setBranchGuideOpen] = useState(false);
     const [openGroupId, setOpenGroupId] = useState<string | null>('core');
@@ -51,7 +51,7 @@ export function AppWorkspaceNavigation({
 
     const activeGroupId =
         groups.find((group) =>
-            group.items.some((item) => isCurrentOrParentUrl(item.href)),
+            group.items.some((item) => isActive(item.href)),
         )?.id ?? null;
 
     useEffect(() => {
@@ -64,7 +64,10 @@ export function AppWorkspaceNavigation({
     );
 
     function isActive(href: string) {
-        return isCurrentOrParentUrl(href);
+        const targetPath = new URL(href, 'http://localhost').pathname;
+        const sectionPath = targetPath.endsWith('/') ? targetPath : targetPath + '/';
+
+        return currentUrl === targetPath || currentUrl.startsWith(sectionPath);
     }
 
     function needsBranchSetup(item: ShortcutItem) {
@@ -129,16 +132,6 @@ export function AppWorkspaceNavigation({
             </div>
 
             <div className="lenya-workspace-nav-overview">
-                {!collapsed && (
-                    <>
-                        <span>ناوبری هوشمند</span>
-                        <small>
-                            {groups.length.toLocaleString('fa-IR')} مجموعه
-                            <i aria-hidden="true">·</i>
-                            {totalDestinations.toLocaleString('fa-IR')} مقصد
-                        </small>
-                    </>
-                )}
                 <button
                     type="button"
                     className="lenya-workspace-command-trigger"
@@ -180,6 +173,8 @@ export function AppWorkspaceNavigation({
                                 onClick={() => toggleGroup(group.id)}
                                 aria-expanded={expanded}
                                 aria-controls={panelId}
+                                aria-current={activeGroup ? 'location' : undefined}
+                                data-active={activeGroup}
                                 title={collapsed ? group.title : undefined}
                             >
                                 {GroupIcon && (
@@ -264,7 +259,10 @@ export function AppWorkspaceNavigation({
                                                 className="lenya-workspace-nav-item-icon"
                                             />
                                             {!collapsed && (
-                                                <span>{item.title}</span>
+                                                <span className="lenya-workspace-nav-item-label">{item.title}</span>
+                                            )}
+                                            {!collapsed && active && (
+                                                <span className="lenya-workspace-nav-item-current">اینجا هستید</span>
                                             )}
                                         </Link>
                                     );

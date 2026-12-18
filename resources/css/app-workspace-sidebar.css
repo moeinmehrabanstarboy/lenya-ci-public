@@ -595,3 +595,68 @@
         animation: none !important;
     }
 }
+
+
+/* Clear, unmistakable location state for the currently viewed destination. */
+.lenya-workspace-nav-overview {
+    min-height: auto;
+    padding: 0 0.75rem 0.8rem;
+}
+
+.lenya-workspace-nav-group.is-current {
+    border: 1px solid color-mix(in srgb, var(--lenya-color-interactive) 24%, var(--lenya-color-border));
+    background: color-mix(in srgb, var(--lenya-color-interactive-soft) 72%, var(--lenya-color-surface));
+    box-shadow: inset 3px 0 0 var(--lenya-color-interactive);
+}
+
+.lenya-workspace-nav-group-trigger[data-active='true'] .lenya-workspace-nav-group-icon {
+    border-color: color-mix(in srgb, var(--lenya-color-interactive) 28%, transparent);
+    background: var(--lenya-color-interactive);
+    color: var(--lenya-color-canvas);
+    box-shadow: 0 3px 10px color-mix(in srgb, var(--lenya-color-interactive) 22%, transparent);
+}
+
+.lenya-workspace-nav-item-label {
+    min-width: 0;
+    flex: 1;
+}
+
+.lenya-workspace-nav-item.is-active {
+    border: 1px solid color-mix(in srgb, var(--lenya-color-interactive) 22%, var(--lenya-color-border));
+    background: var(--lenya-color-interactive-soft);
+    color: var(--lenya-color-interactive);
+    box-shadow: inset -3px 0 0 var(--lenya-color-interactive), 0 2px 8px color-mix(in srgb, var(--lenya-color-interactive) 9%, transparent);
+    font-weight: 850;
+}
+
+.lenya-workspace-nav-item.is-active .lenya-workspace-nav-item-icon {
+    color: var(--lenya-color-interactive);
+    transform: scale(1.08);
+}
+
+.lenya-workspace-nav-item-current {
+    flex: 0 0 auto;
+    border: 1px solid color-mix(in srgb, var(--lenya-color-interactive) 20%, transparent);
+    border-radius: 999px;
+    padding: 0.12rem 0.42rem;
+    background: color-mix(in srgb, var(--lenya-color-interactive) 10%, var(--lenya-color-surface));
+    color: var(--lenya-color-interactive);
+    font-size: 0.54rem;
+    font-weight: 850;
+    line-height: 1.5;
+}
+
+.lenya-workspace-nav-group.is-current .lenya-workspace-nav-panel[data-expanded='true'] {
+    animation: lenya-sidebar-current-reveal 260ms cubic-bezier(0.2, 0.8, 0.2, 1) both;
+}
+
+@keyframes lenya-sidebar-current-reveal {
+    from { opacity: 0.72; transform: translateY(-3px); }
+    to { opacity: 1; transform: translateY(0); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .lenya-workspace-nav-group.is-current .lenya-workspace-nav-panel[data-expanded='true'] {
+        animation: none;
+    }
+}

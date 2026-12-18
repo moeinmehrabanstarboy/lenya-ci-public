@@ -165,6 +165,11 @@ void test('workspace navigation is a contextual, keyboard-accessible information
     assert.match(workspaceNavigation, /aria-controls=\{panelId\}/);
     assert.match(workspaceNavigation, /aria-current=\{[\s\S]*?'page'/);
     assert.match(workspaceNavigation, /active_branches_count/);
+    assert.doesNotMatch(workspaceNavigation, /ناوبری هوشمند/);
+    assert.match(workspaceNavigation, /aria-current=\{activeGroup \? 'location' : undefined\}/);
+    assert.match(workspaceNavigation, /data-active=\{activeGroup\}/);
+    assert.match(workspaceNavigation, /currentUrl\.startsWith\(sectionPath\)/);
+    assert.match(workspaceNavigation, /lenya-workspace-nav-item-current/);
     assert.match(workspaceNavigation, /WorkspaceBranchSetupDialog/);
     assert.match(workspaceNavigation, /<Link[\s\S]*?href=\{item\.href\}[\s\S]*?prefetch/);
     assert.match(
@@ -179,6 +184,8 @@ void test('workspace navigation is a contextual, keyboard-accessible information
     assert.match(workspaceSidebarStyles, /scrollbar-width:\s*none/);
     assert.match(workspaceSidebarStyles, /::-webkit-scrollbar/);
     assert.match(workspaceSidebarStyles, /prefers-reduced-motion:\s*reduce/);
+    assert.match(workspaceSidebarStyles, /lenya-workspace-nav-item-current/);
+    assert.match(workspaceSidebarStyles, /lenya-workspace-nav-group\.is-current/);
     assert.match(
         workspaceNavigationStyles,
         /grid-template-columns:\s*17\.5rem\s+minmax\(0,\s*1fr\)/,
