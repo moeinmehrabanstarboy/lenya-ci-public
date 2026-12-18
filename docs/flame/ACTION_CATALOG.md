@@ -49,6 +49,7 @@ This catalog records the tool definitions found in the current provider source f
 | `projects.valuations.read` | خواندن | `projects.view, finance.view` | هر نقش دارای مجوز | financial | — | خیر |
 | `projects.documents.read` | خواندن | `projects.view` | هر نقش دارای مجوز | business_operational | — | خیر |
 | `projects.project.create` | نوشتن | `projects.manage` | هر نقش دارای مجوز | business_write | medium | بله |
+| `manufacturing.reference_data.read` | خواندن | `manufacturing.view` | هر نقش دارای مجوز | business_operational | — | خیر |
 | `manufacturing.orders.read` | خواندن | `manufacturing.view` | هر نقش دارای مجوز | business_operational | — | خیر |
 | `manufacturing.order.details.read` | خواندن | `manufacturing.view` | هر نقش دارای مجوز | business_operational | — | خیر |
 | `operations.cash.shifts.read` | خواندن | `finance.view` | هر نقش دارای مجوز | financial_operational | — | خیر |
@@ -536,3 +537,8 @@ The workflow provider accepts 2–8 ordered steps. Every step must reference a r
 The parent plan must first be reviewed and approved. That approval only creates the durable workflow and first child preview; it does not approve any business operation. Every child action uses the existing ActionLifecycleService preview, explicit approval, fresh permission/domain validation, idempotency key and audit lifecycle. Each step must be reviewed and approved independently before execution. The next step is not previewed until the previous step has completed successfully.
 
 Workflow state is scoped to the current user, tenant and workspace. Step arguments, dependency bindings and results are encrypted at rest; append-only workflow events retain creation, preview, approval, execution, failure, recovery and cancellation transitions. Recovery reconciles the current child action with parent state; it does not silently re-run a cancelled or expired action. Cancellation prevents future steps but never claims to reverse completed effects. The workflow engine does not broaden child permissions or expose generic SQL, shell, route dispatch, arbitrary CRUD or high-risk human-only actions.
+
+
+## Manufacturing reference data
+
+`manufacturing.reference_data.read` returns bounded selector directories for active tracked products, accessible warehouses, work centers, work stations, and BOM revisions. It uses the same `ManufacturingService::pageData` scope as the manufacturing pages, then applies a strict field allowlist and 50-row cap per section. The opaque selector fields are only for subsequent registered tool arguments; they must never be shown in a user-facing answer. Inventory balances, branch IDs, employee data, financial accounts, ledger mappings, costing policy and calendar override internals are excluded.

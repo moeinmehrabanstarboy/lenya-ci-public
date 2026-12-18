@@ -1465,6 +1465,136 @@ final class ActionsToolProvider implements ExecutableAiToolProvider
                 ],
             ],
             [
+                'key' => 'manufacturing.reference_data.read',
+                'version' => '1.0.0',
+                'description' => 'Read a bounded, privacy-safe directory of active manufacturing products, warehouses, work centers, work stations and BOMs visible in the current Workspace and accessible branches. Selector values are model-only inputs for registered manufacturing tools and must never be shown to the user.',
+                'operation' => 'read',
+                'permissions' => ['manufacturing.view'],
+                'scope' => 'workspace',
+                'sensitivity' => 'business_operational',
+                'requires_approval' => false,
+                'timeout_ms' => 20_000,
+                'rate_limit_per_minute' => 8,
+                'idempotency' => 'not_required',
+                'input_schema' => [
+                    'type' => 'object',
+                    'additionalProperties' => false,
+                    'required' => [],
+                    'properties' => [],
+                ],
+                'output_schema' => [
+                    'type' => 'object',
+                    'additionalProperties' => false,
+                    'required' => [
+                        'workspace_name',
+                        'products_total', 'products_truncated', 'products',
+                        'warehouses_total', 'warehouses_truncated', 'warehouses',
+                        'work_centers_total', 'work_centers_truncated', 'work_centers',
+                        'work_stations_total', 'work_stations_truncated', 'work_stations',
+                        'boms_total', 'boms_truncated', 'boms',
+                    ],
+                    'properties' => [
+                        'workspace_name' => ['type' => 'string', 'maxLength' => 180],
+                        'products_total' => ['type' => 'integer', 'minimum' => 0],
+                        'products_truncated' => ['type' => 'boolean'],
+                        'products' => [
+                            'type' => 'array',
+                            'maxItems' => 50,
+                            'items' => [
+                                'type' => 'object',
+                                'additionalProperties' => false,
+                                'required' => ['selector_id', 'sku', 'name', 'unit', 'unit_id'],
+                                'properties' => [
+                                    'selector_id' => ['type' => 'integer', 'minimum' => 1],
+                                    'sku' => ['type' => 'string', 'maxLength' => 100],
+                                    'name' => ['type' => 'string', 'maxLength' => 180],
+                                    'unit' => ['type' => 'string', 'maxLength' => 40],
+                                    'unit_id' => ['type' => 'integer', 'minimum' => 1],
+                                ],
+                            ],
+                        ],
+                        'warehouses_total' => ['type' => 'integer', 'minimum' => 0],
+                        'warehouses_truncated' => ['type' => 'boolean'],
+                        'warehouses' => [
+                            'type' => 'array',
+                            'maxItems' => 50,
+                            'items' => [
+                                'type' => 'object',
+                                'additionalProperties' => false,
+                                'required' => ['selector_id', 'code', 'name'],
+                                'properties' => [
+                                    'selector_id' => ['type' => 'integer', 'minimum' => 1],
+                                    'code' => ['type' => 'string', 'maxLength' => 64],
+                                    'name' => ['type' => 'string', 'maxLength' => 180],
+                                ],
+                            ],
+                        ],
+                        'work_centers_total' => ['type' => 'integer', 'minimum' => 0],
+                        'work_centers_truncated' => ['type' => 'boolean'],
+                        'work_centers' => [
+                            'type' => 'array',
+                            'maxItems' => 50,
+                            'items' => [
+                                'type' => 'object',
+                                'additionalProperties' => false,
+                                'required' => ['selector_id', 'code', 'name', 'minutes_per_shift', 'shifts_per_day'],
+                                'properties' => [
+                                    'selector_id' => ['type' => 'integer', 'minimum' => 1],
+                                    'code' => ['type' => 'string', 'maxLength' => 64],
+                                    'name' => ['type' => 'string', 'maxLength' => 160],
+                                    'minutes_per_shift' => ['type' => 'integer', 'minimum' => 1, 'maximum' => 1440],
+                                    'shifts_per_day' => ['type' => 'integer', 'minimum' => 1, 'maximum' => 4],
+                                ],
+                            ],
+                        ],
+                        'work_stations_total' => ['type' => 'integer', 'minimum' => 0],
+                        'work_stations_truncated' => ['type' => 'boolean'],
+                        'work_stations' => [
+                            'type' => 'array',
+                            'maxItems' => 50,
+                            'items' => [
+                                'type' => 'object',
+                                'additionalProperties' => false,
+                                'required' => ['selector_id', 'work_center_id', 'code', 'name'],
+                                'properties' => [
+                                    'selector_id' => ['type' => 'integer', 'minimum' => 1],
+                                    'work_center_id' => ['type' => 'integer', 'minimum' => 1],
+                                    'code' => ['type' => 'string', 'maxLength' => 64],
+                                    'name' => ['type' => 'string', 'maxLength' => 160],
+                                ],
+                            ],
+                        ],
+                        'boms_total' => ['type' => 'integer', 'minimum' => 0],
+                        'boms_truncated' => ['type' => 'boolean'],
+                        'boms' => [
+                            'type' => 'array',
+                            'maxItems' => 50,
+                            'items' => [
+                                'type' => 'object',
+                                'additionalProperties' => false,
+                                'required' => [
+                                    'selector_id', 'product_selector_id', 'product_name', 'sku',
+                                    'version', 'status', 'output_quantity', 'yield_percent', 'allowed_scrap_percent',
+                                ],
+                                'properties' => [
+                                    'selector_id' => ['type' => 'integer', 'minimum' => 1],
+                                    'product_selector_id' => ['type' => 'integer', 'minimum' => 1],
+                                    'product_name' => ['type' => 'string', 'maxLength' => 180],
+                                    'sku' => ['type' => 'string', 'maxLength' => 100],
+                                    'version' => ['type' => 'integer', 'minimum' => 1],
+                                    'status' => ['type' => 'string', 'maxLength' => 24],
+                                    'output_quantity' => ['type' => 'string', 'maxLength' => 40],
+                                    'yield_percent' => ['type' => 'string', 'maxLength' => 40],
+                                    'allowed_scrap_percent' => ['type' => 'string', 'maxLength' => 40],
+                                    'valid_from' => ['type' => 'string', 'maxLength' => 10],
+                                    'valid_until' => ['type' => 'string', 'maxLength' => 10],
+                                ],
+                            ],
+                        ],
+                    ],
+                ],
+            ],
+            [
                 'key' => 'manufacturing.orders.read',
                 'version' => '1.0.0',
                 'description' => 'Read a bounded list of production orders visible to the active workspace member, using the existing manufacturing service and branch scope.',
@@ -3002,6 +3132,7 @@ final class ActionsToolProvider implements ExecutableAiToolProvider
             'projects.progress.report.details.read' => $this->previewProjectProgressReportDetails($arguments, $trustedContext),
             'projects.project.create' => $this->previewProjectCreation($arguments, $trustedContext),
             'manufacturing.orders.read' => $this->previewManufacturingOrders($trustedContext),
+            'manufacturing.reference_data.read' => $this->previewManufacturingReferenceData($trustedContext),
             'manufacturing.order.details.read' => $this->previewManufacturingOrderDetails($arguments, $trustedContext),
             'workspace.branch.create' => $this->previewBranchCreation($arguments, $trustedContext),
             'store.catalog.products.read' => $this->previewStoreCatalogProducts($arguments, $trustedContext),
@@ -6159,6 +6290,106 @@ final class ActionsToolProvider implements ExecutableAiToolProvider
             'item_total' => $reportItems->count(),
             'items_truncated' => $reportItems->count() > count($items),
             'items' => $items,
+        ];
+    }
+
+    /**
+     * Return model-only selectors from the same authorized manufacturing page source.
+     * Raw branch IDs, calendar internals, inventory balances, costing and financial data
+     * are intentionally excluded from this contract.
+     *
+     * @param array<string, mixed> $trustedContext
+     * @return array<string, mixed>
+     */
+    private function previewManufacturingReferenceData(array $trustedContext): array
+    {
+        [$actor, , $workspace] = $this->trustedModels($trustedContext);
+        $this->assertCurrentWorkspace($workspace);
+
+        $data = $this->manufacturing->pageData((int) $workspace->getKey(), $actor);
+        $limit = 50;
+        $products = collect($data['products'] ?? [])
+            ->filter(static fn (object $product): bool => (int) ($product->unit_id ?? 0) > 0)
+            ->values();
+        $warehouses = collect($data['warehouses'] ?? []);
+        $centers = collect($data['workCenters'] ?? []);
+        $stations = collect($data['workStations'] ?? []);
+        $boms = collect($data['boms'] ?? []);
+
+        $toText = static fn (mixed $value, int $max = 180): string => mb_substr(
+            trim((string) ($value ?? '')),
+            0,
+            $max,
+            'UTF-8',
+        );
+
+        $productRows = $products->take($limit)->map(static fn (object $product): array => [
+            'selector_id' => (int) $product->id,
+            'sku' => $toText($product->sku ?? '', 100),
+            'name' => $toText($product->name ?? ''),
+            'unit' => $toText($product->unit ?? '', 40),
+            'unit_id' => (int) $product->unit_id,
+        ])->values()->all();
+
+        $warehouseRows = $warehouses->take($limit)->map(static fn (object $warehouse): array => [
+            'selector_id' => (int) $warehouse->id,
+            'code' => $toText($warehouse->code ?? '', 64),
+            'name' => $toText($warehouse->name ?? ''),
+        ])->values()->all();
+
+        $centerRows = $centers->take($limit)->map(static fn (object $center): array => [
+            'selector_id' => (int) $center->id,
+            'code' => $toText($center->code ?? '', 64),
+            'name' => $toText($center->name ?? '', 160),
+            'minutes_per_shift' => max(1, min(1440, (int) ($center->minutes_per_shift ?? 480))),
+            'shifts_per_day' => max(1, min(4, (int) ($center->shifts_per_day ?? 1))),
+        ])->values()->all();
+
+        $stationRows = $stations->take($limit)->map(static fn (object $station): array => [
+            'selector_id' => (int) $station->id,
+            'work_center_id' => (int) $station->work_center_id,
+            'code' => $toText($station->code ?? '', 64),
+            'name' => $toText($station->name ?? '', 160),
+        ])->values()->all();
+
+        $bomRows = $boms->take($limit)->map(static function (object $bom) use ($toText): array {
+            $row = [
+                'selector_id' => (int) $bom->id,
+                'product_selector_id' => (int) $bom->product_id,
+                'product_name' => $toText($bom->product_name ?? ''),
+                'sku' => $toText($bom->sku ?? '', 100),
+                'version' => max(1, (int) ($bom->version ?? 1)),
+                'status' => $toText($bom->status ?? '', 24),
+                'output_quantity' => $this->fixedDecimal($bom->output_quantity ?? '0'),
+                'yield_percent' => $this->fixedDecimal($bom->yield_percent ?? '0'),
+                'allowed_scrap_percent' => $this->fixedDecimal($bom->allowed_scrap_percent ?? '0'),
+            ];
+            foreach (['valid_from', 'valid_until'] as $dateField) {
+                if (($bom->{$dateField} ?? null) !== null) {
+                    $row[$dateField] = $toText($bom->{$dateField}, 10);
+                }
+            }
+
+            return $row;
+        })->values()->all();
+
+        return [
+            'workspace_name' => $toText($data['workspace']['name'] ?? ''),
+            'products_total' => $products->count(),
+            'products_truncated' => $products->count() > count($productRows),
+            'products' => $productRows,
+            'warehouses_total' => $warehouses->count(),
+            'warehouses_truncated' => $warehouses->count() > count($warehouseRows),
+            'warehouses' => $warehouseRows,
+            'work_centers_total' => $centers->count(),
+            'work_centers_truncated' => $centers->count() > count($centerRows),
+            'work_centers' => $centerRows,
+            'work_stations_total' => $stations->count(),
+            'work_stations_truncated' => $stations->count() > count($stationRows),
+            'work_stations' => $stationRows,
+            'boms_total' => $boms->count(),
+            'boms_truncated' => $boms->count() > count($bomRows) || $boms->count() >= 100,
+            'boms' => $bomRows,
         ];
     }
 

@@ -118,6 +118,88 @@ class ManufacturingOrdersReadToolTest extends TestCase
         $this->assertArrayNotHasKey('events', $details);
     }
 
+    public function test_manufacturing_reference_reads_return_bounded_model_only_selectors(): void
+    {
+        [$tenant, $workspace, $context] = $this->createBusinessContext();
+        $owner = $context['user'];
+        $operations = app(SharedOperationsService::class);
+        $manufacturing = app(ManufacturingService::class);
+
+        $finishedProductId = $operations->storeProduct($workspace->getKey(), $owner, [
+            'idempotency_key' => 'ai-reference-finished-product-0001',
+            'sku' => 'AI-REF-FG-001',
+            'name' => 'محصول نهایی مرجع',
+            'type' => 'product',
+            'unit' => 'عدد',
+            'track_inventory' => true,
+        ]);
+        $rawProductId = $operations->storeProduct($workspace->getKey(), $owner, [
+            'idempotency_key' => 'ai-reference-raw-product-0001',
+            'sku' => 'AI-REF-RAW-001',
+            'name' => 'ماده اولیه مرجع',
+            'type' => 'product',
+            'unit' => 'عدد',
+            'track_inventory' => true,
+        ]);
+        $rawProduct = DB::table('operations_products')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('id', $rawProductId)
+            ->firstOrFail();
+        $warehouseId = $operations->storeWarehouse($workspace->getKey(), $owner, [
+            'code' => 'AI-REF-WH-001',
+            'name' => 'انبار مرجع',
+        ]);
+        $centerId = $manufacturing->storeWorkCenter($workspace->getKey(), $owner, [
+            'name' => 'خط تولید مرجع',
+            'minutes_per_shift' => 480,
+            'shifts_per_day' => 2,
+            'idempotency_key' => 'ai-reference-work-center-0001',
+        ]);
+        $stationId = $manufacturing->storeWorkStation($workspace->getKey(), $centerId, $owner, [
+            'name' => 'ایستگاه مونتاژ مرجع',
+            'idempotency_key' => 'ai-reference-work-station-0001',
+        ]);
+        $bomId = $manufacturing->storeBom($workspace->getKey(), $owner, [
+            'product_id' => $finishedProductId,
+            'output_quantity' => '1.0000',
+            'yield_percent' => '98.0000',
+            'allowed_scrap_percent' => '2.0000',
+            'items' => [[
+                'product_id' => $rawProductId,
+                'unit_id' => (int) $rawProduct->unit_id,
+                'quantity' => '1.0000',
+                'scrap_percent' => '0.0000',
+                'supply_mode' => 'stock',
+            ]],
+            'idempotency_key' => 'ai-reference-bom-create-0001',
+        ]);
+        $manufacturing->approveBom($workspace->getKey(), $owner, $bomId);
+
+        $result = app(ToolRegistry::class)->preview('manufacturing.reference_data.read', [], $context);
+        $this->assertSame($workspace->name, $result['workspace_name']);
+        $this->assertSame($finishedProductId, $result['products'][0]['selector_id']);
+        $this->assertSame((int) $rawProduct->unit_id, $result['products'][0]['unit_id']);
+        $this->assertSame($warehouseId, $result['warehouses'][0]['selector_id']);
+        $this->assertSame($centerId, $result['work_centers'][0]['selector_id']);
+        $this->assertSame(480, $result['work_centers'][0]['minutes_per_shift']);
+        $this->assertSame($stationId, $result['work_stations'][0]['selector_id']);
+        $this->assertSame($centerId, $result['work_stations'][0]['work_center_id']);
+        $this->assertSame($bomId, $result['boms'][0]['selector_id']);
+        $this->assertSame($finishedProductId, $result['boms'][0]['product_selector_id']);
+        $this->assertSame('approved', $result['boms'][0]['status']);
+
+        foreach (['products', 'warehouses', 'work_centers', 'work_stations', 'boms'] as $section) {
+            $this->assertArrayNotHasKey('branch_id', $result[$section][0] ?? []);
+            $this->assertArrayNotHasKey('tenant_id', $result[$section][0] ?? []);
+            $this->assertArrayNotHasKey('workspace_id', $result[$section][0] ?? []);
+        }
+        $this->assertArrayNotHasKey('inventory_balance', $result['products'][0]);
+        $this->assertArrayNotHasKey('capacity_overrides', $result['work_centers'][0]);
+        $this->assertArrayNotHasKey('costing_policy', $result);
+        $this->assertArrayNotHasKey('financial_accounts', $result);
+    }
+
     public function test_user_without_tenant_membership_cannot_read_production_orders(): void
     {
         [$tenant, $workspace] = $this->createBusinessContext();
