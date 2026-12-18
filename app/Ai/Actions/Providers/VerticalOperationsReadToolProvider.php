@@ -750,6 +750,8 @@ final class VerticalOperationsReadToolProvider implements AiToolProvider
                     ->all();
 
                 return [
+                    'selector_id' => (int) data_get($order, 'id', 0),
+                    'revision' => (int) data_get($order, 'revision', 0),
                     'channel' => $this->safeLabel(data_get($order, 'channel')),
                     'status' => $this->safeLabel(data_get($order, 'status')),
                     'created_at' => $this->safeLabel(data_get($order, 'created_at')),
