@@ -69,7 +69,7 @@ final class PlatformArticleAdminController extends Controller
                         'caption' => $asset->caption,
                         'preview_url' => '/admin/growth/media/'.$asset->id.'/preview',
                     ])
-                    ->values(),
+                    ->values()
                 : [],
             'stats' => [
                 'total' => $tableReady ? PlatformArticle::query()->count() : 0,
