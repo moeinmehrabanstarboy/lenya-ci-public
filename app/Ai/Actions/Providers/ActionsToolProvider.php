@@ -182,7 +182,7 @@ final class ActionsToolProvider implements ExecutableAiToolProvider
             [
                 'key' => 'finance.accounts.read',
                 'version' => '1.0.0',
-                'description' => 'Read a bounded directory of financial accounts in the active workspace. Return account_id and expected_updated_at as model-only selectors plus name, type, currency and active state. Never expose bank institution names, account numbers, reference hints or balances.',
+                'description' => 'Read a bounded directory of financial accounts in the active workspace. Return account_id and expected_revision as model-only selectors plus name, type, currency and active state. Never expose bank institution names, account numbers, reference hints or balances.',
                 'operation' => 'read',
                 'permissions' => ['finance.view'],
                 'scope' => 'workspace',
@@ -210,14 +210,14 @@ final class ActionsToolProvider implements ExecutableAiToolProvider
                             'items' => [
                                 'type' => 'object',
                                 'additionalProperties' => false,
-                                'required' => ['account_id', 'name', 'type', 'currency', 'is_active', 'expected_updated_at'],
+                                'required' => ['account_id', 'name', 'type', 'currency', 'is_active', 'expected_revision'],
                                 'properties' => [
                                     'account_id' => ['type' => 'integer', 'minimum' => 1],
                                     'name' => ['type' => 'string', 'maxLength' => 180],
                                     'type' => ['type' => 'string', 'maxLength' => 40],
                                     'currency' => ['type' => 'string', 'pattern' => '/^[A-Z]{3}$/'],
                                     'is_active' => ['type' => 'boolean'],
-                                    'expected_updated_at' => ['type' => 'string', 'format' => 'date-time', 'maxLength' => 40],
+                                    'expected_revision' => ['type' => 'string', 'pattern' => '/^[a-f0-9]{64}$/', 'maxLength' => 64],
                                 ],
                             ],
                         ],
@@ -270,10 +270,10 @@ final class ActionsToolProvider implements ExecutableAiToolProvider
                 'input_schema' => [
                     'type' => 'object',
                     'additionalProperties' => false,
-                    'required' => ['account_id', 'expected_updated_at', 'name', 'type', 'currency'],
+                    'required' => ['account_id', 'expected_revision', 'name', 'type', 'currency'],
                     'properties' => [
                         'account_id' => ['type' => 'integer', 'minimum' => 1],
-                        'expected_updated_at' => ['type' => 'string', 'format' => 'date-time', 'maxLength' => 40],
+                        'expected_revision' => ['type' => 'string', 'format' => 'date-time', 'maxLength' => 40],
                         'name' => ['type' => 'string', 'minLength' => 1, 'maxLength' => 120],
                         'type' => ['type' => 'string', 'enum' => ['cash', 'bank', 'wallet', 'other']],
                         'currency' => ['type' => 'string', 'pattern' => '/^[A-Z]{3}$/'],
@@ -300,10 +300,10 @@ final class ActionsToolProvider implements ExecutableAiToolProvider
                 'input_schema' => [
                     'type' => 'object',
                     'additionalProperties' => false,
-                    'required' => ['account_id', 'expected_updated_at', 'is_active'],
+                    'required' => ['account_id', 'expected_revision', 'is_active'],
                     'properties' => [
                         'account_id' => ['type' => 'integer', 'minimum' => 1],
-                        'expected_updated_at' => ['type' => 'string', 'format' => 'date-time', 'maxLength' => 40],
+                        'expected_revision' => ['type' => 'string', 'format' => 'date-time', 'maxLength' => 40],
                         'is_active' => ['type' => 'boolean'],
                     ],
                 ],
@@ -2723,10 +2723,10 @@ final class ActionsToolProvider implements ExecutableAiToolProvider
             $actor,
             $account->branch_id === null ? null : (int) $account->branch_id,
         );
-        $expected = (string) ($arguments['expected_updated_at'] ?? '');
-        $revision = $account->updated_at?->format('Y-m-d\\TH:i:s.uP') ?? '';
-        if ($expected === '' || ! hash_equals($revision, $expected)) {
-            throw ValidationException::withMessages(['expected_updated_at' => 'نسخه حساب مالی تغییر کرده است؛ فهرست را تازه‌سازی کنید.']);
+        $expected = (string) ($arguments['expected_revision'] ?? '');
+        $revision = $account->revisionFingerprint();
+        if (preg_match('/^[a-f0-9]{64}$/', $expected) !== 1 || ! hash_equals($revision, $expected)) {
+            throw ValidationException::withMessages(['expected_revision' => 'نسخه حساب مالی تغییر کرده است؛ فهرست را تازه‌سازی کنید.']);
         }
 
         $name = trim((string) ($arguments['name'] ?? ''));
@@ -2781,10 +2781,10 @@ final class ActionsToolProvider implements ExecutableAiToolProvider
             $account->branch_id === null ? null : (int) $account->branch_id,
         );
 
-        $expected = (string) ($arguments['expected_updated_at'] ?? '');
-        $revision = $account->updated_at?->format('Y-m-d\\TH:i:s.uP') ?? '';
+        $expected = (string) ($arguments['expected_revision'] ?? '');
+        $revision = $account->revisionFingerprint() ?? '';
         if ($expected === '' || ! hash_equals($revision, $expected)) {
-            throw ValidationException::withMessages(['expected_updated_at' => 'نسخه حساب مالی تغییر کرده است؛ فهرست را تازه‌سازی کنید.']);
+            throw ValidationException::withMessages(['expected_revision' => 'نسخه حساب مالی تغییر کرده است؛ فهرست را تازه‌سازی کنید.']);
         }
 
         return [
@@ -2833,7 +2833,7 @@ final class ActionsToolProvider implements ExecutableAiToolProvider
             'branch_id' => $branchId,
             'institution_name' => $account->institution_name,
             'reference_hint' => $account->reference_hint,
-        ], (string) $arguments['expected_updated_at']);
+        ], (string) $arguments['expected_revision']);
 
         return $this->financialAccountResult($updated);
     }
@@ -2852,7 +2852,7 @@ final class ActionsToolProvider implements ExecutableAiToolProvider
             $account,
             $actor,
             (bool) $arguments['is_active'],
-            (string) $arguments['expected_updated_at'],
+            (string) $arguments['expected_revision'],
         );
 
         return $this->financialAccountResult($updated);
@@ -2999,7 +2999,7 @@ final class ActionsToolProvider implements ExecutableAiToolProvider
                 'type' => (string) $account->type,
                 'currency' => (string) $account->currency,
                 'is_active' => (bool) $account->is_active,
-                'expected_updated_at' => $account->updated_at?->format('Y-m-d\\TH:i:s.uP') ?? '',
+                'expected_revision' => $account->updated_at?->format('Y-m-d\\TH:i:s.uP') ?? '',
             ])
             ->values()
             ->all();
