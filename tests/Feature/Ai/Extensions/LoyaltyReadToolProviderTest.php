@@ -13,6 +13,7 @@ use App\Services\Workspaces\CreateBusinessWorkspace;
 use App\Support\Tenancy\CurrentTenant;
 use App\Support\Workspaces\CurrentWorkspace;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Queue;
 use Illuminate\Support\Str;
 use Tests\TestCase;
@@ -65,7 +66,7 @@ final class LoyaltyReadToolProviderTest extends TestCase
             'points_expire_days' => 365,
             'is_active' => true,
         ]);
-        $loyalty->storeTier($workspace->getKey(), $owner, [
+        $tierId = $loyalty->storeTier($workspace->getKey(), $owner, [
             'code' => 'GOLD',
             'name' => 'طلایی',
             'minimum_points' => 100,
@@ -83,7 +84,12 @@ final class LoyaltyReadToolProviderTest extends TestCase
             'usage_limit' => 20,
             'is_active' => true,
         ]);
-        $loyalty->enroll($workspace->getKey(), $partyId, $owner);
+        $membershipId = $loyalty->enroll($workspace->getKey(), $partyId, $owner);
+        DB::table('loyalty_memberships')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('id', $membershipId)
+            ->update(['tier_id' => $tierId]);
 
         $conversation = AiConversation::query()->create([
             'user_id' => $owner->getKey(),
