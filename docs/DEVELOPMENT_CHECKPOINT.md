@@ -512,3 +512,15 @@
   - No local WAMP build or visual/manual browser session has been run from this environment.
 - Latest observed code commit: `fa2d0da8c3074e4f58f5c19ffe5b3ea5a79d1a3e` on `development`. `main` remains `0339f608ea3055254128e7008210a1311838a14d`; no merge, rebase or cherry-pick.
 - Next: complete exact-head SQLite/MySQL/security and browser QA; then user can pull `development` locally and run the frontend build. These UI-only changes introduce no database migration.
+
+
+### Browser fixture compatibility and final validation follow-up — 2026-12-18
+
+- A Fakap browser run on the code-equivalent UI revision initially failed before rendering any page. The captured exception was `Cannot read properties of undefined (reading 'unreadCount')` in the shared notification center because the isolated Fakap Inertia fixture omitted the globally shared `announcements` prop.
+- Corrected only `tests/Browser/Fakap/harness.tsx` to include the expected empty shape `announcements: { unreadCount: 0, recent: [] }`; no production notification logic or workspace data was changed.
+- Fixture repair commit: `459b726f452155796d6dbcf8104d8c8bc376555c`.
+- On the final UI code commit `fa2d0da8c3074e4f58f5c19ffe5b3ea5a79d1a3e`, the fresh Security audit passed. The formatter passed on the TypeScript-fix commit and produced the final Oxfmt-only code commit. The Settings browser run passed on code-equivalent source.
+- For fixture repair commit `459b726f452155796d6dbcf8104d8c8bc376555c`: security audit passed; Fakap dashboard/pricing browser QA was still running after dependency installation and Vite startup; full SQLite/PHPUnit and MySQL 8.4 validation were still in progress/pending at last poll.
+- The previous Fakap failure is recorded as a test-fixture bootstrap issue, not as evidence of a skeleton-rendering defect. Do not mark the rerun passed until its workflow result completes.
+- Latest development code + fixture HEAD at this checkpoint: `459b726f452155796d6dbcf8104d8c8bc376555c`. Main remains `0339f608ea3055254128e7008210a1311838a14d`; no merge, rebase or cherry-pick.
+- Local WAMP visual confirmation remains outstanding. The changes are frontend/test-only; no migration is required.
