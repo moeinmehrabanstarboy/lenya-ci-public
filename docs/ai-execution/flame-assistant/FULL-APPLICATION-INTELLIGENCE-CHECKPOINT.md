@@ -1309,3 +1309,51 @@ Each action uses strict input schemas, requires expected revision and reason, pr
 5. Measure serialized tool definitions and context against the configured local model context window, then prepare the WAMP local handoff.
 
 **Status:** project and payroll read coverage expanded; tests added but intentionally deferred. Full page/operation coverage, persistent multi-step workflows and final verification remain incomplete. Keep PR #166 Draft/unmerged and leave `development` / `main` untouched.
+
+
+## Continued implementation — bounded multi-action preview orchestration — 2026-12-18
+
+### Current Git state
+- Work branch: `feature/flame-full-application-intelligence`.
+- Feature HEAD before this checkpoint update: `3a5770fa4a0830e36a29720d364fb0059baa7f54`.
+- PR #166 remains open, Draft and unmerged, targeting `development`.
+- `development` HEAD at audit: `6031fbb94d8248dbbee8f9f93d3ec3a065282dec`; feature is 397 commits ahead / 395 behind and remains divergent. Do not merge or rebase.
+- `main` remains `0339f608ea3055254128e7008210a1311838a14d`; no write to `main` or `development`.
+
+### Multi-action planning now implemented
+- Added `AI_MAX_WRITE_PREVIEWS=3` (configurable; bounded to 1–3) separately from the five-call read-only budget.
+- Orchestrator can now prepare up to three independent write previews in one assistant turn. Each preview is still a pending `AiActionRun` and requires its own explicit approval; no write is executed automatically.
+- The model is explicitly told not to prepare dependent actions that need the result of a pending action. Those steps must wait until approval and execution. Form-draft and navigation handoffs are kept separate from a pending multi-preview response.
+- ChatGateway accumulates all preview events, persists them as `metadata.action_previews`, preserves the first preview in the legacy `action_preview` field, and replays every preview on request retry. If generation is interrupted after previews were created, the prepared previews are finalized and preserved instead of becoming invisible orphaned pending actions.
+- Frontend message types, stream handling, hydration and assistant message rendering now support multiple action preview cards.
+- Chat action idempotency now includes tool key and canonical argument fingerprint, allowing distinct operations in the same request while keeping retries of the same operation idempotent.
+- Added feature tests for two independent previews in one request, replay without duplicate creation or execution, and per-operation idempotency. Tests are intentionally not run yet.
+
+### Files changed in this tranche
+- `.env.example`
+- `config/ai.php`
+- `app/Ai/Actions/ActionLifecycleService.php`
+- `app/Ai/Core/Orchestration/Orchestrator.php`
+- `app/Ai/Core/Gateway/ChatGateway.php`
+- `resources/js/lib/ai/types.ts`
+- `resources/js/hooks/ai/use-ai-chat.ts`
+- `resources/js/components/ai/assistant-message.tsx`
+- `tests/Feature/Ai/Actions/ActionLifecycleTest.php`
+- `tests/Feature/Ai/MultiActionPreviewOrchestrationTest.php`
+- `docs/flame/ACTION_CATALOG.md`
+- This checkpoint.
+
+### Validation policy and CI
+- No local tests or build commands have been run in this tranche, per instruction to defer testing until implementation is complete.
+- GitHub Actions on exact code SHA `3a5770fa4a0830e36a29720d364fb0059baa7f54` were pending/in progress at last poll: tests pending, AI browser validation in progress, security audit in progress, MySQL in progress. No result is claimed as passed.
+- Browser, TypeScript build, PHP syntax, SQLite/MySQL and security validation remain part of the final verification pass.
+
+### Remaining implementation
+1. Continue auditing all 131 page modules and their actual operations; current 86 navigation destinations and 88 static tool keys are not full page/operation coverage.
+2. Add the remaining safe reads and writes for POS/cash operations, cheque/finance, tax/fiscal-memory, project contracts/valuations, payroll and other vertical detail gaps through existing authorized domain services.
+3. Add persistent workflow state for dependent multi-step tasks: step graph, saved progress, approval pauses, post-execution result handoff, per-step authorization, retries, audit, failure recovery and safe compensation. The new multi-preview capability handles independent actions only; it is not yet a full persistent workflow engine.
+4. Keep high-impact operations (payments, posting, payroll approvals/payments, tax submission/credentials, external messaging, destructive actions, account security and secrets) behind explicit human approval or human-only controls.
+5. After implementation is complete, run focused feature/unit tests, full SQLite suite, MySQL suite, browser/action lifecycle, frontend build and security checks; fix all failures and record exact results.
+6. Measure actual serialized model context/tool definitions against the configured local model context window and prepare WAMP handoff after final verification.
+
+**Status:** independent multi-action preview planning and UI are implemented, with per-action approval preserved. Full 131-page operation coverage, dependent persistent workflow execution and final tests/acceptance remain incomplete. Keep PR #166 Draft/unmerged; leave `development` and `main` untouched.
