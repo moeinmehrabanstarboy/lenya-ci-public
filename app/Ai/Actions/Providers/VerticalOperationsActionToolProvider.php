@@ -38,7 +38,7 @@ final class VerticalOperationsActionToolProvider implements ExecutableAiToolProv
         'restaurant.menu_item.update' => ['module' => 'restaurant', 'permission' => 'restaurant.manage', 'service' => 'restaurant', 'title' => 'ویرایش آیتم منو'],
         'restaurant.modifier_group.create' => ['module' => 'restaurant', 'permission' => 'restaurant.manage', 'service' => 'restaurant', 'title' => 'ایجاد گروه افزودنی منو'],
         'restaurant.modifier.create' => ['module' => 'restaurant', 'permission' => 'restaurant.manage', 'service' => 'restaurant', 'title' => 'ایجاد افزودنی منو'],
-        'restaurant.menu_modifier.transition' => ['module' => 'restaurant', 'permission' => 'restaurant.manage', 'service' => 'restaurant', 'title' => 'تغییر وضعیت گروه یا افزودنی منو'],
+        'restaurant.menu_state.transition' => ['module' => 'restaurant', 'permission' => 'restaurant.manage', 'service' => 'restaurant', 'title' => 'تغییر وضعیت گروه یا افزودنی منو'],
         'gaming.tariff.create' => ['module' => 'gaming', 'permission' => 'gaming.manage', 'service' => 'gaming', 'title' => 'ایجاد تعرفه بازی'],
         'gaming.tariff.update' => ['module' => 'gaming', 'permission' => 'gaming.manage', 'service' => 'gaming', 'title' => 'ویرایش تعرفه شعبه'],
         'gaming.tariff.status.set' => ['module' => 'gaming', 'permission' => 'gaming.manage', 'service' => 'gaming', 'title' => 'فعال یا غیرفعال‌کردن تعرفه شعبه'],
@@ -143,7 +143,7 @@ final class VerticalOperationsActionToolProvider implements ExecutableAiToolProv
             'restaurant.menu_item.create' => (string) $arguments['name'],
             'restaurant.menu_item.update' => (string) $arguments['name'],
             'restaurant.modifier_group.create', 'restaurant.modifier.create' => (string) $arguments['name'],
-            'restaurant.menu_modifier.transition' => $this->menuModifierPreviewSubject($tenant, $workspace, $arguments),
+            'restaurant.menu_state.transition' => $this->menuConfigurationPreviewSubject($tenant, $workspace, $arguments),
             'gaming.tariff.create' => (string) $arguments['name'],
             'gaming.tariff.update' => $this->gamingTariffPreviewSubject($tenant, $workspace, $branchId, $arguments),
             'gaming.tariff.status.set' => $this->gamingTariffPreviewSubject($tenant, $workspace, $branchId, $arguments),
@@ -265,7 +265,7 @@ final class VerticalOperationsActionToolProvider implements ExecutableAiToolProv
             'restaurant.menu_item.create' => $this->restaurant->createMenuItem($workspaceId, $branchId, $actor, $arguments),
             'restaurant.modifier_group.create' => $this->restaurant->createModifierGroup($workspaceId, $branchId, $actor, (string) $arguments['name'], (int) ($arguments['min_selections'] ?? 0), (int) $arguments['max_selections']),
             'restaurant.modifier.create' => $this->restaurant->createModifier($workspaceId, $branchId, $actor, (int) $arguments['group_id'], (string) $arguments['name'], (string) $arguments['price_delta']),
-            'restaurant.menu_modifier.transition' => (function () use ($workspaceId, $branchId, $actor, $arguments, $key): int {
+            'restaurant.menu_state.transition' => (function () use ($workspaceId, $branchId, $actor, $arguments, $key): int {
                 $this->restaurant->transitionMenuState($workspaceId, $branchId, $actor, (string) $arguments['subject_type'], (int) $arguments['subject_id'], (int) $arguments['expected_revision'], (string) $arguments['next_status'], $key);
 
                 return (int) $arguments['subject_id'];
@@ -337,7 +337,7 @@ final class VerticalOperationsActionToolProvider implements ExecutableAiToolProv
             'restaurant.menu_item.create' => (string) $arguments['name'],
             'restaurant.menu_item.update' => (string) $arguments['name'],
             'restaurant.modifier_group.create', 'restaurant.modifier.create' => (string) $arguments['name'],
-            'restaurant.menu_modifier.transition' => $arguments['subject_type'] === 'modifier_group' ? 'گروه افزودنی' : 'افزودنی منو',
+            'restaurant.menu_state.transition' => match ($arguments['subject_type']) { 'menu_category' => 'دسته منو', 'menu_item' => 'آیتم منو', 'modifier_group' => 'گروه افزودنی', default => 'افزودنی منو' },
             'gaming.tariff.create', 'gaming.tariff.update' => (string) $arguments['name'],
             'gaming.tariff.status.set' => $this->gamingTariffName($tenant, $workspace, $branchId, (int) $recordId),
             'gaming.time_package.create' => (string) $arguments['name'],
@@ -428,11 +428,13 @@ final class VerticalOperationsActionToolProvider implements ExecutableAiToolProv
         return mb_substr((string) $station->name, 0, 120, 'UTF-8');
     }
 
-    private function menuModifierPreviewSubject(Tenant $tenant, Workspace $workspace, array $arguments): string
+    private function menuConfigurationPreviewSubject(Tenant $tenant, Workspace $workspace, array $arguments): string
     {
         $subjectType = (string) ($arguments['subject_type'] ?? '');
         $subjectId = (int) ($arguments['subject_id'] ?? 0);
         $definition = match ($subjectType) {
+            'menu_category' => ['table' => 'restaurant_menu_categories', 'states' => ['active', 'inactive']],
+            'menu_item' => ['table' => 'restaurant_menu_items', 'states' => ['available', 'unavailable']],
             'modifier_group' => ['table' => 'restaurant_modifier_groups', 'states' => ['active', 'inactive']],
             'modifier' => ['table' => 'restaurant_modifiers', 'states' => ['available', 'unavailable']],
             default => null,
@@ -850,10 +852,10 @@ final class VerticalOperationsActionToolProvider implements ExecutableAiToolProv
                     'price_delta' => ['type' => 'string', 'pattern' => '^(?:0|[1-9][0-9]{0,15})(?:\\.[0-9]{1,4})?$'],
                 ],
             ],
-            'restaurant.menu_modifier.transition' => [
+            'restaurant.menu_state.transition' => [
                 'required' => ['subject_type', 'subject_id', 'expected_revision', 'next_status'],
                 'properties' => [
-                    'subject_type' => ['type' => 'string', 'enum' => ['modifier_group', 'modifier']],
+                    'subject_type' => ['type' => 'string', 'enum' => ['menu_category', 'menu_item', 'modifier_group', 'modifier']],
                     'subject_id' => ['type' => 'integer', 'minimum' => 1],
                     'expected_revision' => ['type' => 'integer', 'minimum' => 1],
                     'next_status' => ['type' => 'string', 'enum' => ['active', 'inactive', 'available', 'unavailable']],
