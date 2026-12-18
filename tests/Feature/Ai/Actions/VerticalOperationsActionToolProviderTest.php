@@ -1104,6 +1104,19 @@ final class VerticalOperationsActionToolProviderTest extends TestCase
             ],
         );
 
+        $waitlistId = $restaurant->createWaitlistEntry(
+            (int) $workspace->getKey(),
+            (int) $branch->getKey(),
+            $owner,
+            [
+                'guest_name' => 'مهمان خصوصی صف',
+                'contact' => 'private-waitlist-contact',
+                'party_size' => 2,
+                'area_id' => $areaId,
+                'idempotency_key' => 'restaurant-waitlist-fixture-0001',
+            ],
+        );
+
         $read = app(VerticalOperationsReadToolProvider::class);
         $records = $read->preview('vertical.records.read', [
             'module' => 'restaurant',
@@ -1113,8 +1126,23 @@ final class VerticalOperationsActionToolProviderTest extends TestCase
         $reservation = collect($records)->firstWhere('selector_id', $reservationId);
 
         $this->assertNotNull($reservation);
+        $this->assertSame($reservationId, $reservation['selector_id']);
+        $this->assertSame(1, $reservation['revision']);
         $this->assertArrayNotHasKey('guest_name', $reservation);
         $this->assertArrayNotHasKey('contact', $reservation);
+
+        $waitlistRecords = $read->preview('vertical.records.read', [
+            'module' => 'restaurant',
+            'section' => 'waitlist',
+            'limit' => 20,
+        ], $context)['records'];
+        $waitlist = collect($waitlistRecords)->firstWhere('selector_id', $waitlistId);
+
+        $this->assertNotNull($waitlist);
+        $this->assertSame($waitlistId, $waitlist['selector_id']);
+        $this->assertSame(1, $waitlist['revision']);
+        $this->assertArrayNotHasKey('guest_name', $waitlist);
+        $this->assertArrayNotHasKey('contact', $waitlist);
 
         $definitions = app(VerticalOperationsActionToolProvider::class)->definitions($context);
         $keys = array_column($definitions, 'key');
