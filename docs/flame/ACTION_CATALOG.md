@@ -411,3 +411,7 @@ Three approval-gated actions are now registered: `finance.account.create`, `fina
 ## Gaming station lifecycle — 2026-12-18
 
 `gaming.station.update` and `gaming.station.transition` add approval-gated station configuration and maintenance status operations. Both require gaming.manage, an accessible gaming branch, expected station revision and trusted action idempotency. Updates are limited to stations without active sessions/reservations/assigned waitlist entries. Status transitions are limited to the service's available/needs_review/out_of_service graph and recheck active sessions/reservations/waitlist before execution. `VerticalOperationsActionToolProviderTest` covers update and needs_review transition; final test execution remains pending.
+
+## Selector and vertical lifecycle reconciliation — 2026-12-18
+
+The generic vertical.records.read tool now returns model-only area_id, table_id, station_id and revision selectors where corresponding approved follow-up actions exist. These selectors are never user-facing. PromptComposer explicitly directs the model to use them only with matching tools and to keep read/action branch context aligned with the server-resolved default accessible branch. Current catalog remains 108 keys / 67 writes.
