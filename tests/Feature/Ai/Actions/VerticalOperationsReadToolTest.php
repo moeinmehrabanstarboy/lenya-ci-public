@@ -75,7 +75,7 @@ final class VerticalOperationsReadToolTest extends TestCase
 
             $this->assertContains($case['tool_key'], $keys);
             $this->assertContains('vertical.records.read', $keys);
-            $expectedDefinitionCount = $case['business_type'] === 'gaming_center' ? 3 : 2;
+            $expectedDefinitionCount = in_array($case['business_type'], ['hotel', 'gaming_center'], true) ? 3 : 2;
             $this->assertCount($expectedDefinitionCount, $definitions, 'Only the current business profile may expose its own summary, detail and individually authorized aggregate tools.');
 
             $detailDefinition = collect($definitions)->firstWhere('key', 'vertical.records.read');
@@ -276,6 +276,105 @@ final class VerticalOperationsReadToolTest extends TestCase
         }
     }
 
+    public function test_hospitality_availability_read_returns_bounded_room_type_counts_and_authorized_rates(): void
+    {
+        [$owner, , $workspace, $branch, $context] = $this->createBusinessContext('hotel');
+        $hospitality = app(HospitalityService::class);
+        $roomTypeId = $hospitality->createRoomType(
+            (int) $workspace->getKey(),
+            (int) $branch->getKey(),
+            $owner,
+            [
+                'name' => 'اتاق ظرفیت‌سنجی',
+                'capacity' => 3,
+            ],
+        );
+        $hospitality->createRoom(
+            (int) $workspace->getKey(),
+            (int) $branch->getKey(),
+            $owner,
+            [
+                'room_type_id' => $roomTypeId,
+                'room_number' => 'AV-101',
+                'floor' => '1',
+            ],
+        );
+        $hospitality->createRate(
+            (int) $workspace->getKey(),
+            (int) $branch->getKey(),
+            $owner,
+            [
+                'room_type_id' => $roomTypeId,
+                'name' => 'نرخ ظرفیت‌سنجی',
+                'nightly_rate' => '125.0000',
+                'valid_from' => today()->toDateString(),
+                'valid_until' => today()->addDays(30)->toDateString(),
+                'minimum_nights' => 1,
+                'max_occupancy' => 3,
+            ],
+        );
+
+        $provider = app(VerticalOperationsReadToolProvider::class);
+        $keys = array_column($provider->definitions($context), 'key');
+        $this->assertContains('hospitality.availability.read', $keys);
+
+        $arrival = today()->addDays(2)->toDateString();
+        $departure = today()->addDays(4)->toDateString();
+        $result = $provider->preview('hospitality.availability.read', [
+            'arrival_date' => $arrival,
+            'departure_date' => $departure,
+            'guest_count' => 2,
+            'room_type_id' => $roomTypeId,
+        ], $context);
+
+        $this->assertSame('hospitality', $result['module']);
+        $this->assertSame($branch->name, $result['branch_name']);
+        $this->assertSame($arrival, $result['arrival_date']);
+        $this->assertSame($departure, $result['departure_date']);
+        $this->assertSame(2, $result['nights']);
+        $this->assertSame(2, $result['guest_count']);
+        $this->assertSame(1, $result['available_room_count']);
+        $this->assertSame(1, $result['room_types'][0]['available_rooms']);
+        $this->assertSame('اتاق ظرفیت‌سنجی', $result['room_types'][0]['room_type_name']);
+        $this->assertSame('نرخ ظرفیت‌سنجی', $result['room_types'][0]['rates'][0]['name']);
+
+        if ($result['rates_include_amounts']) {
+            $this->assertSame('125.0000', $result['room_types'][0]['rates'][0]['nightly_rate']);
+        } else {
+            $this->assertArrayNotHasKey('nightly_rate', $result['room_types'][0]['rates'][0]);
+        }
+
+        $encoded = json_encode($result, JSON_THROW_ON_ERROR | JSON_UNESCAPED_UNICODE);
+        foreach ([
+            'AV-101',
+            'room_id',
+            'room_number',
+            'selector_id',
+            'guest_name',
+            'guest_phone',
+            'guest_email',
+            'reservation_id',
+            'payment_method',
+            'ledger_entry_id',
+        ] as $forbidden) {
+            $this->assertStringNotContainsString($forbidden, $encoded);
+        }
+        $this->assertTrue($result['availability_is_snapshot']);
+        $this->assertStringContainsString('دوباره', $result['notice']);
+
+        try {
+            $provider->preview('hospitality.availability.read', [
+                'arrival_date' => $arrival,
+                'departure_date' => today()->addDays(36)->toDateString(),
+                'guest_count' => 2,
+                'room_type_id' => $roomTypeId,
+            ], $context);
+            $this->fail('A stay longer than 31 nights must be rejected before the domain query.');
+        } catch (\\Illuminate\\Validation\\ValidationException) {
+            $this->assertTrue(true);
+        }
+    }
+
     public function test_hospitality_folio_summary_exposes_status_counts_without_financial_or_guest_fields(): void
     {
         [, , , , $context] = $this->createBusinessContext('hotel');
@@ -375,8 +474,20 @@ final class VerticalOperationsReadToolTest extends TestCase
         $accessibleSummary = $provider->preview('hospitality.overview.read', [], $context);
         $this->assertSame($secondBranch->name, $accessibleSummary['branch_name']);
 
+        try {
+            $provider->preview('hospitality.overview.read', [
+                'branch_name' => $firstBranch->name,
+            ], $context);
+            $this->fail('An explicit branch outside the member scope must be rejected.');
+        } catch (AuthorizationException) {
+            $this->assertTrue(true);
+        }
+
         $this->expectException(AuthorizationException::class);
-        $provider->preview('hospitality.overview.read', [
+        $provider->preview('hospitality.availability.read', [
+            'arrival_date' => today()->addDays(1)->toDateString(),
+            'departure_date' => today()->addDays(2)->toDateString(),
+            'guest_count' => 1,
             'branch_name' => $firstBranch->name,
         ], $context);
     }
