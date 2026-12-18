@@ -316,7 +316,7 @@ All three actions use non-mutating previews, explicit approval, server-derived a
 
 ## Authorized page-map expansion — 2026-12-18
 
-- NavigationTargetRegistry now exposes 74 Workspace destinations plus 11 private-account destinations (85 total) after checking the matching Workspace permission and, where applicable, the active profile and authorized branch.
+- NavigationTargetRegistry now exposes 75 Workspace destinations plus 11 private-account destinations (86 total) after checking the matching Workspace permission and, where applicable, the active profile and authorized branch.
 - Added Store orders/customers/suppliers/reports/purchase-payments; Operations catalog/parties/cash-register/POS; Payroll components/time-entries/corrections/contract revisions; and Hospitality/Restaurant/Gaming reports.
 - Profile-specific pages are excluded when the active Workspace profile does not support the module. Shared parties routes support project, operations and inventory profiles. Branch reports use the existing server-resolved branch scope.
 - The model-facing application map contains keys and labels only, not signed URLs, route parameters, database IDs, memberships or permission internals.
@@ -337,3 +337,5 @@ All three actions use non-mutating previews, explicit approval, server-derived a
 `loyalty.overview.read` reads the program configuration, bounded tier and reward catalogs, campaign status, and aggregate point/ledger analytics for a Workspace where the user has `operations.view` and the active profile supports Operations. It deliberately omits member rows, top-member lists, customer names/contact, member numbers, private balances, membership/party IDs and per-member ledgers. The service uses the same `LoyaltyService::context` permission and WorkspaceWideAccess guard as the existing Loyalty dashboard. Read-only; no enrollment, point award, redemption or campaign execution is triggered.
 
 `ActionsToolProvider` retains 23 definitions (20 read / 3 write); `LoyaltyReadToolProvider` adds one aggregate read to the model-facing provider set. Total source-level catalog is now 84 keys / 57 writes.
+
+- The authorized page map now also includes `workspace.loyalty`, guarded by `operations.view` and the Operations profile module. The member-detail page remains navigation-only; the aggregate read does not expose members.
