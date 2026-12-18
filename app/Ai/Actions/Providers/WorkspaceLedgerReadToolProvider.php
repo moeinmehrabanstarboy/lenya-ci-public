@@ -6,6 +6,7 @@ use App\Ai\Actions\Contracts\ExecutableAiToolProvider;
 use App\Models\Tenant;
 use App\Models\User;
 use App\Models\Workspace;
+use App\Services\Financial\FinancialDocumentService;
 use App\Services\Financial\ReadWorkspaceLedgerEntries;
 use App\Support\Tenancy\CurrentTenant;
 use App\Support\Workspaces\CurrentWorkspace;
@@ -18,6 +19,7 @@ final class WorkspaceLedgerReadToolProvider implements ExecutableAiToolProvider
 
     public function __construct(
         private readonly ReadWorkspaceLedgerEntries $ledger,
+        private readonly FinancialDocumentService $financialDocuments,
         private readonly CurrentTenant $currentTenant,
         private readonly CurrentWorkspace $currentWorkspace,
     ) {}
@@ -185,8 +187,11 @@ final class WorkspaceLedgerReadToolProvider implements ExecutableAiToolProvider
 
         return match ($toolKey) {
             self::KEY => $this->ledger->execute($workspace, $trustedContext['user'], $arguments),
-            self::BANK_SUMMARY_KEY => app(\App\Services\Financial\FinancialDocumentService::class)
-                ->assistantBankReconciliationSummary((int) $workspace->getKey(), $trustedContext['user'], $arguments),
+            self::BANK_SUMMARY_KEY => $this->financialDocuments->assistantBankReconciliationSummary(
+                (int) $workspace->getKey(),
+                $trustedContext['user'],
+                $arguments,
+            ),
             default => throw new AuthorizationException('The requested financial read tool is unavailable.'),
         };
     }
