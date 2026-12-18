@@ -954,3 +954,15 @@
 - No migration or database changes. All implementation is on `development`; no merge, rebase or cherry-pick. Main remains `0339f608ea3055254128e7008210a1311838a14d`.
 - Next: collect exact-head tests, frontend contracts, TypeScript/build, security and MySQL results; fix any issues introduced by these timing changes; then verify a fast and a slow Inertia navigation in the local browser.
 - Development HEAD before this checkpoint append: `4caacf1ee0d535ee30004a567e6f222e5c85a3ef`.
+
+## Local user directory export — 2026-12-18
+
+- Starting HEAD: \`6c7131bd42d9c79f3080024317c34171805ac35c\` on \`development\`; latest observed \`main\`: \`0339f608ea3055254128e7008210a1311838a14d\`. The immediately preceding development commit only hardened Growth article media delivery and editorial filters; this task does not touch those files.
+- Added the local-only Artisan command \`php artisan lenya:export-users\`. It exports every registered user to a UTF-8/BOM CSV under \`storage/app/private/exports\`, chunked in batches of 250.
+- CSV fields: user ID, name, email, email-verification state, creation date, platform-admin role, tenant roles (including personal ownership), workspace roles/status, and branch roles/status.
+- Passwords, password hashes, remember tokens, two-factor secrets and recovery codes are not exported. Passwords are stored as one-way hashes and cannot be recovered; the CSV explicitly marks this. Local test-account passwords must be set or rotated using the existing local-only review-account commands rather than exposing real users' credentials.
+- The command refuses non-local/non-testing environments, verifies required schema tables, writes only inside the private storage directory, uses a unique filename, restricts file mode where supported, escapes CSV values, and prefixes spreadsheet-formula-like cells to prevent formula injection. The generated export directory is git-ignored.
+- Added \`tests/Feature/UserDirectoryExportCommandTest.php\` covering all-user output, platform and tenant roles, missing password-hash exposure, and spreadsheet formula escaping.
+- Changed files: \`app/Console/Commands/ExportLocalUserDirectory.php\` (new), \`tests/Feature/UserDirectoryExportCommandTest.php\` (new), \`.gitignore\`, and this checkpoint.
+- Validation at commit creation: tests are added but have not yet been executed against the local WAMP database. Run \`php artisan test --filter=UserDirectoryExportCommandTest\`, \`vendor/bin/pint --test app/Console/Commands/ExportLocalUserDirectory.php tests/Feature/UserDirectoryExportCommandTest.php\`, then \`php artisan lenya:export-users\` locally after \`php artisan migrate\`. No test pass is claimed here.
+- Next: verify CI on the exact resulting development commit and have the local owner generate the CSV from the database containing the intended user population. Keep \`main\` unchanged; no merge or promotion.
