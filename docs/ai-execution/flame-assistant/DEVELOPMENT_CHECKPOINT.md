@@ -781,3 +781,11 @@ The focused mission checkpoint is now maintained at \`docs/ai-execution/flame-as
 - Feature tests added for housekeeping assignment, Gaming waitlist readiness/assignment, reservation confirm/arrival, Gaming aggregate reports/date bounds, Gaming tariff update/status, Restaurant menu/modifier lifecycle and kitchen progression. Full tests are now being prepared for final verification; they have not been marked passed.
 - Exact-head CI for `88b820d...`: tests `50213929548` pending; MySQL `50213929428` queued; browser validation `50213929436` in progress; security audit `50213929459` in progress. Previous security run `50213802450` passed on prior SHA `49f08ea...` only.
 - Outstanding: final SQLite + MySQL 8.4, PHP syntax/static, frontend build/contracts, browser validation and security regression; inspect logs and fix any failures before declaring complete. Keep PR Draft/unmerged.
+
+## Verification repair — 2026-12-18
+
+- Feature HEAD before checkpoint writes: `e5b4419689a9500977eab5d3fe3ddd3da907cd34`; development `4bb10a64bf0262c091bcb477b8d28c4e64fc623c`; main `0339f608ea3055254128e7008210a1311838a14d` unchanged; PR #166 open Draft/unmerged.
+- Previous full SQLite suite `50213929548` failed before PHPUnit execution because `VerticalOperationsActionToolProvider.php` had malformed duplicated input-schema text appended after the class (`ParseError: Unmatched ']'`). The schema block was reconstructed inside `inputSchema`, the duplicate waitlist schema removed, and the malformed tail removed. This is a verified source-level correction, not yet a passing test result.
+- Current exact-head CI for `e5b4419...`: tests run `50214639980` pending; MySQL `50214639977` in progress; browser validation `50214640004` in progress; security audit `50214639966` queued. Older successful security run `50214579553` was on prior SHA `72e14bf...`, not exact current HEAD.
+- Catalog: 124 distinct keys / 79 writes; VerticalOperationsActionToolProvider 36 writes. Latest tests cover all recent Restaurant, Gaming and Hospitality operations; full matrix remains outstanding.
+- Next: inspect exact-head CI results, fix any failures, then rerun full SQLite/MySQL/PHP/static/frontend/browser/security checks until exact source code passes. Keep PR Draft/unmerged and do not touch development/main.
