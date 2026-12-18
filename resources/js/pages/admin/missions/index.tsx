@@ -492,6 +492,9 @@ function MissionRow({ item }: { item: Mission }) {
                         />
                         مدرک الزامی است
                     </label>
+                    <p className="text-xs leading-6 text-muted-foreground">
+                        با فعال‌کردن این گزینه، کاربر باید دست‌کم یکی از روش‌های اثباتی انتخاب‌شده را ارائه کند؛ درخواست بدون مدرک یا توضیح پذیرفته نمی‌شود.
+                    </p>
                     {item.mission_type === 'manual' && (
                         <>
                             <label className="space-y-1 text-sm">
@@ -1091,6 +1094,9 @@ export default function MissionsAdminIndex({
                                     />
                                     مدرک الزامی است
                                 </label>
+                                <p className="text-xs leading-6 text-muted-foreground">
+                                    با فعال‌کردن این گزینه، کاربر باید دست‌کم یکی از روش‌های اثباتی انتخاب‌شده را ارائه کند؛ درخواست بدون مدرک یا توضیح پذیرفته نمی‌شود.
+                                </p>
                                 {mission.data.mission_type === 'manual' && (
                                     <>
                                         <label className="space-y-1 text-sm">
