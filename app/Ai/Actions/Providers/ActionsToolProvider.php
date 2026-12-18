@@ -14,6 +14,7 @@ use App\Models\Workspace;
 use App\Services\Audit\ListWorkspaceAuditEvents;
 use App\Services\Financial\BuildFinancialReport;
 use App\Services\Financial\FinancialDocumentService;
+use App\Services\Financial\FinancialAccountAuthorization;
 use App\Services\Financial\CreateFinancialAccount;
 use App\Services\Financial\CreateFinancialBudget;
 use App\Services\Financial\CreateFinancialCategory;
