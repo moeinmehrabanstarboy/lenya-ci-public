@@ -108,6 +108,40 @@ final class WorkspaceBranchReportReadToolTest extends TestCase
         $this->assertArrayNotHasKey('financial_by_currency', $result['branches'][0]);
     }
 
+    public function test_organization_manager_can_read_all_branches_in_the_organization(): void
+    {
+        [$owner, $tenant, $workspace, $first, $second] = $this->createBusinessContext();
+        $manager = User::factory()->create();
+        $tenant->users()->attach($manager->getKey(), ['role' => 'member']);
+        $workspace->users()->attach($manager->getKey(), [
+            'tenant_id' => $tenant->getKey(),
+            'role' => 'member',
+            'status' => 'active',
+        ]);
+
+        app(ManageBranchMembers::class)->add(
+            $first,
+            $owner,
+            (int) $manager->getKey(),
+            'organization_manager',
+        );
+
+        $context = $this->trustedContext($manager, $tenant, $workspace);
+        $provider = app(VerticalOperationsReadToolProvider::class);
+        $keys = array_column($provider->definitions($context), 'key');
+        $this->assertContains('workspace.branch.reports.read', $keys);
+
+        $result = $provider->preview('workspace.branch.reports.read', [], $context);
+
+        $this->assertSame(2, $result['total_branches']);
+        $this->assertEqualsCanonicalizing(
+            ['شعبه اول', 'شعبه دوم'],
+            array_column($result['branches'], 'name'),
+        );
+        $this->assertArrayNotHasKey('sales_by_currency', $result);
+        $this->assertArrayNotHasKey('financial_by_currency', $result);
+    }
+
     public function test_workspace_member_without_report_or_branch_manager_access_does_not_receive_tool(): void
     {
         [, $tenant, $workspace, , ,] = $this->createBusinessContext();
