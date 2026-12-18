@@ -155,13 +155,14 @@ final class WorkflowSequenceToolProvider implements ExecutableAiToolProvider
                     'current_step' => [
                         'type' => 'object',
                         'additionalProperties' => false,
-                        'required' => ['id', 'key', 'sequence', 'title', 'status', 'action_preview'],
+                        'required' => ['id', 'key', 'sequence', 'title', 'status', 'can_retry', 'action_preview'],
                         'properties' => [
                             'id' => ['type' => 'string', 'maxLength' => 36],
                             'key' => ['type' => 'string', 'maxLength' => 40],
                             'sequence' => ['type' => 'integer', 'minimum' => 1, 'maximum' => 8],
                             'title' => ['type' => 'string', 'maxLength' => 180],
                             'status' => ['type' => 'string', 'maxLength' => 32],
+                            'can_retry' => ['type' => 'boolean'],
                             'action_preview' => [
                                 'type' => 'object',
                                 'additionalProperties' => false,

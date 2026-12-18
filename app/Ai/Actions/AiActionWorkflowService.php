@@ -92,10 +92,11 @@ final class AiActionWorkflowService
             $plan,
             $idempotencyHash,
             $planHash,
+            $parentActionId,
             $trustedContext,
         ): AiActionWorkflow {
             $workflow = AiActionWorkflow::query()->create([
-                'public_id' => (string) Str::uuid(),
+                'public_id' => $parentActionId,
                 'tenant_id' => $tenant->getKey(),
                 'workspace_id' => $workspace->getKey(),
                 'user_id' => $actor->getKey(),
@@ -235,7 +236,8 @@ final class AiActionWorkflowService
         if (! in_array($workflow->status, ['awaiting_step_execution', 'failed'], true)
             || (int) $workflow->current_step_sequence !== (int) $step->sequence
             || ! in_array($step->status, ['approved', 'failed'], true)
-            || ! $step->actionRun) {
+            || ! $step->actionRun
+            || ($step->status === 'failed' && ! in_array($step->actionRun->status, ['approved', 'failed'], true))) {
             throw ValidationException::withMessages([
                 'workflow_step' => 'این مرحله برای اجرا آماده نیست یا دیگر مرحله جاری گردش‌کار نیست.',
             ]);
@@ -533,7 +535,7 @@ final class AiActionWorkflowService
                 }
             }
 
-            $title = $rawStep['title'] ?? ($definition['title'] ?? $toolKey);
+            $title = $rawStep['title'] ?? mb_substr((string) ($definition['title'] ?? $toolKey), 0, 120, 'UTF-8');
             if (! is_string($title) || trim($title) === '' || mb_strlen($title) > 120) {
                 throw ValidationException::withMessages([
                     'steps.'.$index.'.title' => 'عنوان مرحله معتبر نیست.',
@@ -544,7 +546,7 @@ final class AiActionWorkflowService
                 'key' => $key,
                 'tool_key' => $toolKey,
                 'title' => trim($title),
-                'summary' => (string) ($definition['description'] ?? 'مرحله عملیاتی تأییدشده'),
+                'summary' => mb_substr((string) ($definition['description'] ?? 'مرحله عملیاتی تأییدشده'), 0, 400, 'UTF-8'),
                 'risk' => (string) ($definition['risk'] ?? 'high'),
                 'arguments' => $arguments,
                 'bindings' => $normalizedBindings,
@@ -765,6 +767,8 @@ final class AiActionWorkflowService
                 'sequence' => (int) $current->sequence,
                 'title' => (string) $current->title,
                 'status' => (string) $current->status,
+                'can_retry' => $current->status === 'failed'
+                    && ($action === null || $action->status === 'failed'),
                 'action_preview' => $action ? [
                     'id' => (string) $action->public_id,
                     'snapshot_hash' => (string) $action->snapshot_hash,
