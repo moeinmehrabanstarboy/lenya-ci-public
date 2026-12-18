@@ -1,17 +1,17 @@
 <?php
 
-namespace Tests\\Feature\\Ai\\Actions;
+namespace Tests\Feature\Ai\Actions;
 
-use App\\Ai\\Actions\\ActionsServiceProvider;
-use App\\Ai\\Actions\\ToolRegistry;
-use App\\Models\\Plan;
-use App\\Models\\User;
-use App\\Services\\Tenancy\\ProvisionPersonalTenant;
-use App\\Services\\Workspaces\\CreateBusinessWorkspace;
-use App\\Support\\Tenancy\\CurrentTenant;
-use App\\Support\\Workspaces\\CurrentWorkspace;
-use Illuminate\\Foundation\\Testing\\RefreshDatabase;
-use Tests\\TestCase;
+use App\Ai\Actions\ActionsServiceProvider;
+use App\Ai\Actions\ToolRegistry;
+use App\Models\Plan;
+use App\Models\User;
+use App\Services\Tenancy\ProvisionPersonalTenant;
+use App\Services\Workspaces\CreateBusinessWorkspace;
+use App\Support\Tenancy\CurrentTenant;
+use App\Support\Workspaces\CurrentWorkspace;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Tests\TestCase;
 
 final class OperationsCashShiftReadToolTest extends TestCase
 {
@@ -52,7 +52,7 @@ final class OperationsCashShiftReadToolTest extends TestCase
             'conversation_scope' => 'workspace',
         ];
 
-        $definition = collect(app(ToolRegistry::class)->definitions($context))
+        $definition = collect(app(ToolRegistry::class)->availableTo($context))
             ->firstWhere('key', 'operations.cash.shifts.read');
 
         $this->assertIsArray($definition);
