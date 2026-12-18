@@ -230,6 +230,16 @@ await test('cheque issue and due dates use a centered, dimmed Persian calendar m
     );
     assert.ok(picker.includes('onTransitionEnd'));
     assert.ok(picker.includes("calendarPresentation?: 'popover' | 'modal'"));
+    const timeField = picker.slice(
+        picker.indexOf('function PersianTimeField('),
+        picker.indexOf('function PersianDateField('),
+    );
+    const dateField = picker.slice(
+        picker.indexOf('function PersianDateField('),
+        picker.indexOf('export function PersianDateInput('),
+    );
+    assert.doesNotMatch(timeField, /calendarPresentation/);
+    assert.match(dateField, /calendarPresentation = 'popover'/);
     assert.equal(
         (cheques.match(/calendarPresentation="modal"/g) ?? []).length,
         2,

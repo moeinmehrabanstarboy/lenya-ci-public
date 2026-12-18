@@ -689,3 +689,8 @@
 - Tests, TypeScript, build and WAMP browser interaction have not been executed in this GitHub-connected environment. The exact-head GitHub Actions results must be checked after this commit; no passing result is claimed here.
 - Active branch remains `development`; no merge, rebase or cherry-pick; `main` unchanged.
 - Next: verify the exact-head frontend contract, TypeScript/build and browser workflows, then confirm the Persian calendar stays centered and fully visible on `/workspaces/64/cheques`.
+
+### Date-versus-time prop contract hardening
+
+- Follow-up source review moved `calendarPresentation` to the correct `PersianDateField` parameter/type; the time-only field retains its previous signature and behavior.
+- Strengthened the frontend contract test so the modal presentation prop must be declared on the date field and absent from the time field.

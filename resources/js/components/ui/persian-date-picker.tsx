@@ -425,13 +425,11 @@ function PersianTimeField({
     'aria-label': ariaLabel,
     'aria-invalid': ariaInvalid,
     'aria-describedby': ariaDescribedBy,
-    calendarPresentation = 'popover',
 }: {
     value: string;
     onValueChange: (value: string) => void;
     min?: string;
     max?: string;
-    calendarPresentation?: 'popover' | 'modal';
     className?: string;
     disabled?: boolean;
     readOnly?: boolean;
@@ -531,11 +529,13 @@ function PersianDateField({
     'aria-label': ariaLabel,
     'aria-invalid': ariaInvalid,
     'aria-describedby': ariaDescribedBy,
+    calendarPresentation = 'popover',
 }: {
     value: string;
     onValueChange: (value: string) => void;
     min?: string;
     max?: string;
+    calendarPresentation?: 'popover' | 'modal';
     className?: string;
     disabled?: boolean;
     readOnly?: boolean;
