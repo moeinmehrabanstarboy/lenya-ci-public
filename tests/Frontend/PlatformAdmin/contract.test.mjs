@@ -9,13 +9,21 @@ const [dashboard, dashboardStyles, routes, navigation, controller, command] =
         readSource('../../../resources/js/pages/admin/dashboard.tsx'),
         readSource('../../../resources/css/admin-dashboard-experience.css'),
         readSource('../../../routes/growth.php'),
-        readSource('../../../resources/js/components/app-workspace-navigation.tsx'),
-        readSource('../../../app/Http/Controllers/PlatformAdmin/PlatformAdminDashboardController.php'),
+        readSource(
+            '../../../resources/js/components/app-workspace-navigation.tsx',
+        ),
+        readSource(
+            '../../../app/Http/Controllers/PlatformAdmin/PlatformAdminDashboardController.php',
+        ),
         readSource('../../../app/Console/Commands/SetupLocalPlatformAdmin.php'),
     ]);
 
 void test('the platform dashboard and entry point use the platform-admin access gate', () => {
-    assert.ok(routes.includes("Route::get('/admin', PlatformAdminDashboardController::class)"));
+    assert.ok(
+        routes.includes(
+            "Route::get('/admin', PlatformAdminDashboardController::class)",
+        ),
+    );
     assert.ok(routes.includes('EnsureGrowthPlatformAdmin::class'));
     assert.ok(navigation.includes('growth.isPlatformAdmin'));
     assert.ok(navigation.includes('href="/admin"'));

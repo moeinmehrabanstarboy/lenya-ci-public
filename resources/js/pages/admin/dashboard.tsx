@@ -73,7 +73,10 @@ const dateLabel = (value: string | null) =>
 
 function MetricCard({ label, value, detail, icon, tone }: MetricCardProps) {
     return (
-        <article className={'admin-console-metric admin-console-metric--' + tone} data-dashboard-reveal>
+        <article
+            className={'admin-console-metric admin-console-metric--' + tone}
+            data-dashboard-reveal
+        >
             <div className="admin-console-metric-icon">{icon}</div>
             <div className="min-w-0">
                 <p className="admin-console-muted">{label}</p>
@@ -121,7 +124,10 @@ export default function PlatformAdminDashboard({
                 <header className="admin-console-hero" data-dashboard-reveal>
                     <div className="admin-console-hero-copy">
                         <span className="admin-console-eyebrow">
-                            <ShieldCheck aria-hidden="true" className="size-4" />
+                            <ShieldCheck
+                                aria-hidden="true"
+                                className="size-4"
+                            />
                             LENYA / PLATFORM CONTROL CENTER
                         </span>
                         <h1>مرکز مدیریت کل لنیا</h1>
@@ -130,9 +136,15 @@ export default function PlatformAdminDashboard({
                             ابزارهای مدیریتی؛ همه‌چیز از یک نقطه قابل پیگیری است.
                         </p>
                         <div className="admin-console-hero-actions">
-                            <Link href="/admin/growth" className="admin-console-primary-action">
+                            <Link
+                                href="/admin/growth"
+                                className="admin-console-primary-action"
+                            >
                                 ورود به مرکز رشد
-                                <ArrowUpLeft aria-hidden="true" className="size-4" />
+                                <ArrowUpLeft
+                                    aria-hidden="true"
+                                    className="size-4"
+                                />
                             </Link>
                             <span className="admin-console-environment">
                                 <span aria-hidden="true" />
@@ -156,10 +168,16 @@ export default function PlatformAdminDashboard({
                     </div>
                 </header>
 
-                <section className="admin-console-section" aria-labelledby="admin-overview-title" data-dashboard-reveal>
+                <section
+                    className="admin-console-section"
+                    aria-labelledby="admin-overview-title"
+                    data-dashboard-reveal
+                >
                     <div className="admin-console-section-heading">
                         <div>
-                            <span className="admin-console-section-kicker">LIVE OVERVIEW</span>
+                            <span className="admin-console-section-kicker">
+                                LIVE OVERVIEW
+                            </span>
                             <h2 id="admin-overview-title">وضعیت کلی پلتفرم</h2>
                         </div>
                         <span className="admin-console-updated">
@@ -172,7 +190,11 @@ export default function PlatformAdminDashboard({
                         <MetricCard
                             label="حساب‌های کاربری"
                             value={overview.users.total}
-                            detail={'+' + number(overview.users.new_this_week) + ' حساب جدید در این هفته'}
+                            detail={
+                                '+' +
+                                number(overview.users.new_this_week) +
+                                ' حساب جدید در این هفته'
+                            }
                             icon={<Users aria-hidden="true" />}
                             tone="blue"
                         />
@@ -186,42 +208,67 @@ export default function PlatformAdminDashboard({
                         <MetricCard
                             label="فضاهای کاری"
                             value={overview.workspaces.total}
-                            detail={number(overview.workspaces.active) + ' فضای فعال'}
+                            detail={
+                                number(overview.workspaces.active) +
+                                ' فضای فعال'
+                            }
                             icon={<Layers3 aria-hidden="true" />}
                             tone="mint"
                         />
                         <MetricCard
                             label="شعب ثبت‌شده"
                             value={overview.branches.total}
-                            detail={number(overview.branches.active) + ' شعبه فعال'}
+                            detail={
+                                number(overview.branches.active) + ' شعبه فعال'
+                            }
                             icon={<GitBranch aria-hidden="true" />}
                             tone="amber"
                         />
                         <MetricCard
                             label="مدیران پلتفرم"
                             value={overview.platform_admins}
-                            detail={number(overview.workspaces.business) + ' کسب‌وکار · ' + number(overview.workspaces.personal) + ' فضای شخصی'}
+                            detail={
+                                number(overview.workspaces.business) +
+                                ' کسب‌وکار · ' +
+                                number(overview.workspaces.personal) +
+                                ' فضای شخصی'
+                            }
                             icon={<ShieldCheck aria-hidden="true" />}
                             tone="slate"
                         />
                     </div>
                 </section>
 
-                <div className="admin-console-content-grid" data-dashboard-reveal>
-                    <section className="admin-console-panel" aria-labelledby="admin-users-title">
+                <div
+                    className="admin-console-content-grid"
+                    data-dashboard-reveal
+                >
+                    <section
+                        className="admin-console-panel"
+                        aria-labelledby="admin-users-title"
+                    >
                         <div className="admin-console-panel-heading">
                             <div>
-                                <span className="admin-console-section-kicker">LATEST ACCOUNTS</span>
+                                <span className="admin-console-section-kicker">
+                                    LATEST ACCOUNTS
+                                </span>
                                 <h2 id="admin-users-title">حساب‌های تازه‌وارد</h2>
                             </div>
-                            <span className="admin-console-panel-count">{number(recentUsers.length)} حساب</span>
+                            <span className="admin-console-panel-count">
+                                {number(recentUsers.length)} حساب
+                            </span>
                         </div>
                         {recentUsers.length === 0 ? (
-                            <p className="admin-console-empty">هنوز حسابی ثبت نشده است.</p>
+                            <p className="admin-console-empty">
+                                هنوز حسابی ثبت نشده است.
+                            </p>
                         ) : (
                             <div className="admin-console-list">
                                 {recentUsers.map((user) => (
-                                    <div className="admin-console-user-row" key={user.id}>
+                                    <div
+                                        className="admin-console-user-row"
+                                        key={user.id}
+                                    >
                                         <span className="admin-console-avatar">
                                             {user.name.slice(0, 1)}
                                         </span>
@@ -229,7 +276,11 @@ export default function PlatformAdminDashboard({
                                             <strong>{user.name}</strong>
                                             <span>{user.email}</span>
                                         </span>
-                                        <time dateTime={user.created_at ?? undefined}>
+                                        <time
+                                            dateTime={
+                                                user.created_at ?? undefined
+                                            }
+                                        >
                                             {dateLabel(user.created_at)}
                                         </time>
                                     </div>
@@ -238,13 +289,22 @@ export default function PlatformAdminDashboard({
                         )}
                     </section>
 
-                    <section className="admin-console-panel" aria-labelledby="admin-shortcuts-title">
+                    <section
+                        className="admin-console-panel"
+                        aria-labelledby="admin-shortcuts-title"
+                    >
                         <div className="admin-console-panel-heading">
                             <div>
-                                <span className="admin-console-section-kicker">CONTROL TOOLS</span>
-                                <h2 id="admin-shortcuts-title">دسترسی سریع مدیریتی</h2>
+                                <span className="admin-console-section-kicker">
+                                    CONTROL TOOLS
+                                </span>
+                                <h2 id="admin-shortcuts-title">
+                                    دسترسی سریع مدیریتی
+                                </h2>
                             </div>
-                            <span className="admin-console-panel-count">مرکز فرمان</span>
+                            <span className="admin-console-panel-count">
+                                مرکز فرمان
+                            </span>
                         </div>
                         <div className="admin-console-shortcuts">
                             <Shortcut
@@ -281,22 +341,35 @@ export default function PlatformAdminDashboard({
                     </section>
                 </div>
 
-                <section className="admin-console-panel" aria-labelledby="admin-workspaces-title" data-dashboard-reveal>
+                <section
+                    className="admin-console-panel"
+                    aria-labelledby="admin-workspaces-title"
+                    data-dashboard-reveal
+                >
                     <div className="admin-console-panel-heading">
                         <div>
-                            <span className="admin-console-section-kicker">WORKSPACE ACTIVITY</span>
-                            <h2 id="admin-workspaces-title">فضاهای کاری اخیر</h2>
+                            <span className="admin-console-section-kicker">
+                                WORKSPACE ACTIVITY
+                            </span>
+                            <h2 id="admin-workspaces-title">
+                                فضاهای کاری اخیر
+                            </h2>
                         </div>
                         <span className="admin-console-panel-count">
                             {number(overview.workspaces.total)} فضای کاری
                         </span>
                     </div>
                     {recentWorkspaces.length === 0 ? (
-                        <p className="admin-console-empty">هنوز فضای کاری ثبت نشده است.</p>
+                        <p className="admin-console-empty">
+                            هنوز فضای کاری ثبت نشده است.
+                        </p>
                     ) : (
                         <div className="admin-console-workspaces">
                             {recentWorkspaces.map((workspace) => (
-                                <article className="admin-console-workspace-row" key={workspace.id}>
+                                <article
+                                    className="admin-console-workspace-row"
+                                    key={workspace.id}
+                                >
                                     <span className="admin-console-workspace-icon">
                                         {workspace.type === 'business' ? (
                                             <Building2 aria-hidden="true" />
@@ -306,10 +379,17 @@ export default function PlatformAdminDashboard({
                                     </span>
                                     <span className="min-w-0 flex-1">
                                         <strong>{workspace.name}</strong>
-                                        <span>{workspace.tenant_name ?? (workspace.type === 'business' ? 'فضای کسب‌وکار' : 'فضای شخصی')}</span>
+                                        <span>
+                                            {workspace.tenant_name ??
+                                                (workspace.type === 'business'
+                                                    ? 'فضای کسب‌وکار'
+                                                    : 'فضای شخصی')}
+                                        </span>
                                     </span>
                                     <span className="admin-console-workspace-type">
-                                        {workspace.type === 'business' ? 'کسب‌وکار' : 'شخصی'}
+                                        {workspace.type === 'business'
+                                            ? 'کسب‌وکار'
+                                            : 'شخصی'}
                                     </span>
                                 </article>
                             ))}

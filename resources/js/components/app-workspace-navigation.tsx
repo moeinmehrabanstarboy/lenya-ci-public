@@ -205,7 +205,9 @@ export function AppWorkspaceNavigation({
                 {growth.isPlatformAdmin && (
                     <Link
                         href="/admin"
-                        aria-current={currentUrl === '/admin' ? 'page' : undefined}
+                        aria-current={
+                            currentUrl === '/admin' ? 'page' : undefined
+                        }
                         className={
                             'lenya-workspace-nav-item lenya-workspace-admin-announcements' +
                             (currentUrl === '/admin' ? ' is-active' : '')
