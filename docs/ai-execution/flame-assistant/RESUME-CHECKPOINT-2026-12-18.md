@@ -47,3 +47,35 @@
 2. Diagnose the two earlier errors without relaxing the registry's trusted-conversation checks or loyalty's workspace permission checks.
 3. Continue the durable workflow implementation and 131-page audit; update this checkpoint after each stable tranche.
 4. Keep PR #166 Draft/unmerged. Do not touch `development` or `main`.
+
+
+## Continued implementation — personal finance page reads
+
+**Implementation commits after the previous checkpoint:**
+- `7e42a7c625c25623060eec7aa04146ffe999739d` — add owner-scoped personal-finance page read provider.
+- `6e05e8ce41f828624ca71c05e47a1626ae11beea` — register the provider.
+- `2f625eeadcc53ceeb4e7698ed0575466d63e0a10` — normalize bounded recurring collections and add account selectors.
+- `0732a8e17e9b3ca836956f0949518cec02bf7104`, `82dcec1a26124a8e680719819eefc821b03fda64`, `48e5d66b99f867a6fcb6afd1a6e0a9ee7463a652`, `b6084c6816cd227e8ed9e22b9d46cd95f0698ff0` — update page/operation/action documentation.
+
+Five read-only tools now cover the personal-finance Accounts, Transactions, Budgets, Goals and Recurring pages. They require a trusted private conversation, derive the personal Tenant from the authenticated actor, pin the personal Workspace ownership fields, restore the previous request Tenant context, and re-check personal-account authorization. Results are bounded; transaction rows omit account references and ledger IDs; recurring rules are described as reminders only.
+
+**Current limitation:** these five pages are read-covered only. Personal-finance create/update operations are not yet exposed to Flame because `ActionLifecycleService` intentionally requires a Workspace conversation and a separate owner-scoped lifecycle is needed. Posted ledger transactions remain immutable and are corrected only through domain reversal. No hard-delete tool was added.
+
+**Current documented catalog:** 95 source-level tool keys / 58 writes (the new tranche adds five reads and no writes). The 131-page inventory is still not fully audited or CRUD-complete.
+
+## Updated branch state
+
+- Feature branch HEAD at checkpoint update: pending final read-back.
+- `development` observed HEAD: `5a5f39fe09a21e52eff15ad834e8271422e527cb`.
+- `main` observed HEAD remains `0339f608ea3055254128e7008210a1311838a14d`.
+- Latest comparison before these docs-only commits: feature was 454 ahead / 419 behind `development`, diverged at merge base `0339f608ea3055254128e7008210a1311838a14d`. Recheck before any future code tranche.
+- PR #166 remains Draft and unmerged; its head advances with this branch.
+- No tests were run in this tranche, per request to defer the full verification phase until implementation is complete. These changes remain unverified until the final test phase.
+
+## Next implementation order
+
+1. Build a dedicated personal-account write lifecycle (private scope, owner binding, preview snapshot, approval, revision/expiry checks, idempotency, append-only audit, execution lock, and replay protection) before exposing any personal-finance writes.
+2. Audit all 131 page modules against routes, controllers, domain services, forms, policies and side effects; map every page operation to read / approved create-update-transition / human-only / not-supported.
+3. Add page-specific read and write providers only through existing domain services. Expose archive/deactivate/soft-delete only where domain semantics support it; keep irreversible hard deletion, ledger posting/reversal, payments, tax submissions, credential/security changes and external side effects human-controlled unless dedicated high-risk policies exist.
+4. Implement dependent durable workflow parent/step persistence after the page-operation audit defines its action contracts.
+5. Run the complete SQLite/MySQL/static/browser/security verification only after the requested coverage work is complete.
