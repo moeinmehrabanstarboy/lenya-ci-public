@@ -126,6 +126,8 @@ class ProjectListReadToolTest extends TestCase
         DB::table('project_accounting_progress_items')->insert([
             'tenant_id' => $tenant->getKey(),
             'workspace_id' => $workspace->getKey(),
+            'project_id' => $projectId,
+            'wbs_revision_id' => $stage->wbs_revision_id,
             'progress_report_id' => $reportId,
             'stage_id' => $stageId,
             'physical_progress_percent' => '25.0000',
