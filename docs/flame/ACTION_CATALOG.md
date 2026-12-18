@@ -2,8 +2,8 @@
 
 **Repository:** `moeinmehrabanstarboy/lenya-ci-public`  
 **Working branch:** `feature/flame-full-application-intelligence`  
-**Source revision audited:** `e5b4419689a9500977eab5d3fe3ddd3da907cd34`  
-**Audit date:** 2026-12-17
+**Source revision audited:** `96a65bce94cdf0ee1797e1ac5a71ed9ce09bbe5a`  
+**Audit date:** 2026-12-18
 
 ## Model-facing catalog and context limits
 
@@ -19,13 +19,13 @@ This catalog records the tool definitions found in the current provider source f
 
 - `ActionsToolProvider`: **38** definitions (29 read, 9 write).
 - `SharedOperationsActionToolProvider`: **22** approved write definitions.
-- `VerticalOperationsActionToolProvider`: **36** approved workflow write definitions.
+- `VerticalOperationsActionToolProvider`: **35** approved workflow write definitions.
 - `ProjectAccountingActionToolProvider`: **3** approved draft/create writes (the fourth project create action is registered in ActionsToolProvider).
 - `ManufacturingActionToolProvider`: **4** approved draft/configuration writes.
 - `LoyaltyActionToolProvider`: **4** approved tier/reward/draft-campaign writes.
 - `PayrollActionToolProvider`: **2** definitions (1 read, 1 approved write).
 - Read/context providers add 3 profile-scoped vertical module summaries, 1 generic vertical-record read, 7 private personal-finance reads, 1 Loyalty aggregate read, 1 bounded Gaming reports read, 1 form-draft tool and 1 navigation tool.
-- Total distinct source-level keys after the financial-account, budget, category, dining-table and gaming-station lifecycle tranches: **124**; 79 are executable writes. The conversation-level list is filtered dynamically and the model tool list has a configurable maximum.
+- Total distinct source-level model-facing keys after the latest vertical tranche: **123**; 78 are approval-gated business write definitions. `forms.draft.create` is a temporary data-collection draft, not an executable business write. The conversation-level list is filtered dynamically and the model tool list has a configurable maximum.
 - `ToolRegistry` is the validated lifecycle registry for executable tools. `AiExtensionRegistry` supplies the broader model-facing catalog, including read-only, navigation and form-draft providers. They serve different parts of the runtime and should not be treated as interchangeable.
 
 ## Workspace ActionProvider definitions
@@ -314,7 +314,7 @@ Official references:
 
 ## Full application coverage
 
-The complete domain-by-domain gap inventory is maintained in [OPERATION_COVERAGE_MATRIX.md](OPERATION_COVERAGE_MATRIX.md). It distinguishes model-facing reads, approved writes, human-only operations and not-yet-integrated route families. The current 75 source-level keys are still partial coverage of the application; do not describe them as unrestricted full-app control.
+The complete domain-by-domain gap inventory is maintained in [OPERATION_COVERAGE_MATRIX.md](OPERATION_COVERAGE_MATRIX.md). It distinguishes model-facing reads, approved writes, human-only operations and not-yet-integrated route families. The current 123 source-level keys are still partial coverage of the application; do not describe them as unrestricted full-app control.
 
 
 ## Inventory and purchase-return actions
@@ -425,7 +425,7 @@ Three approval-gated actions are now registered: `finance.account.create`, `fina
 
 ## Selector and vertical lifecycle reconciliation — 2026-12-18
 
-The generic vertical.records.read tool now returns model-only area_id, table_id, station_id and revision selectors where corresponding approved follow-up actions exist. These selectors are never user-facing. PromptComposer explicitly directs the model to use them only with matching tools and to keep read/action branch context aligned with the server-resolved default accessible branch. Current catalog is 116 keys / 74 writes.
+The generic vertical.records.read tool now returns model-only area_id, table_id, station_id and revision selectors where corresponding approved follow-up actions exist. These selectors are never user-facing. PromptComposer explicitly directs the model to use them only with matching tools and to keep read/action branch context aligned with the server-resolved default accessible branch. Current catalog is 123 model-facing keys / 78 approval-gated business writes, plus one temporary form-draft tool.
 
 
 ## Restaurant menu modifier creation — 2026-12-18
@@ -481,3 +481,12 @@ The earlier modifier-only action is generalized as `restaurant.menu_state.transi
 ## Gaming reservation arrival — 2026-12-18
 
 `gaming.reservation.arrive` supports only the reversible operational check-in of a confirmed reservation. It requires the exact reservation selector and revision from the branch-scoped read and is available only within the reservation's time window. Preview checks status, revision and time; `GamingCenterService::transitionReservation` rechecks under lock and records the event/audit. Cancellation, no-show and session start/end are not exposed.
+
+
+## Input-schema integrity regression — 2026-12-18
+
+The catalog previously contained the registered key `hospitality.rate.create` without a matching entry in `VerticalOperationsActionToolProvider::inputSchema`. Because the provider constructs its contextual definitions as a set, a single missing schema raised an authorization exception and removed the entire vertical write catalog for that conversation. The missing schema has been restored to match `HospitalityService::createRate` (room type, rate name/amount, validity dates, minimum nights and maximum occupancy; currency is derived and validated by the domain service).
+
+A new feature regression test verifies every registered vertical write definition exposes an object schema, disallows additional properties, and supplies non-empty required fields and a properties map. The schema itself does not bypass permission, active profile, branch scope, approval, idempotency or domain audit.
+
+Verified source revision: `96a65bce94cdf0ee1797e1ac5a71ed9ce09bbe5a`. Exact-head CI is tracked in `docs/ai-execution/flame-assistant/DEVELOPMENT_CHECKPOINT.md`; a green security audit alone is not final acceptance.
