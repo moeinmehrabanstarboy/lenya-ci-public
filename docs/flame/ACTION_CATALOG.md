@@ -17,7 +17,7 @@
 
 This catalog records the tool definitions found in the current provider source files. A tool is made available per conversation only after its provider evaluates the trusted conversation context, Workspace membership, role, profile and permissions. The static key count is not the same as the number of tools visible to every user.
 
-- `ActionsToolProvider`: **31** definitions (28 read, 3 write).
+- `ActionsToolProvider`: **32** definitions (29 read, 3 write).
 - `SharedOperationsActionToolProvider`: **22** approved write definitions.
 - `VerticalOperationsActionToolProvider`: **20** approved workflow write definitions.
 - `ProjectAccountingActionToolProvider`: **4** approved draft/create writes.
@@ -25,7 +25,7 @@ This catalog records the tool definitions found in the current provider source f
 - `LoyaltyActionToolProvider`: **4** approved tier/reward/draft-campaign writes.
 - `PayrollActionToolProvider`: **2** definitions (1 read, 1 approved write).
 - Read/context providers add 3 vertical reads, 7 private personal-finance reads, 1 Loyalty aggregate read, 1 form-draft tool and 1 navigation tool.
-- Total distinct source-level keys after the personal-finance, financial-account, payroll-component and workspace-member read tranches: **99**; 58 are executable writes. The conversation-level list is filtered dynamically and the model tool list has a configurable maximum.
+- Total distinct source-level keys after the personal-finance, financial-account, payroll-component, workspace-member and branch-transfer read tranches: **100**; 58 are executable writes. The conversation-level list is filtered dynamically and the model tool list has a configurable maximum.
 - `ToolRegistry` is the validated lifecycle registry for executable tools. `AiExtensionRegistry` supplies the broader model-facing catalog, including read-only, navigation and form-draft providers. They serve different parts of the runtime and should not be treated as interchangeable.
 
 ## Workspace ActionProvider definitions
@@ -381,3 +381,8 @@ The private-conversation provider now exposes five additional owner-only read to
 ## Workspace member directory read — 2026-12-18
 
 `workspace.members.directory.read` returns up to 100 active Workspace members with only display name, workspace role and active status plus an opaque model-only selector. It requires `members.view`, pins the active Tenant/Workspace and membership, and excludes email, phone, invitation tokens and permission internals. `WorkspaceMemberDirectoryReadToolTest` covers discovery, membership visibility and field-level exclusions; execution is deferred to final verification.
+
+
+## Branch inventory-transfer status read — 2026-12-18
+
+`workspace.branch.transfers.read` accepts an exact branch selector from `workspace.branches.read`, requires operations.view and an owner/admin/manager workspace role, and delegates visibility to `BranchOperationTransferService::pageData`. It returns at most 15 transfers with status, source/destination branch labels, timestamps and item count only. Transfer references, reasons, notes, internal IDs and item-level financial details are omitted. No transfer state transition or cross-branch movement is exposed. `BranchTransferReadToolTest` covers the empty-page output contract; tests remain deferred to final verification.
