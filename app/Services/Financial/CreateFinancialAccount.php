@@ -204,7 +204,6 @@ class CreateFinancialAccount
                     'currency' => $account->currency,
                     'is_active' => $account->is_active,
                     'branch_scoped' => $account->branch_id !== null,
-                    'shared' => $account->shared_account_id !== null,
                 ],
             );
 

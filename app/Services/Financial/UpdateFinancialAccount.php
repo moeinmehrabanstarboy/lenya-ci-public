@@ -183,7 +183,6 @@ class UpdateFinancialAccount
                 'currency' => $lockedAccount->currency,
                 'is_active' => $lockedAccount->is_active,
                 'branch_scoped' => $lockedAccount->branch_id !== null,
-                'shared' => $lockedAccount->shared_account_id !== null,
             ];
 
             $lockedAccount->fill([
@@ -217,7 +216,6 @@ class UpdateFinancialAccount
                             'currency' => $lockedAccount->currency,
                             'is_active' => $lockedAccount->is_active,
                             'branch_scoped' => $lockedAccount->branch_id !== null,
-                            'shared' => $lockedAccount->shared_account_id !== null,
                         ],
                         'changed_fields' => $changedFields,
                     ],
