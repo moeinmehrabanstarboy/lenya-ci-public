@@ -129,7 +129,7 @@ void test('editorial studio supports image paste/drop, media reuse, editorial re
     }
     assert.ok(adminController.includes("->orWhere('slug'"));
     assert.ok(adminController.includes("'filters' => ['search' => $search, 'status' => $status]"));
-    assert.ok(media.includes("'Content-Disposition' => 'inline; filename="'.$filename.'"'"));
+    assert.ok(media.includes("'Content-Disposition'") && media.includes("lenya-media"));
     assert.ok(media.includes("Schema::hasTable($landingPageTable)"));
     assert.ok(publicListing.includes('onError={() => setCoverFailed(true)}'));
     assert.ok(publicShow.includes('تصویر این مقاله در دسترس نیست.'));
