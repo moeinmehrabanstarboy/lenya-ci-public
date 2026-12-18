@@ -155,12 +155,26 @@ final class ToolProviderIntegrationTest extends TestCase
         $this->assertSame($workspace->name, $result['workspace_name']);
         $this->assertSame('محصول پایه آزمون', $result['parent_product']['name']);
         $this->assertCount(1, $result['variants']);
-        $this->assertSame('رنگ آبی', $result['variants'][0]['attributes']['رنگ']);
+        $this->assertSame('آبی', $result['variants'][0]['attributes']['رنگ']);
         $this->assertSame('متوسط', $result['variants'][0]['attributes']['سایز']);
 
         $encoded = json_encode($result, JSON_THROW_ON_ERROR | JSON_UNESCAPED_UNICODE);
         foreach (['unitPrice', 'priceLists', 'balances', 'movements', 'customerName', 'financialAccount'] as $sensitiveField) {
             $this->assertStringNotContainsString($sensitiveField, $encoded);
+        }
+
+        $referencePreview = $extensions->preview('store.reference_data.read', [], $context);
+        $referenceData = $referencePreview['result'];
+
+        $this->assertSame($workspace->name, $referenceData['workspace_name']);
+        foreach (['branches', 'warehouses', 'categories', 'units'] as $section) {
+            $this->assertIsArray($referenceData[$section]);
+            $this->assertLessThanOrEqual(100, count($referenceData[$section]));
+        }
+
+        $referenceJson = json_encode($referenceData, JSON_THROW_ON_ERROR | JSON_UNESCAPED_UNICODE);
+        foreach (['tenant_id', 'workspace_id', 'financial', 'unit_price', 'customer', 'phone', 'email', 'price_list'] as $sensitiveField) {
+            $this->assertStringNotContainsString($sensitiveField, mb_strtolower($referenceJson));
         }
     }
 
