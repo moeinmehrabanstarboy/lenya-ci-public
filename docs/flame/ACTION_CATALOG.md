@@ -24,8 +24,8 @@ This catalog records the tool definitions found in the current provider source f
 - `ManufacturingActionToolProvider`: **4** approved draft/configuration writes.
 - `LoyaltyActionToolProvider`: **4** approved tier/reward/draft-campaign writes.
 - `PayrollActionToolProvider`: **2** definitions (1 read, 1 approved write).
-- Read/context providers add 1 generic vertical-record read, 7 private personal-finance reads, 1 Loyalty aggregate read, 1 form-draft tool and 1 navigation tool.
-- Total distinct source-level keys after the financial-account, budget, category, dining-table and gaming-station lifecycle tranches: **115**; 74 are executable writes. The conversation-level list is filtered dynamically and the model tool list has a configurable maximum.
+- Read/context providers add 1 generic vertical-record read, 7 private personal-finance reads, 1 Loyalty aggregate read, 1 bounded Gaming reports read, 1 form-draft tool and 1 navigation tool.
+- Total distinct source-level keys after the financial-account, budget, category, dining-table and gaming-station lifecycle tranches: **116**; 74 are executable writes. The conversation-level list is filtered dynamically and the model tool list has a configurable maximum.
 - `ToolRegistry` is the validated lifecycle registry for executable tools. `AiExtensionRegistry` supplies the broader model-facing catalog, including read-only, navigation and form-draft providers. They serve different parts of the runtime and should not be treated as interchangeable.
 
 ## Workspace ActionProvider definitions
@@ -421,7 +421,7 @@ Three approval-gated actions are now registered: `finance.account.create`, `fina
 
 ## Selector and vertical lifecycle reconciliation — 2026-12-18
 
-The generic vertical.records.read tool now returns model-only area_id, table_id, station_id and revision selectors where corresponding approved follow-up actions exist. These selectors are never user-facing. PromptComposer explicitly directs the model to use them only with matching tools and to keep read/action branch context aligned with the server-resolved default accessible branch. Current catalog is 113 keys / 72 writes.
+The generic vertical.records.read tool now returns model-only area_id, table_id, station_id and revision selectors where corresponding approved follow-up actions exist. These selectors are never user-facing. PromptComposer explicitly directs the model to use them only with matching tools and to keep read/action branch context aligned with the server-resolved default accessible branch. Current catalog is 116 keys / 74 writes.
 
 
 ## Restaurant menu modifier creation — 2026-12-18
@@ -452,3 +452,8 @@ The earlier modifier-only action is generalized as `restaurant.menu_state.transi
 ## Restaurant kitchen order progression — 2026-12-18
 
 `restaurant.order.kitchen.transition` enables approval-gated kitchen progression for branch-owned orders through `submitted → confirmed → preparing → ready`. The order selector, current status and revision come from `vertical.records.read`. Preview rechecks branch ownership, expected status/revision and the exact forward transition. Execution delegates to `RestaurantService::transitionOrder` with trusted idempotency; only the non-terminal kitchen transitions are exposed. Completion (which consumes inventory) and cancellation (which releases inventory and may alter reservations) are deliberately excluded and remain user-controlled. The feature test verifies each transition requires approval and that terminal statuses are absent from the tool schema.
+
+
+## Gaming aggregate reports read — 2026-12-18
+
+`gaming.reports.read` exposes completed-session count, total/average duration and match-result count for a required date range capped at 93 days. The tool is only registered when the current user has `reports.view` in the active Workspace role; `GamingCenterService::reportData` rechecks that permission. Financial totals are included only when the service independently confirms `finance.view`. No player identities or individual result rows are returned. Optional branch filters use the same server-side accessible-branch resolver. The feature test covers aggregate shape and date-range bounds; final execution remains pending.
