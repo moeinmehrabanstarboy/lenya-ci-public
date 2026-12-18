@@ -120,6 +120,45 @@ final class ApiTokenService
     }
 
     /**
+     * Return aggregate token lifecycle counts without exposing token metadata or secrets.
+     *
+     * @return array{workspace_name: string, total_tokens: int, active_tokens: int, revoked_tokens: int, expired_tokens: int, expiring_within_30_days: int, recently_used_tokens: int, created_within_30_days: int}
+     */
+    public function assistantStatusSummary(int $workspaceId, User $actor): array
+    {
+        [$tenant, $workspace] = $this->context($workspaceId, $actor, false);
+        $now = now();
+        $cutoff = $now->copy()->subDays(30);
+        $expiringCutoff = $now->copy()->addDays(30);
+
+        $summary = DB::table('api_tokens')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->selectRaw('COUNT(*) AS total_tokens')
+            ->selectRaw('SUM(CASE WHEN revoked_at IS NOT NULL THEN 1 ELSE 0 END) AS revoked_tokens')
+            ->selectRaw('SUM(CASE WHEN revoked_at IS NULL AND expires_at IS NOT NULL AND expires_at <= ? THEN 1 ELSE 0 END) AS expired_tokens', [$now])
+            ->selectRaw('SUM(CASE WHEN revoked_at IS NULL AND (expires_at IS NULL OR expires_at > ?) AND expires_at IS NOT NULL AND expires_at <= ? THEN 1 ELSE 0 END) AS expiring_within_30_days', [$now, $expiringCutoff])
+            ->selectRaw('SUM(CASE WHEN last_used_at IS NOT NULL AND last_used_at >= ? THEN 1 ELSE 0 END) AS recently_used_tokens', [$cutoff])
+            ->selectRaw('SUM(CASE WHEN created_at >= ? THEN 1 ELSE 0 END) AS created_within_30_days', [$cutoff])
+            ->first();
+
+        $total = (int) ($summary->total_tokens ?? 0);
+        $revoked = (int) ($summary->revoked_tokens ?? 0);
+        $expired = (int) ($summary->expired_tokens ?? 0);
+
+        return [
+            'workspace_name' => mb_substr((string) $workspace->name, 0, 180, 'UTF-8'),
+            'total_tokens' => $total,
+            'active_tokens' => max(0, $total - $revoked - $expired),
+            'revoked_tokens' => $revoked,
+            'expired_tokens' => $expired,
+            'expiring_within_30_days' => (int) ($summary->expiring_within_30_days ?? 0),
+            'recently_used_tokens' => (int) ($summary->recently_used_tokens ?? 0),
+            'created_within_30_days' => (int) ($summary->created_within_30_days ?? 0),
+        ];
+    }
+
+    /**
      * @return array{token:string,record_id:int}
      */
     public function create(int $workspaceId, User $actor, string $name, array $scopes, ?string $expiresAt): array
