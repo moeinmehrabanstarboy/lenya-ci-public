@@ -1096,6 +1096,61 @@ final class ActionsToolProvider implements ExecutableAiToolProvider
                 ],
             ],
             [
+                'key' => 'store.order.items.read',
+                'version' => '1.0.0',
+                'description' => 'Read the bounded product lines for one exact authorized Store sales or purchase order. Returns product name, SKU, unit, ordered quantity and returned quantity. Excludes party identity/contact, prices, totals, payments and financial account data.',
+                'operation' => 'read',
+                'permissions' => ['operations.view'],
+                'scope' => 'workspace',
+                'sensitivity' => 'business_operational',
+                'requires_approval' => false,
+                'timeout_ms' => 12_000,
+                'rate_limit_per_minute' => 8,
+                'idempotency' => 'not_required',
+                'input_schema' => [
+                    'type' => 'object',
+                    'additionalProperties' => false,
+                    'required' => ['kind', 'order_number'],
+                    'properties' => [
+                        'kind' => ['type' => 'string', 'enum' => ['sales', 'purchases']],
+                        'order_number' => ['type' => 'string', 'minLength' => 1, 'maxLength' => 64],
+                    ],
+                ],
+                'output_schema' => [
+                    'type' => 'object',
+                    'additionalProperties' => false,
+                    'required' => ['workspace_name', 'kind', 'order_number', 'status', 'created_at', 'posted_at', 'warehouse_name', 'branch_name', 'total_items', 'truncated', 'items'],
+                    'properties' => [
+                        'workspace_name' => ['type' => 'string', 'maxLength' => 180],
+                        'kind' => ['type' => 'string', 'enum' => ['sales', 'purchases']],
+                        'order_number' => ['type' => 'string', 'maxLength' => 64],
+                        'status' => ['type' => 'string', 'maxLength' => 32],
+                        'created_at' => ['type' => 'string', 'maxLength' => 40],
+                        'posted_at' => ['type' => 'string', 'maxLength' => 40],
+                        'warehouse_name' => ['type' => 'string', 'maxLength' => 180],
+                        'branch_name' => ['type' => 'string', 'maxLength' => 180],
+                        'total_items' => ['type' => 'integer', 'minimum' => 0],
+                        'truncated' => ['type' => 'boolean'],
+                        'items' => [
+                            'type' => 'array',
+                            'maxItems' => 100,
+                            'items' => [
+                                'type' => 'object',
+                                'additionalProperties' => false,
+                                'required' => ['product_name', 'sku', 'unit', 'quantity', 'returned_quantity'],
+                                'properties' => [
+                                    'product_name' => ['type' => 'string', 'maxLength' => 180],
+                                    'sku' => ['type' => 'string', 'maxLength' => 80],
+                                    'unit' => ['type' => 'string', 'maxLength' => 32],
+                                    'quantity' => ['type' => 'string', 'maxLength' => 40],
+                                    'returned_quantity' => ['type' => 'string', 'maxLength' => 40],
+                                ],
+                            ],
+                        ],
+                    ],
+                ],
+            ],
+            [
                 'key' => 'operations.inventory.read',
                 'version' => '1.0.0',
                 'description' => 'Read a bounded, branch-authorized view of operational inventory balances using the existing operations service.',
@@ -1560,6 +1615,7 @@ final class ActionsToolProvider implements ExecutableAiToolProvider
             'store.variants.read' => $this->previewStoreVariants($arguments, $trustedContext),
             'store.reference_data.read' => $this->previewStoreReferenceData($trustedContext),
             'store.orders.read' => $this->previewStoreOrders($arguments, $trustedContext),
+            'store.order.items.read' => $this->previewStoreOrderItems($arguments, $trustedContext),
             'store.inventory.read', 'operations.inventory.read' => $this->previewWorkspaceInventory($trustedContext),
             'workspace.tax.submissions.read' => $this->previewWorkspaceTaxSubmissions($trustedContext),
             'workspace.payroll.runs.read' => $this->previewWorkspacePayrollRuns($trustedContext),
@@ -2038,6 +2094,34 @@ final class ActionsToolProvider implements ExecutableAiToolProvider
             ],
             'variants' => $variants,
         ];
+    }
+
+    private function previewStoreOrderItems(array $arguments, array $trustedContext): array
+    {
+        [$actor, , $workspace] = $this->trustedModels($trustedContext);
+        $this->assertCurrentWorkspace($workspace);
+        $this->profileAccess->assertSupportsModule($workspace, 'store');
+
+        $kind = $arguments['kind'] ?? null;
+        $orderNumber = $arguments['order_number'] ?? null;
+        if (
+            ! is_string($kind)
+            || ! in_array($kind, ['sales', 'purchases'], true)
+            || ! is_string($orderNumber)
+            || trim($orderNumber) === ''
+            || mb_strlen(trim($orderNumber), 'UTF-8') > 64
+        ) {
+            throw ValidationException::withMessages([
+                'order_number' => 'شماره سفارش یا نوع آن معتبر نیست.',
+            ]);
+        }
+
+        return $this->storeCatalogExtension->orderItems(
+            (int) $workspace->getKey(),
+            $actor,
+            $kind,
+            trim($orderNumber),
+        );
     }
 
     private function previewStoreReferenceData(array $trustedContext): array
