@@ -19,13 +19,13 @@ This catalog records the tool definitions found in the current provider source f
 
 - `ActionsToolProvider`: **38** definitions (29 read, 9 write).
 - `SharedOperationsActionToolProvider`: **22** approved write definitions.
-- `VerticalOperationsActionToolProvider`: **27** approved workflow write definitions.
+- `VerticalOperationsActionToolProvider`: **29** approved workflow write definitions.
 - `ProjectAccountingActionToolProvider`: **3** approved draft/create writes (the fourth project create action is registered in ActionsToolProvider).
 - `ManufacturingActionToolProvider`: **4** approved draft/configuration writes.
 - `LoyaltyActionToolProvider`: **4** approved tier/reward/draft-campaign writes.
 - `PayrollActionToolProvider`: **2** definitions (1 read, 1 approved write).
 - Read/context providers add 1 generic vertical-record read, 7 private personal-finance reads, 1 Loyalty aggregate read, 1 form-draft tool and 1 navigation tool.
-- Total distinct source-level keys after the financial-account, budget, category, dining-table and gaming-station lifecycle tranches: **111**; 70 are executable writes. The conversation-level list is filtered dynamically and the model tool list has a configurable maximum.
+- Total distinct source-level keys after the financial-account, budget, category, dining-table and gaming-station lifecycle tranches: **113**; 72 are executable writes. The conversation-level list is filtered dynamically and the model tool list has a configurable maximum.
 - `ToolRegistry` is the validated lifecycle registry for executable tools. `AiExtensionRegistry` supplies the broader model-facing catalog, including read-only, navigation and form-draft providers. They serve different parts of the runtime and should not be treated as interchangeable.
 
 ## Workspace ActionProvider definitions
@@ -153,6 +153,8 @@ All require `manufacturing.manage`, industrial profile support, preview, approva
 | `restaurant.modifier.create` | `RestaurantService::createModifier` | `restaurant.manage` | Requires an active modifier group in the same workspace; decimal price delta and currency are domain-validated |
 | `restaurant.menu_modifier.transition` | `RestaurantService::transitionMenuState` | `restaurant.manage` | Reversible active/inactive or available/unavailable transition for modifier groups/modifiers; expected revision, approval and idempotency |
 | `gaming.tariff.create` | `GamingCenterService::createTariff` | `gaming.manage` | Configuration permission, currency and idempotency |
+| `gaming.tariff.update` | `GamingCenterService::updateTariff` | `gaming.manage` | Branch-owned tariff only, expected revision, organization currency, preview/approval/idempotency | 
+| `gaming.tariff.status.set` | `GamingCenterService::setTariffStatus` | `gaming.manage` | Reversible active/inactive status, branch-owned tariff, expected revision and idempotency |
 | `gaming.time_package.create` | `GamingCenterService::createTimePackage` | `gaming.manage` | Active tariff and currency match, idempotency |
 | `gaming.catalog_service.create` | `GamingCenterService::createCatalogService` | `gaming.manage` | Configuration permission, currency and idempotency |
 | `restaurant.reservation.create` | `RestaurantService::createReservation` | `restaurant.manage` | Creates pending reservation; guest PII excluded from preview/result |
@@ -417,7 +419,7 @@ Three approval-gated actions are now registered: `finance.account.create`, `fina
 
 ## Selector and vertical lifecycle reconciliation — 2026-12-18
 
-The generic vertical.records.read tool now returns model-only area_id, table_id, station_id and revision selectors where corresponding approved follow-up actions exist. These selectors are never user-facing. PromptComposer explicitly directs the model to use them only with matching tools and to keep read/action branch context aligned with the server-resolved default accessible branch. Current catalog is 111 keys / 70 writes.
+The generic vertical.records.read tool now returns model-only area_id, table_id, station_id and revision selectors where corresponding approved follow-up actions exist. These selectors are never user-facing. PromptComposer explicitly directs the model to use them only with matching tools and to keep read/action branch context aligned with the server-resolved default accessible branch. Current catalog is 113 keys / 72 writes.
 
 
 ## Restaurant menu modifier creation — 2026-12-18
@@ -428,3 +430,8 @@ Two approval-gated actions are now available for restaurant workspaces: `restaur
 ## Reversible modifier availability lifecycle — 2026-12-18
 
 `restaurant.menu_modifier.transition` now supports only modifier-group `active/inactive` and modifier `available/unavailable` states. It requires the exact selector and revision from `vertical.records.read`, validates the subject type/status pair at preview, and delegates to `RestaurantService::transitionMenuState` for locked revision checks, active-group validation, idempotency and audit. No deletion or irreversible menu configuration operation is exposed. Feature coverage includes approved group deactivation and modifier unavailability; final execution remains pending.
+
+
+## Gaming tariff lifecycle — 2026-12-18
+
+Two branch-scoped tools are now available: `gaming.tariff.update` and `gaming.tariff.status.set`. Both require `gaming.manage`, use an exact tariff selector and expected revision from the authorized catalog read, and inherit preview/approval/idempotency/audit. Updates delegate to `GamingCenterService::updateTariff` and revalidate organization currency and configuration uniqueness; status changes delegate to `setTariffStatus` and are reversible active/inactive transitions. Global Workspace tariffs are intentionally excluded from model-facing mutations. Managers can read inactive tariffs (including selector and revision) to reactivate them; non-managers continue to see active catalog entries only. `VerticalOperationsActionToolProviderTest` covers approved update, status change and inactive read-back; final tests remain pending.
