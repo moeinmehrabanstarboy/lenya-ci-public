@@ -730,6 +730,94 @@ final class VerticalOperationsActionToolProviderTest extends TestCase
             ->count());
     }
 
+
+    public function test_gaming_station_update_and_status_are_revision_checked_and_approved(): void
+    {
+        [$owner, $tenant, $workspace, $branch, $context] = $this->createBusinessContext('gaming_center');
+        $stationId = app(GamingCenterService::class)->createStation(
+            (int) $workspace->getKey(),
+            (int) $branch->getKey(),
+            $owner,
+            [
+                'name' => 'ایستگاه اولیه',
+                'device_type' => 'playstation',
+                'capacity' => 2,
+                'idempotency_key' => 'gaming-station-fixture-create-0001',
+            ],
+        );
+        $conversation = AiConversation::query()->create([
+            'user_id' => $owner->getKey(),
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $workspace->getKey(),
+            'scope' => 'workspace',
+            'title' => 'Gaming station lifecycle',
+        ]);
+        $context['conversation_id'] = (int) $conversation->getKey();
+        $context['conversation_tenant_id'] = (int) $tenant->getKey();
+        $context['conversation_workspace_id'] = (int) $workspace->getKey();
+
+        $station = DB::table('gaming_stations')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('branch_id', $branch->getKey())
+            ->where('id', $stationId)
+            ->first();
+
+        $actions = app(ActionLifecycleService::class);
+        $update = $actions->createPreview(
+            'gaming.station.update',
+            [
+                'station_id' => $stationId,
+                'expected_revision' => (int) $station->revision,
+                'name' => 'ایستگاه به‌روزشده',
+                'device_type' => 'playstation',
+                'capacity' => 4,
+            ],
+            'gaming-station-update-action-0001',
+            $context,
+        );
+        $this->assertSame('pending_approval', $update->status);
+        $actions->approve($update->public_id, $update->snapshot_hash, $context);
+        $updated = $actions->execute($update->public_id, $update->snapshot_hash, $context);
+        $this->assertSame('completed', $updated->status);
+
+        $station = DB::table('gaming_stations')->where('id', $stationId)->first();
+        $this->assertSame('ایستگاه به‌روزشده', $station->name);
+        $this->assertSame(4, (int) $station->capacity);
+        $this->assertSame(2, (int) $station->revision);
+
+        $transition = $actions->createPreview(
+            'gaming.station.transition',
+            [
+                'station_id' => $stationId,
+                'expected_revision' => (int) $station->revision,
+                'next_status' => 'needs_review',
+                'reason' => 'بازبینی دوره‌ای',
+            ],
+            'gaming-station-status-action-0001',
+            $context,
+        );
+        $this->assertSame('pending_approval', $transition->status);
+        $actions->approve($transition->public_id, $transition->snapshot_hash, $context);
+        $changed = $actions->execute($transition->public_id, $transition->snapshot_hash, $context);
+        $this->assertSame('completed', $changed->status);
+
+        $this->assertDatabaseHas('gaming_stations', [
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $workspace->getKey(),
+            'branch_id' => $branch->getKey(),
+            'id' => $stationId,
+            'status' => 'needs_review',
+            'revision' => 3,
+        ]);
+        $this->assertSame(1, DB::table('gaming_station_events')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('branch_id', $branch->getKey())
+            ->where('station_id', $stationId)
+            ->count());
+    }
+
     private function createBusinessContext(string $businessType): array
     {
         $owner = User::factory()->create();
