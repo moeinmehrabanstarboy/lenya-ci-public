@@ -113,7 +113,7 @@ Artisan::command('tax-invoices:recover-dispatch-leases', function (): void {
                         'updated_at' => now(),
                     ]);
 
-                    $recovered++;
+                    ++$recovered;
                 }, 3);
             }
         });
@@ -387,7 +387,7 @@ Artisan::command('hospitality:advance-stay-statuses {--limit=250}', function ():
         }, 3);
 
         if ($expired) {
-            $expiredReservations++;
+            ++$expiredReservations;
         }
     }
 
@@ -594,7 +594,7 @@ Artisan::command('hospitality:advance-stay-statuses {--limit=250}', function ():
         }, 3);
 
         if ($changed) {
-            $updated++;
+            ++$updated;
         }
     }
 
