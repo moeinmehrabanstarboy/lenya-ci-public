@@ -150,3 +150,10 @@ The interim 61/131 audit note above is superseded by the completed inventory map
 - Compare status: diverged; feature is 486 commits ahead and 419 behind `development`; merge base remains `0339f608ea3055254128e7008210a1311838a14d`.
 - PR #166 remains open, Draft, unmerged, targeting `development`. No rebase/merge/cherry-pick was performed; `development` and `main` remain untouched.
 - The full verification phase has not started. `PersonalFinancePageReadToolTest` is added and pending execution; all test suites are reserved for final closeout as requested.
+
+
+## Workspace Financial Accounts directory read
+
+- Commit `ee6bd4a5e0badcd5bf0db8675c5c3e7042adb267` adds `finance.accounts.read` to ActionsToolProvider. It requires finance.view, returns at most 100 entries, and filters branch-only users to their active assigned branches; workspace-wide accounts are excluded for branch-only users. Institution names, account numbers, reference hints, balances and ledger details are never returned.
+- Commit `d60b53f9306878c498e2ca9006b9af85d4e24211` adds `FinancialAccountDirectoryReadToolTest` for tool discovery and privacy field exclusions. It has not been run yet.
+- Catalog count is now 97 distinct keys / 58 writes; ActionsToolProvider is 29 definitions (26 reads / 3 writes).
