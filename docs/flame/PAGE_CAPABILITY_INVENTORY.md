@@ -423,7 +423,7 @@ This audit reconciles the 51 Workspace page modules against routes/web.php and t
 | workspaces/loyalty/member.tsx | LoyaltyController member detail | Navigation only; member identity, contact, private balance and per-member ledger are excluded from Flame. |
 | workspaces/manufacturing/index.tsx | ManufacturingController overview and configuration/order routes | Bounded production-order read is available. Work-center/work-station creation, draft BOM and planned production-order creation are approval-gated. BOM approval, scheduling, reservation/consumption, output, WIP reversal and direct cost remain human-only. |
 | workspaces/manufacturing/order.tsx | ManufacturingController showOrder and order lifecycle routes | Bounded per-order materials/operation progress read is available. Employee/operator identity and cost/ledger data are excluded; state transitions and production execution remain human-only. |
-| workspaces/members/index.tsx | WorkspaceMembersController | Member directory/role and access administration remain UI-only; do not expose personal contact data or role escalation. |
+| workspaces/members/index.tsx | WorkspaceMembersController | Privacy-safe active member directory read is available with name/role/status only. Email, phone and permission internals are excluded; invitations, role changes, removal and ownership transfer remain human-only. |
 | workspaces/operations/index.tsx | SharedOperationsController dashboard/section routes | Bounded operational summary; party directory and catalog/reference reads available. Approved shared setup writes are limited to the exact operations tool catalog. |
 | workspaces/operations/catalog/index.tsx | SharedOperationsController unit/product/category routes | Bounded product catalog read; approved product/category/unit create/update/status tools are available with domain history checks. |
 | workspaces/operations/parties/index.tsx | SharedOperationsController party routes | Privacy-safe party directory read; approved create/update/status operations only with strict schemas. Phone/email/address are excluded from read output. |
@@ -470,3 +470,8 @@ The shared Payroll components module is now covered by `workspace.payroll.compon
 ## Shared Payroll component module — 2026-12-18
 
 The shared workspaces/payroll/components.tsx module is the one TSX file excluded from the 131 route-page count. It now has a bounded `workspace.payroll.components.read` capability returning active component code, name, earning/deduction type and branch label only. Default amounts, tax/insurance flags, formulas and employee details are excluded. `PayrollActionToolProviderTest` contains regression assertions; final test execution remains pending.
+
+
+## Workspace Members page read coverage — 2026-12-18
+
+The active Workspace member directory is now available through `workspace.members.directory.read` with members.view. It returns up to 100 members and exposes name, role and active status only; email, phone, invitation tokens and permission internals are excluded. Member management remains human-controlled. `WorkspaceMemberDirectoryReadToolTest` contains regression assertions; final execution remains pending.
