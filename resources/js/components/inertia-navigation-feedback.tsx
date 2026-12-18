@@ -28,18 +28,13 @@ export function InertiaNavigationFeedback() {
     }
 
     return (
-        <div
-            className="lenya-inertia-navigation"
-            role="progressbar"
-            aria-label="در حال جابه‌جایی بین بخش‌ها"
-            aria-valuemin={0}
-            aria-valuemax={100}
-            aria-valuetext="در حال دریافت محتوای صفحه"
-        >
-            <span className="lenya-inertia-navigation-bar" />
+        <>
+            <div className="lenya-inertia-navigation" aria-hidden="true">
+                <span className="lenya-inertia-navigation-bar" />
+            </div>
             <span className="sr-only" role="status" aria-live="polite">
                 در حال آماده‌سازی بخش بعدی
             </span>
-        </div>
+        </>
     );
 }
