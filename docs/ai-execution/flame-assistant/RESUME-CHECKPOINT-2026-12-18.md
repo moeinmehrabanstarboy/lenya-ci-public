@@ -164,3 +164,10 @@ The interim 61/131 audit note above is superseded by the completed inventory map
 - Commit `a599f0d63165a08c62600a22760955fd327c8604` adds `workspace.payroll.components.read` to PayrollActionToolProvider. It uses PayrollAuthorization::branchScope and exposes active component code/name/type/branch only; default amounts, tax/insurance flags, formulas and employee data are excluded.
 - Commit `53c0bb48adeca2f69c6e249437ff5f4a15485da3` adds regression coverage to PayrollActionToolProviderTest and updates the existing definition-count assertion. No test has been executed yet.
 - Static catalog count is now 98 distinct keys / 58 writes; PayrollActionToolProvider exposes one approved write and one read.
+
+
+## Catalog reconciliation and payroll component read follow-up
+
+- Exact provider inventory reconciled in `ACTION_CATALOG.md`: 98 distinct source-level keys / 58 executable writes. ActionsToolProvider 29 (26 read, 3 write); SharedOperations 22 writes; VerticalOperationsAction 20 writes; ProjectAccounting 4 writes; Manufacturing 4 writes; LoyaltyAction 4 writes; PayrollActionToolProvider 2 (1 read, 1 write); plus vertical reads 3, private finance reads 7, Loyalty aggregate read 1, form draft 1 and navigation 1.
+- `workspace.payroll.components.read` is a bounded active-component directory with code/name/line type/branch only; no default amounts, tax/insurance flags, formulas or employee data. Its test was added in commit `53c0bb48adeca2f69c6e249437ff5f4a15485da3` and has not run.
+- The 131 route-page inventory is complete; the shared Payroll components.tsx module is separately mapped and is not included in the 131 page count.
