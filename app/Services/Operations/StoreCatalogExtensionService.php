@@ -1173,6 +1173,120 @@ class StoreCatalogExtensionService
         ];
     }
 
+
+    /**
+     * Read safe line-level details for one visible Store sale/purchase order.
+     *
+     * @return array{
+     *   workspace_name:string,
+     *   kind:string,
+     *   order_number:string,
+     *   status:string,
+     *   created_at:string,
+     *   posted_at:string,
+     *   warehouse_name:string,
+     *   branch_name:string,
+     *   total_items:int,
+     *   truncated:bool,
+     *   items:array<int, array{product_name:string,sku:string,unit:string,quantity:string,returned_quantity:string}>
+     * }
+     */
+    public function orderItems(int $workspaceId, User $actor, string $kind, string $orderNumber, int $limit = 100): array
+    {
+        if (! in_array($kind, ['sales', 'purchases'], true)) {
+            throw ValidationException::withMessages([
+                'kind' => 'نوع سفارش معتبر نیست.',
+            ]);
+        }
+
+        $orderNumber = trim($orderNumber);
+        if ($orderNumber === '' || mb_strlen($orderNumber, 'UTF-8') > 64) {
+            throw ValidationException::withMessages([
+                'order_number' => 'شماره سفارش معتبر نیست.',
+            ]);
+        }
+
+        [$tenant, $workspace, $allowedBranchIds] = $this->context($workspaceId, $actor);
+        $orderTable = $kind === 'sales' ? 'operations_sales_orders' : 'operations_purchase_orders';
+        $itemTable = $kind === 'sales' ? 'operations_sales_order_items' : 'operations_purchase_order_items';
+        $itemForeignKey = $kind === 'sales' ? 'sale_order_id' : 'purchase_order_id';
+
+        $order = DB::table($orderTable.' as orders')
+            ->join('operations_warehouses as warehouses', function ($join): void {
+                $join->on('warehouses.id', '=', 'orders.warehouse_id')
+                    ->on('warehouses.tenant_id', '=', 'orders.tenant_id')
+                    ->on('warehouses.workspace_id', '=', 'orders.workspace_id');
+            })
+            ->leftJoin('branches', function ($join): void {
+                $join->on('branches.id', '=', 'warehouses.branch_id')
+                    ->on('branches.tenant_id', '=', 'warehouses.tenant_id')
+                    ->on('branches.workspace_id', '=', 'warehouses.workspace_id');
+            })
+            ->where('orders.tenant_id', $tenant->getKey())
+            ->where('orders.workspace_id', $workspace->getKey())
+            ->where('orders.number', $orderNumber)
+            ->when(
+                $allowedBranchIds !== null,
+                fn ($builder) => $builder->whereIn('warehouses.branch_id', $allowedBranchIds),
+            )
+            ->first([
+                'orders.id',
+                'orders.number',
+                'orders.status',
+                'orders.created_at',
+                'orders.posted_at',
+                'warehouses.name as warehouse_name',
+                'branches.name as branch_name',
+            ]);
+
+        abort_unless($order, 404);
+
+        $itemsQuery = DB::table($itemTable.' as items')
+            ->join('operations_products as products', function ($join): void {
+                $join->on('products.id', '=', 'items.product_id')
+                    ->on('products.tenant_id', '=', 'items.tenant_id')
+                    ->on('products.workspace_id', '=', 'items.workspace_id');
+            })
+            ->where('items.tenant_id', $tenant->getKey())
+            ->where('items.workspace_id', $workspace->getKey())
+            ->where("items.{$itemForeignKey}", $order->id);
+
+        $totalItems = (clone $itemsQuery)->count('items.id');
+        $items = (clone $itemsQuery)
+            ->orderBy('items.id')
+            ->limit(min(100, max(1, $limit)))
+            ->get([
+                'products.name as product_name',
+                'products.sku',
+                'products.unit',
+                'items.quantity',
+                'items.returned_quantity',
+            ])
+            ->map(static fn (object $item): array => [
+                'product_name' => mb_substr((string) $item->product_name, 0, 180, 'UTF-8'),
+                'sku' => mb_substr((string) $item->sku, 0, 80, 'UTF-8'),
+                'unit' => mb_substr((string) $item->unit, 0, 32, 'UTF-8'),
+                'quantity' => (string) $item->quantity,
+                'returned_quantity' => (string) $item->returned_quantity,
+            ])
+            ->values()
+            ->all();
+
+        return [
+            'workspace_name' => mb_substr((string) $workspace->name, 0, 180, 'UTF-8'),
+            'kind' => $kind,
+            'order_number' => mb_substr((string) $order->number, 0, 64, 'UTF-8'),
+            'status' => mb_substr((string) $order->status, 0, 32, 'UTF-8'),
+            'created_at' => mb_substr((string) $order->created_at, 0, 40, 'UTF-8'),
+            'posted_at' => mb_substr((string) ($order->posted_at ?? ''), 0, 40, 'UTF-8'),
+            'warehouse_name' => mb_substr((string) $order->warehouse_name, 0, 180, 'UTF-8'),
+            'branch_name' => mb_substr((string) ($order->branch_name ?? ''), 0, 180, 'UTF-8'),
+            'total_items' => (int) $totalItems,
+            'truncated' => (int) $totalItems > count($items),
+            'items' => $items,
+        ];
+    }
+
     public function createVariant(int $workspaceId, int $parentProductId, User $actor, array $data): int
     {
         return DB::transaction(function () use ($workspaceId, $parentProductId, $actor, $data): int {
