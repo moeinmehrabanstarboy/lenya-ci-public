@@ -1609,3 +1609,30 @@ Each action uses strict input schemas, requires expected revision and reason, pr
 - Do not merge, rebase, or cherry-pick automatically. Preserve the feature branch as-is and reconcile the divergence only under a separately approved integration plan.
 - PR #166 remains open/Draft/unmerged and targets development. main remains at 0339f608ea3055254128e7008210a1311838a14d.
 - CI runs 50201116183 (SQLite) and 50201116198 (MySQL 8.4) for code SHA 6fdbb2298aa40d0ac13f9f2c9f58990c94720a54 were still in progress at the latest poll; security audit for that SHA succeeded.
+
+
+## CI failure isolation — 2026-12-18
+
+### Exact results for code SHA `6fdbb2298aa40d0ac13f9f2c9f58990c94720a54`
+- Security audit: success.
+- SQLite full suite: failure, 1,287 tests / 11,424 assertions; 2 errors and 13 skipped. Remaining errors: `AiExtensionRegistryTest::test_tool_catalog_can_expose_more_than_thirty_two_registered_capabilities` (trusted conversation context rejected at `ConversationAccess::findFor`) and `LoyaltyReadToolProviderTest::test_loyalty_overview_reads_program_and_aggregates_without_member_identity` (domain preview wrapped as `tool_preview_failed`).
+- MySQL 8.4 full suite: failure, 1,284 passed, 2 failed, 1 skipped; same two AI test failures. Migration rollback/reapply completed successfully.
+- Browser validation and gated live tests were skipped by workflow conditions; no pass is claimed for them.
+
+### Diagnostic test changes
+- The registry unit-test fixture now injects an `AiExtensionRegistry` constructed with the exact mocked `ConversationAccess`, avoiding reliance on container singleton invalidation order.
+- The Loyalty feature test now calls `LoyaltyService::assistantOverview` directly before the registry wrapper. This exposes any underlying domain/schema exception at its source on the next CI run instead of hiding it behind the stable `tool_preview_failed` runtime code. This is a read-only diagnostic assertion path.
+
+### Current repository state
+- Work branch: `feature/flame-full-application-intelligence`.
+- Feature HEAD before these diagnostic commits: `9148c47dcbe07ee47cca347e4bbf32d65e292c20`.
+- PR #166 remains open, Draft, unmerged, and targets `development`.
+- `development` advanced independently; the latest compare reports the feature branch as diverged (441 ahead / 408 behind; merge base `0339f608ea3055254128e7008210a1311838a14d`). Do not merge, rebase or cherry-pick automatically.
+- `main` remains at `0339f608ea3055254128e7008210a1311838a14d` in this audit. No writes were made to `development` or `main`.
+
+### Next
+1. Run CI for the diagnostic test commits; resolve both remaining test errors without weakening trusted-context validation or data privacy.
+2. Implement durable dependent workflow parent/step persistence only after action lifecycle behavior and CI are stable. Each step must pause for its own approval, revalidate workspace/tenant/permissions, use idempotency and append-only audit events, and support bounded recovery/cancellation.
+3. Continue the 131-page operation audit and then run full SQLite/MySQL, PHP/TypeScript, browser/action lifecycle and security verification.
+
+**Status:** Not ready for merge. Keep PR #166 Draft/unmerged and leave `development` / `main` untouched.
