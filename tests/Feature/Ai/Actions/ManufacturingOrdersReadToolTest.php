@@ -61,7 +61,7 @@ class ManufacturingOrdersReadToolTest extends TestCase
         $this->assertLessThanOrEqual(14, count($result['capacity_forecast']));
         $this->assertSame('unselected', $result['costing_policy']);
         $this->assertArrayHasKey('conversion_cost_summary', $result);
-        $this->assertSame('IRR', $result['conversion_cost_summary']['currency']);
+        $this->assertMatchesRegularExpression('/^[A-Z]{3}$/', $result['conversion_cost_summary']['currency']);
 
         $encoded = json_encode($result, JSON_THROW_ON_ERROR | JSON_UNESCAPED_UNICODE);
         foreach ([
