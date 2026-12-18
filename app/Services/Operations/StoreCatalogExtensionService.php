@@ -1087,7 +1087,7 @@ class StoreCatalogExtensionService
      *   total:int,
      *   truncated:bool,
      *   orders:array<int, array{
-     *     order_id:int,number:string,status:string,created_at:string,posted_at:string,
+     *     number:string,status:string,created_at:string,posted_at:string,
      *     warehouse_name:string,branch_name:string,item_count:int
      *   }>
      * }
@@ -1154,7 +1154,6 @@ class StoreCatalogExtensionService
             $count = $itemCounts->get($row->id);
 
             return [
-                'order_id' => (int) $row->id,
                 'number' => mb_substr((string) $row->number, 0, 80, 'UTF-8'),
                 'status' => mb_substr((string) $row->status, 0, 32, 'UTF-8'),
                 'created_at' => mb_substr((string) $row->created_at, 0, 40, 'UTF-8'),
