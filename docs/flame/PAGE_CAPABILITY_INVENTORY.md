@@ -214,3 +214,8 @@ For each page, the implementation audit must capture all of the following before
 - `Not audited`: the page has not yet been individually reconciled against its controller and domain service.
 
 At this revision, this file is an inventory baseline. **No claim is made that all 131 pages are fully AI-enabled or audited.** Continue page-by-page reconciliation, updating this document and `OPERATION_COVERAGE_MATRIX.md` after each tested tranche.
+
+
+## Application map supplied to Flame — 2026-12-18
+
+The assistant now receives an authorized destination map for the active private account or Workspace. It contains only route keys and user-facing labels selected by the navigation registry, plus non-sensitive Workspace context. It is not a substitute for reading page data or performing actions; those still require registered tools, permissions and the normal approval lifecycle. The 131-page inventory is still a page-by-page audit baseline, not a fully completed integration claim.
