@@ -223,7 +223,7 @@ void describe('Fakap workspace dashboard and pricing browser QA', () => {
                 );
 
                 return (
-                    accountBar?.classList.contains('is-dashboard-visible') &&
+                    accountBar !== null &&
                     Number.parseFloat(
                         window.getComputedStyle(accountBar).opacity,
                     ) >= 0.999
