@@ -223,7 +223,11 @@ await test('cheque issue and due dates use a centered, dimmed Persian calendar m
     assert.ok(picker.includes('data-slot="persian-date-calendar-overlay"'));
     assert.ok(picker.includes('fixed inset-0 z-[120]'));
     assert.ok(picker.includes('backdrop-blur-[3px]'));
-    assert.ok(picker.includes("aria-modal={presentation === 'modal' ? true : undefined}"));
+    assert.ok(
+        picker.includes(
+            "aria-modal={presentation === 'modal' ? true : undefined}",
+        ),
+    );
     assert.ok(picker.includes('onTransitionEnd'));
     assert.ok(picker.includes("calendarPresentation?: 'popover' | 'modal'"));
     assert.equal(
