@@ -18,6 +18,7 @@ class FinancialAccount extends Model
         'tenant_id',
         'workspace_id',
         'branch_id',
+        'shared_account_id',
         'name',
         'type',
         'currency',
@@ -46,5 +47,10 @@ class FinancialAccount extends Model
     public function branch(): BelongsTo
     {
         return $this->belongsTo(Branch::class);
+    }
+
+    public function sharedAccount(): BelongsTo
+    {
+        return $this->belongsTo(self::class, 'shared_account_id');
     }
 }
