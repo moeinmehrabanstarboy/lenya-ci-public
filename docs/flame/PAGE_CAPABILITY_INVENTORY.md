@@ -465,3 +465,8 @@ The Workspace Financial Accounts page now has `finance.accounts.read`. The provi
 ## Payroll component directory read coverage — 2026-12-18
 
 The shared Payroll components module is now covered by `workspace.payroll.components.read`, which returns a maximum of 100 active components with code, name, earning/deduction type and branch label. The query reuses PayrollAuthorization branch scope; default amount, taxable/insurable flags, formulas and employee details are excluded. Regression assertions are included in PayrollActionToolProviderTest; tests remain deferred to final verification.
+
+
+## Shared Payroll component module — 2026-12-18
+
+The shared workspaces/payroll/components.tsx module is the one TSX file excluded from the 131 route-page count. It now has a bounded `workspace.payroll.components.read` capability returning active component code, name, earning/deduction type and branch label only. Default amounts, tax/insurance flags, formulas and employee details are excluded. `PayrollActionToolProviderTest` contains regression assertions; final test execution remains pending.
