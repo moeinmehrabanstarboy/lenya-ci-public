@@ -44,6 +44,7 @@ Route::post('/growth/events', GrowthTrackingController::class)
     ->middleware('throttle:90,1')
     ->name('growth.events.store');
 
+// This global overview is platform-scoped, not tied to the active tenant or workspace.
 Route::get('/admin', PlatformAdminDashboardController::class)
     ->middleware(['auth', EnsureGrowthPlatformAdmin::class, 'throttle:growth-admin'])
     ->name('admin.dashboard');
