@@ -128,3 +128,13 @@ Five read-only tools now cover the personal-finance Accounts, Transactions, Budg
 2. Implement the dedicated personal-account lifecycle only after its orchestration and trusted private-context integration can be made end-to-end; do not expose writes through a partial adapter.
 3. Implement safe, domain-backed missing reads and approved low-risk writes identified by the remaining audit.
 4. Add regression tests alongside each capability and run the complete verification matrix only at final closeout.
+
+
+## Full 131-page inventory mapping completed — 2026-12-18
+
+- All 131 React page modules are now enumerated and mapped to route/controller families and operation boundaries in `docs/flame/PAGE_CAPABILITY_INVENTORY.md`.
+- Coverage breakdown: Core 3; Authentication 7; User settings 3; Invitations 1; Plans 1; Admin/Growth 10; Hospitality 11; Restaurant 8; Gaming 9; Personal Finance 8; Store 19; Workspace 51. Sum: 131.
+- This completes the page inventory/mapping pass, not full CRUD integration. High-impact operations are explicitly human-only; remaining AI gaps include owner-scoped personal-finance writes, more detailed safe reads, and further low-risk approved writes. Every new tool still requires service-level scope/privacy checks and regression coverage.
+- The Personal Finance Calendar read now includes the savings-goal currency. Commit `ac667b51f7c93ae51b292219390bfba7ad47cb3d`.
+- Latest inventory mapping commit: `2821411bfe89f3a1ae9d5712ee0a8d45efe0fe0a`.
+- `PersonalFinancePageReadToolTest` is authored but has not been executed. Full tests remain deferred to final verification.
