@@ -10,6 +10,7 @@ use App\Models\Tenant;
 use App\Models\User;
 use App\Models\Workspace;
 use App\Services\Hospitality\HospitalityService;
+use App\Services\Restaurant\RestaurantService;
 use App\Services\Tenancy\ProvisionPersonalTenant;
 use App\Services\Workspaces\CreateBranch;
 use App\Services\Workspaces\CreateBusinessWorkspace;
@@ -383,7 +384,55 @@ final class VerticalOperationsReadToolTest extends TestCase
 
     public function test_restaurant_menu_and_floor_reference_sections_are_available_as_bounded_reads(): void
     {
-        [, , , , $context] = $this->createBusinessContext('restaurant');
+        [$owner, , $workspace, $branch, $context] = $this->createBusinessContext('restaurant');
+        $restaurant = app(RestaurantService::class);
+        $categoryId = $restaurant->createMenuCategory(
+            (int) $workspace->getKey(),
+            (int) $branch->getKey(),
+            $owner,
+            'دسته تست کاتالوگ',
+        );
+        $itemId = $restaurant->createMenuItem(
+            (int) $workspace->getKey(),
+            (int) $branch->getKey(),
+            $owner,
+            [
+                'category_id' => $categoryId,
+                'name' => 'آیتم تست کاتالوگ',
+                'price' => '10.0000',
+            ],
+        );
+        $groupId = $restaurant->createModifierGroup(
+            (int) $workspace->getKey(),
+            (int) $branch->getKey(),
+            $owner,
+            'گروه تست',
+            0,
+            2,
+        );
+        $modifierId = $restaurant->createModifier(
+            (int) $workspace->getKey(),
+            (int) $branch->getKey(),
+            $owner,
+            $groupId,
+            'افزودنی تست',
+            '2.0000',
+        );
+        $areaId = $restaurant->createDiningArea(
+            (int) $workspace->getKey(),
+            (int) $branch->getKey(),
+            $owner,
+            'سالن تست',
+        );
+        $tableId = $restaurant->createDiningTable(
+            (int) $workspace->getKey(),
+            (int) $branch->getKey(),
+            $owner,
+            $areaId,
+            'T-01',
+            4,
+        );
+
         $provider = app(VerticalOperationsReadToolProvider::class);
         $definitions = $provider->definitions($context);
         $detailDefinition = collect($definitions)->firstWhere('key', 'vertical.records.read');
@@ -391,7 +440,16 @@ final class VerticalOperationsReadToolTest extends TestCase
         $this->assertIsArray($detailDefinition);
         $allowedSections = $detailDefinition['parameters']['properties']['section']['enum'];
 
-        foreach (['menu_categories', 'modifier_groups', 'modifiers', 'areas'] as $section) {
+        $expectedSelectors = [
+            'menu' => ['item_id' => $itemId, 'category_id' => $categoryId],
+            'menu_categories' => ['category_id' => $categoryId],
+            'modifier_groups' => ['group_id' => $groupId],
+            'modifiers' => ['modifier_id' => $modifierId, 'group_id' => $groupId],
+            'areas' => ['area_id' => $areaId],
+            'tables' => ['table_id' => $tableId, 'area_id' => $areaId],
+        ];
+
+        foreach ($expectedSelectors as $section => $expected) {
             $this->assertContains($section, $allowedSections);
 
             $result = $provider->preview('vertical.records.read', [
@@ -403,7 +461,11 @@ final class VerticalOperationsReadToolTest extends TestCase
             $this->assertSame('restaurant', $result['module']);
             $this->assertSame($section, $result['section']);
             $this->assertSame(5, $result['requested_limit']);
-            $this->assertSame([], $result['records']);
+            $this->assertCount(1, $result['records']);
+
+            foreach ($expected as $field => $id) {
+                $this->assertSame($id, $result['records'][0][$field]);
+            }
         }
     }
 
@@ -416,15 +478,15 @@ final class VerticalOperationsReadToolTest extends TestCase
                 'module' => 'restaurant',
                 'waitlist_section' => 'waitlist',
                 'reservation_section' => 'reservations',
-                'create' => function (User $owner, Workspace $workspace, Branch $branch): void {
-                    $service = app(\App\Services\Restaurant\RestaurantService::class);
-                    $service->createWaitlistEntry((int) $workspace->getKey(), (int) $branch->getKey(), $owner, [
+                'create' => function (User $owner, Workspace $workspace, Branch $branch): array {
+                    $service = app(RestaurantService::class);
+                    $waitlistId = $service->createWaitlistEntry((int) $workspace->getKey(), (int) $branch->getKey(), $owner, [
                         'guest_name' => 'Guest Identity Must Stay Private',
                         'contact' => 'private-restaurant-contact',
                         'party_size' => 3,
                         'idempotency_key' => 'restaurant-ai-read-waitlist-0001',
                     ]);
-                    $service->createReservation((int) $workspace->getKey(), (int) $branch->getKey(), $owner, [
+                    $reservationId = $service->createReservation((int) $workspace->getKey(), (int) $branch->getKey(), $owner, [
                         'guest_name' => 'Reservation Identity Must Stay Private',
                         'contact' => 'private-restaurant-reservation',
                         'party_size' => 2,
@@ -432,6 +494,8 @@ final class VerticalOperationsReadToolTest extends TestCase
                         'ends_at' => now()->addDays(2)->setTime(19, 30)->toIso8601String(),
                         'idempotency_key' => 'restaurant-ai-read-reservation-0001',
                     ]);
+
+                    return ['waitlist_id' => $waitlistId, 'reservation_id' => $reservationId];
                 },
             ],
             [
@@ -439,16 +503,16 @@ final class VerticalOperationsReadToolTest extends TestCase
                 'module' => 'gaming',
                 'waitlist_section' => 'waitlist',
                 'reservation_section' => 'reservations',
-                'create' => function (User $owner, Workspace $workspace, Branch $branch): void {
+                'create' => function (User $owner, Workspace $workspace, Branch $branch): array {
                     $service = app(\App\Services\Gaming\GamingCenterService::class);
-                    $service->createWaitlistEntry((int) $workspace->getKey(), (int) $branch->getKey(), $owner, [
+                    $waitlistId = $service->createWaitlistEntry((int) $workspace->getKey(), (int) $branch->getKey(), $owner, [
                         'guest_name' => 'Player Identity Must Stay Private',
                         'contact' => 'private-gaming-contact',
                         'device_type' => 'playstation',
                         'party_size' => 2,
                         'idempotency_key' => 'gaming-ai-read-waitlist-0001',
                     ]);
-                    $service->createReservation((int) $workspace->getKey(), (int) $branch->getKey(), $owner, [
+                    $reservationId = $service->createReservation((int) $workspace->getKey(), (int) $branch->getKey(), $owner, [
                         'guest_name' => 'Gaming Reservation Identity Private',
                         'contact' => 'private-gaming-reservation',
                         'device_type' => 'playstation',
@@ -457,6 +521,8 @@ final class VerticalOperationsReadToolTest extends TestCase
                         'starts_at' => now()->addDays(2)->setTime(18, 0)->toIso8601String(),
                         'idempotency_key' => 'gaming-ai-read-reservation-0001',
                     ]);
+
+                    return ['waitlist_id' => $waitlistId, 'reservation_id' => $reservationId];
                 },
             ],
         ];
@@ -465,7 +531,7 @@ final class VerticalOperationsReadToolTest extends TestCase
 
         foreach ($cases as $case) {
             [$owner, , $workspace, $branch, $context] = $this->createBusinessContext($case['business_type']);
-            $case['create']($owner, $workspace, $branch);
+            $created = $case['create']($owner, $workspace, $branch);
 
             foreach ([$case['waitlist_section'], $case['reservation_section']] as $section) {
                 $result = $provider->preview('vertical.records.read', [
@@ -482,8 +548,10 @@ final class VerticalOperationsReadToolTest extends TestCase
                     $this->assertSame(2, $result['records'][0]['party_size']);
                     $this->assertNotSame('', $result['records'][0]['starts_at']);
                     $this->assertArrayHasKey('status', $result['records'][0]);
+                    $this->assertSame($created['reservation_id'], $result['records'][0]['reservation_id']);
                 } else {
                     $this->assertSame($case['module'] === 'restaurant' ? 3 : 2, $result['records'][0]['party_size']);
+                    $this->assertSame($created['waitlist_id'], $result['records'][0]['entry_id']);
                 }
 
                 $encoded = json_encode($result['records'], JSON_THROW_ON_ERROR | JSON_UNESCAPED_UNICODE);
