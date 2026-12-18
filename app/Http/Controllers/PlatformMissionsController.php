@@ -184,14 +184,15 @@ final class PlatformMissionsController extends Controller
                 'max:'.max(1, $maxKilobytes),
                 'mimes:'.implode(',', config('platform_missions.evidence_allowed_mimes', ['pdf', 'jpg', 'jpeg', 'png'])),
             ],
-            'evidence_consent' => ['nullable', 'accepted'],
+            'evidence_consent' => ['sometimes', 'accepted'],
         ]);
         $evidence = null;
-        if ($file) {
-            if (! ($data['evidence_consent'] ?? false)) {
-                throw ValidationException::withMessages(['evidence_consent' => 'برای ارسال مدرک باید با سیاست نگهداری موافقت کنید.']);
-            }
+        $hasEvidence = $file !== null || filled($data['evidence_text'] ?? null);
+        if ($hasEvidence && ! ($data['evidence_consent'] ?? false)) {
+            throw ValidationException::withMessages(['evidence_consent' => 'برای نگهداری امن توضیح یا فایل ارسالی باید با سیاست نگهداری موافقت کنید.']);
+        }
 
+        if ($file) {
             $path = 'platform-missions/evidence/'.Str::uuid().'.enc';
             $encryptedContent = Crypt::encryptString($file->getContent());
             if (! Storage::disk('local')->put($path, $encryptedContent)) {
