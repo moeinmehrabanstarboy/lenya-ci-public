@@ -29,7 +29,7 @@ export function NotificationCenter() {
 
     useEffect(() => {
         const interval = window.setInterval(() => {
-            router.reload({ only: ['announcements'], preserveScroll: true });
+            router.reload({ only: ['announcements'] });
         }, 30000);
         return () => window.clearInterval(interval);
     }, []);

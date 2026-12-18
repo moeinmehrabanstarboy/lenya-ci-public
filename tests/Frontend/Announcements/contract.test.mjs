@@ -54,7 +54,9 @@ void test('user inbox exposes per-user read state and navigation indicators', as
     assert.match(inbox, /setupRequired/);
     assert.match(inbox, /php artisan migrate/);
     assert.match(inertia, /'unreadCount'/);
-    assert.match(bell, /router\.reload/);
+    assert.match(bell, /router\.reload\(\{ only: \['announcements'\] \}\)/);
+    assert.doesNotMatch(bell, /router\.reload\([^\n]*preserveScroll/);
+    assert.match(bell, /router\.patch\([^\n]*preserveScroll: true/);
     assert.match(bell, /lenya-notification-badge/);
     assert.match(sidebar, /lenya-workspace-announcement-count/);
     assert.match(inbox, /is-unread/);
