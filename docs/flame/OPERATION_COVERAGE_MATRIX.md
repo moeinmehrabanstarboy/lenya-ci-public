@@ -1,7 +1,7 @@
 # Flame AI — Application Operation Coverage Matrix
 
 **Updated:** 2026-12-18  
-**Source code revision:** `1c5de864d1dbb45a61e08e44658d17db9858a9c0`  
+**Source code revision:** `35200c041c8c1eddf275c7d5ba50aaca95a7eb83`  
 **Work branch:** feature/flame-full-application-intelligence  
 **Purpose:** Track every application domain and prevent navigation coverage from being mistaken for operational capability.
 
@@ -42,7 +42,7 @@ Never create an unrestricted route dispatcher, SQL executor, shell executor, or 
 | Tax and fiscal memory | Bounded tax submission status read | Fiscal memory/credential lifecycle, taxpayer and schema verification, invoice snapshots/revisions, dispatch/reconciliation/cancellation. Secrets, certificate material and legally binding submissions remain human-controlled unless a dedicated secure policy is approved. |
 | Loyalty | Aggregate `loyalty.overview.read` for program, tiers/rewards, campaign status and points analytics; approved configuration writes | Member detail/identity/contact, per-member balances and ledger, enrollment/status changes, point award/expiry/reversal/redemption, campaign activation/execution. The aggregate read intentionally contains no member rows. Point-ledger immutability and idempotency are mandatory. |
 | Growth / admin | No dedicated model-facing operation provider | Leads, assignments, notes, reminders, conversions/reversals, campaigns/spend/receipts, content version/review/publish, experiments and media. Admin and public-facing actions need separate trust boundaries. |
-| Integrations: API tokens, webhooks, SMS, data exchange | Navigation only | Token issue/revoke; webhook create/activate/rotate/delete/retry; SMS consent/template/send; import mapping/confirm and export creation/download. Secret rotation, external messaging, imports and exports require explicit approval and scoped confirmation. |
+| Integrations: API tokens, webhooks, SMS, data exchange | Navigation plus a bounded data.exchange.status.read for recent import/export job summaries (workspace-wide owner/admin/manager with operations.view) | Token issue/revoke; webhook create/activate/rotate/delete/retry; SMS consent/template/send; import upload/mapping/validation/confirm and export creation/download. File payloads, private paths and error details are not read by Flame. External effects, imports and exports remain user-controlled. |
 | Subscription and payment providers | Navigation / existing user-facing flows only | Plan changes/cancellation/resume, checkout, refunds, direct debit and provider callbacks. External financial movement is not eligible for generic AI execution. |
 | User profile and security | Navigation only | Profile/security/password/session/passkey operations must remain user-authenticated, explicit and protected from AI impersonation. |
 
@@ -412,7 +412,7 @@ The Budgets page now supports active expense-category lookup, approval-gated bud
 
 ## Exact provider inventory reconciliation — 2026-12-18
 
-The registered provider source now contains **144 distinct model-facing tool keys**, of which **94 are approval-gated business writes**: ActionsToolProvider 42; SharedOperationsActionToolProvider 22 writes; VerticalOperationsActionToolProvider 37 writes; ProjectAccountingActionToolProvider 3 writes; ManufacturingActionToolProvider 12 writes; LoyaltyActionToolProvider 4 writes; PayrollActionToolProvider 2 (1 read / 1 write); PersonalFinanceReadToolProvider 1; PersonalFinancePageReadToolProvider 6; VerticalOperationsReadToolProvider 5 (3 module summaries, 1 generic record read, 1 Gaming reports read); LoyaltyReadToolProvider 1; FormsToolProvider 1; NavigationToolProvider 1; WorkflowSequenceToolProvider 1 approval-gated write; WorkspaceLedgerReadToolProvider 2 read-only tools (posted ledger entries and bank reconciliation aggregates); WorkspaceFinancialDocumentsReadToolProvider 2 privacy-minimized payables/receivables read tools. WorkspaceCostCenterToolProvider 3 tools (1 read, 2 approval-gated writes). Counts represent registered source keys, not per-user availability; forms.draft.create remains a temporary draft rather than a business write. Counts represent distinct model-facing keys, not per-user availability; `forms.draft.create` is a temporary draft rather than a business write.
+The registered provider source now contains **145 distinct model-facing tool keys**, of which **94 are approval-gated business writes**: ActionsToolProvider 42; SharedOperationsActionToolProvider 22 writes; VerticalOperationsActionToolProvider 37 writes; ProjectAccountingActionToolProvider 3 writes; ManufacturingActionToolProvider 12 writes; LoyaltyActionToolProvider 4 writes; PayrollActionToolProvider 2 (1 read / 1 write); PersonalFinanceReadToolProvider 1; PersonalFinancePageReadToolProvider 6; VerticalOperationsReadToolProvider 5 (3 module summaries, 1 generic record read, 1 Gaming reports read); LoyaltyReadToolProvider 1; FormsToolProvider 1; NavigationToolProvider 1; WorkflowSequenceToolProvider 1 approval-gated write; WorkspaceLedgerReadToolProvider 2 read-only tools (posted ledger entries and bank reconciliation aggregates); WorkspaceFinancialDocumentsReadToolProvider 2 privacy-minimized payables/receivables read tools. WorkspaceCostCenterToolProvider 3 tools (1 read, 2 approval-gated writes); WorkspaceDataExchangeStatusReadToolProvider 1 read-only job-status tool. Counts represent registered source keys, not per-user availability; forms.draft.create remains a temporary draft rather than a business write. Counts represent distinct model-facing keys, not per-user availability; `forms.draft.create` is a temporary draft rather than a business write.
 
 
 ## Financial category configuration — 2026-12-18
@@ -558,3 +558,12 @@ The cross-page workflow tool can coordinate only registered, available, approval
 - Preview reads the category in the active Tenant/Workspace and checks the exact revision. Execution calls SetFinancialReferenceStatus::setCategoryStatus, which rechecks the revision under lock and records the existing audit event.
 - System categories cannot be deactivated at either preview or domain-service level. No category delete or arbitrary edit is exposed.
 - Regression tests cover inactive-directory lookup, approved deactivate/reactivate, stale-revision rejection and system-category protection. Tests have NOT been run.
+
+
+## Workspace Data Exchange status read — 2026-12-18
+
+- Added data.exchange.status.read through WorkspaceDataExchangeStatusReadToolProvider, backed by ReadWorkspaceDataExchangeStatus.
+- The service reuses DataImportService::dashboard and DataExportService::dashboard to preserve active Tenant/Workspace membership, workspace-wide access, operations.view, finance visibility and branch-filtered export permissions.
+- Only owner/admin/manager roles receive this tool. It returns up to 10 recent import and export records with resource, format, status, row counters and timestamps. File names, private storage paths, source rows, mappings, error messages, internal IDs and download URLs are excluded.
+- This is status-only: no upload, mapping, validation, confirm, create, download or delete operation is exposed. Bulk import/export remains user-controlled.
+- Regression tests cover the allowlisted DTO, private file-name/path/payload exclusion, manager-role restriction and non-member denial. Tests have NOT been run.

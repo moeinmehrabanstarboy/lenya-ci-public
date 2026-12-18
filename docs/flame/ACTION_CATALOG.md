@@ -2,7 +2,7 @@
 
 **Repository:** `moeinmehrabanstarboy/lenya-ci-public`  
 **Working branch:** `feature/flame-full-application-intelligence`  
-**Source revision audited:** `1c5de864d1dbb45a61e08e44658d17db9858a9c0`  
+**Source revision audited:** `35200c041c8c1eddf275c7d5ba50aaca95a7eb83`  
 **Audit date:** 2026-12-18
 
 ## Model-facing catalog and context limits
@@ -24,8 +24,8 @@ This catalog records the tool definitions found in the current provider source f
 - `ManufacturingActionToolProvider`: **12** approved configuration, draft and production-order workflow writes.
 - `LoyaltyActionToolProvider`: **4** approved tier/reward/draft-campaign writes.
 - `PayrollActionToolProvider`: **2** definitions (1 read, 1 approved write).
-- Read/context providers add 3 profile-scoped vertical module summaries, 1 generic vertical-record read, 7 private personal-finance reads, 5 bounded Workspace financial reads (posted ledger details, bank reconciliation aggregates, privacy-minimized payables/receivables summaries, and cost-center directory), 1 Loyalty aggregate read, 1 bounded Gaming reports read, 1 form-draft tool and 1 navigation tool.
-- Total distinct source-level model-facing keys after the financial category status tranche: **144**; 94 are approval-gated business write definitions. The configured default catalog cap is 192 definitions / 192,000 bytes; actual per-user lists remain permission/profile filtered. `forms.draft.create` is a temporary data-collection draft, not an executable business write. The conversation-level list is filtered dynamically and the model tool list has a configurable maximum.
+- Read/context providers add 3 profile-scoped vertical module summaries, 1 generic vertical-record read, 7 private personal-finance reads, 5 bounded Workspace financial reads (posted ledger details, bank reconciliation aggregates, privacy-minimized payables/receivables summaries, and cost-center directory), 1 scoped Data Exchange status read, 1 Loyalty aggregate read, 1 bounded Gaming reports read, 1 form-draft tool and 1 navigation tool.
+- Total distinct source-level model-facing keys after the Data Exchange status-read tranche: **145**; 94 are approval-gated business write definitions. The configured default catalog cap is 192 definitions / 192,000 bytes; actual per-user lists remain permission/profile filtered. `forms.draft.create` is a temporary data-collection draft, not an executable business write. The conversation-level list is filtered dynamically and the model tool list has a configurable maximum.
 - `ToolRegistry` is the validated lifecycle registry for executable tools. `AiExtensionRegistry` supplies the broader model-facing catalog, including read-only, navigation and form-draft providers. They serve different parts of the runtime and should not be treated as interchangeable.
 
 ## Workspace ActionProvider definitions
@@ -43,14 +43,13 @@ This catalog records the tool definitions found in the current provider source f
 | `finance.cost_center.status.set` | نوشتن | `finance.manage` | هر نقش دارای مجوز و محدوده شعب | financial | medium | بله |
 | `finance.categories.read` | خواندن | `finance.view` | هر نقش دارای مجوز | financial | — | خیر |
 | `finance.category.create` | نوشتن | `finance.manage` | مالک/مدیر فضای کاری | financial | medium | بله |
-| `finance.categories.read` | خواندن | `finance.view` | هر نقش دارای مجوز | financial | — | خیر |
-| `finance.category.create` | نوشتن | `finance.manage` | مالک/مدیر فضای کاری | financial | medium | بله |
 | `finance.category.status.set` | نوشتن | `finance.manage` | مالک/مدیر فضای کاری | financial | medium | بله |
 | `finance.budgets.read` | خواندن | `finance.view` | owner, admin | financial | — | خیر |
 | `workspace.audit.read` | خواندن | `members.view` | هر نقش دارای مجوز | workspace_audit | — | خیر |
 | `vertical.report.read` | خواندن | `workspace.view` | هر نقش دارای مجوز | operational_report | — | خیر |
 | `projects.list.read` | خواندن | `projects.view` | هر نقش دارای مجوز | business_operational | — | خیر |
 | `projects.project.details.read` | خواندن | `projects.view` | هر نقش دارای مجوز | business_operational | — | خیر |
+| `data.exchange.status.read` | خواندن | `operations.view` | owner, admin, manager | business_operational | — | خیر |
 | `finance.cheques.summary.read` | خواندن | `cheques.view` | هر نقش دارای مجوز | financial_operational | — | خیر |
 | `projects.period.report.read` | خواندن | `projects.view, finance.view` | هر نقش دارای مجوز | financial | — | خیر |
 | `projects.daily.logs.read` | خواندن | `projects.view` | هر نقش دارای مجوز | business_operational | — | خیر |
@@ -574,3 +573,8 @@ Workflow state is scoped to the current user, tenant and workspace. Step argumen
 ## Manufacturing reference data
 
 `manufacturing.reference_data.read` returns bounded selector directories for active tracked products, accessible warehouses, work centers, work stations, and BOM revisions. It uses the same `ManufacturingService::pageData` scope as the manufacturing pages, then applies a strict field allowlist and 50-row cap per section. The opaque selector fields are only for subsequent registered tool arguments; they must never be shown in a user-facing answer. Inventory balances, branch IDs, employee data, financial accounts, ledger mappings, costing policy and calendar override internals are excluded.
+
+
+## Data Exchange status read
+
+The read-only tool data.exchange.status.read calls the existing DataImportService and DataExportService dashboards. It is available only to Workspace-wide owner/admin/manager roles with operations.view. It returns up to 10 recent import and export job summaries: resource, format, status, row counters and timestamps. File names, private paths, source data, column mappings, error messages, identifiers and download URLs are excluded. It cannot upload, map, validate, confirm, create, download or delete any import/export job.

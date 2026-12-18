@@ -2,7 +2,7 @@
 
 **Repository:** `moeinmehrabanstarboy/lenya-ci-public`  
 **Branch:** `feature/flame-full-application-intelligence`  
-**Inventory revision:** `8567e028b6ca29045606677f51dad0704d4e87c4`  
+**Inventory revision:** `35200c041c8c1eddf275c7d5ba50aaca95a7eb83`  
 **Date:** 2026-12-18
 
 ## Purpose and counting
@@ -412,7 +412,7 @@ This audit reconciles the 51 Workspace page modules against routes/web.php and t
 | workspaces/cheques/print.tsx | WorkspaceChequeController print/print-layout | Human-only; print output and layout changes are user-operated. |
 | workspaces/cheques/reminders.tsx | WorkspaceChequeController reminders and reminder lifecycle | Aggregate due-date buckets only; reminder create/complete/cancel/read and exports remain UI-only. |
 | workspaces/create.tsx | business workspace creation and onboarding routes | Human-operated; creates a new business/tenant context and may trigger subscription/entitlement changes. |
-| workspaces/data-exchange/index.tsx, workspaces/data-exchange/import.tsx | DataExchangeController index/import/show/mapping/confirm/errors/export/download | Human-only. Imports can mutate large record sets and exports can disclose bulk data; no AI bulk import/export executor. |
+| workspaces/data-exchange/index.tsx, workspaces/data-exchange/import.tsx | DataExchangeController index/import/show/mapping/confirm/errors/export/download | A bounded data.exchange.status.read returns up to 10 recent import/export job summaries (resource, format, status, row counters and timestamps) for Workspace-wide owner/admin/manager users with operations.view. File names, paths, mappings, source rows, errors, IDs and download URLs are excluded. | Upload, mapping, validation, confirmation, export creation/download and deletion remain in the user-controlled Data Exchange workflow; no bulk data executor is exposed. |
 | workspaces/financial-accounts/index.tsx | WorkspaceFinancialAccountController index/store/update/status | Bounded branch-scoped account directory read is available via finance.accounts.read; bank/reference/balance fields are excluded. Account create/update/status are now approval-gated through the existing financial domain services and stable revision checks. Hard-delete is not exposed. |
 | workspaces/financial-analytics/index.tsx, workspaces/financial-balances/index.tsx | Advanced financial analytics/report controllers | Bounded financial analytics read is available to authorized roles and keeps currencies separate. Detailed account/ledger records and mutations remain restricted. |
 | workspaces/financial-module-unavailable.tsx | Entitlement/module fallback | Informational fallback only; no business operation. |
@@ -662,3 +662,8 @@ The Ledger page's cost-center subresource now supports a bounded directory read,
 ## Financial category status capability — 2026-12-18
 
 The financial Transactions/category subresource now supports a bounded active/inactive directory, approval-gated creation and approval-gated activation/deactivation. The directory's category_id and expected_revision are model-only selectors. Status changes require workspace-wide finance.manage, use the exact latest revision, and are rechecked under the domain lock. System categories cannot be deactivated. Deletion and arbitrary category edits remain unavailable.
+
+
+## Workspace Data Exchange status capability — 2026-12-18
+
+The Data Exchange index now has one bounded, read-only status tool: data.exchange.status.read. It reuses the existing import/export dashboards and their access checks, is limited to Workspace-wide owner/admin/manager users with operations.view, and returns at most 10 recent jobs from each direction with resource, format, status, row counters and timestamps. Private filenames/paths, source data, mappings, errors, internal IDs and download links are excluded. Import upload/mapping/confirmation and export creation/download/deletion remain human-operated.
