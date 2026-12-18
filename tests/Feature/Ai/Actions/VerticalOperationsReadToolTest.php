@@ -533,7 +533,7 @@ final class VerticalOperationsReadToolTest extends TestCase
     public function test_gaming_station_availability_read_returns_only_compatible_free_stations(): void
     {
         [$owner, , $workspace, $branch, $context] = $this->createBusinessContext('gaming_center');
-        $gaming = app(\\App\\Services\\Gaming\\GamingCenterService::class);
+        $gaming = app(\App\Services\Gaming\GamingCenterService::class);
         $workspaceId = (int) $workspace->getKey();
         $branchId = (int) $branch->getKey();
 
