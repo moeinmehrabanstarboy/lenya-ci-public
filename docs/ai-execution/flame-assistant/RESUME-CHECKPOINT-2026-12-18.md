@@ -113,3 +113,18 @@ Five read-only tools now cover the personal-finance Accounts, Transactions, Budg
 
 - Last observed feature implementation commit: `fcec244fedf7247086670f7dba92cf105396f613`.
 - `development` and `main` remain untouched; PR #166 remains Draft and unmerged. Branch divergence must be rechecked before subsequent work.
+
+
+## Expanded page-operation audit — 2026-12-18
+
+- Audited and documented 61 of the 131 page modules at route/controller/operation level: all 8 Personal Finance pages, all 11 Hospitality pages, all 8 Restaurant pages, all 9 Gaming pages, and 25 Core/Auth/Settings/Invitation/Plans/Growth modules. The remaining 70 page modules still need the same reconciliation.
+- Audit artifacts are in docs/flame/PAGE_CAPABILITY_INVENTORY.md. High-impact financial, security, guest/player PII, public publishing, subscription and external-side-effect operations remain explicitly human-only unless a dedicated capability is already registered.
+- Latest audit commit: f5efcd25d34847c80aba81337e9b204906bffe26.
+- Calendar regression test is present but no tests have been executed; final verification remains deferred until the implementation phase closes.
+
+## Next implementation focus
+
+1. Continue route/controller/domain-service audit for Store, Workspace operations, Finance, Payroll, Projects, Manufacturing, Branches, Data Exchange and Integrations (70 page modules remain).
+2. Implement the dedicated personal-account lifecycle only after its orchestration and trusted private-context integration can be made end-to-end; do not expose writes through a partial adapter.
+3. Implement safe, domain-backed missing reads and approved low-risk writes identified by the remaining audit.
+4. Add regression tests alongside each capability and run the complete verification matrix only at final closeout.
