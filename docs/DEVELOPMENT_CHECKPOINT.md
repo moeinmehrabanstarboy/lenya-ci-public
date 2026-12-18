@@ -5461,3 +5461,14 @@ All validation below ran against feature HEAD `41df52134434a293a272a589d7be479c1
   3. Continue auditing safe missing page/domain capability families, prioritizing real domain-service reads/writes with preview/approval/idempotency and tests; keep billing, settlement, payment, guest/player PII, payroll-sensitive records, credentials, tax submission and external side effects human-controlled.
   4. Keep final validation on the exact final feature head and record all results here. Do not merge PR #166 or reconcile its divergence automatically.
 - Branch safety: all changes in this tranche target only `feature/flame-full-application-intelligence`. Keep `main` and `development` untouched. Do not merge PR #166.
+
+
+## Flame report permission defense-in-depth test — 2026-12-18
+
+- Latest code/test head before this checkpoint update: `dc0fd20a32b1fb139eefa0381956d527dbadca1b`.
+- Added direct domain-service denial assertions to `test_hospitality_and_restaurant_reports_are_not_exposed_without_reports_permission`. In addition to verifying that a member without `reports.view` never receives either report tool in the model catalog, the test now directly invokes `HospitalityService::reportData` and `RestaurantService::reportData` and requires both to throw `AuthorizationException`. This verifies the domain service is not relying on the model-facing catalog filter for authorization.
+- Report output tests were narrowed to sensitive values and actual data keys; generic words such as “payment”, “contact”, “folio” and “settlement” were removed from forbidden-string checks because those terms also appear in explanatory privacy notices and do not indicate leaked records.
+- Current inventory remains **154 model-facing source keys / 94 approval-gated business writes / 131 page modules**. PR #166 remains OPEN / Draft / unmerged.
+- Exact-head CI for `dc0fd20a32b1fb139eefa0381956d527dbadca1b`: Security Audit was reported successful. SQLite and MySQL workflow results were not confirmed from the latest polling response when this checkpoint was written; they remain **pending/unverified** for the report tranche. Do not copy the previously green baseline results from `b24218986b6094ec5d177adea50a2352ebb5bb67` as proof that the new report tools passed.
+- Next: obtain exact-head SQLite full-suite, MySQL 8.4 full-suite/migration rollback-reapply, Static Quality, OpenAPI/frontend and browser results; fix any issues on this feature branch; then continue auditing remaining page capability gaps. Preserve report privacy and the human approval boundaries.
+- Branch safety unchanged: only `feature/flame-full-application-intelligence` is in scope. Do not modify `main` or `development`, and do not merge PR #166.
