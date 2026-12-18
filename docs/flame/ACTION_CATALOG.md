@@ -19,13 +19,13 @@ This catalog records the tool definitions found in the current provider source f
 
 - `ActionsToolProvider`: **38** definitions (29 read, 9 write).
 - `SharedOperationsActionToolProvider`: **22** approved write definitions.
-- `VerticalOperationsActionToolProvider`: **34** approved workflow write definitions.
+- `VerticalOperationsActionToolProvider`: **35** approved workflow write definitions.
 - `ProjectAccountingActionToolProvider`: **3** approved draft/create writes (the fourth project create action is registered in ActionsToolProvider).
 - `ManufacturingActionToolProvider`: **4** approved draft/configuration writes.
 - `LoyaltyActionToolProvider`: **4** approved tier/reward/draft-campaign writes.
 - `PayrollActionToolProvider`: **2** definitions (1 read, 1 approved write).
 - Read/context providers add 3 profile-scoped vertical module summaries, 1 generic vertical-record read, 7 private personal-finance reads, 1 Loyalty aggregate read, 1 bounded Gaming reports read, 1 form-draft tool and 1 navigation tool.
-- Total distinct source-level keys after the financial-account, budget, category, dining-table and gaming-station lifecycle tranches: **122**; 77 are executable writes. The conversation-level list is filtered dynamically and the model tool list has a configurable maximum.
+- Total distinct source-level keys after the financial-account, budget, category, dining-table and gaming-station lifecycle tranches: **123**; 78 are executable writes. The conversation-level list is filtered dynamically and the model tool list has a configurable maximum.
 - `ToolRegistry` is the validated lifecycle registry for executable tools. `AiExtensionRegistry` supplies the broader model-facing catalog, including read-only, navigation and form-draft providers. They serve different parts of the runtime and should not be treated as interchangeable.
 
 ## Workspace ActionProvider definitions
@@ -162,6 +162,7 @@ All require `manufacturing.manage`, industrial profile support, preview, approva
 | `restaurant.reservation.create` | `RestaurantService::createReservation` | `restaurant.manage` | Creates pending reservation; guest PII excluded from preview/result |
 | `gaming.reservation.create` | `GamingCenterService::createReservation` | `gaming.manage` | Creates pending reservation; device, capacity and future-time rules enforced; guest PII excluded from preview/result |
 | `gaming.reservation.confirm` | `GamingCenterService::confirmReservation` | `gaming.manage` | Pending reservation only; compatible available station selector; overlap/session/waitlist checks; explicit approval and idempotency |
+| `gaming.waitlist.transition` | `GamingCenterService::transitionWaitlistEntry` | `gaming.manage` | Only waiting→ready or ready→assigned; compatible station selector, session/reservation/waitlist checks; cancellation excluded |
 | `restaurant.waitlist.create` | `RestaurantService::createWaitlistEntry` | `restaurant.manage` | Creates waiting entry; branch/area constraints enforced; guest PII excluded from preview/result |
 | `gaming.waitlist.create` | `GamingCenterService::createWaitlistEntry` | `gaming.manage` | Creates waiting entry; device/capacity constraints enforced; guest PII excluded from preview/result |
 
@@ -469,3 +470,8 @@ The earlier modifier-only action is generalized as `restaurant.menu_state.transi
 ## Hospitality housekeeping assignment — 2026-12-18
 
 `hospitality.housekeeping.task.assign` assigns an open branch housekeeping task to one active branch member. The model uses a task selector/revision from `vertical.records.read` and an exact name from `workspace.branch.staff.read`; the server resolves that name to exactly one active branch membership and rejects missing or ambiguous matches. The employee ID is never exposed in model-facing output. `HospitalityService::assignHousekeepingTask` rechecks branch membership, task status/revision, idempotency and audit under lock. Preview and explicit approval are required. The tool does not alter compensation, HR records or access roles.
+
+
+## Gaming waitlist readiness and assignment — 2026-12-18
+
+`gaming.waitlist.transition` supports only `waiting → ready` and `ready → assigned`. It uses the model-only waitlist selector/revision and, for assignment, an available compatible station selector from the same branch. Preview checks expected status/revision and station compatibility; `GamingCenterService::transitionWaitlistEntry` rechecks active sessions, current/future reservations and other assigned entries under lock, then records an audit event. Cancellation remains user-controlled. Guest names and contact details are excluded from the read contract.
