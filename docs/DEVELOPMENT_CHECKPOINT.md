@@ -369,3 +369,13 @@
 - Replaced a double-escaped CSS regex assertion with a direct check for the absolute content-scoped progress indicator. This addresses the formatter failure seen in the prior iteration and makes the assertion unambiguous.
 - Exact-head formatting and test/build/browser validation remain required. No local execution is claimed.
 - Main untouched; no merge.
+
+
+### Shared operational-card entrance cascade — 2026-12-18
+
+- Base HEAD: `dec90a8a300830acb8b099c9b2d0162a5223bf12`; main rechecked at `0339f608ea3055254128e7008210a1311838a14d`.
+- Extended the route-entry treatment from the page container to the shared UI card primitive (`data-slot='card'`). Cards in operational grids now enter with a restrained 32ms stagger, so icons and content within each card appear as one coherent unit rather than flashing into view all at once.
+- The implementation is global and opt-in during a route change; no page-specific data or component rewrites are required. Reduced-motion continues to disable all movement.
+- Updated the SPA contract test to protect the shared-card cascade.
+- Exact-head formatting, frontend tests, build, MySQL and browser validation remain pending.
+- Main untouched; no merge.

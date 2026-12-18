@@ -173,6 +173,7 @@ void test('route transitions provide feedback without remounting the shared app 
     );
     assert.match(routeTransitionStyles, /@keyframes lenya-route-page-enter/);
     assert.match(routeTransitionStyles, /animation-delay/);
+    assert.match(routeTransitionStyles, /\\[data-slot='card'\\]/);
     assert.match(routeTransitionStyles, /prefers-reduced-motion:\s*reduce/);
 });
 void test('assistant workspace participates in the shared shell without being altered', () => {
