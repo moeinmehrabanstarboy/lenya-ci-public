@@ -166,6 +166,10 @@ class NavigationTargetRegistryTest extends TestCase
         $this->assertNull($privateCatalog['workspace_id']);
         $this->assertContains('personal.finance.accounts', array_column($privateCatalog['targets'], 'key'));
         $this->assertContains('personal.finance.transactions', array_column($privateCatalog['targets'], 'key'));
+        $this->assertContains('personal.finance.recurring', array_column($privateCatalog['targets'], 'key'));
+        $this->assertContains('personal.profile', array_column($privateCatalog['targets'], 'key'));
+        $this->assertContains('personal.appearance', array_column($privateCatalog['targets'], 'key'));
+        $this->assertContains('personal.security', array_column($privateCatalog['targets'], 'key'));
 
         $member = User::factory()->create();
         DB::table('tenant_user')->insert([
