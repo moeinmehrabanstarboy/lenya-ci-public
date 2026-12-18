@@ -42,6 +42,11 @@ final class PromptComposerVerticalGuidanceTest extends TestCase
         self::assertStringContainsString('active Workspace owner/admin users with operations.view', $system);
         self::assertStringContainsString('token names, prefixes, scopes, one-time secrets, hashes, IDs and creator details', $system);
         self::assertStringContainsString('Never use it to issue, reveal, rotate or revoke an API token', $system);
+        self::assertStringContainsString('workspace.branch.reports.read', $system);
+        self::assertStringContainsString('limits the date range to 93 days', $system);
+        self::assertStringContainsString('Branch managers see only their assigned branches', $system);
+        self::assertStringContainsString('Financial aggregates appear only when finance.view is authorized', $system);
+        self::assertStringContainsString('cannot create, edit, transfer or delete branches', $system);
         self::assertStringContainsString('hospitality.availability.read', $system);
         self::assertStringContainsString('limited to 31 nights', $system);
         self::assertStringContainsString('not a reservation or guarantee', $system);
