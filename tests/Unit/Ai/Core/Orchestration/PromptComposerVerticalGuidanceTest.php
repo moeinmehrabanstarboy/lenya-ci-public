@@ -35,5 +35,8 @@ final class PromptComposerVerticalGuidanceTest extends TestCase
         self::assertStringContainsString('integrations.webhook.delivery.summary.read', $system);
         self::assertStringContainsString('aggregate status counts for the last 30 days', $system);
         self::assertStringContainsString('Never use it to create, disable, rotate, retry or send a webhook', $system);
+        self::assertStringContainsString('integrations.sms.delivery.summary.read', $system);
+        self::assertStringContainsString('aggregate status counts for the last 30 days', $system);
+        self::assertStringContainsString('Never use it to change consent, edit templates, configure providers or send messages', $system);
     }
 }
