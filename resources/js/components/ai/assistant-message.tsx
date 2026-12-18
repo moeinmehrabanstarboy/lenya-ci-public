@@ -427,8 +427,21 @@ export default function AssistantMessage({
                     </div>
                 ) : null}
 
-                {displayMode === 'text' && message.actionPreview ? (
-                    <ActionPreviewCard preview={message.actionPreview} />
+                {displayMode === 'text' &&
+                (message.actionPreviews?.length || message.actionPreview) ? (
+                    <div className="mt-3 space-y-3">
+                        {(message.actionPreviews?.length
+                            ? message.actionPreviews
+                            : message.actionPreview
+                              ? [message.actionPreview]
+                              : []
+                        ).map((preview, index) => (
+                            <ActionPreviewCard
+                                key={String(preview.id ?? index)}
+                                preview={preview}
+                            />
+                        ))}
+                    </div>
                 ) : null}
                 {displayMode === 'text' && message.formDraft ? (
                     <FormDraftCard draft={message.formDraft} />
