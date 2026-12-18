@@ -237,7 +237,7 @@ final class AiActionWorkflowService
             || (int) $workflow->current_step_sequence !== (int) $step->sequence
             || ! in_array($step->status, ['approved', 'failed'], true)
             || ! $step->actionRun
-            || ($step->status === 'failed' && ! in_array($step->actionRun->status, ['approved', 'failed'], true))) {
+            || ($step->status === 'failed' && $step->actionRun->status !== 'approved')) {
             throw ValidationException::withMessages([
                 'workflow_step' => 'این مرحله برای اجرا آماده نیست یا دیگر مرحله جاری گردش‌کار نیست.',
             ]);
@@ -812,8 +812,7 @@ final class AiActionWorkflowService
                 'sequence' => (int) $current->sequence,
                 'title' => (string) $current->title,
                 'status' => (string) $current->status,
-                'can_retry' => $current->status === 'failed'
-                    && ($action === null || $action->status === 'failed'),
+                'can_retry' => $current->status === 'failed' && $action === null,
                 'action_preview' => $action ? [
                     'id' => (string) $action->public_id,
                     'snapshot_hash' => (string) $action->snapshot_hash,
