@@ -1129,6 +1129,26 @@ final class VerticalOperationsActionToolProviderTest extends TestCase
         $this->assertFalse($confirmDefinition['input_schema']['additionalProperties']);
 
         $lifecycle = app(ActionLifecycleService::class);
+        $smallTableId = $restaurant->createDiningTable(
+            (int) $workspace->getKey(),
+            (int) $branch->getKey(),
+            $owner,
+            $areaId,
+            'میز کوچک',
+            2,
+        );
+
+        try {
+            $lifecycle->createPreview('restaurant.reservation.confirm', [
+                'reservation_id' => $reservation['selector_id'],
+                'expected_revision' => $reservation['revision'],
+                'table_id' => $smallTableId,
+            ], 'restaurant-reservation-small-table-0001', $context);
+            $this->fail('A table with insufficient capacity must not be previewed for this reservation.');
+        } catch (ValidationException $exception) {
+            $this->assertArrayHasKey('table_id', $exception->errors());
+        }
+
         $confirm = $lifecycle->createPreview('restaurant.reservation.confirm', [
             'reservation_id' => $reservation['selector_id'],
             'expected_revision' => $reservation['revision'],
@@ -1189,6 +1209,16 @@ final class VerticalOperationsActionToolProviderTest extends TestCase
         ]);
 
         $reservationRow = DB::table('restaurant_reservations')->where('id', $reservationId)->first();
+        try {
+            $lifecycle->createPreview('restaurant.reservation.arrive', [
+                'reservation_id' => $reservationId,
+                'expected_revision' => (int) $reservationRow->revision,
+            ], 'restaurant-reservation-arrival-too-early-0001', $context);
+            $this->fail('Arrival must not be previewed before the reservation window starts.');
+        } catch (ValidationException $exception) {
+            $this->assertArrayHasKey('reservation_id', $exception->errors());
+        }
+
         Carbon::setTestNow(Carbon::parse((string) $reservationRow->starts_at, 'UTC')->addMinute());
         try {
             $freshRecords = $read->preview('vertical.records.read', [
