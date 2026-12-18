@@ -8,13 +8,13 @@ use App\Models\Tenant;
 use App\Models\User;
 use App\Models\Workspace;
 use App\Services\Gaming\GamingCenterService;
-use Carbon\CarbonImmutable;
 use App\Services\Hospitality\HospitalityService;
 use App\Services\Restaurant\RestaurantService;
 use App\Support\Tenancy\CurrentTenant;
 use App\Support\Workspaces\CurrentWorkspace;
 use App\Support\Workspaces\WorkspacePermission;
 use App\Support\Workspaces\WorkspaceProfileAccess;
+use Carbon\CarbonImmutable;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Database\Eloquent\ModelNotFoundException;
 use Illuminate\Support\Collection;
@@ -300,8 +300,9 @@ final class VerticalOperationsReadToolProvider implements AiToolProvider
      * @param  array<string, mixed>  $trustedContext
      * @return array{0: User, 1: Tenant, 2: Workspace}|null
      */
-    /** @param array<string, mixed> $arguments
-     * @param array<string, mixed> $trustedContext
+    /**
+     * @param  array<string, mixed>  $arguments
+     * @param  array<string, mixed>  $trustedContext
      * @return array<string, mixed>
      */
     private function previewGamingReports(array $arguments, array $trustedContext): array
