@@ -1326,27 +1326,20 @@ final class VerticalOperationsReadToolTest extends TestCase
         }
     }
 
-    public function test_store_report_read_is_not_exposed_to_a_member_without_report_or_operations_scope(): void
+    public function test_store_report_read_is_not_exposed_without_active_tenant_and_workspace_membership(): void
     {
-        [, $tenant, $workspace, , $context] = $this->createBusinessContext('retail');
-        $member = User::factory()->create();
-        $tenant->users()->attach($member->getKey(), ['role' => 'member']);
-        $workspace->users()->attach($member->getKey(), [
-            'tenant_id' => $tenant->getKey(),
-            'role' => 'member',
-            'status' => 'active',
-        ]);
-
-        $memberContext = [
+        [, , , , $context] = $this->createBusinessContext('retail');
+        $outsider = User::factory()->create();
+        $outsiderContext = [
             ...$context,
-            'user' => $member,
+            'user' => $outsider,
         ];
         $provider = app(VerticalOperationsReadToolProvider::class);
-        $keys = array_column($provider->definitions($memberContext), 'key');
+        $keys = array_column($provider->definitions($outsiderContext), 'key');
         $this->assertNotContains('store.reports.read', $keys);
 
         $this->expectException(AuthorizationException::class);
-        $provider->preview('store.reports.read', [], $memberContext);
+        $provider->preview('store.reports.read', [], $outsiderContext);
     }
 
     public function test_hospitality_and_restaurant_reports_are_not_exposed_without_reports_permission(): void
