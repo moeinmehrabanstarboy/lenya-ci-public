@@ -105,6 +105,7 @@ export type AiFormPreviewResult = {
     warnings?: string[];
     impact?: AiActionImpact[];
     actionPreview?: AiActionPreview;
+    actionPreviews?: AiActionPreview[];
 };
 
 export type AiFormDraft = {
