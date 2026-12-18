@@ -16,7 +16,7 @@
 
 This catalog records the tool definitions found in the current provider source files. A tool is made available per conversation only after its provider evaluates the trusted conversation context, Workspace membership, role, profile and permissions. The static key count is not the same as the number of tools visible to every user.
 
-- `ActionsToolProvider`: **23** definitions (20 read, 3 write).
+- `ActionsToolProvider`: **26** definitions (23 read, 3 write).
 - `SharedOperationsActionToolProvider`: **22** approved write definitions: seven create/draft actions, five scoped updates, five active/inactive status transitions, one product-specific unit conversion action, three inventory actions and one inventory-only purchase-return action.
 - `VerticalOperationsActionToolProvider`: **19** approved workflow actions, including waitlist and housekeeping state transitions. Conditional read/form/navigation providers add: 3 vertical read tools, 1 private personal-finance read tool, 1 form-draft tool and 1 navigation tool.
 - Total distinct source-level keys across these providers: **87**; 57 are executable writes. The conversation-level list is filtered dynamically and the model tool list has a configurable maximum.
