@@ -120,3 +120,17 @@
 - Changed files: `app/Http/Middleware/HandleInertiaRequests.php`, `app/Http/Controllers/Growth/PlatformAnnouncementController.php`, `resources/js/pages/admin/growth/announcements/index.tsx`, `tests/Frontend/Announcements/contract.test.mjs`, and this checkpoint.
 - Tests/build/browser were not executable from this GitHub-only environment; no passing result is claimed. Run frontend contracts, PHP tests, typecheck and build in CI/local.
 - AI/Flame untouched. Work remains on `development`; `main` unchanged; no merge.
+
+
+## Announcement inbox blank-page fix — 2026-12-17
+
+- Base checkpoint implementation HEAD: `0de30a640c92cbffd553bbe897d659e4340f91cb` on `development`.
+- Confirmed root cause for `/announcements`: `AnnouncementInboxController::index` queried `platform_announcement_user` and `platform_announcements` without checking whether the migrations had been applied. The global Inertia middleware guard did not protect this page-specific controller.
+- Added schema readiness checks for both tables before any inbox query. When tables are absent, the controller returns a valid empty Inertia payload and `setupRequired=true`, rather than throwing a missing-table exception.
+- Added an explicit Persian setup notice on the inbox page with the `php artisan migrate` command. Normal inbox behavior remains unchanged once both tables exist.
+- Added schema-guard and setup-notice assertions to `tests/Frontend/Announcements/contract.test.mjs`.
+- Commits: controller fix `4b793df90203ec4aebf0438b510b3ac8c013e96d`; inbox UI `9ba600c5e51f3c4c335bb877e0b51ac5a7d45410`; contract test `8e59cd22781f10e1db21939e7583d7e95322ee34`.
+- This checkpoint update is being committed separately after the implementation.
+- Tests and browser verification have not been run in this environment. No passing result is claimed; run frontend contracts, PHP tests, typecheck/build, and verify `/announcements` locally.
+- AI/Flame source and behavior untouched. All changes remain on `development`; `main` remains untouched; no merge.
+- Next: verify CI for the final checkpoint commit, then pull `origin/development` locally and confirm both the missing-migration fallback and the normal migrated inbox.
