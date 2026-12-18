@@ -5,6 +5,7 @@ namespace Tests\Feature\Ai\Actions;
 use App\Ai\Actions\ActionLifecycleService;
 use App\Ai\Actions\ActionsServiceProvider;
 use App\Ai\Actions\Providers\VerticalOperationsActionToolProvider;
+use App\Ai\Actions\Providers\VerticalOperationsReadToolProvider;
 use App\Ai\Actions\ToolRegistry;
 use App\Models\AiConversation;
 use App\Models\Plan;
@@ -17,6 +18,7 @@ use App\Services\Workspaces\CreateBranch;
 use App\Services\Workspaces\CreateBusinessWorkspace;
 use App\Support\Tenancy\CurrentTenant;
 use App\Support\Workspaces\CurrentWorkspace;
+use Carbon\Carbon;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
@@ -438,7 +440,7 @@ final class VerticalOperationsActionToolProviderTest extends TestCase
             'is_available' => true,
         ]);
 
-        $read = app(\App\Ai\Actions\Providers\VerticalOperationsReadToolProvider::class);
+        $read = app(VerticalOperationsReadToolProvider::class);
         $groupRecords = $read->preview('vertical.records.read', [
             'module' => 'restaurant',
             'section' => 'modifier_groups',
@@ -564,7 +566,7 @@ final class VerticalOperationsActionToolProviderTest extends TestCase
             ->where('id', $itemId)
             ->first();
 
-        $details = app(\App\Ai\Actions\Providers\VerticalOperationsReadToolProvider::class)->preview(
+        $details = app(VerticalOperationsReadToolProvider::class)->preview(
             'vertical.records.read',
             ['module' => 'restaurant', 'section' => 'menu', 'limit' => 20],
             $context,
@@ -851,7 +853,6 @@ final class VerticalOperationsActionToolProviderTest extends TestCase
         }
     }
 
-
     public function test_restaurant_dining_table_update_and_status_are_revision_checked_and_approved(): void
     {
         [$owner, $tenant, $workspace, $branch, $context] = $this->createBusinessContext('restaurant');
@@ -880,7 +881,7 @@ final class VerticalOperationsActionToolProviderTest extends TestCase
         $context['conversation_tenant_id'] = (int) $tenant->getKey();
         $context['conversation_workspace_id'] = (int) $workspace->getKey();
 
-        $readProvider = app(\App\Ai\Actions\Providers\VerticalOperationsReadToolProvider::class);
+        $readProvider = app(VerticalOperationsReadToolProvider::class);
         $areaRead = $readProvider->preview('vertical.records.read', [
             'module' => 'restaurant', 'section' => 'areas', 'limit' => 20,
         ], $context);
@@ -960,7 +961,6 @@ final class VerticalOperationsActionToolProviderTest extends TestCase
             ->count());
     }
 
-
     public function test_hospitality_housekeeping_assignment_uses_unique_active_branch_staff_name_and_approval(): void
     {
         [$owner, $tenant, $workspace, $branch, $context] = $this->createBusinessContext('hotel');
@@ -985,7 +985,7 @@ final class VerticalOperationsActionToolProviderTest extends TestCase
             'title' => 'نظافت اتاق آزمایشی',
             'idempotency_key' => 'hospitality-housekeeping-fixture-0001',
         ]);
-        $read = app(\App\Ai\Actions\Providers\VerticalOperationsReadToolProvider::class);
+        $read = app(VerticalOperationsReadToolProvider::class);
         $records = $read->preview('vertical.records.read', ['module' => 'hospitality', 'section' => 'housekeeping', 'limit' => 20], $context)['records'];
         $task = collect($records)->firstWhere('selector_id', $taskId);
         $this->assertNotNull($task);
@@ -1010,6 +1010,7 @@ final class VerticalOperationsActionToolProviderTest extends TestCase
             'revision' => $task['revision'] + 1,
         ]);
     }
+
     public function test_gaming_waitlist_readiness_and_station_assignment_require_approval(): void
     {
         [$owner, $tenant, $workspace, $branch, $context] = $this->createBusinessContext('gaming_center');
@@ -1026,7 +1027,7 @@ final class VerticalOperationsActionToolProviderTest extends TestCase
             'party_size' => 2,
             'idempotency_key' => 'gaming-waitlist-fixture-0001',
         ]);
-        $read = app(\App\Ai\Actions\Providers\VerticalOperationsReadToolProvider::class);
+        $read = app(VerticalOperationsReadToolProvider::class);
         $lifecycle = app(ActionLifecycleService::class);
         $records = $read->preview('vertical.records.read', ['module' => 'gaming', 'section' => 'waitlist', 'limit' => 20], $context)['records'];
         $entry = collect($records)->firstWhere('selector_id', $entryId);
@@ -1066,6 +1067,7 @@ final class VerticalOperationsActionToolProviderTest extends TestCase
             'revision' => $entry['revision'] + 1,
         ]);
     }
+
     public function test_gaming_reservation_confirmation_assigns_compatible_station_only_after_approval(): void
     {
         [$owner, $tenant, $workspace, $branch, $context] = $this->createBusinessContext('gaming_center');
@@ -1085,7 +1087,7 @@ final class VerticalOperationsActionToolProviderTest extends TestCase
             'idempotency_key' => 'gaming-reservation-fixture-0001',
         ]);
 
-        $read = app(\App\Ai\Actions\Providers\VerticalOperationsReadToolProvider::class);
+        $read = app(VerticalOperationsReadToolProvider::class);
         $reservationRecords = $read->preview('vertical.records.read', ['module' => 'gaming', 'section' => 'reservations', 'limit' => 20], $context)['records'];
         $stationRecords = $read->preview('vertical.records.read', ['module' => 'gaming', 'section' => 'stations', 'limit' => 20], $context)['records'];
         $reservation = collect($reservationRecords)->firstWhere('selector_id', $reservationId);
@@ -1116,7 +1118,7 @@ final class VerticalOperationsActionToolProviderTest extends TestCase
         ]);
 
         $reservationRow = DB::table('gaming_reservations')->where('id', $reservationId)->first();
-        \Carbon\Carbon::setTestNow(\Carbon\Carbon::parse($reservationRow->starts_at)->addMinute());
+        Carbon::setTestNow(Carbon::parse($reservationRow->starts_at)->addMinute());
         try {
             $records = $read->preview('vertical.records.read', ['module' => 'gaming', 'section' => 'reservations', 'limit' => 20], $context)['records'];
             $current = collect($records)->firstWhere('selector_id', $reservationId);
@@ -1129,13 +1131,14 @@ final class VerticalOperationsActionToolProviderTest extends TestCase
             $this->assertSame('completed', $arrived->status);
             $this->assertDatabaseHas('gaming_reservations', ['id' => $reservationId, 'status' => 'arrived', 'revision' => $current['revision'] + 1]);
         } finally {
-            \Carbon\Carbon::setTestNow();
+            Carbon::setTestNow();
         }
     }
+
     public function test_gaming_reports_read_returns_bounded_aggregate_data_with_permission_scope(): void
     {
         [, , , $branch, $context] = $this->createBusinessContext('gaming_center');
-        $provider = app(\App\Ai\Actions\Providers\VerticalOperationsReadToolProvider::class);
+        $provider = app(VerticalOperationsReadToolProvider::class);
         $definitions = $provider->definitions($context);
         $definition = collect($definitions)->firstWhere('key', 'gaming.reports.read');
         $this->assertNotNull($definition);
@@ -1151,12 +1154,13 @@ final class VerticalOperationsActionToolProviderTest extends TestCase
         $this->assertArrayNotHasKey('players', $report);
         $this->assertArrayNotHasKey('sessions', $report);
 
-        $this->expectException(\Illuminate\Validation\ValidationException::class);
+        $this->expectException(ValidationException::class);
         $provider->preview('gaming.reports.read', [
             'from' => '2027-01-01',
             'to' => '2027-05-01',
         ], $context);
     }
+
     public function test_restaurant_kitchen_progression_is_approved_and_excludes_completion_or_cancellation(): void
     {
         [$owner, $tenant, $workspace, $branch, $context] = $this->createBusinessContext('restaurant');
@@ -1173,7 +1177,7 @@ final class VerticalOperationsActionToolProviderTest extends TestCase
             'items' => [['menu_item_id' => $menuItemId, 'quantity' => 1]],
             'idempotency_key' => 'restaurant-kitchen-order-fixture-0001',
         ]);
-        $read = app(\App\Ai\Actions\Providers\VerticalOperationsReadToolProvider::class);
+        $read = app(VerticalOperationsReadToolProvider::class);
         $lifecycle = app(ActionLifecycleService::class);
         $records = $read->preview('vertical.records.read', ['module' => 'restaurant', 'section' => 'orders', 'limit' => 20], $context)['records'];
         $order = collect($records)->firstWhere('selector_id', $orderId);
@@ -1209,6 +1213,7 @@ final class VerticalOperationsActionToolProviderTest extends TestCase
 
         $this->assertDatabaseHas('restaurant_orders', ['id' => $orderId, 'tenant_id' => $tenant->getKey(), 'workspace_id' => $workspace->getKey(), 'branch_id' => $branch->getKey(), 'status' => 'ready']);
     }
+
     public function test_gaming_branch_tariff_update_and_status_are_approved_revision_checked_and_readable(): void
     {
         [$owner, $tenant, $workspace, $branch, $context] = $this->createBusinessContext('gaming_center');
@@ -1230,7 +1235,7 @@ final class VerticalOperationsActionToolProviderTest extends TestCase
         $this->assertSame('completed', $created->status);
         $tariffId = (int) $created->result['record_id'];
 
-        $read = app(\App\Ai\Actions\Providers\VerticalOperationsReadToolProvider::class);
+        $read = app(VerticalOperationsReadToolProvider::class);
         $records = $read->preview('vertical.records.read', ['module' => 'gaming', 'section' => 'catalog', 'limit' => 30], $context)['records'];
         $tariff = collect($records)->firstWhere('selector_id', $tariffId);
         $this->assertNotNull($tariff);
@@ -1301,7 +1306,7 @@ final class VerticalOperationsActionToolProviderTest extends TestCase
         $context['conversation_tenant_id'] = (int) $tenant->getKey();
         $context['conversation_workspace_id'] = (int) $workspace->getKey();
 
-        $stationRead = app(\App\Ai\Actions\Providers\VerticalOperationsReadToolProvider::class)->preview(
+        $stationRead = app(VerticalOperationsReadToolProvider::class)->preview(
             'vertical.records.read',
             ['module' => 'gaming', 'section' => 'stations', 'limit' => 20],
             $context,
