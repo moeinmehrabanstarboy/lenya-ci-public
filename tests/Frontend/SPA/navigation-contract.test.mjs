@@ -174,7 +174,9 @@ void test('workspace navigation is a contextual, keyboard-accessible information
         workspaceSidebarStyles,
         /\.lenya-workspace-nav-group\.is-current[\s\S]*?\.lenya-workspace-nav-item\.is-active::before/,
     );
-    assert.match(workspaceSidebarStyles, /\.lenya-workspace-nav-items\[hidden\]/);
+    assert.match(workspaceSidebarStyles, /\.lenya-workspace-nav-panel\[data-expanded='true'\]/);
+    assert.match(workspaceSidebarStyles, /scrollbar-width:\s*none/);
+    assert.match(workspaceSidebarStyles, /::-webkit-scrollbar/);
     assert.match(workspaceSidebarStyles, /prefers-reduced-motion:\s*reduce/);
     assert.match(
         workspaceNavigationStyles,

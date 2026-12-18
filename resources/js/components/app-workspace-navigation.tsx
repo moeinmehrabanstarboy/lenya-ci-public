@@ -160,7 +160,7 @@ export function AppWorkspaceNavigation({
                 className="lenya-workspace-sidebar-nav"
                 aria-label="بخش‌های فضای کاری"
             >
-                {groups.map((group, index) => {
+                {groups.map((group) => {
                     const activeGroup = group.id === activeGroupId;
                     const GroupIcon = group.items[0]?.icon;
                     const expanded = openGroupId === group.id;
