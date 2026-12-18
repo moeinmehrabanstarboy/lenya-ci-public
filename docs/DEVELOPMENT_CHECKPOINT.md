@@ -5424,3 +5424,40 @@ All validation below ran against feature HEAD `41df52134434a293a272a589d7be479c1
   4. Continue remaining safe page/domain coverage, then run consolidated SQLite/MySQL tests, static checks, frontend build, browser/API/accessibility checks and security audit.
   5. Keep payment/settlement, external message sending, tax submission, credential writes, destructive/bulk operations and sensitive HR data behind explicit human-controlled flows.
 - Branch safety: all changes in this continuation target only `feature/flame-full-application-intelligence`. Keep `main` and `development` untouched. Do not merge PR #166 or reconcile its divergence automatically.
+
+
+## Flame continuation — Hospitality and Restaurant operational aggregate reports — 2026-12-18
+
+- Active branch: `feature/flame-full-application-intelligence`.
+- Branch head immediately before this checkpoint update: `16489c40da191828d17f580ac5943120ee93d4d5`.
+- PR #166 remains OPEN / Draft / unmerged. Do not merge it.
+- Branch comparison immediately before this checkpoint: diverged, 973 commits ahead / 631 behind `development`; merge base `0339f608ea3055254128e7008210a1311838a14d`; `development` head `a372b998118dc2ad8f7fea869e4653ab6d45b693`. `main` is still at the merge-base baseline `0339f608ea3055254128e7008210a1311838a14d`; comparison showed the feature branch ahead 973 / behind 0 relative to main. No changes were made to `development` or `main`; no merge, rebase or cherry-pick was performed.
+- Flame inventory after adding the two aggregate report tools: **154 distinct source-level model-facing keys**, **94 approval-gated business writes**, **131 audited page modules**. These counts describe the source inventory, not per-user availability or complete CRUD coverage.
+- Added `hospitality.reports.read` in `VerticalOperationsReadToolProvider`, backed by `HospitalityService::reportData`. The provider exposes it only for an active Hospitality profile/branch when the current active Workspace role has `reports.view`; the domain service independently rechecks active membership, branch access and that permission. The required strict inclusive date-only range is non-reversed and no longer than 93 days. Output contains only room operational-status counts, reservation-status counts, actual check-in/check-out counts and housekeeping task-status counts. Guest identities/contacts, private notes, room numbers, reservation IDs, folio/deposit amounts and payment records are excluded.
+- Added `restaurant.reports.read` in `VerticalOperationsReadToolProvider`, backed by `RestaurantService::reportData`. It independently rechecks active Workspace membership, branch access and `reports.view`, and accepts a strict inclusive range up to 93 days. It returns order counts by status/channel, reservation counts by status, waitlist counts by status and a clearly-labelled current table-status snapshot. Guest identities/contacts, private notes, order contents, bills, settlement and payment records are excluded.
+- Added three feature tests in `tests/Feature/Ai/Actions/VerticalOperationsReadToolTest.php`: populated Hotel report output and privacy/93-day bound; populated Restaurant report output and privacy/93-day bound; and report-tool filtering for a non-report-authorized member. Broad word-based forbidden checks were tightened so the tests check actual sensitive values and data keys rather than harmless explanatory privacy text.
+- Added model guidance and unit assertions in `app/Ai/Core/Orchestration/PromptComposer.php` and `tests/Unit/Ai/Core/Orchestration/PromptComposerVerticalGuidanceTest.php`. The assistant is instructed to use the reports only when present in the current catalog, respect exact branch/date scope, limit to 93 days and not infer financial or guest-level facts.
+- Updated `docs/flame/ACTION_CATALOG.md`, `docs/flame/OPERATION_COVERAGE_MATRIX.md` and `docs/flame/PAGE_CAPABILITY_INVENTORY.md` for both reports and the 154/94 inventory.
+- Files changed in this tranche:
+  - `app/Services/Hospitality/HospitalityService.php`
+  - `app/Services/Restaurant/RestaurantService.php`
+  - `app/Ai/Actions/Providers/VerticalOperationsReadToolProvider.php`
+  - `tests/Feature/Ai/Actions/VerticalOperationsReadToolTest.php`
+  - `app/Ai/Core/Orchestration/PromptComposer.php`
+  - `tests/Unit/Ai/Core/Orchestration/PromptComposerVerticalGuidanceTest.php`
+  - `docs/flame/ACTION_CATALOG.md`
+  - `docs/flame/OPERATION_COVERAGE_MATRIX.md`
+  - `docs/flame/PAGE_CAPABILITY_INVENTORY.md`
+  - `docs/DEVELOPMENT_CHECKPOINT.md`
+- Baseline CI already completed successfully on the immediately preceding capability head `b24218986b6094ec5d177adea50a2352ebb5bb67` (which includes API token status, duplicate-key correction, Hotel/Restaurant/Gaming availability, 152 tools / 94 writes):
+  - SQLite full suite, purchase receipt integrity, workflow regression, migration rollback/reapply, Static Quality, OpenAPI lint, frontend contract tests and frontend build: **success**.
+  - MySQL 8.4 full Laravel suite and migration rollback/reapply: **success**.
+  - Security Audit: **success**.
+  - Browser validation after availability changes: **success** (Wayfinder, browser/accessibility, browser-to-Laravel API and approval lifecycle).
+- The two report services, provider wiring, model guidance, report feature tests and documentation were added after that validated baseline. Their exact-head SQLite/MySQL/Static Quality/Security results are **pending** and must not be inferred from the previous CI. The runtime environment used for this task does not provide a local Composer execution path; no local PHPUnit/TypeScript result is claimed.
+- Next actions:
+  1. Run fresh CI on the report tranche head: SQLite full suite, MySQL 8.4 full suite and migration rollback/reapply, Static Quality, OpenAPI lint, frontend contract/build and Security Audit.
+  2. Fix any report fixture/schema or role/branch regression surfaced by those exact-head tests; do not broaden report output to personal or financial details.
+  3. Continue auditing safe missing page/domain capability families, prioritizing real domain-service reads/writes with preview/approval/idempotency and tests; keep billing, settlement, payment, guest/player PII, payroll-sensitive records, credentials, tax submission and external side effects human-controlled.
+  4. Keep final validation on the exact final feature head and record all results here. Do not merge PR #166 or reconcile its divergence automatically.
+- Branch safety: all changes in this tranche target only `feature/flame-full-application-intelligence`. Keep `main` and `development` untouched. Do not merge PR #166.
