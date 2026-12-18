@@ -1490,3 +1490,40 @@ Each action uses strict input schemas, requires expected revision and reason, pr
 - Final focused/full SQLite and MySQL tests, PHP/TypeScript quality checks, browser/action lifecycle and security checks.
 
 **Status:** Hospitality folio status aggregation is implemented but not yet test-verified. Full application intelligence remains incomplete. Keep PR #166 Draft/unmerged; leave `development` and `main` untouched.
+
+
+## Continued implementation — approved Restaurant menu item update — 2026-12-18
+
+### Git state
+- Work branch: `feature/flame-full-application-intelligence` (owner-authorized exception for this mission only).
+- Feature HEAD before this checkpoint commit: `a37f69250d8e716ab0b50fbe374599f960f08e5d`.
+- PR #166 remains open, Draft, unmerged, and targets `development`.
+- No commits, merges, rebases or writes were made to `development` or `main`.
+
+### Implementation
+- Added `restaurant.menu_item.update` to `VerticalOperationsActionToolProvider`, requiring the Restaurant profile, `restaurant.manage`, strict item/category/name/price input, expected revision and the normal preview/approval lifecycle.
+- Execution delegates to `RestaurantService::updateMenuEntity`; the action-specific idempotency key is passed to the existing append-only configuration event. The operation returns only an opaque record selector and safe name/status.
+- `vertical.records.read` now returns model-only `selector_id`, `category_selector_id` and revision for menu items, plus `selector_id` and revision for categories. It still excludes financial transaction data and customer/guest data.
+- Added a feature test covering the read-to-write selector handoff, preview non-mutation, explicit approval, revision increment and replay idempotency.
+- Updated the action catalog and coverage matrix. Current source-level catalog count is 90 tool keys / 58 writes; navigation remains 89 destinations (75 Workspace + 14 private-account).
+
+### Files changed
+- `app/Ai/Actions/Providers/VerticalOperationsActionToolProvider.php`
+- `app/Ai/Actions/Providers/VerticalOperationsReadToolProvider.php`
+- `tests/Feature/Ai/Actions/VerticalOperationsActionToolProviderTest.php`
+- `docs/flame/ACTION_CATALOG.md`
+- `docs/flame/OPERATION_COVERAGE_MATRIX.md`
+- `docs/flame/ROUTE_CATALOG.md` (source revision refreshed)
+- This checkpoint.
+
+### Validation
+- No tests or build commands were run manually; final verification remains deferred.
+- GitHub Actions for code SHA `26ad6b8b9d93e6d0649b15113beba6f84bdef856`: `tests`, `operations-mysql` and `security-audit` were in progress at last poll. Earlier runs for intermediate commits were cancelled by newer pushes; cancelled runs are not passes.
+- No exact-head pass is claimed. The latest documentation-only commits do not change the tested code SHA.
+
+### Remaining
+- Persistent dependent workflow orchestration with durable step state, approval pauses, per-step authorization, idempotency, audit, retries and recovery.
+- Remaining page/operation gaps across personal finance, business finance, POS/cash, tax/fiscal, project contracts/valuations, payroll, manufacturing and vertical operations; sensitive external, legal, payment and security actions remain human-only unless a dedicated verified policy is built.
+- Full page-by-page reconciliation of the 131-page inventory and final SQLite/MySQL, PHP/TypeScript, browser/action lifecycle and security verification.
+
+**Status:** Restaurant menu item updates are implemented but awaiting exact-code CI. Full application intelligence remains incomplete. Keep PR #166 Draft/unmerged; leave `development` and `main` untouched.
