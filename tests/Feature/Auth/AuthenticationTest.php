@@ -46,7 +46,24 @@ class AuthenticationTest extends TestCase
         $response->assertRedirect(route('admin.dashboard'));
     }
 
-    public function test_platform_admin_login_preserves_a_requested_platform_admin_destination(): void
+    public function test_platform_admin_login_ignores_a_stale_non_admin_intended_destination(): void
+    {
+        $admin = User::factory()->create();
+        config(['growth.platform_admin_ids' => [(int) $admin->getKey()]]);
+
+        $response = $this->withSession([
+            'url.intended' => 'http://127.0.0.1:8000/dashbord',
+        ])->post(route('login.store'), [
+            'email' => $admin->email,
+            'password' => 'password',
+        ]);
+
+        $this->assertAuthenticatedAs($admin);
+        $response->assertRedirect(route('admin.dashboard'));
+        $response->assertSessionMissing('url.intended');
+    }
+
+    public function test_platform_admin_login_lands_on_the_main_dashboard_even_when_an_admin_subpage_was_requested(): void
     {
         $admin = User::factory()->create();
         config(['growth.platform_admin_ids' => [(int) $admin->getKey()]]);
@@ -60,7 +77,7 @@ class AuthenticationTest extends TestCase
         ]);
 
         $this->assertAuthenticatedAs($admin);
-        $response->assertRedirect('/admin/growth/announcements');
+        $response->assertRedirect(route('admin.dashboard', absolute: false));
     }
 
     /* @chisel-2fa */
