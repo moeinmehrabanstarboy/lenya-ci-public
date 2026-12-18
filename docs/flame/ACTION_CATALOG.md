@@ -9,6 +9,7 @@
 
 - The model-facing catalog is permission/profile filtered by the current conversation and now allows up to 128 tool definitions / 96,000 bytes by default; the registry logs a notice with included/omitted counts if a configured limit is exceeded.
 - The sequential orchestration budget is five distinct read-only calls per turn. The model is instructed to issue one tool call per model response and wait for its result before selecting another.
+- The bounded write-planning budget is up to three independent action previews per turn (`AI_MAX_WRITE_PREVIEWS`). Every preview remains pending and requires its own explicit approval; dependent steps must wait for the preceding action to be approved/executed. A preview is never execution.
 - Current registered tool definitions are the source of truth for the capabilities the model may invoke. No unrestricted route, SQL, shell or arbitrary URL executor is added.
 - The application context also provides a compact list of navigation destinations authorized for the current account/Workspace. It excludes URLs, internal IDs and membership/permission internals; page visibility never grants record or write access.
 
