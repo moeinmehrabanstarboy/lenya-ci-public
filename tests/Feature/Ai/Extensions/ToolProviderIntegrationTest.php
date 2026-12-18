@@ -55,6 +55,14 @@ final class ToolProviderIntegrationTest extends TestCase
         $extensions = app(AiExtensionRegistry::class);
         $keys = array_column($extensions->toolDefinitions($context), 'key');
 
+        $privateContexts = $extensions->context($context);
+        $privateApplicationContext = $privateContexts[\App\Ai\Knowledge\ApplicationCapabilityContextProvider::class]['application_context'] ?? [];
+        $privatePageKeys = array_column($privateApplicationContext['available_pages'] ?? [], 'key');
+        $this->assertSame('private', $privateApplicationContext['scope'] ?? null);
+        $this->assertContains('personal.finance.accounts', $privatePageKeys);
+        $this->assertNotContains('workspace.store', $privatePageKeys);
+
+
         $this->assertContains('personal.finance.summary.read', $keys);
         $this->assertContains('navigation.open', $keys);
         $this->assertNotContains('hospitality.overview.read', $keys);
@@ -278,6 +286,15 @@ final class ToolProviderIntegrationTest extends TestCase
 
         $extensions = app(AiExtensionRegistry::class);
         $keys = array_column($extensions->toolDefinitions($context), 'key');
+
+        $workspaceContexts = $extensions->context($context);
+        $workspaceApplicationContext = $workspaceContexts[\App\Ai\Knowledge\ApplicationCapabilityContextProvider::class]['application_context'] ?? [];
+        $workspacePageKeys = array_column($workspaceApplicationContext['available_pages'] ?? [], 'key');
+        $this->assertSame('workspace', $workspaceApplicationContext['scope'] ?? null);
+        $this->assertSame($workspace->name, $workspaceApplicationContext['workspace']['name'] ?? null);
+        $this->assertContains('workspace.hospitality', $workspacePageKeys);
+        $this->assertNotContains('personal.finance.accounts', $workspacePageKeys);
+
 
         $this->assertContains('hospitality.overview.read', $keys);
         $this->assertContains('navigation.open', $keys);
