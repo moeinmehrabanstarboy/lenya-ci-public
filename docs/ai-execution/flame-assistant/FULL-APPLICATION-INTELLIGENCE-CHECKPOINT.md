@@ -1123,3 +1123,38 @@ Each action uses strict input schemas, requires expected revision and reason, pr
 5. Keep PR #166 Draft/unmerged. Do not merge, rebase or change \`development\`/\`main\` without explicit authorization.
 
 **Status:** one profile-fixture regression corrected; latest-head CI pending; full application read/write coverage remains incomplete.
+
+
+## Resume update — latest branch audit and order-detail coverage (2026-12-18)
+
+### Latest observed GitHub state
+- PR #166 head at this check: \`9b668d7259e15c336a110fd55034337632e87518\`.
+- PR #166 remains Draft/open/unmerged and still targets the older base \`0339f608ea3055254128e7008210a1311838a14d\`.
+- Current \`development\` head at comparison: \`0d380039c9049e5cabeafcb65cf4c86e3da3a961\`; feature branch is 321 commits ahead / 387 behind and is divergent.
+- \`main\` was last observed at \`0339f608ea3055254128e7008210a1311838a14d\`; no write to \`main\` or \`development\` was performed.
+- Do not rebase or merge the divergent branch without explicit authorization.
+
+### Recent model-intelligence improvements retained on the branch
+- The model-facing catalog defaults to 128 definitions / 96,000 bytes, with an observable notice when a configured limit omits definitions.
+- Sequential read budget is five per turn; prompt contract requires one tool call per response and waiting for its result.
+- ApplicationCapabilityContextProvider contributes the authorized current-scope page map and non-sensitive Workspace metadata. Private and Workspace scopes are isolated; page discovery does not grant data or write access.
+- Store order summaries omit internal order IDs; bounded order-item detail is being added through the latest branch commits and remains subject to privacy/authorization tests.
+- ActionsToolProvider currently contains 23 literal tool definitions. Other provider definitions are distributed across Shared Operations, Payroll, Loyalty, Project Accounting, Manufacturing, vertical read, private finance, Forms and Navigation. Do not equate this count with full application coverage.
+
+### CI for latest observed head \`9b668d7259e15c336a110fd55034337632e87518\`
+- Tests workflow \`50192048468\`: pending.
+- MySQL 8.4 workflow \`50192048378\`: in progress.
+- Security audit \`50192048415\`: pending.
+- A previous SQLite candidate exposed one navigation test fixture error: a bare Workspace was asked to navigate to a profile-gated Store page. The test was corrected to use the universally authorized dashboard target; this is a test-only adjustment and does not weaken Store profile authorization.
+- Prior real Laravel AI browser/approval lifecycle succeeded on an earlier candidate only. It must be rerun or confirmed for the latest head.
+- Do not mark the latest branch fully green until exact-head SQLite, MySQL, security, static/frontend and browser/action lifecycle checks pass.
+
+### Remaining work
+1. Poll the exact-head CI for \`9b668d7259e15c336a110fd55034337632e87518\`; inspect actual failure logs and fix only evidenced failures.
+2. Continue the 131-page operation audit. Navigation discovery and a larger tool catalog do not equal complete read/write coverage.
+3. Map each remaining page operation to its controller, service, FormRequest, policy and permission. Add bounded read tools or preview/approval writes only when real domain services and authorization can be proven.
+4. Keep high-impact payments, accounting posting, payroll payments, tax submission/credentials, destructive actions, secret changes and external messaging behind explicit approval or human-only boundaries.
+5. Verify the 96 KB definition budget against the real configured model context window before increasing it further.
+6. Keep PR #166 Draft/unmerged and leave \`development\`/\`main\` untouched until explicit authorization.
+
+**Status:** broader model catalog and authorized page context are implemented; Store order detail is being expanded; latest exact-head CI is pending; full application operation coverage is not complete.
