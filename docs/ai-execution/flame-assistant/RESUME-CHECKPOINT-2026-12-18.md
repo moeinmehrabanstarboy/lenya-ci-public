@@ -224,3 +224,10 @@ The interim 61/131 audit note above is superseded by the completed inventory map
 - Commit `d6d8837194e7dd911ea496ff099b1198f88cb0b0` adds `restaurant.dining_table.update` and `restaurant.dining_table.transition` with branch-scoped preview, revision checks and existing RestaurantService execution. Commit `2b64237575ad07ba5f78b8f497f22bf806fda9f2` corrects preview/result labels; `9e6dd1036ec1c08ad945d96f76c0a15c59acac20` adds the DB facade import.
 - Commit `4d11ca378a4497b81f41d4159ba797d19c6fec79` adds end-to-end approval tests for update and out_of_service transition. No tests have run yet.
 - Catalog count is now 106 distinct source-level keys / 65 writes; VerticalOperationsActionToolProvider is 22 writes.
+
+
+## Gaming station lifecycle
+
+- Commit `6ca41ec58c95998057d5dde5a35af3009396aa18` adds `gaming.station.update` and `gaming.station.transition` with expected-revision and active-session/reservation/waitlist safeguards.
+- Commit `904761af73625d81e43991b1a606f834a1da6476` adds approved update/status lifecycle coverage in VerticalOperationsActionToolProviderTest. Tests remain pending.
+- Catalog count is now 108 distinct source-level keys / 67 writes; VerticalOperationsActionToolProvider is 24 approved writes.
