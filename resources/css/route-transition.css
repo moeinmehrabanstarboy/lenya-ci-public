@@ -56,7 +56,9 @@
         transform: translateX(120%);
     }
 
-    :dir(rtl) .lenya-route-progress[data-active='true'] .lenya-route-progress__bar {
+    :dir(rtl)
+        .lenya-route-progress[data-active='true']
+        .lenya-route-progress__bar {
         animation-name: lenya-route-progress-sweep-rtl;
     }
 

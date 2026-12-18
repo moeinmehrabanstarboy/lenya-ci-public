@@ -160,7 +160,10 @@ void test('route transitions provide feedback without remounting the shared app 
     assert.doesNotMatch(appContent, /key=\{url\}/);
 
     assert.ok(routeTransitionStyles.includes('position: absolute;'));
-    assert.match(routeTransitionStyles, /\.lenya-app-content\s*\{\s*position:\s*relative;/);
+    assert.match(
+        routeTransitionStyles,
+        /\.lenya-app-content\s*\{\s*position:\s*relative;/,
+    );
     assert.match(routeTransitionStyles, /prefers-reduced-motion:\s*reduce/);
     assert.ok(routeTransitionStyles.includes('inset-inline-start: 0;'));
     assert.ok(routeTransitionStyles.includes(':dir(rtl)'));
