@@ -45,7 +45,7 @@ final class PlatformMissionsAdminController extends Controller
             ->get();
 
         $submissions = UserMissionProgress::query()
-            ->with(['user:id,name,email', 'mission:id,title,points_reward'])
+            ->with(['user:id,name,email', 'mission:id,title,points_reward,requirements,evidence_required'])
             ->where('status', 'submitted')
             ->orderBy('submitted_at')
             ->limit(30)
@@ -55,7 +55,7 @@ final class PlatformMissionsAdminController extends Controller
             'missions' => $missions,
             'rewards' => $rewards,
             'submissions' => $submissions,
-            'plans' => Plan::query()->where('code', 'business')->where('is_active', true)->orderBy('level')->get(['id', 'name', 'code']),
+            'plans' => Plan::query()->where('is_active', true)->whereHas('entitlements')->orderBy('level')->get(['id', 'name', 'code', 'level', 'description']),
             'eventKeys' => MissionEvaluator::EVENT_KEYS,
             'stats' => [
                 'missions' => PlatformMission::query()->count(),
@@ -72,6 +72,11 @@ final class PlatformMissionsAdminController extends Controller
         $data = $request->validate([
             'title' => ['required', 'string', 'max:180'],
             'description' => ['nullable', 'string', 'max:5000'],
+            'instructions' => ['nullable', 'string', 'max:5000'],
+            'evidence_title' => ['nullable', 'string', 'max:180'],
+            'evidence_hint' => ['nullable', 'string', 'max:1000'],
+            'evidence_types' => ['sometimes', 'array', 'min:1', 'max:4'],
+            'evidence_types.*' => ['required', 'string', 'distinct', Rule::in(['image', 'video', 'document', 'text'])],
             'category' => ['required', 'string', 'max:60'],
             'mission_type' => ['required', Rule::in(['manual', 'event'])],
             'verification_method' => ['required', Rule::in(['manual', 'automatic'])],
@@ -102,8 +107,12 @@ final class PlatformMissionsAdminController extends Controller
             return back()->withErrors(['verification_method' => 'تأیید خودکار فقط برای رویدادهای معتبر سیستمی فعال است.']);
         }
 
+        $requirements = $this->buildMissionRequirements($data);
+        unset($data['instructions'], $data['evidence_title'], $data['evidence_hint'], $data['evidence_types']);
+
         $mission = PlatformMission::query()->create([
             ...$data,
+            'requirements' => $requirements,
             'code' => Str::slug($data['title']).'-'.Str::lower(Str::random(8)),
             'target_user_ids' => $data['target_user_ids'] ?? null,
             'per_user_limit' => (int) ($data['per_user_limit'] ?? ($data['recurrence'] === 'once' ? 1 : 0)),
@@ -122,6 +131,11 @@ final class PlatformMissionsAdminController extends Controller
         $data = $request->validate([
             'title' => ['required', 'string', 'max:180'],
             'description' => ['nullable', 'string', 'max:5000'],
+            'instructions' => ['nullable', 'string', 'max:5000'],
+            'evidence_title' => ['nullable', 'string', 'max:180'],
+            'evidence_hint' => ['nullable', 'string', 'max:1000'],
+            'evidence_types' => ['sometimes', 'array', 'min:1', 'max:4'],
+            'evidence_types.*' => ['required', 'string', 'distinct', Rule::in(['image', 'video', 'document', 'text'])],
             'category' => ['required', 'string', 'max:60'],
             'points_reward' => ['required', 'integer', 'min:1', 'max:100000000'],
             'recurrence' => ['required', Rule::in(['once', 'daily', 'weekly', 'monthly'])],
@@ -141,8 +155,10 @@ final class PlatformMissionsAdminController extends Controller
             return back()->withErrors(['recurrence' => 'رویدادهای چرخه عمر حساب فقط یک‌بار قابل پاداش‌دهی هستند.']);
         }
 
+        $requirements = $this->buildMissionRequirements($data, $mission->requirements ?? []);
+        unset($data['instructions'], $data['evidence_title'], $data['evidence_hint'], $data['evidence_types']);
         $targetUserIds = array_key_exists('target_user_ids', $data) ? $data['target_user_ids'] : $mission->target_user_ids;
-        $mission->fill([...$data, 'target_user_ids' => $targetUserIds, 'updated_by' => $request->user()->getKey()]);
+        $mission->fill([...$data, 'requirements' => $requirements, 'target_user_ids' => $targetUserIds, 'updated_by' => $request->user()->getKey()]);
         $mission->save();
         $this->audit($request, 'mission.updated', $mission);
 
@@ -293,8 +309,8 @@ final class PlatformMissionsAdminController extends Controller
         ]);
 
         $plan = Plan::query()->findOrFail($data['target_plan_id']);
-        if ($plan->code !== 'business' || ! $plan->is_active || ! $plan->entitlements()->exists()) {
-            return back()->withErrors(['target_plan_id' => 'فقط پلن فعال کسب‌وکار دارای قابلیت‌های معتبر قابل انتخاب است.']);
+        if (! $plan->is_active || ! $plan->entitlements()->exists()) {
+            return back()->withErrors(['target_plan_id' => 'پلن هدف باید فعال و دارای دست‌کم یک قابلیت معتبر باشد.']);
         }
 
         $reward = PlatformReward::query()->create([
@@ -322,8 +338,8 @@ final class PlatformMissionsAdminController extends Controller
         ]);
 
         $plan = Plan::query()->findOrFail($data['target_plan_id']);
-        if ($plan->code !== 'business' || ! $plan->is_active || ! $plan->entitlements()->exists()) {
-            return back()->withErrors(['target_plan_id' => 'فقط پلن فعال کسب‌وکار دارای قابلیت‌های معتبر قابل انتخاب است.']);
+        if (! $plan->is_active || ! $plan->entitlements()->exists()) {
+            return back()->withErrors(['target_plan_id' => 'پلن هدف باید فعال و دارای دست‌کم یک قابلیت معتبر باشد.']);
         }
 
         $reward->fill([...$data, 'updated_by' => $request->user()->getKey()]);
@@ -406,6 +422,32 @@ final class PlatformMissionsAdminController extends Controller
                 'X-Content-Type-Options' => 'nosniff',
             ],
         );
+    }
+
+    /**
+     * Persist the instructions and proof contract in the existing requirements JSON column.
+     *
+     * @param  array<string, mixed>  $data
+     * @param  array<string, mixed>  $existing
+     * @return array<string, mixed>
+     */
+    private function buildMissionRequirements(array $data, array $existing = []): array
+    {
+        $requirements = $existing;
+        $instructions = trim((string) ($data['instructions'] ?? ''));
+        $evidenceTitle = trim((string) ($data['evidence_title'] ?? ''));
+        $evidenceHint = trim((string) ($data['evidence_hint'] ?? ''));
+        $evidenceTypes = $data['evidence_types'] ?? $requirements['evidence_types'] ?? ['image', 'video', 'document', 'text'];
+
+        $requirements['instructions'] = $instructions !== '' ? $instructions : null;
+        $requirements['evidence_title'] = $evidenceTitle !== '' ? $evidenceTitle : 'مدرک انجام مأموریت';
+        $requirements['evidence_hint'] = $evidenceHint !== '' ? $evidenceHint : 'تصویر، ویدئو یا توضیحی ارسال کنید که انجام مأموریت را به‌روشنی نشان دهد.';
+        $requirements['evidence_types'] = array_values(array_intersect(
+            ['image', 'video', 'document', 'text'],
+            array_unique($evidenceTypes),
+        ));
+
+        return $requirements;
     }
 
     private function audit(Request $request, string $event, Model $subject, array $metadata = []): void
