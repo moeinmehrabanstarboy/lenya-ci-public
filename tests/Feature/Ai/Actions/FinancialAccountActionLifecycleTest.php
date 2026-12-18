@@ -86,12 +86,12 @@ final class FinancialAccountActionLifecycleTest extends TestCase
         $this->assertNull($account->institution_name);
         $this->assertNull($account->reference_hint);
 
-        $expectedRevision = $account->updated_at->format('Y-m-d\\TH:i:s.uP');
+        $expectedRevision = $account->revisionFingerprint();
         $update = $actions->createPreview(
             'finance.account.update',
             [
                 'account_id' => (int) $account->getKey(),
-                'expected_updated_at' => $expectedRevision,
+                'expected_revision' => $expectedRevision,
                 'name' => 'حساب نقدی اصلاح‌شده',
                 'type' => 'cash',
                 'currency' => 'USD',
