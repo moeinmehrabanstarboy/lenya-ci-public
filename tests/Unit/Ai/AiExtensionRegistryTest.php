@@ -88,7 +88,9 @@ class AiExtensionRegistryTest extends TestCase
         $this->app->instance('test.ai.large-catalog-provider', $provider);
         $this->app->tag('test.ai.large-catalog-provider', 'lenya.ai.tool-providers');
 
-        $definitions = app(AiExtensionRegistry::class)->toolDefinitions($this->trustedContext('workspace'));
+        $trustedContext = $this->trustedContext('workspace');
+        $registry = app(AiExtensionRegistry::class);
+        $definitions = $registry->toolDefinitions($trustedContext);
         $keys = array_column($definitions, 'key');
 
         $this->assertGreaterThan(32, count($definitions));
