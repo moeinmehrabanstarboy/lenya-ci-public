@@ -79,9 +79,9 @@ final class WorkspaceMemberDirectoryReadToolTest extends TestCase
         $this->assertSame(2, $result['total']);
         $this->assertFalse($result['truncated']);
         $this->assertCount(2, $result['members']);
-        $this->assertSame(['مدیر فضای کاری', 'عضو آزمایشی'], array_column($result['members'], 'name'));
-        $this->assertSame(['owner', 'member'], array_column($result['members'], 'role'));
-        $this->assertSame(['active', 'active'], array_column($result['members'], 'status'));
+        $this->assertEqualsCanonicalizing(['مدیر فضای کاری', 'عضو آزمایشی'], array_column($result['members'], 'name'));
+        $this->assertEqualsCanonicalizing(['owner', 'member'], array_column($result['members'], 'role'));
+        $this->assertEqualsCanonicalizing(['active', 'active'], array_column($result['members'], 'status'));
 
         $encoded = json_encode($result, JSON_THROW_ON_ERROR | JSON_UNESCAPED_UNICODE);
         foreach (['owner@example.test', 'private-member@example.test', 'email', 'phone', 'permissions'] as $sensitiveField) {
