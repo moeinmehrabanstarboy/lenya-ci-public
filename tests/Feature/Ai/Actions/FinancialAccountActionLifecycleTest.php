@@ -110,7 +110,7 @@ final class FinancialAccountActionLifecycleTest extends TestCase
             'finance.account.status.set',
             [
                 'account_id' => (int) $account->getKey(),
-                'expected_updated_at' => $account->updated_at->format('Y-m-d\\TH:i:s.uP'),
+                'expected_revision' => $account->revisionFingerprint(),
                 'is_active' => false,
             ],
             'finance-account-status-action-0001',
@@ -152,7 +152,7 @@ final class FinancialAccountActionLifecycleTest extends TestCase
         );
         app(CurrentWorkspace::class)->set($workspace);
 
-        $account = app(\\App\\Services\\Financial\\CreateFinancialAccount::class)->execute(
+        $account = app(\App\Services\Financial\CreateFinancialAccount::class)->execute(
             $workspace,
             $owner,
             ['name' => 'حساب اولیه', 'type' => 'cash', 'currency' => 'USD'],
@@ -183,7 +183,7 @@ final class FinancialAccountActionLifecycleTest extends TestCase
             'finance.account.update',
             [
                 'account_id' => (int) $account->getKey(),
-                'expected_updated_at' => $account->updated_at->format('Y-m-d\\TH:i:s.uP'),
+                'expected_revision' => $account->revisionFingerprint(),
                 'name' => 'نام پیش‌نمایش',
                 'type' => 'cash',
                 'currency' => 'USD',
@@ -198,7 +198,7 @@ final class FinancialAccountActionLifecycleTest extends TestCase
         try {
             $actions->execute($preview->public_id, $preview->snapshot_hash, $context);
             $this->fail('A stale financial account preview must not overwrite a newer account revision.');
-        } catch (\\Illuminate\\Validation\\ValidationException) {
+        } catch (\Illuminate\Validation\ValidationException) {
             $this->assertSame('نام تغییرکرده توسط کاربر', $account->fresh()->name);
         }
     }
