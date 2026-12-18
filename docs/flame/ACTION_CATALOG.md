@@ -2,7 +2,7 @@
 
 **Repository:** `moeinmehrabanstarboy/lenya-ci-public`  
 **Working branch:** `feature/flame-full-application-intelligence`  
-**Source revision audited:** `f9762b91e925e41a153e883bb8c6c3333eaed0d8`  
+**Source revision audited:** `040adbcee85b9e369c260a52017f8fd4c521fcee`  
 **Audit date:** 2026-12-17
 
 ## Model-facing catalog and context limits
@@ -312,3 +312,11 @@ All four actions use strict schemas, non-mutating previews, explicit approval, s
 | `gaming.waitlist.transition` | `GamingCenterService::transitionWaitlistEntry` | `gaming.manage` | `ready`, `cancelled` | Existing waitlist entry only; requires expected revision and reason; station assignment is intentionally excluded. |
 
 All three actions use non-mutating previews, explicit approval, server-derived action idempotency and the existing branch-scoped domain services. Their lifecycle tests verify preview non-mutation, successful state transition, replay protection and module-specific permission filtering.
+
+
+## Authorized page-map expansion — 2026-12-18
+
+- NavigationTargetRegistry now exposes 74 Workspace destinations plus 11 private-account destinations (85 total) after checking the matching Workspace permission and, where applicable, the active profile and authorized branch.
+- Added Store orders/customers/suppliers/reports/purchase-payments; Operations catalog/parties/cash-register/POS; Payroll components/time-entries/corrections/contract revisions; and Hospitality/Restaurant/Gaming reports.
+- Profile-specific pages are excluded when the active Workspace profile does not support the module. Shared parties routes support project, operations and inventory profiles. Branch reports use the existing server-resolved branch scope.
+- The model-facing application map contains keys and labels only, not signed URLs, route parameters, database IDs, memberships or permission internals.
