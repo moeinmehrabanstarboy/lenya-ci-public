@@ -2,7 +2,7 @@
 
 **Repository:** `moeinmehrabanstarboy/lenya-ci-public`  
 **Working branch:** `feature/flame-full-application-intelligence`  
-**Source revision audited:** `e75240daddf821ed39c687ee0b7e9069f8e31b8a`  
+**Source revision audited:** `5c24dad2cae5d06bf241fd1f7effb494018e98e7`  
 **Audit date:** 2026-12-17
 
 ## Model-facing catalog and context limits
