@@ -48,5 +48,9 @@ final class PromptComposerVerticalGuidanceTest extends TestCase
         self::assertStringContainsString('hospitality.calendar.availability.read', $system);
         self::assertStringContainsString('at most 70 days', $system);
         self::assertStringContainsString('blocked_dates', $system);
+        self::assertStringContainsString('restaurant.table.availability.read', $system);
+        self::assertStringContainsString('The window is limited to 24 hours', $system);
+        self::assertStringContainsString('table_id and selector_id are model-only', $system);
+        self::assertStringContainsString('overlapping confirmed/arrived/seated reservations and active orders', $system);
     }
 }
