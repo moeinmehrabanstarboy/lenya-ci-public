@@ -4,6 +4,7 @@ namespace Tests\Feature\Ai\Actions;
 
 use App\Ai\Actions\ActionLifecycleService;
 use App\Ai\Actions\ActionsServiceProvider;
+use App\Ai\Actions\Models\AiActionWorkflowEvent;
 use App\Ai\Actions\AiActionWorkflowService;
 use App\Ai\Actions\ToolRegistry;
 use App\Models\Plan;
@@ -70,6 +71,37 @@ final class WorkflowSequenceLifecycleTest extends TestCase
         $this->assertSame(0, $workflow['steps_completed']);
         $this->assertSame('pending_approval', $workflow['current_step']['status']);
         $this->assertSame('projects.project.create', $workflow['steps'][0]['tool_key']);
+
+        $storedArguments = (string) DB::table('ai_action_workflow_steps')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('workflow_id', DB::table('ai_action_workflows')
+                ->where('public_id', $workflow['workflow_id'])
+                ->value('id'))
+            ->where('sequence', 1)
+            ->value('arguments');
+        $this->assertStringNotContainsString('پروژه زنجیره‌ای آزمایشی', $storedArguments);
+
+        $auditEvent = AiActionWorkflowEvent::query()
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('event_key', 'workflow.created')
+            ->firstOrFail();
+
+        try {
+            $auditEvent->event_key = 'workflow.tampered';
+            $auditEvent->save();
+            $this->fail('Workflow event records must be append-only.');
+        } catch (\LogicException) {
+            $this->assertTrue(true);
+        }
+
+        try {
+            $auditEvent->delete();
+            $this->fail('Workflow event records must not be deleted.');
+        } catch (\LogicException) {
+            $this->assertTrue(true);
+        }
         $this->assertSame(0, DB::table('project_accounting_projects')
             ->where('tenant_id', $tenant->getKey())
             ->where('workspace_id', $workspace->getKey())
