@@ -2,7 +2,7 @@
 
 **Repository:** `moeinmehrabanstarboy/lenya-ci-public`  
 **Working branch:** `feature/flame-full-application-intelligence`  
-**Source revision audited:** `c9d2fa440fb3e40eaeb5eb193f5dc062738949f8`  
+**Source revision audited:** `36a3a327742e3578b6774edfb8797ea6cac04e65`  
 **Audit date:** 2026-12-18
 
 ## Model-facing catalog and context limits
@@ -21,11 +21,11 @@ This catalog records the tool definitions found in the current provider source f
 - `SharedOperationsActionToolProvider`: **22** approved write definitions.
 - `VerticalOperationsActionToolProvider`: **37** approved workflow write definitions, including Restaurant reservation confirmation and arrival.
 - `ProjectAccountingActionToolProvider`: **3** approved draft/create writes (the fourth project create action is registered in ActionsToolProvider).
-- `ManufacturingActionToolProvider`: **4** approved draft/configuration writes.
+- `ManufacturingActionToolProvider`: **12** approved configuration, draft and production-order workflow writes.
 - `LoyaltyActionToolProvider`: **4** approved tier/reward/draft-campaign writes.
 - `PayrollActionToolProvider`: **2** definitions (1 read, 1 approved write).
-- Read/context providers add 3 profile-scoped vertical module summaries, 1 generic vertical-record read, 7 private personal-finance reads, 1 bounded Workspace ledger read, 1 Loyalty aggregate read, 1 bounded Gaming reports read, 1 form-draft tool and 1 navigation tool.
-- Total distinct source-level model-facing keys after the Workspace ledger read tranche: **137**; 91 are approval-gated business write definitions. `forms.draft.create` is a temporary data-collection draft, not an executable business write. The conversation-level list is filtered dynamically and the model tool list has a configurable maximum.
+- Read/context providers add 3 profile-scoped vertical module summaries, 1 generic vertical-record read, 7 private personal-finance reads, 2 bounded Workspace financial reads (posted ledger details and bank reconciliation aggregates), 1 Loyalty aggregate read, 1 bounded Gaming reports read, 1 form-draft tool and 1 navigation tool.
+- Total distinct source-level model-facing keys after the Workspace bank reconciliation summary tranche: **138**; 91 are approval-gated business write definitions. `forms.draft.create` is a temporary data-collection draft, not an executable business write. The conversation-level list is filtered dynamically and the model tool list has a configurable maximum.
 - `ToolRegistry` is the validated lifecycle registry for executable tools. `AiExtensionRegistry` supplies the broader model-facing catalog, including read-only, navigation and form-draft providers. They serve different parts of the runtime and should not be treated as interchangeable.
 
 ## Workspace ActionProvider definitions
@@ -35,6 +35,7 @@ This catalog records the tool definitions found in the current provider source f
 | `finance.report.read` | خواندن | `finance.view, reports.view` | owner, admin | financial | — | خیر |
 | `finance.analytics.read` | خواندن | `finance.view, reports.view` | هر نقش دارای مجوز | financial | — | خیر |
 | `finance.ledger.entries.read` | خواندن | `finance.view` | هر نقش دارای مجوز و محدوده شعب | financial_read | — | خیر |
+| `finance.bank.reconciliation.summary.read` | خواندن | `finance.view` | هر نقش دارای مجوز و محدوده حساب بانکی/شعب | financial_read | — | خیر |
 | `finance.budgets.read` | خواندن | `finance.view` | owner, admin | financial | — | خیر |
 | `workspace.audit.read` | خواندن | `members.view` | هر نقش دارای مجوز | workspace_audit | — | خیر |
 | `vertical.report.read` | خواندن | `workspace.view` | هر نقش دارای مجوز | operational_report | — | خیر |
@@ -70,6 +71,7 @@ This catalog records the tool definitions found in the current provider source f
 - **`finance.report.read`:** Read the authorized financial summary and category totals for the active workspace.
 - **`finance.analytics.read`:** Read recorded Workspace profit and loss, balance sheet, receivables/payables aging, bank balances and a deterministic 180-day cash-flow schedule. Results stay separated by currency. Forecasts are based on posted bank balances, open documents, cheques and working-calendar rules; they are not statistical predictions.
 - **`finance.ledger.entries.read`:** Read up to 30 posted ledger entries and their debit/credit lines for a date range of at most 93 days. Requires `finance.view`, enforces active branch/account visibility, and omits entry, line, creator, Tenant/Workspace and idempotency identifiers. It never posts or reverses a transaction.
+- **`finance.bank.reconciliation.summary.read`:** Read only aggregate unmatched/matched/ignored counts and absolute amount totals grouped by currency for a maximum 93-day range. Requires `finance.view` and authorized bank-account/branch scope. It excludes statement descriptions, external references, cheque numbers, match identities and record IDs; it never imports, matches, allocates, ignores or restores transactions.
 - **`finance.budgets.read`:** Read workspace expense budgets, target amounts and current actuals. Available only to workspace owners and administrators.
 - **`finance.cheques.summary.read`:** Read up to 25 authorized cheque records through `ChequeManagementService::pageData` and return aggregate counts by direction/status and due-date buckets only. The service enforces `cheques.view`, branch visibility and payroll-cheque visibility. Cheque numbers, bank/party names, account IDs, amounts, references and notes are excluded.
 - **`workspace.payroll.time.entries.summary.read`:** Read up to 250 recent time entries through `PayrollTimeEntryService`, then expose only aggregate counts and total minutes by entry type/status plus the number of available draft periods. The service enforces payroll.view and branch scope. Employee names/codes/IDs, notes and individual rows are never returned.

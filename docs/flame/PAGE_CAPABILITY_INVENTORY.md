@@ -402,7 +402,7 @@ This audit reconciles the 51 Workspace page modules against routes/web.php and t
 | Page module(s) | Route/controller family | Flame coverage and operation boundary |
 |---|---|---|
 | workspaces/api-tokens/index.tsx | ApiTokenController index/store/destroy | Human-only. Token creation and revocation are credential/security operations; token secrets are never exposed. |
-| workspaces/bank-reconciliation/index.tsx | advanced finance / bank reconciliation controller routes | No AI bank-match or reconciliation mutation. Bank reconciliation and statement import remain human-operated. |
+| workspaces/bank-reconciliation/index.tsx | advanced finance / bank reconciliation controller routes | Aggregate `finance.bank.reconciliation.summary.read` exposes unmatched/matched/ignored counts and absolute amount totals by currency for up to 93 days under `finance.view` and server-enforced bank-account/branch scope. Individual statement rows and references are excluded. | CSV import, bank-to-ledger/cheque match, allocation, ignore/restore, posting and reconciliation mutations remain human-operated. |
 | workspaces/branches/index.tsx | ShowWorkspaceBranchesController, StoreBranchController, UpdateBranchController, DeleteBranchController | Branch directory read, approved branch create and restricted name/city/province update are available. Branch delete remains UI-only and requires separate dependency/transfer review. |
 | workspaces/branches/members/index.tsx | BranchMembersController | Branch staff directory read is available with identity/contact minimization. Membership add/update/default/remove/transfer remain human-operated. |
 | workspaces/branches/reports/index.tsx | OrganizationBranchReportController | No separate branch-report tool; existing financial/operational aggregate reads do not imply unrestricted branch reports. |
@@ -642,3 +642,8 @@ The inventory now records the following real service-backed actions for the two 
 ## Workspace ledger page read coverage — 2026-12-18
 
 The ledger page has a bounded read tool, finance.ledger.entries.read. It uses the FinancialAccountAuthorization scope, returns posted entry headers and bounded debit/credit line labels, and supports date/type/branch/account/search filters. It is limited to 93 days and 30 entries. Internal record IDs, creator IDs, tenant/workspace values and idempotency metadata are excluded. Writing, reversal and reconciliation remain human-controlled.
+
+
+## Workspace bank reconciliation aggregate read — 2026-12-18
+
+The bank reconciliation page now has a restricted aggregate read. Flame can retrieve unmatched/matched/ignored counts and absolute totals grouped by currency within a maximum 93-day period. It requires finance.view and the service limits results to the user's authorized bank accounts and branches. It does not expose statement rows, descriptions, external references, cheque numbers, match identities or record IDs. Importing, matching, allocating and changing reconciliation status remain human-operated.
