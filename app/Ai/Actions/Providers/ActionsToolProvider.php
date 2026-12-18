@@ -1080,9 +1080,8 @@ final class ActionsToolProvider implements ExecutableAiToolProvider
                             'items' => [
                                 'type' => 'object',
                                 'additionalProperties' => false,
-                                'required' => ['order_id', 'number', 'status', 'created_at', 'posted_at', 'warehouse_name', 'branch_name', 'item_count'],
+                                'required' => ['number', 'status', 'created_at', 'posted_at', 'warehouse_name', 'branch_name', 'item_count'],
                                 'properties' => [
-                                    'order_id' => ['type' => 'integer', 'minimum' => 1],
                                     'number' => ['type' => 'string', 'maxLength' => 80],
                                     'status' => ['type' => 'string', 'maxLength' => 32],
                                     'created_at' => ['type' => 'string', 'maxLength' => 40],
