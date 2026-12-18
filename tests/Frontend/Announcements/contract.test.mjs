@@ -100,7 +100,7 @@ void test(
         );
         assert.match(
             bell,
-            /router\.patch\([^\n]*preserveScroll: true/,
+            /router\.patch\([\s\S]{0,300}preserveScroll: true/,
         );
         assert.match(bell, /lenya-notification-badge/);
         assert.match(sidebar, /lenya-workspace-announcement-count/);

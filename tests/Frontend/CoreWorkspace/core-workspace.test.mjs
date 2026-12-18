@@ -777,7 +777,12 @@ await test('application shell keeps a persistent desktop rail and adaptive mobil
 
     assert.ok(workspaceNavigation.includes('buildShortcutGroups'));
     assert.ok(workspaceNavigation.includes('onToggleCollapsed'));
-    assert.ok(workspaceNavigation.includes('isCurrentOrParentUrl'));
+    assert.match(workspaceNavigation, /function isActive\(href: string\)/);
+    assert.match(
+        workspaceNavigation,
+        /currentUrl === targetPath \|\| currentUrl\.startsWith\(sectionPath\)/,
+    );
+    assert.match(workspaceNavigation, /aria-current=\{/);
     assert.ok(mobileNavigation.includes('buildShortcutGroups'));
     assert.ok(mobileNavigation.includes('onOpenCommandCenter'));
 });

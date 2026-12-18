@@ -9,6 +9,7 @@ use App\Models\User;
 use App\Models\Workspace;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\Hash;
 use Tests\TestCase;
 
@@ -18,13 +19,19 @@ class LocalReviewUsersCommandTest extends TestCase
 
     public function test_it_creates_plan_owners_branch_employee_and_platform_admin_idempotently(): void
     {
-        $this->artisan('lenya:seed-review-users', [
+        $firstExitCode = Artisan::call('lenya:seed-review-users', [
             '--password' => '12345678',
-        ])->assertExitCode(0);
+        ]);
+        $this->assertSame(0, $firstExitCode);
+        $firstOutput = Artisan::output();
+        $this->assertStringNotContainsString('12345678', $firstOutput);
+        $this->assertStringContainsString('عمداً در خروجی چاپ نمی‌شود', $firstOutput);
 
-        $this->artisan('lenya:seed-review-users', [
+        $secondExitCode = Artisan::call('lenya:seed-review-users', [
             '--password' => '12345678',
-        ])->assertExitCode(0);
+        ]);
+        $this->assertSame(0, $secondExitCode);
+        $this->assertStringNotContainsString('12345678', Artisan::output());
 
         $expectedPlans = [
             'review.personal@lenya.test' => 'personal',

@@ -181,8 +181,20 @@ void test('the application navigation uses restrained semantic surfaces and moti
         )?.[0] ?? '';
     assert.ok(mobileDockRule.includes('backdrop-filter: blur(22px)'));
 
+    const pageEnterAnimation =
+        navigationCss.match(
+            /@keyframes lenya-page-enter\s*\{[\s\S]*?\n\}\s*\.lenya-app-content\.is-page-entering\s*\{[^}]*\}/,
+        )?.[0] ?? '';
+    assert.ok(pageEnterAnimation.includes('animation: lenya-page-enter'));
+    assert.match(pageEnterAnimation, /transform: translate3d/);
+    assert.match(
+        navigationCss,
+        /@media \(prefers-reduced-motion: reduce\)\s*\{\s*\.lenya-app-content\.is-page-entering\s*\{\s*animation: none !important;/,
+    );
+
     const nonSkipNavigationCss = navigationCss
         .replace(mobileDockRule, '')
+        .replace(pageEnterAnimation, '')
         .replace(/\.lenya-app-skip-link\s*\{[^}]*\}/s, '')
         .replace(/\.lenya-app-skip-link:focus\s*\{[^}]*\}/s, '');
     assert.doesNotMatch(

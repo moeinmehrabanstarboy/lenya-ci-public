@@ -215,7 +215,7 @@ class CreateLocalReviewUsers extends Command
         $this->newLine();
         $this->table(['نوع حساب', 'User ID', 'ایمیل ورود', 'پلن', 'محیط‌ها', 'دسترسی شعبه'], $rows);
         $this->newLine();
-        $this->info('رمز عبور همه حساب‌ها: '.$password);
+        $this->info('رمز عبور حساب‌ها از ورودی همین فرمان دریافت شد و عمداً در خروجی چاپ نمی‌شود.');
 
         if (! $adminConfigured) {
             $this->warn('برای فعال شدن پنل مدیریت، این مقدار را در .env قرار دهید و سپس php artisan config:clear اجرا کنید:');

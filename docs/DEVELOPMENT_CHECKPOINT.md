@@ -224,3 +224,16 @@
 - security-audit completed successfully.
 - tests remained pending and operations-mysql remained in progress at the latest poll; no passing result is claimed for either.
 - The checkpoint-only follow-up commit does not change application code or the test implementation.
+
+
+## Frontend contract corrections and local review credential output hardening — 2026-12-18
+
+- Resumed from actual development HEAD `1af3f12417302fc3ceec4885402209a6c013ae51`; main remained `0339f608ea3055254128e7008210a1311838a14d`, feature branch remained `aca7881bdc28be27468d42f97ec5ce34a8b91011`, and PR #166 remained Draft/open/unmerged.
+- Exact-head test run for local review provisioning completed SQLite PHPUnit, MySQL 8.4 full Laravel suite and migration rollback/reapply, security audit, browser/accessibility, Persian speech round-trip and live Qwen3.5 inference successfully. The aggregate Frontend contract suite then reported exactly three stale assertions:
+  1. Announcement contract assumed the PATCH options occupied one line; it is now multiline after formatting.
+  2. Workspace navigation contract expected the removed `isCurrentOrParentUrl` helper instead of the current path-aware `isActive` matcher and `aria-current`.
+  3. Design-system contract rejected the bounded `lenya-page-enter` animation even though it is scoped to the content pane and disabled under reduced-motion preferences.
+- Updated those assertions to test the current implementation and its reduced-motion behavior.
+- Hardened `lenya:seed-review-users`: shared local password is no longer echoed to console output; the feature test asserts it is absent from both first and idempotent subsequent runs.
+- Added a development-only Oxfmt workflow. It formats only changed frontend files on `development`, verifies the formatter output, commits that output back to `development` with a normal fast-forward push, then dispatches tests, MySQL and security validation on the formatted head. It cannot write to `main` or any other branch.
+- Pending exact-head CI after this change: PHP/static, Oxfmt, TypeScript, all Frontend contracts, frontend build, MySQL, browser/API, live inference and security.
