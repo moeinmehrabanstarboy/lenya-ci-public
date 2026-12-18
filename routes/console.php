@@ -10,6 +10,7 @@ use Illuminate\Foundation\Inspiring;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Notification;
+use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Facades\Schedule;
 
 Artisan::command('inspire', function () {
@@ -663,6 +664,32 @@ Schedule::command('growth:send-follow-up-reminders --limit=250')
 Schedule::command('growth:media-prune --limit=100')
     ->dailyAt('03:20')
     ->withoutOverlapping(60);
+
+Artisan::command('articles:publish-scheduled', function (): void {
+    if (! Schema::hasTable('platform_articles')) {
+        $this->info('Platform article storage is not installed.');
+
+        return;
+    }
+
+    $published = DB::table('platform_articles')
+        ->where('status', 'scheduled')
+        ->whereNotNull('scheduled_at')
+        ->where('scheduled_at', '<=', now())
+        ->update([
+            'status' => 'published',
+            'published_at' => DB::raw('scheduled_at'),
+            'scheduled_at' => null,
+            'updated_at' => now(),
+        ]);
+
+    $this->info("Published {$published} scheduled article(s).");
+})->purpose('Publish platform articles whose scheduled publication time has arrived');
+
+Schedule::command('articles:publish-scheduled')
+    ->everyMinute()
+    ->withoutOverlapping(2);
+
 
 Schedule::command('ai:knowledge-recover-stale --limit=100')
     ->everyFiveMinutes()

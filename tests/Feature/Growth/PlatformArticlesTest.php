@@ -2,14 +2,52 @@
 
 namespace Tests\Feature\Growth;
 
+use App\Models\Growth\GrowthMediaAsset;
 use App\Models\PlatformArticle;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\Storage;
 use Tests\TestCase;
 
 final class PlatformArticlesTest extends TestCase
 {
     use RefreshDatabase;
+
+    private function admin(): User
+    {
+        $admin = User::factory()->create();
+        config(['growth.platform_admin_ids' => [(int) $admin->getKey()]]);
+
+        return $admin;
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    private function articlePayload(array $overrides = []): array
+    {
+        return array_replace([
+            'title' => 'راهنمای نوشتن مقاله در لنیا',
+            'slug' => 'lenya-editorial-guide',
+            'excerpt' => 'راهنمایی کاربردی برای نوشتن و انتشار مقاله‌های مفید در مجله لنیا.',
+            'body' => "# تجربه بهتر با لنیا\n\nاین یک مقاله آزمایشی برای بررسی مسیر انتشار عمومی محتوا در مجله لنیا است.\n\n## شروع\n\nدر این بخش راهکارها و نکته‌های کاربردی با خواننده به اشتراک گذاشته می‌شوند.",
+            'category' => 'آموزش',
+            'tags' => 'لنیا، آموزش، محتوا',
+            'cover_media_asset_id' => null,
+            'cover_alt_text' => 'تصویر جلد راهنمای لنیا',
+            'cover_caption' => 'راهنمای انتشار مقاله در لنیا',
+            'remove_cover_image' => false,
+            'seo_title' => 'راهنمای مقاله‌نویسی در لنیا',
+            'seo_description' => 'راهنمای نوشتن و انتشار مقاله در مجله لنیا.',
+            'social_title' => 'راهنمای مقاله‌نویسی',
+            'social_description' => 'مقاله‌های خود را با امکانات کامل منتشر کنید.',
+            'canonical_url' => null,
+            'is_featured' => true,
+            'status' => 'published',
+            'scheduled_at' => null,
+        ], $overrides);
+    }
 
     public function test_only_platform_admins_can_open_the_editorial_studio(): void
     {
@@ -28,8 +66,7 @@ final class PlatformArticlesTest extends TestCase
 
     public function test_platform_admin_can_publish_an_article_and_it_appears_in_the_public_journal(): void
     {
-        $admin = User::factory()->create();
-        config(['growth.platform_admin_ids' => [(int) $admin->getKey()]]);
+        $admin = $this->admin();
 
         $body = "# تجربه بهتر با لنیا\n\n"
             ."این یک مقاله آزمایشی برای بررسی مسیر انتشار عمومی محتوا در مجله لنیا است.\n\n"
@@ -38,16 +75,7 @@ final class PlatformArticlesTest extends TestCase
             ."<a href=\"javascript:alert(1)\">لینک نامعتبر</a>\n\n<script>alert('xss')</script>";
 
         $this->actingAs($admin)
-            ->post('/admin/growth/articles', [
-                'title' => 'راهنمای نوشتن مقاله در لنیا',
-                'slug' => 'lenya-editorial-guide',
-                'excerpt' => 'راهنمایی کاربردی برای نوشتن و انتشار مقاله‌های مفید در مجله لنیا.',
-                'body' => $body,
-                'category' => 'آموزش',
-                'tags' => 'لنیا، آموزش، محتوا',
-                'is_featured' => true,
-                'status' => 'published',
-            ])
+            ->post('/admin/growth/articles', $this->articlePayload(['body' => $body]))
             ->assertRedirect(route('admin.growth.articles.index', absolute: false));
 
         $article = PlatformArticle::query()->firstOrFail();
@@ -55,6 +83,7 @@ final class PlatformArticlesTest extends TestCase
         $this->assertSame('published', $article->status);
         $this->assertNotNull($article->published_at);
         $this->assertSame(['لنیا', 'آموزش', 'محتوا'], $article->tags);
+        $this->assertSame('راهنمای مقاله‌نویسی در لنیا', $article->seo_title);
 
         $this->withHeaders([
             'X-Inertia' => 'true',
@@ -74,7 +103,9 @@ final class PlatformArticlesTest extends TestCase
         $articleResponse
             ->assertOk()
             ->assertJsonPath('component', 'articles/show')
-            ->assertJsonPath('props.article.slug', 'lenya-editorial-guide');
+            ->assertJsonPath('props.article.slug', 'lenya-editorial-guide')
+            ->assertJsonPath('props.article.seo_title', 'راهنمای مقاله‌نویسی در لنیا')
+            ->assertJsonPath('props.article.cover_image_alt', 'تصویر جلد راهنمای لنیا');
 
         $renderedBody = (string) $articleResponse->json('props.article.bodyHtml');
         $this->assertStringContainsString('<h1', $renderedBody);
@@ -82,10 +113,228 @@ final class PlatformArticlesTest extends TestCase
         $this->assertStringNotContainsString('javascript:', $renderedBody);
     }
 
+    public function test_article_cover_upload_uses_private_media_and_only_becomes_public_after_publication(): void
+    {
+        Storage::fake('local');
+        $admin = $this->admin();
+
+        $upload = $this->actingAs($admin)
+            ->postJson('/admin/growth/articles/media', [
+                'file' => UploadedFile::fake()->image('lenya-cover.png', 1200, 675),
+                'alt_text' => 'تصویر جلد آزمایشی',
+                'caption' => 'توضیح تصویر',
+            ])
+            ->assertCreated()
+            ->assertJsonPath('original_name', 'lenya-cover.png');
+
+        $assetId = (int) $upload->json('id');
+        $this->assertSame('/growth/media/'.$assetId.'/published-preview', $upload->json('public_url'));
+        $asset = GrowthMediaAsset::query()->findOrFail($assetId);
+
+        $this->assertSame('local', $asset->disk);
+        $this->assertStringStartsWith('growth/media/', $asset->path);
+        Storage::disk('local')->assertExists($asset->path);
+
+        $this->post('/admin/growth/articles', $this->articlePayload([
+            'slug' => 'private-cover-article',
+            'cover_media_asset_id' => $assetId,
+            'status' => 'draft',
+            'is_featured' => false,
+        ]))->assertRedirect();
+
+        $article = PlatformArticle::query()->where('slug', 'private-cover-article')->firstOrFail();
+        $this->assertSame('/admin/growth/media/'.$assetId.'/preview', $article->cover_image_url);
+
+        $this->get('/growth/media/'.$assetId.'/published-preview')->assertNotFound();
+        $this->get('/admin/growth/media/'.$assetId.'/preview')
+            ->assertOk()
+            ->assertHeader('Content-Type', 'image/png')
+            ->assertHeader('X-Content-Type-Options', 'nosniff');
+
+        $this->patch('/admin/growth/articles/'.$article->id.'/status', ['status' => 'published'])
+            ->assertRedirect();
+
+        $article->refresh();
+        $this->assertSame('/growth/media/'.$assetId.'/published-preview', $article->cover_image_url);
+
+        $this->get('/growth/media/'.$assetId.'/published-preview')
+            ->assertOk()
+            ->assertHeader('Content-Type', 'image/png')
+            ->assertHeader('X-Content-Type-Options', 'nosniff');
+
+        $this->delete('/admin/growth/media/'.$assetId)->assertConflict();
+    }
+
+    public function test_legacy_cover_images_are_streamed_without_a_public_storage_symlink(): void
+    {
+        Storage::fake('public');
+        $admin = $this->admin();
+
+        $image = UploadedFile::fake()->image('legacy.png', 900, 600);
+        Storage::disk('public')->put('platform-articles/legacy.png', file_get_contents($image->getRealPath()));
+
+        $article = PlatformArticle::query()->create([
+            'title' => 'مقاله قدیمی',
+            'slug' => 'legacy-cover',
+            'excerpt' => 'این یک خلاصه معتبر برای بررسی نمایش تصویر مقاله‌های قدیمی است.',
+            'body' => str_repeat('متن آزمایشی برای مقاله قدیمی. ', 4),
+            'category' => 'آزمایشی',
+            'tags' => [],
+            'cover_image_path' => 'platform-articles/legacy.png',
+            'is_featured' => false,
+            'status' => 'published',
+            'published_at' => now(),
+            'author_id' => $admin->getKey(),
+        ]);
+
+        $this->get('/articles/'.$article->slug.'/cover')
+            ->assertOk()
+            ->assertHeader('Content-Type', 'image/png')
+            ->assertHeader('X-Content-Type-Options', 'nosniff');
+    }
+
+    public function test_scheduled_articles_are_not_public_until_the_scheduler_publishes_them(): void
+    {
+        $admin = $this->admin();
+        $scheduledAt = now()->addHour()->startOfMinute();
+
+        $this->actingAs($admin)
+            ->post('/admin/growth/articles', $this->articlePayload([
+                'slug' => 'scheduled-lenya-story',
+                'status' => 'scheduled',
+                'scheduled_at' => $scheduledAt->toDateTimeString(),
+                'is_featured' => false,
+            ]))
+            ->assertRedirect();
+
+        $article = PlatformArticle::query()->where('slug', 'scheduled-lenya-story')->firstOrFail();
+        $this->assertSame('scheduled', $article->status);
+        $this->assertNull($article->published_at);
+        $this->get('/articles/scheduled-lenya-story')->assertNotFound();
+
+        $this->travelTo($scheduledAt->copy()->addMinutes(2));
+        $this->artisan('articles:publish-scheduled')->assertExitCode(0);
+
+        $article->refresh();
+        $this->assertSame('published', $article->status);
+        $this->assertNotNull($article->published_at);
+        $this->assertNull($article->scheduled_at);
+        $this->get('/articles/scheduled-lenya-story')->assertOk();
+    }
+
+    public function test_article_edits_create_revisions_and_restore_previous_content_without_changing_publication_state(): void
+    {
+        Storage::fake('local');
+        $admin = $this->admin();
+        $path = 'growth/media/revision-cover.png';
+        Storage::disk('local')->put($path, 'revision image bytes');
+
+        $asset = GrowthMediaAsset::query()->create([
+            'disk' => 'local',
+            'path' => $path,
+            'original_name' => 'revision-cover.png',
+            'mime_type' => 'image/png',
+            'size_bytes' => 20,
+            'sha256' => hash('sha256', 'revision image bytes'),
+            'alt_text' => 'تصویر نسخه قبلی',
+            'caption' => null,
+            'retention_until' => now()->addYear(),
+            'created_by' => $admin->getKey(),
+        ]);
+
+        $this->actingAs($admin)
+            ->post('/admin/growth/articles', $this->articlePayload([
+                'slug' => 'revision-article',
+                'cover_media_asset_id' => $asset->id,
+                'status' => 'draft',
+                'is_featured' => false,
+            ]))
+            ->assertRedirect();
+
+        $article = PlatformArticle::query()->where('slug', 'revision-article')->firstOrFail();
+        $originalTitle = $article->title;
+
+        $this->patch('/admin/growth/articles/'.$article->id, $this->articlePayload([
+            'title' => 'عنوان اصلاح‌شده برای مقاله لنیا',
+            'slug' => 'revision-article',
+            'cover_media_asset_id' => null,
+            'remove_cover_image' => true,
+            'status' => 'draft',
+            'is_featured' => false,
+        ]))->assertRedirect();
+
+        $revisions = $this->getJson('/admin/growth/articles/'.$article->id.'/revisions')
+            ->assertOk()
+            ->assertJsonCount(1, 'revisions');
+
+        $revisionId = (int) $revisions->json('revisions.0.id');
+
+        $this->assertDatabaseHas('platform_article_revision_media', [
+            'revision_id' => $revisionId,
+            'media_asset_id' => $asset->id,
+        ]);
+
+        $article->refresh();
+        $this->assertNull($article->cover_media_asset_id);
+        $this->delete('/admin/growth/media/'.$asset->id)->assertConflict();
+        Storage::disk('local')->assertExists($path);
+
+        $this->post('/admin/growth/articles/'.$article->id.'/revisions/'.$revisionId.'/restore')
+            ->assertRedirect();
+
+        $article->refresh();
+        $this->assertSame($originalTitle, $article->title);
+        $this->assertSame($asset->id, $article->cover_media_asset_id);
+        $this->assertSame('draft', $article->status);
+        $this->assertNull($article->published_at);
+    }
+
+
+    public function test_retention_pruning_preserves_images_referenced_by_unpublished_articles(): void
+    {
+        Storage::fake('local');
+        $admin = $this->admin();
+        $path = 'growth/media/draft-cover.png';
+        Storage::disk('local')->put($path, 'private draft image');
+
+        $asset = GrowthMediaAsset::query()->create([
+            'disk' => 'local',
+            'path' => $path,
+            'original_name' => 'draft-cover.png',
+            'mime_type' => 'image/png',
+            'size_bytes' => 19,
+            'sha256' => hash('sha256', 'private draft image'),
+            'alt_text' => 'تصویر پیش‌نویس',
+            'caption' => null,
+            'retention_until' => now()->subDay(),
+            'created_by' => $admin->getKey(),
+        ]);
+
+        PlatformArticle::query()->create([
+            'title' => 'مقاله پیش‌نویس دارای تصویر',
+            'slug' => 'draft-with-private-cover',
+            'excerpt' => 'این خلاصه برای پیش‌نویس دارای تصویر نوشته شده است.',
+            'body' => str_repeat('این متن صرفاً برای آزمون نگهداری تصویر پیش‌نویس است. ', 3),
+            'category' => 'آزمایشی',
+            'tags' => [],
+            'cover_media_asset_id' => $asset->id,
+            'is_featured' => false,
+            'status' => 'draft',
+            'published_at' => null,
+            'author_id' => $admin->getKey(),
+        ]);
+
+        $this->artisan('growth:media-prune --limit=100')
+            ->expectsOutputToContain('referenced by a published landing page or an article')
+            ->assertExitCode(0);
+
+        Storage::disk('local')->assertExists($path);
+        $this->assertDatabaseHas('growth_media_assets', ['id' => $asset->id]);
+    }
+
     public function test_draft_articles_are_not_visible_on_public_routes(): void
     {
-        $admin = User::factory()->create();
-        config(['growth.platform_admin_ids' => [(int) $admin->getKey()]]);
+        $admin = $this->admin();
 
         $article = PlatformArticle::query()->create([
             'title' => 'پیش‌نویس خصوصی',

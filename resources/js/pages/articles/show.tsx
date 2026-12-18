@@ -7,6 +7,14 @@ type Article = {
     excerpt: string;
     category: string;
     tags: string[] | null;
+    cover_image_alt: string;
+    cover_caption: string | null;
+    cover_image_absolute_url: string | null;
+    seo_title: string | null;
+    seo_description: string | null;
+    social_title: string | null;
+    social_description: string | null;
+    canonical_url: string | null;
     cover_image_url: string | null;
     published_at: string;
     reading_minutes: number;
@@ -17,7 +25,16 @@ type Article = {
 export default function ArticleShow({ article }: { article: Article }) {
     return (
         <>
-            <Head title={article.title} />
+            <Head title={article.seo_title || article.title}>
+                <meta name="description" content={article.seo_description || article.excerpt} />
+                <meta property="og:type" content="article" />
+                <meta property="og:title" content={article.social_title || article.seo_title || article.title} />
+                <meta property="og:description" content={article.social_description || article.seo_description || article.excerpt} />
+                <meta property="og:image" content={article.cover_image_absolute_url || '' } />
+                <meta property="og:image:alt" content={article.cover_image_alt} />
+                <meta name="twitter:card" content={article.cover_image_url ? 'summary_large_image' : 'summary'} />
+                {article.canonical_url && <link rel="canonical" href={article.canonical_url} />}
+            </Head>
             <main
                 dir="rtl"
                 className="mx-auto max-w-4xl px-4 py-8 sm:px-6 lg:py-14"
@@ -63,10 +80,11 @@ export default function ArticleShow({ article }: { article: Article }) {
                     {article.cover_image_url && (
                         <img
                             src={article.cover_image_url}
-                            alt=""
+                            alt={article.cover_image_alt}
                             className="mt-8 aspect-[16/9] w-full rounded-[1.8rem] object-cover shadow-lg"
                         />
                     )}
+                    {article.cover_caption && <p className="mt-2 text-center text-xs text-muted-foreground">{article.cover_caption}</p>}
                     <div
                         className="lenya-article-body mt-10 text-base leading-9"
                         dangerouslySetInnerHTML={{ __html: article.bodyHtml }}

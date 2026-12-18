@@ -8,6 +8,8 @@ type ArticleCard = {
     excerpt: string;
     category: string;
     cover_image_url: string | null;
+    cover_image_alt: string;
+    cover_caption: string | null;
     published_at: string;
     reading_minutes: number;
     author: { id: number; name: string } | null;
@@ -30,13 +32,16 @@ function ArticleCardView({ article }: { article: ArticleCard }) {
                 {article.cover_image_url ? (
                     <img
                         src={article.cover_image_url}
-                        alt=""
+                        alt={article.cover_image_alt}
                         className="aspect-[16/9] w-full object-cover transition duration-500 group-hover:scale-[1.03]"
                     />
                 ) : (
                     <div className="grid aspect-[16/9] place-items-center bg-gradient-to-br from-primary/15 via-muted to-primary/5">
                         <BookOpen className="size-10 text-primary/50" />
                     </div>
+                )}
+                {article.cover_image_url && article.cover_caption && (
+                    <p className="px-5 pt-3 text-center text-xs text-muted-foreground">{article.cover_caption}</p>
                 )}
                 <div className="space-y-3 p-5">
                     <span className="inline-flex rounded-full bg-primary/10 px-3 py-1 text-xs font-bold text-primary">
@@ -104,7 +109,7 @@ export default function ArticlesIndex({ featuredArticle, articles }: Props) {
                             {featuredArticle.cover_image_url ? (
                                 <img
                                     src={featuredArticle.cover_image_url}
-                                    alt=""
+                                    alt={featuredArticle.cover_image_alt}
                                     className="h-full min-h-64 w-full object-cover"
                                 />
                             ) : (
@@ -128,6 +133,9 @@ export default function ArticlesIndex({ featuredArticle, articles }: Props) {
                                 </span>
                             </div>
                         </Link>
+                        {featuredArticle.cover_caption && (
+                            <p className="mt-2 text-center text-xs text-muted-foreground">{featuredArticle.cover_caption}</p>
+                        )}
                     </section>
                 )}
 

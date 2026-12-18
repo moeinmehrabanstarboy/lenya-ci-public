@@ -25,6 +25,10 @@ use Illuminate\Support\Facades\Route;
 use Inertia\Inertia;
 
 Route::get('/articles', [PublicArticleController::class, 'index'])->name('articles.index');
+Route::get('/articles/{slug}/cover', [PublicArticleController::class, 'legacyCover'])
+    ->where('slug', '[a-z0-9][a-z0-9-]*')
+    ->middleware('throttle:120,1')
+    ->name('articles.cover');
 Route::get('/articles/{slug}', [PublicArticleController::class, 'show'])
     ->where('slug', '[a-z0-9][a-z0-9-]*')
     ->name('articles.show');
@@ -64,6 +68,10 @@ Route::prefix('admin/growth')
 
         Route::get('/announcements', [PlatformAnnouncementController::class, 'index'])->name('announcements.index');
         Route::get('/articles', [PlatformArticleAdminController::class, 'index'])->name('articles.index');
+        Route::post('/articles/media', [PlatformArticleAdminController::class, 'uploadMedia'])->middleware('throttle:20,1')->name('articles.media.store');
+        Route::get('/articles/{article}/cover', [PlatformArticleAdminController::class, 'cover'])->whereNumber('article')->middleware('throttle:120,1')->name('articles.cover');
+        Route::get('/articles/{article}/revisions', [PlatformArticleAdminController::class, 'revisions'])->whereNumber('article')->name('articles.revisions');
+        Route::post('/articles/{article}/revisions/{revision}/restore', [PlatformArticleAdminController::class, 'restoreRevision'])->whereNumber('article')->whereNumber('revision')->middleware('throttle:10,1')->name('articles.revisions.restore');
         Route::post('/articles', [PlatformArticleAdminController::class, 'store'])->middleware('throttle:10,1')->name('articles.store');
         Route::patch('/articles/{article}/status', [PlatformArticleAdminController::class, 'updateStatus'])->whereNumber('article')->middleware('throttle:20,1')->name('articles.status');
         Route::patch('/articles/{article}', [PlatformArticleAdminController::class, 'update'])->whereNumber('article')->middleware('throttle:10,1')->name('articles.update');

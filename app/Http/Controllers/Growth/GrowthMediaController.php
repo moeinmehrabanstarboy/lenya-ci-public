@@ -9,6 +9,7 @@ use App\Models\Growth\GrowthMediaAsset;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 use Inertia\Inertia;
@@ -176,7 +177,7 @@ class GrowthMediaController extends Controller
 
     private function isPublishedReference(GrowthMediaAsset $asset): bool
     {
-        return GrowthLandingPage::query()
+        $isLandingPageReference = GrowthLandingPage::query()
             ->where('status', 'published')
             ->whereNotNull('published_at')
             ->get(['sections'])
@@ -187,6 +188,49 @@ class GrowthMediaController extends Controller
                         && (int) $section['media_asset_id'] === (int) $asset->id;
                 });
             });
+
+        if ($isLandingPageReference) {
+            return true;
+        }
+
+        $publicPreviewUrl = '/growth/media/'.$asset->id.'/published-preview';
+
+        if (! Schema::hasTable('platform_articles') || ! Schema::hasColumn('platform_articles', 'cover_media_asset_id')) {
+            return false;
+        }
+
+        return \App\Models\PlatformArticle::query()
+            ->published()
+            ->where(function ($query) use ($asset, $publicPreviewUrl): void {
+                $query->where('cover_media_asset_id', $asset->id)
+                    ->orWhere('body', 'like', '%'.$publicPreviewUrl.'%');
+            })
+            ->exists();
+    }
+
+    private function isReferencedByAnyArticle(GrowthMediaAsset $asset): bool
+    {
+        $publicPreviewUrl = '/growth/media/'.$asset->id.'/published-preview';
+
+        if (! Schema::hasTable('platform_articles') || ! Schema::hasColumn('platform_articles', 'cover_media_asset_id')) {
+            return false;
+        }
+
+        $isCurrentArticleReference = \App\Models\PlatformArticle::query()
+            ->where(function ($query) use ($asset, $publicPreviewUrl): void {
+                $query->where('cover_media_asset_id', $asset->id)
+                    ->orWhere('body', 'like', '%'.$publicPreviewUrl.'%');
+            })
+            ->exists();
+
+        if ($isCurrentArticleReference) {
+            return true;
+        }
+
+        return Schema::hasTable('platform_article_revision_media')
+            && DB::table('platform_article_revision_media')
+                ->where('media_asset_id', $asset->id)
+                ->exists();
     }
 
     public function publicPreview(GrowthMediaAsset $asset)
@@ -246,8 +290,9 @@ class GrowthMediaController extends Controller
     public function destroy(Request $request, GrowthMediaAsset $asset): RedirectResponse
     {
         $isPublishedReference = $this->isPublishedReference($asset);
+        $isArticleReference = $this->isReferencedByAnyArticle($asset);
 
-        abort_if($isPublishedReference, 409, 'ابتدا رسانه را از صفحات منتشرشده جدا کنید.');
+        abort_if($isPublishedReference || $isArticleReference, 409, 'ابتدا رسانه را از محتوای مقاله‌ها یا صفحات منتشرشده جدا کنید.');
         abort_unless($asset->disk === 'local' && str_starts_with($asset->path, 'growth/media/'), 404);
 
         $before = [

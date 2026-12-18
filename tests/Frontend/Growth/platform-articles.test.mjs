@@ -5,72 +5,75 @@ import test from 'node:test';
 const read = (path) =>
     readFileSync(new URL('../../../' + path, import.meta.url), 'utf8');
 
-void test('platform article routes expose a public journal and protect all publishing operations', () => {
+void test('platform article routes expose a public journal and protect editorial/media operations', () => {
     const routes = read('routes/growth.php');
-    const adminController = read(
-        'app/Http/Controllers/Growth/PlatformArticleAdminController.php',
-    );
-    const publicController = read(
-        'app/Http/Controllers/Growth/PublicArticleController.php',
-    );
+    const adminController = read('app/Http/Controllers/Growth/PlatformArticleAdminController.php');
+    const publicController = read('app/Http/Controllers/Growth/PublicArticleController.php');
 
-    assert.ok(
-        routes.includes(
-            "Route::get('/articles', [PublicArticleController::class, 'index'])",
-        ),
-    );
-    assert.ok(
-        routes.includes(
-            "Route::get('/articles/{slug}', [PublicArticleController::class, 'show'])",
-        ),
-    );
-    assert.ok(
-        routes.includes(
-            "->middleware(['auth', EnsureGrowthPlatformAdmin::class, 'throttle:growth-admin'])",
-        ),
-    );
-    assert.ok(
-        routes.includes("PlatformArticleAdminController::class, 'store'"),
-    );
-    assert.ok(
-        routes.includes(
-            "PlatformArticleAdminController::class, 'updateStatus'",
-        ),
-    );
-    assert.ok(
-        adminController.includes("'cover_image' => ['nullable', 'image'"),
-    );
-    assert.ok(
-        adminController.includes(
-            "storePublicly('platform-articles', 'public')",
-        ),
-    );
-    assert.ok(publicController.includes('Str::markdown($article->body'));
+    assert.ok(routes.includes("Route::get('/articles', [PublicArticleController::class, 'index'])"));
+    assert.ok(routes.includes("Route::get('/articles/{slug}/cover', [PublicArticleController::class, 'legacyCover'])"));
+    assert.ok(routes.includes("Route::get('/articles/{slug}', [PublicArticleController::class, 'show'])"));
+    assert.ok(routes.includes("->middleware(['auth', EnsureGrowthPlatformAdmin::class, 'throttle:growth-admin'])"));
+    for (const route of ["PlatformArticleAdminController::class, 'store'", "PlatformArticleAdminController::class, 'uploadMedia'", "PlatformArticleAdminController::class, 'updateStatus'", "PlatformArticleAdminController::class, 'revisions'", "PlatformArticleAdminController::class, 'restoreRevision'"]) {
+        assert.ok(routes.includes(route), route);
+    }
+    assert.ok(adminController.includes("storeAs('growth/media'"));
+    assert.ok(adminController.includes("'disk' => 'local'"));
+    assert.ok(adminController.includes("'cover_media_asset_id'"));
+    assert.ok(adminController.includes("'seo_title'"));
+    assert.ok(adminController.includes("'scheduled_at'"));
+    assert.ok(adminController.includes('PlatformArticleRevision::query()->create'));
+    assert.ok(adminController.includes('$revision->mediaAssets()->sync'));
+    assert.ok(adminController.includes("->whereIn('mime_type'"));
+    assert.ok(publicController.includes("Str::markdown($article->body"));
     assert.ok(publicController.includes("'html_input' => 'strip'"));
     assert.ok(publicController.includes("'allow_unsafe_links' => false"));
-    assert.ok(publicController.includes('->published()'));
+    assert.ok(publicController.includes('function legacyCover'));
 });
 
-void test('platform articles have a persistent publication state and safe media metadata', () => {
-    const migration = read(
-        'database/migrations/2026_12_18_234000_create_platform_articles_table.php',
-    );
+void test('platform article migrations include private cover references, SEO, scheduled publishing and revision history', () => {
+    const migration = read('database/migrations/2026_12_18_234000_create_platform_articles_table.php');
+    const extension = read('database/migrations/2026_12_18_235100_extend_platform_articles_editorial_features.php');
     const model = read('app/Models/PlatformArticle.php');
+    const revision = read('app/Models/PlatformArticleRevision.php');
+    const console = read('routes/console.php');
 
     assert.ok(migration.includes("Schema::create('platform_articles'"));
     assert.ok(migration.includes("$table->string('slug', 190)->unique()"));
     assert.ok(migration.includes("$table->longText('body')"));
-    assert.ok(
-        migration.includes(
-            "$table->foreignId('author_id')->constrained('users')->restrictOnDelete()",
-        ),
-    );
+    assert.ok(migration.includes("$table->foreignId('author_id')->constrained('users')->restrictOnDelete()"));
+    for (const field of ['cover_media_asset_id', 'cover_alt_text', 'cover_caption', 'seo_title', 'seo_description', 'social_title', 'social_description', 'canonical_url', 'scheduled_at']) {
+        assert.ok(extension.includes("'" + field + "'"), field);
+    }
+    assert.ok(extension.includes("Schema::create('platform_article_revisions'"));
+    assert.ok(extension.includes("Schema::create('platform_article_revision_media'"));
     assert.ok(model.includes('function scopePublished'));
     assert.ok(model.includes('function getCoverImageUrlAttribute'));
-    assert.ok(model.includes('function getReadingMinutesAttribute'));
+    assert.ok(model.includes('function getCoverImageAltAttribute'));
+    assert.ok(model.includes("'/admin/growth/media/'"));
+    assert.ok(model.includes("'/growth/media/'"));
+    assert.ok(revision.includes('function article'));
+    assert.ok(revision.includes('function mediaAssets'));
+    assert.ok(console.includes("Artisan::command('articles:publish-scheduled'"));
+    assert.ok(console.includes("Schedule::command('articles:publish-scheduled')"));
 });
 
-void test('admin editorial studio offers draft/publish, cover, featured, metadata and live preview controls', () => {
+void test('private article images are public only while referenced by published content and protected from retention pruning', () => {
+    const media = read('app/Http/Controllers/Growth/GrowthMediaController.php');
+    const pruner = read('app/Console/Commands/PruneGrowthMediaAssets.php');
+    const tests = read('tests/Feature/Growth/PlatformArticlesTest.php');
+
+    assert.ok(media.includes('function isPublishedReference'));
+    assert.ok(media.includes('function isReferencedByAnyArticle'));
+    assert.ok(media.includes('abort_if($isPublishedReference || $isArticleReference, 409'));
+    assert.ok(pruner.includes('use App\\Models\\PlatformArticle;'));
+    assert.ok(pruner.includes('->where(\'cover_media_asset_id\', $asset->id)'));
+    assert.ok(tests.includes('test_article_cover_upload_uses_private_media'));
+    assert.ok(tests.includes('test_legacy_cover_images_are_streamed_without_a_public_storage_symlink'));
+    assert.ok(tests.includes('platform_article_revision_media'));
+});
+
+void test('editorial studio offers rich writing, media, SEO, scheduling and revision tools', () => {
     const editor = read('resources/js/pages/admin/growth/articles/index.tsx');
     const listing = read('resources/js/pages/articles/index.tsx');
     const show = read('resources/js/pages/articles/show.tsx');
@@ -81,26 +84,40 @@ void test('admin editorial studio offers draft/publish, cover, featured, metadat
         'عنوان مقاله',
         'خلاصه مقاله',
         'متن مقاله',
-        'تصویر جلد',
-        'برچسب‌ها',
-        'نمایش در بخش مقاله منتخب',
-        'انتشار عمومی مقاله',
-        'پیش‌نمایش زنده',
+        'تصویر شاخص مقاله',
+        'کتابخانه خصوصی رسانه',
+        'متن جایگزین تصویر (Alt)',
+        'زیرنویس تصویر',
+        'بهینه‌سازی موتور جست‌وجو و اشتراک‌گذاری',
+        'عنوان SEO',
+        'توضیح SEO',
+        'canonical',
+        'زمان‌بندی انتشار',
+        'تاریخچه نسخه‌ها',
+        'بازیابی',
     ]) {
         assert.ok(editor.includes(phrase), phrase);
     }
-    assert.ok(
-        editor.includes("form.patch('/admin/growth/articles/' + editingId"),
-    );
+    for (const toolbar of ['insertMarkdown', 'uploadImage', 'loadRevisions', 'restoreRevision']) {
+        assert.ok(editor.includes(toolbar), toolbar);
+    }
+    assert.ok(editor.includes("'/admin/growth/articles/media'"));
+    assert.ok(editor.includes("form.patch('/admin/growth/articles/' + editingId"));
     assert.ok(editor.includes("form.post('/admin/growth/articles'"));
-    assert.ok(editor.includes('router.patch('));
-    assert.ok(listing.includes("href={'/articles/' + article.slug}"));
+    assert.ok(editor.includes('status === \'scheduled\''));
+    assert.ok(listing.includes('cover_image_alt'));
+    assert.ok(listing.includes('cover_caption'));
+    assert.ok(show.includes('property="og:title"'));
+    assert.ok(show.includes('cover_image_absolute_url'));
+    assert.ok(show.includes('property="og:image:alt"'));
+    assert.ok(show.includes('twitter:card'));
+    assert.ok(show.includes('rel="canonical"'));
     assert.ok(show.includes('dangerouslySetInnerHTML'));
     assert.ok(layout.includes('مجله لنیا'));
     assert.ok(bootstrap.includes("name.startsWith('articles/')"));
 });
 
-void test('admin article navigation is shown only to platform admins and no sidebar prefetch animates on hover', () => {
+void test('admin article navigation remains admin-only and sidebar hover does not trigger navigation loading', () => {
     const nav = read('resources/js/components/app-workspace-navigation.tsx');
     const appContent = read('resources/js/components/app-content.tsx');
     const missionPage = read('resources/js/pages/admin/missions/index.tsx');
