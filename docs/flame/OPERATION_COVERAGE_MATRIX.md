@@ -1,6 +1,7 @@
 # Flame AI — Application Operation Coverage Matrix
 
 **Updated:** 2026-12-18  
+**Source code revision:** `96a65bce94cdf0ee1797e1ac5a71ed9ce09bbe5a`  
 **Work branch:** feature/flame-full-application-intelligence  
 **Purpose:** Track every application domain and prevent navigation coverage from being mistaken for operational capability.
 
@@ -20,7 +21,7 @@ Never create an unrestricted route dispatcher, SQL executor, shell executor, or 
 - Existing route inventory records **29 route files**, **545 direct route declarations**, and **131 React pages**. These are source-level counts, not a promise that every route or page has an AI action.
 - The AI navigation allowlist currently registers **89 destinations** (75 Workspace and 14 private-account destinations).
 - Before the Shared Operations expansion, the action catalog contained 24 model-facing source-level tool keys and 3 executable writes.
-- The Shared Operations setup tranche adds five executable writes; the subsequent draft-document tranche adds two more; inventory adjustment/transfer/stocktake adds three; purchase return adds one; and three revision-checked vertical transitions add three. The current catalog is 119 distinct source-level keys and 74 executable writes; exact-head validation remains pending.
+- The Shared Operations setup tranche adds five executable writes; the subsequent draft-document tranche adds two more; inventory adjustment/transfer/stocktake adds three; purchase return adds one; and three revision-checked vertical transitions add three. The current provider inventory contains 123 distinct model-facing keys, 78 approval-gated business writes and one temporary form-draft tool; per-user availability remains context/permission filtered.
 
 ## Domain matrix
 
@@ -32,9 +33,9 @@ Never create an unrestricted route dispatcher, SQL executor, shell executor, or 
 | Business finance and accounting | Workspace financial summary, analytics, active income/expense category directory and approved category creation, budget read/create/status, branch-scoped financial-account directory/create/update/status, project period report, aggregate cheque status and audit read | Category edits/deactivation; cost centers; journal and transaction posting/reversal; financial documents; payables/receivables and settlement; bank reconciliation; cheque book/cheque lifecycle, reminders, allocations and reversals. Ledger posting and settlement remain human-only. |
 | Shared operations and inventory | Inventory read, catalog-product read, operations inventory read | Party, category, warehouse, unit and product setup/update/status; purchase/sales draft creation; inventory adjustment, same-branch transfer, stocktake and inventory-only purchase returns are exposed. Purchase receipt remains human-operated because the current domain method also creates a draft payable and queues webhook/SMS notifications. Purchase-return tool schema omits refund and ledger fields. Sales posting/returns, POS, cash shifts and movements remain unexposed pending stronger finance, external-side-effect and risk-policy review. |
 | Store and commerce | Store inventory, product catalogue, bounded product variants, branch-scoped reference data, privacy-safe party directory, sales/purchase order status summaries and bounded order-line details | Full order/customer detail, price lists, reservations, customer operations and payments. Separate store permissions/profile gates must be preserved; financial/customer fields need explicit permission and output minimization. |
-| Hospitality | Hotel overview and bounded room/rate/reservation/stay/housekeeping reads | Rate, pending reservation and waitlist creation are exposed; reservation/waitlist transitions, check-in/out and cancellation/refund remain restricted. check-in/out; folio items and settlement; housekeeping task create/assign/transition. Guest identity/contact/private notes and payment details must remain protected. |
-| Restaurant | Restaurant overview and bounded menu/table/order/reservation/inventory reads | Menu/category/modifier/recipe management; reservations/waitlist; order create/status/kitchen transitions; bills, settlement and payments. Payment capture and irreversible settlement need stronger risk review. |
-| Gaming center | Gaming overview and bounded station/session/catalog reads | Tariff/time package/service configuration, pending reservation and waitlist creation are exposed; waitlist transitions, session start/end/settlement remain restricted. session start/end/settlement; bill payment; result correction. Financial and result-correction transitions need stronger risk review. |
+| Hospitality | Hotel overview and bounded room/rate/reservation/stay/housekeeping reads | Approval-gated room-type, room and rate creation plus housekeeping task create/assign/transition. Hotel reservation create/date change/cancel, check-in/out, folio items, deposits and settlement remain human-controlled. Guest identity/contact/private notes and payment details stay protected. |
+| Restaurant | Restaurant overview and bounded menu/table/order/reservation/inventory reads | Approval-gated menu category/item/modifier creation and item update, reversible menu state, modifier-group attachment, dining area/table create/update/status, pending reservation/waitlist creation, waitlist ready/cancelled transition and non-terminal kitchen progression. Order completion/cancellation, reservation confirmation/status, bills, settlement and payments remain human-controlled. |
+| Gaming center | Gaming overview and bounded station/session/catalog reads plus aggregate reports (maximum 93 days) | Approval-gated station create/update/status, branch tariff create/update/status, time-package and catalog-service creation, pending reservation create/confirm/arrival, and waitlist create plus waiting → ready → assigned. Session start/end, bill/payment/settlement, cancellation/no-show, result correction and service attachment remain human-controlled. |
 | Manufacturing | Bounded production-order list and `manufacturing.order.details.read` (materials and operation progress, capped at 50 each; no operator identities or finance fields) | BOM/work-center/station setup; costing policy and ledger mappings; order create/reserve/schedule/transition; material consumption; output/WIP issue and reversal; time logs and direct costs. |
 | Project accounting | Project list, bounded project details (schedule, physical progress and WBS stage status) and period report; project creation | Contracts/revisions/guarantees; WBS revisions and stage weights; daily logs/progress reports; project transactions/ledger allocations; valuations/approvals/settlements/retention; documents. Financial and approval transitions need explicit per-step policies. |
 | Payroll and HR | Bounded payroll-run read and privacy-preserving time-entry aggregates (counts/minutes by type/status only) | Employees, contracts/revisions/termination, rule sets, periods, time entries, corrections, run calculation/approval/posting and payslip data. Payroll PII and compensation require field-level output policy and independent reviewer checks. |
@@ -173,7 +174,7 @@ Status tools accept only `active` or `inactive`; the domain service remains auth
 
 The mission is not complete until every supported business operation is explicitly mapped to a tool or intentionally marked human-only, every exposed operation has an automated positive/negative authorization test, every write uses the correct domain service and approval policy, every output is bounded and privacy-reviewed, and the complete route/page inventory has no unexplained gaps. A route merely appearing in the navigation catalog does not count.
 
-**Current status: partial.** Twenty-two Shared Operations writes, fifteen Hospitality/Restaurant/Gaming writes, four Loyalty writes, two Project Accounting writes and four Manufacturing writes are implemented; exact-head CI for the current candidate has passed SQLite, MySQL 8.4, static quality, security and browser validation. The remaining matrix is still substantially incomplete. The remaining matrix is still substantially incomplete. The matrix deliberately records the remaining work rather than claiming unrestricted full-app control.
+**Current status: partial.** The current source inventory has 123 model-facing keys, including 78 approval-gated business writes; 35 of those writes are in `VerticalOperationsActionToolProvider`. The 131-page map is complete at route/controller/operation-family level but many operations are partial or human-only. Exact-head test, MySQL, static, frontend and browser validation must be green before readiness can be considered.
 
 
 ## Newly exposed inventory operations
@@ -202,7 +203,7 @@ Purchase receipt is deliberately not exposed yet: its current domain method also
 |---|---|---|---|---|
 | `hospitality.housekeeping.task.transition` | `HospitalityService::transitionHousekeepingTask` | `hospitality.manage` | Required | Existing task ID, expected revision, reason and trusted branch context; only `in_progress`, `inspection`, `completed` are exposed. |
 | `restaurant.waitlist.transition` | `RestaurantService::transitionWaitlistEntry` | `restaurant.manage` | Required | Existing waitlist entry ID, expected revision, reason and trusted branch context; only `ready` and `cancelled` are exposed. |
-| `gaming.waitlist.transition` | `GamingCenterService::transitionWaitlistEntry` | `gaming.manage` | Required | Existing waitlist entry ID, expected revision, reason and trusted branch context; only `ready` and `cancelled` are exposed; station assignment remains unavailable. |
+| `gaming.waitlist.transition` | `GamingCenterService::transitionWaitlistEntry` | `gaming.manage` | Required | Existing waitlist selector/revision and expected status; supports only `waiting → ready` and `ready → assigned`. Assignment requires a compatible available station in the same branch; cancellation remains human-controlled. |
 
 Lifecycle regression tests cover preview non-mutation, explicit approval, revision increment, successful state, replay without duplicate events and module-specific permission denial. The services recheck branch ownership at execution; add explicit foreign-branch negative fixtures before broadening this transition family.
 
@@ -352,12 +353,12 @@ The owner-scoped `personal.finance.calendar.read` tool covers the Calendar page'
 
 ## Page audit progress — 2026-12-18
 
-The page inventory now includes route/controller/operation audits for 50 of 131 modules: Personal Finance (8), Hospitality (11), Restaurant (8), Gaming (9), and Core/Auth/Settings/Invitations/Plans/Growth (25). The remaining 81 page modules are not yet reconciled. These audits intentionally mark credentials, security, PII-heavy lead data, billing/settlement, public publishing, subscription changes and external effects as human-only; page visibility is not tool permission.
+`PAGE_CAPABILITY_INVENTORY.md` now maps all 131 page modules to route/controller/operation families. This is a complete page-level inventory, not full service-level verification or AI enablement; each page still carries Partial, Human-only or Not audited boundaries. Credentials, security, PII-heavy lead data, billing/settlement, public publishing, subscription changes and external effects remain human-only.
 
 
 ## Page audit progress — 2026-12-18
 
-The page inventory now includes route/controller/operation audits for 61 of 131 modules: Personal Finance (8), Hospitality (11), Restaurant (8), Gaming (9), and Core/Auth/Settings/Invitations/Plans/Growth (25). The remaining 70 page modules are not yet reconciled. These audits intentionally mark credentials, security, PII-heavy lead data, billing/settlement, public publishing, subscription changes and external effects as human-only; page visibility is not tool permission.
+`PAGE_CAPABILITY_INVENTORY.md` remains the canonical all-131-page mapping. Route/controller mapping does not certify every route's authorization, domain invariants, privacy fields or write lifecycle; those need their own service-level tests and explicit capability classification.
 
 
 ## Complete page inventory mapping — 2026-12-18
@@ -452,10 +453,21 @@ Gaming reservations now support pending-reservation confirmation with compatible
 Hospitality housekeeping now supports approval-gated assignment of an open task to an exact, unique active branch staff member. The model sees only the staff name from the authorized roster; user IDs are resolved server-side and never returned. Task revision, branch membership, idempotency and audit are rechecked at execution.
 
 
-Current provider-source count: 122 distinct tool keys / 77 executable writes after adding branch-scoped housekeeping assignment. The new action resolves staff by exact unique active branch name; no account IDs are exposed.
+Current provider-source count after the latest vertical tranche: 123 distinct model-facing keys, including 78 approval-gated business writes and one temporary form-draft tool (not an executable business write). `VerticalOperationsActionToolProvider` currently registers 35 write definitions, each with a matching strict input schema. The schema regression test verifies every registered write definition exposes an object schema, `additionalProperties: false`, explicit required fields and a properties map.
 
 
 Gaming waitlist operations now support approved readiness and station assignment only. Assignment validates compatible capacity/device type and rechecks active sessions, current/future reservations and duplicate assignments. Cancellation remains human-controlled and guest identity/contact fields remain private.
 
 
 Gaming reservations also support approval-gated arrival/check-in only while a confirmed reservation is within its scheduled time window. Cancellation, no-show and session lifecycle remain human-controlled.
+
+
+## Latest vertical capability reconciliation — 2026-12-18
+
+Source code revision: `96a65bce94cdf0ee1797e1ac5a71ed9ce09bbe5a`.
+
+- Hospitality: the assistant can create room types, rooms, rates and housekeeping tasks; assign a task to one exact, unique active branch-staff name; and move an existing task through allowed revision-checked statuses. Reservation lifecycle, check-in/out, folio and financial operations remain human-controlled.
+- Restaurant: the assistant can create and update menu items, create menu categories/modifier groups/modifiers, change reversible menu states, attach active modifier groups, manage dining areas/tables under revision and occupancy checks, create pending reservations/waitlist entries, transition waitlist readiness, and move kitchen orders only through submitted → confirmed → preparing → ready.
+- Gaming: the assistant can create/update/transition stations, create and update branch tariffs, set tariff active status, create time packages/catalog services, create pending reservations, confirm reservations with compatible station assignment, record arrival only within the scheduled window, and move waitlist entries waiting → ready → assigned with compatible station assignment.
+- No AI hard-delete action is exposed. Restaurant payment/settlement, Gaming session start/end/settlement/payment/result correction, Hospitality cancellation/refund/check-in/out/folio settlement, external effects, credentials/security and Growth publishing remain human-controlled.
+- The 131-page inventory is mapped, while detailed service-level coverage and runtime `php artisan route:list` export remain open. The 89 navigation destinations are not equivalent to 131 page capabilities.
