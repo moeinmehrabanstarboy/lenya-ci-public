@@ -5503,3 +5503,12 @@ All validation below ran against feature HEAD `41df52134434a293a272a589d7be479c1
 4. فایل‌های AI/Flame را در تغییرات بعدی نیز خارج از محدوده نگه دار؛ تغییرات آیندهٔ shell نباید میکروفون، حرکت/بیدارشدن شعله، drag، صدای زنده یا پنل گفتگو را بشکنند.
 
 **قواعد:** فقط `development`; هیچ commit/merge روی `main` انجام نشد.
+
+
+### اصلاح browser QA ناوبری پوسته — 2026-12-17
+- روی commit `c9e396fff308f269a7257fada2bd95bd6017c41e` تست Fakap عرض ریل را در همان لحظهٔ کلیک می‌خواند، درحالی‌که transition شبکه‌ای 180ms هنوز در حال اجرا بود. تست اکنون منتظر رسیدن عرض ریل به حداکثر 80px می‌ماند و سپس مقایسه را انجام می‌دهد.
+- Settings browser run یک درخواست `GET /settings/profile` ثبت کرد و static PHP server به‌دلیل نبود route fallback، 404 برگرداند. Router محدود به سه مسیر Settings اضافه شد؛ در درخواست Inertia پاسخ 409/X-Inertia-Location می‌دهد و در document request خود fixture را برمی‌گرداند. Harness مسیر واقعی URL را به صفحهٔ fixture درست نگاشت می‌کند.
+- برای اجرای مستقل و دقیق browser QA، `workflow_dispatch` به workflowهای Fakap و Settings افزوده شد؛ تست‌های production یا routeهای واقعی دست‌کاری نشده‌اند.
+- CI روی `c9e396...`: Security audit و MySQL موفق؛ Fakap 8 تست موفق و تست collapse به‌علت نمونه‌گیری پیش از پایان animation شکست خورد؛ Settings 9 تست موفق و یک document navigation به 404 fixture خورد؛ Tests quality در Oxfmt format check برای چهار فایل فرانت‌اند شکست خورد.
+- main هنگام این اصلاح: `0339f608ea3055254128e7008210a1311838a14d` و بدون تغییر.
+- پس از اصلاح تست‌ها، formatter فقط چهار فایل non-AI زیر را format می‌کند و سپس CI کامل را دوباره اجرا می‌کند: app-top-navigation، app-workspace-navigation، app-mobile-navigation و SPA contract.

@@ -36,6 +36,8 @@ on:
       - 'tests/Browser/Settings/**'
       - '.github/workflows/settings-browser.yml'
 
+  workflow_dispatch:
+
 permissions:
   contents: read
 

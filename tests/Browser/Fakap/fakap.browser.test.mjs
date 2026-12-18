@@ -252,6 +252,15 @@ void describe('Fakap workspace dashboard and pricing browser QA', () => {
             .locator('.lenya-workspace-shell.is-sidebar-collapsed')
             .waitFor();
 
+        await page.waitForFunction(() => {
+            const rail = document.querySelector('.lenya-workspace-sidebar');
+
+            return (
+                rail !== null &&
+                rail.getBoundingClientRect().width <= 80
+            );
+        });
+
         const collapsedWidth = await sidebar.evaluate(
             (element) => element.getBoundingClientRect().width,
         );
