@@ -1269,7 +1269,7 @@ final class VerticalOperationsReadToolProvider implements AiToolProvider
 
     private function strictReportDate(mixed $value, string $field): CarbonImmutable
     {
-        if (! is_string($value) || preg_match('/^\\d{4}-\\d{2}-\\d{2}$/', $value) !== 1) {
+        if (! is_string($value) || preg_match('/^\d{4}-\d{2}-\d{2}$/', $value) !== 1) {
             throw ValidationException::withMessages([
                 $field => 'تاریخ باید با قالب YYYY-MM-DD ارسال شود.',
             ]);
@@ -1277,7 +1277,7 @@ final class VerticalOperationsReadToolProvider implements AiToolProvider
 
         try {
             $date = CarbonImmutable::createFromFormat('!Y-m-d', $value);
-        } catch (\\Throwable) {
+        } catch (\Throwable) {
             $date = null;
         }
 
