@@ -529,7 +529,7 @@ class ChatGateway
                     $partialContent = trim($answer) !== ''
                         ? $answer."\n\nبخشی از پیش‌نمایش‌های مستقل آماده شد؛ ادامه گردش‌کار متوقف شده است."
                         : 'بخشی از پیش‌نمایش‌های مستقل آماده شد؛ ادامه گردش‌کار متوقف شده است.';
-                    $this->completeAsActionPreviews($request, $assistantMessage, $partialContent, $actionPreviews);
+                    $this->completeAsActionPreviews($request, $assistantMessage, $partialContent, $actionPreviews, true);
                 } else {
                     $state = $this->completeAsCancelled($request, $assistantMessage, $answer);
                     $this->emitRequestFinalizationError($requestId, $state);
