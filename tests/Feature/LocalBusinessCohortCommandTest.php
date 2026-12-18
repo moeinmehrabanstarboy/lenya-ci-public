@@ -13,6 +13,7 @@ use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
+use Symfony\Component\Console\Output\BufferedOutput;
 use Tests\TestCase;
 
 class LocalBusinessCohortCommandTest extends TestCase
@@ -34,12 +35,13 @@ class LocalBusinessCohortCommandTest extends TestCase
 
     public function test_it_creates_ten_isolated_business_workspaces_with_a_member_and_employee_for_each_and_is_idempotent(): void
     {
+        $firstCommandOutput = new BufferedOutput;
         $firstExitCode = Artisan::call('lenya:seed-business-cohort', [
             '--password' => '12345678',
-        ]);
+        ], $firstCommandOutput);
 
-        $this->assertSame(0, $firstExitCode, Artisan::output());
-        $firstOutput = Artisan::output();
+        $firstOutput = $firstCommandOutput->fetch();
+        $this->assertSame(0, $firstExitCode, $firstOutput);
         $this->assertStringNotContainsString('12345678', $firstOutput);
         $this->assertStringContainsString('30 accounts', $firstOutput);
 
@@ -150,12 +152,14 @@ class LocalBusinessCohortCommandTest extends TestCase
             ->where('status', 'active')
             ->count());
 
+        $secondCommandOutput = new BufferedOutput;
         $secondExitCode = Artisan::call('lenya:seed-business-cohort', [
             '--password' => '12345678',
-        ]);
+        ], $secondCommandOutput);
 
-        $this->assertSame(0, $secondExitCode, Artisan::output());
-        $this->assertStringNotContainsString('12345678', Artisan::output());
+        $secondOutput = $secondCommandOutput->fetch();
+        $this->assertSame(0, $secondExitCode, $secondOutput);
+        $this->assertStringNotContainsString('12345678', $secondOutput);
         $this->assertSame(30, User::query()->whereIn('email', $expectedEmails)->count());
 
         for ($index = 1; $index <= 10; $index++) {
