@@ -1306,8 +1306,9 @@ class StoreCatalogExtensionService
             $name = trim((string) $data['name']);
             $barcode = trim((string) ($data['barcode'] ?? ''));
             $attributes = $data['attributes'] ?? [];
-            if ($name === '' || ! is_array($attributes) || count($attributes) > 20) {
-                throw ValidationException::withMessages(['variant' => 'مشخصات تنوع کالا معتبر نیست.']);
+            if ($name === '' || mb_strlen((string) $parent->name.' — '.$name, 'UTF-8') > 180
+                || ! is_array($attributes) || count($attributes) > 20) {
+                throw ValidationException::withMessages(['variant' => 'مشخصات تنوع کالا معتبر نیست یا نام ترکیبی بیش از حد مجاز است.']);
             }
             foreach ($attributes as $attribute => $value) {
                 if (! is_string($attribute) || trim($attribute) === '' || ! is_scalar($value)
@@ -1891,8 +1892,13 @@ class StoreCatalogExtensionService
                 ->first();
 
             abort_unless($parent, 404);
-            $nextRevision = $expectedRevision + 1;
             $nextName = (string) $parent->name.' — '.$label;
+            if (mb_strlen($nextName, 'UTF-8') > 180) {
+                throw ValidationException::withMessages([
+                    'name' => 'نام ترکیبی کالا و تنوع نباید بیشتر از ۱۸۰ نویسه باشد.',
+                ]);
+            }
+            $nextRevision = $expectedRevision + 1;
             $hasOperationalHistory = DB::table('operations_stock_balances')
                 ->where('tenant_id', $tenant->getKey())
                 ->where('workspace_id', $workspace->getKey())
