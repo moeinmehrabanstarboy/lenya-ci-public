@@ -517,3 +517,8 @@ The Restaurant menu modifier group and modifier configuration actions are now in
 ## Restaurant modifier status operations — 2026-12-18
 
 Modifier-group activation and modifier availability are now reversible, approval-gated transitions. The assistant must read the modifier group/modifier selector and revision from vertical.records.read; the domain service checks ownership, expected revision, active parent-group constraints, idempotency and audit. Hard-delete is not exposed.
+
+
+## Gaming tariff page lifecycle — 2026-12-18
+
+The Gaming catalog page now supports branch-owned tariff create, revision-checked update and reversible active/inactive status changes through approval-gated actions. Managers can read inactive tariffs with selector/revision to safely reactivate them; global Workspace tariffs are not mutable through the AI tools. The lifecycle test covers update, deactivation and inactive read-back. Tariff delete remains unavailable.
