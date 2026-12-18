@@ -759,3 +759,16 @@
 - No local WAMP/browser session is available. The final first-click login → /admin behavior remains to be verified on the user's machine after pulling the latest development.
 - Current development HEAD: 63872ac6ef9be1638b270a793d723cca4e7b6bca. Main rechecked at 0339f608ea3055254128e7008210a1311838a14d and unchanged. No merge, rebase or cherry-pick.
 - Next: collect CI for 63872ac; if green except the known WBS baseline, ask the user to pull development, run php artisan optimize:clear, npm run build, then sign in and open /admin. The admin account was already provisioned using the earlier setup command; do not recreate or reset it.
+
+
+## Platform-admin login always opens the main control panel — 2026-12-18
+
+- Starting development HEAD: `4556681bdf81c559e99c3de3a63cdc7fb5961f3e`; implementation commit: `85379d33467c007787ccb47cd40dbf7862643172`; regression-test commit: `ddbfe374e3adefd7fc170cda1ebfc1a231686911`.
+- Root cause: `PlatformAdminLoginResponse` used `redirect()->intended($defaultRedirect)` for every account. Laravel's stored `url.intended` could therefore override the platform-admin fallback and send the admin to an old normal dashboard URL such as `/dashbord`.
+- Platform admins now have their stale `url.intended` session value cleared and are redirected directly to the named `admin.dashboard` route. The configured Fortify/intended redirect behavior is unchanged for non-admin users.
+- Authentication regression tests now cover a stale absolute `/dashbord` intended URL being ignored and removed, and confirm that even an intended admin subpage lands on the main `/admin` dashboard.
+- Changed files: `app/Http/Responses/PlatformAdminLoginResponse.php`, `tests/Feature/Auth/AuthenticationTest.php`, and this checkpoint.
+- Test execution and exact-head CI have not yet been verified for these commits; no new pass is claimed. Await the SQLite/full suite and security workflow, then rerun the focused authentication tests if the CI report is incomplete.
+- No local WAMP/browser session is available here, so the first-login visual confirmation remains pending after the user's local checkout is updated.
+- Development HEAD before this checkpoint update: `ddbfe374e3adefd7fc170cda1ebfc1a231686911`. Main remains `0339f608ea3055254128e7008210a1311838a14d`, unchanged; all edits remain on development. No merge, rebase or cherry-pick.
+- Next: collect exact-head CI and have the local WAMP checkout fast-forward to development, clear Laravel caches, rebuild assets, then verify sign-in lands directly on `/admin`.
