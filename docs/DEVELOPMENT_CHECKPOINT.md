@@ -379,3 +379,11 @@
 - Updated the SPA contract test to protect the shared-card cascade.
 - Exact-head formatting, frontend tests, build, MySQL and browser validation remain pending.
 - Main untouched; no merge.
+
+
+### Shared-card test assertion precision — 2026-12-18
+
+- Base HEAD: `06278a03304082387be315e16c9830990cd87e41`; main rechecked at `0339f608ea3055254128e7008210a1311838a14d`.
+- Replaced an over-escaped selector regex with a direct source-string assertion for `[data-slot='card']`, ensuring the regression test verifies the exact shared-card selector used by the route motion stylesheet.
+- The previous exact-head formatter succeeded. Its automatic style commit cancelled the in-flight full test and MySQL jobs; they must complete on the updated head before claiming full validation.
+- Main untouched; no merge.
