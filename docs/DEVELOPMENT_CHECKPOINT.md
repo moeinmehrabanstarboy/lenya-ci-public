@@ -4892,3 +4892,16 @@ All validation below ran against feature HEAD `41df52134434a293a272a589d7be479c1
 - ظاهر، رنگ، انیمیشن، میکروفون و لانچر شعله دست‌نخورده بماند.
 - هیچ ادغامی انجام نشود؛ `development` و `main` تا اجازه صریح مالک دست‌نخورده بمانند.
 - مرجع جزئیات: `docs/ai-execution/flame-assistant/FULL-APPLICATION-INTELLIGENCE-CHECKPOINT.md`.
+
+
+## Flame full-application intelligence — Store reference read continuation (2026-12-17)
+
+- Active feature branch: `feature/flame-full-application-intelligence`; PR #166 remains Draft/open/unmerged.
+- Latest application code/test candidate: `787deaaf64f314caa0946028056f96df9d0fe31d`. Latest dedicated Flame mission checkpoint: `9a7f2f547e5ab55e5c0909aa20771c85915a52f9`; latest assistant checkpoint: `f476ee3d6a63b35bbb8daf49157c5dfaae7c7b58`.
+- Added `StoreCatalogExtensionService::referenceData` and `store.reference_data.read` for up to 100 active branches, accessible warehouses, active categories and active measurement units. It is read-only, scope-checked and excludes customer/contact data, order records, inventory balances/movements, price lists and financial data.
+- Fixed the variant test expectation: persisted attribute value is `آبی`, not the display label `رنگ آبی`. Added integration assertions for bounded Store reference data and sensitive-field exclusion.
+- Exact candidate `fa3f9d0a...` had one matching test-only failure on SQLite and MySQL; security audit succeeded. Re-run set for code/test candidate `787deaaf...`: SQLite tests `50188377345` pending, MySQL 8.4 `50188377630` in progress, security audit `50188377657` success at last poll. Do not mark the candidate green until all exact-head checks pass.
+- Coverage accounting in Flame docs is updated to 80 source-level keys / 57 executable writes; Store variant/reference reads do not increase write count. The 131-page inventory is still not fully covered.
+- At last GitHub comparison, the feature branch was 255 commits ahead / 374 behind `development` (diverged). `development` is `225aa24bec00c5439fe859d3db302cc4d62b42f3`; `main` remains `0339f608ea3055254128e7008210a1311838a14d`. Development is 374 commits ahead of main; no main changes were made by this mission.
+- No merge, rebase, force-push, PR transition or change to `development`/`main` was performed. Continue only on the assigned feature branch and keep PR #166 Draft until owner authorization.
+- Next: complete exact-head CI, then add further Store page reads only through existing domain services with field-level finance/customer privacy. Continue page-by-page reconciliation and preserve explicit approval, idempotency, audit and role/tenant/branch checks for writes.
