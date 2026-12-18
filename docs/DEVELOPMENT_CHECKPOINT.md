@@ -5389,3 +5389,38 @@ All validation below ran against feature HEAD `41df52134434a293a272a589d7be479c1
 - Branch comparison immediately before this checkpoint commit: diverged, 882 ahead / 552 behind `development`, merge base `0339f608ea3055254128e7008210a1311838a14d`. PR #166 remains OPEN / Draft / unmerged. `development` is `eb7541c463c7d7c9c0441e571d211e3347750f64`, `main` is `0339f608ea3055254128e7008210a1311838a14d`; neither branch was modified.
 - Current source inventory remains 147 model-facing keys / 94 approval-gated business writes. No test has yet been reported green for the new SMS/Webhook status features.
 - Next: verify current-head workflows after the duplicate registration fix. Continue adding domain-backed, privacy-minimized capabilities and leave full final validation until implementation coverage is completed.
+
+
+## Flame continuation — API token status and duplicate tool-key correction — 2026-12-18
+
+- Active branch: `feature/flame-full-application-intelligence`. Code/documentation head immediately before this checkpoint update: `bafcef7e25f624a13cb545e2b7ce1909d84dbdcf`.
+- PR #166 remains OPEN / Draft / unmerged. Its base is `development`; current head before this checkpoint was `bafcef7e25f624a13cb545e2b7ce1909d84dbdcf`. Do not merge it.
+- Branch comparison immediately before this checkpoint: diverged, 899 commits ahead / 560 behind `development`; merge base `0339f608ea3055254128e7008210a1311838a14d`; `development` head `42666bfca6e11ae7452a7dbaeac2399ff6c994f6`. The current `main` baseline is still `0339f608ea3055254128e7008210a1311838a14d`. No changes were made to `development` or `main`; no merge, rebase or cherry-pick was performed.
+- Flame inventory after this tranche: **148 distinct registered model-facing tool keys** and **94 approval-gated business writes**. The increase from 147 is one read-only API-token lifecycle summary. The 131-page/module inventory remains a traceability baseline, not a claim that every route or page is fully operational.
+- Completed API-token read capability: registered `integrations.api_tokens.status.summary.read` in `ActionsServiceProvider`, backed by the already-existing `ApiTokenService::assistantStatusSummary`. It is restricted to an active business Workspace, owner/admin roles and `operations.view`. Only aggregate lifecycle counts are returned. Token names, prefixes, scopes, one-time secrets, hashes, IDs and creator details are excluded. Issuing, revealing, rotating and revoking credentials remain user-controlled.
+- Added regression coverage in `tests/Feature/Ai/Actions/WorkspaceApiTokenStatusReadToolTest.php` for lifecycle counts, 30-day windows, secret/identifier exclusion, outsider denial, manager role filtering, and refusal to execute writes. Added prompt guidance and unit assertions in `PromptComposer.php` and `PromptComposerVerticalGuidanceTest.php`.
+- Corrected an independent catalog blocker: `ActionsToolProvider::definitions()` contained two definitions for `projects.progress.report.details.read`. The obsolete second schema described a nested report object that did not match `ProjectAccountingService::assistantProgressReportDetails()`; removed that duplicate and kept the flat schema matching the service result. Added a registry-wide unique-key regression assertion to the API-token status feature test. This fixes the duplicate-key root cause seen in the earlier CI logs, but the fix is **not yet confirmed by a new CI run**.
+- Updated `docs/flame/ACTION_CATALOG.md`, `docs/flame/OPERATION_COVERAGE_MATRIX.md` and `docs/flame/PAGE_CAPABILITY_INVENTORY.md` to record the API-token summary and the 148/94 inventory.
+- Files changed in this continuation:
+  - `app/Ai/Actions/ActionsServiceProvider.php`
+  - `app/Ai/Actions/Providers/ActionsToolProvider.php`
+  - `app/Ai/Core/Orchestration/PromptComposer.php`
+  - `tests/Feature/Ai/Actions/WorkspaceApiTokenStatusReadToolTest.php` (new)
+  - `tests/Unit/Ai/Core/Orchestration/PromptComposerVerticalGuidanceTest.php`
+  - `docs/flame/ACTION_CATALOG.md`
+  - `docs/flame/OPERATION_COVERAGE_MATRIX.md`
+  - `docs/flame/PAGE_CAPABILITY_INVENTORY.md`
+  - `docs/DEVELOPMENT_CHECKPOINT.md`
+- CI evidence on the previous code head `9aabc2b19ec48cb1cfe3be389d991417dc9a1834` (before the duplicate schema removal):
+  - Security audit run `50397350119`: **success**.
+  - SQLite full suite run `50397350128`: **failure**, 1,348 tests, 11,161 assertions, 104 errors, 31 failures, 13 skipped. Logs repeatedly identify `Duplicate AI tool key [projects.progress.report.details.read]`; do not count this as a pass.
+  - Browser validation run `50397350098`: **failure** at the real action/form preview-to-approval lifecycle, timing out waiting for the operation preview region. The same run's setup, browser/accessibility checks and browser-to-Laravel API validation completed successfully; request logs show the duplicate tool-key exception as the cause of the failed lifecycle.
+  - MySQL 8.4 run `50397350123`: initial migrations succeeded; the full suite was cancelled; rollback of the latest three migrations succeeded; reapplying migrations then failed in `2026_12_16_230000_add_standard_measurement_units` with `Unable to seed standard unit SYS-AREA-M2 for workspace 2`. This is a separate migration idempotency/data-preservation issue and remains open.
+- No workflow run or combined status is currently returned for the latest code head `bafcef7e25f624a13cb545e2b7ce1909d84dbdcf`. The local execution environment has no Composer executable and cannot reach GitHub over the network, so no local PHP/JS suite is claimed as executed. All new tests remain pending remote validation.
+- Next actions:
+  1. Obtain fresh CI results for the latest code head; specifically run the new API-token status test, PromptComposer guidance test, core AI action/form tests and full SQLite suite.
+  2. Verify browser approval lifecycle again after duplicate-key removal.
+  3. Investigate and repair the MySQL migration rollback/reapply failure without deleting historical unit rows or breaking references; add rollback/reapply coverage.
+  4. Continue remaining safe page/domain coverage, then run consolidated SQLite/MySQL tests, static checks, frontend build, browser/API/accessibility checks and security audit.
+  5. Keep payment/settlement, external message sending, tax submission, credential writes, destructive/bulk operations and sensitive HR data behind explicit human-controlled flows.
+- Branch safety: all changes in this continuation target only `feature/flame-full-application-intelligence`. Keep `main` and `development` untouched. Do not merge PR #166 or reconcile its divergence automatically.
