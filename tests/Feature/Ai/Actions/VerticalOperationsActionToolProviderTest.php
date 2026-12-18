@@ -6,6 +6,7 @@ use App\Ai\Actions\ActionLifecycleService;
 use App\Ai\Actions\ActionsServiceProvider;
 use App\Ai\Actions\Providers\VerticalOperationsActionToolProvider;
 use App\Ai\Actions\ToolRegistry;
+use App\Models\AiConversation;
 use App\Models\Plan;
 use App\Models\User;
 use App\Services\Gaming\GamingCenterService;
@@ -636,6 +637,97 @@ final class VerticalOperationsActionToolProviderTest extends TestCase
             ]);
             $this->assertNotSame((int) $mainBranch->getKey(), (int) $foreignBranch->getKey());
         }
+    }
+
+
+    public function test_restaurant_dining_table_update_and_status_are_revision_checked_and_approved(): void
+    {
+        [$owner, $tenant, $workspace, $branch, $context] = $this->createBusinessContext('restaurant');
+        $areaId = app(RestaurantService::class)->createDiningArea(
+            (int) $workspace->getKey(),
+            (int) $branch->getKey(),
+            $owner,
+            'سالن میزهای آزمایشی',
+        );
+        $tableId = app(RestaurantService::class)->createDiningTable(
+            (int) $workspace->getKey(),
+            (int) $branch->getKey(),
+            $owner,
+            $areaId,
+            'T-01',
+            4,
+        );
+        $conversation = AiConversation::query()->create([
+            'user_id' => $owner->getKey(),
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $workspace->getKey(),
+            'scope' => 'workspace',
+            'title' => 'Dining table lifecycle',
+        ]);
+        $context['conversation_id'] = (int) $conversation->getKey();
+        $context['conversation_tenant_id'] = (int) $tenant->getKey();
+        $context['conversation_workspace_id'] = (int) $workspace->getKey();
+
+        $table = DB::table('restaurant_dining_tables')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('branch_id', $branch->getKey())
+            ->where('id', $tableId)
+            ->first();
+
+        $actions = app(ActionLifecycleService::class);
+        $update = $actions->createPreview(
+            'restaurant.dining_table.update',
+            [
+                'table_id' => $tableId,
+                'expected_revision' => (int) $table->revision,
+                'area_id' => $areaId,
+                'table_number' => 'T-02',
+                'capacity' => 6,
+            ],
+            'restaurant-table-update-action-0001',
+            $context,
+        );
+        $this->assertSame('pending_approval', $update->status);
+        $actions->approve($update->public_id, $update->snapshot_hash, $context);
+        $updated = $actions->execute($update->public_id, $update->snapshot_hash, $context);
+        $this->assertSame('completed', $updated->status);
+
+        $table = DB::table('restaurant_dining_tables')->where('id', $tableId)->first();
+        $this->assertSame('T-02', $table->table_number);
+        $this->assertSame(6, (int) $table->capacity);
+        $this->assertSame(2, (int) $table->revision);
+
+        $transition = $actions->createPreview(
+            'restaurant.dining_table.transition',
+            [
+                'table_id' => $tableId,
+                'expected_revision' => (int) $table->revision,
+                'next_status' => 'out_of_service',
+                'reason' => 'تعمیرات برنامه‌ریزی‌شده',
+            ],
+            'restaurant-table-status-action-0001',
+            $context,
+        );
+        $this->assertSame('pending_approval', $transition->status);
+        $actions->approve($transition->public_id, $transition->snapshot_hash, $context);
+        $changed = $actions->execute($transition->public_id, $transition->snapshot_hash, $context);
+        $this->assertSame('completed', $changed->status);
+
+        $this->assertDatabaseHas('restaurant_dining_tables', [
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $workspace->getKey(),
+            'branch_id' => $branch->getKey(),
+            'id' => $tableId,
+            'status' => 'out_of_service',
+            'revision' => 3,
+        ]);
+        $this->assertSame(2, DB::table('restaurant_configuration_events')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('subject_type', 'dining_table')
+            ->where('subject_id', $tableId)
+            ->count());
     }
 
     private function createBusinessContext(string $businessType): array
