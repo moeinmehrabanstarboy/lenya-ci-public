@@ -199,3 +199,20 @@
 - Updated files: \`resources/js/components/notification-center.tsx\`, \`tests/Frontend/Announcements/contract.test.mjs\`, and this checkpoint.
 - Next: rerun exact-head CI and confirm Oxfmt, TypeScript, OpenAPI, frontend contracts/build, SQLite, MySQL, browser/API and security. Do not mark the frontend candidate merge-ready until all exact-head checks pass.
 - \`main\` remains \`0339f608ea3055254128e7008210a1311838a14d\`; feature branch \`feature/flame-full-application-intelligence\` remains untouched at \`aca7881bdc28be27468d42f97ec5ce34a8b91011\`; PR #166 remains Draft/open/unmerged. No merge, rebase or cherry-pick.
+
+
+## Local review-account provisioning — 2026-12-18
+
+- Working branch: development; implementation baseline was 89dc3c01b3474cb76cc162ffe05f37e9fb10533d.
+- Added app/Console/Commands/CreateLocalReviewUsers.php with the local-only command: php artisan lenya:seed-review-users --password=...
+- The command provisions five idempotent test identities: Personal plan owner, Business plan owner, Growth plan owner, one shared branch employee, and a platform-admin account.
+- Business account receives one real Business workspace and a main branch. Growth account receives two Growth workspaces and a main branch in each. The same employee identity is added as an active employee branch member to all three business branches, with matching tenant and workspace memberships and quota checks.
+- Every identity receives its own personal tenant/workspace. The employee and platform-admin accounts retain the default Personal subscription; the other three owners are assigned the exact legacy plan codes personal, business, and growth.
+- The requested plan codes are historical active plans and are no longer the published public catalog; the current published catalog is separately defined as start, growth_3, professional, and unpublished enterprise. The command deliberately uses the exact three legacy codes requested for compatibility testing.
+- Platform admin is registered through the existing GROWTH_PLATFORM_ADMIN_IDS allowlist. In local, the command safely merges the test admin ID into .env and clears config cache; in testing, it only updates the in-memory config.
+- The command refuses to run outside local / testing, accepts the password at invocation (no shared password is hardcoded in application code), verifies email locally, and is re-runnable without duplicating test tenants, workspaces, branches, or memberships.
+- Added tests/Feature/LocalReviewUsersCommandTest.php to cover account plans, password hashing, business workspace counts, all three employee branch memberships, admin allowlist registration, and idempotent reruns.
+- PHP syntax checks (php -l) passed for both newly authored PHP files in the tool container. Full Laravel / MySQL / SQLite tests and the local WAMP command have not been executed here.
+- Exact-head CI for test commit 1eba42a308b4921704d20996f4296bfd96abefe3 was pending for tests and in progress for security-audit and operations-mysql at last inspection; no passing result is claimed.
+- Latest main observed: 0339f608ea3055254128e7008210a1311838a14d (unchanged). All commits are on development; no merge, rebase, or cherry-pick was performed.
+- Next: inspect exact-head CI results, correct any evidence-backed failures, then run the command locally after pulling origin/development and php artisan migrate.
