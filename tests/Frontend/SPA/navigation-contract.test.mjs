@@ -39,6 +39,7 @@ const [
     mobileNavigation,
     branchSetupDialog,
     workspaceNavigationStyles,
+    workspaceSidebarStyles,
     operationsLive,
     reservationWizard,
     dataExchangeImport,
@@ -61,23 +62,14 @@ const [
     readSource('../../../resources/js/components/app-mobile-navigation.tsx'),
     readSource('../../../resources/js/components/workspaces/core/WorkspaceBranchSetupDialog.tsx'),
     readSource('../../../resources/css/app-navigation.css'),
-    readSource(
-        '../../../resources/js/components/workspaces/operations/operations-live-page.tsx',
-    ),
-    readSource(
-        '../../../resources/js/pages/verticals/hospitality/reservations/create.tsx',
-    ),
-    readSource(
-        '../../../resources/js/pages/workspaces/data-exchange/import.tsx',
-    ),
-    readSource(
-        '../../../resources/js/pages/workspaces/data-exchange/index.tsx',
-    ),
+    readSource('../../../resources/css/app-workspace-sidebar.css'),
+    readSource('../../../resources/js/components/workspaces/operations/operations-live-page.tsx'),
+    readSource('../../../resources/js/pages/verticals/hospitality/reservations/create.tsx'),
+    readSource('../../../resources/js/pages/workspaces/data-exchange/import.tsx'),
+    readSource('../../../resources/js/pages/workspaces/data-exchange/index.tsx'),
     readSource('../../../resources/js/pages/workspaces/loyalty/index.tsx'),
     readSource('../../../resources/js/pages/workspaces/loyalty/member.tsx'),
-    readSource(
-        '../../../resources/js/pages/workspaces/payroll/reports/index.tsx',
-    ),
+    readSource('../../../resources/js/pages/workspaces/payroll/reports/index.tsx'),
 ]);
 
 void test('primary authenticated navigation uses Inertia links for internal pages', () => {
@@ -119,6 +111,7 @@ void test('authenticated routes share the persistent app shell without global lo
         /default:\s*return \[AppLayout, AssistantShell\]/,
     );
     assert.match(appLayout, /<AppWorkspaceNavigation[\s\S]*?collapsed=/);
+    assert.match(appLayout, /onOpenCommandCenter=\{\(\) => setCommandOpen\(true\)\}/);
     assert.match(appLayout, /<AppMobileNavigation/);
     assert.doesNotMatch(appBootstrap, /InertiaNavigationFeedback/);
     assert.doesNotMatch(appBootstrap, /showSpinner/);
@@ -160,19 +153,26 @@ void test('assistant workspace participates in the shared shell without being al
     assert.ok(aiExperience.includes('<Link href="/ai"'));
 });
 
-void test('authenticated shell exposes a collapsible permission-aware workspace rail', () => {
+void test('workspace navigation is a contextual, keyboard-accessible information architecture', () => {
     assert.match(workspaceNavigation, /buildShortcutGroups/);
-    assert.match(
-        workspaceNavigation,
-        /<Link[\s\S]*?href=\{item\.href\}[\s\S]*?prefetch/,
-    );
-    assert.match(workspaceNavigation, /onToggleCollapsed/);
-    assert.match(workspaceNavigation, /isCurrentOrParentUrl/);
+    assert.match(workspaceNavigation, /onOpenCommandCenter/);
+    assert.match(workspaceNavigation, /setOpenGroups/);
+    assert.match(workspaceNavigation, /aria-expanded=\{expanded\}/);
+    assert.match(workspaceNavigation, /aria-controls=\{panelId\}/);
+    assert.match(workspaceNavigation, /aria-current=\{[\s\S]*?'page'/);
+    assert.match(workspaceNavigation, /active_branches_count/);
     assert.match(workspaceNavigation, /WorkspaceBranchSetupDialog/);
+    assert.match(workspaceNavigation, /<Link[\s\S]*?href=\{item\.href\}[\s\S]*?prefetch/);
     assert.match(
-        workspaceNavigationStyles,
-        /\.lenya-workspace-sidebar\s*\{[\s\S]*?position:\s*sticky/,
+        workspaceSidebarStyles,
+        /\.lenya-workspace-brand-mark[\s\S]*?\.lenya-workspace-context[\s\S]*?\.lenya-workspace-command-trigger/,
     );
+    assert.match(
+        workspaceSidebarStyles,
+        /\.lenya-workspace-nav-group\.is-current[\s\S]*?\.lenya-workspace-nav-item\.is-active::before/,
+    );
+    assert.match(workspaceSidebarStyles, /\.lenya-workspace-nav-items\[hidden\]/);
+    assert.match(workspaceSidebarStyles, /prefers-reduced-motion:\s*reduce/);
     assert.match(
         workspaceNavigationStyles,
         /grid-template-columns:\s*17\.5rem\s+minmax\(0,\s*1fr\)/,

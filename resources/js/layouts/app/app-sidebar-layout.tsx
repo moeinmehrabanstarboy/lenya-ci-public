@@ -32,6 +32,7 @@ export default function AppSidebarLayout({
                         onToggleCollapsed={() =>
                             setSidebarCollapsed((current) => !current)
                         }
+                        onOpenCommandCenter={() => setCommandOpen(true)}
                     />
                 </aside>
                 <div className="lenya-workspace-main">

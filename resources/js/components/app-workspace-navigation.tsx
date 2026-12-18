@@ -1,6 +1,15 @@
 import { Link, usePage } from '@inertiajs/react';
-import { ChevronDown, PanelRightClose, PanelRightOpen } from 'lucide-react';
-import { useMemo, useState } from 'react';
+import {
+    Building2,
+    ChevronDown,
+    Command,
+    GitBranch,
+    Layers3,
+    PanelRightClose,
+    PanelRightOpen,
+    Search,
+} from 'lucide-react';
+import { useEffect, useMemo, useState } from 'react';
 
 import WorkspaceBranchSetupDialog from '@/components/workspaces/core/WorkspaceBranchSetupDialog';
 import {
@@ -11,19 +20,25 @@ import { useCurrentUrl } from '@/hooks/use-current-url';
 import type { Tenancy } from '@/types';
 
 import '../../css/app-navigation.css';
+import '../../css/app-workspace-sidebar.css';
 
 type Props = {
     collapsed: boolean;
     onToggleCollapsed: () => void;
+    onOpenCommandCenter: () => void;
 };
 
 export function AppWorkspaceNavigation({
     collapsed,
     onToggleCollapsed,
+    onOpenCommandCenter,
 }: Props) {
     const { isCurrentOrParentUrl } = useCurrentUrl();
     const { tenancy } = usePage<{ tenancy: Tenancy }>().props;
     const [branchGuideOpen, setBranchGuideOpen] = useState(false);
+    const [openGroups, setOpenGroups] = useState<Record<string, boolean>>({
+        core: true,
+    });
 
     const activeWorkspace =
         tenancy.workspaces.find(
@@ -34,6 +49,25 @@ export function AppWorkspaceNavigation({
     const groups = useMemo(
         () => buildShortcutGroups(activeWorkspace, canCreateWorkspace),
         [activeWorkspace, canCreateWorkspace],
+    );
+
+    const activeGroupId =
+        groups.find((group) =>
+            group.items.some((item) => isCurrentOrParentUrl(item.href)),
+        )?.id ?? null;
+
+    useEffect(() => {
+        if (activeGroupId) {
+            setOpenGroups((current) => ({
+                ...current,
+                [activeGroupId]: true,
+            }));
+        }
+    }, [activeGroupId]);
+
+    const totalDestinations = groups.reduce(
+        (total, group) => total + group.items.length,
+        0,
     );
 
     function isActive(href: string) {
@@ -48,14 +82,26 @@ export function AppWorkspaceNavigation({
         );
     }
 
+    function toggleGroup(groupId: string) {
+        setOpenGroups((current) => ({
+            ...current,
+            [groupId]: !(current[groupId] ?? groupId === 'core'),
+        }));
+    }
+
     return (
         <>
-            <div className="lenya-workspace-sidebar-header">
-                <div className="lenya-workspace-sidebar-heading">
-                    <span>فضای کاری</span>
-                    <strong title={activeWorkspace?.name ?? 'مرکز مدیریت'}>
-                        {activeWorkspace?.name ?? 'مرکز مدیریت'}
-                    </strong>
+            <div className="lenya-workspace-sidebar-brand">
+                <div className="lenya-workspace-brand-lockup">
+                    <span className="lenya-workspace-brand-mark" aria-hidden="true">
+                        <Layers3 />
+                    </span>
+                    {!collapsed && (
+                        <span className="lenya-workspace-brand-copy">
+                            <strong>LENYA</strong>
+                            <small>WORKSPACE OS</small>
+                        </span>
+                    )}
                 </div>
                 <button
                     type="button"
@@ -73,23 +119,78 @@ export function AppWorkspaceNavigation({
                 </button>
             </div>
 
+            <div className="lenya-workspace-context">
+                <span className="lenya-workspace-context-mark" aria-hidden="true">
+                    <Building2 />
+                </span>
+                {!collapsed && (
+                    <span className="lenya-workspace-context-copy">
+                        <small>فضای فعال</small>
+                        <strong title={activeWorkspace?.name ?? 'مرکز مدیریت'}>
+                            {activeWorkspace?.name ?? 'مرکز مدیریت'}
+                        </strong>
+                    </span>
+                )}
+                {!collapsed && (
+                    <span className="lenya-workspace-context-state" aria-label="فضای کاری انتخاب‌شده">
+                        <span />
+                    </span>
+                )}
+            </div>
+
+            <div className="lenya-workspace-nav-overview">
+                {!collapsed && (
+                    <>
+                        <span>ناوبری هوشمند</span>
+                        <small>
+                            {groups.length.toLocaleString('fa-IR')} مجموعه
+                            <i aria-hidden="true">·</i>
+                            {totalDestinations.toLocaleString('fa-IR')} مقصد
+                        </small>
+                    </>
+                )}
+                <button
+                    type="button"
+                    className="lenya-workspace-command-trigger"
+                    onClick={onOpenCommandCenter}
+                    aria-label="جست‌وجو و فرمان‌ها"
+                    title="جست‌وجو و فرمان‌ها"
+                >
+                    <Search aria-hidden="true" />
+                    {!collapsed && (
+                        <>
+                            <span>جست‌وجو و فرمان‌ها</span>
+                            <kbd><Command aria-hidden="true" /> K</kbd>
+                        </>
+                    )}
+                </button>
+            </div>
+
             <nav
                 className="lenya-workspace-sidebar-nav"
                 aria-label="بخش‌های فضای کاری"
             >
                 {groups.map((group, index) => {
-                    const activeGroup = group.items.some((item) =>
-                        isActive(item.href),
-                    );
+                    const activeGroup = group.id === activeGroupId;
                     const GroupIcon = group.items[0]?.icon;
+                    const expanded =
+                        openGroups[group.id] ?? index === 0;
+                    const panelId = 'lenya-workspace-group-' + group.id;
 
                     return (
-                        <details
+                        <section
                             key={group.id}
-                            className="lenya-workspace-nav-group"
-                            open={activeGroup || index === 0}
+                            className={
+                                'lenya-workspace-nav-group' +
+                                (activeGroup ? ' is-current' : '')
+                            }
                         >
-                            <summary
+                            <button
+                                type="button"
+                                className="lenya-workspace-nav-group-trigger"
+                                onClick={() => toggleGroup(group.id)}
+                                aria-expanded={expanded}
+                                aria-controls={panelId}
                                 title={collapsed ? group.title : undefined}
                             >
                                 {GroupIcon && (
@@ -103,12 +204,24 @@ export function AppWorkspaceNavigation({
                                         <small>{group.description}</small>
                                     </span>
                                 )}
-                                <ChevronDown
-                                    aria-hidden="true"
-                                    className="lenya-workspace-nav-group-chevron"
-                                />
-                            </summary>
-                            <div className="lenya-workspace-nav-items">
+                                {!collapsed && (
+                                    <span className="lenya-workspace-nav-group-count">
+                                        {group.items.length.toLocaleString('fa-IR')}
+                                    </span>
+                                )}
+                                {!collapsed && (
+                                    <ChevronDown
+                                        aria-hidden="true"
+                                        className="lenya-workspace-nav-group-chevron"
+                                    />
+                                )}
+                            </button>
+
+                            <div
+                                id={panelId}
+                                className="lenya-workspace-nav-items"
+                                hidden={!expanded}
+                            >
                                 {group.items.map((item) => {
                                     const Icon = item.icon;
                                     const active = isActive(item.href);
@@ -170,10 +283,33 @@ export function AppWorkspaceNavigation({
                                     );
                                 })}
                             </div>
-                        </details>
+                        </section>
                     );
                 })}
             </nav>
+
+            <footer className="lenya-workspace-sidebar-footer">
+                <div className="lenya-workspace-footer-status">
+                    <span className="lenya-workspace-footer-icon" aria-hidden="true">
+                        <GitBranch />
+                    </span>
+                    {!collapsed && (
+                        <span className="lenya-workspace-footer-copy">
+                            <strong>شعب فعال</strong>
+                            <small>
+                                {activeWorkspace
+                                    ? activeWorkspace.active_branches_count.toLocaleString('fa-IR')
+                                    : 'فضای مدیریتی'}
+                            </small>
+                        </span>
+                    )}
+                </div>
+                {!collapsed && (
+                    <span className="lenya-workspace-footer-caption">
+                        محیط یکپارچه مدیریت لنیا
+                    </span>
+                )}
+            </footer>
 
             <WorkspaceBranchSetupDialog
                 open={branchGuideOpen}
