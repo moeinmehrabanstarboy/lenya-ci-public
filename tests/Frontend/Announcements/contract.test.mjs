@@ -35,7 +35,7 @@ test('user inbox exposes per-user read state and navigation indicators', async (
         read('../../../resources/js/pages/announcements/index.tsx'),
     ]);
     assert.match(routes, /announcements\/read-all/);
-    assert.match(controller, /where\('user_id', \$userId\)/);
+    assert.match(controller, /where\('recipient\.user_id', \$userId\)/);
     assert.match(controller, /whereNull\('read_at'\)/);
     assert.match(controller, /Schema::hasTable\('platform_announcements'\)/);
     assert.match(controller, /Schema::hasTable\('platform_announcement_user'\)/);
