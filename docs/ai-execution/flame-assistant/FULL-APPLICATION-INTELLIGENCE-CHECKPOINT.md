@@ -1091,3 +1091,35 @@ Each action uses strict input schemas, requires expected revision and reason, pr
 4. Verify real model-context token consumption against configured Ollama context before increasing tool payload further.
 
 **Status:** safe party directory read added; NavigationTargetRegistry parse error fixed; exact-head CI pending; full application operation coverage remains incomplete.
+
+
+## Resume update — navigation integration regression repair (2026-12-18)
+
+### Verified state
+- Work branch: \`feature/flame-full-application-intelligence\`.
+- PR #166 remains Draft/open/unmerged; no merge or rebase performed.
+- \`development\` and \`main\` were not modified by this workstream.
+- Previous tested candidate: \`f16e4b19ecac6c656c645bc05389b017baab572f\`.
+- Previous exact-candidate CI: security audit **success**; real Laravel AI browser/approval lifecycle **success**; SQLite full suite **failed**; MySQL 8.4 was still in progress at last poll.
+- SQLite reported 1,275 tests, 11,259 assertions, 1 error, 1 failure, 13 skipped.
+
+### Diagnosed test failure
+- Failing test: \`NavigationTargetRegistryTest::test_workspace_chat_emits_and_restores_a_registered_navigation_target\`.
+- It created a bare business Workspace without an active Store profile, then expected the profile-gated \`workspace.store\` navigation target to be available.
+- The server correctly rejected the preview. The fixture was testing navigation stream persistence, not Store profile access.
+- Fixed the test to use the universally authorized \`dashboard\` target. Store profile gating remains unchanged and is covered by the dedicated profile/navigation tests.
+- Fix commit: \`71d05af28ca9b1d8c2bae99e5cd18fa9ffeb4866\`.
+
+### Latest validation required
+- The fix is a test-only change. All CI checks must be rerun against the new exact branch HEAD.
+- Do not claim SQLite, MySQL, browser, security or static checks are green until the corresponding latest-head jobs complete successfully.
+- The earlier browser lifecycle success applies to the prior candidate only; rerun on the latest head.
+
+### Next actions
+1. Poll the new exact-head tests, MySQL 8.4, security and browser/action-lifecycle workflows.
+2. Inspect and repair only failures evidenced by latest logs.
+3. Continue the page-operation audit. The 131-page inventory is a baseline; navigation destinations and read-only tools do not establish full operation coverage.
+4. Keep model context bounded to authorized page maps and registered tools. Verify runtime token/context fit before expanding definitions further.
+5. Keep PR #166 Draft/unmerged. Do not merge, rebase or change \`development\`/\`main\` without explicit authorization.
+
+**Status:** one profile-fixture regression corrected; latest-head CI pending; full application read/write coverage remains incomplete.
