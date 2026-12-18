@@ -1704,7 +1704,7 @@ final class ActionsToolProvider implements ExecutableAiToolProvider
             [
                 'key' => 'manufacturing.order.details.read',
                 'version' => '1.0.0',
-                'description' => 'Read the bounded operational details of one production order. First identify its exact order_id from manufacturing.orders.read. The server rechecks workspace membership, manufacturing.view and branch visibility. The material selector_id and operation selector_id plus reserved_quantity are model-only follow-up inputs for registered write tools; never display them. Employee identities, financial costs, account references, ledger links and internal event IDs are not returned.',
+                'description' => 'Read bounded operational details for one production order. First identify its exact order_id from manufacturing.orders.read. The service rechecks active Workspace membership, manufacturing.view and branch visibility. Employee names and time logs are included only when payroll.view and the order branch scope are authorized. Direct costs, planned/actual conversion costs and WIP amounts are included only when finance.view is authorized. Notes, employee contact data, internal IDs, account references and ledger links are never returned. Model-only material and operation selectors must never be shown.',
                 'operation' => 'read',
                 'permissions' => ['manufacturing.view'],
                 'scope' => 'workspace',
@@ -1774,6 +1774,104 @@ final class ActionsToolProvider implements ExecutableAiToolProvider
                                     'planned_minutes' => ['type' => 'string', 'maxLength' => 40],
                                     'actual_minutes' => ['type' => 'string', 'maxLength' => 40],
                                     'elapsed_seconds' => ['type' => 'integer', 'minimum' => 0],
+                                ],
+                            ],
+                        ],
+                        'employees' => [
+                            'type' => 'object',
+                            'additionalProperties' => false,
+                            'required' => ['eligible_operators_total', 'eligible_operators_truncated', 'eligible_operators', 'time_logs_total', 'time_logs_truncated', 'time_logs'],
+                            'properties' => [
+                                'eligible_operators_total' => ['type' => 'integer', 'minimum' => 0],
+                                'eligible_operators_truncated' => ['type' => 'boolean'],
+                                'eligible_operators' => ['type' => 'array', 'maxItems' => 100, 'items' => ['type' => 'string', 'maxLength' => 180]],
+                                'time_logs_total' => ['type' => 'integer', 'minimum' => 0],
+                                'time_logs_truncated' => ['type' => 'boolean'],
+                                'time_logs' => [
+                                    'type' => 'array', 'maxItems' => 100,
+                                    'items' => [
+                                        'type' => 'object', 'additionalProperties' => false,
+                                        'required' => ['employee_name', 'operation_name', 'started_at', 'ended_at', 'minutes'],
+                                        'properties' => [
+                                            'employee_name' => ['type' => 'string', 'maxLength' => 180],
+                                            'operation_name' => ['type' => 'string', 'maxLength' => 180],
+                                            'started_at' => ['type' => 'string', 'maxLength' => 40],
+                                            'ended_at' => ['type' => 'string', 'maxLength' => 40],
+                                            'minutes' => ['type' => 'string', 'maxLength' => 40],
+                                        ],
+                                    ],
+                                ],
+                            ],
+                        ],
+                        'financial' => [
+                            'type' => 'object', 'additionalProperties' => false,
+                            'required' => [
+                                'currency', 'direct_cost_total', 'direct_cost_by_type', 'planned_labor_cost',
+                                'planned_overhead_cost', 'planned_conversion_cost', 'actual_conversion_cost',
+                                'conversion_cost_variance', 'wip_debit_total', 'wip_credit_total', 'wip_balance',
+                                'cost_entries_total', 'cost_entries_truncated', 'cost_entries',
+                                'wip_entries_total', 'wip_entries_truncated', 'wip_entries',
+                            ],
+                            'properties' => [
+                                'currency' => ['type' => 'string', 'maxLength' => 3],
+                                'direct_cost_total' => ['type' => 'string', 'maxLength' => 40],
+                                'direct_cost_by_type' => [
+                                    'type' => 'array', 'maxItems' => 10,
+                                    'items' => [
+                                        'type' => 'object', 'additionalProperties' => false,
+                                        'required' => ['cost_type', 'amount'],
+                                        'properties' => [
+                                            'cost_type' => ['type' => 'string', 'maxLength' => 24],
+                                            'amount' => ['type' => 'string', 'maxLength' => 40],
+                                        ],
+                                    ],
+                                ],
+                                'planned_labor_cost' => ['type' => 'string', 'maxLength' => 40],
+                                'planned_overhead_cost' => ['type' => 'string', 'maxLength' => 40],
+                                'planned_conversion_cost' => ['type' => 'string', 'maxLength' => 40],
+                                'actual_conversion_cost' => ['type' => 'string', 'maxLength' => 40],
+                                'conversion_cost_variance' => ['type' => 'string', 'maxLength' => 40],
+                                'wip_debit_total' => ['type' => 'string', 'maxLength' => 40],
+                                'wip_credit_total' => ['type' => 'string', 'maxLength' => 40],
+                                'wip_balance' => ['type' => 'string', 'maxLength' => 40],
+                                'cost_entries_total' => ['type' => 'integer', 'minimum' => 0],
+                                'cost_entries_truncated' => ['type' => 'boolean'],
+                                'cost_entries' => [
+                                    'type' => 'array', 'maxItems' => 100,
+                                    'items' => [
+                                        'type' => 'object', 'additionalProperties' => false,
+                                        'required' => ['cost_type', 'amount', 'currency'],
+                                        'properties' => [
+                                            'cost_type' => ['type' => 'string', 'maxLength' => 24],
+                                            'amount' => ['type' => 'string', 'maxLength' => 40],
+                                            'currency' => ['type' => 'string', 'maxLength' => 3],
+                                        ],
+                                    ],
+                                ],
+                                'wip_entries_total' => ['type' => 'integer', 'minimum' => 0],
+                                'wip_entries_truncated' => ['type' => 'boolean'],
+                                'wip_entries' => [
+                                    'type' => 'array', 'maxItems' => 100,
+                                    'items' => [
+                                        'type' => 'object', 'additionalProperties' => false,
+                                        'required' => [
+                                            'entry_type', 'quantity', 'unit_cost', 'amount', 'currency', 'occurred_at',
+                                            'reversed_quantity', 'reversed_amount',
+                                            'remaining_reversible_quantity', 'remaining_reversible_amount',
+                                        ],
+                                        'properties' => [
+                                            'entry_type' => ['type' => 'string', 'maxLength' => 24],
+                                            'quantity' => ['type' => 'string', 'maxLength' => 40],
+                                            'unit_cost' => ['type' => 'string', 'maxLength' => 40],
+                                            'amount' => ['type' => 'string', 'maxLength' => 40],
+                                            'currency' => ['type' => 'string', 'maxLength' => 3],
+                                            'occurred_at' => ['type' => 'string', 'maxLength' => 40],
+                                            'reversed_quantity' => ['type' => 'string', 'maxLength' => 40],
+                                            'reversed_amount' => ['type' => 'string', 'maxLength' => 40],
+                                            'remaining_reversible_quantity' => ['type' => 'string', 'maxLength' => 40],
+                                            'remaining_reversible_amount' => ['type' => 'string', 'maxLength' => 40],
+                                        ],
+                                    ],
                                 ],
                             ],
                         ],
@@ -6563,7 +6661,7 @@ final class ActionsToolProvider implements ExecutableAiToolProvider
             'UTF-8',
         );
 
-        return [
+        $result = [
             'order' => [
                 'order_number' => $label($order->order_number ?? ''),
                 'product_name' => $label($order->product_name ?? ''),
@@ -6605,6 +6703,86 @@ final class ActionsToolProvider implements ExecutableAiToolProvider
                 ->values()
                 ->all(),
         ];
+
+        try {
+            $this->payrollAuthorization->assertBranchAccess(
+                $workspace,
+                $actor,
+                'payroll.view',
+                isset($order->branch_id) ? (int) $order->branch_id : null,
+            );
+            $eligibleOperators = collect($details['operators'] ?? [])
+                ->map(fn (object $operator): string => $label($operator->name ?? ''))
+                ->filter(static fn (string $name): bool => $name !== '')
+                ->unique()
+                ->values();
+            $timeLogs = collect($details['timeLogs'] ?? []);
+            $operationNames = collect($details['operations'] ?? [])
+                ->mapWithKeys(fn (object $operation): array => [
+                    (int) ($operation->id ?? 0) => $label($operation->name ?? ''),
+                ]);
+            $result['employees'] = [
+                'eligible_operators_total' => $eligibleOperators->count(),
+                'eligible_operators_truncated' => $eligibleOperators->count() > 100,
+                'eligible_operators' => $eligibleOperators->take(100)->all(),
+                'time_logs_total' => $timeLogs->count(),
+                'time_logs_truncated' => $timeLogs->count() > 100,
+                'time_logs' => $timeLogs->take(100)->map(fn (object $log): array => [
+                    'employee_name' => $label($log->operator_name ?? ''),
+                    'operation_name' => $operationNames->get((int) ($log->operation_id ?? 0), ''),
+                    'started_at' => $label($log->started_at ?? '', 40),
+                    'ended_at' => $label($log->ended_at ?? '', 40),
+                    'minutes' => $this->fixedDecimal($log->minutes ?? '0'),
+                ])->values()->all(),
+            ];
+        } catch (AuthorizationException) {
+            // Omit staff details when payroll permission or branch scope is absent.
+        }
+
+        if (($details['canViewFinance'] ?? false) === true) {
+            $costEntries = collect($details['costs'] ?? []);
+            $wipEntries = collect($details['wipEntries'] ?? []);
+            $result['financial'] = [
+                'currency' => strtoupper($label($details['currency'] ?? '', 3)),
+                'direct_cost_total' => $this->fixedDecimal($details['directCostTotal'] ?? '0'),
+                'direct_cost_by_type' => collect($details['directCostByType'] ?? [])
+                    ->map(fn (mixed $amount, string $type): array => [
+                        'cost_type' => $label($type, 24),
+                        'amount' => $this->fixedDecimal($amount),
+                    ])->values()->all(),
+                'planned_labor_cost' => $this->fixedDecimal($details['plannedLaborCost'] ?? '0'),
+                'planned_overhead_cost' => $this->fixedDecimal($details['plannedOverheadCost'] ?? '0'),
+                'planned_conversion_cost' => $this->fixedDecimal($details['plannedConversionCost'] ?? '0'),
+                'actual_conversion_cost' => $this->fixedDecimal($details['actualConversionCost'] ?? '0'),
+                'conversion_cost_variance' => $this->fixedDecimal($details['conversionCostVariance'] ?? '0'),
+                'wip_debit_total' => $this->fixedDecimal($details['wipDebitTotal'] ?? '0'),
+                'wip_credit_total' => $this->fixedDecimal($details['wipCreditTotal'] ?? '0'),
+                'wip_balance' => $this->fixedDecimal($details['wipBalance'] ?? '0'),
+                'cost_entries_total' => $costEntries->count(),
+                'cost_entries_truncated' => $costEntries->count() > 100,
+                'cost_entries' => $costEntries->take(100)->map(fn (object $entry): array => [
+                    'cost_type' => $label($entry->cost_type ?? '', 24),
+                    'amount' => $this->fixedDecimal($entry->amount ?? '0'),
+                    'currency' => strtoupper($label($entry->currency ?? $details['currency'] ?? '', 3)),
+                ])->values()->all(),
+                'wip_entries_total' => $wipEntries->count(),
+                'wip_entries_truncated' => $wipEntries->count() > 100,
+                'wip_entries' => $wipEntries->take(100)->map(fn (object $entry): array => [
+                    'entry_type' => $label($entry->entry_type ?? '', 24),
+                    'quantity' => $this->fixedDecimal($entry->quantity ?? '0'),
+                    'unit_cost' => $this->fixedDecimal($entry->unit_cost ?? '0'),
+                    'amount' => $this->fixedDecimal($entry->amount ?? '0'),
+                    'currency' => strtoupper($label($entry->currency ?? '', 3)),
+                    'occurred_at' => $label($entry->occurred_at ?? $entry->created_at ?? '', 40),
+                    'reversed_quantity' => $this->fixedDecimal($entry->reversed_quantity ?? '0'),
+                    'reversed_amount' => $this->fixedDecimal($entry->reversed_amount ?? '0'),
+                    'remaining_reversible_quantity' => $this->fixedDecimal($entry->remaining_reversible_quantity ?? '0'),
+                    'remaining_reversible_amount' => $this->fixedDecimal($entry->remaining_reversible_amount ?? '0'),
+                ])->values()->all(),
+            ];
+        }
+
+        return $result;
     }
 
     private function fixedDecimal(mixed $value, int $scale = 4): string
