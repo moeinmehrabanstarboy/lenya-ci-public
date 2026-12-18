@@ -865,3 +865,8 @@
 - No migration, database update or destructive operation. No merge, rebase or cherry-pick. All changes remain on `development`; `main` was not modified.
 - Next: collect a stable exact-head frontend contract, TypeScript/build, SQLite/MySQL and security result after concurrent development pushes settle; then update the user's local WAMP checkout and visually verify each Growth route has one sidebar.
 - Development HEAD before this checkpoint append: `07755ca64a836e68d657fa75de1e83b5bd17f36c`; main rechecked at `0339f608ea3055254128e7008210a1311838a14d`.
+
+
+- Validation follow-up for article-editor code commit `cda226c9c7ff1137cf4bd4977a55116b00d3f69c`: the Growth backend and frontend build both failed because the media-library ternary in `PlatformArticleAdminController::index()` had a trailing comma after `->values()` before the `:` branch. This produced PHP ParseError at line 72; the frontend Wayfinder build failed when artisan route type generation parsed the same controller. The format workflow successfully ran Oxfmt checks but its auto-format push was rejected as non-fast-forward because another commit moved development.
+- Fixed that syntax in `7bea5c965bd8672ad769a13700dae10f123516ee` (`fix(articles): correct media library index syntax`). Exact code fix is on development. At checkpoint time, only the dependency vulnerability audit was queued for this fix commit; PHP/TypeScript/MySQL checks had not rerun yet. Do not claim them passed until a fresh CI run confirms.
+- Main was rechecked at `0339f608ea3055254128e7008210a1311838a14d` and remains unchanged. No force-push, merge, or direct main modification.
