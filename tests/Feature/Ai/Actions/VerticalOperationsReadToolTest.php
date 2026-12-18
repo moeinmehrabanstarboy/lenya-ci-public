@@ -75,7 +75,7 @@ final class VerticalOperationsReadToolTest extends TestCase
 
             $this->assertContains($case['tool_key'], $keys);
             $this->assertContains('vertical.records.read', $keys);
-            $expectedDefinitionCount = in_array($case['business_type'], ['hotel', 'gaming_center'], true) ? 4 : (in_array($case['business_type'], ['restaurant', 'cafe'], true) ? 3 : 2);
+            $expectedDefinitionCount = $case['business_type'] === 'gaming_center' ? 5 : ($case['business_type'] === 'hotel' ? 4 : (in_array($case['business_type'], ['restaurant', 'cafe'], true) ? 3 : 2));
             $this->assertCount($expectedDefinitionCount, $definitions, 'Only the current business profile may expose its own summary, detail and individually authorized aggregate tools.');
 
             $detailDefinition = collect($definitions)->firstWhere('key', 'vertical.records.read');
