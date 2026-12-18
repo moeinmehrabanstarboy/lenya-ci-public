@@ -605,3 +605,8 @@ A persistent sequential orchestration layer is available as `workflow.sequence.p
 ## Manufacturing reference selector read — 2026-12-18
 
 Flame can read bounded, branch-aware selector directories for tracked active products, accessible warehouses, active work centers and work stations, and BOM revisions through `manufacturing.reference_data.read`. The output is a strict allowlist capped at 50 entries per section; internal selector fields are model-only and never shown to the user. Inventory balances, branch IDs, costing, financial accounts, ledger mappings, capacity override internals and employee details are excluded. This reader supplies reference resolution only; it does not authorize reservations, material issues, output postings or production execution.
+
+
+## Manufacturing order-write boundary clarification — 2026-12-18
+
+The reference reader supplies selectors for currently registered manufacturing tools only. It does not itself authorize a production-order create, reserve, schedule, status transition, material issue, output posting or costing action. Flame must inspect the current registered tool catalog and must clearly state when a requested order operation is not exposed. Work-center/station setup and BOM draft operations remain separately approval-gated.
