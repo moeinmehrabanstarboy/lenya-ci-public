@@ -158,6 +158,34 @@ final class ToolProviderIntegrationTest extends TestCase
         $this->assertContains('operations.purchase.draft.create', $keys);
         $this->assertContains('operations.inventory.stocktake.record', $keys);
 
+        $operations = app(SharedOperationsService::class);
+        $partyId = $operations->storeParty($workspace->getKey(), $owner, [
+            'name' => 'تأمین‌کننده ابزارهای آزمون',
+            'type' => 'supplier',
+            'phone' => '09120000000',
+            'email' => 'supplier@example.test',
+        ]);
+
+        $partyDirectoryPreview = $extensions->preview('operations.party.directory.read', [
+            'party_kind' => 'supplier',
+            'page' => 1,
+        ], $context);
+        $partyDirectory = $partyDirectoryPreview['result'];
+
+        $this->assertSame('supplier', $partyDirectory['party_kind']);
+        $this->assertSame(1, $partyDirectory['total']);
+        $this->assertSame(1, $partyDirectory['page']);
+        $this->assertSame(20, $partyDirectory['per_page']);
+        $this->assertCount(1, $partyDirectory['parties']);
+        $this->assertSame((int) $partyId, $partyDirectory['parties'][0]['party_id']);
+        $this->assertSame('تأمین‌کننده ابزارهای آزمون', $partyDirectory['parties'][0]['name']);
+        $this->assertGreaterThan(0, $partyDirectory['parties'][0]['revision']);
+
+        $partyJson = json_encode($partyDirectory, JSON_THROW_ON_ERROR | JSON_UNESCAPED_UNICODE);
+        foreach (['phone', 'email', 'address', 'supplier@example.test', '09120000000'] as $sensitiveValue) {
+            $this->assertStringNotContainsString($sensitiveValue, mb_strtolower($partyJson));
+        }
+
         $preview = $extensions->preview('store.variants.read', [
             'product_id' => $parentProductId,
         ], $context);
@@ -193,6 +221,7 @@ final class ToolProviderIntegrationTest extends TestCase
         $operations->createPurchase($workspace->getKey(), $owner, [
             'warehouse_id' => $warehouseId,
             'currency' => 'IRR',
+            'party_id' => $partyDirectory['parties'][0]['party_id'],
             'idempotency_key' => 'store-ai-purchase-read-order-0001',
             'items' => [[
                 'product_id' => $parentProductId,
