@@ -21,6 +21,7 @@ use App\Services\Payroll\PayrollAuthorization;
 use App\Services\Payroll\PayrollTimeEntryService;
 use App\Services\Projects\ProjectAccountingService;
 use App\Services\Workspaces\BuildVerticalOperationalReport;
+use App\Services\Workspaces\BranchOperationTransferService;
 use App\Services\Workspaces\CreateBranch;
 use App\Services\Workspaces\ManageBranchMembers;
 use App\Services\Workspaces\UpdateBranch;
@@ -53,6 +54,7 @@ final class ActionsToolProvider implements ExecutableAiToolProvider
         private readonly PayrollTimeEntryService $payrollTimeEntries,
         private readonly ProjectAccountingService $projects,
         private readonly CreateBranch $createBranch,
+        private readonly BranchOperationTransferService $branchTransfers,
         private readonly ManageBranchMembers $branchMembers,
         private readonly UpdateBranch $updateBranch,
         private readonly CurrentTenant $currentTenant,
@@ -1833,6 +1835,60 @@ final class ActionsToolProvider implements ExecutableAiToolProvider
                 ],
             ],
             [
+                'key' => 'workspace.branch.transfers.read',
+                'version' => '1.0.0',
+                'description' => 'Read a bounded status summary of branch inventory transfers for an exact branch selected from workspace.branches.read. The domain service rechecks branch and workspace access. Return status, branch labels, timestamps and item count only; omit references, reasons, notes, internal IDs and item-level financial data.',
+                'operation' => 'read',
+                'permissions' => ['operations.view'],
+                'allowed_roles' => ['owner', 'admin', 'manager'],
+                'scope' => 'workspace',
+                'sensitivity' => 'business_operational',
+                'requires_approval' => false,
+                'timeout_ms' => 15_000,
+                'rate_limit_per_minute' => 8,
+                'idempotency' => 'not_required',
+                'input_schema' => [
+                    'type' => 'object',
+                    'additionalProperties' => false,
+                    'required' => ['branch_id'],
+                    'properties' => [
+                        'branch_id' => ['type' => 'integer', 'minimum' => 1],
+                    ],
+                ],
+                'output_schema' => [
+                    'type' => 'object',
+                    'additionalProperties' => false,
+                    'required' => ['branch_name', 'total', 'current_page', 'last_page', 'has_more', 'transfers'],
+                    'properties' => [
+                        'branch_name' => ['type' => 'string', 'maxLength' => 150],
+                        'total' => ['type' => 'integer', 'minimum' => 0],
+                        'current_page' => ['type' => 'integer', 'minimum' => 1],
+                        'last_page' => ['type' => 'integer', 'minimum' => 1],
+                        'has_more' => ['type' => 'boolean'],
+                        'transfers' => [
+                            'type' => 'array',
+                            'maxItems' => 15,
+                            'items' => [
+                                'type' => 'object',
+                                'additionalProperties' => false,
+                                'required' => ['status', 'source_branch', 'destination_branch', 'created_at', 'item_count'],
+                                'properties' => [
+                                    'status' => ['type' => 'string', 'maxLength' => 32],
+                                    'source_branch' => ['type' => 'string', 'maxLength' => 150],
+                                    'destination_branch' => ['type' => 'string', 'maxLength' => 150],
+                                    'created_at' => ['type' => 'string', 'maxLength' => 40],
+                                    'requested_at' => ['type' => ['string', 'null'], 'maxLength' => 40],
+                                    'shipped_at' => ['type' => ['string', 'null'], 'maxLength' => 40],
+                                    'received_at' => ['type' => ['string', 'null'], 'maxLength' => 40],
+                                    'completed_at' => ['type' => ['string', 'null'], 'maxLength' => 40],
+                                    'item_count' => ['type' => 'integer', 'minimum' => 0],
+                                ],
+                            ],
+                        ],
+                    ],
+                ],
+            ],
+            [
                 'key' => 'workspace.branch.staff.read',
                 'version' => '1.0.0',
                 'description' => 'Read the active staff roster for one authorized branch. The existing branch-members service enforces membership scope; account identifiers and email addresses are excluded.',
@@ -2036,6 +2092,7 @@ final class ActionsToolProvider implements ExecutableAiToolProvider
             'finance.cheques.summary.read' => $this->previewFinanceChequeSummary($trustedContext),
             'workspace.payroll.time.entries.summary.read' => $this->previewWorkspacePayrollTimeEntries($trustedContext),
             'workspace.branches.read' => $this->previewWorkspaceBranches($trustedContext),
+            'workspace.branch.transfers.read' => $this->previewBranchTransfers($arguments, $trustedContext),
             'workspace.branch.staff.read' => $this->previewWorkspaceBranchStaff($arguments, $trustedContext),
             'operations.party.directory.read' => $this->previewOperationsPartyDirectory($arguments, $trustedContext),
             'operations.cash.shifts.read' => $this->previewOperationsCashShifts($trustedContext),
@@ -2412,6 +2469,53 @@ final class ActionsToolProvider implements ExecutableAiToolProvider
     /** @param array<string, mixed> $trustedContext
      *  @return array<string, mixed>
      */
+
+    /** @param array<string, mixed> $arguments
+     *  @param array<string, mixed> $trustedContext
+     *  @return array<string, mixed>
+     */
+    private function previewBranchTransfers(array $arguments, array $trustedContext): array
+    {
+        [$actor, $tenant, $workspace] = $this->trustedModels($trustedContext);
+        $this->assertCurrentWorkspace($workspace);
+
+        $branchId = (int) ($arguments['branch_id'] ?? 0);
+        if ($branchId < 1) {
+            throw ValidationException::withMessages([
+                'branch_id' => 'یک شعبه معتبر را از فهرست شعب مجاز انتخاب کنید.',
+            ]);
+        }
+
+        $branch = Branch::query()
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->whereKey($branchId)
+            ->firstOrFail();
+
+        $data = $this->branchTransfers->pageData($branch, $actor);
+        $paginator = $data['transfers'];
+        $transfers = collect($paginator->items())->map(static fn (object $transfer): array => [
+            'status' => (string) $transfer->status,
+            'source_branch' => mb_substr((string) $transfer->source_branch_name, 0, 150, 'UTF-8'),
+            'destination_branch' => mb_substr((string) $transfer->destination_branch_name, 0, 150, 'UTF-8'),
+            'created_at' => (string) $transfer->created_at,
+            'requested_at' => $transfer->requested_at === null ? null : (string) $transfer->requested_at,
+            'shipped_at' => $transfer->shipped_at === null ? null : (string) $transfer->shipped_at,
+            'received_at' => $transfer->received_at === null ? null : (string) $transfer->received_at,
+            'completed_at' => $transfer->completed_at === null ? null : (string) $transfer->completed_at,
+            'item_count' => is_countable($transfer->items ?? null) ? count($transfer->items) : 0,
+        ])->values()->all();
+
+        return [
+            'branch_name' => mb_substr((string) data_get($data, 'branch.name'), 0, 150, 'UTF-8'),
+            'total' => (int) $paginator->total(),
+            'current_page' => (int) $paginator->currentPage(),
+            'last_page' => max(1, (int) $paginator->lastPage()),
+            'has_more' => $paginator->hasMorePages(),
+            'transfers' => $transfers,
+        ];
+    }
+
     private function previewWorkspaceMemberDirectory(array $trustedContext): array
     {
         [, $tenant, $workspace] = $this->trustedModels($trustedContext);
