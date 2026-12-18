@@ -9,7 +9,7 @@
 
 This is the page-level traceability baseline for Flame's application intelligence work. It records every route page source file found under `resources/js/pages` and separates navigation, read access and executable business operations. A listed page is **not** considered AI-covered merely because it can be opened or appears in the navigation tool.
 
-The repository tree contains **132 TSX/JSX files** under the pages directory. One is the shared `workspaces/payroll/components.tsx` module rather than a route page, leaving **131 page modules** in this inventory. The latest broader route baseline remains 29 route files / 545 direct route declarations / 69 AI navigation destinations. These are source inventory counts, not a feature-completion claim.
+The repository tree contains **132 TSX/JSX files** under the pages directory. One is the shared `workspaces/payroll/components.tsx` module rather than a route page, leaving **131 page modules** in this inventory. The latest broader route baseline remains 29 route files / 545 direct route declarations / 85 AI navigation destinations. These are source inventory counts, not a feature-completion claim.
 
 ## Current AI coverage summary
 
@@ -219,3 +219,8 @@ At this revision, this file is an inventory baseline. **No claim is made that al
 ## Application map supplied to Flame — 2026-12-18
 
 The assistant now receives an authorized destination map for the active private account or Workspace. It contains only route keys and user-facing labels selected by the navigation registry, plus non-sensitive Workspace context. It is not a substitute for reading page data or performing actions; those still require registered tools, permissions and the normal approval lifecycle. The 131-page inventory is still a page-by-page audit baseline, not a fully completed integration claim.
+
+
+## Recently mapped destinations — 2026-12-18
+
+New page-map entries cover Store orders, customers, suppliers, reports and purchase payments; Operations catalog, parties, cash register and POS; Payroll components, time entries, corrections and contract revisions; and Hospitality, Restaurant and Gaming reports. The map contains 74 Workspace destinations and 11 private-account destinations after profile/permission/branch filtering. This is navigation discovery only and does not change the page-operation audit status.
