@@ -30,6 +30,8 @@ final class VerticalOperationsActionToolProvider implements ExecutableAiToolProv
         'restaurant.dining_table.update' => ['module' => 'restaurant', 'permission' => 'restaurant.manage', 'service' => 'restaurant', 'title' => 'ویرایش میز رستوران'],
         'restaurant.dining_table.transition' => ['module' => 'restaurant', 'permission' => 'restaurant.manage', 'service' => 'restaurant', 'title' => 'تغییر وضعیت عملیاتی میز'],
         'gaming.station.create' => ['module' => 'gaming', 'permission' => 'gaming.manage', 'service' => 'gaming', 'title' => 'ایجاد ایستگاه بازی'],
+        'gaming.station.update' => ['module' => 'gaming', 'permission' => 'gaming.manage', 'service' => 'gaming', 'title' => 'ویرایش ایستگاه بازی'],
+        'gaming.station.transition' => ['module' => 'gaming', 'permission' => 'gaming.manage', 'service' => 'gaming', 'title' => 'تغییر وضعیت ایستگاه بازی'],
         'hospitality.rate.create' => ['module' => 'hospitality', 'permission' => 'hospitality.manage', 'service' => 'hospitality', 'title' => 'ایجاد تعرفه اقامت'],
         'restaurant.menu_category.create' => ['module' => 'restaurant', 'permission' => 'restaurant.manage', 'service' => 'restaurant', 'title' => 'ایجاد دسته‌بندی منو'],
         'restaurant.menu_item.create' => ['module' => 'restaurant', 'permission' => 'restaurant.manage', 'service' => 'restaurant', 'title' => 'ایجاد آیتم منو'],
@@ -129,6 +131,8 @@ final class VerticalOperationsActionToolProvider implements ExecutableAiToolProv
             'restaurant.dining_table.update' => $this->diningTablePreviewSubject($tenant, $workspace, $branchId, $arguments, true),
             'restaurant.dining_table.transition' => $this->diningTablePreviewSubject($tenant, $workspace, $branchId, $arguments, false),
             'gaming.station.create' => (string) $arguments['name'],
+            'gaming.station.update' => $this->gamingStationPreviewSubject($tenant, $workspace, $branchId, $arguments, true),
+            'gaming.station.transition' => $this->gamingStationPreviewSubject($tenant, $workspace, $branchId, $arguments, false),
             'hospitality.rate.create' => (string) $arguments['name'],
             'restaurant.menu_category.create' => (string) $arguments['name'],
             'restaurant.menu_item.create' => (string) $arguments['name'],
@@ -216,6 +220,37 @@ final class VerticalOperationsActionToolProvider implements ExecutableAiToolProv
                 return (int) $arguments['table_id'];
             })(),
             'gaming.station.create' => $this->gaming->createStation($workspaceId, $branchId, $actor, [...$arguments, 'idempotency_key' => $key]),
+            'gaming.station.update' => (function () use ($workspaceId, $branchId, $actor, $arguments, $key): int {
+                $this->gaming->updateStation(
+                    $workspaceId,
+                    $branchId,
+                    (int) $arguments['station_id'],
+                    $actor,
+                    (int) $arguments['expected_revision'],
+                    [
+                        'name' => (string) $arguments['name'],
+                        'device_type' => (string) $arguments['device_type'],
+                        'capacity' => (int) $arguments['capacity'],
+                        'idempotency_key' => $key,
+                    ],
+                );
+
+                return (int) $arguments['station_id'];
+            })(),
+            'gaming.station.transition' => (function () use ($workspaceId, $branchId, $actor, $arguments, $key): int {
+                $this->gaming->transitionStationStatus(
+                    $workspaceId,
+                    $branchId,
+                    (int) $arguments['station_id'],
+                    $actor,
+                    (int) $arguments['expected_revision'],
+                    (string) $arguments['next_status'],
+                    (string) $arguments['reason'],
+                    $key,
+                );
+
+                return (int) $arguments['station_id'];
+            })(),
             'hospitality.rate.create' => $this->hospitality->createRate($workspaceId, $branchId, $actor, $arguments),
             'restaurant.menu_category.create' => $this->restaurant->createMenuCategory($workspaceId, $branchId, $actor, (string) $arguments['name'], (int) ($arguments['sort_order'] ?? 0)),
             'restaurant.menu_item.create' => $this->restaurant->createMenuItem($workspaceId, $branchId, $actor, $arguments),
@@ -268,6 +303,8 @@ final class VerticalOperationsActionToolProvider implements ExecutableAiToolProv
             'hospitality.room.create' => (string) $arguments['room_number'],
             'hospitality.housekeeping.task.create' => (string) $arguments['title'],
             'restaurant.dining_table.create', 'restaurant.dining_table.update' => (string) $arguments['table_number'],
+            'gaming.station.update' => (string) $arguments['name'],
+            'gaming.station.transition' => 'ایستگاه شماره '.(int) $recordId,
             'restaurant.dining_table.transition' => 'میز شماره '.(int) $recordId,
             'hospitality.rate.create' => (string) $arguments['name'],
             'restaurant.menu_category.create' => (string) $arguments['name'],
@@ -294,6 +331,44 @@ final class VerticalOperationsActionToolProvider implements ExecutableAiToolProv
         ];
     }
 
+
+
+    private function gamingStationPreviewSubject(Tenant $tenant, Workspace $workspace, int $branchId, array $arguments, bool $updating): string
+    {
+        $stationId = (int) ($arguments['station_id'] ?? 0);
+        $station = DB::table('gaming_stations')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('branch_id', $branchId)
+            ->where('id', $stationId)
+            ->first();
+
+        if (! $station) {
+            throw ValidationException::withMessages(['station_id' => 'ایستگاه انتخاب‌شده در شعبه فعال وجود ندارد.']);
+        }
+
+        if ((int) $station->revision !== (int) ($arguments['expected_revision'] ?? 0)) {
+            throw ValidationException::withMessages(['expected_revision' => 'نسخه ایستگاه تغییر کرده است؛ فهرست را تازه‌سازی کنید.']);
+        }
+
+        if ($updating && ! in_array((string) $station->status, ['available', 'needs_review', 'out_of_service'], true)) {
+            throw ValidationException::withMessages(['station_id' => 'فقط ایستگاه بدون نشست فعال قابل ویرایش است.']);
+        }
+
+        if (! $updating) {
+            $allowed = match ($station->status) {
+                'available' => ['needs_review'],
+                'needs_review' => ['available', 'out_of_service'],
+                'out_of_service' => ['available'],
+                default => [],
+            };
+            if (! in_array((string) ($arguments['next_status'] ?? ''), $allowed, true)) {
+                throw ValidationException::withMessages(['next_status' => 'انتقال وضعیت انتخاب‌شده برای این ایستگاه مجاز نیست.']);
+            }
+        }
+
+        return mb_substr((string) $station->name, 0, 120, 'UTF-8');
+    }
 
     private function diningTablePreviewSubject(Tenant $tenant, Workspace $workspace, int $branchId, array $arguments, bool $updating): string
     {
@@ -397,8 +472,507 @@ final class VerticalOperationsActionToolProvider implements ExecutableAiToolProv
                 'required' => ['name', 'device_type', 'capacity'],
                 'properties' => [
                     'name' => ['type' => 'string', 'minLength' => 1, 'maxLength' => 120],
+                    'device_type' => ['type' => 'string', 'pattern' => '^[a-z][a-z0-9_-]{1,39}
+            'hospitality.rate.create' => [
+                'required' => ['room_type_id', 'name', 'nightly_rate', 'valid_from', 'minimum_nights', 'max_occupancy'],
+                'properties' => [
+                    'room_type_id' => ['type' => 'integer', 'minimum' => 1],
+                    'name' => ['type' => 'string', 'minLength' => 1, 'maxLength' => 120],
+                    'nightly_rate' => ['type' => 'string', 'pattern' => '^[0-9]{1,16}(?:\\.[0-9]{1,4})?$'],
+                    'valid_from' => ['type' => 'string', 'format' => 'date'],
+                    'valid_until' => ['type' => 'string', 'format' => 'date'],
+                    'minimum_nights' => ['type' => 'integer', 'minimum' => 1, 'maximum' => 365],
+                    'max_occupancy' => ['type' => 'integer', 'minimum' => 1, 'maximum' => 300],
+                ],
+            ],
+            'restaurant.menu_category.create' => [
+                'required' => ['name'],
+                'properties' => [
+                    'name' => ['type' => 'string', 'minLength' => 1, 'maxLength' => 120],
+                    'sort_order' => ['type' => 'integer', 'minimum' => 0, 'maximum' => 10000],
+                ],
+            ],
+            'restaurant.menu_item.create' => [
+                'required' => ['category_id', 'name', 'price'],
+                'properties' => [
+                    'category_id' => ['type' => 'integer', 'minimum' => 1],
+                    'name' => ['type' => 'string', 'minLength' => 1, 'maxLength' => 180],
+                    'price' => ['type' => 'string', 'pattern' => '^[0-9]{1,16}(?:\\.[0-9]{1,4})?$'],
+                    'description' => ['type' => 'string', 'maxLength' => 1000],
+                ],
+            ],
+            'restaurant.menu_item.update' => [
+                'required' => ['item_id', 'expected_revision', 'category_id', 'name', 'price'],
+                'properties' => [
+                    'item_id' => ['type' => 'integer', 'minimum' => 1],
+                    'expected_revision' => ['type' => 'integer', 'minimum' => 1],
+                    'category_id' => ['type' => 'integer', 'minimum' => 1],
+                    'name' => ['type' => 'string', 'minLength' => 1, 'maxLength' => 180],
+                    'price' => ['type' => 'string', 'pattern' => '^[0-9]{1,16}(?:\\.[0-9]{1,4})?$'],
+                    'description' => ['type' => 'string', 'maxLength' => 1000],
+                ],
+            ],
+            'gaming.tariff.create' => [
+                'required' => ['name', 'device_type', 'rate_amount', 'billing_unit_minutes', 'minimum_units', 'currency'],
+                'properties' => [
+                    'name' => ['type' => 'string', 'minLength' => 1, 'maxLength' => 120],
                     'device_type' => ['type' => 'string', 'pattern' => '^[a-z][a-z0-9_-]{1,39}$'],
+                    'rate_amount' => ['type' => 'string', 'pattern' => '^[0-9]{1,16}(?:\\.[0-9]{1,4})?$'],
+                    'billing_unit_minutes' => ['type' => 'integer', 'minimum' => 1, 'maximum' => 1440],
+                    'minimum_units' => ['type' => 'integer', 'minimum' => 1, 'maximum' => 1000],
+                    'currency' => ['type' => 'string', 'pattern' => '^[A-Z]{3}$'],
+                ],
+            ],
+            'gaming.time_package.create' => [
+                'required' => ['tariff_id', 'name', 'included_minutes', 'package_price'],
+                'properties' => [
+                    'tariff_id' => ['type' => 'integer', 'minimum' => 1],
+                    'name' => ['type' => 'string', 'minLength' => 1, 'maxLength' => 120],
+                    'included_minutes' => ['type' => 'integer', 'minimum' => 1, 'maximum' => 1440],
+                    'package_price' => ['type' => 'string', 'pattern' => '^[0-9]{1,16}(?:\\.[0-9]{1,4})?$'],
+                ],
+            ],
+            'gaming.catalog_service.create' => [
+                'required' => ['name', 'category', 'unit_name', 'unit_price'],
+                'properties' => [
+                    'name' => ['type' => 'string', 'minLength' => 1, 'maxLength' => 120],
+                    'category' => ['type' => 'string', 'enum' => ['food', 'drink', 'accessory', 'rental', 'other']],
+                    'unit_name' => ['type' => 'string', 'minLength' => 1, 'maxLength' => 24],
+                    'unit_price' => ['type' => 'string', 'pattern' => '^[0-9]{1,16}(?:\\.[0-9]{1,4})?$'],
+                ],
+            ],
+            'restaurant.reservation.create' => [
+                'required' => ['guest_name', 'party_size', 'starts_at', 'ends_at'],
+                'properties' => [
+                    'guest_name' => ['type' => 'string', 'minLength' => 1, 'maxLength' => 160],
+                    'contact' => ['type' => 'string', 'maxLength' => 80],
+                    'party_size' => ['type' => 'integer', 'minimum' => 1, 'maximum' => 100],
+                    'area_id' => ['type' => 'integer', 'minimum' => 1],
+                    'starts_at' => ['type' => 'string', 'format' => 'date-time'],
+                    'ends_at' => ['type' => 'string', 'format' => 'date-time'],
+                    'source' => ['type' => 'string', 'enum' => ['direct', 'web', 'phone']],
+                ],
+            ],
+            'gaming.reservation.create' => [
+                'required' => ['guest_name', 'device_type', 'party_size', 'duration_minutes', 'starts_at'],
+                'properties' => [
+                    'guest_name' => ['type' => 'string', 'minLength' => 1, 'maxLength' => 160],
+                    'contact' => ['type' => 'string', 'maxLength' => 80],
+                    'device_type' => ['type' => 'string', 'pattern' => '^[a-z][a-z0-9_-]{1,39}$'],
+                    'party_size' => ['type' => 'integer', 'minimum' => 1, 'maximum' => 50],
+                    'duration_minutes' => ['type' => 'integer', 'minimum' => 1, 'maximum' => 1440],
+                    'starts_at' => ['type' => 'string', 'format' => 'date-time'],
+                    'preferred_station_id' => ['type' => 'integer', 'minimum' => 1],
+                ],
+            ],
+            'restaurant.waitlist.create' => [
+                'required' => ['guest_name', 'party_size'],
+                'properties' => [
+                    'guest_name' => ['type' => 'string', 'minLength' => 1, 'maxLength' => 160],
+                    'contact' => ['type' => 'string', 'maxLength' => 80],
+                    'party_size' => ['type' => 'integer', 'minimum' => 1, 'maximum' => 100],
+                    'area_id' => ['type' => 'integer', 'minimum' => 1],
+                ],
+            ],
+            'gaming.waitlist.create' => [
+                'required' => ['guest_name', 'device_type', 'party_size'],
+                'properties' => [
+                    'guest_name' => ['type' => 'string', 'minLength' => 1, 'maxLength' => 160],
+                    'contact' => ['type' => 'string', 'maxLength' => 80],
+                    'device_type' => ['type' => 'string', 'pattern' => '^[a-z][a-z0-9_-]{1,39}$'],
+                    'party_size' => ['type' => 'integer', 'minimum' => 1, 'maximum' => 50],
+                ],
+            ],
+            'hospitality.housekeeping.task.transition' => [
+                'required' => ['task_id', 'expected_revision', 'next_status', 'reason'],
+                'properties' => [
+                    'task_id' => ['type' => 'integer', 'minimum' => 1],
+                    'expected_revision' => ['type' => 'integer', 'minimum' => 1],
+                    'next_status' => ['type' => 'string', 'enum' => ['in_progress', 'inspection', 'completed']],
+                    'reason' => ['type' => 'string', 'minLength' => 1, 'maxLength' => 500],
+                ],
+            ],
+            'restaurant.waitlist.transition' => [
+                'required' => ['entry_id', 'expected_revision', 'next_status', 'reason'],
+                'properties' => [
+                    'entry_id' => ['type' => 'integer', 'minimum' => 1],
+                    'expected_revision' => ['type' => 'integer', 'minimum' => 1],
+                    'next_status' => ['type' => 'string', 'enum' => ['ready', 'cancelled']],
+                    'reason' => ['type' => 'string', 'minLength' => 1, 'maxLength' => 500],
+                ],
+            ],
+            'gaming.waitlist.transition' => [
+                'required' => ['entry_id', 'expected_revision', 'next_status', 'reason'],
+                'properties' => [
+                    'entry_id' => ['type' => 'integer', 'minimum' => 1],
+                    'expected_revision' => ['type' => 'integer', 'minimum' => 1],
+                    'next_status' => ['type' => 'string', 'enum' => ['ready', 'cancelled']],
+                    'reason' => ['type' => 'string', 'minLength' => 1, 'maxLength' => 500],
+                ],
+            ],
+        ];
+
+        $schema = $schemas[$key] ?? throw new AuthorizationException('The requested vertical action is unavailable.');
+
+        return [
+            'type' => 'object',
+            'additionalProperties' => false,
+            'required' => $schema['required'],
+            'properties' => $schema['properties'],
+        ];
+    }
+
+    /** @param array<string, mixed> $trustedContext
+     * @return array{0: User, 1: Tenant, 2: Workspace}|null
+     */
+    private function workspaceScope(array $trustedContext): ?array
+    {
+        $actor = $trustedContext['user'] ?? null;
+        $tenant = $trustedContext['tenant'] ?? null;
+        $workspace = $trustedContext['workspace'] ?? null;
+
+        if (
+            ($trustedContext['conversation_scope'] ?? null) !== 'workspace'
+            || ! $actor instanceof User
+            || ! $tenant instanceof Tenant
+            || ! $workspace instanceof Workspace
+            || (int) $workspace->tenant_id !== (int) $tenant->getKey()
+            || $this->tenantContext->id() !== (int) $tenant->getKey()
+            || $this->workspaceContext->id() !== (int) $workspace->getKey()
+            || ! $workspace->isBusiness()
+            || $workspace->isArchived()
+        ) {
+            return null;
+        }
+
+        return [$actor, $tenant, $workspace];
+    }
+
+    /** @param array<string, mixed> $trustedContext
+     * @return array{0: User, 1: Tenant, 2: Workspace}
+     */
+    private function workspaceScopeOrFail(array $trustedContext): array
+    {
+        return $this->workspaceScope($trustedContext)
+            ?? throw new AuthorizationException('A trusted active business workspace is required.');
+    }
+
+    private function branchId(string $service, int $workspaceId, User $actor): ?int
+    {
+        $id = match ($service) {
+            'hospitality' => $this->hospitality->workspaceEntryBranchId($workspaceId, $actor),
+            'restaurant' => $this->restaurant->workspaceEntryBranchId($workspaceId, $actor),
+            'gaming' => $this->gaming->workspaceEntryBranchId($workspaceId, $actor),
+            default => null,
+        };
+
+        return $id === null ? null : (int) $id;
+    }
+
+    /** @param array<string, mixed> $trustedContext */
+    private function actionIdempotencyKey(array $trustedContext): string
+    {
+        $publicId = $trustedContext['action_public_id'] ?? null;
+        if (! is_string($publicId) || preg_match('/^[0-9a-f-]{36}$/i', $publicId) !== 1) {
+            throw new AuthorizationException('A trusted action identity is required for write execution.');
+        }
+
+        return 'ai-action:'.$publicId;
+    }
+
+    /** @return array<string, mixed> */
+    private function previewSchema(): array
+    {
+        return [
+            'type' => 'object',
+            'additionalProperties' => false,
+            'required' => ['operation', 'workspace_name', 'subject_name', 'summary'],
+            'properties' => [
+                'operation' => ['type' => 'string', 'maxLength' => 100],
+                'workspace_name' => ['type' => 'string', 'maxLength' => 180],
+                'subject_name' => ['type' => 'string', 'maxLength' => 180],
+                'summary' => ['type' => 'string', 'maxLength' => 400],
+            ],
+        ];
+    }
+
+    /** @return array<string, mixed> */
+    private function outputSchema(): array
+    {
+        return [
+            'type' => 'object',
+            'additionalProperties' => false,
+            'required' => ['record_id', 'name', 'kind', 'status'],
+            'properties' => [
+                'record_id' => ['type' => 'integer', 'minimum' => 1],
+                'name' => ['type' => 'string', 'maxLength' => 180],
+                'kind' => ['type' => 'string', 'enum' => ['hospitality', 'restaurant', 'gaming', 'reservation']],
+                'status' => ['type' => 'string', 'enum' => ['created', 'pending', 'waiting', 'updated']],
+            ],
+        ];
+    }
+}
+],
                     'capacity' => ['type' => 'integer', 'minimum' => 1, 'maximum' => 50],
+                ],
+            ],
+            'gaming.station.update' => [
+                'required' => ['station_id', 'expected_revision', 'name', 'device_type', 'capacity'],
+                'properties' => [
+                    'station_id' => ['type' => 'integer', 'minimum' => 1],
+                    'expected_revision' => ['type' => 'integer', 'minimum' => 1],
+                    'name' => ['type' => 'string', 'minLength' => 1, 'maxLength' => 120],
+                    'device_type' => ['type' => 'string', 'pattern' => '^[a-z][a-z0-9_-]{1,39}
+            'hospitality.rate.create' => [
+                'required' => ['room_type_id', 'name', 'nightly_rate', 'valid_from', 'minimum_nights', 'max_occupancy'],
+                'properties' => [
+                    'room_type_id' => ['type' => 'integer', 'minimum' => 1],
+                    'name' => ['type' => 'string', 'minLength' => 1, 'maxLength' => 120],
+                    'nightly_rate' => ['type' => 'string', 'pattern' => '^[0-9]{1,16}(?:\\.[0-9]{1,4})?$'],
+                    'valid_from' => ['type' => 'string', 'format' => 'date'],
+                    'valid_until' => ['type' => 'string', 'format' => 'date'],
+                    'minimum_nights' => ['type' => 'integer', 'minimum' => 1, 'maximum' => 365],
+                    'max_occupancy' => ['type' => 'integer', 'minimum' => 1, 'maximum' => 300],
+                ],
+            ],
+            'restaurant.menu_category.create' => [
+                'required' => ['name'],
+                'properties' => [
+                    'name' => ['type' => 'string', 'minLength' => 1, 'maxLength' => 120],
+                    'sort_order' => ['type' => 'integer', 'minimum' => 0, 'maximum' => 10000],
+                ],
+            ],
+            'restaurant.menu_item.create' => [
+                'required' => ['category_id', 'name', 'price'],
+                'properties' => [
+                    'category_id' => ['type' => 'integer', 'minimum' => 1],
+                    'name' => ['type' => 'string', 'minLength' => 1, 'maxLength' => 180],
+                    'price' => ['type' => 'string', 'pattern' => '^[0-9]{1,16}(?:\\.[0-9]{1,4})?$'],
+                    'description' => ['type' => 'string', 'maxLength' => 1000],
+                ],
+            ],
+            'restaurant.menu_item.update' => [
+                'required' => ['item_id', 'expected_revision', 'category_id', 'name', 'price'],
+                'properties' => [
+                    'item_id' => ['type' => 'integer', 'minimum' => 1],
+                    'expected_revision' => ['type' => 'integer', 'minimum' => 1],
+                    'category_id' => ['type' => 'integer', 'minimum' => 1],
+                    'name' => ['type' => 'string', 'minLength' => 1, 'maxLength' => 180],
+                    'price' => ['type' => 'string', 'pattern' => '^[0-9]{1,16}(?:\\.[0-9]{1,4})?$'],
+                    'description' => ['type' => 'string', 'maxLength' => 1000],
+                ],
+            ],
+            'gaming.tariff.create' => [
+                'required' => ['name', 'device_type', 'rate_amount', 'billing_unit_minutes', 'minimum_units', 'currency'],
+                'properties' => [
+                    'name' => ['type' => 'string', 'minLength' => 1, 'maxLength' => 120],
+                    'device_type' => ['type' => 'string', 'pattern' => '^[a-z][a-z0-9_-]{1,39}$'],
+                    'rate_amount' => ['type' => 'string', 'pattern' => '^[0-9]{1,16}(?:\\.[0-9]{1,4})?$'],
+                    'billing_unit_minutes' => ['type' => 'integer', 'minimum' => 1, 'maximum' => 1440],
+                    'minimum_units' => ['type' => 'integer', 'minimum' => 1, 'maximum' => 1000],
+                    'currency' => ['type' => 'string', 'pattern' => '^[A-Z]{3}$'],
+                ],
+            ],
+            'gaming.time_package.create' => [
+                'required' => ['tariff_id', 'name', 'included_minutes', 'package_price'],
+                'properties' => [
+                    'tariff_id' => ['type' => 'integer', 'minimum' => 1],
+                    'name' => ['type' => 'string', 'minLength' => 1, 'maxLength' => 120],
+                    'included_minutes' => ['type' => 'integer', 'minimum' => 1, 'maximum' => 1440],
+                    'package_price' => ['type' => 'string', 'pattern' => '^[0-9]{1,16}(?:\\.[0-9]{1,4})?$'],
+                ],
+            ],
+            'gaming.catalog_service.create' => [
+                'required' => ['name', 'category', 'unit_name', 'unit_price'],
+                'properties' => [
+                    'name' => ['type' => 'string', 'minLength' => 1, 'maxLength' => 120],
+                    'category' => ['type' => 'string', 'enum' => ['food', 'drink', 'accessory', 'rental', 'other']],
+                    'unit_name' => ['type' => 'string', 'minLength' => 1, 'maxLength' => 24],
+                    'unit_price' => ['type' => 'string', 'pattern' => '^[0-9]{1,16}(?:\\.[0-9]{1,4})?$'],
+                ],
+            ],
+            'restaurant.reservation.create' => [
+                'required' => ['guest_name', 'party_size', 'starts_at', 'ends_at'],
+                'properties' => [
+                    'guest_name' => ['type' => 'string', 'minLength' => 1, 'maxLength' => 160],
+                    'contact' => ['type' => 'string', 'maxLength' => 80],
+                    'party_size' => ['type' => 'integer', 'minimum' => 1, 'maximum' => 100],
+                    'area_id' => ['type' => 'integer', 'minimum' => 1],
+                    'starts_at' => ['type' => 'string', 'format' => 'date-time'],
+                    'ends_at' => ['type' => 'string', 'format' => 'date-time'],
+                    'source' => ['type' => 'string', 'enum' => ['direct', 'web', 'phone']],
+                ],
+            ],
+            'gaming.reservation.create' => [
+                'required' => ['guest_name', 'device_type', 'party_size', 'duration_minutes', 'starts_at'],
+                'properties' => [
+                    'guest_name' => ['type' => 'string', 'minLength' => 1, 'maxLength' => 160],
+                    'contact' => ['type' => 'string', 'maxLength' => 80],
+                    'device_type' => ['type' => 'string', 'pattern' => '^[a-z][a-z0-9_-]{1,39}$'],
+                    'party_size' => ['type' => 'integer', 'minimum' => 1, 'maximum' => 50],
+                    'duration_minutes' => ['type' => 'integer', 'minimum' => 1, 'maximum' => 1440],
+                    'starts_at' => ['type' => 'string', 'format' => 'date-time'],
+                    'preferred_station_id' => ['type' => 'integer', 'minimum' => 1],
+                ],
+            ],
+            'restaurant.waitlist.create' => [
+                'required' => ['guest_name', 'party_size'],
+                'properties' => [
+                    'guest_name' => ['type' => 'string', 'minLength' => 1, 'maxLength' => 160],
+                    'contact' => ['type' => 'string', 'maxLength' => 80],
+                    'party_size' => ['type' => 'integer', 'minimum' => 1, 'maximum' => 100],
+                    'area_id' => ['type' => 'integer', 'minimum' => 1],
+                ],
+            ],
+            'gaming.waitlist.create' => [
+                'required' => ['guest_name', 'device_type', 'party_size'],
+                'properties' => [
+                    'guest_name' => ['type' => 'string', 'minLength' => 1, 'maxLength' => 160],
+                    'contact' => ['type' => 'string', 'maxLength' => 80],
+                    'device_type' => ['type' => 'string', 'pattern' => '^[a-z][a-z0-9_-]{1,39}$'],
+                    'party_size' => ['type' => 'integer', 'minimum' => 1, 'maximum' => 50],
+                ],
+            ],
+            'hospitality.housekeeping.task.transition' => [
+                'required' => ['task_id', 'expected_revision', 'next_status', 'reason'],
+                'properties' => [
+                    'task_id' => ['type' => 'integer', 'minimum' => 1],
+                    'expected_revision' => ['type' => 'integer', 'minimum' => 1],
+                    'next_status' => ['type' => 'string', 'enum' => ['in_progress', 'inspection', 'completed']],
+                    'reason' => ['type' => 'string', 'minLength' => 1, 'maxLength' => 500],
+                ],
+            ],
+            'restaurant.waitlist.transition' => [
+                'required' => ['entry_id', 'expected_revision', 'next_status', 'reason'],
+                'properties' => [
+                    'entry_id' => ['type' => 'integer', 'minimum' => 1],
+                    'expected_revision' => ['type' => 'integer', 'minimum' => 1],
+                    'next_status' => ['type' => 'string', 'enum' => ['ready', 'cancelled']],
+                    'reason' => ['type' => 'string', 'minLength' => 1, 'maxLength' => 500],
+                ],
+            ],
+            'gaming.waitlist.transition' => [
+                'required' => ['entry_id', 'expected_revision', 'next_status', 'reason'],
+                'properties' => [
+                    'entry_id' => ['type' => 'integer', 'minimum' => 1],
+                    'expected_revision' => ['type' => 'integer', 'minimum' => 1],
+                    'next_status' => ['type' => 'string', 'enum' => ['ready', 'cancelled']],
+                    'reason' => ['type' => 'string', 'minLength' => 1, 'maxLength' => 500],
+                ],
+            ],
+        ];
+
+        $schema = $schemas[$key] ?? throw new AuthorizationException('The requested vertical action is unavailable.');
+
+        return [
+            'type' => 'object',
+            'additionalProperties' => false,
+            'required' => $schema['required'],
+            'properties' => $schema['properties'],
+        ];
+    }
+
+    /** @param array<string, mixed> $trustedContext
+     * @return array{0: User, 1: Tenant, 2: Workspace}|null
+     */
+    private function workspaceScope(array $trustedContext): ?array
+    {
+        $actor = $trustedContext['user'] ?? null;
+        $tenant = $trustedContext['tenant'] ?? null;
+        $workspace = $trustedContext['workspace'] ?? null;
+
+        if (
+            ($trustedContext['conversation_scope'] ?? null) !== 'workspace'
+            || ! $actor instanceof User
+            || ! $tenant instanceof Tenant
+            || ! $workspace instanceof Workspace
+            || (int) $workspace->tenant_id !== (int) $tenant->getKey()
+            || $this->tenantContext->id() !== (int) $tenant->getKey()
+            || $this->workspaceContext->id() !== (int) $workspace->getKey()
+            || ! $workspace->isBusiness()
+            || $workspace->isArchived()
+        ) {
+            return null;
+        }
+
+        return [$actor, $tenant, $workspace];
+    }
+
+    /** @param array<string, mixed> $trustedContext
+     * @return array{0: User, 1: Tenant, 2: Workspace}
+     */
+    private function workspaceScopeOrFail(array $trustedContext): array
+    {
+        return $this->workspaceScope($trustedContext)
+            ?? throw new AuthorizationException('A trusted active business workspace is required.');
+    }
+
+    private function branchId(string $service, int $workspaceId, User $actor): ?int
+    {
+        $id = match ($service) {
+            'hospitality' => $this->hospitality->workspaceEntryBranchId($workspaceId, $actor),
+            'restaurant' => $this->restaurant->workspaceEntryBranchId($workspaceId, $actor),
+            'gaming' => $this->gaming->workspaceEntryBranchId($workspaceId, $actor),
+            default => null,
+        };
+
+        return $id === null ? null : (int) $id;
+    }
+
+    /** @param array<string, mixed> $trustedContext */
+    private function actionIdempotencyKey(array $trustedContext): string
+    {
+        $publicId = $trustedContext['action_public_id'] ?? null;
+        if (! is_string($publicId) || preg_match('/^[0-9a-f-]{36}$/i', $publicId) !== 1) {
+            throw new AuthorizationException('A trusted action identity is required for write execution.');
+        }
+
+        return 'ai-action:'.$publicId;
+    }
+
+    /** @return array<string, mixed> */
+    private function previewSchema(): array
+    {
+        return [
+            'type' => 'object',
+            'additionalProperties' => false,
+            'required' => ['operation', 'workspace_name', 'subject_name', 'summary'],
+            'properties' => [
+                'operation' => ['type' => 'string', 'maxLength' => 100],
+                'workspace_name' => ['type' => 'string', 'maxLength' => 180],
+                'subject_name' => ['type' => 'string', 'maxLength' => 180],
+                'summary' => ['type' => 'string', 'maxLength' => 400],
+            ],
+        ];
+    }
+
+    /** @return array<string, mixed> */
+    private function outputSchema(): array
+    {
+        return [
+            'type' => 'object',
+            'additionalProperties' => false,
+            'required' => ['record_id', 'name', 'kind', 'status'],
+            'properties' => [
+                'record_id' => ['type' => 'integer', 'minimum' => 1],
+                'name' => ['type' => 'string', 'maxLength' => 180],
+                'kind' => ['type' => 'string', 'enum' => ['hospitality', 'restaurant', 'gaming', 'reservation']],
+                'status' => ['type' => 'string', 'enum' => ['created', 'pending', 'waiting', 'updated']],
+            ],
+        ];
+    }
+}
+],
+                    'capacity' => ['type' => 'integer', 'minimum' => 1, 'maximum' => 50],
+                ],
+            ],
+            'gaming.station.transition' => [
+                'required' => ['station_id', 'expected_revision', 'next_status', 'reason'],
+                'properties' => [
+                    'station_id' => ['type' => 'integer', 'minimum' => 1],
+                    'expected_revision' => ['type' => 'integer', 'minimum' => 1],
+                    'next_status' => ['type' => 'string', 'enum' => ['available', 'needs_review', 'out_of_service']],
+                    'reason' => ['type' => 'string', 'minLength' => 1, 'maxLength' => 500],
                 ],
             ],
             'hospitality.rate.create' => [
