@@ -20,7 +20,7 @@ final class AnnouncementInboxController extends Controller
 
         if (! $tablesReady) {
             return Inertia::render('announcements/index', [
-                'announcements' => [
+                'inbox' => [
                     'data' => [],
                     'links' => [],
                     'total' => 0,
@@ -33,7 +33,7 @@ final class AnnouncementInboxController extends Controller
         $userId = $request->user()->getKey();
 
         return Inertia::render('announcements/index', [
-            'announcements' => DB::table('platform_announcement_user as recipient')
+            'inbox' => DB::table('platform_announcement_user as recipient')
                 ->join('platform_announcements as announcement', 'announcement.id', '=', 'recipient.announcement_id')
                 ->where('recipient.user_id', $userId)
                 ->select('announcement.id', 'announcement.title', 'announcement.body', 'announcement.created_at', 'recipient.read_at')

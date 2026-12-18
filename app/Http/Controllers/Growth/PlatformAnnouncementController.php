@@ -20,7 +20,7 @@ final class PlatformAnnouncementController extends Controller
             && Schema::hasTable('platform_announcement_user');
 
         return Inertia::render('admin/growth/announcements/index', [
-            'announcements' => $tablesReady
+            'announcementHistory' => $tablesReady
                 ? PlatformAnnouncement::query()->with('creator:id,name')->withCount('recipients')->orderByDesc('created_at')->paginate(12)
                 : ['data' => [], 'links' => [], 'total' => 0],
             'stats' => [

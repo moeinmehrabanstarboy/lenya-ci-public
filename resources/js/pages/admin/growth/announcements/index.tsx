@@ -7,12 +7,12 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 
 type Announcement = { id: number; title: string; body: string; created_at: string; recipients_count: number; creator: { id: number; name: string } | null };
 type Props = {
-    announcements: { data: Announcement[]; links: { url: string | null; label: string; active: boolean }[]; total: number };
+    announcementHistory: { data: Announcement[]; links: { url: string | null; label: string; active: boolean }[]; total: number };
     stats: { announcements: number; users: number };
     setupRequired: boolean;
 };
 
-export default function AdminAnnouncementsIndex({ announcements, stats, setupRequired }: Props) {
+export default function AdminAnnouncementsIndex({ announcementHistory, stats, setupRequired }: Props) {
     const form = useForm({ title: '', body: '' });
     function submit(event: FormEvent) {
         event.preventDefault();
@@ -38,9 +38,9 @@ export default function AdminAnnouncementsIndex({ announcements, stats, setupReq
                         <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl bg-muted/60 p-3 text-xs text-muted-foreground"><span>این اعلان برای همه حساب‌های کاربری ارسال می‌شود و در صندوق هر نفر باقی می‌ماند.</span><Button type="submit" disabled={setupRequired || form.processing || form.data.title.trim().length < 3 || form.data.body.trim().length < 5} className="gap-2"><Send className="size-4" />{form.processing ? 'در حال ارسال...' : 'ارسال به همه کاربران'}</Button></div>
                     </form>
                 </CardContent></Card>
-                <section className="space-y-3"><div className="flex items-center justify-between"><h2 className="text-lg font-black">سوابق ارسال</h2><span className="text-xs text-muted-foreground">{announcements.total.toLocaleString('fa-IR')} مورد</span></div>
-                    {announcements.data.map((item) => <article key={item.id} className="rounded-2xl border bg-card p-4 sm:p-5"><div className="flex flex-wrap items-start justify-between gap-3"><div className="min-w-0"><h3 className="font-extrabold">{item.title}</h3><p className="mt-2 whitespace-pre-wrap text-sm leading-7 text-muted-foreground">{item.body}</p></div><span className="shrink-0 rounded-full bg-primary/10 px-3 py-1 text-xs font-bold text-primary">{item.recipients_count.toLocaleString('fa-IR')} دریافت‌کننده</span></div><div className="mt-3 flex flex-wrap gap-3 border-t pt-3 text-xs text-muted-foreground"><time dateTime={item.created_at}>{new Date(item.created_at).toLocaleString('fa-IR')}</time><span>ارسال‌کننده: {item.creator?.name ?? 'مدیر'}</span></div></article>)}
-                    {announcements.links.length > 3 && <nav className="flex justify-center gap-2"><Button variant="outline" size="sm" disabled={!announcements.links[0]?.url} onClick={() => announcements.links[0]?.url && router.visit(announcements.links[0].url)}>قبلی</Button><Button variant="outline" size="sm" disabled={!announcements.links.at(-1)?.url} onClick={() => announcements.links.at(-1)?.url && router.visit(announcements.links.at(-1)!.url!)}>بعدی</Button></nav>}
+                <section className="space-y-3"><div className="flex items-center justify-between"><h2 className="text-lg font-black">سوابق ارسال</h2><span className="text-xs text-muted-foreground">{announcementHistory.total.toLocaleString('fa-IR')} مورد</span></div>
+                    {announcementHistory.data.map((item) => <article key={item.id} className="rounded-2xl border bg-card p-4 sm:p-5"><div className="flex flex-wrap items-start justify-between gap-3"><div className="min-w-0"><h3 className="font-extrabold">{item.title}</h3><p className="mt-2 whitespace-pre-wrap text-sm leading-7 text-muted-foreground">{item.body}</p></div><span className="shrink-0 rounded-full bg-primary/10 px-3 py-1 text-xs font-bold text-primary">{item.recipients_count.toLocaleString('fa-IR')} دریافت‌کننده</span></div><div className="mt-3 flex flex-wrap gap-3 border-t pt-3 text-xs text-muted-foreground"><time dateTime={item.created_at}>{new Date(item.created_at).toLocaleString('fa-IR')}</time><span>ارسال‌کننده: {item.creator?.name ?? 'مدیر'}</span></div></article>)}
+                    {announcementHistory.links.length > 3 && <nav className="flex justify-center gap-2"><Button variant="outline" size="sm" disabled={!announcementHistory.links[0]?.url} onClick={() => announcementHistory.links[0]?.url && router.visit(announcementHistory.links[0].url)}>قبلی</Button><Button variant="outline" size="sm" disabled={!announcementHistory.links.at(-1)?.url} onClick={() => announcementHistory.links.at(-1)?.url && router.visit(announcementHistory.links.at(-1)!.url!)}>بعدی</Button></nav>}
                 </section>
             </div>
         </>

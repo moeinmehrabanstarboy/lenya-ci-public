@@ -5,12 +5,12 @@ import { Button } from '@/components/ui/button';
 
 type Announcement = { id: number; title: string; body: string; created_at: string; read_at: string | null };
 type Props = {
-    announcements: { data: Announcement[]; links: { url: string | null; label: string; active: boolean }[]; total: number };
+    inbox: { data: Announcement[]; links: { url: string | null; label: string; active: boolean }[]; total: number };
     unreadCount: number;
     setupRequired?: boolean;
 };
 
-export default function AnnouncementsIndex({ announcements, unreadCount, setupRequired = false }: Props) {
+export default function AnnouncementsIndex({ inbox, unreadCount, setupRequired = false }: Props) {
     return (
         <>
             <Head title="اعلانات" />
@@ -26,7 +26,7 @@ export default function AnnouncementsIndex({ announcements, unreadCount, setupRe
                     </div>
                     <div className="relative mt-6 flex flex-wrap gap-2 text-xs">
                         <span className="rounded-full bg-primary/10 px-3 py-1.5 font-bold text-primary">{unreadCount.toLocaleString('fa-IR')} خوانده‌نشده</span>
-                        <span className="rounded-full bg-muted px-3 py-1.5 font-semibold text-muted-foreground">{announcements.total.toLocaleString('fa-IR')} اعلان</span>
+                        <span className="rounded-full bg-muted px-3 py-1.5 font-semibold text-muted-foreground">{inbox.total.toLocaleString('fa-IR')} اعلان</span>
                     </div>
                 </section>
                 {setupRequired && (
@@ -39,9 +39,9 @@ export default function AnnouncementsIndex({ announcements, unreadCount, setupRe
                         </div>
                     </section>
                 )}
-                {!setupRequired && announcements.data.length > 0 ? (
+                {!setupRequired && inbox.data.length > 0 ? (
                     <div className="space-y-3">
-                        {announcements.data.map((item) => {
+                        {inbox.data.map((item) => {
                             const unread = !item.read_at;
                             return (
                                 <article key={item.id} className={'lenya-announcement-card' + (unread ? ' is-unread' : ' is-read')}>
@@ -61,7 +61,7 @@ export default function AnnouncementsIndex({ announcements, unreadCount, setupRe
                 ) : !setupRequired ? (
                     <div className="rounded-3xl border border-dashed bg-card px-6 py-16 text-center"><Inbox className="mx-auto size-10 text-muted-foreground/40" /><h2 className="mt-4 font-extrabold">صندوق اعلانات خالی است</h2><p className="mt-1 text-sm text-muted-foreground">هر زمان اطلاعیه‌ای برایت ارسال شود، اینجا می‌بینی.</p></div>
                 ) : null}
-                {!setupRequired && announcements.links.length > 3 && <nav className="flex justify-center gap-2" aria-label="صفحه‌بندی اعلانات">{announcements.links.filter((link) => link.label.includes('Previous') || link.label.includes('Next') || link.label.includes('قبلی') || link.label.includes('بعدی')).map((link) => <Button key={link.label} variant="outline" size="sm" disabled={!link.url} onClick={() => link.url && router.visit(link.url, { preserveScroll: true })}>{link.label.replace(/&laquo;|&raquo;/g, '').replace(/<[^>]*>/g, '').trim()}</Button>)}</nav>}
+                {!setupRequired && inbox.links.length > 3 && <nav className="flex justify-center gap-2" aria-label="صفحه‌بندی اعلانات">{inbox.links.filter((link) => link.label.includes('Previous') || link.label.includes('Next') || link.label.includes('قبلی') || link.label.includes('بعدی')).map((link) => <Button key={link.label} variant="outline" size="sm" disabled={!link.url} onClick={() => link.url && router.visit(link.url, { preserveScroll: true })}>{link.label.replace(/&laquo;|&raquo;/g, '').replace(/<[^>]*>/g, '').trim()}</Button>)}</nav>}
             </div>
         </>
     );

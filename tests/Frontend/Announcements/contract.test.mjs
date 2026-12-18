@@ -79,3 +79,44 @@ void test('user inbox exposes per-user read state and navigation indicators', as
     assert.match(inbox, /is-unread/);
     assert.match(inbox, /is-read/);
 });
+
+void test(
+    'announcement page payloads do not shadow the global notification prop',
+    async () => {
+        const [
+            inertia,
+            notificationCenter,
+            inboxController,
+            inboxPage,
+            adminController,
+            adminPage,
+        ] = await Promise.all([
+            read('../../../app/Http/Middleware/HandleInertiaRequests.php'),
+            read('../../../resources/js/components/notification-center.tsx'),
+            read('../../../app/Http/Controllers/Announcements/AnnouncementInboxController.php'),
+            read('../../../resources/js/pages/announcements/index.tsx'),
+            read('../../../app/Http/Controllers/Growth/PlatformAnnouncementController.php'),
+            read('../../../resources/js/pages/admin/growth/announcements/index.tsx'),
+        ]);
+
+        assert.match(inertia, /'announcements' => fn \(\) =>/);
+        assert.match(notificationCenter, /announcements\.unreadCount/);
+        assert.match(notificationCenter, /announcements\.recent/);
+
+        assert.match(inboxController, /'inbox' =>/);
+        assert.doesNotMatch(inboxController, /'announcements' =>/);
+        assert.match(inboxPage, /inbox: \{ data:/);
+        assert.match(inboxPage, /function AnnouncementsIndex\(\{ inbox,/);
+
+        assert.match(adminController, /'announcementHistory' => \$tablesReady/);
+        assert.doesNotMatch(
+            adminController,
+            /^\s{12}'announcements'\s*=>/m,
+        );
+        assert.match(adminPage, /announcementHistory: \{ data:/);
+        assert.match(
+            adminPage,
+            /function AdminAnnouncementsIndex\(\{ announcementHistory,/,
+        );
+    },
+);
