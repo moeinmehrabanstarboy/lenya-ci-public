@@ -19,13 +19,13 @@ This catalog records the tool definitions found in the current provider source f
 
 - `ActionsToolProvider`: **38** definitions (29 read, 9 write).
 - `SharedOperationsActionToolProvider`: **22** approved write definitions.
-- `VerticalOperationsActionToolProvider`: **29** approved workflow write definitions.
+- `VerticalOperationsActionToolProvider`: **30** approved workflow write definitions.
 - `ProjectAccountingActionToolProvider`: **3** approved draft/create writes (the fourth project create action is registered in ActionsToolProvider).
 - `ManufacturingActionToolProvider`: **4** approved draft/configuration writes.
 - `LoyaltyActionToolProvider`: **4** approved tier/reward/draft-campaign writes.
 - `PayrollActionToolProvider`: **2** definitions (1 read, 1 approved write).
 - Read/context providers add 1 generic vertical-record read, 7 private personal-finance reads, 1 Loyalty aggregate read, 1 form-draft tool and 1 navigation tool.
-- Total distinct source-level keys after the financial-account, budget, category, dining-table and gaming-station lifecycle tranches: **113**; 72 are executable writes. The conversation-level list is filtered dynamically and the model tool list has a configurable maximum.
+- Total distinct source-level keys after the financial-account, budget, category, dining-table and gaming-station lifecycle tranches: **114**; 73 are executable writes. The conversation-level list is filtered dynamically and the model tool list has a configurable maximum.
 - `ToolRegistry` is the validated lifecycle registry for executable tools. `AiExtensionRegistry` supplies the broader model-facing catalog, including read-only, navigation and form-draft providers. They serve different parts of the runtime and should not be treated as interchangeable.
 
 ## Workspace ActionProvider definitions
@@ -152,6 +152,7 @@ All require `manufacturing.manage`, industrial profile support, preview, approva
 | `restaurant.modifier_group.create` | `RestaurantService::createModifierGroup` | `restaurant.manage` | Selection bounds are validated by the domain service; branch-scoped trusted context and explicit approval | 
 | `restaurant.modifier.create` | `RestaurantService::createModifier` | `restaurant.manage` | Requires an active modifier group in the same workspace; decimal price delta and currency are domain-validated |
 | `restaurant.menu_state.transition` | `RestaurantService::transitionMenuState` | `restaurant.manage` | Reversible active/inactive or available/unavailable transition for modifier groups/modifiers; expected revision, approval and idempotency |
+| `restaurant.menu_item.modifier_group.attach` | `RestaurantService::attachModifierGroup` | `restaurant.manage` | Menu item and active group must belong to the same workspace; preview/approval; repeat attachment is idempotent |
 | `gaming.tariff.create` | `GamingCenterService::createTariff` | `gaming.manage` | Configuration permission, currency and idempotency |
 | `gaming.tariff.update` | `GamingCenterService::updateTariff` | `gaming.manage` | Branch-owned tariff only, expected revision, organization currency, preview/approval/idempotency | 
 | `gaming.tariff.status.set` | `GamingCenterService::setTariffStatus` | `gaming.manage` | Reversible active/inactive status, branch-owned tariff, expected revision and idempotency |
@@ -440,3 +441,8 @@ Two branch-scoped tools are now available: `gaming.tariff.update` and `gaming.ta
 ## Unified restaurant menu state lifecycle — 2026-12-18
 
 The earlier modifier-only action is generalized as `restaurant.menu_state.transition`. It supports reversible `active/inactive` for menu categories and modifier groups, and `available/unavailable` for menu items and modifiers. It uses model-only selectors/revisions from the matching `vertical.records.read` section and delegates to `RestaurantService::transitionMenuState`, which locks the record, enforces revision and active-parent constraints, and writes configuration/audit events. Preview and explicit approval are required. No destructive menu deletion is exposed.
+
+
+## Restaurant menu modifier-group attachment — 2026-12-18
+
+`restaurant.menu_item.modifier_group.attach` lets an authorized restaurant manager attach an existing active modifier group to a menu item. The assistant must obtain both opaque selectors from the menu and modifier-group read sections; preview verifies same-tenant/workspace ownership and active group status. Execution delegates to `RestaurantService::attachModifierGroup`, which locks both records, avoids duplicate pivot rows and writes an audit event. Explicit approval is required; no detach/delete action is exposed.
