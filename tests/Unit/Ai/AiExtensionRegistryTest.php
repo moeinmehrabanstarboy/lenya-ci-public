@@ -49,6 +49,12 @@ class AiExtensionRegistryTest extends TestCase
         );
     }
 
+    public function test_default_tool_catalog_limits_cover_the_registered_application_inventory(): void
+    {
+        $this->assertGreaterThanOrEqual(143, (int) config('ai.max_tool_definitions'));
+        $this->assertGreaterThanOrEqual(192000, (int) config('ai.max_tool_definitions_bytes'));
+    }
+
     public function test_tool_catalog_can_expose_more_than_thirty_two_registered_capabilities(): void
     {
         config([
