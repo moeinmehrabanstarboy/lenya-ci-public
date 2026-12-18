@@ -505,3 +505,7 @@ The Transactions page now has `finance.categories.read` for active income/expens
 ## Gaming Stations page write coverage — 2026-12-18
 
 `gaming.station.update` and `gaming.station.transition` now complement station creation. They are branch/profile scoped, approval-gated and revision checked. The domain service blocks edits/status changes when sessions, reservations or assigned waitlist entries exist. Only maintenance-state transitions are exposed; session lifecycle and payment remain human-controlled. Test added; execution pending.
+
+## Vertical selector handoff — 2026-12-18
+
+For approved Restaurant/Gaming follow-up operations, vertical.records.read returns model-only selectors: Restaurant areas expose area_id; tables expose table_id, area_id, revision; Gaming stations expose station_id, revision. PromptComposer prohibits displaying these selectors and requires the same default accessible branch for read and write calls. These values are internal tool arguments only.
