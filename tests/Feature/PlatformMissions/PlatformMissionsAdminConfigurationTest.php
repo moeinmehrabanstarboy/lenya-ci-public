@@ -6,6 +6,7 @@ use App\Models\Plan;
 use App\Models\PlatformMission;
 use App\Models\PlatformReward;
 use App\Models\User;
+use App\Models\UserMissionProgress;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 
@@ -69,6 +70,140 @@ class PlatformMissionsAdminConfigurationTest extends TestCase
             'target_plan_id' => $professionalPlan->getKey(),
             'title' => 'پاداش حرفه‌ای',
         ]);
+    }
+
+    public function test_admin_can_create_and_update_scheduled_reward_limits(): void
+    {
+        $admin = User::factory()->create();
+        config(['growth.platform_admin_ids' => [(int) $admin->getKey()]]);
+        $plan = $this->plan('scheduled-'.str()->random(8), 'Scheduled', 35);
+
+        $this->actingAs($admin)->post('/admin/growth/rewards', [
+            'title' => 'پاداش کمپینی زمان‌دار',
+            'target_plan_id' => $plan->getKey(),
+            'points_cost' => 1800,
+            'duration_days' => 21,
+            'max_total_redemptions' => 75,
+            'max_per_user' => 1,
+            'starts_at' => '2026-12-20 09:00:00',
+            'ends_at' => '2027-01-20 18:00:00',
+            'status' => 'draft',
+        ])->assertRedirect()->assertSessionHasNoErrors();
+
+        $reward = PlatformReward::query()
+            ->where('title', 'پاداش کمپینی زمان‌دار')
+            ->firstOrFail();
+
+        $this->assertSame(75, (int) $reward->max_total_redemptions);
+        $this->assertNotNull($reward->starts_at);
+        $this->assertNotNull($reward->ends_at);
+
+        $this->actingAs($admin)->patch('/admin/growth/rewards/'.$reward->getKey(), [
+            'title' => 'پاداش کمپینی تمدیدشده',
+            'target_plan_id' => $plan->getKey(),
+            'points_cost' => 1900,
+            'duration_days' => 28,
+            'max_total_redemptions' => 90,
+            'max_per_user' => 1,
+            'starts_at' => '2026-12-21 09:00:00',
+            'ends_at' => '2027-01-25 18:00:00',
+        ])->assertRedirect()->assertSessionHasNoErrors();
+
+        $this->assertDatabaseHas('platform_rewards', [
+            'id' => $reward->getKey(),
+            'title' => 'پاداش کمپینی تمدیدشده',
+            'max_total_redemptions' => 90,
+        ]);
+    }
+
+    public function test_admin_can_create_mission_with_schedule_and_global_completion_limit(): void
+    {
+        $admin = User::factory()->create();
+        config(['growth.platform_admin_ids' => [(int) $admin->getKey()]]);
+
+        $this->actingAs($admin)->post('/admin/growth/missions', [
+            'title' => 'مأموریت زمان‌بندی‌شده',
+            'description' => 'مأموریت محدود به بازه زمانی',
+            'instructions' => 'مراحل انجام را دنبال کنید.',
+            'evidence_title' => 'مدرک تکمیل',
+            'evidence_hint' => 'نتیجه قابل مشاهده باشد.',
+            'evidence_types' => ['image'],
+            'category' => 'activation',
+            'mission_type' => 'manual',
+            'verification_method' => 'manual',
+            'points_reward' => 300,
+            'recurrence' => 'once',
+            'cooldown_hours' => 12,
+            'per_user_limit' => 1,
+            'max_completions' => 125,
+            'points_expire_days' => 365,
+            'evidence_required' => true,
+            'evidence_retention_days' => 30,
+            'starts_at' => '2026-12-20 09:00:00',
+            'ends_at' => '2027-01-20 18:00:00',
+            'target_user_ids' => [],
+            'status' => 'draft',
+        ])->assertRedirect()->assertSessionHasNoErrors();
+
+        $mission = PlatformMission::query()
+            ->where('title', 'مأموریت زمان‌بندی‌شده')
+            ->firstOrFail();
+
+        $this->assertSame(125, (int) $mission->max_completions);
+        $this->assertNotNull($mission->starts_at);
+        $this->assertNotNull($mission->ends_at);
+    }
+
+    public function test_admin_review_queue_is_paginated_and_searchable_beyond_the_first_page(): void
+    {
+        $admin = User::factory()->create();
+        config(['growth.platform_admin_ids' => [(int) $admin->getKey()]]);
+
+        $mission = PlatformMission::query()->create([
+            'code' => 'review-queue-'.str()->random(8),
+            'title' => 'مأموریت بررسی صف',
+            'category' => 'general',
+            'mission_type' => 'manual',
+            'verification_method' => 'manual',
+            'points_reward' => 100,
+            'recurrence' => 'once',
+            'per_user_limit' => 1,
+            'requirements' => [],
+            'evidence_required' => false,
+            'evidence_retention_days' => 30,
+            'status' => 'active',
+        ]);
+
+        for ($index = 1; $index <= 12; $index++) {
+            $user = User::factory()->create([
+                'name' => 'Review Applicant '.$index,
+                'email' => 'review-applicant-'.$index.'@example.test',
+            ]);
+
+            UserMissionProgress::query()->create([
+                'user_id' => $user->getKey(),
+                'platform_mission_id' => $mission->getKey(),
+                'period_key' => 'once',
+                'progress_value' => 0,
+                'target_value' => 1,
+                'status' => 'submitted',
+                'submitted_at' => now()->addSeconds($index),
+            ]);
+        }
+
+        $this->actingAs($admin)
+            ->get('/admin/growth/missions')
+            ->assertInertia(fn ($page) => $page
+                ->component('admin/missions/index')
+                ->where('submissions.total', 12)
+                ->has('submissions.data', 10));
+
+        $this->actingAs($admin)
+            ->get('/admin/growth/missions?submission_search=review-applicant-12@example.test')
+            ->assertInertia(fn ($page) => $page
+                ->component('admin/missions/index')
+                ->where('submissions.total', 1)
+                ->where('submissions.data.0.user.email', 'review-applicant-12@example.test'));
     }
 
     public function test_admin_cannot_create_a_reward_for_an_inactive_target_plan(): void
