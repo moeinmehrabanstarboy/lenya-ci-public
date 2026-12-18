@@ -717,6 +717,7 @@ final class VerticalOperationsReadToolProvider implements AiToolProvider
                 'revision' => (int) data_get($modifier, 'revision', 0),
             ])->values()->all(),
             ['restaurant', 'areas'] => $source->take($limit)->map(fn (mixed $area): array => [
+                'area_id' => (int) data_get($area, 'id', 0),
                 'name' => $this->safeLabel(data_get($area, 'name')),
             ])->values()->all(),
             ['restaurant', 'tables'] => $source->take($limit)->map(fn (mixed $table): array => [
