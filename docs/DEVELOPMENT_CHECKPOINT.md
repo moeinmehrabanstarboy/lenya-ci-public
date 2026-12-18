@@ -836,3 +836,32 @@
 - Files changed in the implementation commit: `database/migrations/2026_12_18_235100_extend_platform_articles_editorial_features.php`, `app/Models/PlatformArticle.php`, `app/Models/PlatformArticleRevision.php`, `app/Http/Controllers/Growth/PlatformArticleAdminController.php`, `app/Http/Controllers/Growth/PublicArticleController.php`, `app/Http/Controllers/Growth/GrowthMediaController.php`, `app/Console/Commands/PruneGrowthMediaAssets.php`, `routes/growth.php`, `routes/console.php`, `resources/js/pages/admin/growth/articles/index.tsx`, `resources/js/pages/articles/index.tsx`, `resources/js/pages/articles/show.tsx`, `tests/Feature/Growth/PlatformArticlesTest.php`, and `tests/Frontend/Growth/platform-articles.test.mjs`.
 - Tests for this new commit have not yet run; do not claim success until exact-commit CI confirms Pint, migrations on SQLite/MySQL, all eight article feature tests, frontend contracts, TypeScript and production build. Previous full-suite status from the prior task was one unrelated AI accounting assertion failure (`draft_created` expected, `created` actual).
 - Local WAMP/browser access was unavailable. After fetching `development` locally, run `php artisan migrate`, `php artisan optimize:clear`, and `npm run build`; run `php artisan schedule:work` for schedule testing. Verify the cover image on admin and public pages, inline images, publish flow and scheduled publication.
+
+
+## Remove duplicate platform Growth sidebars — 2026-12-18
+
+- Starting development HEAD: `ce3dffa823b0e928435c5bf993a5c153ada13844`. Main remained `0339f608ea3055254128e7008210a1311838a14d`.
+- Root cause: `resources/js/app.tsx` already installs the persistent `AppLayout` for authenticated Inertia pages, but all ten top-level Growth pages below also rendered their own `AppLayout`. Each inner wrapper mounted another complete app shell and sidebar inside the persistent shell.
+- Removed the nested wrappers and their imports from:
+  - `resources/js/pages/admin/growth/dashboard.tsx`
+  - `resources/js/pages/admin/growth/content/index.tsx`
+  - `resources/js/pages/admin/growth/media/index.tsx`
+  - `resources/js/pages/admin/growth/plans/index.tsx`
+  - `resources/js/pages/admin/growth/leads/index.tsx`
+  - `resources/js/pages/admin/growth/campaigns/index.tsx`
+  - `resources/js/pages/admin/growth/experiments/index.tsx`
+  - `resources/js/pages/admin/growth/demos/index.tsx`
+  - `resources/js/pages/admin/growth/industries/index.tsx`
+  - `resources/js/pages/admin/growth/agent/index.tsx`
+- The ten pages now render as content fragments inside the single persistent app shell. Existing Persian breadcrumbs were moved into a route-aware map in `resources/js/layouts/app-layout.tsx`; breadcrumbs remain visible without creating another sidebar.
+- Added a frontend regression contract in `tests/Frontend/PlatformAdmin/contract.test.mjs` that checks all ten pages contain no nested `AppLayout`, checks that the global shell is installed once, and checks breadcrumb coverage for all ten paths.
+- Implementation commit: `d7dd4df70b684a0612b894b77f71e94b3cbb6789`. Regression-test commit: `e940e095869429ad66312844557080b31a61a7e7`. The current development branch was verified as a descendant of the regression-test commit; subsequent unrelated commits did not modify these shell files.
+- Validation at checkpoint time:
+  - The frontend-format workflow on `e940e09` ran Oxfmt successfully, but its final push failed because concurrent commits advanced `development` during the job (non-fast-forward). A later formatter run on `fc8e7df` passed for its own mission-UI files; it did not re-run the full formatter on this sidebar change.
+  - Security audit passed on descendant commit `b157c63c52ae806812f7a42fd7b45aa32bc33698`.
+  - The full SQLite quality run on `b157c63` remained in progress at the last poll; exact-head tests on newer commits were pending or cancelled by subsequent pushes. No frontend contract, TypeScript, build, full SQLite or MySQL pass is claimed for this sidebar change yet.
+  - No local WAMP/browser session is available here, so visual confirmation on the ten local URLs remains pending.
+- Files changed: the ten page files above, `resources/js/layouts/app-layout.tsx`, `tests/Frontend/PlatformAdmin/contract.test.mjs`, and this checkpoint.
+- No migration, database update or destructive operation. No merge, rebase or cherry-pick. All changes remain on `development`; `main` was not modified.
+- Next: collect a stable exact-head frontend contract, TypeScript/build, SQLite/MySQL and security result after concurrent development pushes settle; then update the user's local WAMP checkout and visually verify each Growth route has one sidebar.
+- Development HEAD before this checkpoint append: `07755ca64a836e68d657fa75de1e83b5bd17f36c`; main rechecked at `0339f608ea3055254128e7008210a1311838a14d`.
