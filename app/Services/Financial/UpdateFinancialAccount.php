@@ -53,7 +53,7 @@ class UpdateFinancialAccount
                 ->firstOrFail();
 
             if ($expectedUpdatedAt !== null
-                && $lockedAccount->updated_at?->format(DATE_ATOM) !== $expectedUpdatedAt) {
+                && $lockedAccount->updated_at?->format('Y-m-d\\TH:i:s.uP') !== $expectedUpdatedAt) {
                 throw ValidationException::withMessages([
                     'expected_updated_at' => 'حساب مالی پس از پیش‌نمایش تغییر کرده است؛ پیش‌نمایش جدید بگیرید.',
                 ]);
