@@ -4,7 +4,7 @@ import { readFile } from 'node:fs/promises';
 
 const read = (path) => readFile(new URL(path, import.meta.url), 'utf8');
 
-test('announcement pages rely on the global app layout exactly once', async () => {
+void test('announcement pages rely on the global app layout exactly once', async () => {
     const [app, inbox, admin] = await Promise.all([
         read('../../../resources/js/app.tsx'),
         read('../../../resources/js/pages/announcements/index.tsx'),
@@ -15,7 +15,7 @@ test('announcement pages rely on the global app layout exactly once', async () =
     assert.doesNotMatch(admin, /import AppLayout|<AppLayout/);
 });
 
-test('platform announcement publishing is admin-gated and batched', async () => {
+void test('platform announcement publishing is admin-gated and batched', async () => {
     const [routes, controller, middleware, migration, inertia, page] = await Promise.all([
         read('../../../routes/growth.php'),
         read('../../../app/Http/Controllers/Growth/PlatformAnnouncementController.php'),
@@ -36,7 +36,7 @@ test('platform announcement publishing is admin-gated and batched', async () => 
     assert.match(page, /php artisan migrate/);
 });
 
-test('user inbox exposes per-user read state and navigation indicators', async () => {
+void test('user inbox exposes per-user read state and navigation indicators', async () => {
     const [routes, controller, inertia, bell, sidebar, inbox] = await Promise.all([
         read('../../../routes/web.php'),
         read('../../../app/Http/Controllers/Announcements/AnnouncementInboxController.php'),
