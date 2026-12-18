@@ -1061,6 +1061,7 @@ final class ActionsToolProvider implements ExecutableAiToolProvider
                     'properties' => [
                         'project_id' => ['type' => 'integer', 'minimum' => 1],
                         'report_id' => ['type' => 'integer', 'minimum' => 1],
+                        'limit' => ['type' => 'integer', 'minimum' => 1, 'maximum' => 50],
                     ],
                 ],
                 'output_schema' => [
