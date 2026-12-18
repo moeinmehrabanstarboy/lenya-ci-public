@@ -633,7 +633,7 @@ final class VerticalOperationsReadToolTest extends TestCase
                 'party_size' => 3,
             ], $context);
             $this->fail('A Gaming station availability window longer than 24 hours must be rejected.');
-        } catch (\\Illuminate\\Validation\\ValidationException) {
+        } catch (\Illuminate\Validation\ValidationException) {
             $this->assertTrue(true);
         }
     }
