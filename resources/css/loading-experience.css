@@ -128,7 +128,7 @@
             textarea,
             select
         ):not(.sr-only):not([aria-hidden='true']) {
-        animation: lenya-route-snapshot-shimmer 1.9s
+        animation: lenya-route-snapshot-shimmer 2.4s
             cubic-bezier(0.42, 0, 0.22, 1) infinite;
     }
 

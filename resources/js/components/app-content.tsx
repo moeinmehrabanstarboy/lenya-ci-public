@@ -11,6 +11,11 @@ type Props = React.ComponentPropsWithoutRef<'main'> & {
     variant?: ContentVariant;
 };
 
+const ROUTE_PROGRESS_MIN_DURATION_MS = 620;
+const ROUTE_SKELETON_DELAY_MS = 180;
+const ROUTE_SKELETON_MIN_VISIBLE_MS = 680;
+const PAGE_ENTER_DURATION_MS = 2100;
+
 function pathnameOf(url: string) {
     return url.split(/[?#]/, 1)[0] || '/';
 }
@@ -26,6 +31,9 @@ export function AppContent({
     const previousPage = useRef({ component, url });
     const pendingVisit = useRef<string | null>(null);
     const loadingTimer = useRef<number | null>(null);
+    const feedbackClearTimer = useRef<number | null>(null);
+    const navigationStartedAt = useRef<number | null>(null);
+    const skeletonVisibleAt = useRef<number | null>(null);
     const [pageEntering, setPageEntering] = useState(false);
     const [navigationPending, setNavigationPending] = useState(false);
     const [loadingSkeletonVisible, setLoadingSkeletonVisible] = useState(false);
@@ -39,9 +47,53 @@ export function AppContent({
         };
         const clearNavigationFeedback = () => {
             clearLoadingTimer();
+            if (feedbackClearTimer.current !== null) {
+                window.clearTimeout(feedbackClearTimer.current);
+                feedbackClearTimer.current = null;
+            }
             pendingVisit.current = null;
+            navigationStartedAt.current = null;
+            skeletonVisibleAt.current = null;
             setNavigationPending(false);
             setLoadingSkeletonVisible(false);
+        };
+        const completeNavigationFeedback = () => {
+            if (pendingVisit.current === null) return;
+
+            clearLoadingTimer();
+            if (feedbackClearTimer.current !== null) return;
+
+            const now = window.performance.now();
+            const progressElapsed = navigationStartedAt.current === null
+                ? ROUTE_PROGRESS_MIN_DURATION_MS
+                : now - navigationStartedAt.current;
+            const skeletonElapsed = skeletonVisibleAt.current === null
+                ? ROUTE_SKELETON_MIN_VISIBLE_MS
+                : now - skeletonVisibleAt.current;
+            const progressRemaining = Math.max(
+                0,
+                ROUTE_PROGRESS_MIN_DURATION_MS - progressElapsed,
+            );
+            const skeletonRemaining = skeletonVisibleAt.current === null
+                ? 0
+                : Math.max(
+                      0,
+                      ROUTE_SKELETON_MIN_VISIBLE_MS - skeletonElapsed,
+                  );
+            const remaining = Math.max(progressRemaining, skeletonRemaining);
+
+            if (remaining === 0) {
+                clearNavigationFeedback();
+                return;
+            }
+
+            // Keep the visual feedback on screen for a minimum interval even
+            // when the server responds immediately. The actual visit is never
+            // delayed; only the handoff animation is allowed to finish.
+            feedbackClearTimer.current = window.setTimeout(() => {
+                feedbackClearTimer.current = null;
+                clearNavigationFeedback();
+            }, remaining);
         };
 
         const removeStartListener = router.on('start', (event) => {
@@ -65,29 +117,40 @@ export function AppContent({
             }
 
             clearLoadingTimer();
+            if (feedbackClearTimer.current !== null) {
+                window.clearTimeout(feedbackClearTimer.current);
+                feedbackClearTimer.current = null;
+            }
             pendingVisit.current = destination.href;
+            navigationStartedAt.current = window.performance.now();
+            skeletonVisibleAt.current = null;
             setLoadingSkeletonVisible(false);
             setNavigationPending(true);
 
-            // Keep the real page geometry in place for a short beat. Only
-            // slower visits turn the existing DOM into a layout-perfect shimmer.
+            // The skeleton begins after a brief grace period to avoid flashing
+            // on fast interactions, then remains visible long enough to read.
             loadingTimer.current = window.setTimeout(() => {
+                if (pendingVisit.current !== destination.href) return;
+                skeletonVisibleAt.current = window.performance.now();
                 setLoadingSkeletonVisible(true);
                 loadingTimer.current = null;
-            }, 260);
+            }, ROUTE_SKELETON_DELAY_MS);
         });
 
         const removeFinishListener = router.on('finish', (event) => {
             if (pendingVisit.current !== String(event.detail.visit.url)) return;
-            clearNavigationFeedback();
+            completeNavigationFeedback();
         });
         const removeNavigateListener = router.on(
             'navigate',
-            clearNavigationFeedback,
+            completeNavigationFeedback,
         );
 
         return () => {
             clearLoadingTimer();
+            if (feedbackClearTimer.current !== null) {
+                window.clearTimeout(feedbackClearTimer.current);
+            }
             removeStartListener();
             removeFinishListener();
             removeNavigateListener();
@@ -126,7 +189,10 @@ export function AppContent({
             });
         });
 
-        const timeout = window.setTimeout(() => setPageEntering(false), 1600);
+        const timeout = window.setTimeout(
+            () => setPageEntering(false),
+            PAGE_ENTER_DURATION_MS,
+        );
 
         return () => {
             window.cancelAnimationFrame(firstFrame);

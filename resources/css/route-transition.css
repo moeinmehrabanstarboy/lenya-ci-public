@@ -84,7 +84,7 @@
     }
 
     .lenya-route-progress[data-active='true'] .lenya-route-progress__bar {
-        animation: lenya-route-progress-sweep 2.2s
+        animation: lenya-route-progress-sweep 2.6s
             cubic-bezier(0.42, 0, 0.18, 1) infinite;
     }
 

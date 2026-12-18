@@ -28,7 +28,7 @@ const [
 void test('route shimmer preserves the exact live DOM layout instead of using fixed page templates', () => {
     assert.match(appContent, /is-route-skeletonizing/);
     assert.match(appContent, /setLoadingSkeletonVisible\(true\)/);
-    assert.match(appContent, /}, 260\);/);
+    assert.match(appContent, /ROUTE_PROGRESS_MIN_DURATION_MS = 620/);\n    assert.match(appContent, /ROUTE_SKELETON_DELAY_MS = 180/);\n    assert.match(appContent, /ROUTE_SKELETON_MIN_VISIBLE_MS = 680/);\n    assert.match(appContent, /completeNavigationFeedback/);\n    assert.match(appContent, /window\\.performance\\.now\\(\\)/);
     assert.match(appContent, /aria-busy=\{navigationPending\}/);
     assert.match(
         appContent,
@@ -40,7 +40,7 @@ void test('route shimmer preserves the exact live DOM layout instead of using fi
     assert.match(loadingStyles, /background-clip:\s*text/);
     assert.match(loadingStyles, /\[data-slot='card'\]/);
     assert.match(loadingStyles, /img, svg, video, canvas/);
-    assert.match(loadingStyles, /lenya-route-snapshot-shimmer 1\.9s/);
+    assert.match(loadingStyles, /lenya-route-snapshot-shimmer 2\.4s/);
     assert.match(loadingStyles, /prefers-reduced-motion:\s*reduce/);
 });
 
@@ -58,7 +58,7 @@ void test('incoming page elements animate from their actual count and visual RTL
     assert.match(pageMotion, /MAX_STAGGER_MS/);
     assert.match(pageMotion, /direction === 'rtl'/);
     assert.match(pageMotion, /element\.animate\(/);
-    assert.match(pageMotion, /duration: MOTION_DURATION_MS/);
+    assert.match(pageMotion, /ROW_STAGGER_MS = 112/);\n    assert.match(pageMotion, /COLUMN_STAGGER_MS = 60/);\n    assert.match(pageMotion, /MAX_STAGGER_MS = 900/);\n    assert.match(pageMotion, /MOTION_DURATION_MS = 980/);\n    assert.match(pageMotion, /duration: MOTION_DURATION_MS/);
     assert.match(pageMotion, /opacity: 1/);
     assert.doesNotMatch(pageMotion, /opacity: 0/);
     assert.match(

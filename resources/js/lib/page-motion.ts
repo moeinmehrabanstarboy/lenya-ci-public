@@ -12,10 +12,10 @@ const PAGE_MOTION_SELECTOR = [
 ].join(', ');
 
 const EXPLICIT_MOTION_TARGET = '[data-page-motion], [data-slot="card"]';
-const ROW_STAGGER_MS = 96;
-const COLUMN_STAGGER_MS = 48;
-const MAX_STAGGER_MS = 720;
-const MOTION_DURATION_MS = 760;
+const ROW_STAGGER_MS = 112;
+const COLUMN_STAGGER_MS = 60;
+const MAX_STAGGER_MS = 900;
+const MOTION_DURATION_MS = 980;
 
 type PositionedElement = {
     element: HTMLElement;
