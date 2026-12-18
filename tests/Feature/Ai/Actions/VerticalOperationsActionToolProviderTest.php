@@ -878,6 +878,8 @@ final class VerticalOperationsActionToolProviderTest extends TestCase
             'gaming-tariff-create-lifecycle-0001',
             $context,
         );
+        $this->assertSame('pending_approval', $create->status);
+        $this->assertDatabaseMissing('gaming_tariffs', ['tenant_id' => $tenant->getKey(), 'workspace_id' => $workspace->getKey(), 'name' => 'تعرفه آزمایشی']);
         $lifecycle->approve((string) $create->public_id, (string) $create->snapshot_hash, $context);
         $created = $lifecycle->execute((string) $create->public_id, (string) $create->snapshot_hash, $context);
         $this->assertSame('completed', $created->status);
@@ -895,6 +897,7 @@ final class VerticalOperationsActionToolProviderTest extends TestCase
             'gaming-tariff-update-lifecycle-0001',
             $context,
         );
+        $this->assertDatabaseHas('gaming_tariffs', ['id' => $tariffId, 'name' => 'تعرفه آزمایشی', 'revision' => $tariff['revision']]);
         $lifecycle->approve((string) $update->public_id, (string) $update->snapshot_hash, $context);
         $updated = $lifecycle->execute((string) $update->public_id, (string) $update->snapshot_hash, $context);
         $this->assertSame('completed', $updated->status);
