@@ -154,6 +154,34 @@ function ReviewCard({ item }: { item: Submission }) {
                             انتظار ادمین: {item.mission.requirements.evidence_hint}
                         </p>
                     )}
+                    {item.evidence_path && item.evidence_mime_type?.startsWith('image/') && (
+                        <a
+                            className="mt-3 block max-w-sm overflow-hidden rounded-xl border"
+                            href={'/admin/growth/missions/submissions/' + item.id + '/evidence?inline=1'}
+                            target="_blank"
+                            rel="noreferrer"
+                        >
+                            <img
+                                src={'/admin/growth/missions/submissions/' + item.id + '/evidence?inline=1'}
+                                alt={item.mission.requirements?.evidence_title || 'مدرک تصویری مأموریت'}
+                                className="max-h-64 w-full object-contain"
+                                loading="lazy"
+                            />
+                        </a>
+                    )}
+                    {item.evidence_path && item.evidence_mime_type?.startsWith('video/') && (
+                        <video
+                            className="mt-3 max-h-72 w-full max-w-xl rounded-xl border bg-black"
+                            controls
+                            preload="metadata"
+                        >
+                            <source
+                                src={'/admin/growth/missions/submissions/' + item.id + '/evidence?inline=1'}
+                                type={item.evidence_mime_type}
+                            />
+                            پخش ویدئو در این مرورگر پشتیبانی نمی‌شود.
+                        </video>
+                    )}
                     {item.evidence_path && (
                         <Link
                             className="mt-2 inline-block text-sm text-primary underline"
@@ -163,7 +191,9 @@ function ReviewCard({ item }: { item: Submission }) {
                                 '/evidence'
                             }
                         >
-                            مشاهده مدرک خصوصی
+                            {item.evidence_mime_type?.startsWith('image/') || item.evidence_mime_type?.startsWith('video/')
+                                ? 'دریافت فایل اصلی مدرک'
+                                : 'دانلود مدرک خصوصی'}
                         </Link>
                     )}
                 </div>
