@@ -1,9 +1,5 @@
 import { Link, usePage } from '@inertiajs/react';
-import {
-    ChevronDown,
-    PanelRightClose,
-    PanelRightOpen,
-} from 'lucide-react';
+import { ChevronDown, PanelRightClose, PanelRightOpen } from 'lucide-react';
 import { useMemo, useState } from 'react';
 
 import WorkspaceBranchSetupDialog from '@/components/workspaces/core/WorkspaceBranchSetupDialog';
@@ -65,13 +61,9 @@ export function AppWorkspaceNavigation({
                     type="button"
                     className="lenya-workspace-sidebar-toggle"
                     onClick={onToggleCollapsed}
-                    aria-label={
-                        collapsed ? 'بازکردن ناوبری' : 'جمع‌کردن ناوبری'
-                    }
+                    aria-label={collapsed ? 'بازکردن ناوبری' : 'جمع‌کردن ناوبری'}
                     aria-expanded={!collapsed}
-                    title={
-                        collapsed ? 'بازکردن ناوبری' : 'جمع‌کردن ناوبری'
-                    }
+                    title={collapsed ? 'بازکردن ناوبری' : 'جمع‌کردن ناوبری'}
                 >
                     {collapsed ? (
                         <PanelRightOpen aria-hidden="true" />
@@ -157,7 +149,11 @@ export function AppWorkspaceNavigation({
                                                 active ? 'page' : undefined
                                             }
                                             aria-label={item.title}
-                                            title={collapsed ? item.title : undefined}
+                                            title={
+                                                collapsed
+                                                    ? item.title
+                                                    : undefined
+                                            }
                                             className={
                                                 'lenya-workspace-nav-item' +
                                                 (active ? ' is-active' : '')

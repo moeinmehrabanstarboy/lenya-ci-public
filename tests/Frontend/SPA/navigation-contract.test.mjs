@@ -22,8 +22,7 @@ async function collectTypeScriptFiles(directory) {
     return nested.flat();
 }
 
-const readSource = (path) =>
-    readFile(new URL(path, import.meta.url), 'utf8');
+const readSource = (path) => readFile(new URL(path, import.meta.url), 'utf8');
 
 const [
     appContent,
@@ -84,24 +83,15 @@ void test('primary authenticated navigation uses Inertia links for internal page
         appTopNavigation,
         /import\s*\{\s*Link,\s*router,\s*usePage\s*\}\s*from '@inertiajs\/react'/,
     );
-    assert.match(
-        appTopNavigation,
-        /<Link[\s\S]*?href=\{item\.href\}/,
-    );
+    assert.match(appTopNavigation, /<Link[\s\S]*?href=\{item\.href\}/);
     assert.match(
         appHeader,
         /import\s*\{\s*Link,\s*usePage\s*\}\s*from '@inertiajs\/react'/,
     );
     assert.match(appHeader, /<Link[\s\S]*?href=\{item\.href\}/);
-    assert.match(
-        appSidebar,
-        /import\s*\{\s*Link,\s*router,\s*usePage\s*\}/,
-    );
+    assert.match(appSidebar, /import\s*\{\s*Link,\s*router,\s*usePage\s*\}/);
     assert.match(appSidebar, /<Link href=\{dashboard\(\)\}/);
-    assert.match(
-        navMain,
-        /import \{ Link \} from '@inertiajs\/react'/,
-    );
+    assert.match(navMain, /import \{ Link \} from '@inertiajs\/react'/);
     assert.match(navMain, /<Link href=\{item\.href\} prefetch>/);
     assert.match(
         dashboard,
@@ -109,9 +99,7 @@ void test('primary authenticated navigation uses Inertia links for internal page
     );
     assert.match(dashboard, /<Link href=/);
 
-    const externalAnchors = [
-        ...appHeader.matchAll(/<a\b[\s\S]*?<\/a>/g),
-    ]
+    const externalAnchors = [...appHeader.matchAll(/<a\b[\s\S]*?<\/a>/g)]
         .map(([anchor]) => anchor)
         .filter((anchor) => !anchor.includes('href="#main-content"'));
 
@@ -237,9 +225,7 @@ void test('page and component modules do not use native anchors for internal nav
         new URL('../../../resources/js/pages/', import.meta.url),
         new URL('../../../resources/js/components/', import.meta.url),
     ];
-    const files = (
-        await Promise.all(roots.map(collectTypeScriptFiles))
-    ).flat();
+    const files = (await Promise.all(roots.map(collectTypeScriptFiles))).flat();
 
     for (const file of files) {
         const source = await readFile(file, 'utf8');
@@ -257,17 +243,12 @@ void test('page and component modules do not use native anchors for internal nav
                 (file.pathname.endsWith('/landing/header.tsx') &&
                     /const links = \[[\s\S]*?href: '#/.test(source));
             const isDownload = /\bdownload(?:\s|=|>)/.test(anchor);
-            const opensExternal = /\btarget\s*=\s*["']_blank["']/.test(
-                anchor,
-            );
+            const opensExternal = /\btarget\s*=\s*["']_blank["']/.test(anchor);
             const explicitExternal =
                 /\bhref\s*=\s*["'](?:https?:|mailto:|tel:)/.test(anchor);
 
             assert.ok(
-                isFragment ||
-                    isDownload ||
-                    opensExternal ||
-                    explicitExternal,
+                isFragment || isDownload || opensExternal || explicitExternal,
                 file.pathname +
                     ' contains a native anchor for a possible internal route: ' +
                     anchor,

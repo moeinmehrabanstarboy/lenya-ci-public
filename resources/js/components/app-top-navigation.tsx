@@ -655,7 +655,6 @@ export function AppTopNavigation({
         0,
     );
 
-
     useEffect(() => {
         const handleShortcut = (event: KeyboardEvent) => {
             if (
@@ -709,8 +708,6 @@ export function AppTopNavigation({
                 >
                     <AppLogo />
                 </Link>
-
-
 
                 <div className="mr-auto flex min-w-0 shrink-0 items-center gap-2 sm:gap-3">
                     <Button

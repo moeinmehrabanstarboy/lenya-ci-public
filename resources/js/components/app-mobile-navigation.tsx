@@ -16,9 +16,7 @@ type Props = {
     onOpenCommandCenter: () => void;
 };
 
-export function AppMobileNavigation({
-    onOpenCommandCenter,
-}: Props) {
+export function AppMobileNavigation({ onOpenCommandCenter }: Props) {
     const { isCurrentOrParentUrl } = useCurrentUrl();
     const { tenancy } = usePage<{ tenancy: Tenancy }>().props;
     const [branchGuideOpen, setBranchGuideOpen] = useState(false);
@@ -41,12 +39,10 @@ export function AppMobileNavigation({
             group.items.some((item) => isCurrentOrParentUrl(item.href)),
     );
     const activeShortcut =
-        activeGroup?.items.find((item) =>
-            isCurrentOrParentUrl(item.href),
-        ) ?? activeGroup?.items[0];
+        activeGroup?.items.find((item) => isCurrentOrParentUrl(item.href)) ??
+        activeGroup?.items[0];
     const secondaryGroup = groups.find(
-        (group) =>
-            group.id !== 'core' && group.id !== activeGroup?.id,
+        (group) => group.id !== 'core' && group.id !== activeGroup?.id,
     );
 
     const candidates = [
