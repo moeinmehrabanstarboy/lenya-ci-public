@@ -111,11 +111,18 @@ class CreateLocalReviewUsers extends Command
 
                 $branchContexts = [];
 
+                $retailProfile = WorkspaceProfileCatalog::find('commercial.retail');
+
+                if ($retailProfile === null) {
+                    throw new RuntimeException('The canonical retail workspace profile is missing.');
+                }
+
                 $businessWorkspace = $this->ensureBusinessWorkspace(
                     $tenants['business'],
                     $users['business'],
                     'Lenya Review Business Workspace',
                     'Lenya Review Business',
+                    $retailProfile,
                     $businessWorkspaces,
                     $currentTenant,
                 );
