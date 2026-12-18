@@ -3,9 +3,11 @@
 namespace App\Ai\Actions\Providers;
 
 use App\Ai\Actions\Contracts\ExecutableAiToolProvider;
+use App\Models\PayrollComponent;
 use App\Models\Tenant;
 use App\Models\User;
 use App\Models\Workspace;
+use App\Services\Payroll\PayrollAuthorization;
 use App\Services\Payroll\PayrollTimeEntryService;
 use App\Support\Tenancy\CurrentTenant;
 use App\Support\Workspaces\CurrentWorkspace;
@@ -16,6 +18,7 @@ final class PayrollActionToolProvider implements ExecutableAiToolProvider
 {
     public function __construct(
         private readonly PayrollTimeEntryService $timeEntries,
+        private readonly PayrollAuthorization $payrollAuthorization,
         private readonly CurrentTenant $tenantContext,
         private readonly CurrentWorkspace $workspaceContext,
     ) {}
@@ -60,6 +63,49 @@ final class PayrollActionToolProvider implements ExecutableAiToolProvider
             ],
             'preview_schema' => $this->previewSchema(),
             'output_schema' => $this->outputSchema(),
+        ], [
+            'key' => 'workspace.payroll.components.read',
+            'version' => '1.0.0',
+            'description' => 'Read the active payroll component directory for the authorized workspace and assigned branches. Expose only component code, label, earning/deduction type and branch label. Never return default amounts, employee data, formulas or payroll calculation details.',
+            'operation' => 'read',
+            'permissions' => ['payroll.view'],
+            'scope' => 'workspace',
+            'sensitivity' => 'payroll_operational',
+            'requires_approval' => false,
+            'timeout_ms' => 10_000,
+            'rate_limit_per_minute' => 10,
+            'idempotency' => 'not_required',
+            'input_schema' => [
+                'type' => 'object',
+                'additionalProperties' => false,
+                'required' => [],
+                'properties' => [],
+            ],
+            'output_schema' => [
+                'type' => 'object',
+                'additionalProperties' => false,
+                'required' => ['total', 'truncated', 'components'],
+                'properties' => [
+                    'total' => ['type' => 'integer', 'minimum' => 0],
+                    'truncated' => ['type' => 'boolean'],
+                    'components' => [
+                        'type' => 'array',
+                        'maxItems' => 100,
+                        'items' => [
+                            'type' => 'object',
+                            'additionalProperties' => false,
+                            'required' => ['selector_id', 'code', 'name', 'line_type', 'branch_name'],
+                            'properties' => [
+                                'selector_id' => ['type' => 'integer', 'minimum' => 1],
+                                'code' => ['type' => 'string', 'maxLength' => 48],
+                                'name' => ['type' => 'string', 'maxLength' => 140],
+                                'line_type' => ['type' => 'string', 'enum' => ['earning', 'deduction']],
+                                'branch_name' => ['type' => 'string', 'maxLength' => 150],
+                            ],
+                        ],
+                    ],
+                ],
+            ],
         ]];
     }
 
@@ -69,6 +115,14 @@ final class PayrollActionToolProvider implements ExecutableAiToolProvider
      */
     public function preview(string $toolKey, array $arguments, array $trustedContext): array
     {
+        if ($toolKey === 'workspace.payroll.components.read') {
+            if ($arguments !== []) {
+                throw ValidationException::withMessages(['arguments' => 'Payroll component reads do not accept custom filters.']);
+            }
+
+            return $this->previewComponents($trustedContext);
+        }
+
         if ($toolKey !== 'payroll.time_entry.create') {
             throw new AuthorizationException('The requested payroll action is unavailable.');
         }
@@ -116,6 +170,52 @@ final class PayrollActionToolProvider implements ExecutableAiToolProvider
             'name' => 'ورودی کارکرد شماره '.(int) $id,
             'kind' => 'time_entry',
             'status' => 'submitted',
+        ];
+    }
+
+
+    /** @param array<string, mixed> $trustedContext
+     *  @return array<string, mixed>
+     */
+    private function previewComponents(array $trustedContext): array
+    {
+        [$actor, , $workspace] = $this->workspaceScopeOrFail($trustedContext);
+        $branchScope = $this->payrollAuthorization->branchScope(
+            $workspace,
+            $actor,
+            'payroll.view',
+        );
+
+        $query = PayrollComponent::query()
+            ->where('tenant_id', $workspace->tenant_id)
+            ->where('workspace_id', $workspace->getKey())
+            ->where('is_active', true)
+            ->when($branchScope !== null, fn ($builder) => $builder->where(function ($scope) use ($branchScope): void {
+                $scope->whereNull('branch_id')->orWhereIn('branch_id', $branchScope);
+            }));
+
+        $total = (clone $query)->count();
+        $components = $query
+            ->with('branch:id,name')
+            ->orderBy('display_order')
+            ->orderBy('name')
+            ->limit(101)
+            ->get(['id', 'tenant_id', 'workspace_id', 'branch_id', 'code', 'name', 'line_type'])
+            ->take(100)
+            ->map(static fn (PayrollComponent $component): array => [
+                'selector_id' => (int) $component->getKey(),
+                'code' => (string) $component->code,
+                'name' => mb_substr((string) $component->name, 0, 140, 'UTF-8'),
+                'line_type' => (string) $component->line_type,
+                'branch_name' => mb_substr((string) ($component->branch?->name ?? 'همه شعب'), 0, 150, 'UTF-8'),
+            ])
+            ->values()
+            ->all();
+
+        return [
+            'total' => $total,
+            'truncated' => $total > count($components),
+            'components' => $components,
         ];
     }
 
