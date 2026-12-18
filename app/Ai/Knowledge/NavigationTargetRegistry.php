@@ -17,7 +17,7 @@ use Symfony\Component\HttpKernel\Exception\HttpExceptionInterface;
 
 final class NavigationTargetRegistry
 {
-    /** @var list<array{key: string, label: string, route: string, permission: string, business_only: bool, workspace_parameter: bool, route_parameters?: array<string, string>, branch_module?: string}> */
+    /** @var list<array{key: string, label: string, route: string, permission: string, business_only: bool, workspace_parameter: bool, route_parameters?: array<string, string>, branch_module?: string, profile_module?: string}> */
     private const TARGETS = [
         ['key' => 'dashboard', 'label' => 'داشبورد', 'route' => 'dashboard', 'permission' => 'workspace.view', 'business_only' => false, 'workspace_parameter' => false],
         ['key' => 'workspace.settings', 'label' => 'تنظیمات فضای کاری', 'route' => 'workspaces.settings.edit', 'permission' => 'workspace.manage', 'business_only' => true, 'workspace_parameter' => true],
@@ -39,12 +39,28 @@ final class NavigationTargetRegistry
         ['key' => 'workspace.tax_fiscal_memories', 'label' => 'حافظه‌های مالیاتی', 'route' => 'workspaces.tax-invoices.fiscal-memories.index', 'permission' => 'tax_invoices.view', 'business_only' => true, 'workspace_parameter' => true],
         ['key' => 'workspace.payroll', 'label' => 'حقوق و دستمزد', 'route' => 'workspaces.payroll.index', 'permission' => 'payroll.view', 'business_only' => true, 'workspace_parameter' => true],
         ['key' => 'workspace.payroll_reports', 'label' => 'گزارش حقوق و دستمزد', 'route' => 'workspaces.payroll.reports.index', 'permission' => 'payroll.view', 'business_only' => true, 'workspace_parameter' => true],
-        ['key' => 'workspace.store', 'label' => 'فروشگاه', 'route' => 'workspaces.store.vertical', 'permission' => 'store.view', 'business_only' => true, 'workspace_parameter' => true],
-        ['key' => 'workspace.store_inventory', 'label' => 'موجودی فروشگاه', 'route' => 'workspaces.store.vertical', 'permission' => 'store.view', 'business_only' => true, 'workspace_parameter' => true, 'route_parameters' => ['page' => 'inventory']],
-        ['key' => 'workspace.store_products', 'label' => 'کالاهای فروشگاه', 'route' => 'workspaces.store.vertical', 'permission' => 'store.view', 'business_only' => true, 'workspace_parameter' => true, 'route_parameters' => ['page' => 'products']],
-        ['key' => 'workspace.store_sales', 'label' => 'فروش فروشگاه', 'route' => 'workspaces.store.vertical', 'permission' => 'store.view', 'business_only' => true, 'workspace_parameter' => true, 'route_parameters' => ['page' => 'sales']],
-        ['key' => 'workspace.store_purchases', 'label' => 'خرید فروشگاه', 'route' => 'workspaces.store.vertical', 'permission' => 'store.view', 'business_only' => true, 'workspace_parameter' => true, 'route_parameters' => ['page' => 'purchases']],
-        ['key' => 'workspace.store_catalog', 'label' => 'کاتالوگ کالا', 'route' => 'workspaces.store-catalog.index', 'permission' => 'store.view', 'business_only' => true, 'workspace_parameter' => true],
+        ['key' => 'workspace.payroll_components', 'label' => 'اجزای حقوق و دستمزد', 'route' => 'workspaces.payroll.components.index', 'permission' => 'payroll.view', 'business_only' => true, 'workspace_parameter' => true],
+        ['key' => 'workspace.payroll_time_entries', 'label' => 'کارکرد و ورود زمان', 'route' => 'workspaces.payroll.time-entries.index', 'permission' => 'payroll.view', 'business_only' => true, 'workspace_parameter' => true],
+        ['key' => 'workspace.payroll_corrections', 'label' => 'اصلاحات حقوق و دستمزد', 'route' => 'workspaces.payroll.corrections.index', 'permission' => 'payroll.view', 'business_only' => true, 'workspace_parameter' => true],
+        ['key' => 'workspace.payroll_contract_revisions', 'label' => 'بازنگری قراردادهای پرسنلی', 'route' => 'workspaces.payroll.contract-revisions.index', 'permission' => 'payroll.view', 'business_only' => true, 'workspace_parameter' => true],
+        ['key' => 'workspace.store_orders', 'label' => 'سفارش‌های فروشگاه', 'route' => 'workspaces.store.vertical', 'permission' => 'store.view', 'business_only' => true, 'workspace_parameter' => true, 'route_parameters' => ['page' => 'orders'], 'profile_module' => 'store'],
+        ['key' => 'workspace.store_customers', 'label' => 'مشتریان فروشگاه', 'route' => 'workspaces.store.vertical', 'permission' => 'store.view', 'business_only' => true, 'workspace_parameter' => true, 'route_parameters' => ['page' => 'customers'], 'profile_module' => 'store'],
+        ['key' => 'workspace.store_suppliers', 'label' => 'تأمین‌کنندگان فروشگاه', 'route' => 'workspaces.store.vertical', 'permission' => 'store.view', 'business_only' => true, 'workspace_parameter' => true, 'route_parameters' => ['page' => 'suppliers'], 'profile_module' => 'store'],
+        ['key' => 'workspace.store_reports', 'label' => 'گزارش‌های فروشگاه', 'route' => 'workspaces.store.reports', 'permission' => 'reports.view', 'business_only' => true, 'workspace_parameter' => true, 'profile_module' => 'store'],
+        ['key' => 'workspace.store_purchase_payments', 'label' => 'پرداخت‌های خرید فروشگاه', 'route' => 'workspaces.store.purchase-payments.index', 'permission' => 'finance.view', 'business_only' => true, 'workspace_parameter' => true, 'profile_module' => 'store'],
+        ['key' => 'workspace.operations_catalog', 'label' => 'کاتالوگ عملیات', 'route' => 'workspaces.operations.index', 'permission' => 'operations.view', 'business_only' => true, 'workspace_parameter' => true, 'route_parameters' => ['section' => 'catalog'], 'profile_module' => 'operations'],
+        ['key' => 'workspace.operations_parties', 'label' => 'اشخاص و طرف‌های حساب', 'route' => 'workspaces.operations.parties.index', 'permission' => 'operations.view', 'business_only' => true, 'workspace_parameter' => true],
+        ['key' => 'workspace.operations_cash_register', 'label' => 'صندوق و شیفت‌ها', 'route' => 'workspaces.operations.index', 'permission' => 'operations.view', 'business_only' => true, 'workspace_parameter' => true, 'route_parameters' => ['section' => 'cash-register'], 'profile_module' => 'operations'],
+        ['key' => 'workspace.operations_pos', 'label' => 'فروش نقطه‌ای', 'route' => 'workspaces.operations.index', 'permission' => 'operations.view', 'business_only' => true, 'workspace_parameter' => true, 'route_parameters' => ['section' => 'pos'], 'profile_module' => 'operations'],
+        ['key' => 'workspace.hospitality_reports', 'label' => 'گزارش‌های اقامتگاه', 'route' => 'workspaces.hospitality.reports', 'permission' => 'hospitality.view', 'business_only' => true, 'workspace_parameter' => true, 'branch_module' => 'hospitality'],
+        ['key' => 'workspace.restaurant_reports', 'label' => 'گزارش‌های رستوران', 'route' => 'workspaces.restaurant.reports', 'permission' => 'restaurant.view', 'business_only' => true, 'workspace_parameter' => true, 'branch_module' => 'restaurant'],
+        ['key' => 'workspace.gaming_reports', 'label' => 'گزارش‌های مرکز بازی', 'route' => 'workspaces.gaming.reports', 'permission' => 'gaming.view', 'business_only' => true, 'workspace_parameter' => true, 'branch_module' => 'gaming'],
+        ['key' => 'workspace.store', 'label' => 'فروشگاه', 'route' => 'workspaces.store.vertical', 'permission' => 'store.view', 'business_only' => true, 'workspace_parameter' => true, 'profile_module' => 'store'],
+        ['key' => 'workspace.store_inventory', 'label' => 'موجودی فروشگاه', 'route' => 'workspaces.store.vertical', 'permission' => 'store.view', 'business_only' => true, 'workspace_parameter' => true, 'route_parameters' => ['page' => 'inventory'], 'profile_module' => 'store'],
+        ['key' => 'workspace.store_products', 'label' => 'کالاهای فروشگاه', 'route' => 'workspaces.store.vertical', 'permission' => 'store.view', 'business_only' => true, 'workspace_parameter' => true, 'route_parameters' => ['page' => 'products'], 'profile_module' => 'store'],
+        ['key' => 'workspace.store_sales', 'label' => 'فروش فروشگاه', 'route' => 'workspaces.store.vertical', 'permission' => 'store.view', 'business_only' => true, 'workspace_parameter' => true, 'route_parameters' => ['page' => 'sales'], 'profile_module' => 'store'],
+        ['key' => 'workspace.store_purchases', 'label' => 'خرید فروشگاه', 'route' => 'workspaces.store.vertical', 'permission' => 'store.view', 'business_only' => true, 'workspace_parameter' => true, 'route_parameters' => ['page' => 'purchases'], 'profile_module' => 'store'],
+        ['key' => 'workspace.store_catalog', 'label' => 'کاتالوگ کالا', 'route' => 'workspaces.store-catalog.index', 'permission' => 'store.view', 'business_only' => true, 'workspace_parameter' => true, 'profile_module' => 'store'],
         ['key' => 'workspace.operations', 'label' => 'عملیات و انبار', 'route' => 'workspaces.operations.dashboard', 'permission' => 'operations.view', 'business_only' => true, 'workspace_parameter' => true],
         ['key' => 'workspace.operations_inventory', 'label' => 'موجودی و انبار', 'route' => 'workspaces.operations.index', 'permission' => 'operations.view', 'business_only' => true, 'workspace_parameter' => true, 'route_parameters' => ['section' => 'inventory']],
         ['key' => 'workspace.operations_sales', 'label' => 'فروش عملیاتی', 'route' => 'workspaces.operations.index', 'permission' => 'operations.view', 'business_only' => true, 'workspace_parameter' => true, 'route_parameters' => ['section' => 'sales']],
@@ -113,6 +129,13 @@ final class NavigationTargetRegistry
 
         foreach (self::TARGETS as $target) {
             if (
+                isset($target['profile_module'])
+                && ! $this->supportsProfile($workspace, $target['profile_module'])
+            ) {
+                continue;
+            }
+
+            if (
                 ($target['business_only'] && ! $workspace->isBusiness())
                 || ! $this->permissions->allows($role, $target['permission'], (int) $workspace->getKey())
                 || ! Route::has($target['route'])
@@ -175,6 +198,17 @@ final class NavigationTargetRegistry
             'workspace_id' => (int) $workspace->getKey(),
             'targets' => $targets,
         ];
+    }
+
+    private function supportsProfile(Workspace $workspace, string $module): bool
+    {
+        try {
+            $this->profileAccess->assertSupportsModule($workspace, $module);
+
+            return true;
+        } catch (AuthorizationException|HttpExceptionInterface) {
+            return false;
+        }
     }
 
     /**
