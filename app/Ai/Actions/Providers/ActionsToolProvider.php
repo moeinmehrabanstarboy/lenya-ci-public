@@ -3803,11 +3803,17 @@ final class ActionsToolProvider implements ExecutableAiToolProvider
             ]);
         }
 
+        if (mb_strlen((string) ($parent['name'] ?? '').' — '.$name, 'UTF-8') > 180) {
+            throw ValidationException::withMessages([
+                'name' => 'نام ترکیبی کالای پایه و تنوع نباید بیشتر از ۱۸۰ نویسه باشد.',
+            ]);
+        }
+
         $attributes = $this->validatedStoreVariantAttributes($arguments['attributes'] ?? []);
         $barcode = trim((string) ($arguments['barcode'] ?? ''));
 
         return [
-            'summary' => 'ایجاد تنوع «'.$name.'» برای کالای «'.(string) ($parent['name'] ?? '').'» پس از تأیید.',
+            'summary' => mb_substr('ایجاد تنوع «'.$name.'» برای کالای «'.(string) ($parent['name'] ?? '').'» پس از تأیید.', 0, 300, 'UTF-8'),
             'workspace_name' => mb_substr((string) $workspace->name, 0, 180, 'UTF-8'),
             'parent_product' => [
                 'name' => mb_substr((string) ($parent['name'] ?? ''), 0, 180, 'UTF-8'),
@@ -3867,6 +3873,12 @@ final class ActionsToolProvider implements ExecutableAiToolProvider
             ]);
         }
 
+        if (mb_strlen((string) ($parent['name'] ?? '').' — '.$name, 'UTF-8') > 180) {
+            throw ValidationException::withMessages([
+                'name' => 'نام ترکیبی کالای پایه و تنوع نباید بیشتر از ۱۸۰ نویسه باشد.',
+            ]);
+        }
+
         $attributes = $this->validatedStoreVariantAttributes($arguments['attributes'] ?? []);
         $barcode = trim((string) ($arguments['barcode'] ?? ''));
         $beforeAttributes = $this->safeStoreVariantAttributes($variant['attributes'] ?? []);
@@ -3886,7 +3898,7 @@ final class ActionsToolProvider implements ExecutableAiToolProvider
                 'attributes' => $beforeAttributes,
             ],
             'after' => [
-                'name' => mb_substr((string) ($parent['name'] ?? ''), 0, 180, 'UTF-8').' — '.mb_substr($name, 0, 120, 'UTF-8'),
+                'name' => mb_substr((string) ($parent['name'] ?? '').' — '.$name, 0, 180, 'UTF-8'),
                 'barcode' => mb_substr($barcode, 0, 100, 'UTF-8'),
                 'attributes' => $attributes,
             ],
