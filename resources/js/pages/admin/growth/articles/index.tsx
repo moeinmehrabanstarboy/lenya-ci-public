@@ -1,7 +1,7 @@
 import { Head, Link, router, useForm } from '@inertiajs/react';
 import {
     ArrowDownLeft, ArrowUpRight, BookOpen, CalendarClock, Check, Code2,
-    Eye, FileText, History, ImagePlus, Italic, Link2, List, ListOrdered,
+    Copy, Eye, FileText, History, ImagePlus, Italic, Link2, List, ListOrdered,
     Minus, PenLine, Plus, Quote, Send, Sparkles, Star, Table2, Tag, Type,
     Upload, WandSparkles, Bold, type LucideIcon,
 } from 'lucide-react';
@@ -57,6 +57,7 @@ type Props = {
     articles: { data: Article[]; links: { url: string | null; label: string; active: boolean }[]; total: number };
     mediaAssets: MediaAsset[];
     stats: { total: number; published: number; drafts: number; scheduled: number; featured: number };
+    filters: { search: string; status: 'all' | ArticleStatus };
     setupRequired: boolean;
 };
 type ArticleFormData = {
@@ -132,7 +133,7 @@ function MarkdownPreview({ value }: { value: string }) {
     );
 }
 
-export default function AdminArticlesIndex({ articles, mediaAssets: initialMediaAssets, stats, setupRequired }: Props) {
+export default function AdminArticlesIndex({ articles, mediaAssets: initialMediaAssets, stats, filters, setupRequired }: Props) {
     const form = useForm<ArticleFormData>(emptyForm);
     const [mediaAssets, setMediaAssets] = useState(initialMediaAssets);
     const [editingId, setEditingId] = useState<number | null>(null);
@@ -143,6 +144,10 @@ export default function AdminArticlesIndex({ articles, mediaAssets: initialMedia
     const [historyArticle, setHistoryArticle] = useState<number | null>(null);
     const [historyItems, setHistoryItems] = useState<Revision[]>([]);
     const [historyLoading, setHistoryLoading] = useState(false);
+    const [mediaLibraryOpen, setMediaLibraryOpen] = useState(false);
+    const [mediaQuery, setMediaQuery] = useState('');
+    const [articleSearch, setArticleSearch] = useState(filters.search);
+    const [articleStatus, setArticleStatus] = useState(filters.status);
     const bodyRef = useRef<HTMLTextAreaElement>(null);
     const coverInputRef = useRef<HTMLInputElement>(null);
     const inlineImageInputRef = useRef<HTMLInputElement>(null);
@@ -222,17 +227,17 @@ export default function AdminArticlesIndex({ articles, mediaAssets: initialMedia
         });
     }
 
-    async function uploadImage(file: File, target: 'cover' | 'inline') {
+    async function uploadImage(file: File, target: 'cover' | 'inline', askDetails = true) {
         setIsUploading(true);
         setUploadError(null);
         try {
             const payload = new FormData();
             const altText = target === 'cover'
                 ? (form.data.cover_alt_text || form.data.title || file.name)
-                : (window.prompt('متن جایگزین تصویر برای دسترس‌پذیری:', form.data.title || '') ?? '');
+                : (askDetails ? (window.prompt('متن جایگزین تصویر برای دسترس‌پذیری:', form.data.title || file.name) ?? '') : (form.data.title || file.name));
             const caption = target === 'cover'
                 ? form.data.cover_caption
-                : (window.prompt('توضیح کوتاه تصویر (اختیاری):', '') ?? '');
+                : (askDetails ? (window.prompt('توضیح کوتاه تصویر (اختیاری):', '') ?? '') : '');
             payload.append('file', file);
             payload.append('alt_text', altText);
             payload.append('caption', caption);
@@ -257,7 +262,7 @@ export default function AdminArticlesIndex({ articles, mediaAssets: initialMedia
             } else {
                 const markdownAlt = altText.replace(/\]/g, '\\]');
                 const markdownCaption = caption.replace(/"/g, "'");
-                insertText('![' + markdownAlt + '](' + result.public_url + ' "' + markdownCaption + '")');
+                insertText('\n\n![' + markdownAlt + '](' + result.public_url + ' "' + markdownCaption + '")\n\n');
             }
         } catch (error) {
             setUploadError(error instanceof Error ? error.message : 'بارگذاری تصویر ناموفق بود.');
@@ -266,7 +271,72 @@ export default function AdminArticlesIndex({ articles, mediaAssets: initialMedia
         }
     }
 
-    function toggleStatus(article: Article) {
+    async function uploadInlineFiles(files: File[]) {
+        const supported = files.filter((file) => ['image/jpeg', 'image/png', 'image/webp'].includes(file.type));
+        if (supported.length === 0) {
+            setUploadError('فرمت تصویر باید JPG، PNG یا WebP باشد.');
+            return;
+        }
+
+        for (const file of supported) {
+            await uploadImage(file, 'inline', supported.length === 1);
+        }
+    }
+
+    function insertLibraryImage(asset: MediaAsset) {
+        const altText = (asset.alt_text || asset.original_name).replace(/\]/g, '\\]');
+        const caption = (asset.caption || '').replace(/"/g, "'");
+        insertText('\n\n![' + altText + '](/growth/media/' + asset.id + '/published-preview "' + caption + '")\n\n');
+        setMediaLibraryOpen(false);
+    }
+
+    function duplicateArticle(article: Article) {
+        setEditingId(null);
+        setExistingCoverUrl(article.cover_image_url);
+        form.setData({
+            title: article.title + ' (نسخه جدید)',
+            slug: '',
+            excerpt: article.excerpt,
+            body: article.body,
+            category: article.category,
+            tags: (article.tags ?? []).join(', '),
+            cover_media_asset_id: article.cover_media_asset_id,
+            cover_alt_text: article.cover_alt_text ?? article.cover_image_alt ?? '',
+            cover_caption: article.cover_caption ?? '',
+            remove_cover_image: false,
+            seo_title: article.seo_title ?? '',
+            seo_description: article.seo_description ?? '',
+            social_title: article.social_title ?? '',
+            social_description: article.social_description ?? '',
+            canonical_url: '',
+            is_featured: false,
+            status: 'draft',
+            scheduled_at: '',
+        });
+        form.clearErrors();
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    function applyArticleFilters(event: FormEvent) {
+        event.preventDefault();
+        router.get('/admin/growth/articles', {
+            search: articleSearch.trim() || undefined,
+            status: articleStatus === 'all' ? undefined : articleStatus,
+        }, { preserveState: true, preserveScroll: true, replace: true });
+    }
+
+    const editorialChecks = [
+        { label: 'عنوان روشن و کامل', done: form.data.title.trim().length >= 8 },
+        { label: 'خلاصه مقاله', done: form.data.excerpt.trim().length >= 40 },
+        { label: 'محتوای اصلی', done: form.data.body.trim().length >= 300 },
+        { label: 'دسته‌بندی و برچسب‌ها', done: form.data.category.trim().length > 0 && form.data.tags.trim().length > 0 },
+        { label: 'تصویر شاخص و متن جایگزین', done: form.data.cover_media_asset_id !== null && form.data.cover_alt_text.trim().length > 0 },
+        { label: 'اطلاعات SEO', done: (form.data.seo_title || form.data.title).trim().length > 0 && (form.data.seo_description || form.data.excerpt).trim().length > 0 },
+    ];
+    const readiness = Math.round(editorialChecks.filter((item) => item.done).length / editorialChecks.length * 100);
+    const readingMinutes = Math.max(1, Math.ceil(form.data.body.trim().split(/\s+/).filter(Boolean).length / 220));
+
+    function toggleStatus(article: Article) {    function toggleStatus(article: Article) {
         router.patch('/admin/growth/articles/' + article.id + '/status',
             { status: article.status === 'published' ? 'draft' : 'published' },
             { preserveScroll: true },
@@ -370,20 +440,52 @@ export default function AdminArticlesIndex({ articles, mediaAssets: initialMedia
                                         <label htmlFor="article-body" className="text-sm font-bold">متن مقاله</label>
                                         <div className="flex flex-wrap gap-1">
                                             <Button type="button" size="sm" variant="outline" onClick={() => insertMarkdown('## ', '')}><Type className="ml-1 size-3.5" /> تیتر</Button>
+                                            <Button type="button" size="sm" variant="outline" onClick={() => insertMarkdown('### ', '')}>H3</Button>
                                             <Button type="button" size="sm" variant="outline" onClick={() => insertMarkdown('**', '**')}><Bold className="size-3.5" /></Button>
                                             <Button type="button" size="sm" variant="outline" onClick={() => insertMarkdown('*', '*')}><Italic className="size-3.5" /></Button>
+                                            <Button type="button" size="sm" variant="outline" onClick={() => insertMarkdown('~~', '~~')}>S</Button>
                                             <Button type="button" size="sm" variant="outline" onClick={() => insertMarkdown('- ', '')}><List className="size-3.5" /></Button>
                                             <Button type="button" size="sm" variant="outline" onClick={() => insertMarkdown('1. ', '')}><ListOrdered className="size-3.5" /></Button>
                                             <Button type="button" size="sm" variant="outline" onClick={() => insertMarkdown('> ', '')}><Quote className="size-3.5" /></Button>
                                             <Button type="button" size="sm" variant="outline" onClick={() => insertText('[متن لینک](https://example.com)')}><Link2 className="size-3.5" /></Button>
+                                            <Button type="button" size="sm" variant="outline" onClick={() => insertText('\n- [ ] کار اول\n- [ ] کار دوم\n')}><Check className="size-3.5" /> چک‌لیست</Button>
                                             <Button type="button" size="sm" variant="outline" onClick={() => insertText('\n| ستون اول | ستون دوم |\n| --- | --- |\n| داده | داده |\n')}><Table2 className="size-3.5" /></Button>
                                             <Button type="button" size="sm" variant="outline" onClick={() => insertMarkdown(String.fromCharCode(96).repeat(3) + 'text\n', '\n' + String.fromCharCode(96).repeat(3))}><Code2 className="size-3.5" /></Button>
                                             <Button type="button" size="sm" variant="outline" onClick={() => insertText('\n---\n')}><Minus className="size-3.5" /></Button>
+                                            <Button type="button" size="sm" variant="outline" onClick={() => insertText('\n\n> **نکته مهم:** متن راهنما را اینجا بنویسید.\n\n')}><Quote className="size-3.5" /> نکته</Button>
+                                            <Button type="button" size="sm" variant="outline" onClick={() => insertText('\n\n> **دعوت به اقدام**\n>\n> توضیح کوتاه برای اقدام بعدی بنویسید.\n>\n> [مشاهده جزئیات](https://example.com)\n\n')}><Plus className="size-3.5" /> CTA</Button>
                                             <Button type="button" size="sm" variant="outline" disabled={isUploading} onClick={() => inlineImageInputRef.current?.click()}><ImagePlus className="size-3.5" /> تصویر</Button>
-                                            <input ref={inlineImageInputRef} type="file" accept="image/jpeg,image/png,image/webp" className="hidden" onChange={(event) => { const file = event.currentTarget.files?.[0]; if (file) void uploadImage(file, 'inline'); event.currentTarget.value = ''; }} />
+                                            <Button type="button" size="sm" variant={mediaLibraryOpen ? 'secondary' : 'outline'} onClick={() => setMediaLibraryOpen((open) => !open)}><ImagePlus className="size-3.5" /> کتابخانه رسانه</Button>
+                                            <input ref={inlineImageInputRef} type="file" accept="image/jpeg,image/png,image/webp" multiple className="hidden" onChange={(event) => { const files = Array.from(event.currentTarget.files ?? []); if (files.length) void uploadInlineFiles(files); event.currentTarget.value = ''; }} />
                                         </div>
                                     </div>
-                                    <textarea id="article-body" ref={bodyRef} value={form.data.body} onChange={(event) => form.setData('body', event.target.value)} required minLength={60} maxLength={60000} rows={18} className="w-full resize-y rounded-2xl border bg-background p-4 font-mono text-sm leading-8 outline-none focus:border-primary focus:ring-2 focus:ring-primary/10" placeholder={'مقاله خود را بنویسید...\n\n## یک تیتر تازه\n\nمتن پاراگراف را اینجا قرار دهید.'} />
+                                    {mediaLibraryOpen && <div className="space-y-3 rounded-xl border bg-muted/20 p-3">
+                                        <div className="flex flex-wrap items-center justify-between gap-2">
+                                            <strong className="text-sm">کتابخانه تصاویر</strong>
+                                            <input value={mediaQuery} onChange={(event) => setMediaQuery(event.target.value)} className="h-9 min-w-48 rounded-lg border bg-background px-3 text-xs" placeholder="جست‌وجوی نام یا توضیح تصویر..." />
+                                        </div>
+                                        {mediaAssets.filter((asset) => (asset.original_name + ' ' + (asset.alt_text ?? '') + ' ' + (asset.caption ?? '')).toLocaleLowerCase().includes(mediaQuery.toLocaleLowerCase())).length
+                                            ? <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
+                                                {mediaAssets.filter((asset) => (asset.original_name + ' ' + (asset.alt_text ?? '') + ' ' + (asset.caption ?? '')).toLocaleLowerCase().includes(mediaQuery.toLocaleLowerCase())).map((asset) => <button key={asset.id} type="button" onClick={() => insertLibraryImage(asset)} className="overflow-hidden rounded-xl border bg-background text-right transition hover:border-primary">
+                                                    <img src={asset.preview_url} alt={asset.alt_text || asset.original_name} loading="lazy" decoding="async" className="aspect-video w-full object-cover" />
+                                                    <span className="block truncate p-2 text-[11px] font-semibold">{asset.original_name}</span>
+                                                </button>)}
+                                            </div>
+                                            : <p className="text-xs text-muted-foreground">تصویری با این مشخصات پیدا نشد. ابتدا تصویر را بارگذاری کنید.</p>}
+                                    </div>}
+                                    <textarea id="article-body" ref={bodyRef} value={form.data.body} onChange={(event) => form.setData('body', event.target.value)} onPaste={(event) => {
+                                        const pastedFiles = Array.from(event.clipboardData.items)
+                                            .filter((item) => item.kind === 'file')
+                                            .map((item) => item.getAsFile())
+                                            .filter((file): file is File => file !== null && file.type.startsWith('image/'));
+                                        if (pastedFiles.length) {
+                                            event.preventDefault();
+                                            void uploadInlineFiles(pastedFiles);
+                                        }
+                                    }} onDragOver={(event) => event.preventDefault()} onDrop={(event) => {
+                                        event.preventDefault();
+                                        void uploadInlineFiles(Array.from(event.dataTransfer.files));
+                                    }} required minLength={60} maxLength={60000} rows={18} className="w-full resize-y rounded-2xl border bg-background p-4 font-mono text-sm leading-8 outline-none focus:border-primary focus:ring-2 focus:ring-primary/10" placeholder={'مقاله خود را بنویسید...\n\n## یک تیتر تازه\n\nمتن پاراگراف را اینجا قرار دهید.\n\nتصویر را در این کادر بچسبانید یا رها کنید.'} />
                                     <div className="flex flex-wrap justify-between gap-2 text-xs text-muted-foreground"><span>{form.errors.body ?? ''}</span><span>{form.data.body.length.toLocaleString('fa-IR')} نویسه</span></div>
                                     {isUploading && <p className="text-xs text-primary">در حال بارگذاری و آماده‌سازی رسانه...</p>}
                                     {uploadError && <p role="alert" className="text-xs text-destructive">{uploadError}</p>}
@@ -464,12 +566,37 @@ export default function AdminArticlesIndex({ articles, mediaAssets: initialMedia
                                 <div className="border-t pt-4"><MarkdownPreview value={form.data.body} /></div>
                             </CardContent>}
                         </Card>
-                        <Card><CardContent className="space-y-3 p-4"><div className="flex items-center gap-2 font-bold"><Sparkles className="size-4 text-primary" /> نکته‌های انتشار</div><p className="text-xs leading-6 text-muted-foreground">از تیترهای کوتاه، پاراگراف‌های خوانا، تصویر باکیفیت، متن جایگزین و توضیح اختصاصی برای شبکه‌های اجتماعی استفاده کنید.</p><div className="flex items-center justify-between text-xs text-muted-foreground"><span>نشانی عمومی مجله</span><Link href="/articles" className="font-bold text-primary">/articles</Link></div></CardContent></Card>
+                        <Card><CardContent className="space-y-3 p-4">
+                            <div className="flex items-center justify-between gap-2"><strong className="font-black">آمادگی انتشار</strong><span className="text-sm font-black tabular-nums">{readiness.toLocaleString('fa-IR')}٪</span></div>
+                            <div className="h-2 overflow-hidden rounded-full bg-muted"><div className="h-full rounded-full bg-primary transition-all" style={{ width: readiness + '%' }} /></div>
+                            <div className="grid gap-2">{editorialChecks.map((item) => <div key={item.label} className="flex items-center gap-2 text-xs"><Check className={'size-4 ' + (item.done ? 'text-emerald-600' : 'text-muted-foreground/35')} /><span className={item.done ? 'text-foreground' : 'text-muted-foreground'}>{item.label}</span></div>)}</div>
+                            <p className="text-xs text-muted-foreground">زمان مطالعه تقریبی: {readingMinutes.toLocaleString('fa-IR')} دقیقه</p>
+                        </CardContent></Card>
+                        <Card><CardContent className="space-y-3 p-4">
+                            <strong className="font-black">پیش‌نمایش نتیجه جست‌وجو</strong>
+                            <div className="rounded-xl border bg-background p-3">
+                                <p className="truncate text-xs text-emerald-700" dir="ltr">lenya.local › articles › {form.data.slug || 'article-slug'}</p>
+                                <p className="mt-1 line-clamp-2 text-base font-semibold text-blue-700">{form.data.seo_title || form.data.title || 'عنوان مقاله'}</p>
+                                <p className="mt-1 line-clamp-3 text-xs leading-6 text-muted-foreground">{form.data.seo_description || form.data.excerpt || 'توضیح مقاله در نتایج جست‌وجو نمایش داده می‌شود.'}</p>
+                            </div>
+                        </Card>
+                        <Card><CardContent className="space-y-3 p-4"><div className="flex items-center gap-2 font-bold">                        <Card><CardContent className="space-y-3 p-4"><div className="flex items-center gap-2 font-bold"><Sparkles className="size-4 text-primary" /> نکته‌های انتشار</div><p className="text-xs leading-6 text-muted-foreground">از تیترهای کوتاه، پاراگراف‌های خوانا، تصویر باکیفیت، متن جایگزین و توضیح اختصاصی برای شبکه‌های اجتماعی استفاده کنید.</p><div className="flex items-center justify-between text-xs text-muted-foreground"><span>نشانی عمومی مجله</span><Link href="/articles" className="font-bold text-primary">/articles</Link></div></CardContent></Card>
                     </div>
                 </section>
 
                 <section className="space-y-4">
                     <div className="flex flex-wrap items-end justify-between gap-3"><div><h2 className="text-xl font-black">کتابخانه مقاله‌ها</h2><p className="mt-1 text-sm text-muted-foreground">پیش‌نویس‌ها، زمان‌بندی‌ها، نسخه‌های منتشرشده و تاریخچه ویرایش.</p></div><span className="text-xs font-semibold text-muted-foreground">{articles.total.toLocaleString('fa-IR')} مقاله</span></div>
+                    <form onSubmit={applyArticleFilters} className="flex flex-col gap-2 rounded-2xl border bg-card p-3 sm:flex-row">
+                        <input value={articleSearch} onChange={(event) => setArticleSearch(event.target.value)} className="h-10 min-w-0 flex-1 rounded-xl border bg-background px-3 text-sm" placeholder="جست‌وجو در عنوان، نشانی یا خلاصه مقاله..." />
+                        <select value={articleStatus} onChange={(event) => setArticleStatus(event.target.value as Props['filters']['status'])} className="h-10 rounded-xl border bg-background px-3 text-sm">
+                            <option value="all">همه وضعیت‌ها</option>
+                            <option value="draft">پیش‌نویس‌ها</option>
+                            <option value="published">منتشرشده‌ها</option>
+                            <option value="scheduled">زمان‌بندی‌شده‌ها</option>
+                        </select>
+                        <Button type="submit" variant="secondary">اعمال فیلتر</Button>
+                        {(filters.search || filters.status !== 'all') && <Button type="button" variant="ghost" onClick={() => { setArticleSearch(''); setArticleStatus('all'); router.get('/admin/growth/articles'); }}>پاک‌کردن</Button>}
+                    </form>
                     {articles.data.length ? <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
                         {articles.data.map((article) => <article key={article.id} className="overflow-hidden rounded-2xl border bg-card transition hover:-translate-y-0.5 hover:shadow-lg">
                             {article.cover_image_url ? <img src={article.cover_image_url} alt={article.cover_image_alt} className="aspect-[16/9] w-full object-cover" /> : <div className="grid aspect-[16/9] place-items-center bg-gradient-to-br from-muted to-primary/10"><BookOpen className="size-9 text-primary/60" /></div>}
@@ -479,7 +606,7 @@ export default function AdminArticlesIndex({ articles, mediaAssets: initialMedia
                                 <p className="line-clamp-3 text-sm leading-6 text-muted-foreground">{article.excerpt}</p>
                                 {article.status === 'scheduled' && article.scheduled_at && <p className="text-xs font-semibold text-sky-700">انتشار در {new Date(article.scheduled_at).toLocaleString('fa-IR')}</p>}
                                 <div className="flex flex-wrap items-center justify-between gap-2 border-t pt-3">
-                                    <div className="flex gap-1"><Button type="button" size="sm" variant="outline" onClick={() => editArticle(article)}><PenLine className="ml-1 size-3.5" />ویرایش</Button><Button type="button" size="sm" variant="ghost" onClick={() => void loadRevisions(article)}><History className="ml-1 size-3.5" />{article.revisions_count.toLocaleString('fa-IR')}</Button></div>
+                                    <div className="flex gap-1"><Button type="button" size="sm" variant="outline" onClick={() => editArticle(article)}><PenLine className="ml-1 size-3.5" />ویرایش</Button><Button type="button" size="sm" variant="ghost" onClick={() => duplicateArticle(article)}><Copy className="ml-1 size-3.5" />تکثیر</Button><Button type="button" size="sm" variant="ghost" onClick={() => void loadRevisions(article)}><History className="ml-1 size-3.5" />{article.revisions_count.toLocaleString('fa-IR')}</Button></div>
                                     <div className="flex items-center gap-1">
                                         {article.status === 'published' && <Button asChild type="button" size="sm" variant="ghost"><Link href={'/articles/' + article.slug} target="_blank" rel="noopener noreferrer"><ArrowUpRight className="size-4" /></Link></Button>}
                                         <Button type="button" size="sm" variant="ghost" disabled={form.processing} onClick={() => toggleStatus(article)}>{article.status === 'published' ? <><ArrowDownLeft className="ml-1 size-4" />پیش‌نویس</> : <><Check className="ml-1 size-4" />انتشار</>}</Button>
