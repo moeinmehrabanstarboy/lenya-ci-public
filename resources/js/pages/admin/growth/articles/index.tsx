@@ -579,7 +579,7 @@ export default function AdminArticlesIndex({ articles, mediaAssets: initialMedia
                                 <p className="mt-1 line-clamp-2 text-base font-semibold text-blue-700">{form.data.seo_title || form.data.title || 'عنوان مقاله'}</p>
                                 <p className="mt-1 line-clamp-3 text-xs leading-6 text-muted-foreground">{form.data.seo_description || form.data.excerpt || 'توضیح مقاله در نتایج جست‌وجو نمایش داده می‌شود.'}</p>
                             </div>
-                        </Card>
+                        </CardContent></Card>
                         <Card><CardContent className="space-y-3 p-4"><div className="flex items-center gap-2 font-bold"><Sparkles className="size-4 text-primary" /> نکته‌های انتشار</div><p className="text-xs leading-6 text-muted-foreground">از تیترهای کوتاه، پاراگراف‌های خوانا، تصویر باکیفیت، متن جایگزین و توضیح اختصاصی برای شبکه‌های اجتماعی استفاده کنید.</p><div className="flex items-center justify-between text-xs text-muted-foreground"><span>نشانی عمومی مجله</span><Link href="/articles" className="font-bold text-primary">/articles</Link></div></CardContent></Card>
                     </div>
                 </section>
