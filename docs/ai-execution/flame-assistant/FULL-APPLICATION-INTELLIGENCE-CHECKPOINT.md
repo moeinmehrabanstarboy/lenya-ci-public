@@ -1371,7 +1371,7 @@ Each action uses strict input schemas, requires expected revision and reason, pr
 ### New capability
 - Added `finance.cheques.summary.read` using `ChequeManagementService::pageData`, which enforces `cheques.view`, branch scope and restricted payroll-cheque visibility. The assistant receives only direction/status counts and due-date buckets from a maximum 25-record sample. Cheque numbers, bank/party names, account IDs, amounts, references, notes, cheque books and account lists are excluded.
 - Added `ChequeSummaryReadToolTest` for aggregate-only output and permission denial. It has not been run.
-- Static catalog is now **89 distinct source-level tool keys / 57 writes**; `ActionsToolProvider` has **29 definitions (26 reads / 3 writes)** after the new cheque summary read. Navigation registry remains 86 destinations; page inventory remains 131 modules.
+- Static catalog is now **89 distinct source-level tool keys / 57 writes**; `ActionsToolProvider` has **28 definitions (25 reads / 3 writes)** after the new cheque summary read. Navigation registry remains 86 destinations; page inventory remains 131 modules.
 
 ### Files changed in this tranche
 - `app/Ai/Actions/Providers/ActionsToolProvider.php`
