@@ -234,3 +234,8 @@ The shared Operations parties page now has a model-facing read path backed by th
 ## Store order item intelligence — 2026-12-18
 
 Flame can now retrieve the safe line items for an exact, previously listed sales/purchase order. The bounded output exposes only product identity (name/SKU/unit) and quantity/returned quantity under the same tenant/workspace/branch scope. Prices, totals, party data, payments and financial accounts remain excluded. This is a read capability; posting, receipt, refund and settlement are not enabled by it.
+
+
+## Loyalty page AI read boundary — 2026-12-18
+
+`workspaces/loyalty/index.tsx` now has an aggregate read capability for program, tier/reward, campaign and points analytics. `workspaces/loyalty/member.tsx` remains navigation-only: individual member rows, identity, contact, balances and ledger entries are not exposed through the assistant. Existing selected configuration writes still require explicit approval; enrollment, point manipulation, redemption and campaign execution remain outside the read tool.
