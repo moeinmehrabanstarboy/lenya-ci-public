@@ -168,6 +168,64 @@ final class WorkflowSequenceLifecycleTest extends TestCase
         ]);
     }
 
+    public function test_interrupted_approved_step_is_reconciled_without_replay(): void
+    {
+        [$tenant, $workspace, $context] = $this->createBusinessContext();
+        $actions = app(ActionLifecycleService::class);
+        $parent = $actions->createPreview(
+            'workflow.sequence.prepare',
+            $this->dependentProjectPlan(),
+            'workflow-recovery-idempotency-0001',
+            $context,
+        );
+        $actions->approve($parent->public_id, $parent->snapshot_hash, $context);
+        $actions->execute($parent->public_id, $parent->snapshot_hash, $context);
+
+        $workflows = app(AiActionWorkflowService::class);
+        $workflow = $workflows->show($parent->public_id, $context);
+        $step = $workflow['current_step'];
+
+        $workflows->approveStep(
+            $workflow['workflow_id'],
+            $step['id'],
+            $step['action_preview']['snapshot_hash'],
+            $context,
+        );
+
+        // Simulate process interruption after the parent/step claimed execution,
+        // but before ActionLifecycleService executed the already-approved child.
+        DB::table('ai_action_workflows')
+            ->where('public_id', $workflow['workflow_id'])
+            ->update(['status' => 'executing']);
+        DB::table('ai_action_workflow_steps')
+            ->where('public_id', $step['id'])
+            ->update(['status' => 'executing']);
+
+        $recovered = $workflows->show($workflow['workflow_id'], $context);
+
+        $this->assertSame('awaiting_step_execution', $recovered['status']);
+        $this->assertSame('approved', $recovered['current_step']['status']);
+        $this->assertSame(0, $recovered['steps_completed']);
+        $this->assertSame(0, DB::table('project_accounting_projects')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->count());
+
+        $continued = $workflows->executeStep(
+            $workflow['workflow_id'],
+            $step['id'],
+            $context,
+        );
+
+        $this->assertSame('awaiting_step_approval', $continued['status']);
+        $this->assertSame(1, $continued['steps_completed']);
+        $this->assertSame('daily_log', $continued['current_step']['key']);
+        $this->assertSame(1, DB::table('project_accounting_projects')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->count());
+    }
+
     public function test_cancel_stops_future_steps_without_reversing_completed_business_effects(): void
     {
         [$tenant, $workspace, $context] = $this->createBusinessContext();
