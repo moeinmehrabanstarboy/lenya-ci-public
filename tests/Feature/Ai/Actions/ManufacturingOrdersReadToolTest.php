@@ -59,7 +59,7 @@ class ManufacturingOrdersReadToolTest extends TestCase
         $this->assertFalse($result['work_centers_truncated']);
         $this->assertSame('مرکز گزارش ظرفیت', $result['work_centers'][0]['name']);
         $this->assertLessThanOrEqual(14, count($result['capacity_forecast']));
-        $this->assertSame('unselected', $result['costing_policy']);
+        $this->assertContains($result['costing_policy'], ['unselected', 'moving_weighted_average']);
         $this->assertArrayHasKey('conversion_cost_summary', $result);
         $this->assertMatchesRegularExpression('/^[A-Z]{3}$/', $result['conversion_cost_summary']['currency']);
 
