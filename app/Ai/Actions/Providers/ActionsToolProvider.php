@@ -2715,7 +2715,6 @@ final class ActionsToolProvider implements ExecutableAiToolProvider
         ];
     }
 
-
     private function fixedDecimal(mixed $value, int $scale = 4): string
     {
         $decimal = trim((string) $value);
