@@ -5487,3 +5487,46 @@ All validation below ran against feature HEAD `41df52134434a293a272a589d7be479c1
 - Local PHP/PHPUnit was not run in this GitHub editing session. Do not mark the manufacturing changes verified until the exact current-head test, MySQL/migration rollback-reapply, browser/API/accessibility, static-quality and Security Audit results are reviewed.
 - Next: inspect the latest workflow job logs and fix any failures on this feature branch; then continue detailed, permission-aware reads across Payroll/HR (including compensation only with `payroll.compensation.view`), Finance, Projects, Growth/Admin, Store and remaining vertical pages. Keep payments/settlement, external effects, credential/security changes, destructive actions and legally binding approvals on their existing explicit approval/human-controlled lifecycle.
 - Branch safety: keep `main` and `development` unchanged. Do not merge PR #166 or reconcile branch divergence automatically.
+
+
+## Flame continuation — branch/store/manufacturing aggregate reports and CI corrections — 2026-12-18
+
+- Active branch: `feature/flame-full-application-intelligence`.
+- Latest code/test head immediately before this checkpoint update: `b1dde61688547aa29a8c2b007f86937b4232e30a`.
+- PR #166 remains OPEN / Draft / unmerged. It is not ready to merge. Branch comparison immediately before this checkpoint: diverged, 1,027 commits ahead / 644 behind `development`; merge base `0339f608ea3055254128e7008210a1311838a14d`; `development` head `6c7131bd42d9c79f3080024317c34171805ac35c`. Do not rebase, merge, cherry-pick or reconcile this divergence automatically.
+- No changes were made to `main` or `development`. Their refs were not updated by this work.
+- Current documented inventory: **157 distinct source-level model-facing tool keys**, **94 approval-gated business writes**, **131 audited page modules**. These counts describe the source inventory, not per-user availability or full CRUD completion on every page. The default catalog capacity remains 192 definitions.
+- Newly delivered read capabilities in this continuation:
+  - `integrations.api_tokens.status.summary.read`: aggregate lifecycle counts only, owner/admin and operations.view; no token names, prefixes, scopes, one-time secrets, hashes, IDs or creator details. Credential issue/reveal/rotate/revoke remain human-controlled.
+  - `workspace.branch.reports.read`: uses `BuildOrganizationBranchReport`, caps reports at 93 days / 50 branches, respects report-viewer, organization-manager and assigned branch-manager scope, and includes financial aggregates only where the domain service confirms finance.view. No branch PII, contact/address details, transaction rows or internal IDs.
+  - `store.reports.read`: uses `BuildVerticalOperationalReport::execute('store', ...)`, requires a Store-supported Workspace profile and authorized report/operations/branch-manager scope, caps the range at 93 days, and emits four metrics, up to 31 daily sales counts and up to eight top-selling product aggregates. Financial totals require domain-confirmed finance.view/finance.manage. The figure is gross posted sales; returns are not deducted, and must not be called net sales. No order rows, customer PII or payment details.
+  - `manufacturing.dashboard.summary.read`: uses `ManufacturingService::pageData` and returns schedule counts, up to 20 authorized work-center aggregates and a 14-day aggregate capacity forecast. Optional conversion costs appear only when the service confirms finance.view. Production-order rows, employee identities/time logs, BOM component rows, account IDs, WIP ledger rows and internal selectors are excluded.
+- PromptComposer guidance and prompt regression assertions were updated for branch reports, Store reports and manufacturing summary; model guidance explicitly distinguishes gross Store sales from net sales and avoids treating capacity as a production completion guarantee.
+- The manufacturing dashboard has regression tests for bounded output, manufacturing.view eligibility, and omission of conversion-cost amounts for a member without finance.view. The Store report denial test was corrected: built-in `member` legitimately has operations.view, so the prior assertion that it must be denied was invalid. The test now uses a user without active Tenant/Workspace membership and asserts fail-closed behavior.
+- Registry integrity correction retained: the duplicate `projects.progress.report.details.read` schema was removed, leaving one nested schema matching `ProjectAccountingService::assistantProgressReportDetails`; a unique-key regression assertion remains.
+- MySQL migration recovery correction retained: `database/migrations/2026_12_06_090000_add_inventory_valuation_and_manufacturing_wip_ledger.php` now guards already-existing columns/table before adding schema and drops only columns that exist during rollback. This is intended to tolerate interrupted non-transactional MySQL DDL without overwriting existing valuation data.
+- Files changed in the latest continuation include:
+  - `app/Ai/Actions/Providers/ActionsToolProvider.php`
+  - `app/Ai/Actions/Providers/VerticalOperationsReadToolProvider.php`
+  - `app/Ai/Actions/ActionsServiceProvider.php` (superseded standalone branch reader registration removed)
+  - `app/Ai/Core/Orchestration/PromptComposer.php`
+  - `database/migrations/2026_12_06_090000_add_inventory_valuation_and_manufacturing_wip_ledger.php`
+  - `tests/Feature/Ai/Actions/WorkspaceApiTokenStatusReadToolTest.php`
+  - `tests/Feature/Ai/Actions/WorkspaceBranchReportReadToolTest.php`
+  - `tests/Feature/Ai/Actions/VerticalOperationsReadToolTest.php`
+  - `tests/Feature/Ai/Actions/ManufacturingOrdersReadToolTest.php`
+  - `tests/Unit/Ai/Core/Orchestration/PromptComposerVerticalGuidanceTest.php`
+  - `docs/flame/ACTION_CATALOG.md`, `docs/flame/OPERATION_COVERAGE_MATRIX.md`, `docs/flame/PAGE_CAPABILITY_INVENTORY.md`
+  - This checkpoint.
+- CI evidence and limitations:
+  - An earlier SQLite full-suite run on code head `fbb7e82c1cd64ead2ecc6b79b07686ccfe2a8f70` completed 1,368 tests / 12,885 assertions / 13 skipped, with one failure caused by the incorrect Store test assumption about the built-in member role. The test was corrected to use an outsider lacking active Tenant/Workspace membership. This earlier run is not a pass.
+  - Security Audit run `50412742983` completed **successfully** on the prior code head `29965edfce40858e321d29467edfc25f04f3a53a`; it is not exact-head evidence for `b1dde616...`.
+  - MySQL 8.4 run `50412102213` on an earlier head completed initial migrations and the targeted migration rollback/reapply step successfully; the full suite was cancelled/superseded, not passed.
+  - Exact current-head workflows for `b1dde616...`: tests `50412913907` pending; MySQL `50412913873` queued; security audit `50412913925` queued at last poll. No result from those runs is counted as a pass yet.
+  - The earlier browser validation run failed before the duplicate tool key was fixed; it must be rerun on a later exact head to confirm real preview/approval lifecycle and accessibility behavior.
+  - Local PHPUnit/PHP/Composer execution was not performed in this GitHub editing session; do not claim local tests passed.
+- Next:
+  1. Poll the exact-head runs `50412913907`, `50412913873`, `50412913925` and inspect logs for any failure. A new code commit may supersede them; always query the current PR head first.
+  2. Confirm Store outsider test, all three manufacturing dashboard tests, prompt guidance tests, full SQLite suite, MySQL 8.4 suite and rollback/reapply, frontend build/static quality, and browser/API/accessibility.
+  3. Continue the page-by-page gap audit, prioritizing safe domain-backed aggregate/read tools. Keep payment/settlement, real external sends, tax submissions, credential/security mutations, destructive/bulk actions and sensitive HR writes behind their existing human-controlled and explicit approval boundaries.
+- Safety/branch invariants: work only on `feature/flame-full-application-intelligence` for this explicit task; do not modify `main` or `development`; do not merge PR #166 or reconcile the branch divergence without explicit permission.
