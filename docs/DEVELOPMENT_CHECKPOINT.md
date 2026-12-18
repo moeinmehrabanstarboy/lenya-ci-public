@@ -284,3 +284,18 @@
 - Files changed in this tranche: `tests/Feature/Ai/Actions/ProjectAccountingActionToolProviderTest.php` and this checkpoint only. No application behavior changed.
 - Next: run exact-head CI (SQLite/PHPUnit, static/Pint, OpenAPI, frontend contract/build, MySQL 8.4, browser/API, document intelligence and security). Resolve only observed failures, then consider strengthening preview validation for the daily-log target and continue with the next project operation.
 - `main` remains `0339f608ea3055254128e7008210a1311838a14d`; feature branch remains `aca7881bdc28be27468d42f97ec5ce34a8b91011`; PR #166 remains Draft/open/unmerged. No merge, rebase or cherry-pick.
+
+
+## Daily log write lifecycle and MySQL verification — 2026-12-18
+
+- Exact candidate HEAD before import-order correction: `e50998892ddee48a902fd8f4f5efd3139f4ef597`.
+- Verified CI results on that candidate:
+  - Full SQLite PHPUnit (including the new daily-log approval/replay regression), purchase-receipt integrity, SQLite workflow regressions and SQLite migration rollback/reapply: success.
+  - MySQL 8.4 migrations, full Laravel suite and migration rollback/reapply: success.
+  - Assistant 4 browser/axe, real browser-to-Laravel API and action/form approval lifecycle: success.
+  - Live Persian Qwen3.5 inference/function calls and Persian Piper/Faster-Whisper round trip: success.
+  - Security audit: success.
+  - Aggregate `tests` workflow stopped at Pint import ordering in `ProjectAccountingActionToolProviderTest.php`; no behavior/test failure was reported and downstream OpenAPI/Frontend checks were skipped on this candidate. Imports are reordered below.
+- Updated file for this correction: `tests/Feature/Ai/Actions/ProjectAccountingActionToolProviderTest.php`; no runtime code changed.
+- Next: rerun exact-head tests and confirm Pint, TypeScript, OpenAPI, Frontend contracts/build plus all existing SQLite/MySQL/browser/model/security checks. The new approved daily-log write lifecycle must remain green.
+- `main` remains `0339f608ea3055254128e7008210a1311838a14d`; feature branch remains `aca7881bdc28be27468d42f97ec5ce34a8b91011`; PR #166 remains Draft/open/unmerged. No merge, rebase or cherry-pick.
