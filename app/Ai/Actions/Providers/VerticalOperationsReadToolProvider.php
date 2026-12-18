@@ -10,6 +10,7 @@ use App\Models\Workspace;
 use App\Services\Gaming\GamingCenterService;
 use App\Services\Hospitality\HospitalityService;
 use App\Services\Restaurant\RestaurantService;
+use App\Support\Operations\Decimal;
 use App\Support\Tenancy\CurrentTenant;
 use App\Support\Workspaces\CurrentWorkspace;
 use App\Support\Workspaces\WorkspacePermission;
@@ -480,7 +481,7 @@ final class VerticalOperationsReadToolProvider implements AiToolProvider
                             'maximum_occupancy' => max(1, (int) ($rate['maxOccupancy'] ?? 1)),
                         ];
                         if ($canViewRates) {
-                            $item['nightly_rate'] = (string) ($rate['nightlyRate'] ?? '0.0000');
+                            $item['nightly_rate'] = Decimal::add('0', (string) ($rate['nightlyRate'] ?? '0'));
                             $item['currency'] = strtoupper(mb_substr((string) ($rate['currency'] ?? ''), 0, 3, 'UTF-8'));
                         }
 
