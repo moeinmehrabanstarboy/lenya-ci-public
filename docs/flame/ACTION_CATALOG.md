@@ -2,7 +2,7 @@
 
 **Repository:** `moeinmehrabanstarboy/lenya-ci-public`  
 **Working branch:** `feature/flame-full-application-intelligence`  
-**Source revision audited:** `eebe1bce528c56f71ba218bf9cefd4055c819473`  
+**Source revision audited:** `c9d2fa440fb3e40eaeb5eb193f5dc062738949f8`  
 **Audit date:** 2026-12-18
 
 ## Model-facing catalog and context limits
@@ -436,7 +436,7 @@ Three approval-gated actions are now registered: `finance.account.create`, `fina
 
 ## Selector and vertical lifecycle reconciliation — 2026-12-18
 
-The generic vertical.records.read tool now returns model-only area_id, table_id, station_id and revision selectors where corresponding approved follow-up actions exist. These selectors are never user-facing. PromptComposer explicitly directs the model to use them only with matching tools and to keep read/action branch context aligned with the server-resolved default accessible branch. Current catalog is 128 model-facing keys / 83 approval-gated business writes, plus one temporary form-draft tool.
+The generic vertical.records.read tool now returns model-only area_id, table_id, station_id, room_id, room_type_id, rate_id and revision selectors where corresponding approved follow-up actions exist. These selectors are never user-facing. PromptComposer explicitly directs the model to use them only with matching tools and to keep read/action branch context aligned with the server-resolved default accessible branch. Current catalog is 127 distinct model-facing keys / 82 approval-gated business writes, plus one temporary form-draft tool.
 
 
 ## Restaurant menu modifier creation — 2026-12-18
@@ -488,6 +488,10 @@ The earlier modifier-only action is generalized as `restaurant.menu_state.transi
 
 `gaming.waitlist.transition` supports only `waiting → ready` and `ready → assigned`. It uses the model-only waitlist selector/revision and, for assignment, an available compatible station selector from the same branch. Preview checks expected status/revision and station compatibility; `GamingCenterService::transitionWaitlistEntry` rechecks active sessions, current/future reservations and other assigned entries under lock, then records an audit event. Cancellation remains user-controlled. Guest names and contact details are excluded from the read contract.
 
+
+## Hospitality read-to-action selectors — 2026-12-18
+
+The hotel detail reader now returns model-only selectors for room types (`room_type_id`), rooms (`room_id`, `room_type_id`) and rates (`rate_id`, `room_type_id`). These IDs connect bounded reads to the existing room, rate and housekeeping-task create actions. Housekeeping task records already return their own selector and revision. The added fields do not expose guest details, internal notes, nightly amounts, deposits, folio totals or ledger identifiers. `VerticalOperationsReadToolTest` exercises all four reads and verifies the IDs are usable while sensitive fields stay absent.
 
 ## Restaurant reservation confirmation and arrival — 2026-12-18
 
