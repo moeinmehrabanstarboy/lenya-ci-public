@@ -68,6 +68,7 @@ export type AiActionImpact = {
 
 export type AiActionPreview = {
     id?: string | number;
+    toolKey?: string;
     title: string;
     summary?: string;
     risk?: string;

@@ -335,6 +335,7 @@ function normalizeActionPreview(value: unknown): AiActionPreview | null {
 
     return {
         ...(id ? { id } : {}),
+        toolKey: asString(action.tool_key ?? value.tool_key),
         title: asString(
             preview.title ?? preview.label ?? action.tool_key ?? value.tool_key,
             'پیش‌نمایش عملیات',
