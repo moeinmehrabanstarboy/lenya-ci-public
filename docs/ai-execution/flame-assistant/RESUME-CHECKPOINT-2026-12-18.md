@@ -194,7 +194,7 @@ The interim 61/131 audit note above is superseded by the completed inventory map
 - Commits `3b62caecea8f10b16c06e6090bb4eae98b4a4f6b`, `dd453ab58eac6d18863d713722b0a6af22eb9895`, `e472e111bce9a571ffbc9b118df6c7f010623d6a`, `d003757f3808947ea8dbf6adfacf9504530d2f56`, `1135669e422397606fa01fc85ff086953a86c904` add stable account revision fingerprints and schema integration.
 - Commit `1169d6842bdb4f89492edcaad2ccafcb5b859e80` adds end-to-end lifecycle tests; `95213ec45f274db473424d635b4c8c4d86b13a7c` updates them to stable fingerprints. `FinancialAccountDirectoryReadToolTest` also asserts the revision token.
 - No account hard-delete tool is exposed. Update preserves institution/reference fields internally and rejects stale revisions; domain service blocks type/currency/branch changes after ledger activity.
-- Catalog count is now 103 distinct keys / 61 writes; ActionsToolProvider 35 definitions (29 reads, 6 writes).
+- Historical count at the financial-account tranche was 103 keys / 61 writes before the three budget tools were added.
 
 
 ## Workspace Budget lifecycle
@@ -202,4 +202,11 @@ The interim 61/131 audit note above is superseded by the completed inventory map
 - Commit `c6fbcfebf5a72fdcaf6cbc916cd580efa8c1c018` registers `finance.categories.read`, `finance.budget.create` and `finance.budget.status.set` with ActionToolProvider; domain-backed preview/execute methods were completed in `9b83e4e5dc9ab3eca55e4d10c9f9ffe696703234`.
 - Budget creation revalidates exact decimal amount, active expense category, currency, dates, branch scope and overlapping active budget both during preview and in CreateFinancialBudget. Activation repeats overlap checks through SetFinancialBudgetStatus. All writes require finance.manage, explicit approval, idempotency and audit.
 - Commit `3a5c151233de5efe7ace8ca8df676d92f7bf2187` adds FinancialBudgetActionLifecycleTest; `b30f838aef155b9b069d391e0be6e9a9e2eb34b5` normalizes test class references. No tests have run yet.
-- Catalog count is now 106 distinct keys / 63 writes; ActionsToolProvider is 38 definitions (30 reads / 8 writes).
+- Historical estimate of 106/63 was corrected after reconciling actual provider definitions: current source-level catalog is 103 keys / 62 writes; ActionsToolProvider is 37 definitions (29 reads / 8 writes).
+
+
+## Corrected exact provider counts and CI syntax issue
+
+- Recounted all registered provider definitions directly from the source. Current catalog: **103 distinct keys / 62 executable writes**. ActionsToolProvider 37 (29 reads / 8 writes); SharedOperations 22 writes; VerticalOperationsAction 20 writes; ProjectAccounting 3 writes (project.create is the additional project key in ActionsToolProvider); Manufacturing 4 writes; LoyaltyAction 4 writes; PayrollAction 2 (1 read / 1 write); PersonalFinanceRead 1; PersonalFinancePageRead 6; VerticalOperationsRead 1 generic read; LoyaltyRead 1; Forms 1; Navigation 1.
+- CI run `50207700191` and MySQL run `50207700116` checked out `b30f838aef155b9b069d391e0be6e9a9e2eb34b5` and failed before tests executed because generated test files contained doubled PHP namespace separators (`tests/Feature/Ai/Actions/BranchTransferReadToolTest.php:3`). This was a test-source syntax issue, not a domain assertion failure.
+- Corrected namespace/import escaping across all seven added/modified action test files in commits `b8f8b83dc791ed08e8574c267ae7ef31f643573e`, `c841e7fa6a221dc5ac7a1a91f01a68e32e46678f`, `748f3e9db228b44cc640f274e6e21f7eea8c792b`, `2ed5b8209688c228604aa94b6e9b06e79e5dab2d`, `a01c701b616331804da843641afe3bd4ade360e9`, `f7ede5caabc6d05c924735c483cb481d3a1d77a4` and `e9664c1984a88011a1ec2b83e8e1c6991c5fd6c0`. A fresh full verification is still pending.
