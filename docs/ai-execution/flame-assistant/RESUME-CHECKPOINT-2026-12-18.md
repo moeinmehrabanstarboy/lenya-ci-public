@@ -185,3 +185,13 @@ The interim 61/131 audit note above is superseded by the completed inventory map
 - Commit `1ff82c4b99df14a130809899a574725884dd9ae3` adds `workspace.branch.transfers.read` to ActionsToolProvider. It uses BranchOperationTransferService::pageData, requires operations.view and owner/admin/manager role, and returns bounded status/branch/timestamp/item-count metadata only. It does not expose cross-branch transfer mutations.
 - Commit `f53234cf8b8726795921cea18c7d8cbe9b2eef75` adds BranchTransferReadToolTest for the output contract; no test has run yet.
 - Catalog count is now 100 distinct keys / 58 writes; ActionsToolProvider is 32 definitions (29 reads / 3 writes).
+
+
+## Financial Account approved lifecycle
+
+- Commits `a627445b37238791b51505b55c6559f4ac1253b9`, `5a8aed2b3e8c933290e9b4c47091f8076aa28ce4`, `40b5c7c17d2960db97338cb958527e036aa49f65` add optional revision guards to UpdateFinancialAccount and SetFinancialAccountStatus.
+- Commit `031e875d3c9e23e84f2154926c3c69fb63cc2b91` adds approved `finance.account.create`, `finance.account.update` and `finance.account.status.set` tools using the existing action lifecycle and domain services.
+- Commits `3b62caecea8f10b16c06e6090bb4eae98b4a4f6b`, `dd453ab58eac6d18863d713722b0a6af22eb9895`, `e472e111bce9a571ffbc9b118df6c7f010623d6a`, `d003757f3808947ea8dbf6adfacf9504530d2f56`, `1135669e422397606fa01fc85ff086953a86c904` add stable account revision fingerprints and schema integration.
+- Commit `1169d6842bdb4f89492edcaad2ccafcb5b859e80` adds end-to-end lifecycle tests; `95213ec45f274db473424d635b4c8c4d86b13a7c` updates them to stable fingerprints. `FinancialAccountDirectoryReadToolTest` also asserts the revision token.
+- No account hard-delete tool is exposed. Update preserves institution/reference fields internally and rejects stale revisions; domain service blocks type/currency/branch changes after ledger activity.
+- Catalog count is now 103 distinct keys / 61 writes; ActionsToolProvider 35 definitions (29 reads, 6 writes).
