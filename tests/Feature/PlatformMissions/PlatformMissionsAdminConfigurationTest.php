@@ -1,12 +1,12 @@
 <?php
 
-namespace Tests\\Feature\\PlatformMissions;
+namespace Tests\Feature\PlatformMissions;
 
-use App\\Models\\Plan;
-use App\\Models\\PlatformMission;
-use App\\Models\\User;
-use Illuminate\\Foundation\\Testing\\RefreshDatabase;
-use Tests\\TestCase;
+use App\Models\Plan;
+use App\Models\PlatformMission;
+use App\Models\User;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Tests\TestCase;
 
 class PlatformMissionsAdminConfigurationTest extends TestCase
 {
@@ -44,7 +44,7 @@ class PlatformMissionsAdminConfigurationTest extends TestCase
         $this->actingAs($admin)->post('/admin/growth/missions', [
             'title' => 'ثبت سفارش آزمایشی',
             'description' => 'یک سفارش آزمایشی در فضای شخصی ایجاد کنید.',
-            'instructions' => "وارد فضای شخصی شوید.\\nبخش سفارش‌ها را باز کنید.\\nیک سفارش آزمایشی ثبت کنید.",
+            'instructions' => "وارد فضای شخصی شوید.\nبخش سفارش‌ها را باز کنید.\nیک سفارش آزمایشی ثبت کنید.",
             'evidence_title' => 'اسکرین‌شات سفارش ثبت‌شده',
             'evidence_hint' => 'شماره سفارش و وضعیت ثبت موفق باید مشخص باشد.',
             'evidence_types' => ['image', 'video'],
@@ -71,7 +71,7 @@ class PlatformMissionsAdminConfigurationTest extends TestCase
             ->firstOrFail();
 
         $this->assertSame(
-            'وارد فضای شخصی شوید.\\nبخش سفارش‌ها را باز کنید.\\nیک سفارش آزمایشی ثبت کنید.',
+            'وارد فضای شخصی شوید.\nبخش سفارش‌ها را باز کنید.\nیک سفارش آزمایشی ثبت کنید.',
             $mission->requirements['instructions'],
         );
         $this->assertSame('اسکرین‌شات سفارش ثبت‌شده', $mission->requirements['evidence_title']);
