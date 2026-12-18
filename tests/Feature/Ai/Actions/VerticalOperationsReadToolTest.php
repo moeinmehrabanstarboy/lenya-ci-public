@@ -1030,7 +1030,6 @@ final class VerticalOperationsReadToolTest extends TestCase
         }
     }
 
-    /** @return array{0: User, 1: Tenant, 2: Workspace, 3: Branch, 4: array<string, mixed>} */
     public function test_hospitality_reports_read_returns_branch_scoped_operational_counts_without_guest_or_financial_data(): void
     {
         [$owner, , $workspace, $branch, $context] = $this->createBusinessContext('hotel');
@@ -1273,6 +1272,7 @@ final class VerticalOperationsReadToolTest extends TestCase
         }
     }
 
+    /** @return array{0: User, 1: Tenant, 2: Workspace, 3: Branch, 4: array<string, mixed>} */
     private function createBusinessContext(string $businessType): array
     {
         $owner = User::factory()->create();
