@@ -227,6 +227,20 @@ final class ProjectAccountingActionToolProviderTest extends TestCase
             'status' => 'submitted',
             'submitted_by' => $owner->getKey(),
         ]);
+        $reportDetails = app(ToolRegistry::class)->preview('projects.progress.report.details.read', [
+            'project_id' => $projectId,
+            'report_id' => $reportId,
+            'limit' => 10,
+        ], $context);
+        $this->assertSame('گزارش پیشرفت هفتگی', $reportDetails['summary']);
+        $this->assertSame(1, $reportDetails['items_total']);
+        $this->assertSame('مرحله نهایی', $reportDetails['items'][0]['stage_title']);
+        $this->assertSame('25.0000', $reportDetails['items'][0]['physical_progress_percent']);
+        $this->assertSame('20.0000', $reportDetails['items'][0]['financial_progress_percent']);
+        $this->assertArrayNotHasKey('submitted_by', $reportDetails);
+        $this->assertArrayNotHasKey('approved_by', $reportDetails);
+        $this->assertArrayNotHasKey('tenant_id', $reportDetails);
+        $this->assertArrayNotHasKey('workspace_id', $reportDetails);
         $replay = $actions->execute($reportPreview->public_id, $reportPreview->snapshot_hash, $context);
         $this->assertSame($submitted->result, $replay->result);
         $this->assertSame(1, DB::table('project_accounting_progress_reports')->where('id', $reportId)->count());

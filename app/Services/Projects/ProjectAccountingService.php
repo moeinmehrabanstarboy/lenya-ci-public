@@ -5108,6 +5108,134 @@ final class ProjectAccountingService
         ];
     }
 
+    /**
+     * Return a bounded, privacy-safe stage breakdown for one authorized progress report.
+     *
+     * @return array<string, mixed>
+     */
+    public function assistantProgressReportDetails(
+        int $workspaceId,
+        int $projectId,
+        int $reportId,
+        User $actor,
+        int $limit = 50,
+    ): array {
+        [$tenant, $workspace, $membership] = $this->context($workspaceId, $actor);
+        $this->project(
+            (int) $tenant->getKey(),
+            (int) $workspace->getKey(),
+            $projectId,
+            false,
+            $actor,
+            (string) $membership->role,
+        );
+
+        if ($reportId < 1 || $limit < 1 || $limit > 50) {
+            throw ValidationException::withMessages([
+                'report_id' => 'شناسه گزارش یا محدودیت رکورد معتبر نیست.',
+            ]);
+        }
+
+        $report = DB::table('project_accounting_progress_reports as reports')
+            ->leftJoin('project_accounting_progress_reports as originals', function ($join): void {
+                $join->on('originals.id', '=', 'reports.correction_of_id')
+                    ->on('originals.tenant_id', '=', 'reports.tenant_id')
+                    ->on('originals.workspace_id', '=', 'reports.workspace_id')
+                    ->on('originals.project_id', '=', 'reports.project_id');
+            })
+            ->where('reports.tenant_id', $tenant->getKey())
+            ->where('reports.workspace_id', $workspace->getKey())
+            ->where('reports.project_id', $projectId)
+            ->where('reports.id', $reportId)
+            ->first([
+                'reports.id',
+                'reports.report_number',
+                'reports.period_start',
+                'reports.period_end',
+                'reports.status',
+                'reports.summary',
+                'reports.weighted_physical_progress',
+                'reports.weighted_financial_progress',
+                'originals.report_number as correction_of_report_number',
+                'reports.wbs_revision_id',
+            ]);
+
+        if ($report === null) {
+            throw (new ModelNotFoundException)->setModel('Project progress report', [$reportId]);
+        }
+
+        $canViewFinance = $this->permissions->allows(
+            $membership->role,
+            'finance.view',
+            (int) $workspace->getKey(),
+        );
+
+        $itemsQuery = DB::table('project_accounting_progress_items as items')
+            ->join('project_accounting_stages as stages', function ($join): void {
+                $join->on('stages.id', '=', 'items.stage_id')
+                    ->on('stages.tenant_id', '=', 'items.tenant_id')
+                    ->on('stages.workspace_id', '=', 'items.workspace_id')
+                    ->on('stages.project_id', '=', 'items.project_id')
+                    ->on('stages.wbs_revision_id', '=', 'items.wbs_revision_id');
+            })
+            ->where('items.tenant_id', $tenant->getKey())
+            ->where('items.workspace_id', $workspace->getKey())
+            ->where('items.project_id', $projectId)
+            ->where('items.progress_report_id', $reportId)
+            ->where('items.wbs_revision_id', $report->wbs_revision_id);
+
+        $itemsTotal = (clone $itemsQuery)->count();
+        $items = $itemsQuery
+            ->orderBy('stages.sort_order')
+            ->orderBy('stages.id')
+            ->limit($limit)
+            ->get([
+                'stages.code as stage_code',
+                'stages.title as stage_title',
+                'items.physical_progress_percent',
+                'items.financial_progress_percent',
+                'items.notes',
+            ])
+            ->map(static function (object $item) use ($canViewFinance): array {
+                $row = [
+                    'stage_code' => mb_substr((string) ($item->stage_code ?? ''), 0, 64, 'UTF-8'),
+                    'stage_title' => mb_substr((string) ($item->stage_title ?? ''), 0, 180, 'UTF-8'),
+                    'physical_progress_percent' => Decimal::add('0.0000', (string) ($item->physical_progress_percent ?? '0')),
+                    'notes' => mb_substr((string) ($item->notes ?? ''), 0, 1000, 'UTF-8'),
+                ];
+
+                if ($canViewFinance && $item->financial_progress_percent !== null) {
+                    $row['financial_progress_percent'] = Decimal::add('0.0000', (string) $item->financial_progress_percent);
+                }
+
+                return $row;
+            })
+            ->values()
+            ->all();
+
+        $result = [
+            'report_id' => (int) $report->id,
+            'report_number' => mb_substr((string) $report->report_number, 0, 64, 'UTF-8'),
+            'period_start' => mb_substr((string) $report->period_start, 0, 10, 'UTF-8'),
+            'period_end' => mb_substr((string) $report->period_end, 0, 10, 'UTF-8'),
+            'status' => mb_substr((string) $report->status, 0, 24, 'UTF-8'),
+            'summary' => mb_substr((string) $report->summary, 0, 1200, 'UTF-8'),
+            'physical_progress_percent' => Decimal::add('0.0000', (string) $report->weighted_physical_progress),
+            'items_total' => $itemsTotal,
+            'items_truncated' => $itemsTotal > count($items),
+            'items' => $items,
+        ];
+
+        if ($canViewFinance && $report->weighted_financial_progress !== null) {
+            $result['financial_progress_percent'] = Decimal::add('0.0000', (string) $report->weighted_financial_progress);
+        }
+        if ($report->correction_of_report_number !== null) {
+            $result['correction_of_report_number'] = mb_substr((string) $report->correction_of_report_number, 0, 64, 'UTF-8');
+        }
+
+        return $result;
+    }
+
     public function periodReport(int $workspaceId, User $actor, string $startsOn, string $endsOn): array
     {
         [$tenant, $workspace, $membership] = $this->context($workspaceId, $actor, false, true);

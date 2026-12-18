@@ -610,3 +610,8 @@ Flame can read bounded, branch-aware selector directories for tracked active pro
 ## Manufacturing order-write boundary clarification — 2026-12-18
 
 The reference reader supplies selectors for currently registered manufacturing tools only. It does not itself authorize a production-order create, reserve, schedule, status transition, material issue, output posting or costing action. Flame must inspect the current registered tool catalog and must clearly state when a requested order operation is not exposed. Work-center/station setup and BOM draft operations remain separately approval-gated.
+
+
+## Project progress report detail read
+
+Flame can read one report's stage-level progress breakdown through `projects.progress.report.details.read`. The tool accepts only a report within the selected authorized project, caps stage rows at 50, excludes submitter/approver identity and internal ownership metadata, and includes financial progress only when `finance.view` is available. The selector values remain model-only.

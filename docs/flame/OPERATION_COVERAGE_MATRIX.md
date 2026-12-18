@@ -498,3 +498,8 @@ Source code revision: `96a65bce94cdf0ee1797e1ac5a71ed9ce09bbe5a`.
 ## Cross-page sequential workflow coverage
 
 The cross-page workflow tool can coordinate only registered, available, approval-gated write operations in the current Workspace. Each step retains its own existing page/domain permission checks, preview snapshot, explicit approval, idempotency and audit lifecycle. Dependencies are limited to required scalar outputs from earlier completed steps. This is orchestration support, not blanket access to all 131 page operations. Payment/settlement, ledger posting, signatures, HR-sensitive changes, tax filings, credentials/security, external effects, publishing and destructive/bulk actions remain outside generic workflow execution.
+
+
+## Project progress report stage detail
+
+`projects.progress.report.details.read` accepts a project selector and progress-report selector already returned by authorized project reads. It reuses the project service's tenant/workspace/branch authorization, verifies that the report belongs to that project, and returns at most 50 stage items. Submitter/approver identities and database ownership fields are omitted; financial progress fields are independently gated by `finance.view`.

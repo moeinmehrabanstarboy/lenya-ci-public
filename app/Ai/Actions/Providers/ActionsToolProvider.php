@@ -986,6 +986,69 @@ final class ActionsToolProvider implements ExecutableAiToolProvider
                 ],
             ],
             [
+                'key' => 'projects.progress.report.details.read',
+                'version' => '1.0.0',
+                'description' => 'Read a bounded stage-level breakdown for one progress report in an authorized project. Submitter/approver identities and internal persistence metadata are excluded; financial progress fields are returned only when finance.view is granted.',
+                'operation' => 'read',
+                'permissions' => ['projects.view'],
+                'scope' => 'workspace',
+                'sensitivity' => 'business_operational',
+                'requires_approval' => false,
+                'timeout_ms' => 15_000,
+                'rate_limit_per_minute' => 8,
+                'idempotency' => 'not_required',
+                'input_schema' => [
+                    'type' => 'object',
+                    'additionalProperties' => false,
+                    'required' => ['project_id', 'report_id'],
+                    'properties' => [
+                        'project_id' => ['type' => 'integer', 'minimum' => 1],
+                        'report_id' => ['type' => 'integer', 'minimum' => 1],
+                        'limit' => ['type' => 'integer', 'minimum' => 1, 'maximum' => 50],
+                    ],
+                ],
+                'output_schema' => [
+                    'type' => 'object',
+                    'additionalProperties' => false,
+                    'required' => [
+                        'workspace_name', 'project_title', 'report_id', 'report_number',
+                        'period_start', 'period_end', 'status', 'summary',
+                        'physical_progress_percent', 'items_total', 'items_truncated', 'items',
+                    ],
+                    'properties' => [
+                        'workspace_name' => ['type' => 'string', 'maxLength' => 180],
+                        'project_title' => ['type' => 'string', 'maxLength' => 180],
+                        'report_id' => ['type' => 'integer', 'minimum' => 1],
+                        'report_number' => ['type' => 'string', 'maxLength' => 64],
+                        'period_start' => ['type' => 'string', 'maxLength' => 10],
+                        'period_end' => ['type' => 'string', 'maxLength' => 10],
+                        'status' => ['type' => 'string', 'maxLength' => 24],
+                        'summary' => ['type' => 'string', 'maxLength' => 1200],
+                        'physical_progress_percent' => ['type' => 'string', 'maxLength' => 40],
+                        'financial_progress_percent' => ['type' => 'string', 'maxLength' => 40],
+                        'correction_of_report_number' => ['type' => 'string', 'maxLength' => 64],
+                        'items_total' => ['type' => 'integer', 'minimum' => 0],
+                        'items_truncated' => ['type' => 'boolean'],
+                        'items' => [
+                            'type' => 'array',
+                            'maxItems' => 50,
+                            'items' => [
+                                'type' => 'object',
+                                'additionalProperties' => false,
+                                'required' => ['stage_code', 'stage_title', 'physical_progress_percent', 'notes'],
+                                'properties' => [
+                                    'stage_code' => ['type' => 'string', 'maxLength' => 64],
+                                    'stage_title' => ['type' => 'string', 'maxLength' => 180],
+                                    'physical_progress_percent' => ['type' => 'string', 'maxLength' => 40],
+                                    'financial_progress_percent' => ['type' => 'string', 'maxLength' => 40],
+                                    'notes' => ['type' => 'string', 'maxLength' => 1000],
+                                ],
+                            ],
+                        ],
+                    ],
+                ],
+            ],
+            [
                 'key' => 'projects.daily.logs.read',
                 'version' => '1.0.0',
                 'description' => 'Read a bounded list of project daily work logs. The result excludes creator identities, internal IDs, hashes, idempotency keys and other persistence metadata.',
@@ -3125,6 +3188,7 @@ final class ActionsToolProvider implements ExecutableAiToolProvider
             'projects.period.report.read' => $this->previewProjectPeriodReport($arguments, $trustedContext),
             'projects.daily.logs.read' => $this->previewProjectDailyLogs($arguments, $trustedContext),
             'projects.progress.reports.read' => $this->previewProjectProgressReports($arguments, $trustedContext),
+            'projects.progress.report.details.read' => $this->previewProjectProgressReportDetails($arguments, $trustedContext),
             'projects.contracts.read' => $this->previewProjectContracts($arguments, $trustedContext),
             'projects.valuations.read' => $this->previewProjectValuations($arguments, $trustedContext),
             'projects.documents.read' => $this->previewProjectDocuments($arguments, $trustedContext),
@@ -5971,6 +6035,29 @@ final class ActionsToolProvider implements ExecutableAiToolProvider
      * @param array<string, mixed> $trustedContext
      * @return array<string, mixed>
      */
+    /** @param array<string, mixed> $arguments
+     * @param array<string, mixed> $trustedContext
+     * @return array<string, mixed>
+     */
+    private function previewProjectProgressReportDetails(array $arguments, array $trustedContext): array
+    {
+        ['workspace' => $workspace, 'project' => $project] = $this->projectReadContext($arguments, $trustedContext);
+        $limit = $this->projectReadLimit($arguments);
+        $details = $this->projects->assistantProgressReportDetails(
+            (int) $workspace->getKey(),
+            (int) $project->getKey(),
+            (int) ($arguments['report_id'] ?? 0),
+            $trustedContext['user'],
+            $limit,
+        );
+
+        return [
+            'workspace_name' => mb_substr((string) $workspace->name, 0, 180, 'UTF-8'),
+            'project_title' => mb_substr((string) ($project->title ?? ''), 0, 180, 'UTF-8'),
+            ...$details,
+        ];
+    }
+
     private function previewProjectDailyLogs(array $arguments, array $trustedContext): array
     {
         ['workspace' => $workspace, 'details' => $details, 'project' => $project] = $this->projectReadContext($arguments, $trustedContext);
