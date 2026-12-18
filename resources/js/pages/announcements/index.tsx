@@ -2,7 +2,6 @@ import { Head, router } from '@inertiajs/react';
 import { AlertTriangle, Bell, CheckCheck, CircleCheck, Inbox } from 'lucide-react';
 
 import { Button } from '@/components/ui/button';
-import AppLayout from '@/layouts/app-layout';
 
 type Announcement = { id: number; title: string; body: string; created_at: string; read_at: string | null };
 type Props = {
@@ -13,7 +12,7 @@ type Props = {
 
 export default function AnnouncementsIndex({ announcements, unreadCount, setupRequired = false }: Props) {
     return (
-        <AppLayout breadcrumbs={[{ title: 'اعلانات', href: '/announcements' }]}>
+        <>
             <Head title="اعلانات" />
             <div className="mx-auto max-w-5xl space-y-6" dir="rtl">
                 <section className="relative overflow-hidden rounded-[1.7rem] border bg-card p-6 shadow-sm sm:p-8">
@@ -64,6 +63,6 @@ export default function AnnouncementsIndex({ announcements, unreadCount, setupRe
                 ) : null}
                 {!setupRequired && announcements.links.length > 3 && <nav className="flex justify-center gap-2" aria-label="صفحه‌بندی اعلانات">{announcements.links.filter((link) => link.label.includes('Previous') || link.label.includes('Next') || link.label.includes('قبلی') || link.label.includes('بعدی')).map((link) => <Button key={link.label} variant="outline" size="sm" disabled={!link.url} onClick={() => link.url && router.visit(link.url, { preserveScroll: true })}>{link.label.replace(/&laquo;|&raquo;/g, '').replace(/<[^>]*>/g, '').trim()}</Button>)}</nav>}
             </div>
-        </AppLayout>
+        </>
     );
 }
