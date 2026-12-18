@@ -2671,35 +2671,12 @@ final class ActionsToolProvider implements ExecutableAiToolProvider
         [$actor, , $workspace] = $this->trustedModels($trustedContext);
         $this->assertCurrentWorkspace($workspace);
 
-        $data = $this->sharedOperations->pageData(
+        return $this->sharedOperations->cashShiftDirectoryData(
             (int) $workspace->getKey(),
             $actor,
-            'sales',
         );
-        $paginator = data_get($data, 'records.shifts');
-
-        if (! $paginator instanceof \Illuminate\Contracts\Pagination\LengthAwarePaginator) {
-            throw new RuntimeUnavailableException('cash_shift_read_unavailable');
-        }
-
-        $shifts = $paginator->getCollection()
-            ->take(20)
-            ->map(static fn (object $shift): array => [
-                'status' => mb_substr((string) ($shift->status ?? ''), 0, 24, 'UTF-8'),
-                'opened_at' => mb_substr((string) ($shift->opened_at ?? ''), 0, 40, 'UTF-8'),
-                'closed_at' => mb_substr((string) ($shift->closed_at ?? ''), 0, 40, 'UTF-8'),
-                'elapsed_seconds' => max(0, (int) ($shift->elapsed_seconds ?? 0)),
-            ])
-            ->values()
-            ->all();
-
-        return [
-            'workspace_name' => (string) $workspace->name,
-            'total' => (int) $paginator->total(),
-            'truncated' => (int) $paginator->total() > count($shifts),
-            'shifts' => $shifts,
-        ];
     }
+
 
     /** @param array<string, mixed> $trustedContext
      * @return array<string, mixed>
