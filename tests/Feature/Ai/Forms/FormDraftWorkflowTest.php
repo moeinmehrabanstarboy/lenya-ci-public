@@ -601,8 +601,13 @@ class FormDraftWorkflowTest extends TestCase
         $this->assertContains('projects.project.create', $keys);
 
         foreach ($forms as $form) {
-            $this->assertArrayHasKey('input_schema', $form);
+            $this->assertIsString($form['title']);
             $this->assertIsArray($form['fields']);
+            foreach ($form['fields'] as $field) {
+                $this->assertArrayHasKey('key', $field);
+                $this->assertArrayHasKey('label', $field);
+                $this->assertArrayHasKey('type', $field);
+            }
         }
     }
 
