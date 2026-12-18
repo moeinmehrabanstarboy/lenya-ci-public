@@ -164,6 +164,56 @@ final class PlatformArticlesTest extends TestCase
         $this->delete('/admin/growth/media/'.$assetId)->assertConflict();
     }
 
+    public function test_inline_article_images_become_public_only_after_the_article_is_published(): void
+    {
+        Storage::fake('local');
+        $admin = $this->admin();
+
+        $image = UploadedFile::fake()->image('inline-cover.png', 1200, 675);
+        $path = 'growth/media/inline-cover.png';
+        Storage::disk('local')->put($path, file_get_contents($image->getRealPath()));
+
+        $asset = GrowthMediaAsset::query()->create([
+            'disk' => 'local',
+            'path' => $path,
+            'original_name' => 'inline-cover.png',
+            'mime_type' => 'image/png',
+            'size_bytes' => (int) Storage::disk('local')->size($path),
+            'sha256' => hash_file('sha256', $image->getRealPath()),
+            'alt_text' => 'تصویر داخل مقاله',
+            'caption' => 'زیرنویس تصویر',
+            'retention_until' => now()->addYear(),
+            'created_by' => $admin->getKey(),
+        ]);
+
+        $imageUrl = '/growth/media/'.$asset->id.'/published-preview';
+        $article = PlatformArticle::query()->create([
+            'title' => 'مقاله دارای تصویر در متن',
+            'slug' => 'article-with-inline-image',
+            'excerpt' => 'این خلاصه برای بررسی انتشار تصویر در متن مقاله نوشته شده است.',
+            'body' => "این متن معرفی تصویر است.\n\n![تصویر داخل مقاله](".$imageUrl.' "زیرنویس تصویر")',
+            'category' => 'آزمایشی',
+            'tags' => [],
+            'is_featured' => false,
+            'status' => 'draft',
+            'published_at' => null,
+            'author_id' => $admin->getKey(),
+        ]);
+
+        $this->get($imageUrl)->assertNotFound();
+
+        $article->forceFill([
+            'status' => 'published',
+            'published_at' => now(),
+        ])->save();
+
+        $this->get($imageUrl)
+            ->assertOk()
+            ->assertHeader('Content-Type', 'image/png')
+            ->assertHeader('Content-Disposition', 'inline; filename="lenya-media.png"')
+            ->assertHeader('X-Content-Type-Options', 'nosniff');
+    }
+
     public function test_legacy_cover_images_are_streamed_without_a_public_storage_symlink(): void
     {
         Storage::fake('public');
