@@ -6,6 +6,7 @@ use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\Hash;
+use Symfony\Component\Console\Output\BufferedOutput;
 use Tests\TestCase;
 
 class LocalBusinessCohortPasswordResetCommandTest extends TestCase
@@ -14,6 +15,7 @@ class LocalBusinessCohortPasswordResetCommandTest extends TestCase
 
     public function test_it_resets_only_the_complete_business_cohort_and_the_new_password_authenticates(): void
     {
+        $password = bin2hex(random_bytes(24));
         $emails = $this->cohortEmails();
 
         foreach ($emails as $email) {
@@ -27,26 +29,27 @@ class LocalBusinessCohortPasswordResetCommandTest extends TestCase
             ->whereIn('email', $emails)
             ->pluck('remember_token', 'email');
 
+        $commandOutput = new BufferedOutput;
         $exitCode = Artisan::call('lenya:reset-business-cohort-passwords', [
-            '--password' => '12345678',
-        ]);
+            '--password' => $password,
+        ], $commandOutput);
 
-        $this->assertSame(0, $exitCode, Artisan::output());
-        $output = Artisan::output();
-        $this->assertStringNotContainsString('12345678', $output);
+        $output = $commandOutput->fetch();
+        $this->assertSame(0, $exitCode, $output);
+        $this->assertStringNotContainsString($password, $output);
         $this->assertStringContainsString('all 30', $output);
         $this->assertSame(30, User::query()->whereIn('email', $emails)->count());
 
         foreach ($emails as $email) {
             $user = User::query()->where('email', $email)->firstOrFail();
-            $this->assertTrue(Hash::check('12345678', $user->password));
+            $this->assertTrue(Hash::check($password, $user->password));
             $this->assertNotSame($oldRememberTokens[$email], $user->remember_token);
         }
 
         $ownerEmail = 'review.business.01@lenya.test';
         $response = $this->post(route('login.store'), [
             'email' => $ownerEmail,
-            'password' => '12345678',
+            'password' => $password,
         ]);
 
         $this->assertAuthenticatedAs(User::query()->where('email', $ownerEmail)->firstOrFail());
@@ -64,12 +67,15 @@ class LocalBusinessCohortPasswordResetCommandTest extends TestCase
             ]);
         }
 
+        $password = bin2hex(random_bytes(24));
+        $commandOutput = new BufferedOutput;
         $exitCode = Artisan::call('lenya:reset-business-cohort-passwords', [
-            '--password' => '12345678',
-        ]);
+            '--password' => $password,
+        ], $commandOutput);
 
+        $output = $commandOutput->fetch();
         $this->assertSame(1, $exitCode);
-        $this->assertStringNotContainsString('12345678', Artisan::output());
+        $this->assertStringNotContainsString($password, $output);
 
         foreach (array_slice($emails, 0, 29) as $email) {
             $user = User::query()->where('email', $email)->firstOrFail();
