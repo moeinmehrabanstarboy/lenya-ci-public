@@ -402,7 +402,7 @@ The Budgets page now supports active expense-category lookup, approval-gated bud
 
 ## Exact provider inventory reconciliation — 2026-12-18
 
-The registered provider source now contains **119 distinct tool keys**, of which **74 are executable writes**: ActionsToolProvider 38 (29 read / 9 write); SharedOperationsActionToolProvider 22 writes; VerticalOperationsActionToolProvider 31 writes; ProjectAccountingActionToolProvider 3 writes; ManufacturingActionToolProvider 4 writes; LoyaltyActionToolProvider 4 writes; PayrollActionToolProvider 2 (1 read / 1 write); PersonalFinanceReadToolProvider 1; PersonalFinancePageReadToolProvider 6; VerticalOperationsReadToolProvider 5 (3 module summaries, 1 generic record read, 1 Gaming reports read); LoyaltyReadToolProvider 1; FormsToolProvider 1; NavigationToolProvider 1. Counts represent distinct model-facing keys, not per-user availability.
+The registered provider source now contains **120 distinct tool keys**, of which **75 are executable writes**: ActionsToolProvider 38 (29 read / 9 write); SharedOperationsActionToolProvider 22 writes; VerticalOperationsActionToolProvider 32 writes; ProjectAccountingActionToolProvider 3 writes; ManufacturingActionToolProvider 4 writes; LoyaltyActionToolProvider 4 writes; PayrollActionToolProvider 2 (1 read / 1 write); PersonalFinanceReadToolProvider 1; PersonalFinancePageReadToolProvider 6; VerticalOperationsReadToolProvider 5 (3 module summaries, 1 generic record read, 1 Gaming reports read); LoyaltyReadToolProvider 1; FormsToolProvider 1; NavigationToolProvider 1. Counts represent distinct model-facing keys, not per-user availability.
 
 
 ## Financial category configuration — 2026-12-18
@@ -444,3 +444,6 @@ Gaming reports now have a bounded aggregate read for a maximum 93-day range. It 
 
 
 Current exact source-level count is 119 distinct tool keys / 74 executable writes. The count includes the three profile-scoped hospitality/restaurant/gaming module summaries and the Gaming aggregate reports read; older checkpoint totals are superseded by this reconciled count.
+
+
+Gaming reservations now support pending-reservation confirmation with compatible station assignment. The operation is branch-scoped, revision-checked, approval-gated and revalidates station availability, active sessions, overlapping reservations and assigned waitlist entries. Guest identity/contact fields remain excluded. Cancellation, no-show, arrival and session start/end are not exposed by this action.
