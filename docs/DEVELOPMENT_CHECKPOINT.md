@@ -134,3 +134,12 @@
 - Tests and browser verification have not been run in this environment. No passing result is claimed; run frontend contracts, PHP tests, typecheck/build, and verify `/announcements` locally.
 - AI/Flame source and behavior untouched. All changes remain on `development`; `main` remains untouched; no merge.
 - Next: verify CI for the final checkpoint commit, then pull `origin/development` locally and confirm both the missing-migration fallback and the normal migrated inbox.
+
+
+### Final source validation correction — 2026-12-17
+
+- Rechecked the committed PHP and test sources after the first pass and corrected escaping in the generated controller namespace/imports and JavaScript regex assertions.
+- Final controller source correction commit: `8ecaa601e27dd7f1f426eb468bfb6ff0780ef27f`.
+- Final contract test source correction commit: `60f00d86238430517e2ff380926cc3887f3b7513`.
+- The earlier intermediate commits are superseded by these corrections. The final implementation behavior remains the same: safe empty inbox + migration guidance when either table is missing.
+- Local execution is still unavailable here; do not treat source review as a passing test.
