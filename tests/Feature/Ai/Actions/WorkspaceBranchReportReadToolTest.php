@@ -3,7 +3,7 @@
 namespace Tests\Feature\Ai\Actions;
 
 use App\Ai\Actions\ActionsServiceProvider;
-use App\Ai\Actions\ToolRegistry;
+use App\Ai\Actions\Providers\VerticalOperationsReadToolProvider;
 use App\Models\Plan;
 use App\Models\User;
 use App\Services\Tenancy\ProvisionPersonalTenant;
@@ -37,10 +37,10 @@ final class WorkspaceBranchReportReadToolTest extends TestCase
     {
         [$owner, $tenant, $workspace, $first, $second, $context] = $this->createBusinessContext();
 
-        $keys = array_column(app(ToolRegistry::class)->availableTo($context), 'key');
+        $keys = array_column(app(VerticalOperationsReadToolProvider::class)->definitions($context), 'key');
         $this->assertContains('workspace.branch.reports.read', $keys);
 
-        $result = app(ToolRegistry::class)->preview('workspace.branch.reports.read', [
+        $result = app(VerticalOperationsReadToolProvider::class)->preview('workspace.branch.reports.read', [
             'from' => today()->subDays(30)->toDateString(),
             'to' => today()->toDateString(),
         ], $context);
@@ -95,10 +95,10 @@ final class WorkspaceBranchReportReadToolTest extends TestCase
         );
 
         $context = $this->trustedContext($manager, $tenant, $workspace);
-        $keys = array_column(app(ToolRegistry::class)->availableTo($context), 'key');
+        $keys = array_column(app(VerticalOperationsReadToolProvider::class)->definitions($context), 'key');
         $this->assertContains('workspace.branch.reports.read', $keys);
 
-        $result = app(ToolRegistry::class)->preview('workspace.branch.reports.read', [], $context);
+        $result = app(VerticalOperationsReadToolProvider::class)->preview('workspace.branch.reports.read', [], $context);
 
         $this->assertSame(1, $result['total_branches']);
         $this->assertSame(['شعبه اول'], array_column($result['branches'], 'name'));
@@ -120,17 +120,17 @@ final class WorkspaceBranchReportReadToolTest extends TestCase
         ]);
         $context = $this->trustedContext($member, $tenant, $workspace);
 
-        $keys = array_column(app(ToolRegistry::class)->availableTo($context), 'key');
+        $keys = array_column(app(VerticalOperationsReadToolProvider::class)->definitions($context), 'key');
         $this->assertNotContains('workspace.branch.reports.read', $keys);
 
         $this->expectException(AuthorizationException::class);
-        app(ToolRegistry::class)->preview('workspace.branch.reports.read', [], $context);
+        app(VerticalOperationsReadToolProvider::class)->preview('workspace.branch.reports.read', [], $context);
     }
 
     public function test_branch_report_rejects_reversed_invalid_and_overlong_date_ranges(): void
     {
         [, , , , , $context] = $this->createBusinessContext();
-        $tool = app(ToolRegistry::class);
+        $tool = app(VerticalOperationsReadToolProvider::class);
 
         foreach ([
             ['from' => today()->toDateString(), 'to' => today()->subDay()->toDateString()],
