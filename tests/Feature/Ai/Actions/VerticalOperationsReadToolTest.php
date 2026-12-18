@@ -319,6 +319,14 @@ final class VerticalOperationsReadToolTest extends TestCase
                 $this->assertSame($section, $result['section']);
                 $this->assertCount(1, $result['records']);
 
+                if ($section === 'reservations') {
+                    $this->assertSame(2, $result['records'][0]['party_size']);
+                    $this->assertNotSame('', $result['records'][0]['starts_at']);
+                    $this->assertArrayHasKey('status', $result['records'][0]);
+                } else {
+                    $this->assertSame($case['module'] === 'restaurant' ? 3 : 2, $result['records'][0]['party_size']);
+                }
+
                 $encoded = json_encode($result['records'], JSON_THROW_ON_ERROR | JSON_UNESCAPED_UNICODE);
                 foreach (['guest_name', 'contact', 'Guest Identity Must Stay Private', 'private-', 'Player Identity Must Stay Private'] as $sensitiveValue) {
                     $this->assertStringNotContainsString($sensitiveValue, $encoded);
