@@ -4,15 +4,20 @@ namespace App\Ai\Actions\Providers;
 
 use App\Ai\Contracts\AiToolProvider;
 use App\Models\FinancialAccount;
+use App\Models\FinancialBudget;
 use App\Models\LedgerEntry;
+use App\Models\PersonalSavingGoal;
 use App\Models\Tenant;
 use App\Models\User;
 use App\Models\Workspace;
 use App\Services\Financial\ListPersonalSavingGoals;
 use App\Services\Financial\ListWorkspaceBudgets;
 use App\Services\Financial\PersonalFinanceRecurringService;
+use App\Support\Calendar\PersianCalendar;
 use App\Support\Financial\FinancialAccountAuthorization;
 use App\Support\Tenancy\CurrentTenant;
+use Carbon\CarbonImmutable;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Database\Eloquent\ModelNotFoundException;
 use Illuminate\Validation\ValidationException;
@@ -25,6 +30,7 @@ final class PersonalFinancePageReadToolProvider implements AiToolProvider
         private readonly ListWorkspaceBudgets $budgets,
         private readonly ListPersonalSavingGoals $goals,
         private readonly PersonalFinanceRecurringService $recurring,
+        private readonly PersianCalendar $persianCalendar,
     ) {}
 
     /** @param array<string, mixed> $trustedContext
@@ -45,6 +51,7 @@ final class PersonalFinancePageReadToolProvider implements AiToolProvider
             ['personal.finance.budgets.read', 'Read the authenticated owner’s personal budgets and actuals, keeping currencies separate.'],
             ['personal.finance.goals.read', 'Read the authenticated owner’s personal savings goals and progress.'],
             ['personal.finance.recurring.read', 'Read the authenticated owner’s personal recurring reminders. These are reminder-only and do not trigger automatic payments or ledger postings.'],
+            ['personal.finance.calendar.read', 'Read a bounded month of the authenticated owner’s personal-finance calendar events, including posted transactions, savings-goal target dates and budget boundaries.'],
         ] as [$key, $description]) {
             $definitions[] = [
                 'key' => $key,
@@ -126,6 +133,7 @@ final class PersonalFinancePageReadToolProvider implements AiToolProvider
                         'items' => array_slice($this->goals->execute($workspace, $actor), 0, 100),
                     ],
                     'personal.finance.recurring.read' => $this->recurringRead($actor),
+                    'personal.finance.calendar.read' => $this->calendarRead($tenant, $workspace),
                     default => throw new AuthorizationException('The requested personal-finance read tool is unavailable.'),
                 };
             },
@@ -150,6 +158,107 @@ final class PersonalFinancePageReadToolProvider implements AiToolProvider
             'occurrences' => array_map(static fn (array $item): array => array_intersect_key($item, array_flip([
                 'title', 'type', 'amount', 'currency', 'dueDate', 'status',
             ])), $occurrences),
+        ];
+    }
+
+
+    /** @return array<string, mixed> */
+    private function calendarRead(Tenant $tenant, Workspace $workspace): array
+    {
+        $timezone = $workspace->organization?->timezone ?: (string) config('app.timezone', 'UTC');
+        $bounds = $this->persianCalendar->monthBounds(
+            CarbonImmutable::now($timezone),
+            $timezone,
+        );
+        $start = $bounds['start'];
+        $end = $bounds['end'];
+        $startUtc = $start->utc()->toDateTimeString();
+        $endUtc = $end->utc()->toDateTimeString();
+        $monthEnd = $end->subDay();
+
+        $transactions = LedgerEntry::query()
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('occurred_at', '>=', $startUtc)
+            ->where('occurred_at', '<', $endUtc)
+            ->orderBy('occurred_at')
+            ->orderBy('id')
+            ->limit(100)
+            ->get(['type', 'amount', 'currency', 'description', 'occurred_at'])
+            ->map(fn (LedgerEntry $entry): array => [
+                'date' => $entry->occurred_at->setTimezone($timezone)->toDateString(),
+                'kind' => 'transaction',
+                'type' => (string) $entry->type,
+                'title' => mb_substr((string) ($entry->description ?: 'تراکنش مالی'), 0, 180, 'UTF-8'),
+                'amount' => (string) $entry->amount,
+                'currency' => (string) $entry->currency,
+            ])->all();
+
+        $goals = PersonalSavingGoal::query()
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('is_active', true)
+            ->whereNotNull('target_date')
+            ->whereBetween('target_date', [$start->toDateString(), $monthEnd->toDateString()])
+            ->orderBy('target_date')
+            ->limit(100)
+            ->get(['name', 'target_amount', 'target_date', 'financial_account_id'])
+            ->map(fn (PersonalSavingGoal $goal): array => [
+                'date' => $goal->target_date->toDateString(),
+                'kind' => 'goal',
+                'type' => 'goal',
+                'title' => mb_substr('مهلت هدف: '.$goal->name, 0, 180, 'UTF-8'),
+                'amount' => (string) $goal->target_amount,
+            ])->all();
+
+        $budgets = FinancialBudget::query()
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('is_active', true)
+            ->whereDate('starts_on', '<=', $monthEnd->toDateString())
+            ->whereDate('ends_on', '>=', $start->toDateString())
+            ->orderBy('starts_on')
+            ->limit(100)
+            ->get(['name', 'target_amount', 'currency', 'starts_on', 'ends_on'])
+            ->flatMap(function (FinancialBudget $budget) use ($start, $monthEnd): array {
+                $events = [];
+                if ($budget->starts_on->betweenIncluded($start, $monthEnd)) {
+                    $events[] = [
+                        'date' => $budget->starts_on->toDateString(),
+                        'kind' => 'budget',
+                        'type' => 'budget_start',
+                        'title' => mb_substr('شروع بودجه: '.$budget->name, 0, 180, 'UTF-8'),
+                        'amount' => (string) $budget->target_amount,
+                        'currency' => (string) $budget->currency,
+                    ];
+                }
+                if ($budget->ends_on->betweenIncluded($start, $monthEnd)) {
+                    $events[] = [
+                        'date' => $budget->ends_on->toDateString(),
+                        'kind' => 'budget',
+                        'type' => 'budget_end',
+                        'title' => mb_substr('پایان بودجه: '.$budget->name, 0, 180, 'UTF-8'),
+                        'amount' => (string) $budget->target_amount,
+                        'currency' => (string) $budget->currency,
+                    ];
+                }
+                return $events;
+            })->all();
+
+        $events = collect($transactions)->concat($goals)->concat($budgets)
+            ->sortBy(fn (array $event): string => $event['date'].'|'.$event['kind'].'|'.$event['title'])
+            ->take(300)
+            ->values()
+            ->all();
+
+        return [
+            'module' => 'personal_finance',
+            'resource' => 'calendar',
+            'month' => $bounds['period'],
+            'timezone' => $timezone,
+            'events' => $events,
+            'truncated' => count($transactions) === 100 || count($goals) === 100 || count($budgets) === 100,
+            'read_only' => true,
         ];
     }
 
