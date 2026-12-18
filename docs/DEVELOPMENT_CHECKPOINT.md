@@ -980,3 +980,11 @@
 - Validation is pending until exact-commit GitHub Actions complete. No local PHP, TypeScript, frontend or browser result is claimed from this environment.
 - Next: verify PHP/Pint, MySQL and SQLite migration/test jobs, frontend contracts, TypeScript and production build; fix only failures attributable to this change. Then update the local WAMP checkout from `development` for browser acceptance.
 - All work remains on `development`; no merge is authorized. `main` remains unchanged.
+
+
+### Review inbox density refinement
+
+- Pending-review cards are collapsed by default and show only mission, applicant, submission time and reward points. Evidence preview/download and approve/reject controls appear after opening a selected request.
+- The disclosure control has a visible rotating chevron and keeps the evidence review workflow keyboard-accessible through native `details/summary` semantics.
+- Removed a duplicate reward-form state key found during post-implementation source review before type checking.
+- Added a frontend contract protecting the compact review-card behavior. Exact-head test/build/browser validation is still pending.
