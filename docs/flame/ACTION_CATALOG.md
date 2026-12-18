@@ -25,7 +25,7 @@ This catalog records the tool definitions found in the current provider source f
 - `LoyaltyActionToolProvider`: **4** approved tier/reward/draft-campaign writes.
 - `PayrollActionToolProvider`: **2** definitions (1 read, 1 approved write).
 - Read/context providers add 3 profile-scoped vertical module summaries, 1 generic vertical-record read, 7 private personal-finance reads, 5 bounded Workspace financial reads (posted ledger details, bank reconciliation aggregates, privacy-minimized payables/receivables summaries, and cost-center directory), 1 scoped Data Exchange status read, 1 Webhook delivery summary read, 1 SMS delivery summary read, 1 API-token lifecycle summary read, 1 scoped branch report read (VerticalOperationsReadToolProvider), 1 Store aggregate report read (VerticalOperationsReadToolProvider), 1 Loyalty aggregate read, 1 bounded Gaming reports read, 1 Gaming station availability read, 1 Hospitality availability read, 1 Hospitality calendar availability read, 1 Restaurant table availability read, 1 Hospitality reports read, 1 Restaurant reports read, 1 form-draft tool and 1 navigation tool.
-- Total distinct source-level model-facing keys after the Store report tranche: **156**; 94 are approval-gated business write definitions. The configured default catalog cap is 192 definitions / 192,000 bytes; actual per-user lists remain permission/profile filtered. `forms.draft.create` is a temporary data-collection draft, not an executable business write. The conversation-level list is filtered dynamically and the model tool list has a configurable maximum.
+- Total distinct source-level model-facing keys after the Store report tranche: **157**; 94 are approval-gated business write definitions. The configured default catalog cap is 192 definitions / 192,000 bytes; actual per-user lists remain permission/profile filtered. `forms.draft.create` is a temporary data-collection draft, not an executable business write. The conversation-level list is filtered dynamically and the model tool list has a configurable maximum.
 - `ToolRegistry` is the validated lifecycle registry for executable tools. `AiExtensionRegistry` supplies the broader model-facing catalog, including read-only, navigation and form-draft providers. They serve different parts of the runtime and should not be treated as interchangeable.
 
 ## Workspace ActionProvider definitions
@@ -66,6 +66,7 @@ This catalog records the tool definitions found in the current provider source f
 | `projects.documents.read` | خواندن | `projects.view` | هر نقش دارای مجوز | business_operational | — | خیر |
 | `projects.project.create` | نوشتن | `projects.manage` | هر نقش دارای مجوز | business_write | medium | بله |
 | `manufacturing.reference_data.read` | خواندن | `manufacturing.view` | هر نقش دارای مجوز | business_operational | — | خیر |
+| `manufacturing.dashboard.summary.read` | خواندن | `manufacturing.view` | هر نقش دارای مجوز | business_operational | — | خیر |
 | `manufacturing.orders.read` | خواندن | `manufacturing.view` | هر نقش دارای مجوز | business_operational | — | خیر |
 | `manufacturing.order.details.read` | خواندن | `manufacturing.view` | هر نقش دارای مجوز | business_operational | — | خیر |
 | `operations.cash.shifts.read` | خواندن | `finance.view` | هر نقش دارای مجوز | financial_operational | — | خیر |
@@ -675,3 +676,12 @@ The read-only tool `integrations.sms.delivery.summary.read` calls `SmsService::a
 - Financial totals are included only when the domain service confirms `finance.view` or `finance.manage`. The current Store report labels the figure as gross posted sales; returns are not deducted and the assistant must not call it net sales.
 - Customer identities, contact details, order-level rows, payment records, raw inventory movements and internal IDs are excluded. The reader cannot create orders, post sales, receive purchases or mutate inventory.
 - Regression tests cover availability for a Store profile, bounded output, the 93-day limit, privacy exclusions and denial for an ordinary member without report/operations/branch-manager scope.
+
+
+## Manufacturing dashboard and capacity summary — 2026-12-18
+
+- Added `manufacturing.dashboard.summary.read` to the existing `ActionsToolProvider`, backed by `ManufacturingService::pageData`.
+- The tool requires `manufacturing.view`; the domain service independently rechecks active Tenant/Workspace membership, profile/subscription and authorized branch scope. It returns schedule counts (active, overdue, due soon, completed late/on time), up to 20 authorized work-center summaries and a 14-day aggregate capacity forecast.
+- Planned/actual conversion cost totals are included only when the domain service supplies `conversionCostSummary`, which is present only with `finance.view`. Costing policy is reported as unselected or moving weighted average.
+- Production-order rows, employee/operator names, time logs, BOM component lines, inventory movements, financial-account identifiers, WIP ledger rows and other internal selectors are excluded. For order-specific questions, use the existing bounded `manufacturing.orders.read` and `manufacturing.order.details.read` tools.
+- Regression tests cover scoped access, aggregate output bounds, financial summary gating, and privacy exclusions.
