@@ -5,7 +5,6 @@ namespace Tests\Feature\Ai\Actions;
 use App\Ai\Actions\ActionsServiceProvider;
 use App\Ai\Actions\ToolRegistry;
 use App\Jobs\CreateDataExportJob;
-use App\Jobs\PrepareDataImportJob;
 use App\Models\Plan;
 use App\Models\User;
 use App\Services\DataExchange\DataExportService;
@@ -62,7 +61,12 @@ final class DataExchangeStatusReadToolTest extends TestCase
             'data-exchange-status-export-0001',
         );
 
-        Bus::assertDispatched(PrepareDataImportJob::class, fn ($job): bool => $job->importId === $importId);
+        $this->assertDatabaseHas('data_imports', [
+            'id' => $importId,
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $workspaceId,
+            'status' => 'uploaded',
+        ]);
         Bus::assertDispatched(CreateDataExportJob::class, fn ($job): bool => $job->exportId === $exportId);
 
         $keys = array_column(app(ToolRegistry::class)->availableTo($context), 'key');
