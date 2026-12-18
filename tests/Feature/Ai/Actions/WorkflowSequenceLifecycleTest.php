@@ -239,6 +239,40 @@ final class WorkflowSequenceLifecycleTest extends TestCase
         } catch (\Illuminate\Validation\ValidationException) {
             $this->assertTrue(true);
         }
+
+        try {
+            $actions->createPreview(
+                'workflow.sequence.prepare',
+                [
+                    'steps' => [
+                        [
+                            'key' => 'project',
+                            'tool_key' => 'projects.project.create',
+                            'arguments' => ['title' => 'پروژه وابستگی اختیاری'],
+                        ],
+                        [
+                            'key' => 'daily_log',
+                            'tool_key' => 'projects.daily_log.create',
+                            'arguments' => [
+                                'project_id' => 1,
+                                'log_date' => today()->toDateString(),
+                                'work_description' => 'گزارش با ورودی اختیاری',
+                            ],
+                            'bindings' => [[
+                                'target_argument' => 'workforce_count',
+                                'source_step' => 'project',
+                                'source_result_key' => 'project_id',
+                            ]],
+                        ],
+                    ],
+                ],
+                'workflow-optional-binding-rejected-0001',
+                $context,
+            );
+            $this->fail('A workflow binding must not populate an optional child argument.');
+        } catch (\Illuminate\Validation\ValidationException) {
+            $this->assertTrue(true);
+        }
     }
 
     /** @return array{steps: list<array<string, mixed>>} */

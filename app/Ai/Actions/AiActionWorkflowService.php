@@ -497,6 +497,7 @@ final class AiActionWorkflowService
                     || ! is_string($sourceKey)
                     || isset($bindingTargets[$target])
                     || array_key_exists($target, $arguments)
+                    || ! in_array($target, $required, true)
                     || ! is_array($properties[$target] ?? null)
                     || ! isset($priorSteps[$sourceStep])) {
                     throw ValidationException::withMessages([
