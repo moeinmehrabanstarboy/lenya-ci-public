@@ -28,7 +28,7 @@ const [
 void test('route shimmer preserves the exact live DOM layout instead of using fixed page templates', () => {
     assert.match(appContent, /is-route-skeletonizing/);
     assert.match(appContent, /setLoadingSkeletonVisible\(true\)/);
-    assert.match(appContent, /\), 260\)/);
+    assert.match(appContent, /}, 260\);/);
     assert.match(appContent, /aria-busy=\{navigationPending\}/);
     assert.match(
         appContent,
@@ -91,7 +91,7 @@ void test('route progress has a slower direction-aware sweep and remains accessi
     assert.match(routeStyles, /:dir\(rtl\)/);
     assert.match(routeStyles, /2\.2s/);
     assert.match(routeStyles, /prefers-reduced-motion:\s*reduce/);
-    assert.match(appContent, /role=/);
+    assert.match(appContent, /data-active=\{navigationPending\}/);
     assert.match(appContent, /aria-busy=\{navigationPending\}/);
     assert.match(appCss, /@import '\.\/loading-experience\.css';/);
 });
