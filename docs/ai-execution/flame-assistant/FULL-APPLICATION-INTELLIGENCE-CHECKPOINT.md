@@ -1393,3 +1393,34 @@ Each action uses strict input schemas, requires expected revision and reason, pr
 4. After implementation is complete, run all focused and full test suites, MySQL, browser/action lifecycle, frontend build and security checks; fix all failures and record exact results.
 
 **Status:** cheque summary coverage added; multi-preview orchestration remains limited to independent pending actions. Full page/operation coverage, dependent workflow engine and final verification are incomplete. Keep PR #166 Draft/unmerged and leave `development` / `main` untouched.
+
+
+## Resume update — multi-preview interruption safety and current branch audit — 2026-12-18
+
+### Current Git state
+- Feature branch HEAD before this checkpoint update: `30e73016e4eb03c56c1e2b383c28ae59aaf5e0b9`.
+- PR #166 remains open, Draft and unmerged, targeting `development`.
+- `development` HEAD is now `339d9afdc349c51b066db2373754d598fe0132ea`; feature is 409 commits ahead / 396 behind and remains divergent.
+- `main` remains `0339f608ea3055254128e7008210a1311838a14d`. No merge/rebase or writes to `development` / `main`.
+
+### Additional hardening
+- Multi-preview finalization now preserves already-created pending action previews when the stream is cancelled or interrupted, rather than leaving those action runs invisible. Replay emits every saved preview. The normal finalization path still requires the request to be active; cancellation preservation is limited to already-created previews.
+- Action preview orchestration is documented in the Operation Coverage Matrix: up to three independent previews, explicit approval per action, dependent steps wait for approval/execution, per-action idempotency, replay and interruption recovery.
+- The current catalog count is 89 distinct tool keys / 57 writes; ActionsToolProvider has 28 definitions (25 reads / 3 writes); navigation destinations 86; page modules 131.
+
+### Files changed since the previous checkpoint update
+- `app/Ai/Core/Gateway/ChatGateway.php`
+- `docs/flame/OPERATION_COVERAGE_MATRIX.md`
+- This checkpoint.
+
+### Validation
+- No local tests, PHP syntax checks, TypeScript build or browser tests have been run manually; all remain deferred until the implementation pass is complete.
+- Latest automatically triggered workflow run on code SHA `0b09f7c282774702c99dd4fe366474b74cfc6990`: tests pending, browser validation in progress, MySQL in progress and security audit in progress at last poll. No pass is claimed, and the later docs-only head has no final exact-head validation yet.
+
+### Remaining
+- Complete the 131-page operation audit and fill remaining safe POS/cash, tax/fiscal, project contract/valuation, payroll and vertical read/write gaps.
+- Build persistent dependent workflow state; the current multi-preview feature handles independent actions only.
+- Keep high-impact operations behind explicit approval/human-only boundaries.
+- Run all focused/full tests, SQLite/MySQL, browser/action lifecycle, frontend build and security checks only after implementation is complete.
+
+**Status:** interruption-safe multi-preview support and cheque summaries are in place. Full application coverage and persistent dependent workflows are not complete. PR #166 remains Draft/unmerged; `development` and `main` remain untouched.
