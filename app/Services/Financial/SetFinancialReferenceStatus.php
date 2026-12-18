@@ -74,11 +74,24 @@ class SetFinancialReferenceStatus
         });
     }
 
+    public static function costCenterRevisionFingerprint(CostCenter $costCenter): string
+    {
+        return hash('sha256', json_encode([
+            'id' => (int) $costCenter->getKey(),
+            'code' => (string) $costCenter->code,
+            'name' => (string) $costCenter->name,
+            'branch_id' => $costCenter->branch_id === null ? null : (int) $costCenter->branch_id,
+            'is_active' => (bool) $costCenter->is_active,
+            'updated_at' => (string) $costCenter->getRawOriginal('updated_at'),
+        ], JSON_THROW_ON_ERROR | JSON_UNESCAPED_UNICODE));
+    }
+
     public function setCostCenterStatus(
         Workspace $workspace,
         CostCenter $costCenter,
         User $actor,
         bool $isActive,
+        ?string $expectedRevision = null,
     ): CostCenter {
         $tenant = $this->currentTenant->require();
 
@@ -109,6 +122,18 @@ class SetFinancialReferenceStatus
                 $actor,
                 $lockedCostCenter->branch_id === null ? null : (int) $lockedCostCenter->branch_id,
             );
+
+            if ($expectedRevision !== null) {
+                if (preg_match('/^[a-f0-9]{64}$/', $expectedRevision) !== 1
+                    || ! hash_equals(
+                        self::costCenterRevisionFingerprint($lockedCostCenter),
+                        $expectedRevision,
+                    )) {
+                    throw ValidationException::withMessages([
+                        'expected_revision' => 'اطلاعات مرکز هزینه پس از پیش‌نمایش تغییر کرده است؛ فهرست را دوباره بخوانید.',
+                    ]);
+                }
+            }
 
             if ($lockedCostCenter->is_active !== $isActive) {
                 $before = $lockedCostCenter->is_active;
