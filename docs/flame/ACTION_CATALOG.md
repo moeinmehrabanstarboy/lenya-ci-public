@@ -2,7 +2,7 @@
 
 **Repository:** `moeinmehrabanstarboy/lenya-ci-public`  
 **Working branch:** `feature/flame-full-application-intelligence`  
-**Source revision audited:** `6bdc54162d394263697b8081d57a46d629b91409`  
+**Source revision audited:** `b799763d29fdfae22b0ca0f8d2f25bca01b8c087`  
 **Audit date:** 2026-12-17
 
 ## Model-facing catalog and context limits
@@ -19,7 +19,7 @@ This catalog records the tool definitions found in the current provider source f
 
 - `ActionsToolProvider`: **28** definitions (25 read, 3 write).
 - `SharedOperationsActionToolProvider`: **22** approved write definitions: seven create/draft actions, five scoped updates, five active/inactive status transitions, one product-specific unit conversion action, three inventory actions and one inventory-only purchase-return action.
-- `VerticalOperationsActionToolProvider`: **19** approved workflow actions, including waitlist and housekeeping state transitions. Conditional read/form/navigation providers add: 3 vertical read tools, 1 private personal-finance read tool, 1 form-draft tool and 1 navigation tool.
+- `VerticalOperationsActionToolProvider`: **20** approved workflow actions, including waitlist and housekeeping state transitions. Conditional read/form/navigation providers add: 3 vertical read tools, 1 private personal-finance read tool, 1 form-draft tool and 1 navigation tool.
 - Total distinct source-level keys across these providers: **89**; 57 are executable writes. The conversation-level list is filtered dynamically and the model tool list has a configurable maximum.
 - `ToolRegistry` is the validated lifecycle registry for executable tools. `AiExtensionRegistry` supplies the broader model-facing catalog, including read-only, navigation and form-draft providers. They serve different parts of the runtime and should not be treated as interchangeable.
 
@@ -143,6 +143,7 @@ All require `manufacturing.manage`, industrial profile support, preview, approva
 | `hospitality.rate.create` | `HospitalityService::createRate` | `hospitality.manage` | Room-type capacity, currency, date and rate validations |
 | `restaurant.menu_category.create` | `RestaurantService::createMenuCategory` | `restaurant.manage` | Workspace-scoped menu category uniqueness |
 | `restaurant.menu_item.create` | `RestaurantService::createMenuItem` | `restaurant.manage` | Active category and currency-bound price validation |
+| `restaurant.menu_item.update` | `RestaurantService::updateMenuEntity` | `restaurant.manage` | Opaque menu selector, expected revision, strict fields, explicit approval and immutable idempotent configuration event |
 | `gaming.tariff.create` | `GamingCenterService::createTariff` | `gaming.manage` | Configuration permission, currency and idempotency |
 | `gaming.time_package.create` | `GamingCenterService::createTimePackage` | `gaming.manage` | Active tariff and currency match, idempotency |
 | `gaming.catalog_service.create` | `GamingCenterService::createCatalogService` | `gaming.manage` | Configuration permission, currency and idempotency |
@@ -151,7 +152,7 @@ All require `manufacturing.manage`, industrial profile support, preview, approva
 | `restaurant.waitlist.create` | `RestaurantService::createWaitlistEntry` | `restaurant.manage` | Creates waiting entry; branch/area constraints enforced; guest PII excluded from preview/result |
 | `gaming.waitlist.create` | `GamingCenterService::createWaitlistEntry` | `gaming.manage` | Creates waiting entry; device/capacity constraints enforced; guest PII excluded from preview/result |
 
-These sixteen tools appear only when the matching business profile and an accessible branch are active. They use preview/approval and the existing domain services; no guest/player PII is included in tool output.
+These seventeen creation/update tools appear only when the matching business profile and an accessible branch are active. They use preview/approval and the existing domain services; no guest/player PII is included in tool output.
 
 ## Scoped catalog updates
 
@@ -347,6 +348,6 @@ All three actions use non-mutating previews, explicit approval, server-derived a
 
 `loyalty.overview.read` reads the program configuration, bounded tier and reward catalogs, campaign status, and aggregate point/ledger analytics for a Workspace where the user has `operations.view` and the active profile supports Operations. It deliberately omits member rows, top-member lists, customer names/contact, member numbers, private balances, membership/party IDs and per-member ledgers. The service uses the same `LoyaltyService::context` permission and WorkspaceWideAccess guard as the existing Loyalty dashboard. Read-only; no enrollment, point award, redemption or campaign execution is triggered.
 
-`ActionsToolProvider` retains 23 definitions (20 read / 3 write); `LoyaltyReadToolProvider` adds one aggregate read to the model-facing provider set. Total source-level catalog is now 84 keys / 57 writes.
+`ActionsToolProvider` retains 28 definitions (25 read / 3 write); `LoyaltyReadToolProvider` adds one aggregate read to the model-facing provider set. Total source-level catalog is now 90 keys / 58 writes.
 
 - The authorized page map now also includes `workspace.loyalty`, guarded by `operations.view` and the Operations profile module. The member-detail page remains navigation-only; the aggregate read does not expose members.
