@@ -127,7 +127,11 @@ class PlatformMissionsAdminConfigurationTest extends TestCase
             ->firstOrFail();
 
         $this->assertSame(
-            'وارد فضای شخصی شوید.\nبخش سفارش‌ها را باز کنید.\nیک سفارش آزمایشی ثبت کنید.',
+            implode("\n", [
+                'وارد فضای شخصی شوید.',
+                'بخش سفارش‌ها را باز کنید.',
+                'یک سفارش آزمایشی ثبت کنید.',
+            ]),
             $mission->requirements['instructions'],
         );
         $this->assertSame('اسکرین‌شات سفارش ثبت‌شده', $mission->requirements['evidence_title']);
@@ -143,6 +147,7 @@ class PlatformMissionsAdminConfigurationTest extends TestCase
         $plan = Plan::query()->create([
             'code' => $code,
             'name' => $name,
+            'tagline' => $name.' plan',
             'level' => $level,
             'is_active' => true,
             'is_published' => true,
