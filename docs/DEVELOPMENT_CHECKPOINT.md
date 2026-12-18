@@ -727,3 +727,19 @@
 - The frontend contract test covers modal portal/backdrop, both cheque date fields, correct prop ownership on the date field (not time field), and reverse focus trapping.
 - No local WAMP browser session is accessible here. Visual interaction on `http://127.0.0.1:8000/workspaces/64/cheques` must still be confirmed in the user's local browser after pulling the branch and rebuilding assets.
 - Development remains the only target branch. Main remains `0339f608ea3055254128e7008210a1311838a14d`; no merge or promotion was performed.
+
+## Platform-admin tenant-free navigation / 403 regression — 2026-12-18
+
+- Starting development HEAD: 7c8d0b2f3346fa70a1e529177d1909a43e643be0. Main remains 0339f608ea3055254128e7008210a1311838a14d and was not modified.
+- Implementation commit: f3d929709947b52722cd6fea2db854f44daea05d. Frontend formatter commit: e7a48023aa5363924191e2155ccddbbcae3c2492. Test assertion refinement: 463e0286f7a21458255af0d2b99bdac2c296dc2c.
+- Root-level platform-admin routes were missing from the tenant/workspace-context exemptions. Updated both SetCurrentTenant and SetCurrentWorkspace to treat /admin and /admin/* as platform-global routes, just like /admin/growth. Both middleware still clear request-local context before the early return and again in finally, preventing context leakage across long-running workers.
+- The route's existing auth, EnsureGrowthPlatformAdmin, and growth-admin throttle are unchanged. Regular users remain denied; the fix does not add tenancy membership or broaden admin authorization.
+- Added PlatformAdmin feature coverage for a tenantless Inertia visit and the full unauthenticated-intended-URL → login → /admin landing flow. Updated the frontend contract to protect the two middleware exemptions.
+- Validation:
+  - Frontend formatting workflow on implementation commit f3d9297 succeeded; Oxfmt commit e7a4802 is on top.
+  - Security audit on e7a4802 succeeded.
+  - The earlier full SQLite suite on f3d9297 completed with 1314 tests, 11554 assertions, 3 failures, 13 skipped. One failure is the existing unrelated WBS expectation (draft_created vs created); the two newly added tests failed at the Inertia test-helper assertion "Not a valid Inertia response", after the HTTP 200 and X-Inertia: true assertions had already passed. Those helper assertions were replaced with JSON-path assertions in commit 463e0286; this change is awaiting a fresh test run.
+  - Full tests on 463e0286 are queued/pending at checkpoint time. Operations MySQL is in progress; security audit succeeded. No result is claimed for pending jobs.
+- No local WAMP/browser connection is available. The first-click behavior still requires confirmation in the user's browser after pulling the latest development branch.
+- Next: collect current tests and MySQL workflow results; if the JSON-path assertions pass, pull development and test login → /admin without a manual refresh. Do not merge this branch.
+- Development HEAD at checkpoint time: 463e0286f7a21458255af0d2b99bdac2c296dc2c. Main was rechecked at 0339f608ea3055254128e7008210a1311838a14d and remains untouched.
