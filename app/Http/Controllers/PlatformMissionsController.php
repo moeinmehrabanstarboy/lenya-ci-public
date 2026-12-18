@@ -55,6 +55,13 @@ final class PlatformMissionsController extends Controller
                 'mission_type' => $mission->mission_type,
                 'verification_method' => $mission->verification_method,
                 'evidence_required' => (bool) $mission->evidence_required,
+                'evidence_retention_days' => (int) $mission->evidence_retention_days,
+                'requirements' => [
+                    'instructions' => data_get($mission->requirements, 'instructions'),
+                    'evidence_title' => data_get($mission->requirements, 'evidence_title', 'مدرک انجام مأموریت'),
+                    'evidence_hint' => data_get($mission->requirements, 'evidence_hint'),
+                    'evidence_types' => data_get($mission->requirements, 'evidence_types', ['image', 'video', 'document', 'text']),
+                ],
                 'ends_at' => $mission->ends_at?->toIso8601String(),
                 'status' => $mission->progress->firstWhere('period_key', $this->periodKey($mission))?->status ?? 'available',
                 'review_note' => $mission->progress->firstWhere('period_key', $this->periodKey($mission))?->review_note,
@@ -144,8 +151,26 @@ final class PlatformMissionsController extends Controller
     public function submit(Request $request, PlatformMission $mission, MissionSubmissionService $service): RedirectResponse
     {
         $file = $request->file('evidence_file');
+        $acceptedEvidenceTypes = data_get($mission->requirements, 'evidence_types', ['image', 'video', 'document', 'text']);
+        $acceptedEvidenceTypes = is_array($acceptedEvidenceTypes) && $acceptedEvidenceTypes !== []
+            ? $acceptedEvidenceTypes
+            : ['image', 'video', 'document', 'text'];
         $mimeType = strtolower((string) $file?->getMimeType());
-        $isVideoEvidence = str_starts_with($mimeType, 'video/');
+        $evidenceType = $file === null
+            ? null
+            : (str_starts_with($mimeType, 'image/')
+                ? 'image'
+                : (str_starts_with($mimeType, 'video/') ? 'video' : 'document'));
+
+        if ($file !== null && ! in_array($evidenceType, $acceptedEvidenceTypes, true)) {
+            throw ValidationException::withMessages(['evidence_file' => 'نوع فایل انتخاب‌شده برای این مأموریت پذیرفته نمی‌شود.']);
+        }
+
+        if (filled($request->input('evidence_text')) && ! in_array('text', $acceptedEvidenceTypes, true)) {
+            throw ValidationException::withMessages(['evidence_text' => 'ارسال توضیح متنی برای این مأموریت فعال نیست؛ مدرک موردنیاز را بارگذاری کنید.']);
+        }
+
+        $isVideoEvidence = $evidenceType === 'video';
         $maxKilobytes = (int) config(
             $isVideoEvidence ? 'platform_missions.evidence_video_max_kilobytes' : 'platform_missions.evidence_max_kilobytes',
             $isVideoEvidence ? 20480 : 5120,
