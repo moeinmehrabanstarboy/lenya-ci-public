@@ -88,6 +88,41 @@ class MissionEvidenceStorageTest extends TestCase
         $this->assertSame(0, app(PointsLedgerService::class)->balance($user));
     }
 
+    public function test_text_only_proof_is_accepted_when_the_mission_requires_text(): void
+    {
+        $user = User::factory()->create();
+        $mission = PlatformMission::query()->create([
+            'code' => 'text-only-'.str()->random(8),
+            'title' => 'توضیح نتیجه کار',
+            'category' => 'general',
+            'mission_type' => 'manual',
+            'verification_method' => 'manual',
+            'points_reward' => 100,
+            'recurrence' => 'once',
+            'per_user_limit' => 1,
+            'requirements' => [
+                'instructions' => 'نتیجه را در چند جمله توضیح دهید.',
+                'evidence_title' => 'توضیح انجام مأموریت',
+                'evidence_types' => ['text'],
+            ],
+            'evidence_required' => true,
+            'evidence_retention_days' => 30,
+            'status' => PlatformMission::STATUS_ACTIVE,
+        ]);
+
+        $this->actingAs($user)->post('/missions/'.$mission->getKey().'/submissions', [
+            'evidence_text' => 'مراحل انجام شد و نتیجه با موفقیت ثبت شد.',
+        ])->assertRedirect();
+
+        $progress = $user->missionProgress()
+            ->where('platform_mission_id', $mission->getKey())
+            ->firstOrFail();
+
+        $this->assertSame('submitted', $progress->status);
+        $this->assertSame('مراحل انجام شد و نتیجه با موفقیت ثبت شد.', $progress->evidence_text);
+        $this->assertNull($progress->evidence_path);
+    }
+
     public function test_platform_admin_can_preview_video_evidence_inline_without_public_storage(): void
     {
         Storage::fake('local');
