@@ -128,6 +128,49 @@ final class ActionsToolProvider implements ExecutableAiToolProvider
                 ],
             ],
             [
+                'key' => 'workspace.members.directory.read',
+                'version' => '1.0.0',
+                'description' => 'Read a bounded directory of active members in the current workspace. Return display name, workspace role and membership status only. Never expose email addresses, phone numbers, permission internals or invitation tokens.',
+                'operation' => 'read',
+                'permissions' => ['members.view'],
+                'scope' => 'workspace',
+                'sensitivity' => 'workspace_member_directory',
+                'requires_approval' => false,
+                'timeout_ms' => 10_000,
+                'rate_limit_per_minute' => 10,
+                'idempotency' => 'not_required',
+                'input_schema' => [
+                    'type' => 'object',
+                    'additionalProperties' => false,
+                    'required' => [],
+                    'properties' => [],
+                ],
+                'output_schema' => [
+                    'type' => 'object',
+                    'additionalProperties' => false,
+                    'required' => ['total', 'truncated', 'members'],
+                    'properties' => [
+                        'total' => ['type' => 'integer', 'minimum' => 0],
+                        'truncated' => ['type' => 'boolean'],
+                        'members' => [
+                            'type' => 'array',
+                            'maxItems' => 100,
+                            'items' => [
+                                'type' => 'object',
+                                'additionalProperties' => false,
+                                'required' => ['selector_id', 'name', 'role', 'status'],
+                                'properties' => [
+                                    'selector_id' => ['type' => 'integer', 'minimum' => 1],
+                                    'name' => ['type' => 'string', 'maxLength' => 150],
+                                    'role' => ['type' => 'string', 'maxLength' => 48],
+                                    'status' => ['type' => 'string', 'maxLength' => 24],
+                                ],
+                            ],
+                        ],
+                    ],
+                ],
+            ],
+            [
                 'key' => 'finance.accounts.read',
                 'version' => '1.0.0',
                 'description' => 'Read a bounded directory of financial accounts in the active workspace. Return only account name, type, currency, active state and an opaque selector for internal follow-up. Never expose bank institution names, account numbers, reference hints or balances.',
@@ -1970,6 +2013,7 @@ final class ActionsToolProvider implements ExecutableAiToolProvider
         return match ($toolKey) {
             'finance.report.read' => $this->previewFinancialReport($arguments, $trustedContext),
             'finance.accounts.read' => $this->previewFinancialAccounts($trustedContext),
+            'workspace.members.directory.read' => $this->previewWorkspaceMemberDirectory($trustedContext),
             'finance.analytics.read' => $this->previewFinancialAnalytics($arguments, $trustedContext),
             'finance.budgets.read' => $this->previewWorkspaceBudgets($trustedContext),
             'workspace.audit.read' => $this->previewWorkspaceAudit($trustedContext),
@@ -2363,6 +2407,42 @@ final class ActionsToolProvider implements ExecutableAiToolProvider
     /** @param array<string, mixed> $trustedContext
      * @return array<string, mixed>
      */
+
+
+    /** @param array<string, mixed> $trustedContext
+     *  @return array<string, mixed>
+     */
+    private function previewWorkspaceMemberDirectory(array $trustedContext): array
+    {
+        [$actor, $tenant, $workspace] = $this->trustedModels($trustedContext);
+        $this->assertCurrentWorkspace($workspace);
+
+        $query = $workspace->users()
+            ->wherePivot('tenant_id', $tenant->getKey())
+            ->wherePivot('status', 'active')
+            ->orderBy('users.name')
+            ->orderBy('users.id');
+
+        $total = (clone $query)->count();
+        $members = $query
+            ->limit(101)
+            ->get(['users.id', 'users.name'])
+            ->take(100)
+            ->map(static fn (User $member): array => [
+                'selector_id' => (int) $member->getKey(),
+                'name' => mb_substr((string) $member->name, 0, 150, 'UTF-8'),
+                'role' => mb_substr((string) $member->pivot->role, 0, 48, 'UTF-8'),
+                'status' => mb_substr((string) $member->pivot->status, 0, 24, 'UTF-8'),
+            ])
+            ->values()
+            ->all();
+
+        return [
+            'total' => $total,
+            'truncated' => $total > count($members),
+            'members' => $members,
+        ];
+    }
 
     /** @param array<string, mixed> $trustedContext
      *  @return array<string, mixed>
