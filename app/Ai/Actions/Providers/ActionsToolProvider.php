@@ -1653,6 +1653,112 @@ final class ActionsToolProvider implements ExecutableAiToolProvider
                 ],
             ],
             [
+                'key' => 'manufacturing.dashboard.summary.read',
+                'version' => '1.0.0',
+                'description' => 'Read a bounded aggregate manufacturing schedule and work-center capacity summary for the active Workspace and authorized branches. It returns counts, workload and capacity totals only. Conversion-cost amounts are included only when the domain service confirms finance.view. It never returns production-order rows, employee identities, time logs, BOM component details, account identifiers or ledger rows.',
+                'operation' => 'read',
+                'permissions' => ['manufacturing.view'],
+                'scope' => 'workspace',
+                'sensitivity' => 'business_operational',
+                'requires_approval' => false,
+                'timeout_ms' => 20_000,
+                'rate_limit_per_minute' => 6,
+                'idempotency' => 'not_required',
+                'input_schema' => [
+                    'type' => 'object',
+                    'additionalProperties' => false,
+                    'required' => [],
+                    'properties' => [],
+                ],
+                'output_schema' => [
+                    'type' => 'object',
+                    'additionalProperties' => false,
+                    'required' => [
+                        'workspace_name',
+                        'as_of_date',
+                        'schedule',
+                        'work_centers_total',
+                        'work_centers_truncated',
+                        'work_centers',
+                        'capacity_forecast',
+                        'costing_policy',
+                    ],
+                    'properties' => [
+                        'workspace_name' => ['type' => 'string', 'maxLength' => 180],
+                        'as_of_date' => ['type' => 'string', 'format' => 'date'],
+                        'schedule' => [
+                            'type' => 'object',
+                            'additionalProperties' => false,
+                            'required' => ['active', 'overdue', 'due_soon', 'completed_late', 'completed_on_time'],
+                            'properties' => [
+                                'active' => ['type' => 'integer', 'minimum' => 0],
+                                'overdue' => ['type' => 'integer', 'minimum' => 0],
+                                'due_soon' => ['type' => 'integer', 'minimum' => 0],
+                                'completed_late' => ['type' => 'integer', 'minimum' => 0],
+                                'completed_on_time' => ['type' => 'integer', 'minimum' => 0],
+                            ],
+                        ],
+                        'work_centers_total' => ['type' => 'integer', 'minimum' => 0],
+                        'work_centers_truncated' => ['type' => 'boolean'],
+                        'work_centers' => [
+                            'type' => 'array',
+                            'maxItems' => 20,
+                            'items' => [
+                                'type' => 'object',
+                                'additionalProperties' => false,
+                                'required' => ['name', 'planned_backlog_minutes', 'weekly_capacity_minutes', 'daily_capacity_minutes'],
+                                'properties' => [
+                                    'name' => ['type' => 'string', 'maxLength' => 160],
+                                    'planned_backlog_minutes' => ['type' => 'string', 'maxLength' => 40],
+                                    'weekly_capacity_minutes' => ['type' => 'integer', 'minimum' => 0],
+                                    'daily_capacity_minutes' => ['type' => 'integer', 'minimum' => 0],
+                                ],
+                            ],
+                        ],
+                        'capacity_forecast' => [
+                            'type' => 'array',
+                            'maxItems' => 14,
+                            'items' => [
+                                'type' => 'object',
+                                'additionalProperties' => false,
+                                'required' => [
+                                    'date', 'working_centers', 'capacity_minutes',
+                                    'used_minutes', 'remaining_minutes', 'overloaded_centers',
+                                ],
+                                'properties' => [
+                                    'date' => ['type' => 'string', 'format' => 'date'],
+                                    'working_centers' => ['type' => 'integer', 'minimum' => 0],
+                                    'capacity_minutes' => ['type' => 'string', 'maxLength' => 40],
+                                    'used_minutes' => ['type' => 'string', 'maxLength' => 40],
+                                    'remaining_minutes' => ['type' => 'string', 'maxLength' => 40],
+                                    'overloaded_centers' => ['type' => 'integer', 'minimum' => 0],
+                                ],
+                            ],
+                        ],
+                        'costing_policy' => ['type' => 'string', 'enum' => ['unselected', 'moving_weighted_average']],
+                        'conversion_cost_summary' => [
+                            'type' => 'object',
+                            'additionalProperties' => false,
+                            'required' => [
+                                'currency', 'planned_labor', 'planned_overhead', 'planned_total',
+                                'actual_labor', 'actual_overhead', 'actual_operation', 'actual_total', 'variance',
+                            ],
+                            'properties' => [
+                                'currency' => ['type' => 'string', 'pattern' => '/^[A-Z]{3}$/'],
+                                'planned_labor' => ['type' => 'string', 'maxLength' => 40],
+                                'planned_overhead' => ['type' => 'string', 'maxLength' => 40],
+                                'planned_total' => ['type' => 'string', 'maxLength' => 40],
+                                'actual_labor' => ['type' => 'string', 'maxLength' => 40],
+                                'actual_overhead' => ['type' => 'string', 'maxLength' => 40],
+                                'actual_operation' => ['type' => 'string', 'maxLength' => 40],
+                                'actual_total' => ['type' => 'string', 'maxLength' => 40],
+                                'variance' => ['type' => 'string', 'maxLength' => 40],
+                            ],
+                        ],
+                    ],
+                ],
+            ],
+            [
                 'key' => 'manufacturing.orders.read',
                 'version' => '1.0.0',
                 'description' => 'Read a bounded list of production orders visible to the active workspace member, using the existing manufacturing service and branch scope.',
@@ -3291,6 +3397,7 @@ final class ActionsToolProvider implements ExecutableAiToolProvider
             'projects.documents.read' => $this->previewProjectDocuments($arguments, $trustedContext),
             'projects.wbs.read' => $this->previewProjectWbs($arguments, $trustedContext),
             'projects.project.create' => $this->previewProjectCreation($arguments, $trustedContext),
+            'manufacturing.dashboard.summary.read' => $this->previewManufacturingDashboardSummary($trustedContext),
             'manufacturing.orders.read' => $this->previewManufacturingOrders($trustedContext),
             'manufacturing.reference_data.read' => $this->previewManufacturingReferenceData($trustedContext),
             'manufacturing.order.details.read' => $this->previewManufacturingOrderDetails($arguments, $trustedContext),
@@ -6598,6 +6705,106 @@ final class ActionsToolProvider implements ExecutableAiToolProvider
             'boms_truncated' => $boms->count() > count($bomRows) || $boms->count() >= 100,
             'boms' => $bomRows,
         ];
+    }
+
+    private function previewManufacturingDashboardSummary(array $trustedContext): array
+    {
+        [$actor, , $workspace] = $this->trustedModels($trustedContext);
+        $this->assertCurrentWorkspace($workspace);
+
+        // ManufacturingService is the authority for branch-limited data and
+        // independently removes financial fields when finance.view is absent.
+        $data = $this->manufacturing->pageData((int) $workspace->getKey(), $actor);
+        $schedule = (array) ($data['scheduleSummary'] ?? []);
+        $allCenters = collect($data['workCenters'] ?? []);
+        $centerRows = $allCenters->take(20)->map(static fn (object $center): array => [
+            'name' => mb_substr(trim((string) ($center->name ?? '')), 0, 160, 'UTF-8'),
+            'planned_backlog_minutes' => (string) ($center->planned_backlog_minutes ?? '0.0000'),
+            'weekly_capacity_minutes' => max(0, (int) ($center->weekly_capacity_minutes ?? 0)),
+            'daily_capacity_minutes' => max(0, (int) ($center->daily_capacity_minutes ?? 0)),
+        ])->values()->all();
+
+        $dailyForecast = $allCenters
+            ->flatMap(static fn (object $center): array => is_array($center->capacity_forecast ?? null)
+                ? $center->capacity_forecast
+                : [])
+            ->groupBy('date')
+            ->sortKeys()
+            ->take(14)
+            ->map(static function (Collection $rows, string $date): array {
+                $capacity = $rows->reduce(
+                    static fn (string $total, array $row): string => Decimal::add(
+                        $total,
+                        (string) ($row['capacity_minutes'] ?? '0'),
+                    ),
+                    '0.0000',
+                );
+                $used = $rows->reduce(
+                    static fn (string $total, array $row): string => Decimal::add(
+                        $total,
+                        (string) ($row['used_minutes'] ?? '0'),
+                    ),
+                    '0.0000',
+                );
+                $remaining = $rows->reduce(
+                    static fn (string $total, array $row): string => Decimal::add(
+                        $total,
+                        (string) ($row['remaining_minutes'] ?? '0'),
+                    ),
+                    '0.0000',
+                );
+
+                return [
+                    'date' => (string) $date,
+                    'working_centers' => $rows->filter(static fn (array $row): bool => ($row['is_working_day'] ?? false) === true
+                        && (int) ($row['capacity_minutes'] ?? 0) > 0)->count(),
+                    'capacity_minutes' => $capacity,
+                    'used_minutes' => $used,
+                    'remaining_minutes' => $remaining,
+                    'overloaded_centers' => $rows->filter(static fn (array $row): bool => ($row['is_over_capacity'] ?? false) === true)->count(),
+                ];
+            })
+            ->values()
+            ->all();
+
+        $policy = (string) data_get($data, 'costingPolicy.inventory_valuation_method', 'unselected');
+        if (! in_array($policy, ['unselected', 'moving_weighted_average'], true)) {
+            $policy = 'unselected';
+        }
+
+        $result = [
+            'workspace_name' => mb_substr((string) data_get($data, 'workspace.name', ''), 0, 180, 'UTF-8'),
+            'as_of_date' => (string) ($data['asOfDate'] ?? today()->toDateString()),
+            'schedule' => [
+                'active' => max(0, (int) ($schedule['active'] ?? 0)),
+                'overdue' => max(0, (int) ($schedule['overdue'] ?? 0)),
+                'due_soon' => max(0, (int) ($schedule['due_soon'] ?? 0)),
+                'completed_late' => max(0, (int) ($schedule['completed_late'] ?? 0)),
+                'completed_on_time' => max(0, (int) ($schedule['completed_on_time'] ?? 0)),
+            ],
+            'work_centers_total' => $allCenters->count(),
+            'work_centers_truncated' => $allCenters->count() > count($centerRows),
+            'work_centers' => $centerRows,
+            'capacity_forecast' => $dailyForecast,
+            'costing_policy' => $policy,
+        ];
+
+        $conversionCosts = $data['conversionCostSummary'] ?? null;
+        if (is_array($conversionCosts)) {
+            $result['conversion_cost_summary'] = [
+                'currency' => strtoupper(mb_substr((string) ($conversionCosts['currency'] ?? ''), 0, 3, 'UTF-8')),
+                'planned_labor' => $this->fixedDecimal($conversionCosts['planned_labor'] ?? '0'),
+                'planned_overhead' => $this->fixedDecimal($conversionCosts['planned_overhead'] ?? '0'),
+                'planned_total' => $this->fixedDecimal($conversionCosts['planned_total'] ?? '0'),
+                'actual_labor' => $this->fixedDecimal($conversionCosts['actual_labor'] ?? '0'),
+                'actual_overhead' => $this->fixedDecimal($conversionCosts['actual_overhead'] ?? '0'),
+                'actual_operation' => $this->fixedDecimal($conversionCosts['actual_operation'] ?? '0'),
+                'actual_total' => $this->fixedDecimal($conversionCosts['actual_total'] ?? '0'),
+                'variance' => $this->fixedDecimal($conversionCosts['variance'] ?? '0'),
+            ];
+        }
+
+        return $result;
     }
 
     private function previewManufacturingOrders(array $trustedContext): array
