@@ -530,6 +530,169 @@ final class VerticalOperationsReadToolTest extends TestCase
     }
 
 
+    public function test_restaurant_table_availability_read_returns_only_compatible_free_tables(): void
+    {
+        [$owner, , $workspace, $branch, $context] = $this->createBusinessContext('restaurant');
+        $restaurant = app(RestaurantService::class);
+        $areaId = $restaurant->createDiningArea(
+            (int) $workspace->getKey(),
+            (int) $branch->getKey(),
+            $owner,
+            'سالن ظرفیت‌سنجی',
+        );
+        $smallTableId = $restaurant->createDiningTable(
+            (int) $workspace->getKey(),
+            (int) $branch->getKey(),
+            $owner,
+            $areaId,
+            'R-01',
+            2,
+        );
+        $reservedTableId = $restaurant->createDiningTable(
+            (int) $workspace->getKey(),
+            (int) $branch->getKey(),
+            $owner,
+            $areaId,
+            'R-02',
+            4,
+        );
+        $availableTableId = $restaurant->createDiningTable(
+            (int) $workspace->getKey(),
+            (int) $branch->getKey(),
+            $owner,
+            $areaId,
+            'R-03',
+            6,
+        );
+
+        $startsAt = now()->addDays(2)->setTime(18, 0)->toIso8601String();
+        $endsAt = now()->addDays(2)->setTime(20, 0)->toIso8601String();
+        $reservationId = $restaurant->createReservation(
+            (int) $workspace->getKey(),
+            (int) $branch->getKey(),
+            $owner,
+            [
+                'guest_name' => 'هویت محرمانه مهمان رزرو',
+                'contact' => 'private-restaurant-contact',
+                'party_size' => 4,
+                'area_id' => $areaId,
+                'starts_at' => $startsAt,
+                'ends_at' => $endsAt,
+                'idempotency_key' => 'restaurant-ai-availability-create-0001',
+            ],
+        );
+        $restaurant->confirmReservation(
+            (int) $workspace->getKey(),
+            (int) $branch->getKey(),
+            $reservationId,
+            $owner,
+            1,
+            $reservedTableId,
+            'restaurant-ai-availability-confirm-0001',
+        );
+
+        $provider = app(VerticalOperationsReadToolProvider::class);
+        $keys = array_column($provider->definitions($context), 'key');
+        $this->assertContains('restaurant.table.availability.read', $keys);
+
+        $result = $provider->preview('restaurant.table.availability.read', [
+            'starts_at' => $startsAt,
+            'ends_at' => $endsAt,
+            'party_size' => 3,
+            'area_id' => $areaId,
+        ], $context);
+
+        $this->assertSame('restaurant', $result['module']);
+        $this->assertSame($branch->name, $result['branch_name']);
+        $this->assertSame(3, $result['party_size']);
+        $this->assertSame(1, $result['total_available_tables']);
+        $this->assertSame(1, $result['returned_tables']);
+        $this->assertFalse($result['truncated']);
+        $this->assertCount(1, $result['tables']);
+        $this->assertSame($availableTableId, $result['tables'][0]['table_id']);
+        $this->assertSame('R-03', $result['tables'][0]['table_number']);
+        $this->assertSame('سالن ظرفیت‌سنجی', $result['tables'][0]['area_name']);
+        $this->assertSame(6, $result['tables'][0]['capacity']);
+        $this->assertNotContains($smallTableId, array_column($result['tables'], 'table_id'));
+        $this->assertNotContains($reservedTableId, array_column($result['tables'], 'table_id'));
+        $this->assertTrue($result['availability_is_snapshot']);
+
+        $encoded = json_encode($result, JSON_THROW_ON_ERROR | JSON_UNESCAPED_UNICODE);
+        foreach ([
+            'هویت محرمانه مهمان رزرو',
+            'private-restaurant-contact',
+            'guest_name',
+            'contact',
+            'reservation_id',
+            'payment_method',
+            'ledger_entry_id',
+        ] as $forbidden) {
+            $this->assertStringNotContainsString($forbidden, $encoded);
+        }
+
+        try {
+            $provider->preview('restaurant.table.availability.read', [
+                'starts_at' => $startsAt,
+                'ends_at' => now()->addDays(3)->setTime(20, 0)->toIso8601String(),
+                'party_size' => 3,
+            ], $context);
+            $this->fail('A table availability window longer than 24 hours must be rejected.');
+        } catch (\Illuminate\Validation\ValidationException) {
+            $this->assertTrue(true);
+        }
+    }
+
+    public function test_restaurant_table_availability_read_rechecks_branch_membership(): void
+    {
+        [$owner, $tenant, $workspace, $firstBranch] = $this->createBusinessContext('restaurant');
+        $secondBranch = app(CreateBranch::class)->execute($workspace, $owner, [
+            'name' => 'شعبه مجاز رستوران',
+            'city' => 'کرج',
+        ]);
+
+        $member = User::factory()->create(['name' => 'کاربر شعبه‌ای رستوران']);
+        $tenant->users()->attach($member->getKey(), ['role' => 'member']);
+        $workspace->users()->attach($member->getKey(), [
+            'tenant_id' => $tenant->getKey(),
+            'role' => 'member',
+            'status' => 'active',
+        ]);
+        DB::table('branch_memberships')->insert([
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $workspace->getKey(),
+            'branch_id' => $secondBranch->getKey(),
+            'user_id' => $member->getKey(),
+            'role' => 'employee',
+            'status' => 'active',
+            'is_default' => true,
+            'created_at' => now(),
+            'updated_at' => now(),
+        ]);
+
+        $context = [
+            'user' => $member,
+            'tenant' => $tenant,
+            'workspace' => $workspace,
+            'tenant_id' => (int) $tenant->getKey(),
+            'workspace_id' => (int) $workspace->getKey(),
+            'conversation_scope' => 'workspace',
+            'request_id' => 'restaurant-table-availability-branch-scope',
+        ];
+        $provider = app(VerticalOperationsReadToolProvider::class);
+        $this->assertContains(
+            'restaurant.table.availability.read',
+            array_column($provider->definitions($context), 'key'),
+        );
+
+        $this->expectException(AuthorizationException::class);
+        $provider->preview('restaurant.table.availability.read', [
+            'starts_at' => now()->addDays(2)->setTime(18, 0)->toIso8601String(),
+            'ends_at' => now()->addDays(2)->setTime(20, 0)->toIso8601String(),
+            'party_size' => 2,
+            'branch_name' => $firstBranch->name,
+        ], $context);
+    }
+
     public function test_restaurant_menu_and_floor_reference_sections_are_available_as_bounded_reads(): void
     {
         [$owner, , $workspace, $branch, $context] = $this->createBusinessContext('restaurant');
