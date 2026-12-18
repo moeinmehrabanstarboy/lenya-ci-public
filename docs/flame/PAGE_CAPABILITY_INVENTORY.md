@@ -551,3 +551,8 @@ The Gaming reports page now has a dedicated bounded aggregate read for completed
 ## Tool catalog count reconciliation — 2026-12-18
 
 The provider-source inventory was reconciled across all registered providers: 119 distinct model-facing keys, including three profile-scoped vertical module summaries, generic vertical record reads, six private finance page reads plus summary, Gaming aggregate reports, Loyalty aggregate, form drafts and navigation; 74 are executable writes. This is a source count, not a claim that every tool is available to every user.
+
+
+## Gaming reservation confirmation page coverage — 2026-12-18
+
+The Gaming reservations page supports approval-gated confirmation of a pending reservation and assignment of a compatible available station. Reservation and station selectors are returned only as model-only values by bounded reads. Domain execution rechecks capacity, device compatibility, active sessions, overlapping reservations and waitlist assignments. Guest identity/contact data, cancellation, no-show and session lifecycle remain excluded.
