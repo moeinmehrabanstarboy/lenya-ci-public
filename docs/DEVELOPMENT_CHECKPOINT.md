@@ -479,3 +479,36 @@
 - Local PHP/WAMP execution and the user's actual login have not been performed from this environment. No claim is made that the local database was changed.
 - Next: poll exact-head GitHub Actions for the current development commit; then provide the local, non-destructive seed or one-account reset command based on the user's actual cohort email. Do not run `migrate:fresh`, `db:wipe`, or delete/recreate user/workspace data.
 - AI/Flame source was not modified. No merge was performed.
+
+
+## Site-wide skeleton / shimmer loading UX — 2026-12-18
+
+- Rechecked live refs before this work: starting HEAD `22613671de418e0bbd3092faac5529c49ec5542c` on `development`; `main` was `0339f608ea3055254128e7008210a1311838a14d` and remains unchanged.
+- Added a shared route-loading surface to `AppContent`, used by the persistent authenticated shell (including workspaces/settings) and explicitly wrapped public welcome + authentication layouts.
+- Cross-path same-origin GET navigation now shows a refined theme-aware progress beam immediately; after 180ms, a destination-shaped shimmer skeleton appears. Fast visits avoid a one-frame skeleton flash. Previous content remains mounted underneath until the Inertia visit resolves.
+- Added five reusable page skeleton families: overview/dashboard, table/list, form, detail and feed. Path matching selects the closest layout, with table/list as a safe fallback for other operational pages.
+- Progress indicator and shimmer are RTL aware, light/dark-token aware, responsive, accessible (`aria-busy`, live status and decorative hidden visuals) and respect `prefers-reduced-motion`.
+- Flame/AI routes are deliberately excluded from the new global skeleton/progress and entrance layer to preserve the existing assistant interaction and motion design.
+- Added `tests/Frontend/SPA/loading-experience.test.mjs` to the frontend contract suite.
+- Files changed for the feature:
+  - `resources/js/components/app-content.tsx`
+  - `resources/js/components/ui/page-loading-skeleton.tsx` (new)
+  - `resources/js/layouts/auth-layout.tsx`
+  - `resources/js/pages/welcome.tsx`
+  - `resources/css/route-transition.css`
+  - `resources/css/loading-experience.css` (new)
+  - `resources/css/app.css`
+  - `tests/Frontend/SPA/loading-experience.test.mjs` (new)
+  - `package.json`
+- Initial implementation commit: `bceb51e618d5be517aafad0c272fb9a26f3e20fa`; follow-up TypeScript fix for standalone wrapper props: `968e901188db7a1e011f691a8ea04e03a5b8bd4d`; formatter-only Oxfmt commit: `07a50d7c21a35de78a73f92b0f7df34d2c16e62b`; final formatted code commit at this checkpoint: `fa2d0da8c3074e4f58f5c19ffe5b3ea5a79d1a3e`.
+- Validation:
+  - Oxfmt / changed-frontend formatting on the initial implementation and final TypeScript-fix commit: success.
+  - Security audit passed on `07a50d7c21a35de78a73f92b0f7df34d2c16e62b`; a fresh audit on final formatted code commit `fa2d0da8c3074e4f58f5c19ffe5b3ea5a79d1a3e` was still running at last poll.
+  - Settings RTL/responsive/accessibility Playwright QA passed against code-equivalent pre-format implementation commit `bceb51e618d5be517aafad0c272fb9a26f3e20fa`.
+  - WAMP AI setup validation workflow passed against that same code-equivalent implementation.
+  - Dashboard/pricing Playwright QA was still running against the pre-format implementation when last checked; no pass is claimed yet.
+  - Full SQLite PHPUnit and MySQL 8.4 suite for the final formatted commit were pending/in progress at last poll. On the prior candidate, the full tests had one known unrelated failure in `ProjectAccountingActionToolProviderTest` (expected `draft_created`, got `created`); AI logic is outside this UI change and was not modified.
+  - The Growth-specific workflow exposed older, unrelated checks on its candidate: a Pint style issue in `PlatformAnnouncementController.php` and TypeScript check before the standalone props fix. The component type error was fixed using `React.ComponentPropsWithoutRef<'main'>`; Growth-specific workflow was not yet re-run on the final UI commit.
+  - No local WAMP build or visual/manual browser session has been run from this environment.
+- Latest observed code commit: `fa2d0da8c3074e4f58f5c19ffe5b3ea5a79d1a3e` on `development`. `main` remains `0339f608ea3055254128e7008210a1311838a14d`; no merge, rebase or cherry-pick.
+- Next: complete exact-head SQLite/MySQL/security and browser QA; then user can pull `development` locally and run the frontend build. These UI-only changes introduce no database migration.
