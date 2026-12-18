@@ -2526,6 +2526,21 @@ final class ActionsToolProvider implements ExecutableAiToolProvider
                 break;
             }
 
+            try {
+                $this->profileAccess->assertSupportsModule($workspace, 'store');
+            } catch (AuthorizationException) {
+                $storeToolKeys = ['store.catalog.products.read','store.inventory.read','store.order.items.read','store.orders.read','store.reference_data.read','store.variant.create','store.variant.status.set','store.variant.update','store.variants.read'];
+
+                $definitions = array_values(array_filter(
+                    $definitions,
+                    static fn (array $definition): bool => ! in_array(
+                        $definition['key'] ?? null,
+                        $storeToolKeys,
+                        true,
+                    ),
+                ));
+            }
+
             $definitions = array_values($definitions);
         }
 
