@@ -101,7 +101,7 @@ function WorkspaceGroup({
 }) {
     return (
         <section
-            className="dashboard-workspace-section is-dashboard-visible space-y-4"
+            className="dashboard-workspace-section space-y-4"
             data-dashboard-reveal
             aria-labelledby={kind + '-workspaces-title'}
         >
@@ -162,6 +162,7 @@ function WorkspaceGroup({
                     {workspaces.map((workspace) => (
                         <div
                             className="dashboard-workspace-card"
+                            data-dashboard-reveal
                             key={workspace.id}
                         >
                             <WorkspaceCard workspace={workspace} />
@@ -456,58 +457,127 @@ export default function Dashboard() {
     const canCreate = quota?.canCreate ?? false;
 
     useEffect(() => {
-        const elements = Array.from(
-            document.querySelectorAll<HTMLElement>(
-                '[data-dashboard-reveal]:not(.is-dashboard-visible)',
-            ),
-        );
+        const root = document.querySelector<HTMLElement>('.dashboard-experience');
         const motionPreference = window.matchMedia(
             '(prefers-reduced-motion: reduce)',
         );
 
         const showAll = () => {
-            document
-                .querySelectorAll<HTMLElement>('[data-dashboard-reveal]')
+            root?.querySelectorAll<HTMLElement>('[data-dashboard-reveal]')
                 .forEach((element) => {
                     element.classList.add('is-dashboard-visible');
                 });
         };
 
-        if (motionPreference.matches || !('IntersectionObserver' in window)) {
+        if (
+            !root ||
+            motionPreference.matches ||
+            !('IntersectionObserver' in window)
+        ) {
             showAll();
             return;
         }
 
-        document.documentElement.classList.add('dashboard-motion-ready');
+        const tracked = new WeakSet<HTMLElement>();
+        let scheduledFrame = 0;
 
         const observer = new IntersectionObserver(
             (entries, currentObserver) => {
                 entries.forEach((entry) => {
                     if (!entry.isIntersecting) return;
-
                     entry.target.classList.add('is-dashboard-visible');
                     currentObserver.unobserve(entry.target);
                 });
             },
             {
-                threshold: 0.1,
-                rootMargin: '0px 0px -24px 0px',
+                threshold: 0.08,
+                rootMargin: '0px 0px -28px 0px',
             },
         );
 
-        elements.forEach((element, index) => {
-            element.style.setProperty(
-                '--dashboard-reveal-delay',
-                String((index % 3) * 35) + 'ms',
-            );
-            observer.observe(element);
-        });
+        const observeNewItems = () => {
+            scheduledFrame = 0;
+            const pending = Array.from(
+                root.querySelectorAll<HTMLElement>(
+                    '[data-dashboard-reveal]:not(.is-dashboard-visible)',
+                ),
+            ).filter((element) => !tracked.has(element));
+
+            if (pending.length === 0) return;
+
+            const rtl = window.getComputedStyle(root).direction === 'rtl';
+            const positioned = pending
+                .map((element) => {
+                    const rect = element.getBoundingClientRect();
+                    return {
+                        element,
+                        top: rect.top + window.scrollY,
+                        left: rect.left + window.scrollX,
+                        right: rect.right + window.scrollX,
+                        height: rect.height,
+                    };
+                })
+                .filter((item) => item.height > 0)
+                .sort((a, b) => a.top - b.top);
+
+            const rows: (typeof positioned)[] = [];
+            for (const item of positioned) {
+                const currentRow = rows[rows.length - 1];
+                const anchor = currentRow?.[0];
+                const tolerance = anchor
+                    ? Math.max(
+                          22,
+                          Math.min(46, Math.min(anchor.height, item.height) * 0.28),
+                      )
+                    : 22;
+
+                if (!currentRow || item.top - anchor!.top > tolerance) {
+                    rows.push([item]);
+                } else {
+                    currentRow.push(item);
+                }
+            }
+
+            rows.forEach((row, rowIndex) => {
+                row.sort((a, b) =>
+                    rtl ? b.right - a.right : a.left - b.left,
+                );
+                row.forEach((item, columnIndex) => {
+                    tracked.add(item.element);
+                    item.element.style.setProperty(
+                        '--dashboard-reveal-delay',
+                        Math.min(
+                            rowIndex * 96 + columnIndex * 52,
+                            620,
+                        ) + 'ms',
+                    );
+                    observer.observe(item.element);
+                });
+            });
+        };
+
+        const scheduleObserveNewItems = () => {
+            if (scheduledFrame !== 0) return;
+            scheduledFrame = window.requestAnimationFrame(observeNewItems);
+        };
+
+        document.documentElement.classList.add('dashboard-motion-ready');
+        observeNewItems();
+
+        // Filters, search and pagination can create new cards after the first
+        // render. Observe those nodes too, instead of freezing the initial count.
+        const mutations = new MutationObserver(scheduleObserveNewItems);
+        mutations.observe(root, { childList: true, subtree: true });
 
         const handleMotionChange = (event: MediaQueryListEvent) => {
             if (!event.matches) return;
-
             document.documentElement.classList.remove('dashboard-motion-ready');
             observer.disconnect();
+            mutations.disconnect();
+            if (scheduledFrame !== 0) {
+                window.cancelAnimationFrame(scheduledFrame);
+                scheduledFrame = 0;
+            }
             showAll();
         };
 
@@ -515,6 +585,10 @@ export default function Dashboard() {
 
         return () => {
             observer.disconnect();
+            mutations.disconnect();
+            if (scheduledFrame !== 0) {
+                window.cancelAnimationFrame(scheduledFrame);
+            }
             motionPreference.removeEventListener?.(
                 'change',
                 handleMotionChange,

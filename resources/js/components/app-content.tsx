@@ -1,10 +1,7 @@
 import * as React from 'react';
 import { useEffect, useRef, useState } from 'react';
 import { router, usePage } from '@inertiajs/react';
-import {
-    PageLoadingSkeleton,
-    getPageLoadingVariant,
-} from '@/components/ui/page-loading-skeleton';
+import { animatePageElements } from '@/lib/page-motion';
 import { SidebarInset } from '@/components/ui/sidebar';
 import { cn } from '@/lib/utils';
 import type { AppVariant } from '@/types';
@@ -32,9 +29,6 @@ export function AppContent({
     const [pageEntering, setPageEntering] = useState(false);
     const [navigationPending, setNavigationPending] = useState(false);
     const [loadingSkeletonVisible, setLoadingSkeletonVisible] = useState(false);
-    const [loadingVariant, setLoadingVariant] = useState(
-        getPageLoadingVariant(currentPath),
-    );
 
     useEffect(() => {
         const clearLoadingTimer = () => {
@@ -64,20 +58,21 @@ export function AppContent({
                 component.startsWith('ai/') ||
                 destination.pathname === '/ai' ||
                 destination.pathname.startsWith('/ai/')
-            )
+            ) {
                 return;
+            }
 
             clearLoadingTimer();
             pendingVisit.current = destination.href;
-            setLoadingVariant(getPageLoadingVariant(destination.pathname));
             setLoadingSkeletonVisible(false);
             setNavigationPending(true);
-            // Fast visits only show the progress beam; slower visits reveal a
-            // destination-shaped preview without flashing on quick navigation.
+
+            // Keep the real page geometry in place for a short beat. Only
+            // slower visits turn the existing DOM into a layout-perfect shimmer.
             loadingTimer.current = window.setTimeout(() => {
                 setLoadingSkeletonVisible(true);
                 loadingTimer.current = null;
-            }, 180);
+            }, 260);
         });
 
         const removeFinishListener = router.on('finish', (event) => {
@@ -103,6 +98,7 @@ export function AppContent({
         const hasRouteChanged =
             previous.component !== component || previousPath !== currentPath;
         previousPage.current = { component, url };
+
         if (!hasRouteChanged) return;
 
         // Flame keeps its own motion and interaction model.
@@ -115,13 +111,36 @@ export function AppContent({
         }
 
         setPageEntering(true);
-        const timeout = window.setTimeout(() => setPageEntering(false), 600);
-        return () => window.clearTimeout(timeout);
+        let firstFrame = 0;
+        let secondFrame = 0;
+        let stopElementAnimations = () => {};
+
+        firstFrame = window.requestAnimationFrame(() => {
+            secondFrame = window.requestAnimationFrame(() => {
+                const mainContent = document.getElementById('main-content');
+                if (mainContent) {
+                    stopElementAnimations = animatePageElements(mainContent);
+                }
+            });
+        });
+
+        const timeout = window.setTimeout(
+            () => setPageEntering(false),
+            1600,
+        );
+
+        return () => {
+            window.cancelAnimationFrame(firstFrame);
+            window.cancelAnimationFrame(secondFrame);
+            window.clearTimeout(timeout);
+            stopElementAnimations();
+        };
     }, [component, currentPath, url]);
 
     const contentClassName = cn(
         'lenya-app-content',
         pageEntering && 'is-page-entering',
+        loadingSkeletonVisible && 'is-route-skeletonizing',
         className,
     );
     const routeProgress = (
@@ -132,18 +151,6 @@ export function AppContent({
         >
             <span className="lenya-route-progress__track" />
             <span className="lenya-route-progress__bar" />
-        </div>
-    );
-    const routeLoadingSurface = (
-        <div
-            className="lenya-route-loading-surface"
-            data-visible={loadingSkeletonVisible}
-            role="status"
-            aria-live="polite"
-            aria-label="در حال آماده‌سازی صفحه"
-        >
-            <span className="sr-only">در حال بارگذاری محتوای صفحه...</span>
-            <PageLoadingSkeleton variant={loadingVariant} />
         </div>
     );
 
@@ -157,11 +164,11 @@ export function AppContent({
                 {...props}
             >
                 {routeProgress}
-                {routeLoadingSurface}
                 {children}
             </div>
         );
     }
+
     if (variant === 'sidebar') {
         return (
             <SidebarInset
@@ -172,11 +179,11 @@ export function AppContent({
                 {...props}
             >
                 {routeProgress}
-                {routeLoadingSurface}
                 {children}
             </SidebarInset>
         );
     }
+
     return (
         <main
             id="main-content"
@@ -189,7 +196,6 @@ export function AppContent({
             {...props}
         >
             {routeProgress}
-            {routeLoadingSurface}
             {children}
         </main>
     );

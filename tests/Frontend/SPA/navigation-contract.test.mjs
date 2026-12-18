@@ -41,6 +41,7 @@ const [
     workspaceNavigationStyles,
     workspaceSidebarStyles,
     routeTransitionStyles,
+    pageMotion,
     operationsLive,
     reservationWizard,
     dataExchangeImport,
@@ -67,6 +68,7 @@ const [
     readSource('../../../resources/css/app-navigation.css'),
     readSource('../../../resources/css/app-workspace-sidebar.css'),
     readSource('../../../resources/css/route-transition.css'),
+    readSource('../../../resources/js/lib/page-motion.ts'),
     readSource(
         '../../../resources/js/components/workspaces/operations/operations-live-page.tsx',
     ),
@@ -153,7 +155,10 @@ void test('route transitions provide feedback without remounting the shared app 
     assert.match(appContent, /is-page-entering/);
     assert.match(appContent, /previous\.component\.startsWith\('ai\/'\)/);
     assert.match(appContent, /setPageEntering\(true\)/);
-    assert.ok(appContent.includes('setPageEntering(false), 600'));
+    assert.ok(appContent.includes('setPageEntering(false), 1600'));
+    assert.match(appContent, /animatePageElements\(mainContent\)/);
+    assert.match(appContent, /requestAnimationFrame/);
+    assert.match(appContent, /is-route-skeletonizing/);
     assert.match(appContent, /removeStartListener\(\)/);
     assert.doesNotMatch(appContent, /content\.animate\(/);
     assert.doesNotMatch(appContent, /filter:\s*'blur/);
@@ -168,22 +173,16 @@ void test('route transitions provide feedback without remounting the shared app 
     assert.ok(routeTransitionStyles.includes('inset-inline-start: 0;'));
     assert.ok(routeTransitionStyles.includes(':dir(rtl)'));
     assert.ok(routeTransitionStyles.includes('lenya-route-progress-sweep-rtl'));
-    assert.match(
-        routeTransitionStyles,
-        /\.lenya-route-progress\[data-active='true'\]/,
-    );
-    assert.match(
-        routeTransitionStyles,
-        /\.lenya-app-content\.is-page-entering/,
-    );
-    assert.match(
-        routeTransitionStyles,
-        /@keyframes lenya-route-progress-sweep/,
-    );
-    assert.match(routeTransitionStyles, /@keyframes lenya-route-page-enter/);
-    assert.match(routeTransitionStyles, /animation-delay/);
-    assert.ok(routeTransitionStyles.includes("[data-slot='card']"));
-    assert.match(routeTransitionStyles, /prefers-reduced-motion:\s*reduce/);
+    assert.match(routeTransitionStyles, /\.lenya-route-progress\[data-active='true'\]/);
+    assert.match(routeTransitionStyles, /2\.2s/);
+    assert.match(pageMotion, /getBoundingClientRect\(\)/);
+    assert.match(pageMotion, /ROW_STAGGER_MS/);
+    assert.match(pageMotion, /COLUMN_STAGGER_MS/);
+    assert.match(pageMotion, /MAX_STAGGER_MS/);
+    assert.match(pageMotion, /const rtl =/);
+    assert.match(pageMotion, /element\.animate\(/);
+    assert.match(pageMotion, /prefers-reduced-motion/);
+    assert.doesNotMatch(routeTransitionStyles, /nth-child\(/);
 });
 void test('assistant workspace participates in the shared shell without being altered', () => {
     const rootRule =

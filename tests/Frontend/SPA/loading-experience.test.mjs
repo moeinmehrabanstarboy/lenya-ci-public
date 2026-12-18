@@ -5,62 +5,87 @@ import test from 'node:test';
 const read = (path) => readFile(new URL(path, import.meta.url), 'utf8');
 const [
     appContent,
-    skeleton,
+    pageMotion,
     loadingStyles,
     routeStyles,
     authLayout,
     welcome,
     appCss,
+    dashboard,
+    dashboardStyles,
 ] = await Promise.all([
     read('../../../resources/js/components/app-content.tsx'),
-    read('../../../resources/js/components/ui/page-loading-skeleton.tsx'),
+    read('../../../resources/js/lib/page-motion.ts'),
     read('../../../resources/css/loading-experience.css'),
     read('../../../resources/css/route-transition.css'),
     read('../../../resources/js/layouts/auth-layout.tsx'),
     read('../../../resources/js/pages/welcome.tsx'),
     read('../../../resources/css/app.css'),
+    read('../../../resources/js/pages/dashboard.tsx'),
+    read('../../../resources/css/dashboard-experience.css'),
 ]);
 
-void test('shared app surfaces show destination-shaped skeletons on slower route changes', () => {
-    assert.match(appContent, /PageLoadingSkeleton/);
-    assert.match(appContent, /getPageLoadingVariant\(destination\.pathname\)/);
+void test('route shimmer preserves the exact live DOM layout instead of using fixed page templates', () => {
+    assert.match(appContent, /is-route-skeletonizing/);
     assert.match(appContent, /setLoadingSkeletonVisible\(true\)/);
-    assert.match(appContent, /data-visible=\{loadingSkeletonVisible\}/);
+    assert.match(appContent, /\), 260\)/);
     assert.match(appContent, /aria-busy=\{navigationPending\}/);
-    assert.match(appContent, /role="status"/);
-    assert.match(
-        appContent,
-        /pendingVisit\.current !== String\(event\.detail\.visit\.url\)/,
+    assert.match(appContent, /pendingVisit\.current !== String\(event\.detail\.visit\.url\)/);
+    assert.doesNotMatch(appContent, /PageLoadingSkeleton/);
+    assert.doesNotMatch(appContent, /getPageLoadingVariant/);
+    assert.match(loadingStyles, /\.lenya-app-content\.is-route-skeletonizing/);
+    assert.match(loadingStyles, /background-clip:\s*text/);
+    assert.match(loadingStyles, /\[data-slot='card'\]/);
+    assert.match(loadingStyles, /img, svg, video, canvas/);
+    assert.match(loadingStyles, /lenya-route-snapshot-shimmer 1\.9s/);
+    assert.match(loadingStyles, /prefers-reduced-motion:\s*reduce/);
+});
+
+void test('incoming page elements animate from their actual count and visual RTL/LTR positions', () => {
+    assert.match(appContent, /animatePageElements\(mainContent\)/);
+    assert.match(pageMotion, /querySelectorAll<HTMLElement>\(PAGE_MOTION_SELECTOR\)/);
+    assert.match(pageMotion, /getBoundingClientRect\(\)/);
+    assert.match(pageMotion, /window\.scrollY/);
+    assert.match(pageMotion, /createVisualRows/);
+    assert.match(pageMotion, /ROW_STAGGER_MS/);
+    assert.match(pageMotion, /COLUMN_STAGGER_MS/);
+    assert.match(pageMotion, /MAX_STAGGER_MS/);
+    assert.match(pageMotion, /direction === 'rtl'/);
+    assert.match(pageMotion, /element\.animate\(/);
+    assert.match(pageMotion, /duration: MOTION_DURATION_MS/);
+    assert.match(pageMotion, /prefers-reduced-motion/);
+});
+
+void test('dashboard reveals the actual visible cards and tracks dynamically added content', () => {
+    assert.match(dashboard, /new MutationObserver\(scheduleObserveNewItems\)/);
+    assert.match(dashboard, /new IntersectionObserver/);
+    assert.match(dashboard, /getBoundingClientRect\(\)/);
+    assert.match(dashboard, /rowIndex \* 96 \+ columnIndex \* 52/);
+    assert.match(dashboard, /data-dashboard-reveal/);
+    assert.doesNotMatch(
+        dashboard,
+        /dashboard-workspace-section is-dashboard-visible/,
     );
-    assert.match(appContent, /destination\.pathname\.startsWith\('\/ai\/'\)/);
-    assert.match(appContent, /component\.startsWith\('ai\/'\)/);
+    assert.match(dashboardStyles, /opacity: 0/);
+    assert.match(dashboardStyles, /translate3d\(0, 1\.1rem, 0\)/);
+    assert.match(dashboardStyles, /opacity 720ms/);
+    assert.match(dashboardStyles, /transform 760ms/);
+    assert.match(dashboardStyles, /prefers-reduced-motion:\s*reduce/);
 });
 
-void test('loading layouts cover dashboards, tables, forms, details and feeds', () => {
-    for (const variant of ['overview', 'table', 'form', 'detail', 'feed']) {
-        assert.ok(skeleton.includes("'" + variant + "'"));
-        assert.ok(skeleton.includes("variant === '" + variant + "'"));
-    }
-    assert.match(skeleton, /export function getPageLoadingVariant/);
-    assert.match(skeleton, /data-slot="page-loading-skeleton"/);
-    assert.match(skeleton, /aria-hidden="true"/);
-    assert.match(skeleton, /Array\.from/);
-});
-
-void test('public landing and authentication pages share the loading layer', () => {
+void test('public landing and authentication pages share the route loading surface', () => {
     assert.match(authLayout, /<AppContent variant="standalone">/);
     assert.match(welcome, /<AppContent variant="standalone">/);
     assert.match(appContent, /variant === 'standalone'/);
 });
 
-void test('loading motion is theme-aware, RTL-aware and reduced-motion safe', () => {
+void test('route progress has a slower direction-aware sweep and remains accessible', () => {
     assert.match(routeStyles, /lenya-route-progress__track/);
     assert.match(routeStyles, /lenya-route-progress-sweep-rtl/);
     assert.match(routeStyles, /:dir\(rtl\)/);
+    assert.match(routeStyles, /2\.2s/);
     assert.match(routeStyles, /prefers-reduced-motion:\s*reduce/);
-    assert.match(loadingStyles, /lenya-loading-shimmer/);
-    assert.match(loadingStyles, /prefers-reduced-motion:\s*no-preference/);
-    assert.match(loadingStyles, /prefers-reduced-motion:\s*reduce/);
-    assert.match(loadingStyles, /var\(--lenya-color-surface-secondary\)/);
+    assert.match(appContent, /role=/);
+    assert.match(appContent, /aria-busy=\{navigationPending\}/);
     assert.match(appCss, /@import '\.\/loading-experience\.css';/);
 });
