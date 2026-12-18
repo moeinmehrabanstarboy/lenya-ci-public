@@ -244,3 +244,16 @@ Flame can now retrieve the safe line items for an exact, previously listed sales
 ## Authorized Loyalty page destination — 2026-12-18
 
 The Loyalty dashboard route is included in the authorized page map for Operations-capable profiles and users with `operations.view`. The aggregate Loyalty tool still omits member detail and personal data; the member-detail page is not an AI data capability.
+
+
+## Personal finance page read tranche — 2026-12-18
+
+| Page | Read capability | Create / edit | Delete |
+|---|---|---|---|
+| Accounts | Owner-scoped account directory, bounded | Existing UI only; AI write lifecycle pending | Not exposed; accounts with ledger history must not be hard-deleted |
+| Transactions | Last 30 owner-scoped posted ledger entries | Existing transaction recording UI only; AI write lifecycle pending | Never; posted entries are immutable and use reversal semantics |
+| Budgets | Existing budget service with bounded result | Existing UI only; AI write lifecycle pending | Not exposed |
+| Goals | Existing savings-goal service with bounded result | Existing UI only; AI write lifecycle pending | Not exposed |
+| Recurring | Existing recurring service, bounded rules/occurrences | Existing UI only; AI write lifecycle pending | Cancellation remains distinct from deletion; AI write lifecycle pending |
+
+These pages are **Partial**, not complete CRUD coverage. No hard-delete tool is introduced. Personal finance AI writes require a dedicated owner-scoped preview/approval/idempotency/audit lifecycle and may not weaken the Workspace permission guard.
