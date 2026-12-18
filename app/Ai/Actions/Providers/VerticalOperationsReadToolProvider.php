@@ -11,6 +11,7 @@ use App\Services\Gaming\GamingCenterService;
 use App\Services\Hospitality\HospitalityService;
 use App\Services\Restaurant\RestaurantService;
 use App\Services\Workspaces\BuildOrganizationBranchReport;
+use App\Services\Workspaces\BuildVerticalOperationalReport;
 use App\Support\Operations\Decimal;
 use App\Support\Tenancy\CurrentTenant;
 use App\Support\Workspaces\CurrentWorkspace;
@@ -85,6 +86,24 @@ final class VerticalOperationsReadToolProvider implements AiToolProvider
         [$actor, , $workspace] = $scope;
         $definitions = [];
         $availableModules = [];
+
+        if ($this->canSeeStoreReport($actor, $workspace)) {
+            $definitions[] = [
+                'key' => 'store.reports.read',
+                'description' => 'Read a bounded aggregate Store report for the active Workspace and only the branches the current user is authorized to report on. Uses the existing Store report domain service. Returns four operational metrics, up to 31 daily sales-count points and up to 8 top-selling product aggregates. Financial sales totals are included only when the domain service confirms finance.view or finance.manage. No customer identities, order rows, payment records, contact details or internal IDs are returned.',
+                'operation' => 'read',
+                'requires_approval' => false,
+                'parameters' => [
+                    'type' => 'object',
+                    'additionalProperties' => false,
+                    'required' => [],
+                    'properties' => [
+                        'from' => ['type' => 'string', 'format' => 'date'],
+                        'to' => ['type' => 'string', 'format' => 'date'],
+                    ],
+                ],
+            ];
+        }
 
         foreach (self::MODULES as $toolKey => $module) {
             try {
@@ -388,6 +407,10 @@ final class VerticalOperationsReadToolProvider implements AiToolProvider
      */
     public function preview(string $toolKey, array $arguments, array $trustedContext): array
     {
+        if ($toolKey === 'store.reports.read') {
+            return $this->previewStoreReport($arguments, $trustedContext);
+        }
+
         if ($toolKey === 'workspace.branch.reports.read') {
             return $this->previewWorkspaceBranchReports($arguments, $trustedContext);
         }
@@ -1314,6 +1337,127 @@ final class VerticalOperationsReadToolProvider implements AiToolProvider
             ->whereIn('memberships.role', ['branch_manager', 'organization_manager'])
             ->where('branches.organization_id', $organizationId)
             ->exists();
+    }
+
+    /**
+     * Read the existing Store aggregate report without exposing the underlying
+     * sales, purchase, customer or payment records.
+     *
+     * @param array<string, mixed> $arguments
+     * @param array<string, mixed> $trustedContext
+     * @return array<string, mixed>
+     */
+    private function previewStoreReport(array $arguments, array $trustedContext): array
+    {
+        foreach (array_keys($arguments) as $key) {
+            if (! is_string($key) || ! in_array($key, ['from', 'to'], true)) {
+                throw ValidationException::withMessages([
+                    'arguments' => 'فقط بازه زمانی برای گزارش فروشگاه مجاز است.',
+                ]);
+            }
+        }
+
+        [$actor, , $workspace] = $this->workspaceScopeOrFail($trustedContext);
+        $this->profileAccess->assertSupportsModule($workspace, 'store');
+
+        $to = $this->strictReportDate($arguments['to'] ?? now()->toDateString(), 'to');
+        $from = $this->strictReportDate($arguments['from'] ?? now()->subDays(29)->toDateString(), 'from');
+
+        if ($from->greaterThan($to) || $from->diffInDays($to) > 92) {
+            throw ValidationException::withMessages([
+                'to' => 'بازه گزارش فروشگاه باید غیرمعکوس و حداکثر ۹۳ روز باشد.',
+            ]);
+        }
+
+        $report = app(BuildVerticalOperationalReport::class)->execute(
+            'store',
+            (int) $workspace->getKey(),
+            null,
+            $actor,
+            [
+                'from' => $from->toDateString(),
+                'to' => $to->toDateString(),
+            ],
+        );
+
+        $metrics = collect($report['metrics'] ?? [])
+            ->take(4)
+            ->map(static fn (array $metric): array => [
+                'label' => mb_substr((string) ($metric['label'] ?? ''), 0, 120, 'UTF-8'),
+                'value' => mb_substr((string) ($metric['value'] ?? '0'), 0, 40, 'UTF-8'),
+                'hint' => mb_substr((string) ($metric['hint'] ?? ''), 0, 180, 'UTF-8'),
+            ])
+            ->values()
+            ->all();
+
+        $dailySalesTrend = collect($report['trend'] ?? [])
+            ->take(31)
+            ->map(static fn (array $point): array => [
+                'date' => mb_substr((string) ($point['label'] ?? ''), 0, 10, 'UTF-8'),
+                'count' => max(0, (int) ($point['count'] ?? 0)),
+            ])
+            ->values()
+            ->all();
+
+        $topSellingProducts = collect($report['breakdown'] ?? [])
+            ->take(8)
+            ->map(static fn (array $item): array => [
+                'name' => mb_substr((string) ($item['name'] ?? ''), 0, 180, 'UTF-8'),
+                'quantity' => mb_substr((string) ($item['quantity'] ?? '0'), 0, 40, 'UTF-8'),
+            ])
+            ->values()
+            ->all();
+
+        $canViewFinancials = ($report['canViewFinancials'] ?? false) === true;
+        $financialTotals = $canViewFinancials
+            ? collect($report['financialTotals'] ?? [])
+                ->take(20)
+                ->map(static fn (array $total): array => [
+                    'currency' => strtoupper(mb_substr((string) ($total['currency'] ?? ''), 0, 3, 'UTF-8')),
+                    'amount' => mb_substr((string) ($total['amount'] ?? '0'), 0, 40, 'UTF-8'),
+                    'count' => max(0, (int) ($total['count'] ?? 0)),
+                ])
+                ->values()
+                ->all()
+            : [];
+
+        return [
+            'workspace_name' => mb_substr((string) data_get($report, 'workspace.name', ''), 0, 180, 'UTF-8'),
+            'from' => $from->toDateString(),
+            'to' => $to->toDateString(),
+            'metrics' => $metrics,
+            'daily_sales_trend' => $dailySalesTrend,
+            'top_selling_products' => $topSellingProducts,
+            'financial_totals' => $financialTotals,
+            'financial_note' => $canViewFinancials
+                ? mb_substr((string) ($report['financialNote'] ?? ''), 0, 240, 'UTF-8')
+                : 'Financial totals are omitted because the current role does not have the required finance permission.',
+        ];
+    }
+
+    private function canSeeStoreReport(User $actor, Workspace $workspace): bool
+    {
+        try {
+            $this->profileAccess->assertSupportsModule($workspace, 'store');
+        } catch (AuthorizationException) {
+            return false;
+        }
+
+        $role = DB::table('workspace_user')
+            ->where('tenant_id', $this->tenantContext->id())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('user_id', $actor->getKey())
+            ->where('status', 'active')
+            ->value('role');
+
+        if (is_string($role) && (
+            $this->permissions->allows($role, 'reports.view', (int) $workspace->getKey())
+            || $this->permissions->allows($role, 'operations.view', (int) $workspace->getKey())
+        )) {
+            return true;
+        }
+
+        return $this->hasBranchReportAssignment($workspace, $actor);
     }
 
     private function previewGamingReports(array $arguments, array $trustedContext): array
