@@ -1,19 +1,19 @@
 <?php
 
-namespace Tests\\Feature\\Ai\\Actions;
+namespace Tests\Feature\Ai\Actions;
 
-use App\\Ai\\Core\\Extensions\\AiExtensionRegistry;
-use App\\Models\\AiConversation;
-use App\\Models\\Plan;
-use App\\Models\\User;
-use App\\Services\\Financial\\CreateFinancialAccount;
-use App\\Services\\Tenancy\\ProvisionPersonalTenant;
-use App\\Services\\Workspaces\\CreateBusinessWorkspace;
-use App\\Support\\Tenancy\\CurrentTenant;
-use App\\Support\\Workspaces\\CurrentWorkspace;
-use Illuminate\\Foundation\\Testing\\RefreshDatabase;
-use Illuminate\\Support\\Str;
-use Tests\\TestCase;
+use App\Ai\Core\Extensions\AiExtensionRegistry;
+use App\Models\AiConversation;
+use App\Models\Plan;
+use App\Models\User;
+use App\Services\Financial\CreateFinancialAccount;
+use App\Services\Tenancy\ProvisionPersonalTenant;
+use App\Services\Workspaces\CreateBusinessWorkspace;
+use App\Support\Tenancy\CurrentTenant;
+use App\Support\Workspaces\CurrentWorkspace;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Str;
+use Tests\TestCase;
 
 final class FinancialAccountDirectoryReadToolTest extends TestCase
 {
