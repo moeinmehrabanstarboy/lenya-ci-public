@@ -112,7 +112,7 @@ class MissionEvidenceStorageTest extends TestCase
 
         $this->actingAs($user)->post('/missions/'.$mission->getKey().'/submissions', [
             'evidence_text' => 'مراحل انجام شد و نتیجه با موفقیت ثبت شد.',
-        ])->assertRedirect();
+        ])->assertRedirect()->assertSessionHasNoErrors();
 
         $progress = $user->missionProgress()
             ->where('platform_mission_id', $mission->getKey())
