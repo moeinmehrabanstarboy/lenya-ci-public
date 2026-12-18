@@ -611,6 +611,130 @@ class SharedOperationsService
         ];
     }
 
+    /**
+     * Return a bounded, privacy-safe cash-shift directory for AI-assisted monitoring.
+     *
+     * @return array{workspace_name:string,total:int,truncated:bool,shifts:list<array{status:string,opened_at:string,closed_at:string,elapsed_seconds:int}>}
+     */
+    public function cashShiftDirectoryData(int $workspaceId, User $actor): array
+    {
+        $tenant = $this->currentTenant->require();
+        $workspace = Workspace::query()
+            ->where('tenant_id', $tenant->getKey())
+            ->whereKey($workspaceId)
+            ->firstOrFail();
+
+        abort_unless($workspace->isBusiness() && ! $workspace->isArchived(), 404);
+        $this->profileAccess->assertSupportsAnyModule($workspace, ['operations', 'inventory']);
+
+        $membership = DB::table('workspace_user')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('user_id', $actor->getKey())
+            ->where('status', 'active')
+            ->first(['role']);
+
+        $tenantMember = DB::table('tenant_user')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('user_id', $actor->getKey())
+            ->exists();
+
+        if (! $membership || ! $tenantMember) {
+            throw new AuthorizationException('عضویت فعال در Tenant و Workspace لازم است.');
+        }
+
+        if (! $this->permissions->allows((string) $membership->role, 'finance.view', (int) $workspace->getKey())
+            && ! $this->permissions->allows((string) $membership->role, 'finance.manage', (int) $workspace->getKey())) {
+            throw new AuthorizationException('مجوز مشاهده اطلاعات صندوق را ندارید.');
+        }
+
+        $organization = DB::table('organizations')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->first(['business_type']);
+
+        if (! $organization) {
+            abort(404);
+        }
+
+        $modulePermission = in_array($organization->business_type, ['retail', 'store', 'shop', 'market'], true)
+            ? 'store'
+            : 'operations';
+        $hasActiveBranchMembership = DB::table('branch_memberships as membership')
+            ->join('branches', function ($join): void {
+                $join->on('branches.id', '=', 'membership.branch_id')
+                    ->on('branches.tenant_id', '=', 'membership.tenant_id')
+                    ->on('branches.workspace_id', '=', 'membership.workspace_id');
+            })
+            ->where('membership.tenant_id', $tenant->getKey())
+            ->where('membership.workspace_id', $workspace->getKey())
+            ->where('membership.user_id', $actor->getKey())
+            ->where('membership.status', 'active')
+            ->where('branches.status', 'active')
+            ->exists();
+
+        $canViewAllBranches = in_array((string) $membership->role, ['owner', 'admin', 'manager'], true)
+            || (! $hasActiveBranchMembership
+                && $this->permissions->allows((string) $membership->role, $modulePermission.'.view', (int) $workspace->getKey()));
+
+        $allowedBranchIds = null;
+        if (! $canViewAllBranches) {
+            $allowedBranchIds = DB::table('branch_memberships as membership')
+                ->join('branches', function ($join): void {
+                    $join->on('branches.id', '=', 'membership.branch_id')
+                        ->on('branches.tenant_id', '=', 'membership.tenant_id')
+                        ->on('branches.workspace_id', '=', 'membership.workspace_id');
+                })
+                ->where('membership.tenant_id', $tenant->getKey())
+                ->where('membership.workspace_id', $workspace->getKey())
+                ->where('membership.user_id', $actor->getKey())
+                ->where('membership.status', 'active')
+                ->where('branches.status', 'active')
+                ->pluck('membership.branch_id')
+                ->map(static fn ($id): int => (int) $id)
+                ->unique()
+                ->values();
+
+            if ($allowedBranchIds->isEmpty()) {
+                throw new AuthorizationException('برای مشاهده صندوق، عضویت فعال در حداقل یک شعبه لازم است.');
+            }
+        }
+
+        $query = DB::table('operations_cash_shifts')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->when($allowedBranchIds !== null, fn ($builder) => $builder->whereIn('branch_id', $allowedBranchIds));
+
+        $total = (clone $query)->count();
+        $nowTimestamp = now()->getTimestamp();
+        $shifts = $query
+            ->orderByDesc('id')
+            ->limit(20)
+            ->get(['status', 'opened_at', 'closed_at'])
+            ->map(static function (object $shift) use ($nowTimestamp): array {
+                $openedAt = strtotime((string) $shift->opened_at);
+                $endedAt = $shift->closed_at !== null
+                    ? strtotime((string) $shift->closed_at)
+                    : $nowTimestamp;
+
+                return [
+                    'status' => mb_substr((string) $shift->status, 0, 24, 'UTF-8'),
+                    'opened_at' => mb_substr((string) $shift->opened_at, 0, 40, 'UTF-8'),
+                    'closed_at' => mb_substr((string) ($shift->closed_at ?? ''), 0, 40, 'UTF-8'),
+                    'elapsed_seconds' => max(0, $endedAt - $openedAt),
+                ];
+            })
+            ->values()
+            ->all();
+
+        return [
+            'workspace_name' => (string) $workspace->name,
+            'total' => $total,
+            'truncated' => $total > count($shifts),
+            'shifts' => $shifts,
+        ];
+    }
+
     public function pageData(int $workspaceId, User $actor, string $section, array $filters = []): array
     {
         if ($section === 'parties') {
