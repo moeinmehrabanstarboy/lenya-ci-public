@@ -25,6 +25,8 @@ async function collectTypeScriptFiles(directory) {
 
 const [
     appContent,
+    navigationFeedback,
+    appBootstrap,
     appTopNavigation,
     appHeader,
     appSidebar,
@@ -41,6 +43,14 @@ const [
 ] = await Promise.all([
     readFile(
         new URL('../../../resources/js/components/app-content.tsx', import.meta.url),
+        'utf8',
+    ),
+    readFile(
+        new URL('../../../resources/js/components/inertia-navigation-feedback.tsx', import.meta.url),
+        'utf8',
+    ),
+    readFile(
+        new URL('../../../resources/js/app.tsx', import.meta.url),
         'utf8',
     ),
     readFile(
@@ -123,6 +133,14 @@ void test('primary authenticated navigation uses Inertia links for internal page
         assert.match(anchor, /target="_blank"/);
         assert.match(anchor, /rel="noopener noreferrer"/);
     }
+});
+
+void test('authenticated Inertia visits show persistent navigation feedback without a document reload', () => {
+    assert.match(navigationFeedback, /router\.on\('start'/);
+    assert.match(navigationFeedback, /router\.on\('finish'/);
+    assert.match(navigationFeedback, /role="progressbar"/);
+    assert.match(appBootstrap, /<InertiaNavigationFeedback\s*\/>/);
+    assert.match(appBootstrap, /showSpinner:\s*false/);
 });
 
 void test('Inertia page changes animate the content area without remounting page state', () => {
