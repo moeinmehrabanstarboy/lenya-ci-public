@@ -366,3 +366,8 @@ The private-conversation provider now exposes five additional owner-only read to
 ## Workspace financial-account directory read — 2026-12-18
 
 `finance.accounts.read` returns up to 100 active and inactive account directory entries for the authorized Workspace, with an opaque selector, name, type, currency and active state only. It requires `finance.view`; branch-scoped members see only accounts assigned to their active branch memberships and cannot see workspace-wide accounts. Institution names, account numbers, reference hints, balances and ledger details are excluded. The query pins Tenant and Workspace and rechecks active membership. `FinancialAccountDirectoryReadToolTest` covers discovery, safe field allowlisting and exclusion of bank/reference data; execution is deferred to final verification.
+
+
+## Payroll component directory read — 2026-12-18
+
+`workspace.payroll.components.read` returns up to 100 active payroll component definitions visible to the authorized workspace member and assigned branches. It exposes only an opaque selector, component code/name, earning-or-deduction type and branch label. Default amounts, tax/insurance flags, formulas, employee data and payroll calculations are excluded. The provider reuses `PayrollAuthorization::branchScope`, including visibility of workspace-wide components plus assigned-branch components for branch-scoped members. `PayrollActionToolProviderTest` now covers the read contract and sensitive-field exclusions; execution is deferred to final verification.
