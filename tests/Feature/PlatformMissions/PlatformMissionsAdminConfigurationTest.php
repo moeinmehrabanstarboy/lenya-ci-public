@@ -4,7 +4,6 @@ namespace Tests\\Feature\\PlatformMissions;
 
 use App\\Models\\Plan;
 use App\\Models\\PlatformMission;
-use App\\Models\\PlatformReward;
 use App\\Models\\User;
 use Illuminate\\Foundation\\Testing\\RefreshDatabase;
 use Tests\\TestCase;
