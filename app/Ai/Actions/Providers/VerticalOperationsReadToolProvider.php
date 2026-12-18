@@ -441,7 +441,7 @@ final class VerticalOperationsReadToolProvider implements AiToolProvider
         $roomTypes = $rooms
             ->groupBy(static fn (array $room): int => (int) ($room['roomTypeId'] ?? 0))
             ->take(30)
-            ->map(function (Collection $typeRooms): array use ($canViewRates) {
+            ->map(function (Collection $typeRooms) use ($canViewRates): array {
                 $first = $typeRooms->first() ?? [];
                 $rates = $typeRooms
                     ->flatMap(static fn (array $room) => collect($room['rates'] ?? []))
