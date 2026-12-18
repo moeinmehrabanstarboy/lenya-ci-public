@@ -128,6 +128,7 @@ void test('authenticated shell exposes a persistent permission-aware workspace r
     assert.match(workspaceNavigation, /<Link[\s\S]*?href=\{item\.href\}[\s\S]*?prefetch/);
     assert.match(workspaceNavigation, /WorkspaceBranchSetupDialog/);
     assert.match(workspaceNavigationStyles, /\.lenya-workspace-sidebar\s*\{[\s\S]*?position:\s*sticky/);
+    assert.match(workspaceNavigationStyles, /grid-template-columns:\s*17\.5rem\s+minmax\(0,\s*1fr\)/);
     assert.match(workspaceNavigationStyles, /@media \(max-width: 1279px\)[\s\S]*?\.lenya-workspace-sidebar\s*\{\s*display:\s*none/);
 });
 

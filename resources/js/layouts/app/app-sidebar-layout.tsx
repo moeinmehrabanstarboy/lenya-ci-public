@@ -1,7 +1,7 @@
 import { AppContent } from '@/components/app-content';
+import { AppShell } from '@/components/app-shell';
 import { AppTopNavigation } from '@/components/app-top-navigation';
 import { AppWorkspaceNavigation } from '@/components/app-workspace-navigation';
-import { AppShell } from '@/components/app-shell';
 import type { AppLayoutProps } from '@/types';
 
 export default function AppSidebarLayout({
