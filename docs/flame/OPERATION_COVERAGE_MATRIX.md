@@ -1,7 +1,7 @@
 # Flame AI — Application Operation Coverage Matrix
 
 **Updated:** 2026-12-18  
-**Source code revision:** `98ee06cd1007d663e4c8df0c0e3e8be629b67cbd`  
+**Source code revision:** `9e7e320810cf2646363cd70a3097b2b7faf6b35d`  
 **Work branch:** feature/flame-full-application-intelligence  
 **Purpose:** Track every application domain and prevent navigation coverage from being mistaken for operational capability.
 
@@ -21,7 +21,7 @@ Never create an unrestricted route dispatcher, SQL executor, shell executor, or 
 - Existing route inventory records **29 route files**, **545 direct route declarations**, and **131 React pages**. These are source-level counts, not a promise that every route or page has an AI action.
 - The AI navigation allowlist currently registers **89 destinations** (75 Workspace and 14 private-account destinations).
 - Before the Shared Operations expansion, the action catalog contained 24 model-facing source-level tool keys and 3 executable writes.
-- The Shared Operations setup tranche adds five executable writes; the subsequent draft-document tranche adds two more; inventory adjustment/transfer/stocktake adds three; purchase return adds one; and three revision-checked vertical transitions add three. The current provider inventory contains 123 distinct model-facing keys, 78 approval-gated business writes and one temporary form-draft tool; per-user availability remains context/permission filtered.
+- The Shared Operations setup tranche adds five executable writes; the subsequent draft-document tranche adds two more; inventory adjustment/transfer/stocktake adds three; purchase return adds one; three revision-checked vertical transitions add three; and the Store variant create/update/status tranche adds three. The current provider inventory contains 126 distinct model-facing keys, 81 approval-gated business writes and one temporary form-draft tool; per-user availability remains context/permission filtered.
 
 ## Domain matrix
 
@@ -32,7 +32,7 @@ Never create an unrestricted route dispatcher, SQL executor, shell executor, or 
 | Personal finance | Owner-only private reads for summary, accounts, transactions, budgets, goals, recurring reminders and current-month calendar | Account create/update/status; transaction create/category/reversal; budgets; saving goals; recurring rules and occurrence generation; calendar/report exports. These require a personal-scope action lifecycle, not the current workspace-only ToolPermissionGuard. |
 | Business finance and accounting | Workspace financial summary, analytics, active income/expense category directory and approved category creation, budget read/create/status, branch-scoped financial-account directory/create/update/status, project period report, aggregate cheque status and audit read | Category edits/deactivation; cost centers; journal and transaction posting/reversal; financial documents; payables/receivables and settlement; bank reconciliation; cheque book/cheque lifecycle, reminders, allocations and reversals. Ledger posting and settlement remain human-only. |
 | Shared operations and inventory | Inventory read, catalog-product read, operations inventory read | Party, category, warehouse, unit and product setup/update/status; purchase/sales draft creation; inventory adjustment, same-branch transfer, stocktake and inventory-only purchase returns are exposed. Purchase receipt remains human-operated because the current domain method also creates a draft payable and queues webhook/SMS notifications. Purchase-return tool schema omits refund and ledger fields. Sales posting/returns, POS, cash shifts and movements remain unexposed pending stronger finance, external-side-effect and risk-policy review. |
-| Store and commerce | Store inventory, product catalogue, bounded product variants, branch-scoped reference data, privacy-safe party directory, sales/purchase order status summaries and bounded order-line details | Full order/customer detail, price lists, reservations, customer operations and payments. Separate store permissions/profile gates must be preserved; financial/customer fields need explicit permission and output minimization. |
+| Store and commerce | Store inventory, product catalogue, bounded product variants, branch-scoped reference data, privacy-safe party directory, sales/purchase order status summaries and bounded order-line details; approved variant create/update/status | Full order/customer detail, price lists, reservations, customer operations and payments. Variant writes require Store profile, `operations.manage`, preview/approval, expected revision and idempotency; price/stock/financial fields and hard-delete remain unavailable. |
 | Hospitality | Hotel overview and bounded room/rate/reservation/stay/housekeeping reads | Approval-gated room-type, room and rate creation plus housekeeping task create/assign/transition. Hotel reservation create/date change/cancel, check-in/out, folio items, deposits and settlement remain human-controlled. Guest identity/contact/private notes and payment details stay protected. |
 | Restaurant | Restaurant overview and bounded menu/table/order/reservation/inventory reads | Approval-gated menu category/item/modifier creation and item update, reversible menu state, modifier-group attachment, dining area/table create/update/status, pending reservation/waitlist creation, waitlist ready/cancelled transition and non-terminal kitchen progression. Order completion/cancellation, reservation confirmation/status, bills, settlement and payments remain human-controlled. |
 | Gaming center | Gaming overview and bounded station/session/catalog reads plus aggregate reports (maximum 93 days) | Approval-gated station create/update/status, branch tariff create/update/status, time-package and catalog-service creation, pending reservation create/confirm/arrival, and waitlist create plus waiting → ready → assigned. Session start/end, bill/payment/settlement, cancellation/no-show, result correction and service attachment remain human-controlled. |
@@ -403,7 +403,7 @@ The Budgets page now supports active expense-category lookup, approval-gated bud
 
 ## Exact provider inventory reconciliation — 2026-12-18
 
-The registered provider source now contains **123 distinct model-facing tool keys**, of which **78 are approval-gated business writes**: ActionsToolProvider 38 (29 read / 9 write); SharedOperationsActionToolProvider 22 writes; VerticalOperationsActionToolProvider 35 writes; ProjectAccountingActionToolProvider 3 writes; ManufacturingActionToolProvider 4 writes; LoyaltyActionToolProvider 4 writes; PayrollActionToolProvider 2 (1 read / 1 write); PersonalFinanceReadToolProvider 1; PersonalFinancePageReadToolProvider 6; VerticalOperationsReadToolProvider 5 (3 module summaries, 1 generic record read, 1 Gaming reports read); LoyaltyReadToolProvider 1; FormsToolProvider 1; NavigationToolProvider 1. Counts represent distinct model-facing keys, not per-user availability; `forms.draft.create` is a temporary draft rather than a business write.
+The registered provider source now contains **126 distinct model-facing tool keys**, of which **81 are approval-gated business writes**: ActionsToolProvider 41 (29 read / 12 write); SharedOperationsActionToolProvider 22 writes; VerticalOperationsActionToolProvider 35 writes; ProjectAccountingActionToolProvider 3 writes; ManufacturingActionToolProvider 4 writes; LoyaltyActionToolProvider 4 writes; PayrollActionToolProvider 2 (1 read / 1 write); PersonalFinanceReadToolProvider 1; PersonalFinancePageReadToolProvider 6; VerticalOperationsReadToolProvider 5 (3 module summaries, 1 generic record read, 1 Gaming reports read); LoyaltyReadToolProvider 1; FormsToolProvider 1; NavigationToolProvider 1. Counts represent distinct model-facing keys, not per-user availability; `forms.draft.create` is a temporary draft rather than a business write.
 
 
 ## Financial category configuration — 2026-12-18
@@ -453,7 +453,7 @@ Gaming reservations now support pending-reservation confirmation with compatible
 Hospitality housekeeping now supports approval-gated assignment of an open task to an exact, unique active branch staff member. The model sees only the staff name from the authorized roster; user IDs are resolved server-side and never returned. Task revision, branch membership, idempotency and audit are rechecked at execution.
 
 
-Current provider-source count after the latest vertical tranche: 123 distinct model-facing keys, including 78 approval-gated business writes and one temporary form-draft tool (not an executable business write). `VerticalOperationsActionToolProvider` currently registers 35 write definitions, each with a matching strict input schema. The schema regression test verifies every registered write definition exposes an object schema, `additionalProperties: false`, explicit required fields and a properties map.
+Current provider-source count after the Store variant tranche: 126 distinct model-facing keys, including 81 approval-gated business writes and one temporary form-draft tool (not an executable business write). `VerticalOperationsActionToolProvider` currently registers 35 write definitions, each with a matching strict input schema. The schema regression test verifies every registered write definition exposes an object schema, `additionalProperties: false`, explicit required fields and a properties map.
 
 
 Gaming waitlist operations now support approved readiness and station assignment only. Assignment validates compatible capacity/device type and rechecks active sessions, current/future reservations and duplicate assignments. Cancellation remains human-controlled and guest identity/contact fields remain private.
@@ -461,6 +461,14 @@ Gaming waitlist operations now support approved readiness and station assignment
 
 Gaming reservations also support approval-gated arrival/check-in only while a confirmed reservation is within its scheduled time window. Cancellation, no-show and session lifecycle remain human-controlled.
 
+
+## Latest Store variant capability reconciliation — 2026-12-18
+
+- `store.variant.create` creates a child under an active parent product with a server-generated SKU.
+- `store.variant.update` changes only name, barcode and bounded attributes under expected-revision control; domain restrictions for operational history remain authoritative.
+- `store.variant.status.set` is a reversible, audited active/inactive change under expected revision.
+- All three use `operations.manage`, Store profile validation, preview → explicit approval → execution, and a server-derived idempotency key. Output excludes balances, movements, price lists and financial data. No hard-delete tool is exposed.
+- `StoreVariantActionToolTest` covers preview non-mutation, approval, create/update/status execution, revisions, replay and non-member denial. Exact-head CI for SHA `9e7e320810cf2646363cd70a3097b2b7faf6b35d` is still running.
 
 ## Latest vertical capability reconciliation — 2026-12-18
 
