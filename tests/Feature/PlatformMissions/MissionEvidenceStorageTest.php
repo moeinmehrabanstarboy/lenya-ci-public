@@ -4,6 +4,7 @@ namespace Tests\Feature\PlatformMissions;
 
 use App\Models\PlatformMission;
 use App\Models\User;
+use App\Services\PlatformMissions\PointsLedgerService;
 use App\Services\PlatformMissions\MissionSubmissionService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
@@ -83,7 +84,7 @@ class MissionEvidenceStorageTest extends TestCase
             'user_id' => $user->getKey(),
             'platform_mission_id' => $mission->getKey(),
         ]);
-        $this->assertSame(0, app(\\App\\Services\\PlatformMissions\\PointsLedgerService::class)->balance($user));
+        $this->assertSame(0, app(PointsLedgerService::class)->balance($user));
     }
 
     public function test_platform_admin_can_preview_video_evidence_inline_without_public_storage(): void
