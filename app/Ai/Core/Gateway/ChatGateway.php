@@ -360,8 +360,15 @@ class ChatGateway
 
             foreach ($this->orchestrator->stream($conversation, $userMessage, $trustedContext) as $chunk) {
                 if (connection_aborted() || $this->cancellations->isRequested($requestId)) {
-                    $state = $this->completeAsCancelled($request, $assistantMessage, $answer);
-                    $this->emitRequestFinalizationError($requestId, $state);
+                    if ($actionPreviews !== []) {
+                        $partialContent = trim($answer) !== ''
+                            ? $answer."\\n\\nبخشی از پیش‌نمایش‌های مستقل آماده شد؛ ادامه گردش‌کار متوقف شده است."
+                            : 'بخشی از پیش‌نمایش‌های مستقل آماده شد؛ ادامه گردش‌کار متوقف شده است.';
+                        $this->completeAsActionPreviews($request, $assistantMessage, $partialContent, $actionPreviews);
+                    } else {
+                        $state = $this->completeAsCancelled($request, $assistantMessage, $answer);
+                        $this->emitRequestFinalizationError($requestId, $state);
+                    }
 
                     return;
                 }
@@ -518,8 +525,15 @@ class ChatGateway
             }
 
             if ($this->cancellations->isRequested($requestId) || connection_aborted()) {
-                $state = $this->completeAsCancelled($request, $assistantMessage, $answer);
-                $this->emitRequestFinalizationError($requestId, $state);
+                if ($actionPreviews !== []) {
+                    $partialContent = trim($answer) !== ''
+                        ? $answer."\\n\\nبخشی از پیش‌نمایش‌های مستقل آماده شد؛ ادامه گردش‌کار متوقف شده است."
+                        : 'بخشی از پیش‌نمایش‌های مستقل آماده شد؛ ادامه گردش‌کار متوقف شده است.';
+                    $this->completeAsActionPreviews($request, $assistantMessage, $partialContent, $actionPreviews);
+                } else {
+                    $state = $this->completeAsCancelled($request, $assistantMessage, $answer);
+                    $this->emitRequestFinalizationError($requestId, $state);
+                }
 
                 return;
             }
@@ -596,7 +610,26 @@ class ChatGateway
                 'duration_ms' => (int) round((microtime(true) - $startedAt) * 1000),
             ]);
 
-            if ($this->completeAsFailed($request, $assistantMessage, $answer, $exception->stableCode())) {
+            if ($actionPreviews !== []) {
+                $partialContent = trim($answer) !== ''
+                    ? $answer."\\n\\nپیش‌نمایش‌های آماده‌شده حفظ شدند؛ ادامه گردش‌کار به‌دلیل خطای ابزار متوقف شد."
+                    : 'پیش‌نمایش‌های آماده‌شده حفظ شدند؛ ادامه گردش‌کار به‌دلیل خطای ابزار متوقف شد.';
+                if ($this->completeAsActionPreviews($request, $assistantMessage, $partialContent, $actionPreviews)) {
+                    SseEmitter::emit('message.completed', [
+                        'request_id' => $requestId,
+                        'message' => [
+                            'id' => $assistantMessage->getKey(),
+                            'role' => 'assistant',
+                            'content' => $partialContent,
+                            'status' => 'action_preview_ready',
+                            'citations' => array_values($citations),
+                            'metadata' => $this->publicMetadata($assistantMessage->metadata),
+                        ],
+                    ]);
+                } else {
+                    $this->emitRequestFinalizationError($requestId, (string) ($request->fresh()?->status ?? 'missing'));
+                }
+            } elseif ($this->completeAsFailed($request, $assistantMessage, $answer, $exception->stableCode())) {
                 SseEmitter::emit('error', [
                     'request_id' => $requestId,
                     'code' => $exception->stableCode(),
@@ -612,7 +645,26 @@ class ChatGateway
                 'duration_ms' => (int) round((microtime(true) - $startedAt) * 1000),
             ]);
 
-            if ($this->completeAsFailed($request, $assistantMessage, $answer, 'generation_failed')) {
+            if ($actionPreviews !== []) {
+                $partialContent = trim($answer) !== ''
+                    ? $answer."\\n\\nپیش‌نمایش‌های آماده‌شده حفظ شدند؛ ادامه گردش‌کار به‌دلیل خطای داخلی متوقف شد."
+                    : 'پیش‌نمایش‌های آماده‌شده حفظ شدند؛ ادامه گردش‌کار به‌دلیل خطای داخلی متوقف شد.';
+                if ($this->completeAsActionPreviews($request, $assistantMessage, $partialContent, $actionPreviews)) {
+                    SseEmitter::emit('message.completed', [
+                        'request_id' => $requestId,
+                        'message' => [
+                            'id' => $assistantMessage->getKey(),
+                            'role' => 'assistant',
+                            'content' => $partialContent,
+                            'status' => 'action_preview_ready',
+                            'citations' => array_values($citations),
+                            'metadata' => $this->publicMetadata($assistantMessage->metadata),
+                        ],
+                    ]);
+                } else {
+                    $this->emitRequestFinalizationError($requestId, (string) ($request->fresh()?->status ?? 'missing'));
+                }
+            } elseif ($this->completeAsFailed($request, $assistantMessage, $answer, 'generation_failed')) {
                 SseEmitter::emit('error', [
                     'request_id' => $requestId,
                     'code' => 'generation_failed',
