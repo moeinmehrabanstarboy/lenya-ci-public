@@ -171,3 +171,10 @@ The interim 61/131 audit note above is superseded by the completed inventory map
 - Exact provider inventory reconciled in `ACTION_CATALOG.md`: 98 distinct source-level keys / 58 executable writes. ActionsToolProvider 29 (26 read, 3 write); SharedOperations 22 writes; VerticalOperationsAction 20 writes; ProjectAccounting 4 writes; Manufacturing 4 writes; LoyaltyAction 4 writes; PayrollActionToolProvider 2 (1 read, 1 write); plus vertical reads 3, private finance reads 7, Loyalty aggregate read 1, form draft 1 and navigation 1.
 - `workspace.payroll.components.read` is a bounded active-component directory with code/name/line type/branch only; no default amounts, tax/insurance flags, formulas or employee data. Its test was added in commit `53c0bb48adeca2f69c6e249437ff5f4a15485da3` and has not run.
 - The 131 route-page inventory is complete; the shared Payroll components.tsx module is separately mapped and is not included in the 131 page count.
+
+
+## Workspace member directory read
+
+- Commit `172ab5d69f695747f60c4e08dfedb940347dfec1` adds `workspace.members.directory.read` to ActionsToolProvider. It requires members.view, returns up to 100 active members and exposes name/role/status only; email, phone, invitation tokens and permission internals are excluded.
+- Commit `5d21b4f07fb8dc29c739f04c1cfb6ca00312e57d` adds WorkspaceMemberDirectoryReadToolTest; `cc6312554a31b5d0d8d49e9a15b67957273571f3` removes an unused binding; `e43c15d72a0053744ca8ad4d22e010a8bade993f` makes assertions order-independent. No tests have run yet.
+- Catalog count is now 99 distinct source-level keys / 58 writes; ActionsToolProvider is 31 definitions (28 reads / 3 writes).
