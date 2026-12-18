@@ -105,7 +105,7 @@ final class FinancialBudgetActionLifecycleTest extends TestCase
             'expense',
             'هزینه اجاره آزمایشی',
         );
-        app(\\App\\Services\\Financial\\CreateFinancialBudget::class)->execute(
+        app(\App\Services\Financial\CreateFinancialBudget::class)->execute(
             $workspace,
             $owner,
             [
@@ -134,7 +134,7 @@ final class FinancialBudgetActionLifecycleTest extends TestCase
         );
     }
 
-    /** @return array{0: User, 1: \\App\\Models\\Tenant, 2: \\App\\Models\\Workspace, 3: array<string, mixed>} */
+    /** @return array{0: User, 1: \App\Models\Tenant, 2: \App\Models\Workspace, 3: array<string, mixed>} */
     private function createBusinessContext(): array
     {
         $owner = User::factory()->create();
