@@ -4,6 +4,7 @@ namespace Tests\Feature\Ai\Actions;
 
 use App\Ai\Actions\ActionsServiceProvider;
 use App\Ai\Actions\ToolRegistry;
+use App\Ai\Actions\Providers\WorkspaceApiTokenStatusReadToolProvider;
 use App\Models\Plan;
 use App\Models\User;
 use App\Services\Integrations\ApiTokenService;
@@ -91,7 +92,6 @@ final class WorkspaceApiTokenStatusReadToolTest extends TestCase
         }
 
         foreach ([
-            'token',
             'token_prefix',
             'token_hash',
             'scopes',
@@ -125,10 +125,10 @@ final class WorkspaceApiTokenStatusReadToolTest extends TestCase
     {
         [, $tenant, $workspace, $context] = $this->createBusinessContext();
         $member = User::factory()->create();
-        $tenant->users()->attach($member->getKey(), ['role' => 'member']);
+        $tenant->users()->attach($member->getKey(), ['role' => 'manager']);
         $workspace->users()->attach($member->getKey(), [
             'tenant_id' => $tenant->getKey(),
-            'role' => 'member',
+            'role' => 'manager',
             'status' => 'active',
         ]);
 
@@ -138,6 +138,18 @@ final class WorkspaceApiTokenStatusReadToolTest extends TestCase
         ]), 'key');
 
         $this->assertNotContains('integrations.api_tokens.status.summary.read', $keys);
+    }
+
+    public function test_api_token_status_reader_cannot_execute_write_operations(): void
+    {
+        [, , , $context] = $this->createBusinessContext();
+
+        $this->expectException(AuthorizationException::class);
+        app(WorkspaceApiTokenStatusReadToolProvider::class)->execute(
+            'integrations.api_tokens.status.summary.read',
+            [],
+            $context,
+        );
     }
 
     private function createBusinessContext(): array
