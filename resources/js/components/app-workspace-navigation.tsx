@@ -35,7 +35,11 @@ export function AppWorkspaceNavigation({
     onOpenCommandCenter,
 }: Props) {
     const { currentUrl } = useCurrentUrl();
-    const { tenancy, announcements, growth } = usePage<{ tenancy: Tenancy; announcements: { unreadCount: number }; growth: { isPlatformAdmin: boolean } }>().props;
+    const { tenancy, announcements, growth } = usePage<{
+        tenancy: Tenancy;
+        announcements: { unreadCount: number };
+        growth: { isPlatformAdmin: boolean };
+    }>().props;
     const [branchGuideOpen, setBranchGuideOpen] = useState(false);
     const [openGroupId, setOpenGroupId] = useState<string | null>('core');
 
@@ -51,9 +55,8 @@ export function AppWorkspaceNavigation({
     );
 
     const activeGroupId =
-        groups.find((group) =>
-            group.items.some((item) => isActive(item.href)),
-        )?.id ?? null;
+        groups.find((group) => group.items.some((item) => isActive(item.href)))
+            ?.id ?? null;
 
     useEffect(() => {
         setOpenGroupId(activeGroupId);
@@ -84,7 +87,10 @@ export function AppWorkspaceNavigation({
         <>
             <div className="lenya-workspace-sidebar-brand">
                 <div className="lenya-workspace-brand-lockup">
-                    <span className="lenya-workspace-brand-mark" aria-hidden="true">
+                    <span
+                        className="lenya-workspace-brand-mark"
+                        aria-hidden="true"
+                    >
                         <Layers3 />
                     </span>
                     {!collapsed && (
@@ -111,7 +117,10 @@ export function AppWorkspaceNavigation({
             </div>
 
             <div className="lenya-workspace-context">
-                <span className="lenya-workspace-context-mark" aria-hidden="true">
+                <span
+                    className="lenya-workspace-context-mark"
+                    aria-hidden="true"
+                >
                     <Building2 />
                 </span>
                 {!collapsed && (
@@ -123,7 +132,11 @@ export function AppWorkspaceNavigation({
                     </span>
                 )}
                 {!collapsed && (
-                    <span className="lenya-workspace-context-state" role="img" aria-label="فضای کاری انتخاب‌شده">
+                    <span
+                        className="lenya-workspace-context-state"
+                        role="img"
+                        aria-label="فضای کاری انتخاب‌شده"
+                    >
                         <span />
                     </span>
                 )}
@@ -141,7 +154,9 @@ export function AppWorkspaceNavigation({
                     {!collapsed && (
                         <>
                             <span>جست‌وجو و فرمان‌ها</span>
-                            <kbd><Command aria-hidden="true" /> K</kbd>
+                            <kbd>
+                                <Command aria-hidden="true" /> K
+                            </kbd>
                         </>
                     )}
                 </button>
@@ -153,27 +168,64 @@ export function AppWorkspaceNavigation({
             >
                 <Link
                     href="/announcements"
-                    aria-current={isActive('/announcements') ? 'page' : undefined}
-                    className={'lenya-workspace-nav-item lenya-workspace-announcement-link' + (isActive('/announcements') ? ' is-active' : '')}
+                    aria-current={
+                        isActive('/announcements') ? 'page' : undefined
+                    }
+                    className={
+                        'lenya-workspace-nav-item lenya-workspace-announcement-link' +
+                        (isActive('/announcements') ? ' is-active' : '')
+                    }
                     title={collapsed ? 'اعلانات' : undefined}
                 >
-                    <Bell aria-hidden="true" className="lenya-workspace-nav-item-icon" />
-                    {!collapsed && <span className="lenya-workspace-nav-item-label">اعلانات</span>}
+                    <Bell
+                        aria-hidden="true"
+                        className="lenya-workspace-nav-item-icon"
+                    />
+                    {!collapsed && (
+                        <span className="lenya-workspace-nav-item-label">
+                            اعلانات
+                        </span>
+                    )}
                     {announcements.unreadCount > 0 && (
-                        <span className="lenya-workspace-announcement-count" aria-label={announcements.unreadCount + ' اعلان خوانده‌نشده'}>
-                            {announcements.unreadCount > 99 ? '۹۹+' : announcements.unreadCount.toLocaleString('fa-IR')}
+                        <span
+                            className="lenya-workspace-announcement-count"
+                            aria-label={
+                                announcements.unreadCount + ' اعلان خوانده‌نشده'
+                            }
+                        >
+                            {announcements.unreadCount > 99
+                                ? '۹۹+'
+                                : announcements.unreadCount.toLocaleString(
+                                      'fa-IR',
+                                  )}
                         </span>
                     )}
                 </Link>
                 {growth.isPlatformAdmin && (
                     <Link
                         href="/admin/growth/announcements"
-                        aria-current={isActive('/admin/growth/announcements') ? 'page' : undefined}
-                        className={'lenya-workspace-nav-item lenya-workspace-admin-announcements' + (isActive('/admin/growth/announcements') ? ' is-active' : '')}
+                        aria-current={
+                            isActive('/admin/growth/announcements')
+                                ? 'page'
+                                : undefined
+                        }
+                        className={
+                            'lenya-workspace-nav-item lenya-workspace-admin-announcements' +
+                            (isActive('/admin/growth/announcements')
+                                ? ' is-active'
+                                : '')
+                        }
                         title={collapsed ? 'مدیریت اعلانات' : undefined}
                     >
-                        <Bell aria-hidden="true" className="lenya-workspace-nav-item-icon" />
-                        {!collapsed && <span className="lenya-workspace-nav-item-label">مدیریت اعلانات</span>}
+                        <Bell
+                            aria-hidden="true"
+                            className="lenya-workspace-nav-item-icon"
+                        />
+                        {!collapsed && (
+                            <span className="lenya-workspace-nav-item-label">
+                                مدیریت اعلانات
+                            </span>
+                        )}
                     </Link>
                 )}
                 {groups.map((group) => {
@@ -196,7 +248,9 @@ export function AppWorkspaceNavigation({
                                 onClick={() => toggleGroup(group.id)}
                                 aria-expanded={expanded}
                                 aria-controls={panelId}
-                                aria-current={activeGroup ? 'location' : undefined}
+                                aria-current={
+                                    activeGroup ? 'location' : undefined
+                                }
                                 data-active={activeGroup}
                                 title={collapsed ? group.title : undefined}
                             >
@@ -225,71 +279,77 @@ export function AppWorkspaceNavigation({
                                 aria-hidden={!expanded}
                             >
                                 <div className="lenya-workspace-nav-items">
-                                {group.items.map((item) => {
-                                    const Icon = item.icon;
-                                    const active = isActive(item.href);
+                                    {group.items.map((item) => {
+                                        const Icon = item.icon;
+                                        const active = isActive(item.href);
 
-                                    if (needsBranchSetup(item)) {
+                                        if (needsBranchSetup(item)) {
+                                            return (
+                                                <button
+                                                    key={item.href}
+                                                    type="button"
+                                                    className="lenya-workspace-nav-item"
+                                                    onClick={() =>
+                                                        setBranchGuideOpen(true)
+                                                    }
+                                                    aria-label={item.title}
+                                                    tabIndex={expanded ? 0 : -1}
+                                                    title={item.title}
+                                                >
+                                                    <Icon
+                                                        aria-hidden="true"
+                                                        className="lenya-workspace-nav-item-icon"
+                                                    />
+                                                    {!collapsed && (
+                                                        <span>
+                                                            {item.title}
+                                                        </span>
+                                                    )}
+                                                </button>
+                                            );
+                                        }
+
                                         return (
-                                            <button
+                                            <Link
                                                 key={item.href}
-                                                type="button"
-                                                className="lenya-workspace-nav-item"
-                                                onClick={() =>
-                                                    setBranchGuideOpen(true)
+                                                href={item.href}
+                                                prefetch={
+                                                    !item.requiresActiveBranch ||
+                                                    (activeWorkspace?.active_branches_count ??
+                                                        0) > 0
+                                                }
+                                                aria-current={
+                                                    active ? 'page' : undefined
                                                 }
                                                 aria-label={item.title}
                                                 tabIndex={expanded ? 0 : -1}
-                                                title={item.title}
+                                                title={
+                                                    collapsed
+                                                        ? item.title
+                                                        : undefined
+                                                }
+                                                className={
+                                                    'lenya-workspace-nav-item' +
+                                                    (active ? ' is-active' : '')
+                                                }
                                             >
                                                 <Icon
                                                     aria-hidden="true"
                                                     className="lenya-workspace-nav-item-icon"
                                                 />
                                                 {!collapsed && (
-                                                    <span>{item.title}</span>
+                                                    <span className="lenya-workspace-nav-item-label">
+                                                        {item.title}
+                                                    </span>
                                                 )}
-                                            </button>
+                                                {!collapsed && active && (
+                                                    <span className="lenya-workspace-nav-item-current">
+                                                        اینجا هستید
+                                                    </span>
+                                                )}
+                                            </Link>
                                         );
-                                    }
-
-                                    return (
-                                        <Link
-                                            key={item.href}
-                                            href={item.href}
-                                            prefetch={
-                                                !item.requiresActiveBranch ||
-                                                (activeWorkspace?.active_branches_count ??
-                                                    0) > 0
-                                            }
-                                            aria-current={
-                                                active ? 'page' : undefined
-                                            }
-                                            aria-label={item.title}
-                                            tabIndex={expanded ? 0 : -1}
-                                            title={
-                                                collapsed
-                                                    ? item.title
-                                                    : undefined
-                                            }
-                                            className={
-                                                'lenya-workspace-nav-item' +
-                                                (active ? ' is-active' : '')
-                                            }
-                                        >
-                                            <Icon
-                                                aria-hidden="true"
-                                                className="lenya-workspace-nav-item-icon"
-                                            />
-                                            {!collapsed && (
-                                                <span className="lenya-workspace-nav-item-label">{item.title}</span>
-                                            )}
-                                            {!collapsed && active && (
-                                                <span className="lenya-workspace-nav-item-current">اینجا هستید</span>
-                                            )}
-                                        </Link>
-                                    );
-                                })}
+                                    })}
                                 </div>
                             </div>
                         </section>
@@ -299,7 +359,10 @@ export function AppWorkspaceNavigation({
 
             <footer className="lenya-workspace-sidebar-footer">
                 <div className="lenya-workspace-footer-status">
-                    <span className="lenya-workspace-footer-icon" aria-hidden="true">
+                    <span
+                        className="lenya-workspace-footer-icon"
+                        aria-hidden="true"
+                    >
                         <GitBranch />
                     </span>
                     {!collapsed && (
@@ -307,7 +370,9 @@ export function AppWorkspaceNavigation({
                             <strong>شعب فعال</strong>
                             <small>
                                 {activeWorkspace
-                                    ? activeWorkspace.active_branches_count.toLocaleString('fa-IR')
+                                    ? activeWorkspace.active_branches_count.toLocaleString(
+                                          'fa-IR',
+                                      )
                                     : 'فضای مدیریتی'}
                             </small>
                         </span>
