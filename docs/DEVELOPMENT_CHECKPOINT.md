@@ -988,3 +988,17 @@
 - The disclosure control has a visible rotating chevron and keeps the evidence review workflow keyboard-accessible through native `details/summary` semantics.
 - Removed a duplicate reward-form state key found during post-implementation source review before type checking.
 - Added a frontend contract protecting the compact review-card behavior. Exact-head test/build/browser validation is still pending.
+
+
+### Final source review and validation handoff — 2026-12-18
+
+- Latest application/test HEAD before this checkpoint append: `2ec65cde2d983dff036b70f12978d1c1dc9d1284` on `development`.
+- Latest `main` observed: `0339f608ea3055254128e7008210a1311838a14d`; `development` is 663 commits ahead and zero behind. No change or merge was made to main.
+- Follow-up source review removed a duplicate `max_total_redemptions` key in reward edit state, changed the proof-review cards to collapsed-by-default native disclosures with a visible chevron, synchronized search input state with browser navigation, and made a one-time mission default to one completion per user.
+- Source assertions confirm the fixed 30-row query limit is gone, review pagination uses its own `submission_page` cursor, schedule data is serialized for edit forms, the reward editor has no duplicate capacity key, and the queue cards render collapsed.
+- New automated coverage includes:
+  - Laravel feature tests for more-than-one-page review queues, user/email search, scheduled mission creation and scheduled reward creation/editing.
+  - Frontend contracts for pagination, search, collapsed proof cards, schedule controls, filter-history synchronization and the one-time mission default.
+- Exact-HEAD GitHub Actions and combined status lookup returned no workflow runs and no status checks for `2ec65cde2d983dff036b70f12978d1c1dc9d1284`. Therefore no automated test, Pint, TypeScript, build or security pass is claimed for this refinement.
+- This environment cannot reach the user's WAMP browser or run the repository's PHP/Node toolchain. Local visual acceptance remains pending.
+- Next: run the focused Platform Missions feature test, frontend contracts, Pint, TypeScript and production build in CI or on the local WAMP checkout; inspect the mission and reward create/edit forms, filter/paginate the review queue, open proof details, approve and reject submissions, and confirm schedule boundaries. Keep all work on `development`; no merge is authorized.
