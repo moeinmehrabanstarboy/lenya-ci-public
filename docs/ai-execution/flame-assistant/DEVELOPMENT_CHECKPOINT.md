@@ -626,3 +626,15 @@ The focused mission checkpoint is now maintained at \`docs/ai-execution/flame-as
 
 **Governance:** remain on \`feature/flame-full-application-intelligence\`; no PR or merge; do not touch \`development\` or \`main\`; no change to any Flame visual or animation source.
 
+
+
+## Full application intelligence — Store reference-data continuation (2026-12-17)
+
+- Active work branch: feature/flame-full-application-intelligence.
+- Code/test candidate: 787deaaf64f314caa0946028056f96df9d0fe31d.
+- Added a dedicated Store reference-data read service and store.reference_data.read tool for scoped branches, warehouses, categories and measurement units.
+- The tool returns only bounded, non-sensitive reference fields and reuses the existing current-workspace/branch visibility checks.
+- Added integration coverage for the new tool and corrected a stale variant test fixture expectation.
+- Exact-head tests 50188377345, MySQL 50188377630 and security 50188377657 were pending/in progress/queued at the time of this update. Do not treat them as green yet.
+- Current branch remains divergent from development (250 ahead / 374 behind at last comparison). No merge, rebase or PR state change; main untouched.
+- Next: verify exact-head CI, then continue Store sales/purchase reads only after field-level finance/party privacy review; keep high-impact financial actions behind separate explicit controls.
