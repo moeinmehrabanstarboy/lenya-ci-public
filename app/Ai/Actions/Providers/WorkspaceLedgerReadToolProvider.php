@@ -14,6 +14,7 @@ use Illuminate\Auth\Access\AuthorizationException;
 final class WorkspaceLedgerReadToolProvider implements ExecutableAiToolProvider
 {
     private const KEY = 'finance.ledger.entries.read';
+    private const BANK_SUMMARY_KEY = 'finance.bank.reconciliation.summary.read';
 
     public function __construct(
         private readonly ReadWorkspaceLedgerEntries $ledger,
@@ -30,7 +31,71 @@ final class WorkspaceLedgerReadToolProvider implements ExecutableAiToolProvider
             return [];
         }
 
-        return [[
+        return [
+            [
+                'key' => self::BANK_SUMMARY_KEY,
+                'version' => '1.0.0',
+                'title' => 'خلاصه وضعیت تطبیق بانکی',
+                'description' => 'Read aggregate bank reconciliation counts and absolute amounts by currency for up to 93 days. Requires finance.view and the service rechecks active branch/account visibility. No individual statement description, reference, cheque number, match identity or internal record ID is returned. This tool cannot import, match, allocate, ignore, restore or post bank transactions.',
+                'operation' => 'read',
+                'permissions' => ['finance.view'],
+                'scope' => 'workspace',
+                'sensitivity' => 'financial_read',
+                'risk' => 'low',
+                'requires_approval' => false,
+                'timeout_ms' => 15_000,
+                'rate_limit_per_minute' => 6,
+                'idempotency' => 'not_required',
+                'input_schema' => [
+                    'type' => 'object',
+                    'additionalProperties' => false,
+                    'required' => [],
+                    'properties' => [
+                        'from' => ['type' => 'string', 'format' => 'date'],
+                        'to' => ['type' => 'string', 'format' => 'date'],
+                        'account_id' => ['type' => 'integer', 'minimum' => 1],
+                    ],
+                ],
+                'output_schema' => [
+                    'type' => 'object',
+                    'additionalProperties' => false,
+                    'required' => ['from', 'to', 'timezone', 'total_transactions', 'by_status', 'by_currency'],
+                    'properties' => [
+                        'from' => ['type' => 'string', 'format' => 'date'],
+                        'to' => ['type' => 'string', 'format' => 'date'],
+                        'timezone' => ['type' => 'string', 'maxLength' => 80],
+                        'total_transactions' => ['type' => 'integer', 'minimum' => 0],
+                        'by_status' => [
+                            'type' => 'array',
+                            'maxItems' => 3,
+                            'items' => [
+                                'type' => 'object',
+                                'additionalProperties' => false,
+                                'required' => ['status', 'count'],
+                                'properties' => [
+                                    'status' => ['type' => 'string', 'enum' => ['unmatched', 'matched', 'ignored']],
+                                    'count' => ['type' => 'integer', 'minimum' => 0],
+                                ],
+                            ],
+                        ],
+                        'by_currency' => [
+                            'type' => 'array',
+                            'maxItems' => 20,
+                            'items' => [
+                                'type' => 'object',
+                                'additionalProperties' => false,
+                                'required' => ['currency', 'count', 'absolute_amount'],
+                                'properties' => [
+                                    'currency' => ['type' => 'string', 'maxLength' => 3],
+                                    'count' => ['type' => 'integer', 'minimum' => 0],
+                                    'absolute_amount' => ['type' => 'string', 'maxLength' => 40],
+                                ],
+                            ],
+                        ],
+                    ],
+                ],
+            ],
+            [
             'key' => self::KEY,
             'version' => '1.0.0',
             'title' => 'خواندن اسناد دفترکل',
@@ -116,12 +181,14 @@ final class WorkspaceLedgerReadToolProvider implements ExecutableAiToolProvider
      */
     public function preview(string $toolKey, array $arguments, array $trustedContext): array
     {
-        if ($toolKey !== self::KEY) {
-            throw new AuthorizationException('The requested financial read tool is unavailable.');
-        }
-
         [, , $workspace] = $this->workspaceScopeOrFail($trustedContext);
-        return $this->ledger->execute($workspace, $trustedContext['user'], $arguments);
+
+        return match ($toolKey) {
+            self::KEY => $this->ledger->execute($workspace, $trustedContext['user'], $arguments),
+            self::BANK_SUMMARY_KEY => app(\App\Services\Financial\FinancialDocumentService::class)
+                ->assistantBankReconciliationSummary((int) $workspace->getKey(), $trustedContext['user'], $arguments),
+            default => throw new AuthorizationException('The requested financial read tool is unavailable.'),
+        };
     }
 
     /** @param array<string, mixed> $arguments
@@ -130,7 +197,7 @@ final class WorkspaceLedgerReadToolProvider implements ExecutableAiToolProvider
      */
     public function execute(string $toolKey, array $arguments, array $trustedContext): array
     {
-        throw new AuthorizationException('Financial ledger read tools cannot execute write operations.');
+        throw new AuthorizationException('Financial read tools cannot execute write operations.');
     }
 
     /** @param array<string, mixed> $trustedContext
