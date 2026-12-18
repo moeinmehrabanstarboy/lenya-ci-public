@@ -36,6 +36,27 @@ class PlatformMissionsAdminConfigurationTest extends TestCase
         ]);
     }
 
+    public function test_admin_cannot_create_a_reward_for_an_inactive_target_plan(): void
+    {
+        $admin = User::factory()->create();
+        config(['growth.platform_admin_ids' => [(int) $admin->getKey()]]);
+        $plan = $this->plan('inactive-pro', 'Inactive Professional', 40);
+        $plan->forceFill(['is_active' => false])->save();
+
+        $this->actingAs($admin)->post('/admin/growth/rewards', [
+            'title' => 'پاداش پلن غیرفعال',
+            'target_plan_id' => $plan->getKey(),
+            'points_cost' => 500,
+            'duration_days' => 7,
+            'max_per_user' => 1,
+            'status' => 'draft',
+        ])->assertRedirect()->assertSessionHasErrors('target_plan_id');
+
+        $this->assertDatabaseMissing('platform_rewards', [
+            'title' => 'پاداش پلن غیرفعال',
+        ]);
+    }
+
     public function test_admin_can_define_mission_instructions_and_mission_specific_evidence_channels(): void
     {
         $admin = User::factory()->create();
