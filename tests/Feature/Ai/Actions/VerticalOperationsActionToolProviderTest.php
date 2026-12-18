@@ -668,6 +668,18 @@ final class VerticalOperationsActionToolProviderTest extends TestCase
         $context['conversation_tenant_id'] = (int) $tenant->getKey();
         $context['conversation_workspace_id'] = (int) $workspace->getKey();
 
+        $readProvider = app(\\App\\Ai\\Actions\\Providers\\VerticalOperationsReadToolProvider::class);
+        $areaRead = $readProvider->preview('vertical.records.read', [
+            'module' => 'restaurant', 'section' => 'areas', 'limit' => 20,
+        ], $context);
+        $tableRead = $readProvider->preview('vertical.records.read', [
+            'module' => 'restaurant', 'section' => 'tables', 'limit' => 20,
+        ], $context);
+        $areaSelector = collect($areaRead['records'])->firstWhere('area_id', $areaId);
+        $tableSelector = collect($tableRead['records'])->firstWhere('table_id', $tableId);
+        $this->assertIsArray($areaSelector);
+        $this->assertIsArray($tableSelector);
+
         $table = DB::table('restaurant_dining_tables')
             ->where('tenant_id', $tenant->getKey())
             ->where('workspace_id', $workspace->getKey())
@@ -680,8 +692,8 @@ final class VerticalOperationsActionToolProviderTest extends TestCase
             'restaurant.dining_table.update',
             [
                 'table_id' => $tableId,
-                'expected_revision' => (int) $table->revision,
-                'area_id' => $areaId,
+                'expected_revision' => (int) $tableSelector['revision'],
+                'area_id' => (int) $areaSelector['area_id'],
                 'table_number' => 'T-02',
                 'capacity' => 6,
             ],
@@ -756,6 +768,14 @@ final class VerticalOperationsActionToolProviderTest extends TestCase
         $context['conversation_tenant_id'] = (int) $tenant->getKey();
         $context['conversation_workspace_id'] = (int) $workspace->getKey();
 
+        $stationRead = app(\\App\\Ai\\Actions\\Providers\\VerticalOperationsReadToolProvider::class)->preview(
+            'vertical.records.read',
+            ['module' => 'gaming', 'section' => 'stations', 'limit' => 20],
+            $context,
+        );
+        $stationSelector = collect($stationRead['records'])->firstWhere('station_id', $stationId);
+        $this->assertIsArray($stationSelector);
+
         $station = DB::table('gaming_stations')
             ->where('tenant_id', $tenant->getKey())
             ->where('workspace_id', $workspace->getKey())
@@ -768,7 +788,7 @@ final class VerticalOperationsActionToolProviderTest extends TestCase
             'gaming.station.update',
             [
                 'station_id' => $stationId,
-                'expected_revision' => (int) $station->revision,
+                'expected_revision' => (int) $stationSelector['revision'],
                 'name' => 'ایستگاه به‌روزشده',
                 'device_type' => 'playstation',
                 'capacity' => 4,
