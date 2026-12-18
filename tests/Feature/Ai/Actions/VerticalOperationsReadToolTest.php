@@ -1031,6 +1031,252 @@ final class VerticalOperationsReadToolTest extends TestCase
     }
 
     /** @return array{0: User, 1: Tenant, 2: Workspace, 3: Branch, 4: array<string, mixed>} */
+    public function test_hospitality_reports_read_returns_branch_scoped_operational_counts_without_guest_or_financial_data(): void
+    {
+        [$owner, , $workspace, $branch, $context] = $this->createBusinessContext('hotel');
+        $workspaceId = (int) $workspace->getKey();
+        $branchId = (int) $branch->getKey();
+        $service = app(HospitalityService::class);
+
+        $roomTypeId = $service->createRoomType($workspaceId, $branchId, $owner, [
+            'name' => 'نوع اتاق گزارش',
+            'capacity' => 2,
+        ]);
+        $reservationRoomId = $service->createRoom($workspaceId, $branchId, $owner, [
+            'room_type_id' => $roomTypeId,
+            'room_number' => 'REPORT-101',
+            'floor' => '1',
+        ]);
+        $housekeepingRoomId = $service->createRoom($workspaceId, $branchId, $owner, [
+            'room_type_id' => $roomTypeId,
+            'room_number' => 'REPORT-102',
+            'floor' => '1',
+            'internal_note' => 'یادداشت داخلی محرمانه اتاق',
+        ]);
+        $rateId = $service->createRate($workspaceId, $branchId, $owner, [
+            'room_type_id' => $roomTypeId,
+            'name' => 'تعرفه گزارش',
+            'nightly_rate' => '125.0000',
+            'valid_from' => today()->toDateString(),
+            'valid_until' => today()->addDays(30)->toDateString(),
+            'minimum_nights' => 1,
+            'max_occupancy' => 2,
+        ]);
+        $service->createReservation($workspaceId, $branchId, $owner, [
+            'room_id' => $reservationRoomId,
+            'rate_id' => $rateId,
+            'guest_name' => 'هویت محرمانه مهمان گزارش هتل',
+            'guest_email' => 'private-hotel-report@example.test',
+            'guest_phone' => '+989120000000',
+            'guest_count' => 2,
+            'arrival_date' => today()->addDays(2)->toDateString(),
+            'departure_date' => today()->addDays(4)->toDateString(),
+            'idempotency_key' => 'hospitality-ai-report-reservation-0001',
+        ]);
+        $service->createHousekeepingTask($workspaceId, $branchId, $owner, [
+            'room_id' => $housekeepingRoomId,
+            'task_type' => 'cleaning',
+            'priority' => 'normal',
+            'title' => 'عنوان خصوصی وظیفه خانه‌داری',
+            'description' => 'توضیحات داخلی محرمانه',
+            'idempotency_key' => 'hospitality-ai-report-housekeeping-0001',
+        ]);
+
+        $provider = app(VerticalOperationsReadToolProvider::class);
+        $keys = array_column($provider->definitions($context), 'key');
+        $this->assertContains('hospitality.reports.read', $keys);
+
+        $from = today()->toDateString();
+        $to = today()->addDays(7)->toDateString();
+        $result = $provider->preview('hospitality.reports.read', [
+            'from' => $from,
+            'to' => $to,
+        ], $context);
+
+        $this->assertSame('hospitality', $result['module']);
+        $this->assertSame($workspace->name, $result['workspace_name']);
+        $this->assertSame($branch->name, $result['branch_name']);
+        $this->assertSame($from, $result['from']);
+        $this->assertSame($to, $result['to']);
+        $this->assertSame(2, $result['summary']['rooms_total']);
+        $this->assertSame(1, $result['summary']['scheduled_arrivals_total']);
+        $this->assertSame(1, $result['summary']['housekeeping_tasks_total']);
+        $this->assertSame(1, collect($result['reservations_by_status'])->sum('total'));
+        $this->assertSame(1, collect($result['housekeeping_tasks_by_status'])->sum('total'));
+
+        $encoded = json_encode($result, JSON_THROW_ON_ERROR | JSON_UNESCAPED_UNICODE);
+        foreach ([
+            'هویت محرمانه مهمان گزارش هتل',
+            'private-hotel-report@example.test',
+            '+989120000000',
+            'REPORT-101',
+            'REPORT-102',
+            'یادداشت داخلی محرمانه اتاق',
+            'عنوان خصوصی وظیفه خانه‌داری',
+            'توضیحات داخلی محرمانه',
+            'nightly_rate',
+            'folio',
+            'deposit_amount',
+            'total_amount',
+            'reservation_id',
+            'room_id',
+            'guest_email',
+            'guest_phone',
+        ] as $forbidden) {
+            $this->assertStringNotContainsString($forbidden, $encoded);
+        }
+
+        try {
+            $provider->preview('hospitality.reports.read', [
+                'from' => $from,
+                'to' => today()->addDays(95)->toDateString(),
+            ], $context);
+            $this->fail('A Hospitality report longer than 93 days must be rejected.');
+        } catch (ValidationException) {
+            $this->assertTrue(true);
+        }
+    }
+
+    public function test_restaurant_reports_read_returns_branch_scoped_operational_counts_without_guest_or_order_details(): void
+    {
+        [$owner, , $workspace, $branch, $context] = $this->createBusinessContext('restaurant');
+        $workspaceId = (int) $workspace->getKey();
+        $branchId = (int) $branch->getKey();
+        $service = app(RestaurantService::class);
+
+        $categoryId = $service->createMenuCategory($workspaceId, $branchId, $owner, 'دسته گزارش');
+        $menuItemId = $service->createMenuItem($workspaceId, $branchId, $owner, [
+            'category_id' => $categoryId,
+            'name' => 'آیتم خصوصی گزارش',
+            'price' => '125000',
+        ]);
+        $service->createOrder($workspaceId, $branchId, $owner, [
+            'channel' => 'takeaway',
+            'table_id' => null,
+            'items' => [[
+                'menu_item_id' => $menuItemId,
+                'quantity' => 2,
+                'notes' => 'یادداشت محرمانه ریز سفارش',
+            ]],
+            'idempotency_key' => 'restaurant-ai-report-order-0001',
+        ]);
+
+        $areaId = $service->createDiningArea($workspaceId, $branchId, $owner, 'سالن گزارش');
+        $service->createDiningTable($workspaceId, $branchId, $owner, $areaId, 'REPORT-T-01', 4);
+        $startsAt = now()->addDays(2)->setTime(18, 0)->toIso8601String();
+        $endsAt = now()->addDays(2)->setTime(19, 30)->toIso8601String();
+        $service->createReservation($workspaceId, $branchId, $owner, [
+            'guest_name' => 'هویت محرمانه مهمان گزارش رستوران',
+            'contact' => 'private-restaurant-report-contact',
+            'party_size' => 3,
+            'area_id' => $areaId,
+            'starts_at' => $startsAt,
+            'ends_at' => $endsAt,
+            'idempotency_key' => 'restaurant-ai-report-reservation-0001',
+        ]);
+        $service->createWaitlistEntry($workspaceId, $branchId, $owner, [
+            'guest_name' => 'هویت خصوصی صف انتظار گزارش',
+            'contact' => 'private-restaurant-waitlist-contact',
+            'party_size' => 2,
+            'area_id' => $areaId,
+            'idempotency_key' => 'restaurant-ai-report-waitlist-0001',
+        ]);
+
+        $provider = app(VerticalOperationsReadToolProvider::class);
+        $keys = array_column($provider->definitions($context), 'key');
+        $this->assertContains('restaurant.reports.read', $keys);
+
+        $from = today()->toDateString();
+        $to = today()->addDays(7)->toDateString();
+        $result = $provider->preview('restaurant.reports.read', [
+            'from' => $from,
+            'to' => $to,
+        ], $context);
+
+        $this->assertSame('restaurant', $result['module']);
+        $this->assertSame($workspace->name, $result['workspace_name']);
+        $this->assertSame($branch->name, $result['branch_name']);
+        $this->assertSame($from, $result['from']);
+        $this->assertSame($to, $result['to']);
+        $this->assertSame(1, $result['summary']['orders_total']);
+        $this->assertSame(1, $result['summary']['reservations_total']);
+        $this->assertSame(1, $result['summary']['waitlist_entries_total']);
+        $this->assertSame(1, $result['summary']['current_tables_total']);
+        $this->assertSame(1, collect($result['orders_by_status'])->sum('total'));
+        $this->assertSame(1, collect($result['orders_by_channel'])->sum('total'));
+        $this->assertSame(1, collect($result['reservations_by_status'])->sum('total'));
+        $this->assertSame(1, collect($result['waitlist_entries_by_status'])->sum('total'));
+
+        $encoded = json_encode($result, JSON_THROW_ON_ERROR | JSON_UNESCAPED_UNICODE);
+        foreach ([
+            'هویت محرمانه مهمان گزارش رستوران',
+            'private-restaurant-report-contact',
+            'هویت خصوصی صف انتظار گزارش',
+            'private-restaurant-waitlist-contact',
+            'آیتم خصوصی گزارش',
+            'یادداشت محرمانه ریز سفارش',
+            'guest_name',
+            'contact',
+            'reservation_id',
+            'order_id',
+            'menu_item_id',
+            'total_amount',
+            'bill_amount',
+            'payment',
+            'settlement',
+        ] as $forbidden) {
+            $this->assertStringNotContainsString($forbidden, $encoded);
+        }
+
+        try {
+            $provider->preview('restaurant.reports.read', [
+                'from' => $from,
+                'to' => today()->addDays(95)->toDateString(),
+            ], $context);
+            $this->fail('A Restaurant report longer than 93 days must be rejected.');
+        } catch (ValidationException) {
+            $this->assertTrue(true);
+        }
+    }
+
+    public function test_hospitality_and_restaurant_reports_are_not_exposed_without_reports_permission(): void
+    {
+        foreach (['hotel', 'restaurant'] as $businessType) {
+            [, $tenant, $workspace, $branch] = $this->createBusinessContext($businessType);
+            $member = User::factory()->create(['name' => 'عضو بدون مجوز گزارش']);
+            $tenant->users()->attach($member->getKey(), ['role' => 'member']);
+            $workspace->users()->attach($member->getKey(), [
+                'tenant_id' => $tenant->getKey(),
+                'role' => 'member',
+                'status' => 'active',
+            ]);
+            DB::table('branch_memberships')->insert([
+                'tenant_id' => $tenant->getKey(),
+                'workspace_id' => $workspace->getKey(),
+                'branch_id' => $branch->getKey(),
+                'user_id' => $member->getKey(),
+                'role' => 'employee',
+                'status' => 'active',
+                'is_default' => true,
+                'created_at' => now(),
+                'updated_at' => now(),
+            ]);
+
+            $memberContext = [
+                'user' => $member,
+                'tenant' => $tenant,
+                'workspace' => $workspace,
+                'tenant_id' => (int) $tenant->getKey(),
+                'workspace_id' => (int) $workspace->getKey(),
+                'conversation_scope' => 'workspace',
+                'request_id' => 'operational-report-denied-'.$businessType,
+            ];
+            $keys = array_column(app(VerticalOperationsReadToolProvider::class)->definitions($memberContext), 'key');
+            $reportKey = $businessType === 'hotel' ? 'hospitality.reports.read' : 'restaurant.reports.read';
+            $this->assertNotContains($reportKey, $keys);
+        }
+    }
+
     private function createBusinessContext(string $businessType): array
     {
         $owner = User::factory()->create();
