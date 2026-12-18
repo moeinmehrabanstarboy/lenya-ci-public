@@ -7,7 +7,7 @@
 
 ## Model-facing catalog and context limits
 
-- The model-facing catalog is permission/profile filtered by the current conversation and now allows up to 192 tool definitions / 192,000 bytes by default, above the current 143-key source inventory. The registry logs a notice with included/omitted counts if a configured limit is exceeded. Hosts with explicit AI_MAX_TOOL_DEFINITIONS or AI_MAX_TOOL_DEFINITIONS_BYTES values must raise them to at least these values so registered tools are not silently omitted.
+- The model-facing catalog is permission/profile filtered by the current conversation and now allows up to 192 tool definitions / 192,000 bytes by default, above the current 144-key source inventory. The registry logs a notice with included/omitted counts if a configured limit is exceeded. Hosts with explicit AI_MAX_TOOL_DEFINITIONS or AI_MAX_TOOL_DEFINITIONS_BYTES values must raise them to at least these values so registered tools are not silently omitted.
 - The sequential orchestration budget is five distinct read-only calls per turn. The model is instructed to issue one tool call per model response and wait for its result before selecting another.
 - The bounded write-planning budget is up to three independent action previews per turn (`AI_MAX_WRITE_PREVIEWS`). Every preview remains pending and requires its own explicit approval; dependent steps must wait for the preceding action to be approved/executed. A preview is never execution.
 - Current registered tool definitions are the source of truth for the capabilities the model may invoke. No unrestricted route, SQL, shell or arbitrary URL executor is added.
@@ -41,6 +41,8 @@ This catalog records the tool definitions found in the current provider source f
 | `finance.cost_centers.read` | خواندن | `finance.view` | هر نقش دارای مجوز و محدوده شعب | financial_read | — | خیر |
 | `finance.cost_center.create` | نوشتن | `finance.manage` | هر نقش دارای مجوز و محدوده شعب | financial | medium | بله |
 | `finance.cost_center.status.set` | نوشتن | `finance.manage` | هر نقش دارای مجوز و محدوده شعب | financial | medium | بله |
+| `finance.categories.read` | خواندن | `finance.view` | هر نقش دارای مجوز | financial | — | خیر |
+| `finance.category.create` | نوشتن | `finance.manage` | مالک/مدیر فضای کاری | financial | medium | بله |
 | `finance.categories.read` | خواندن | `finance.view` | هر نقش دارای مجوز | financial | — | خیر |
 | `finance.category.create` | نوشتن | `finance.manage` | مالک/مدیر فضای کاری | financial | medium | بله |
 | `finance.category.status.set` | نوشتن | `finance.manage` | مالک/مدیر فضای کاری | financial | medium | بله |
