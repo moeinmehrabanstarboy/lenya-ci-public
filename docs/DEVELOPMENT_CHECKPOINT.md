@@ -922,3 +922,35 @@
 - خطاهای CI مربوط به فایل‌های مقاله/زمان‌بندی و تست مستقل AI را از این مأموریت جدا نگه دار؛ بدون مجوز، scope را به آن‌ها گسترش نده.
 - پس از CI، فرم مأموریت/پاداش را در WAMP بررسی کن: انتخاب پلن غیر Business، ایجاد مأموریت تصویرمحور و متن‌محور، ارسال با/بدون رضایت، پیش‌نمایش مدرک توسط مدیر، تأیید/رد و اعطای امتیاز.
 - همه تغییرات روی `development` باقی بمانند؛ merge یا تغییر `main` بدون اجازه صریح ممنوع است.
+
+
+## Increase page-loading and entrance animation visibility — 2026-12-18
+
+- Starting development HEAD: `1a4570d12de7192c2c15b161b559e2778f32d913`. Main was verified at `0339f608ea3055254128e7008210a1311838a14d` and left unchanged.
+- Extended the shared page-entry animation:
+  - element motion duration: 760ms → 980ms;
+  - row stagger: 96ms → 112ms;
+  - column stagger: 48ms → 60ms;
+  - maximum stagger delay: 720ms → 900ms;
+  - page-entry state lifetime: 1600ms → 2100ms.
+- Extended the route shimmer cycle from 1.9s to 2.4s and the direction-aware progress sweep from 2.2s to 2.6s.
+- Added minimum route feedback durations so fast server responses no longer make loading feedback disappear immediately: progress remains visible for at least 620ms; skeleton starts after a short 180ms grace period and, once shown, remains visible for at least 680ms. The route response/navigation itself is not delayed; only the visual handoff is allowed to finish.
+- Kept loading event listeners mounted across Inertia page swaps by using a current-page ref. This prevents a React effect cleanup on component/path changes from cancelling the minimum-visibility timer. Flame/AI pages remain excluded, and the existing reduced-motion guard in `animatePageElements` is unchanged.
+- Added/updated regression assertions for minimum route-feedback timing, shimmer/progress cycle durations, increased stagger/motion values, and page-entry lifetime.
+- Changed files:
+  - `resources/js/components/app-content.tsx`
+  - `resources/js/lib/page-motion.ts`
+  - `resources/css/loading-experience.css`
+  - `resources/css/route-transition.css`
+  - `tests/Frontend/SPA/loading-experience.test.mjs`
+  - `tests/Frontend/SPA/navigation-contract.test.mjs`
+  - this checkpoint.
+- Implementation commits: `f0653158137941549f2112704fe29c5f5df1674a` (animation and timing update), `4c851ae870719dd8c30c642bef20c433814bce4a` (keep feedback listeners alive through page swaps), and `4caacf1ee0d535ee30004a567e6f222e5c85a3ef` (Oxfmt formatting).
+- Validation:
+  - The initial formatting attempt exposed malformed escaped line breaks in the newly added test assertions; those test files were rebuilt from the prior valid versions and corrected in the follow-up commit.
+  - The frontend-format workflow then passed on commit `4c851ae`; its automated Oxfmt commit is `4caacf1`.
+  - On `4caacf1`, the full tests workflow was pending, the security audit was in progress, and Operations MySQL 8.4 was in progress at checkpoint time. No full-suite, TypeScript, frontend-contract, build or MySQL pass is claimed yet.
+  - No local WAMP/browser session is available here, so visual confirmation of the longer transitions remains pending.
+- No migration or database changes. All implementation is on `development`; no merge, rebase or cherry-pick. Main remains `0339f608ea3055254128e7008210a1311838a14d`.
+- Next: collect exact-head tests, frontend contracts, TypeScript/build, security and MySQL results; fix any issues introduced by these timing changes; then verify a fast and a slow Inertia navigation in the local browser.
+- Development HEAD before this checkpoint append: `4caacf1ee0d535ee30004a567e6f222e5c85a3ef`.
