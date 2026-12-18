@@ -413,7 +413,7 @@ This audit reconciles the 51 Workspace page modules against routes/web.php and t
 | workspaces/cheques/reminders.tsx | WorkspaceChequeController reminders and reminder lifecycle | Aggregate due-date buckets only; reminder create/complete/cancel/read and exports remain UI-only. |
 | workspaces/create.tsx | business workspace creation and onboarding routes | Human-operated; creates a new business/tenant context and may trigger subscription/entitlement changes. |
 | workspaces/data-exchange/index.tsx, workspaces/data-exchange/import.tsx | DataExchangeController index/import/show/mapping/confirm/errors/export/download | Human-only. Imports can mutate large record sets and exports can disclose bulk data; no AI bulk import/export executor. |
-| workspaces/financial-accounts/index.tsx | WorkspaceFinancialAccountController index/store/update/status | No dedicated AI account CRUD tool. Account changes remain UI-only; financial account scope and ledger history require dedicated controls. |
+| workspaces/financial-accounts/index.tsx | WorkspaceFinancialAccountController index/store/update/status | Bounded branch-scoped account directory read is available via finance.accounts.read; bank/reference/balance fields are excluded. Account create/update/status remain UI-only pending dedicated financial mutation controls. |
 | workspaces/financial-analytics/index.tsx, workspaces/financial-balances/index.tsx | Advanced financial analytics/report controllers | Bounded financial analytics read is available to authorized roles and keeps currencies separate. Detailed account/ledger records and mutations remain restricted. |
 | workspaces/financial-module-unavailable.tsx | Entitlement/module fallback | Informational fallback only; no business operation. |
 | workspaces/financial-payables/index.tsx, workspaces/financial-receivables/index.tsx | AdvancedFinancialController payables/receivables | Aggregate aging is available through finance.analytics.read. Individual counterparties, invoices, payment details, posting and settlement remain human-only. |
@@ -455,3 +455,8 @@ The existing read and write catalog is intentionally narrower than the 51-page r
 - Route/controller and operation-family mapping now covers all 131 page modules: Core (3), Authentication (7), User settings (3), Invitations (1), Plans (1), Admin/Growth (10), Hospitality (11), Restaurant (8), Gaming (9), Personal Finance (8), Store (19) and Workspace (51).
 - This closes the page enumeration and route-family mapping pass only. It does not mark every operation Verified. Missing reads, approved writes, test evidence, field-level privacy, tenant/branch scope and replay/approval checks remain tracked as Partial, Human-only or Not audited.
 - The 131-page audit was completed in commits `6b17b3a`, `0be9680`, `6dcb9bd`, `f5efcd2`, `ddb3551` and `cfa4306`; later edits added the final Store/Workspace detail and personal calendar currency field.
+
+
+## Workspace Financial Accounts read coverage — 2026-12-18
+
+The Workspace Financial Accounts page now has `finance.accounts.read`. The provider returns a maximum of 100 account directory rows, requires finance.view, pins tenant/workspace membership, and filters branch members to active branch assignments (workspace-wide accounts are not visible to branch-only roles). The allowlist excludes institution name, account number, reference hint, balances and ledger links. Automated regression coverage is added in `FinancialAccountDirectoryReadToolTest`; execution is deferred to final verification.
