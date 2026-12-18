@@ -653,6 +653,22 @@ class GamingCenterService
                 ->first();
 
         if ($localAccount) {
+            if ($localAccount->shared_account_id !== null) {
+                $canonicalAccountIsActive = FinancialAccount::query()
+                    ->where('tenant_id', $tenant->getKey())
+                    ->where('workspace_id', $tenant->personalWorkspace()->value('id'))
+                    ->where('currency', $currency)
+                    ->where('is_active', true)
+                    ->whereKey((int) $localAccount->shared_account_id)
+                    ->exists();
+
+                if (! $canonicalAccountIsActive) {
+                    throw ValidationException::withMessages([
+                        'financial_account_id' => 'حساب اصلی پیوندخورده غیرفعال است؛ پیش از ثبت پرداخت، آن را در امور مالی شخصی دوباره فعال کنید.',
+                    ]);
+                }
+            }
+
             return ['account_id' => (int) $localAccount->getKey()];
         }
 
@@ -704,17 +720,23 @@ class GamingCenterService
                 ->where('tenant_id', $tenant->getKey())
                 ->where('workspace_id', $personalWorkspace->getKey())
                 ->where('currency', $currency)
-                ->where('is_active', true)
                 ->orderBy('id')
                 ->get();
+            $activeSharedAccounts = $sharedAccounts->where('is_active', true)->values();
 
-            if ($sharedAccounts->count() > 1) {
+            if ($activeSharedAccounts->count() > 1) {
                 throw ValidationException::withMessages([
                     'financial_account_id' => 'برای این ارز چند حساب شخصی فعال وجود دارد؛ حساب دریافت وجه را انتخاب کنید.',
                 ]);
             }
 
-            $sharedAccount = $sharedAccounts->first();
+            if ($activeSharedAccounts->isEmpty() && $sharedAccounts->isNotEmpty()) {
+                throw ValidationException::withMessages([
+                    'financial_account_id' => 'حساب شخصی این ارز غیرفعال است؛ آن را دوباره فعال کنید تا حساب تکراری ساخته نشود.',
+                ]);
+            }
+
+            $sharedAccount = $activeSharedAccounts->first();
             if (! $sharedAccount) {
                 $sharedAccount = $this->createFinancialAccount->execute(
                     $personalWorkspace,
