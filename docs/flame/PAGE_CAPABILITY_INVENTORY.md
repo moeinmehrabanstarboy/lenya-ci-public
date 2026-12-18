@@ -546,3 +546,8 @@ The Restaurant order/kitchen page now exposes bounded order selectors, current s
 ## Gaming reports page read coverage — 2026-12-18
 
 The Gaming reports page now has a dedicated bounded aggregate read for completed sessions, duration and match-result counts over at most 93 days. The tool is filtered by reports.view and financial totals are independently gated by finance.view. No individual player or result rows are exposed.
+
+
+## Tool catalog count reconciliation — 2026-12-18
+
+The provider-source inventory was reconciled across all registered providers: 119 distinct model-facing keys, including three profile-scoped vertical module summaries, generic vertical record reads, six private finance page reads plus summary, Gaming aggregate reports, Loyalty aggregate, form drafts and navigation; 74 are executable writes. This is a source count, not a claim that every tool is available to every user.
