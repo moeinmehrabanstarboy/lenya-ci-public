@@ -330,6 +330,7 @@ class ChatGateway
         $answer = '';
         $citations = [];
         $citationProvenance = [];
+        $actionPreviews = [];
 
         SseEmitter::emit('message.started', [
             'request_id' => $requestId,
@@ -478,29 +479,13 @@ class ChatGateway
                         'requires_approval' => $chunk->requiresApproval,
                         'preview' => $chunk->data,
                     ];
-                    $messageContent = $answer !== ''
-                        ? $answer
-                        : 'پیش‌نمایش عملیات آماده بررسی است.';
-
-                    if (! $this->completeAsActionPreview(
-                        $request,
-                        $assistantMessage,
-                        $messageContent,
-                        $actionPreview,
-                    )) {
-                        $state = $this->completeAsCancelled($request, $assistantMessage, $answer);
-                        $this->emitRequestFinalizationError(
-                            $requestId,
-                            $state === 'processing' ? (string) ($request->fresh()?->status ?? 'missing') : $state,
-                        );
-
-                        return;
-                    }
+                    $actionPreviews[] = $actionPreview;
 
                     Log::info('ai.request.action_preview_ready', [
                         'request_id' => $requestId,
                         'tool_key' => $chunk->toolKey,
                         'requires_approval' => $chunk->requiresApproval,
+                        'preview_count' => count($actionPreviews),
                         'duration_ms' => (int) round((microtime(true) - $startedAt) * 1000),
                     ]);
 
@@ -512,19 +497,7 @@ class ChatGateway
                         'requires_approval' => $chunk->requiresApproval,
                     ]);
 
-                    SseEmitter::emit('message.completed', [
-                        'request_id' => $requestId,
-                        'message' => [
-                            'id' => $assistantMessage->getKey(),
-                            'role' => 'assistant',
-                            'content' => $messageContent,
-                            'status' => 'action_preview_ready',
-                            'citations' => array_values($citations),
-                            'metadata' => $this->publicMetadata($assistantMessage->metadata),
-                        ],
-                    ]);
-
-                    return;
+                    continue;
                 }
 
                 if ($chunk->type !== 'text' || $chunk->text === '') {
@@ -547,6 +520,41 @@ class ChatGateway
             if ($this->cancellations->isRequested($requestId) || connection_aborted()) {
                 $state = $this->completeAsCancelled($request, $assistantMessage, $answer);
                 $this->emitRequestFinalizationError($requestId, $state);
+
+                return;
+            }
+
+            if ($actionPreviews !== []) {
+                $messageContent = trim($answer) !== ''
+                    ? $answer
+                    : 'پیش‌نمایش عملیات آماده بررسی است. هر عملیات به‌صورت جداگانه نیازمند تأیید شماست.';
+
+                if (! $this->completeAsActionPreviews(
+                    $request,
+                    $assistantMessage,
+                    $messageContent,
+                    $actionPreviews,
+                )) {
+                    $state = $this->completeAsCancelled($request, $assistantMessage, $messageContent);
+                    $this->emitRequestFinalizationError(
+                        $requestId,
+                        $state === 'processing' ? (string) ($request->fresh()?->status ?? 'missing') : $state,
+                    );
+
+                    return;
+                }
+
+                SseEmitter::emit('message.completed', [
+                    'request_id' => $requestId,
+                    'message' => [
+                        'id' => $assistantMessage->getKey(),
+                        'role' => 'assistant',
+                        'content' => $messageContent,
+                        'status' => 'action_preview_ready',
+                        'citations' => array_values($citations),
+                        'metadata' => $this->publicMetadata($assistantMessage->metadata),
+                    ],
+                ]);
 
                 return;
             }
@@ -663,14 +671,14 @@ class ChatGateway
         });
     }
 
-    /** @param  array<string, mixed>  $actionPreview */
-    private function completeAsActionPreview(
+    /** @param list<array<string, mixed>> $actionPreviews */
+    private function completeAsActionPreviews(
         AiRequest $request,
         AiMessage $assistantMessage,
         string $messageContent,
-        array $actionPreview,
+        array $actionPreviews,
     ): bool {
-        return DB::transaction(function () use ($request, $assistantMessage, $messageContent, $actionPreview): bool {
+        return DB::transaction(function () use ($request, $assistantMessage, $messageContent, $actionPreviews): bool {
             $lockedRequest = AiRequest::query()
                 ->whereKey($request->getKey())
                 ->lockForUpdate()
@@ -693,7 +701,9 @@ class ChatGateway
             ])->save();
 
             $metadata = is_array($assistantMessage->metadata) ? $assistantMessage->metadata : [];
-            $metadata['action_preview'] = $actionPreview;
+            $metadata['action_previews'] = array_values($actionPreviews);
+            // Keep the first preview in the legacy field for older clients and replay consumers.
+            $metadata['action_preview'] = $actionPreviews[0];
 
             $assistantMessage->forceFill([
                 'content' => $messageContent,
