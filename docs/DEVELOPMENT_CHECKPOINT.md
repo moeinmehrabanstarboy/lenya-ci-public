@@ -405,3 +405,18 @@
 - Added SPA contract assertions for the logical origin and RTL keyframes. Reduced-motion mode remains static in either direction.
 - This is the last planned implementation refinement; exact-head formatting, frontend tests/build, MySQL and browser checks will be verified after it lands.
 - Main untouched; no merge.
+
+
+## Local 10-business review cohort — 2026-12-18
+
+- Work remains on development; latest observed main is 0339f608ea3055254128e7008210a1311838a14d and was not modified.
+- Added app/Console/Commands/CreateLocalBusinessCohort.php (lenya:seed-business-cohort) in implementation commit 74f4bb9f31493fcafe230c590fc41ddd142a4a66.
+- Added tests/Feature/LocalBusinessCohortCommandTest.php in test commit c1749f226e737920bf77351ae48fe915fbc15a0a.
+- The command is restricted to local and testing, accepts a hidden interactive password prompt (or --password), enforces a minimum of eight characters, never prints the password, and uses one transaction with retry protection.
+- It provisions 10 distinct owner accounts on the legacy business plan. Each owner receives exactly one business Workspace, one active main Branch, one separate ordinary Workspace member, and one separate Branch employee (30 accounts total).
+- Profiles intentionally cover 4 commercial, 3 industrial and 3 contracting activities: retail, restaurant, cafe, gaming center, factory, workshop, production unit, independent contractor, contracting company and project team.
+- The member and employee each retain their own Personal tenant/plan; both are active Workspace members, while only the employee is assigned the employee branch role. The per-workspace quota remains within the legacy Business plan limits.
+- Seeding is idempotent. Existing generated records are checked for expected profile/roles; unexpected conflicting roles or profile attributes fail closed. No existing workspace, branch or user is deleted. Re-running intentionally resets the cohort accounts' passwords to the supplied local review password.
+- Test coverage checks all 10 plan owners, one Workspace and active main Branch per owner, canonical profile assignments, member and employee memberships/roles, password hashes, no plaintext password output, and rerun idempotency.
+- Exact-head GitHub Actions for test commit c1749f226e737920bf77351ae48fe915fbc15a0a: security-audit queued, tests pending, and operations-mysql queued at last inspection. No passing result is claimed. Local WAMP database execution and browser sign-in checks have not been performed; the user must run the command locally.
+- Next: verify CI against the checkpoint commit, fix only evidence-backed failures, then provide the local command and 30 deterministic emails. Do not merge. AI/Flame files were not touched.
