@@ -58,7 +58,17 @@
 }
 
 .lenya-app-content.is-route-skeletonizing
-    :where([data-slot='card'], article, tbody > tr, ul > li, ol > li, input, textarea, select, button) {
+    :where(
+        [data-slot='card'],
+        article,
+        tbody > tr,
+        ul > li,
+        ol > li,
+        input,
+        textarea,
+        select,
+        button
+    ) {
     background-image: linear-gradient(
         108deg,
         color-mix(
@@ -140,8 +150,7 @@
         cursor: progress;
     }
 
-    .lenya-app-content.is-route-skeletonizing
-        :where(img, svg, video, canvas) {
+    .lenya-app-content.is-route-skeletonizing :where(img, svg, video, canvas) {
         filter: none;
     }
 }

@@ -51,9 +51,7 @@ function collectMotionTargets(root: HTMLElement): PositionedElement[] {
     return candidates
         .filter((element) => {
             if (element.matches(EXPLICIT_MOTION_TARGET)) {
-                return !element.parentElement?.closest(
-                    EXPLICIT_MOTION_TARGET,
-                );
+                return !element.parentElement?.closest(EXPLICIT_MOTION_TARGET);
             }
 
             // Prefer the actual content-bearing children over a broad section
@@ -75,9 +73,10 @@ function collectMotionTargets(root: HTMLElement): PositionedElement[] {
 function createVisualRows(
     elements: PositionedElement[],
 ): PositionedElement[][] {
-    const rtl = window.getComputedStyle(
-        document.getElementById('main-content') ?? document.documentElement,
-    ).direction === 'rtl';
+    const rtl =
+        window.getComputedStyle(
+            document.getElementById('main-content') ?? document.documentElement,
+        ).direction === 'rtl';
     const sorted = [...elements].sort((a, b) => a.top - b.top);
     const rows: PositionedElement[][] = [];
 
@@ -85,7 +84,10 @@ function createVisualRows(
         const currentRow = rows[rows.length - 1];
         const anchor = currentRow?.[0];
         const tolerance = anchor
-            ? Math.max(22, Math.min(46, Math.min(anchor.height, item.height) * 0.28))
+            ? Math.max(
+                  22,
+                  Math.min(46, Math.min(anchor.height, item.height) * 0.28),
+              )
             : 22;
 
         if (!currentRow || item.top - anchor!.top > tolerance) {
@@ -123,8 +125,7 @@ export function animatePageElements(root: HTMLElement): () => void {
     rows.forEach((row, rowIndex) => {
         row.forEach((item, columnIndex) => {
             const delay = Math.min(
-                rowIndex * ROW_STAGGER_MS +
-                    columnIndex * COLUMN_STAGGER_MS,
+                rowIndex * ROW_STAGGER_MS + columnIndex * COLUMN_STAGGER_MS,
                 MAX_STAGGER_MS,
             );
 

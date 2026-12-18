@@ -124,10 +124,7 @@ export function AppContent({
             });
         });
 
-        const timeout = window.setTimeout(
-            () => setPageEntering(false),
-            1600,
-        );
+        const timeout = window.setTimeout(() => setPageEntering(false), 1600);
 
         return () => {
             window.cancelAnimationFrame(firstFrame);

@@ -457,16 +457,19 @@ export default function Dashboard() {
     const canCreate = quota?.canCreate ?? false;
 
     useEffect(() => {
-        const root = document.querySelector<HTMLElement>('.dashboard-experience');
+        const root = document.querySelector<HTMLElement>(
+            '.dashboard-experience',
+        );
         const motionPreference = window.matchMedia(
             '(prefers-reduced-motion: reduce)',
         );
 
         const showAll = () => {
-            root?.querySelectorAll<HTMLElement>('[data-dashboard-reveal]')
-                .forEach((element) => {
-                    element.classList.add('is-dashboard-visible');
-                });
+            root?.querySelectorAll<HTMLElement>(
+                '[data-dashboard-reveal]',
+            ).forEach((element) => {
+                element.classList.add('is-dashboard-visible');
+            });
         };
 
         if (
@@ -527,7 +530,10 @@ export default function Dashboard() {
                 const tolerance = anchor
                     ? Math.max(
                           22,
-                          Math.min(46, Math.min(anchor.height, item.height) * 0.28),
+                          Math.min(
+                              46,
+                              Math.min(anchor.height, item.height) * 0.28,
+                          ),
                       )
                     : 22;
 
@@ -539,17 +545,12 @@ export default function Dashboard() {
             }
 
             rows.forEach((row, rowIndex) => {
-                row.sort((a, b) =>
-                    rtl ? b.right - a.right : a.left - b.left,
-                );
+                row.sort((a, b) => (rtl ? b.right - a.right : a.left - b.left));
                 row.forEach((item, columnIndex) => {
                     tracked.add(item.element);
                     item.element.style.setProperty(
                         '--dashboard-reveal-delay',
-                        Math.min(
-                            rowIndex * 96 + columnIndex * 52,
-                            620,
-                        ) + 'ms',
+                        Math.min(rowIndex * 96 + columnIndex * 52, 620) + 'ms',
                     );
                     observer.observe(item.element);
                 });

@@ -30,7 +30,10 @@ void test('route shimmer preserves the exact live DOM layout instead of using fi
     assert.match(appContent, /setLoadingSkeletonVisible\(true\)/);
     assert.match(appContent, /\), 260\)/);
     assert.match(appContent, /aria-busy=\{navigationPending\}/);
-    assert.match(appContent, /pendingVisit\.current !== String\(event\.detail\.visit\.url\)/);
+    assert.match(
+        appContent,
+        /pendingVisit\.current !== String\(event\.detail\.visit\.url\)/,
+    );
     assert.doesNotMatch(appContent, /PageLoadingSkeleton/);
     assert.doesNotMatch(appContent, /getPageLoadingVariant/);
     assert.match(loadingStyles, /\.lenya-app-content\.is-route-skeletonizing/);
@@ -43,7 +46,10 @@ void test('route shimmer preserves the exact live DOM layout instead of using fi
 
 void test('incoming page elements animate from their actual count and visual RTL/LTR positions', () => {
     assert.match(appContent, /animatePageElements\(mainContent\)/);
-    assert.match(pageMotion, /querySelectorAll<HTMLElement>\(PAGE_MOTION_SELECTOR\)/);
+    assert.match(
+        pageMotion,
+        /querySelectorAll<HTMLElement>\(PAGE_MOTION_SELECTOR\)/,
+    );
     assert.match(pageMotion, /getBoundingClientRect\(\)/);
     assert.match(pageMotion, /window\.scrollY/);
     assert.match(pageMotion, /createVisualRows/);

@@ -173,7 +173,10 @@ void test('route transitions provide feedback without remounting the shared app 
     assert.ok(routeTransitionStyles.includes('inset-inline-start: 0;'));
     assert.ok(routeTransitionStyles.includes(':dir(rtl)'));
     assert.ok(routeTransitionStyles.includes('lenya-route-progress-sweep-rtl'));
-    assert.match(routeTransitionStyles, /\.lenya-route-progress\[data-active='true'\]/);
+    assert.match(
+        routeTransitionStyles,
+        /\.lenya-route-progress\[data-active='true'\]/,
+    );
     assert.match(routeTransitionStyles, /2\.2s/);
     assert.match(pageMotion, /getBoundingClientRect\(\)/);
     assert.match(pageMotion, /ROW_STAGGER_MS/);
