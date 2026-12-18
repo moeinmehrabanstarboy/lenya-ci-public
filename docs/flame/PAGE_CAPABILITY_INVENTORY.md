@@ -556,3 +556,8 @@ The provider-source inventory was reconciled across all registered providers: 11
 ## Gaming reservation confirmation page coverage — 2026-12-18
 
 The Gaming reservations page supports approval-gated confirmation of a pending reservation and assignment of a compatible available station. Reservation and station selectors are returned only as model-only values by bounded reads. Domain execution rechecks capacity, device compatibility, active sessions, overlapping reservations and waitlist assignments. Guest identity/contact data, cancellation, no-show and session lifecycle remain excluded.
+
+
+## Hospitality housekeeping assignment page coverage — 2026-12-18
+
+The housekeeping page now supports assigning an open task to an active member of the same branch. The assistant uses the task selector/revision and the exact staff name from the authorized branch roster; ambiguous names are rejected and account IDs are never exposed. The operation requires preview and approval.
