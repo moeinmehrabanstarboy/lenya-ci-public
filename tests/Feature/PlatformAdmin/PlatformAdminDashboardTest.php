@@ -44,9 +44,8 @@ class PlatformAdminDashboardTest extends TestCase
             ->get('/admin')
             ->assertOk()
             ->assertHeader('X-Inertia', 'true')
-            ->assertInertia(fn (Assert $page) => $page
-                ->component('admin/dashboard')
-                ->where('growth.isPlatformAdmin', true));
+            ->assertJsonPath('component', 'admin/dashboard')
+            ->assertJsonPath('props.growth.isPlatformAdmin', true);
     }
 
     public function test_platform_admin_landing_redirect_after_login_does_not_require_a_tenant(): void
@@ -71,9 +70,8 @@ class PlatformAdminDashboardTest extends TestCase
         ])
             ->get('/admin')
             ->assertOk()
-            ->assertInertia(fn (Assert $page) => $page
-                ->component('admin/dashboard')
-                ->where('growth.isPlatformAdmin', true));
+            ->assertJsonPath('component', 'admin/dashboard')
+            ->assertJsonPath('props.growth.isPlatformAdmin', true);
     }
 
     public function test_regular_users_cannot_access_the_main_platform_admin_dashboard(): void
