@@ -308,3 +308,8 @@ A duplicate `['restaurant', 'reservations']` match arm in `VerticalOperationsRea
 ## Cheque summary read — 2026-12-18
 
 `finance.cheques.summary.read` delegates to `ChequeManagementService::pageData`, which enforces `cheques.view`, branch scope and restricted payroll-cheque visibility. The assistant receives only counts by direction/status and due-date buckets from a maximum 25-record sample. It never receives cheque numbers, bank or party names, account identifiers, amounts, references, notes, cheque books or account lists.
+
+
+## Bounded independent write-preview orchestration — 2026-12-18
+
+The assistant may prepare up to three independent write previews in one turn. Each action remains pending and requires its own explicit approval; preview creation never executes the operation. Action idempotency is scoped by conversation, request, tool key and canonical argument fingerprint. Dependent actions must wait for the preceding action to be approved/executed, then the assistant can continue from the resulting state in a later turn. Pending previews are persisted and replayed together; if generation is interrupted, already-created previews are preserved and surfaced. This is not yet a durable dependency graph or a fully autonomous workflow engine.
