@@ -914,6 +914,58 @@ final class VerticalOperationsActionToolProviderTest extends TestCase
     }
 
 
+    public function test_restaurant_kitchen_progression_is_approved_and_excludes_completion_or_cancellation(): void
+    {
+        [$owner, $tenant, $workspace, $branch, $context] = $this->createBusinessContext('restaurant');
+        $restaurant = app(RestaurantService::class);
+        $categoryId = $restaurant->createMenuCategory((int) $workspace->getKey(), (int) $branch->getKey(), $owner, 'دسته سفارش آشپزخانه');
+        $menuItemId = $restaurant->createMenuItem((int) $workspace->getKey(), (int) $branch->getKey(), $owner, [
+            'category_id' => $categoryId,
+            'name' => 'آیتم سفارش آشپزخانه',
+            'price' => '95000',
+        ]);
+        $orderId = $restaurant->createOrder((int) $workspace->getKey(), (int) $branch->getKey(), $owner, [
+            'channel' => 'takeaway',
+            'table_id' => null,
+            'items' => [['menu_item_id' => $menuItemId, 'quantity' => 1]],
+            'idempotency_key' => 'restaurant-kitchen-order-fixture-0001',
+        ]);
+        $read = app(\App\Ai\Actions\Providers\VerticalOperationsReadToolProvider::class);
+        $lifecycle = app(ActionLifecycleService::class);
+        $records = $read->preview('vertical.records.read', ['module' => 'restaurant', 'section' => 'orders', 'limit' => 20], $context)['records'];
+        $order = collect($records)->firstWhere('selector_id', $orderId);
+        $this->assertNotNull($order);
+        $this->assertSame('submitted', $order['status']);
+
+        $tool = 'restaurant.order.kitchen.transition';
+        $definition = collect(app(VerticalOperationsActionToolProvider::class)->definitions($context))->firstWhere('key', $tool);
+        $this->assertNotNull($definition);
+        $this->assertSame(['confirmed', 'preparing', 'ready'], $definition['input_schema']['properties']['next_status']['enum']);
+
+        $transitions = [
+            ['submitted', 'confirmed'],
+            ['confirmed', 'preparing'],
+            ['preparing', 'ready'],
+        ];
+        foreach ($transitions as $index => [$expected, $next]) {
+            $records = $read->preview('vertical.records.read', ['module' => 'restaurant', 'section' => 'orders', 'limit' => 20], $context)['records'];
+            $order = collect($records)->firstWhere('selector_id', $orderId);
+            $action = $lifecycle->createPreview($tool, [
+                'order_id' => $orderId,
+                'expected_revision' => $order['revision'],
+                'expected_status' => $expected,
+                'next_status' => $next,
+            ], 'restaurant-kitchen-transition-'.($index + 1).'-0001', $context);
+            $this->assertSame('pending_approval', $action->status);
+            $this->assertDatabaseHas('restaurant_orders', ['id' => $orderId, 'status' => $expected, 'revision' => $order['revision']]);
+            $lifecycle->approve((string) $action->public_id, (string) $action->snapshot_hash, $context);
+            $completed = $lifecycle->execute((string) $action->public_id, (string) $action->snapshot_hash, $context);
+            $this->assertSame('completed', $completed->status);
+            $this->assertDatabaseHas('restaurant_orders', ['id' => $orderId, 'status' => $next, 'revision' => $order['revision'] + 1]);
+        }
+
+        $this->assertDatabaseHas('restaurant_orders', ['id' => $orderId, 'tenant_id' => $tenant->getKey(), 'workspace_id' => $workspace->getKey(), 'branch_id' => $branch->getKey(), 'status' => 'ready']);
+    }
     public function test_gaming_branch_tariff_update_and_status_are_approved_revision_checked_and_readable(): void
     {
         [$owner, $tenant, $workspace, $branch, $context] = $this->createBusinessContext('gaming_center');
