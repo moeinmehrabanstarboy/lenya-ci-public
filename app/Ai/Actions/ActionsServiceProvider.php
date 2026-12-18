@@ -4,6 +4,7 @@ namespace App\Ai\Actions;
 
 use App\Ai\Actions\Providers\ActionsToolProvider;
 use App\Ai\Actions\Providers\LoyaltyActionToolProvider;
+use App\Ai\Actions\Providers\LoyaltyReadToolProvider;
 use App\Ai\Actions\Providers\ManufacturingActionToolProvider;
 use App\Ai\Actions\Providers\PayrollActionToolProvider;
 use App\Ai\Actions\Providers\PersonalFinanceReadToolProvider;
@@ -37,6 +38,7 @@ final class ActionsServiceProvider extends ServiceProvider
         $this->app->singleton(PersonalFinanceReadToolProvider::class);
         $this->app->singleton(SharedOperationsActionToolProvider::class);
         $this->app->singleton(LoyaltyActionToolProvider::class);
+        $this->app->singleton(LoyaltyReadToolProvider::class);
         $this->app->singleton(ProjectAccountingActionToolProvider::class);
         $this->app->singleton(ManufacturingActionToolProvider::class);
         $this->app->singleton(PayrollActionToolProvider::class);
@@ -54,6 +56,7 @@ final class ActionsServiceProvider extends ServiceProvider
                 VerticalOperationsActionToolProvider::class,
                 SharedOperationsActionToolProvider::class,
                 LoyaltyActionToolProvider::class,
+                LoyaltyReadToolProvider::class,
                 ProjectAccountingActionToolProvider::class,
                 ManufacturingActionToolProvider::class,
                 PayrollActionToolProvider::class,
