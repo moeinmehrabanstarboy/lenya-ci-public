@@ -270,7 +270,7 @@ class Orchestrator
                     throw new RuntimeUnavailableException('tool_arguments_too_large');
                 }
 
-                $signature = hash('sha256', $toolKey."\\0".$argumentsJson);
+                $signature = hash('sha256', $toolKey."\0".$argumentsJson);
 
                 if (isset($executedWriteToolCalls[$signature])) {
                     $messages[] = [
