@@ -1534,3 +1534,30 @@ Each action uses strict input schemas, requires expected revision and reason, pr
 - Full SQLite test workflow for the same code SHA: **in progress**.
 - MySQL 8.4 workflow for the same code SHA: **in progress**.
 - PR #166 remains Draft/open/unmerged. Latest branch HEAD before this checkpoint update: `cf4a13f75c87b3b9d0bacff492316ead7b049604`.
+
+## CI diagnosis and continuation — 2026-12-18
+
+### Git state
+- Work branch: feature/flame-full-application-intelligence.
+- Latest code commit: 57637ec3eaaf09d8e7ecb9b160331bb02901a339 (restores the missing comma in the vertical action definition array after the prior provider edit).
+- PR #166 remains open, Draft, unmerged, and targets development.
+- Current development SHA: 7a35ebc4b59189116c30325769836e97612902ea; current main SHA: 0339f608ea3055254128e7008210a1311838a14d. Neither branch was changed.
+
+### Exact-head CI results for 57637ec3eaaf09d8e7ecb9b160331bb02901a339
+- security-audit: success.
+- ai-browser-validation: success.
+- Full SQLite test suite: failure, 1,287 tests / 11,313 assertions; 2 errors, 4 failures, 13 skipped.
+- MySQL 8.4 full suite: failure, 1,280 passed, 6 failed, 1 skipped.
+- Migration rollback/reapply portion of MySQL job completed successfully before the suite failure.
+
+### Failure diagnosis
+- Both database suites show failures in AI integration/test coverage: AiExtensionRegistryTest context resolution, chat action runtime call-count assertion, ManufacturingOrdersReadToolTest quantity expectation, store variant parent SKU expectation, and MultiActionPreviewOrchestrationTest streamed-response assertion. SQLite additionally reports LoyaltyReadToolProviderTest trusted-context resolution. The logs do not yet establish that these are caused by the latest vertical menu update; those tests exercise other providers/flows. Do not mask failures by weakening authorization, privacy, or idempotency guarantees.
+- The MySQL run additionally reports the same AI test failures; schema rollback/reapply itself passed.
+- restaurant.menu_item.update and the read selector handoff are implemented, but exact-head CI is red, so this feature is not verified.
+
+### Next work
+- Reproduce and isolate the failing tests, distinguishing stale test fixtures from actual runtime regressions. Repair root causes and add focused tests; preserve strict trusted-context checks and privacy-safe output.
+- Then implement the persistent dependent-workflow engine: workflow parent/step persistence, sequential execution, step-scoped approval via existing AiActionRun, per-step authorization and scope revalidation, idempotency, append-only events, bounded retries/recovery, and cancellation. No automatic execution of a later write step before the prior step is completed and explicitly approved.
+- Continue page/operation reconciliation of the 131-page inventory; final full SQLite/MySQL, frontend, browser and security validation remains outstanding.
+
+**Status:** Not ready for merge. Keep PR #166 Draft/unmerged; leave development and main untouched.
