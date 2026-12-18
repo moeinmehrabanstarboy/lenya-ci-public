@@ -4316,6 +4316,143 @@ class RestaurantService
         ];
     }
 
+    /**
+     * Return a bounded, branch-scoped table availability snapshot for one booking window.
+     * This method never creates reservations, changes table status or holds inventory.
+     *
+     * @return array<string, mixed>
+     */
+    public function tableAvailability(
+        int $workspaceId,
+        int $branchId,
+        User $actor,
+        string $startsAt,
+        string $endsAt,
+        int $partySize,
+        ?int $areaId = null,
+        int $limit = 20,
+    ): array {
+        [$tenant, $workspace, $branch] = $this->context($workspaceId, $branchId, $actor);
+        $timezone = (string) DB::table('organizations')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->value('timezone');
+        $timezone = $timezone !== '' ? $timezone : (string) config('app.timezone');
+
+        try {
+            $start = CarbonImmutable::parse($startsAt, $timezone)->utc();
+            $end = CarbonImmutable::parse($endsAt, $timezone)->utc();
+        } catch (\\Throwable) {
+            throw ValidationException::withMessages([
+                'starts_at' => 'زمان شروع و پایان باید تاریخ‌وساعت معتبر باشند.',
+            ]);
+        }
+
+        $durationMinutes = $start->diffInMinutes($end);
+        if ($end->lessThanOrEqualTo($start)
+            || $durationMinutes > 1440
+            || $start->lessThanOrEqualTo(now()->utc())
+            || $partySize < 1
+            || $partySize > 100
+            || $limit < 1
+            || $limit > 50) {
+            throw ValidationException::withMessages([
+                'availability' => 'بازه رزرو باید در آینده، حداکثر ۲۴ ساعت و همراه با تعداد نفرات و محدودیت نتیجه معتبر باشد.',
+            ]);
+        }
+
+        if ($areaId !== null && ! DB::table('restaurant_dining_areas')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('branch_id', $branch->id)
+            ->where('id', $areaId)
+            ->where('status', 'active')
+            ->exists()) {
+            throw ValidationException::withMessages([
+                'area_id' => 'زون انتخاب‌شده در این شعبه فعال نیست.',
+            ]);
+        }
+
+        $tables = DB::table('restaurant_dining_tables as tables')
+            ->join('restaurant_dining_areas as areas', function ($join): void {
+                $join->on('areas.id', '=', 'tables.area_id')
+                    ->on('areas.tenant_id', '=', 'tables.tenant_id')
+                    ->on('areas.workspace_id', '=', 'tables.workspace_id')
+                    ->on('areas.branch_id', '=', 'tables.branch_id');
+            })
+            ->where('tables.tenant_id', $tenant->getKey())
+            ->where('tables.workspace_id', $workspace->getKey())
+            ->where('tables.branch_id', $branch->id)
+            ->where('tables.status', 'available')
+            ->where('tables.capacity', '>=', $partySize)
+            ->where('areas.status', 'active')
+            ->when($areaId !== null, static fn ($query) => $query->where('tables.area_id', $areaId))
+            ->orderBy('areas.name')
+            ->orderBy('tables.table_number')
+            ->get([
+                'tables.id',
+                'tables.area_id',
+                'tables.table_number',
+                'tables.capacity',
+                'areas.name as area_name',
+            ]);
+
+        $candidateIds = $tables->pluck('id')->map(static fn ($id): int => (int) $id);
+        $reservedTableIds = $candidateIds->isEmpty()
+            ? collect()
+            : DB::table('restaurant_reservations')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->where('branch_id', $branch->id)
+                ->whereIn('table_id', $candidateIds->all())
+                ->whereIn('status', ['confirmed', 'arrived', 'seated'])
+                ->where('starts_at', '<', $end->toDateTimeString())
+                ->where('ends_at', '>', $start->toDateTimeString())
+                ->pluck('table_id')
+                ->map(static fn ($id): int => (int) $id);
+
+        // Match confirmReservation(): a table with an active order is not eligible,
+        // even when that order's reservation window does not overlap this query.
+        $activeOrderTableIds = $candidateIds->isEmpty()
+            ? collect()
+            : DB::table('restaurant_orders')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->where('branch_id', $branch->id)
+                ->whereIn('table_id', $candidateIds->all())
+                ->whereIn('status', ['submitted', 'confirmed', 'preparing', 'ready'])
+                ->pluck('table_id')
+                ->map(static fn ($id): int => (int) $id);
+
+        $blockedIds = $reservedTableIds->merge($activeOrderTableIds)->unique()->flip();
+        $available = $tables
+            ->reject(static fn (object $table): bool => isset($blockedIds[(int) $table->id]))
+            ->values();
+        $total = $available->count();
+
+        return [
+            'workspace_name' => mb_substr((string) $workspace->name, 0, 180, 'UTF-8'),
+            'branch_name' => mb_substr((string) $branch->name, 0, 160, 'UTF-8'),
+            'starts_at' => $start->toIso8601String(),
+            'ends_at' => $end->toIso8601String(),
+            'timezone' => $timezone,
+            'party_size' => $partySize,
+            'total_available_tables' => $total,
+            'returned_tables' => min($limit, $total),
+            'truncated' => $total > $limit,
+            'tables' => $available->take($limit)->map(static fn (object $table): array => [
+                'selector_id' => (int) $table->id,
+                'table_id' => (int) $table->id,
+                'table_number' => mb_substr((string) $table->table_number, 0, 32, 'UTF-8'),
+                'area_name' => mb_substr((string) $table->area_name, 0, 100, 'UTF-8'),
+                'capacity' => max(0, (int) $table->capacity),
+            ])->values()->all(),
+            'availability_is_snapshot' => true,
+            'notice' => 'این نتیجه فقط snapshot ظرفیت است؛ هنگام تأیید رزرو، میز و تداخل زمانی دوباره در سرویس اصلی بررسی می‌شوند و این ابزار میز را رزرو یا قفل نمی‌کند.',
+            'privacy' => 'Guest names, contact details, reservation identifiers, order contents and payment records are never returned.',
+        ];
+    }
+
     public function createReservation(int $workspaceId, int $branchId, User $actor, array $data): int
     {
         return DB::transaction(function () use ($workspaceId, $branchId, $actor, $data): int {
