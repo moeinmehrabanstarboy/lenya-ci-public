@@ -2,8 +2,15 @@
 
 **Repository:** `moeinmehrabanstarboy/lenya-ci-public`  
 **Working branch:** `feature/flame-full-application-intelligence`  
-**Source revision audited:** `597b9d6bfbb7cd44b0b7c10f47b992e07d5d4142`  
+**Source revision audited:** `f9762b91e925e41a153e883bb8c6c3333eaed0d8`  
 **Audit date:** 2026-12-17
+
+## Model-facing catalog and context limits
+
+- The model-facing catalog is permission/profile filtered by the current conversation and now allows up to 128 tool definitions / 96,000 bytes by default; the registry logs a notice with included/omitted counts if a configured limit is exceeded.
+- The sequential orchestration budget is five distinct read-only calls per turn. The model is instructed to issue one tool call per model response and wait for its result before selecting another.
+- Current registered tool definitions are the source of truth for the capabilities the model may invoke. No unrestricted route, SQL, shell or arbitrary URL executor is added.
+- The application context also provides a compact list of navigation destinations authorized for the current account/Workspace. It excludes URLs, internal IDs and membership/permission internals; page visibility never grants record or write access.
 
 ## Scope and counting rules
 
