@@ -176,6 +176,30 @@ final class VerticalOperationsReadToolProvider implements AiToolProvider
             ];
         }
 
+        if (isset($availableModules['restaurant'])) {
+            $definitions[] = [
+                'key' => 'restaurant.table.availability.read',
+                'description' => 'Read a bounded list of restaurant tables compatible with an exact future booking window and party size. Maximum booking window: 24 hours; maximum 50 returned table candidates. Requires an accessible Restaurant branch. This is a point-in-time read, not a reservation or table hold; confirmation must recheck the selected table, overlap and active orders.',
+                'operation' => 'read',
+                'requires_approval' => false,
+                'parameters' => [
+                    'type' => 'object',
+                    'additionalProperties' => false,
+                    'required' => ['starts_at', 'ends_at', 'party_size'],
+                    'properties' => [
+                        'starts_at' => ['type' => 'string', 'format' => 'date-time', 'description' => 'ISO-8601 datetime with timezone.'],
+                        'ends_at' => ['type' => 'string', 'format' => 'date-time', 'description' => 'ISO-8601 datetime with timezone.'],
+                        'party_size' => ['type' => 'integer', 'minimum' => 1, 'maximum' => 100],
+                        'area_id' => ['type' => 'integer', 'minimum' => 1, 'description' => 'Optional model-only selector from the active branch areas read.'],
+                        'limit' => ['type' => 'integer', 'minimum' => 1, 'maximum' => 50],
+                        'branch_name' => ['type' => 'string', 'minLength' => 1, 'maxLength' => 150],
+                        'branch_city' => ['type' => 'string', 'maxLength' => 100],
+                        'branch_province' => ['type' => 'string', 'maxLength' => 100],
+                    ],
+                ],
+            ];
+        }
+
         if (isset($availableModules['gaming'])) {
             $workspaceRole = DB::table('workspace_user')
                 ->where('tenant_id', $this->tenantContext->id())
@@ -274,6 +298,10 @@ final class VerticalOperationsReadToolProvider implements AiToolProvider
             return $this->previewRecords($arguments, $trustedContext);
         }
 
+        if ($toolKey === 'restaurant.table.availability.read') {
+            return $this->previewRestaurantTableAvailability($arguments, $trustedContext);
+        }
+
         if ($toolKey === 'hospitality.availability.read') {
             return $this->previewHospitalityAvailability($arguments, $trustedContext);
         }
@@ -359,6 +387,121 @@ final class VerticalOperationsReadToolProvider implements AiToolProvider
      * @param array<string, mixed> $trustedContext
      * @return array<string, mixed>
      */
+    /**
+     * @param array<string, mixed> $arguments
+     * @param array<string, mixed> $trustedContext
+     * @return array<string, mixed>
+     */
+    private function previewRestaurantTableAvailability(array $arguments, array $trustedContext): array
+    {
+        $allowed = [
+            'starts_at', 'ends_at', 'party_size', 'area_id', 'limit',
+            ...self::BRANCH_ARGUMENTS,
+        ];
+        foreach (array_keys($arguments) as $key) {
+            if (! is_string($key) || ! in_array($key, $allowed, true)) {
+                throw ValidationException::withMessages([
+                    'arguments' => 'فقط بازه زمانی، تعداد نفرات، محدوده سالن و فیلترهای شعبه مجاز هستند.',
+                ]);
+            }
+        }
+
+        $startsAt = $arguments['starts_at'] ?? null;
+        $endsAt = $arguments['ends_at'] ?? null;
+        $partySize = $arguments['party_size'] ?? null;
+        $areaId = $arguments['area_id'] ?? null;
+        $limit = $arguments['limit'] ?? 20;
+
+        $dateTimePattern = '/^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}(?::\\d{2})?(?:Z|[+-]\\d{2}:\\d{2})$/D';
+        if (! is_string($startsAt) || ! is_string($endsAt)
+            || preg_match($dateTimePattern, $startsAt) !== 1
+            || preg_match($dateTimePattern, $endsAt) !== 1) {
+            throw ValidationException::withMessages([
+                'starts_at' => 'زمان شروع و پایان باید تاریخ‌وساعت ISO-8601 همراه با منطقه زمانی باشند.',
+            ]);
+        }
+
+        try {
+            $start = CarbonImmutable::parse($startsAt)->utc();
+            $end = CarbonImmutable::parse($endsAt)->utc();
+        } catch (\\Throwable) {
+            throw ValidationException::withMessages([
+                'starts_at' => 'زمان شروع و پایان معتبر نیستند.',
+            ]);
+        }
+
+        if ($end->lessThanOrEqualTo($start)
+            || $start->lessThanOrEqualTo(now()->utc())
+            || $start->diffInMinutes($end) > 1440) {
+            throw ValidationException::withMessages([
+                'ends_at' => 'بازه میز باید در آینده، مثبت و حداکثر ۲۴ ساعت باشد.',
+            ]);
+        }
+        if (! is_int($partySize) || $partySize < 1 || $partySize > 100) {
+            throw ValidationException::withMessages([
+                'party_size' => 'تعداد نفرات باید عددی صحیح بین ۱ تا ۱۰۰ باشد.',
+            ]);
+        }
+        if ($areaId !== null && (! is_int($areaId) || $areaId < 1)) {
+            throw ValidationException::withMessages([
+                'area_id' => 'انتخاب سالن معتبر نیست.',
+            ]);
+        }
+        if (! is_int($limit) || $limit < 1 || $limit > 50) {
+            throw ValidationException::withMessages([
+                'limit' => 'تعداد میزهای درخواستی باید بین ۱ تا ۵۰ باشد.',
+            ]);
+        }
+
+        $branchName = $arguments['branch_name'] ?? null;
+        $branchCity = $arguments['branch_city'] ?? null;
+        $branchProvince = $arguments['branch_province'] ?? null;
+        foreach ([
+            'branch_name' => [$branchName, 150],
+            'branch_city' => [$branchCity, 100],
+            'branch_province' => [$branchProvince, 100],
+        ] as $field => [$value, $maximum]) {
+            if ($value !== null && (! is_string($value) || trim($value) === '' || mb_strlen($value) > $maximum)) {
+                throw ValidationException::withMessages([
+                    $field => 'مقدار فیلتر شعبه معتبر نیست.',
+                ]);
+            }
+        }
+        if (($branchCity !== null || $branchProvince !== null) && $branchName === null) {
+            throw ValidationException::withMessages([
+                'branch_name' => 'برای استفاده از شهر یا استان، نام دقیق شعبه را نیز وارد کنید.',
+            ]);
+        }
+
+        [$actor, $tenant, $workspace] = $this->workspaceScopeOrFail($trustedContext);
+        $this->profileAccess->assertSupportsModule($workspace, 'restaurant');
+        $branchId = $this->resolveBranchId(
+            'restaurant',
+            (int) $tenant->getKey(),
+            (int) $workspace->getKey(),
+            $actor,
+            $branchName,
+            $branchCity,
+            $branchProvince,
+        );
+
+        $availability = $this->restaurant->tableAvailability(
+            (int) $workspace->getKey(),
+            $branchId,
+            $actor,
+            $startsAt,
+            $endsAt,
+            $partySize,
+            $areaId,
+            $limit,
+        );
+
+        return [
+            'module' => 'restaurant',
+            ...$availability,
+        ];
+    }
+
     private function previewHospitalityAvailability(array $arguments, array $trustedContext): array
     {
         $allowed = [
