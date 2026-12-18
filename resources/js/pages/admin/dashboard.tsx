@@ -15,7 +15,7 @@ import {
 } from 'lucide-react';
 import type { ReactNode } from 'react';
 
-import '../../css/admin-dashboard-experience.css';
+import '../../../css/admin-dashboard-experience.css';
 
 type Overview = {
     users: { total: number; new_this_week: number };
