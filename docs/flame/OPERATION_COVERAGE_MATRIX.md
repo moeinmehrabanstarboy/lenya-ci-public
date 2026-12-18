@@ -398,3 +398,8 @@ Financial Accounts now supports approved create, update and activate/deactivate 
 ## Workspace budget writes — 2026-12-18
 
 The Budgets page now supports active expense-category lookup, approval-gated budget creation and approval-gated activate/deactivate status changes. Domain services revalidate category, currency, exact decimal amount, date range, branch access and overlapping active budgets. No budget hard-delete or arbitrary amount edit is exposed. Regression tests are added but not executed.
+
+
+## Exact provider inventory reconciliation — 2026-12-18
+
+The registered provider source now contains 103 distinct tool keys, of which 62 are executable writes: ActionsToolProvider 37 (29 read / 8 write); SharedOperationsActionToolProvider 22 writes; VerticalOperationsActionToolProvider 20 writes; ProjectAccountingActionToolProvider 3 writes (the fourth project create key is in ActionsToolProvider); ManufacturingActionToolProvider 4 writes; LoyaltyActionToolProvider 4 writes; PayrollActionToolProvider 2 (1 read / 1 write); PersonalFinanceReadToolProvider 1; PersonalFinancePageReadToolProvider 6; VerticalOperationsReadToolProvider 1 generic read; LoyaltyReadToolProvider 1; FormsToolProvider 1; NavigationToolProvider 1. This supersedes older catalog totals in historical checkpoint entries.
