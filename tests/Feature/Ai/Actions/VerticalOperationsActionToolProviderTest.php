@@ -914,6 +914,55 @@ final class VerticalOperationsActionToolProviderTest extends TestCase
     }
 
 
+    public function test_gaming_reservation_confirmation_assigns_compatible_station_only_after_approval(): void
+    {
+        [$owner, $tenant, $workspace, $branch, $context] = $this->createBusinessContext('gaming_center');
+        $gaming = app(GamingCenterService::class);
+        $stationId = $gaming->createStation((int) $workspace->getKey(), (int) $branch->getKey(), $owner, [
+            'name' => 'ایستگاه رزرو',
+            'device_type' => 'playstation',
+            'capacity' => 2,
+            'idempotency_key' => 'gaming-reservation-station-fixture-0001',
+        ]);
+        $reservationId = $gaming->createReservation((int) $workspace->getKey(), (int) $branch->getKey(), $owner, [
+            'guest_name' => 'مهمان رزرو',
+            'device_type' => 'playstation',
+            'party_size' => 2,
+            'duration_minutes' => 60,
+            'starts_at' => now()->addMinutes(15)->toIso8601String(),
+            'idempotency_key' => 'gaming-reservation-fixture-0001',
+        ]);
+
+        $read = app(\App\Ai\Actions\Providers\VerticalOperationsReadToolProvider::class);
+        $reservationRecords = $read->preview('vertical.records.read', ['module' => 'gaming', 'section' => 'reservations', 'limit' => 20], $context)['records'];
+        $stationRecords = $read->preview('vertical.records.read', ['module' => 'gaming', 'section' => 'stations', 'limit' => 20], $context)['records'];
+        $reservation = collect($reservationRecords)->firstWhere('selector_id', $reservationId);
+        $station = collect($stationRecords)->firstWhere('station_id', $stationId);
+        $this->assertNotNull($reservation);
+        $this->assertNotNull($station);
+        $this->assertArrayNotHasKey('guest_name', $reservation);
+
+        $lifecycle = app(ActionLifecycleService::class);
+        $action = $lifecycle->createPreview('gaming.reservation.confirm', [
+            'reservation_id' => $reservation['selector_id'],
+            'expected_revision' => $reservation['revision'],
+            'station_id' => $station['station_id'],
+        ], 'gaming-reservation-confirm-0001', $context);
+        $this->assertSame('pending_approval', $action->status);
+        $this->assertDatabaseHas('gaming_reservations', ['id' => $reservationId, 'status' => 'pending', 'station_id' => null]);
+        $lifecycle->approve((string) $action->public_id, (string) $action->snapshot_hash, $context);
+        $completed = $lifecycle->execute((string) $action->public_id, (string) $action->snapshot_hash, $context);
+        $this->assertSame('completed', $completed->status);
+        $this->assertDatabaseHas('gaming_reservations', [
+            'id' => $reservationId,
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $workspace->getKey(),
+            'branch_id' => $branch->getKey(),
+            'status' => 'confirmed',
+            'station_id' => $stationId,
+            'revision' => $reservation['revision'] + 1,
+        ]);
+    }
     public function test_gaming_reports_read_returns_bounded_aggregate_data_with_permission_scope(): void
     {
         [, , , $branch, $context] = $this->createBusinessContext('gaming_center');
