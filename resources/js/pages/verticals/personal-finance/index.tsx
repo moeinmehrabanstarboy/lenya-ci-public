@@ -54,7 +54,11 @@ type Budget = {
 
 type Props = {
     workspace: { id: number; name: string };
-    includedWorkspaces: { id: number; name: string; type: 'personal' | 'business' }[];
+    includedWorkspaces: {
+        id: number;
+        name: string;
+        type: 'personal' | 'business';
+    }[];
     period: { from: string; to: string };
     summary: Summary[];
     accounts: Account[];
@@ -165,7 +169,9 @@ export default function PersonalFinanceDashboard({
                                                 {accountTypeLabels[
                                                     account.type
                                                 ] ?? account.type}
-                                                {account.isShared ? ' · مشترک بین فضاها' : ''}
+                                                {account.isShared
+                                                    ? ' · مشترک بین فضاها'
+                                                    : ''}
                                                 {!account.isActive
                                                     ? ' · غیرفعال'
                                                     : ''}
@@ -252,7 +258,8 @@ export default function PersonalFinanceDashboard({
                                             transactionLabels[transaction.type]}
                                     </p>
                                     <p className="mt-1 text-xs text-muted-foreground">
-                                        {transaction.workspaceName ?? 'فضای شخصی'}
+                                        {transaction.workspaceName ??
+                                            'فضای شخصی'}
                                         {' · '}
                                         {transaction.categoryName ??
                                             transaction.accountName ??
