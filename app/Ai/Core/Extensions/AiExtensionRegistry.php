@@ -65,9 +65,10 @@ class AiExtensionRegistry
 
                 $contexts[$provider::class] = $provided;
                 $contextChars += $size;
-            } catch (Throwable) {
+            } catch (Throwable $exception) {
                 Log::notice('ai.context_provider.failed', [
                     'provider' => $provider::class,
+                    'exception' => $exception::class,
                     'request_id' => $trustedContext['request_id'] ?? null,
                 ]);
             }
