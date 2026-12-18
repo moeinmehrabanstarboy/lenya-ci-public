@@ -561,3 +561,8 @@ The Gaming reservations page supports approval-gated confirmation of a pending r
 ## Hospitality housekeeping assignment page coverage — 2026-12-18
 
 The housekeeping page now supports assigning an open task to an active member of the same branch. The assistant uses the task selector/revision and the exact staff name from the authorized branch roster; ambiguous names are rejected and account IDs are never exposed. The operation requires preview and approval.
+
+
+## Final Hospitality assignment coverage update — 2026-12-18
+
+The housekeeping task selector is now available from the bounded task read. The new approved assignment action accepts an exact unique active staff name from the branch roster, resolves the account ID server-side and revalidates the task revision/open state and active branch membership. No employee IDs or contact details are returned.
