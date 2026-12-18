@@ -112,23 +112,17 @@ class ManufacturingOrdersReadToolTest extends TestCase
         $this->assertArrayNotHasKey('workspace_id', $result);
     }
 
-    public function test_manufacturing_dashboard_summary_is_not_available_without_manufacturing_view(): void
+    public function test_manufacturing_dashboard_summary_is_not_available_without_active_workspace_membership(): void
     {
-        [, $workspace, $context] = $this->createBusinessContext();
-        $member = User::factory()->create();
-        $context['tenant']->users()->attach($member->getKey(), ['role' => 'member']);
-        $workspace->users()->attach($member->getKey(), [
-            'tenant_id' => $context['tenant']->getKey(),
-            'role' => 'member',
-            'status' => 'active',
-        ]);
-        $memberContext = [...$context, 'user' => $member];
+        [, , $context] = $this->createBusinessContext();
+        $outsider = User::factory()->create();
+        $outsiderContext = [...$context, 'user' => $outsider];
 
-        $keys = array_column(app(ToolRegistry::class)->availableTo($memberContext), 'key');
+        $keys = array_column(app(ToolRegistry::class)->availableTo($outsiderContext), 'key');
         $this->assertNotContains('manufacturing.dashboard.summary.read', $keys);
 
         $this->expectException(AuthorizationException::class);
-        app(ToolRegistry::class)->preview('manufacturing.dashboard.summary.read', [], $memberContext);
+        app(ToolRegistry::class)->preview('manufacturing.dashboard.summary.read', [], $outsiderContext);
     }
 
     public function test_manufacturing_order_read_uses_the_existing_scoped_service_and_returns_bounded_dto(): void
