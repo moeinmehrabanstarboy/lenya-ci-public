@@ -2529,7 +2529,17 @@ final class ActionsToolProvider implements ExecutableAiToolProvider
             try {
                 $this->profileAccess->assertSupportsModule($workspace, 'store');
             } catch (AuthorizationException) {
-                $storeToolKeys = ['store.catalog.products.read','store.inventory.read','store.order.items.read','store.orders.read','store.reference_data.read','store.variant.create','store.variant.status.set','store.variant.update','store.variants.read'];
+                $storeToolKeys = [
+                    'store.catalog.products.read',
+                    'store.inventory.read',
+                    'store.order.items.read',
+                    'store.orders.read',
+                    'store.reference_data.read',
+                    'store.variant.create',
+                    'store.variant.status.set',
+                    'store.variant.update',
+                    'store.variants.read',
+                ];
 
                 $definitions = array_values(array_filter(
                     $definitions,
