@@ -6041,19 +6041,22 @@ final class ActionsToolProvider implements ExecutableAiToolProvider
      */
     private function previewProjectProgressReportDetails(array $arguments, array $trustedContext): array
     {
-        ['workspace' => $workspace, 'project' => $project] = $this->projectReadContext($arguments, $trustedContext);
+        [$actor, , $workspace] = $this->trustedModels($trustedContext);
+        $this->assertCurrentWorkspace($workspace);
         $limit = $this->projectReadLimit($arguments);
         $details = $this->projects->assistantProgressReportDetails(
             (int) $workspace->getKey(),
-            (int) $project->getKey(),
+            (int) ($arguments['project_id'] ?? 0),
             (int) ($arguments['report_id'] ?? 0),
-            $trustedContext['user'],
+            $actor,
             $limit,
         );
+        $projectTitle = (string) ($details['project_title'] ?? '');
+        unset($details['project_title']);
 
         return [
             'workspace_name' => mb_substr((string) $workspace->name, 0, 180, 'UTF-8'),
-            'project_title' => mb_substr((string) ($project->title ?? ''), 0, 180, 'UTF-8'),
+            'project_title' => mb_substr($projectTitle, 0, 180, 'UTF-8'),
             ...$details,
         ];
     }

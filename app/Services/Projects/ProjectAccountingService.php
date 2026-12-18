@@ -5123,7 +5123,7 @@ final class ProjectAccountingService
         int $limit = 50,
     ): array {
         [$tenant, $workspace, $membership] = $this->context($workspaceId, $actor);
-        $this->project(
+        $project = $this->project(
             (int) $tenant->getKey(),
             (int) $workspace->getKey(),
             $projectId,
@@ -5216,6 +5216,7 @@ final class ProjectAccountingService
             ->all();
 
         $result = [
+            'project_title' => mb_substr((string) ($project->title ?? ''), 0, 180, 'UTF-8'),
             'report_id' => (int) $report->id,
             'report_number' => mb_substr((string) $report->report_number, 0, 64, 'UTF-8'),
             'period_start' => mb_substr((string) $report->period_start, 0, 10, 'UTF-8'),
