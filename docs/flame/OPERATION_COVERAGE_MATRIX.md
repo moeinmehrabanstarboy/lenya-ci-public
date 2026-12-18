@@ -20,7 +20,7 @@ Never create an unrestricted route dispatcher, SQL executor, shell executor, or 
 - Existing route inventory records **29 route files**, **545 direct route declarations**, and **131 React pages**. These are source-level counts, not a promise that every route or page has an AI action.
 - The AI navigation allowlist currently registers **86 destinations** (75 Workspace and 11 private-account destinations) (Workspace and private-account destinations combined).
 - Before the Shared Operations expansion, the action catalog contained 24 model-facing source-level tool keys and 3 executable writes.
-- The Shared Operations setup tranche adds five executable writes; the subsequent draft-document tranche adds two more; inventory adjustment/transfer/stocktake adds three; purchase return adds one; and three revision-checked vertical transitions add three. The current catalog is 88 distinct source-level keys and 57 executable writes; exact-head validation remains pending.
+- The Shared Operations setup tranche adds five executable writes; the subsequent draft-document tranche adds two more; inventory adjustment/transfer/stocktake adds three; purchase return adds one; and three revision-checked vertical transitions add three. The current catalog is 89 distinct source-level keys and 57 executable writes; exact-head validation remains pending.
 
 ## Domain matrix
 
@@ -303,3 +303,8 @@ A duplicate `['restaurant', 'reservations']` match arm in `VerticalOperationsRea
 ## Payroll time-entry aggregate read — 2026-12-18
 
 `workspace.payroll.time.entries.summary.read` delegates to `PayrollTimeEntryService::pageData`, which applies `payroll.view` and branch scope. The AI layer aggregates the bounded sample (maximum 250 rows) by entry type and status, returning counts and total minutes only. Employee identities/codes/IDs, individual entries, notes, review notes and employee lists are not exposed. The `truncated` flag is conservative when the sample reaches the service limit.
+
+
+## Cheque summary read — 2026-12-18
+
+`finance.cheques.summary.read` delegates to `ChequeManagementService::pageData`, which enforces `cheques.view`, branch scope and restricted payroll-cheque visibility. The assistant receives only counts by direction/status and due-date buckets from a maximum 25-record sample. It never receives cheque numbers, bank or party names, account identifiers, amounts, references, notes, cheque books or account lists.
