@@ -743,3 +743,19 @@
 - No local WAMP/browser connection is available. The first-click behavior still requires confirmation in the user's browser after pulling the latest development branch.
 - Next: collect current tests and MySQL workflow results; if the JSON-path assertions pass, pull development and test login → /admin without a manual refresh. Do not merge this branch.
 - Development HEAD at checkpoint time: 463e0286f7a21458255af0d2b99bdac2c296dc2c. Main was rechecked at 0339f608ea3055254128e7008210a1311838a14d and remains untouched.
+
+### Admin login destination correction — 2026-12-18
+
+- Added PlatformAdminLoginResponse and bound Fortify's LoginResponse in FortifyServiceProvider.
+- For users whose IDs are in the existing GROWTH_PLATFORM_ADMIN_IDS allowlist, the default post-login destination is now /admin; ordinary users retain Fortify's configured dashboard destination. The response uses redirect()->intended(...) so an explicitly requested page (including an admin subpage) is preserved instead of being overwritten.
+- Added an AuthenticationTest covering the default platform-admin landing; added another test ensuring a previously intended admin destination is preserved.
+- Implementation commits: 73e61e0270071d81692cf145e8930ce3c2ff7c5a (initial platform-admin login landing) and 63872ac6ef9be1638b270a793d723cca4e7b6bca (preserve intended destination).
+- Tenant/workspace context exemption and tenantless SPA/login-flow tests remain in f3d929709947b52722cd6fea2db854f44daea05d / 463e0286f7a21458255af0d2b99bdac2c296dc2c.
+- Validation:
+  - The full SQLite suite on 463e028 completed with 1314 tests, 11554 assertions, 1 failure and 13 skipped. The two platform-admin Inertia/login-flow tests passed after replacing the unsupported assertInertia helper use with JSON-path assertions. The only failure was the unrelated WBS assertion in ProjectAccountingActionToolProviderTest (expected draft_created, actual created).
+  - Security audit succeeded on 73e61e0.
+  - The full SQLite suite on 73e61e0 was in progress at checkpoint time. MySQL 8.4 migration/rollback validation had applied migrations and rollback/reapply passed, but the full MySQL suite was cancelled by the subsequent push. No final MySQL full-suite pass is claimed.
+  - Fresh workflows for latest commit 63872ac were queued/pending at checkpoint time. Do not mark the latest login-response implementation or its added intended-destination test as passed until those workflows finish.
+- No local WAMP/browser session is available. The final first-click login → /admin behavior remains to be verified on the user's machine after pulling the latest development.
+- Current development HEAD: 63872ac6ef9be1638b270a793d723cca4e7b6bca. Main rechecked at 0339f608ea3055254128e7008210a1311838a14d and unchanged. No merge, rebase or cherry-pick.
+- Next: collect CI for 63872ac; if green except the known WBS baseline, ask the user to pull development, run php artisan optimize:clear, npm run build, then sign in and open /admin. The admin account was already provisioned using the earlier setup command; do not recreate or reset it.
