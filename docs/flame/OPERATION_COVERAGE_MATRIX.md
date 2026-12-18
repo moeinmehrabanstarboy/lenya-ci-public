@@ -402,7 +402,7 @@ The Budgets page now supports active expense-category lookup, approval-gated bud
 
 ## Exact provider inventory reconciliation — 2026-12-18
 
-The registered provider source now contains **122 distinct tool keys**, of which **77 are executable writes**: ActionsToolProvider 38 (29 read / 9 write); SharedOperationsActionToolProvider 22 writes; VerticalOperationsActionToolProvider 34 writes; ProjectAccountingActionToolProvider 3 writes; ManufacturingActionToolProvider 4 writes; LoyaltyActionToolProvider 4 writes; PayrollActionToolProvider 2 (1 read / 1 write); PersonalFinanceReadToolProvider 1; PersonalFinancePageReadToolProvider 6; VerticalOperationsReadToolProvider 5 (3 module summaries, 1 generic record read, 1 Gaming reports read); LoyaltyReadToolProvider 1; FormsToolProvider 1; NavigationToolProvider 1. Counts represent distinct model-facing keys, not per-user availability.
+The registered provider source now contains **123 distinct tool keys**, of which **78 are executable writes**: ActionsToolProvider 38 (29 read / 9 write); SharedOperationsActionToolProvider 22 writes; VerticalOperationsActionToolProvider 35 writes; ProjectAccountingActionToolProvider 3 writes; ManufacturingActionToolProvider 4 writes; LoyaltyActionToolProvider 4 writes; PayrollActionToolProvider 2 (1 read / 1 write); PersonalFinanceReadToolProvider 1; PersonalFinancePageReadToolProvider 6; VerticalOperationsReadToolProvider 5 (3 module summaries, 1 generic record read, 1 Gaming reports read); LoyaltyReadToolProvider 1; FormsToolProvider 1; NavigationToolProvider 1. Counts represent distinct model-facing keys, not per-user availability.
 
 
 ## Financial category configuration — 2026-12-18
@@ -453,3 +453,6 @@ Hospitality housekeeping now supports approval-gated assignment of an open task 
 
 
 Current provider-source count: 122 distinct tool keys / 77 executable writes after adding branch-scoped housekeeping assignment. The new action resolves staff by exact unique active branch name; no account IDs are exposed.
+
+
+Gaming waitlist operations now support approved readiness and station assignment only. Assignment validates compatible capacity/device type and rechecks active sessions, current/future reservations and duplicate assignments. Cancellation remains human-controlled and guest identity/contact fields remain private.
