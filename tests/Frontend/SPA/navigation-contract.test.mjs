@@ -175,7 +175,7 @@ void test('page and component modules do not use native anchors for internal nav
             }
 
             const isFragment =
-                /\bhref\s*=\s*(?:"\#|'#|\{\s*["']#)/.test(anchor) ||
+                /\bhref\s*=\s*(?:"#|'#|\{\s*["']#)/.test(anchor) ||
                 (file.pathname.endsWith('/landing/header.tsx') &&
                     /const links = \[[\s\S]*?href: '#/.test(source));
             const isDownload = /\bdownload(?:\s|=|>)/.test(anchor);

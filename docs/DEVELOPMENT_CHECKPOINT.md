@@ -5455,3 +5455,10 @@ All validation below ran against feature HEAD `41df52134434a293a272a589d7be479c1
 - تست اکنون حضور واقعی `.dashboard-account-bar` و opacity قابل‌مشاهدهٔ آن را می‌سنجد؛ بررسی overflow افقی و axe accessibility بدون تغییر باقی مانده است.
 - این اصلاح تست را به رفتار واقعی UI وابسته می‌کند، نه به جزئیات پیاده‌سازی reveal animation.
 - main هنگام این اصلاح: `0339f608ea3055254128e7008210a1311838a14d` و بدون تغییر.
+
+
+### پاک‌سازی هشدار lint و نتیجهٔ تست‌های اصلی — 2026-12-17
+- روی commit `6031fbb`: تست کامل PHPUnit/SQLite و تست‌های regression و rollback/reapply مهاجرت‌ها موفق شدند؛ browser QA داشبورد/پلن‌ها موفق شد؛ MySQL 8.4 موفق شد؛ security audit موفق شد.
+- تنها شکست job کیفیت، هشدار ESLint `no-useless-escape` در regex تست SPA بود (escape غیرضروری `#`). escape حذف شد؛ معنای تشخیص fragment link حفظ شده است.
+- CI جدید باید lint، تست قرارداد SPA، build و کل مجموعه را روی HEAD تازه تأیید کند.
+- main هنگام این اصلاح: `0339f608ea3055254128e7008210a1311838a14d` و بدون تغییر.
