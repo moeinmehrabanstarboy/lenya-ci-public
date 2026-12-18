@@ -151,7 +151,7 @@ All require `manufacturing.manage`, industrial profile support, preview, approva
 | `restaurant.menu_item.update` | `RestaurantService::updateMenuEntity` | `restaurant.manage` | Opaque menu selector, expected revision, strict fields, explicit approval and immutable idempotent configuration event |
 | `restaurant.modifier_group.create` | `RestaurantService::createModifierGroup` | `restaurant.manage` | Selection bounds are validated by the domain service; branch-scoped trusted context and explicit approval | 
 | `restaurant.modifier.create` | `RestaurantService::createModifier` | `restaurant.manage` | Requires an active modifier group in the same workspace; decimal price delta and currency are domain-validated |
-| `restaurant.menu_modifier.transition` | `RestaurantService::transitionMenuState` | `restaurant.manage` | Reversible active/inactive or available/unavailable transition for modifier groups/modifiers; expected revision, approval and idempotency |
+| `restaurant.menu_state.transition` | `RestaurantService::transitionMenuState` | `restaurant.manage` | Reversible active/inactive or available/unavailable transition for modifier groups/modifiers; expected revision, approval and idempotency |
 | `gaming.tariff.create` | `GamingCenterService::createTariff` | `gaming.manage` | Configuration permission, currency and idempotency |
 | `gaming.tariff.update` | `GamingCenterService::updateTariff` | `gaming.manage` | Branch-owned tariff only, expected revision, organization currency, preview/approval/idempotency | 
 | `gaming.tariff.status.set` | `GamingCenterService::setTariffStatus` | `gaming.manage` | Reversible active/inactive status, branch-owned tariff, expected revision and idempotency |
@@ -429,7 +429,7 @@ Two approval-gated actions are now available for restaurant workspaces: `restaur
 
 ## Reversible modifier availability lifecycle — 2026-12-18
 
-`restaurant.menu_modifier.transition` now supports only modifier-group `active/inactive` and modifier `available/unavailable` states. It requires the exact selector and revision from `vertical.records.read`, validates the subject type/status pair at preview, and delegates to `RestaurantService::transitionMenuState` for locked revision checks, active-group validation, idempotency and audit. No deletion or irreversible menu configuration operation is exposed. Feature coverage includes approved group deactivation and modifier unavailability; final execution remains pending.
+`restaurant.menu_state.transition` now supports menu-category and modifier-group `active/inactive` states, and menu-item and modifier `available/unavailable` states. It requires the exact selector and revision from `vertical.records.read`, validates the subject type/status pair at preview, and delegates to `RestaurantService::transitionMenuState` for locked revision checks, active-group validation, idempotency and audit. No deletion or irreversible menu configuration operation is exposed. Feature coverage includes approved group deactivation and modifier unavailability; final execution remains pending.
 
 
 ## Gaming tariff lifecycle — 2026-12-18
