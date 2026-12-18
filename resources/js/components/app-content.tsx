@@ -40,12 +40,20 @@ export function AppContent({
         pageAnimation.current?.cancel();
         pageAnimation.current = content.animate(
             [
-                { opacity: 0.78, transform: 'translateY(5px)' },
-                { opacity: 1, transform: 'translateY(0)' },
+                {
+                    opacity: 0.84,
+                    transform: 'translate3d(0, 8px, 0)',
+                    filter: 'blur(1px)',
+                },
+                {
+                    opacity: 1,
+                    transform: 'translate3d(0, 0, 0)',
+                    filter: 'blur(0)',
+                },
             ],
             {
-                duration: 190,
-                easing: 'cubic-bezier(0.2, 0.75, 0.25, 1)',
+                duration: 250,
+                easing: 'cubic-bezier(0.22, 1, 0.36, 1)',
             },
         );
 
