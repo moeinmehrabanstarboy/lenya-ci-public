@@ -1602,3 +1602,10 @@ Each action uses strict input schemas, requires expected revision and reason, pr
 - Continue page-by-page reconciliation of all 131 page modules; financial posting, tax submission, credentials, security and external side effects remain human-only unless a purpose-built safe policy is established.
 
 **Status:** Still not ready for merge. Keep PR #166 Draft/unmerged; leave development and main untouched.
+
+## Branch synchronization observation — 2026-12-18
+- The remote development branch advanced independently to 9ca87375953d177120825b1f7e94464b02a92108 while this feature branch remained at 9300c6db9319327bee1d536843eed9904ba505e7. This was not caused by this work; no write was made to development.
+- Current comparison: feature is 440 commits ahead and 403 behind development; merge base remains 0339f608ea3055254128e7008210a1311838a14d. Branches are divergent.
+- Do not merge, rebase, or cherry-pick automatically. Preserve the feature branch as-is and reconcile the divergence only under a separately approved integration plan.
+- PR #166 remains open/Draft/unmerged and targets development. main remains at 0339f608ea3055254128e7008210a1311838a14d.
+- CI runs 50201116183 (SQLite) and 50201116198 (MySQL 8.4) for code SHA 6fdbb2298aa40d0ac13f9f2c9f58990c94720a54 were still in progress at the latest poll; security audit for that SHA succeeded.
