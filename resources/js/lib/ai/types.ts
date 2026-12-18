@@ -128,6 +128,7 @@ export type AiChatMessage = {
     citations?: AiCitation[];
     timeline?: AiTimelineItem[];
     actionPreview?: AiActionPreview;
+    actionPreviews?: AiActionPreview[];
     formDraft?: AiFormDraft;
     navigationTargetId?: string;
     createdAt?: string;
