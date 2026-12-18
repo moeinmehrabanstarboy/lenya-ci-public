@@ -26,6 +26,8 @@ final class VerticalOperationsActionToolProvider implements ExecutableAiToolProv
         'hospitality.housekeeping.task.create' => ['module' => 'hospitality', 'permission' => 'hospitality.manage', 'service' => 'hospitality', 'title' => 'ایجاد وظیفه خانه‌داری'],
         'restaurant.dining_area.create' => ['module' => 'restaurant', 'permission' => 'restaurant.manage', 'service' => 'restaurant', 'title' => 'ایجاد سالن رستوران'],
         'restaurant.dining_table.create' => ['module' => 'restaurant', 'permission' => 'restaurant.manage', 'service' => 'restaurant', 'title' => 'ایجاد میز رستوران'],
+        'restaurant.dining_table.update' => ['module' => 'restaurant', 'permission' => 'restaurant.manage', 'service' => 'restaurant', 'title' => 'ویرایش میز رستوران'],
+        'restaurant.dining_table.transition' => ['module' => 'restaurant', 'permission' => 'restaurant.manage', 'service' => 'restaurant', 'title' => 'تغییر وضعیت عملیاتی میز'],
         'gaming.station.create' => ['module' => 'gaming', 'permission' => 'gaming.manage', 'service' => 'gaming', 'title' => 'ایجاد ایستگاه بازی'],
         'hospitality.rate.create' => ['module' => 'hospitality', 'permission' => 'hospitality.manage', 'service' => 'hospitality', 'title' => 'ایجاد تعرفه اقامت'],
         'restaurant.menu_category.create' => ['module' => 'restaurant', 'permission' => 'restaurant.manage', 'service' => 'restaurant', 'title' => 'ایجاد دسته‌بندی منو'],
@@ -110,7 +112,7 @@ final class VerticalOperationsActionToolProvider implements ExecutableAiToolProv
             throw new AuthorizationException('The requested vertical action is unavailable.');
         }
 
-        [$actor, , $workspace] = $this->workspaceScopeOrFail($trustedContext);
+        [$actor, $tenant, $workspace] = $this->workspaceScopeOrFail($trustedContext);
         $this->profileAccess->assertSupportsModule($workspace, $tool['module']);
         $branchId = $this->branchId($tool['service'], (int) $workspace->getKey(), $actor);
         if ($branchId === null) {
@@ -122,7 +124,10 @@ final class VerticalOperationsActionToolProvider implements ExecutableAiToolProv
             'hospitality.room.create' => (string) $arguments['room_number'],
             'hospitality.housekeeping.task.create' => (string) $arguments['title'],
             'restaurant.dining_area.create' => (string) $arguments['name'],
-            'restaurant.dining_table.create' => (string) $arguments['table_number'],
+            'restaurant.dining_table.create', 'restaurant.dining_table.update' => (string) $arguments['table_number'],
+            'restaurant.dining_table.transition' => 'میز شماره '.(int) $recordId,
+            'restaurant.dining_table.update' => $this->diningTablePreviewSubject($tenant, $workspace, $branchId, $arguments, true),
+            'restaurant.dining_table.transition' => $this->diningTablePreviewSubject($tenant, $workspace, $branchId, $arguments, false),
             'gaming.station.create' => (string) $arguments['name'],
             'hospitality.rate.create' => (string) $arguments['name'],
             'restaurant.menu_category.create' => (string) $arguments['name'],
@@ -179,6 +184,37 @@ final class VerticalOperationsActionToolProvider implements ExecutableAiToolProv
             'hospitality.housekeeping.task.create' => $this->hospitality->createHousekeepingTask($workspaceId, $branchId, $actor, [...$arguments, 'idempotency_key' => $key]),
             'restaurant.dining_area.create' => $this->restaurant->createDiningArea($workspaceId, $branchId, $actor, (string) $arguments['name']),
             'restaurant.dining_table.create' => $this->restaurant->createDiningTable($workspaceId, $branchId, $actor, (int) $arguments['area_id'], (string) $arguments['table_number'], (int) $arguments['capacity']),
+            'restaurant.dining_table.update' => (function () use ($workspaceId, $branchId, $actor, $arguments, $key): int {
+                $this->restaurant->updateDiningTable(
+                    $workspaceId,
+                    $branchId,
+                    (int) $arguments['table_id'],
+                    $actor,
+                    (int) $arguments['expected_revision'],
+                    [
+                        'area_id' => (int) $arguments['area_id'],
+                        'table_number' => (string) $arguments['table_number'],
+                        'capacity' => (int) $arguments['capacity'],
+                        'idempotency_key' => $key,
+                    ],
+                );
+
+                return (int) $arguments['table_id'];
+            })(),
+            'restaurant.dining_table.transition' => (function () use ($workspaceId, $branchId, $actor, $arguments, $key): int {
+                $this->restaurant->transitionDiningTableStatus(
+                    $workspaceId,
+                    $branchId,
+                    (int) $arguments['table_id'],
+                    $actor,
+                    (int) $arguments['expected_revision'],
+                    (string) $arguments['next_status'],
+                    $key,
+                    (string) $arguments['reason'],
+                );
+
+                return (int) $arguments['table_id'];
+            })(),
             'gaming.station.create' => $this->gaming->createStation($workspaceId, $branchId, $actor, [...$arguments, 'idempotency_key' => $key]),
             'hospitality.rate.create' => $this->hospitality->createRate($workspaceId, $branchId, $actor, $arguments),
             'restaurant.menu_category.create' => $this->restaurant->createMenuCategory($workspaceId, $branchId, $actor, (string) $arguments['name'], (int) ($arguments['sort_order'] ?? 0)),
@@ -257,6 +293,41 @@ final class VerticalOperationsActionToolProvider implements ExecutableAiToolProv
         ];
     }
 
+
+    private function diningTablePreviewSubject(Tenant $tenant, Workspace $workspace, int $branchId, array $arguments, bool $updating): string
+    {
+        $tableId = (int) ($arguments['table_id'] ?? 0);
+        $table = DB::table('restaurant_dining_tables')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('branch_id', $branchId)
+            ->where('id', $tableId)
+            ->first();
+
+        if (! $table) {
+            throw ValidationException::withMessages(['table_id' => 'میز انتخاب‌شده در شعبه فعال وجود ندارد.']);
+        }
+
+        if ((int) $table->revision !== (int) ($arguments['expected_revision'] ?? 0)) {
+            throw ValidationException::withMessages(['expected_revision' => 'نسخه میز تغییر کرده است؛ فهرست را تازه‌سازی کنید.']);
+        }
+
+        if ($updating && ! in_array((string) $table->status, ['available', 'out_of_service'], true)) {
+            throw ValidationException::withMessages(['table_id' => 'فقط میز آزاد یا خارج از سرویس قابل ویرایش است.']);
+        }
+
+        if (! $updating) {
+            $allowed = $table->status === 'available'
+                ? ['out_of_service']
+                : ($table->status === 'out_of_service' ? ['available'] : []);
+            if (! in_array((string) ($arguments['next_status'] ?? ''), $allowed, true)) {
+                throw ValidationException::withMessages(['next_status' => 'فقط میز آزاد و خارج از سرویس قابل تغییر وضعیت هستند.']);
+            }
+        }
+
+        return 'میز شماره '.mb_substr((string) $table->table_number, 0, 40, 'UTF-8');
+    }
+
     /** @return array<string, mixed> */
     private function inputSchema(string $key): array
     {
@@ -300,6 +371,25 @@ final class VerticalOperationsActionToolProvider implements ExecutableAiToolProv
                     'area_id' => ['type' => 'integer', 'minimum' => 1],
                     'table_number' => ['type' => 'string', 'minLength' => 1, 'maxLength' => 40],
                     'capacity' => ['type' => 'integer', 'minimum' => 1, 'maximum' => 50],
+                ],
+            ],
+            'restaurant.dining_table.update' => [
+                'required' => ['table_id', 'expected_revision', 'area_id', 'table_number', 'capacity'],
+                'properties' => [
+                    'table_id' => ['type' => 'integer', 'minimum' => 1],
+                    'expected_revision' => ['type' => 'integer', 'minimum' => 1],
+                    'area_id' => ['type' => 'integer', 'minimum' => 1],
+                    'table_number' => ['type' => 'string', 'minLength' => 1, 'maxLength' => 40],
+                    'capacity' => ['type' => 'integer', 'minimum' => 1, 'maximum' => 100],
+                ],
+            ],
+            'restaurant.dining_table.transition' => [
+                'required' => ['table_id', 'expected_revision', 'next_status', 'reason'],
+                'properties' => [
+                    'table_id' => ['type' => 'integer', 'minimum' => 1],
+                    'expected_revision' => ['type' => 'integer', 'minimum' => 1],
+                    'next_status' => ['type' => 'string', 'enum' => ['available', 'out_of_service']],
+                    'reason' => ['type' => 'string', 'minLength' => 1, 'maxLength' => 500],
                 ],
             ],
             'gaming.station.create' => [
