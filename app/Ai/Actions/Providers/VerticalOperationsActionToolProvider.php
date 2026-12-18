@@ -571,7 +571,7 @@ final class VerticalOperationsActionToolProvider implements ExecutableAiToolProv
         }
         $this->resolveHousekeepingAssigneeId($tenant, $workspace, $branchId, (string) ($arguments['assignee_name'] ?? ''));
 
-        return mb_substr((string) $task->title, 0, 120, 'UTF-8');
+        return 'وظیفه خانه‌داری';
     }
 
     private function resolveHousekeepingAssigneeId(Tenant $tenant, Workspace $workspace, int $branchId, string $assigneeName): int
