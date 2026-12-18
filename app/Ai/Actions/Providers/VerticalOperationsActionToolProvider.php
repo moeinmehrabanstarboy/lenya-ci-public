@@ -472,44 +472,27 @@ final class VerticalOperationsActionToolProvider implements ExecutableAiToolProv
                 'required' => ['name', 'device_type', 'capacity'],
                 'properties' => [
                     'name' => ['type' => 'string', 'minLength' => 1, 'maxLength' => 120],
-                    'device_type' => ['type' => 'string', 'pattern' => '^[a-z][a-z0-9_-]{1,39}
-            'hospitality.rate.create' => [
-                'required' => ['room_type_id', 'name', 'nightly_rate', 'valid_from', 'minimum_nights', 'max_occupancy'],
-                'properties' => [
-                    'room_type_id' => ['type' => 'integer', 'minimum' => 1],
-                    'name' => ['type' => 'string', 'minLength' => 1, 'maxLength' => 120],
-                    'nightly_rate' => ['type' => 'string', 'pattern' => '^[0-9]{1,16}(?:\\.[0-9]{1,4})?$'],
-                    'valid_from' => ['type' => 'string', 'format' => 'date'],
-                    'valid_until' => ['type' => 'string', 'format' => 'date'],
-                    'minimum_nights' => ['type' => 'integer', 'minimum' => 1, 'maximum' => 365],
-                    'max_occupancy' => ['type' => 'integer', 'minimum' => 1, 'maximum' => 300],
+                    'device_type' => ['type' => 'string', 'pattern' => '^[a-z][a-z0-9_-]{1,39}$'],
+                    'capacity' => ['type' => 'integer', 'minimum' => 1, 'maximum' => 50],
                 ],
             ],
-            'restaurant.menu_category.create' => [
-                'required' => ['name'],
+            'gaming.station.update' => [
+                'required' => ['station_id', 'expected_revision', 'name', 'device_type', 'capacity'],
                 'properties' => [
-                    'name' => ['type' => 'string', 'minLength' => 1, 'maxLength' => 120],
-                    'sort_order' => ['type' => 'integer', 'minimum' => 0, 'maximum' => 10000],
-                ],
-            ],
-            'restaurant.menu_item.create' => [
-                'required' => ['category_id', 'name', 'price'],
-                'properties' => [
-                    'category_id' => ['type' => 'integer', 'minimum' => 1],
-                    'name' => ['type' => 'string', 'minLength' => 1, 'maxLength' => 180],
-                    'price' => ['type' => 'string', 'pattern' => '^[0-9]{1,16}(?:\\.[0-9]{1,4})?$'],
-                    'description' => ['type' => 'string', 'maxLength' => 1000],
-                ],
-            ],
-            'restaurant.menu_item.update' => [
-                'required' => ['item_id', 'expected_revision', 'category_id', 'name', 'price'],
-                'properties' => [
-                    'item_id' => ['type' => 'integer', 'minimum' => 1],
+                    'station_id' => ['type' => 'integer', 'minimum' => 1],
                     'expected_revision' => ['type' => 'integer', 'minimum' => 1],
-                    'category_id' => ['type' => 'integer', 'minimum' => 1],
-                    'name' => ['type' => 'string', 'minLength' => 1, 'maxLength' => 180],
-                    'price' => ['type' => 'string', 'pattern' => '^[0-9]{1,16}(?:\\.[0-9]{1,4})?$'],
-                    'description' => ['type' => 'string', 'maxLength' => 1000],
+                    'name' => ['type' => 'string', 'minLength' => 1, 'maxLength' => 120],
+                    'device_type' => ['type' => 'string', 'pattern' => '^[a-z][a-z0-9_-]{1,39}$'],
+                    'capacity' => ['type' => 'integer', 'minimum' => 1, 'maximum' => 50],
+                ],
+            ],
+            'gaming.station.transition' => [
+                'required' => ['station_id', 'expected_revision', 'next_status', 'reason'],
+                'properties' => [
+                    'station_id' => ['type' => 'integer', 'minimum' => 1],
+                    'expected_revision' => ['type' => 'integer', 'minimum' => 1],
+                    'next_status' => ['type' => 'string', 'enum' => ['available', 'needs_review', 'out_of_service']],
+                    'reason' => ['type' => 'string', 'minLength' => 1, 'maxLength' => 500],
                 ],
             ],
             'gaming.tariff.create' => [
