@@ -3478,6 +3478,169 @@ class RestaurantService
         });
     }
 
+    /**
+     * Return a bounded, branch-scoped restaurant report without guest or financial data.
+     *
+     * @return array<string, mixed>
+     */
+    public function reportData(
+        int $workspaceId,
+        int $branchId,
+        User $actor,
+        string $from,
+        string $to,
+    ): array {
+        [$tenant, $workspace, $branch] = $this->context($workspaceId, $branchId, $actor);
+
+        $workspaceRole = DB::table('workspace_user')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('user_id', $actor->getKey())
+            ->where('status', 'active')
+            ->value('role');
+
+        if ($workspaceRole === null
+            || ! $this->permissions->allows((string) $workspaceRole, 'reports.view', (int) $workspace->getKey())) {
+            throw new AuthorizationException('برای مشاهده گزارش عملیاتی رستوران مجوز reports.view لازم است.');
+        }
+
+        $timezone = (string) DB::table('organizations')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->value('timezone');
+        $timezone = trim($timezone) !== '' ? $timezone : (string) config('app.timezone');
+
+        try {
+            $fromDate = CarbonImmutable::createFromFormat('!Y-m-d', $from, $timezone);
+            $toDate = CarbonImmutable::createFromFormat('!Y-m-d', $to, $timezone);
+        } catch (\Throwable) {
+            $fromDate = null;
+            $toDate = null;
+        }
+
+        if (! $fromDate
+            || ! $toDate
+            || $fromDate->format('Y-m-d') !== $from
+            || $toDate->format('Y-m-d') !== $to
+            || $toDate->lessThan($fromDate)
+            || $fromDate->diffInDays($toDate) > 93) {
+            throw ValidationException::withMessages([
+                'from' => 'بازه گزارش باید معتبر، غیرمعکوس و حداکثر ۹۳ روز باشد.',
+            ]);
+        }
+
+        $fromAt = $fromDate->startOfDay()->utc()->toDateTimeString();
+        $toAt = $toDate->endOfDay()->utc()->toDateTimeString();
+        $tenantId = (int) $tenant->getKey();
+        $activeWorkspaceId = (int) $workspace->getKey();
+        $activeBranchId = (int) $branch->id;
+
+        $ordersByStatus = DB::table('restaurant_orders')
+            ->where('tenant_id', $tenantId)
+            ->where('workspace_id', $activeWorkspaceId)
+            ->where('branch_id', $activeBranchId)
+            ->whereBetween('created_at', [$fromAt, $toAt])
+            ->select('status')
+            ->selectRaw('COUNT(*) AS total')
+            ->groupBy('status')
+            ->orderBy('status')
+            ->get()
+            ->map(static fn (object $row): array => [
+                'status' => mb_substr((string) $row->status, 0, 32, 'UTF-8'),
+                'total' => max(0, (int) $row->total),
+            ])
+            ->values()
+            ->all();
+
+        $ordersByChannel = DB::table('restaurant_orders')
+            ->where('tenant_id', $tenantId)
+            ->where('workspace_id', $activeWorkspaceId)
+            ->where('branch_id', $activeBranchId)
+            ->whereBetween('created_at', [$fromAt, $toAt])
+            ->select('channel')
+            ->selectRaw('COUNT(*) AS total')
+            ->groupBy('channel')
+            ->orderBy('channel')
+            ->get()
+            ->map(static fn (object $row): array => [
+                'channel' => mb_substr((string) ($row->channel ?? 'other'), 0, 32, 'UTF-8'),
+                'total' => max(0, (int) $row->total),
+            ])
+            ->values()
+            ->all();
+
+        $reservationsByStatus = DB::table('restaurant_reservations')
+            ->where('tenant_id', $tenantId)
+            ->where('workspace_id', $activeWorkspaceId)
+            ->where('branch_id', $activeBranchId)
+            ->whereBetween('starts_at', [$fromAt, $toAt])
+            ->select('status')
+            ->selectRaw('COUNT(*) AS total')
+            ->groupBy('status')
+            ->orderBy('status')
+            ->get()
+            ->map(static fn (object $row): array => [
+                'status' => mb_substr((string) $row->status, 0, 32, 'UTF-8'),
+                'total' => max(0, (int) $row->total),
+            ])
+            ->values()
+            ->all();
+
+        $waitlistByStatus = DB::table('restaurant_waitlist_entries')
+            ->where('tenant_id', $tenantId)
+            ->where('workspace_id', $activeWorkspaceId)
+            ->where('branch_id', $activeBranchId)
+            ->whereBetween('joined_at', [$fromAt, $toAt])
+            ->select('status')
+            ->selectRaw('COUNT(*) AS total')
+            ->groupBy('status')
+            ->orderBy('status')
+            ->get()
+            ->map(static fn (object $row): array => [
+                'status' => mb_substr((string) $row->status, 0, 32, 'UTF-8'),
+                'total' => max(0, (int) $row->total),
+            ])
+            ->values()
+            ->all();
+
+        $currentTablesByStatus = DB::table('restaurant_dining_tables')
+            ->where('tenant_id', $tenantId)
+            ->where('workspace_id', $activeWorkspaceId)
+            ->where('branch_id', $activeBranchId)
+            ->select('status')
+            ->selectRaw('COUNT(*) AS total')
+            ->groupBy('status')
+            ->orderBy('status')
+            ->get()
+            ->map(static fn (object $row): array => [
+                'status' => mb_substr((string) $row->status, 0, 32, 'UTF-8'),
+                'total' => max(0, (int) $row->total),
+            ])
+            ->values()
+            ->all();
+
+        return [
+            'workspace_name' => mb_substr((string) $workspace->name, 0, 180, 'UTF-8'),
+            'branch_name' => mb_substr((string) $branch->name, 0, 160, 'UTF-8'),
+            'from' => $fromDate->toDateString(),
+            'to' => $toDate->toDateString(),
+            'timezone' => $timezone,
+            'summary' => [
+                'orders_total' => array_sum(array_column($ordersByStatus, 'total')),
+                'reservations_total' => array_sum(array_column($reservationsByStatus, 'total')),
+                'waitlist_entries_total' => array_sum(array_column($waitlistByStatus, 'total')),
+                'current_tables_total' => array_sum(array_column($currentTablesByStatus, 'total')),
+            ],
+            'orders_by_status' => $ordersByStatus,
+            'orders_by_channel' => $ordersByChannel,
+            'reservations_by_status' => $reservationsByStatus,
+            'waitlist_entries_by_status' => $waitlistByStatus,
+            'current_tables_by_status' => $currentTablesByStatus,
+            'generated_at' => now()->utc()->toIso8601String(),
+            'privacy' => 'Only branch-scoped operational counts are returned. Guest identities, contacts, private notes, order contents, reservation identifiers, bill amounts, settlement and payment records are never returned.',
+        ];
+    }
+
     public function createOrder(
         int $workspaceId,
         int $branchId,
