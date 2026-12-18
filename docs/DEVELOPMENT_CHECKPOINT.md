@@ -69,7 +69,7 @@
 
 ## Sidebar active-location polish — 2026-12-18
 
-- Previous development HEAD: fa06aa9ad127955ebd0a4fc7f213f7d3ee14425c.
+- Previous development HEAD: fa06aa9ad127955ebd0a4fc7f213f7d3ee14425c; active-location implementation commit: 3a374e355f6f6e2226a2132ebfcf10b0628c9aa6.
 - Removed the “ناوبری هوشمند” label and redundant navigation counts; retained the command-center search.
 - Route matching now requires an exact path or a slash-delimited child path.
 - Current group and destination have clear active styling and semantic location markers.

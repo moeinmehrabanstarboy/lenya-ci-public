@@ -5594,3 +5594,5 @@ All validation below ran against feature HEAD `41df52134434a293a272a589d7be479c1
 - The active group's panel continues to open automatically after Inertia navigation.
 - Updated navigation contract tests. Automated execution and browser visual verification remain pending.
 - AI/Flame source remains untouched; main remains untouched; no merge.
+
+- Follow-up cleanup: removed the now-unused destination-count calculation after removing its display.

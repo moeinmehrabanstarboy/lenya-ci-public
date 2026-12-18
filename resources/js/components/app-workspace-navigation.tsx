@@ -58,14 +58,11 @@ export function AppWorkspaceNavigation({
         setOpenGroupId(activeGroupId);
     }, [activeGroupId]);
 
-    const totalDestinations = groups.reduce(
-        (total, group) => total + group.items.length,
-        0,
-    );
-
     function isActive(href: string) {
         const targetPath = new URL(href, 'http://localhost').pathname;
-        const sectionPath = targetPath.endsWith('/') ? targetPath : targetPath + '/';
+        const sectionPath = targetPath.endsWith('/')
+            ? targetPath
+            : targetPath + '/';
 
         return currentUrl === targetPath || currentUrl.startsWith(sectionPath);
     }
