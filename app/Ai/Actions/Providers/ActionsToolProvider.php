@@ -6731,7 +6731,7 @@ final class ActionsToolProvider implements ExecutableAiToolProvider
             ->groupBy('date')
             ->sortKeys()
             ->take(14)
-            ->map(static function (Collection $rows, string $date): array {
+            ->map(static function ($rows, string $date): array {
                 $capacity = $rows->reduce(
                     static fn (string $total, array $row): string => Decimal::add(
                         $total,
