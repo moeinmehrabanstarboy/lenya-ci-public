@@ -1,7 +1,7 @@
 # Flame AI — Application Operation Coverage Matrix
 
 **Updated:** 2026-12-18  
-**Source code revision:** `96a65bce94cdf0ee1797e1ac5a71ed9ce09bbe5a`  
+**Source code revision:** `98ee06cd1007d663e4c8df0c0e3e8be629b67cbd`  
 **Work branch:** feature/flame-full-application-intelligence  
 **Purpose:** Track every application domain and prevent navigation coverage from being mistaken for operational capability.
 
@@ -185,7 +185,7 @@ The mission is not complete until every supported business operation is explicit
 | `operations.inventory.transfer.create` | `SharedOperationsService::transferInventory` | `operations.manage` | Required |
 | `operations.inventory.stocktake.record` | `SharedOperationsService::recordStocktake` | `operations.manage` | Required |
 
-The adjustment tool is quantity-only and cannot set unit cost or opening valuation. Transfers are limited to active warehouses in one authorized branch; cross-branch movement is rejected in favor of the dedicated branch-transfer workflow. Stocktake accepts 1–100 unique products and uses the domain service's reserved-stock/non-negative-stock invariants. Each action requires preview, explicit approval and trusted action idempotency. The purchase-return action is additionally tested through preview, explicit approval, result verification and replay; its schema intentionally excludes financial refund fields. Exact-head CI has not yet been observed.
+The adjustment tool is quantity-only and cannot set unit cost or opening valuation. Transfers are limited to active warehouses in one authorized branch; cross-branch movement is rejected in favor of the dedicated branch-transfer workflow. Stocktake accepts 1–100 unique products and uses the domain service's reserved-stock/non-negative-stock invariants. Each action requires preview, explicit approval and trusted action idempotency. The purchase-return action is additionally tested through preview, explicit approval, result verification and replay; its schema intentionally excludes financial refund fields. Full SQLite PHPUnit, receipt-integrity, workflow-regression and SQLite migration rollback/reapply steps passed on test SHA `eafd110551a57b89a548a5e8afd9c6f4d4bc3fe2`. That run then failed only at Pint formatting; formatting was corrected on `98ee06cd1007d663e4c8df0c0e3e8be629b67cbd` and exact-head CI is rerunning. MySQL 8.4 remains pending.
 
 
 ## Purchase return action boundary
@@ -318,7 +318,7 @@ The assistant may prepare up to three independent write previews in one turn. Ea
 
 ## Private account settings navigation — 2026-12-18
 
-The private-account navigation allowlist now includes the authenticated user's profile (`profile.edit`), appearance (`appearance.edit`) and security (`security.edit`) pages. These are navigation-only destinations through the existing five-minute signed personal-account gateway; no profile mutation, password change, session revocation, passkey operation or credential access is exposed to the model. The security page retains its password-confirmation middleware. The route catalog now records 89 explicit destinations: 75 Workspace and 14 private-account targets. Regression assertions were added to `NavigationTargetRegistryTest`; execution is deferred to final verification.
+The private-account navigation allowlist now includes the authenticated user's profile (`profile.edit`), appearance (`appearance.edit`) and security (`security.edit`) pages. These are navigation-only destinations through the existing five-minute signed personal-account gateway; no profile mutation, password change, session revocation, passkey operation or credential access is exposed to the model. The security page retains its password-confirmation middleware. The route catalog now records 89 explicit destinations: 75 Workspace and 14 private-account targets. `NavigationTargetRegistryTest` passed in the full SQLite PHPUnit suite on `eafd110551a57b89a548a5e8afd9c6f4d4bc3fe2`.
 
 
 ## Hospitality folio status summary — 2026-12-18
@@ -373,7 +373,7 @@ The Workspace Financial Accounts page now has a read-only `finance.accounts.read
 
 ## Payroll component configuration read — 2026-12-18
 
-The Payroll components page has a bounded read-only directory for active component code/name/type and branch label. It requires payroll.view and uses PayrollAuthorization branch scope; default amounts, tax/insurance flags, employee data and formulas are not exposed. The existing time-entry create action remains independently approval-gated. Regression coverage is added but not yet run.
+The Payroll components page has a bounded read-only directory for active component code/name/type and branch label. It requires payroll.view and uses PayrollAuthorization branch scope; default amounts, tax/insurance flags, employee data and formulas are not exposed. The existing time-entry create action remains independently approval-gated. Regression coverage passed in the full SQLite PHPUnit suite on `eafd110551a57b89a548a5e8afd9c6f4d4bc3fe2`.
 
 
 ## Payroll component read note
@@ -403,7 +403,7 @@ The Budgets page now supports active expense-category lookup, approval-gated bud
 
 ## Exact provider inventory reconciliation — 2026-12-18
 
-The registered provider source now contains **124 distinct tool keys**, of which **79 are executable writes**: ActionsToolProvider 38 (29 read / 9 write); SharedOperationsActionToolProvider 22 writes; VerticalOperationsActionToolProvider 36 writes; ProjectAccountingActionToolProvider 3 writes; ManufacturingActionToolProvider 4 writes; LoyaltyActionToolProvider 4 writes; PayrollActionToolProvider 2 (1 read / 1 write); PersonalFinanceReadToolProvider 1; PersonalFinancePageReadToolProvider 6; VerticalOperationsReadToolProvider 5 (3 module summaries, 1 generic record read, 1 Gaming reports read); LoyaltyReadToolProvider 1; FormsToolProvider 1; NavigationToolProvider 1. Counts represent distinct model-facing keys, not per-user availability.
+The registered provider source now contains **123 distinct model-facing tool keys**, of which **78 are approval-gated business writes**: ActionsToolProvider 38 (29 read / 9 write); SharedOperationsActionToolProvider 22 writes; VerticalOperationsActionToolProvider 35 writes; ProjectAccountingActionToolProvider 3 writes; ManufacturingActionToolProvider 4 writes; LoyaltyActionToolProvider 4 writes; PayrollActionToolProvider 2 (1 read / 1 write); PersonalFinanceReadToolProvider 1; PersonalFinancePageReadToolProvider 6; VerticalOperationsReadToolProvider 5 (3 module summaries, 1 generic record read, 1 Gaming reports read); LoyaltyReadToolProvider 1; FormsToolProvider 1; NavigationToolProvider 1. Counts represent distinct model-facing keys, not per-user availability; `forms.draft.create` is a temporary draft rather than a business write.
 
 
 ## Financial category configuration — 2026-12-18
@@ -444,7 +444,7 @@ Restaurant orders now support the non-terminal kitchen progression submitted →
 Gaming reports now have a bounded aggregate read for a maximum 93-day range. It requires reports.view, applies the current accessible branch, and includes financial totals only with finance.view. Player identities and individual result rows remain excluded.
 
 
-Current exact source-level count is 119 distinct tool keys / 74 executable writes. The count includes the three profile-scoped hospitality/restaurant/gaming module summaries and the Gaming aggregate reports read; older checkpoint totals are superseded by this reconciled count.
+Historical source-level count at an earlier baseline was 119 distinct tool keys / 74 writes. It is superseded by the current audited count of 123 model-facing keys / 78 approval-gated business writes above.
 
 
 Gaming reservations now support pending-reservation confirmation with compatible station assignment. The operation is branch-scoped, revision-checked, approval-gated and revalidates station availability, active sessions, overlapping reservations and assigned waitlist entries. Guest identity/contact fields remain excluded. Cancellation, no-show, arrival and session start/end are not exposed by this action.
