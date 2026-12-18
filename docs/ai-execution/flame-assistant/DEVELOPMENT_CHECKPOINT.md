@@ -648,3 +648,15 @@ The focused mission checkpoint is now maintained at \`docs/ai-execution/flame-as
 - ActionsToolProvider: 21 definitions (18 read / 3 write); aggregate catalog: 81 source keys / 57 executable writes.
 - The latest exact-head CI for the order-read SHA has not yet been confirmed; do not infer success from preceding commits.
 - Continue on feature/flame-full-application-intelligence only. PR #166 remains Draft/unmerged. Do not modify development or main.
+
+
+## Flame full application intelligence — model catalog and page map (2026-12-18)
+
+- Current implementation head at this update: `f9762b91e925e41a153e883bb8c6c3333eaed0d8`.
+- Model-facing catalog default: 128 tools / 96,000 bytes; omission is logged. Per-turn read-only orchestration budget: five sequential calls, one tool per model response.
+- Prompt explicitly directs the model to treat the current permission/profile-filtered tool catalog as authoritative, reason across all registered domains and report missing capabilities rather than guessing.
+- Added ApplicationCapabilityContextProvider with the currently authorized page keys/labels and limited non-sensitive Workspace metadata; private and Workspace page maps are isolated. Signed URLs, IDs and permission internals are never passed to the model.
+- Store sales/purchase order summaries exclude internal order IDs, party data and financial values.
+- Latest exact-head CI: security audit success; SQLite workflow pending/not started; MySQL 8.4 in progress at migration step. Do not mark as green yet.
+- Feature branch is 280 ahead / 377 behind development; PR #166 stays Draft and unmerged. Do not rebase or merge. Development and main remain untouched.
+- Remaining: validate actual tool payload against Ollama context window, complete CI, continue page-by-page audit of 131 React page modules and add safe missing data/actions.
