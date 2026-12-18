@@ -920,23 +920,31 @@ class ChatGateway
             }
 
             if ($request->status === 'action_preview_ready' && $assistantMessage) {
-                $actionPreview = $assistantMessage->metadata['action_preview'] ?? [];
+                $actionPreviews = is_array($metadata['action_previews'] ?? null)
+                    ? array_values($metadata['action_previews'])
+                    : (is_array($metadata['action_preview'] ?? null) ? [$metadata['action_preview']] : []);
 
-                SseEmitter::emit('extension.started', [
-                    'request_id' => $requestId,
-                    'tool_key' => data_get($actionPreview, 'tool_key'),
-                    'status' => 'previewing',
-                    'replayed' => true,
-                ]);
+                foreach ($actionPreviews as $actionPreview) {
+                    if (! is_array($actionPreview)) {
+                        continue;
+                    }
 
-                SseEmitter::emit('action.preview_ready', [
-                    'request_id' => $requestId,
-                    'message_id' => $assistantMessage->getKey(),
-                    'tool_key' => data_get($actionPreview, 'tool_key'),
-                    'preview' => data_get($actionPreview, 'preview', []),
-                    'requires_approval' => (bool) data_get($actionPreview, 'requires_approval', true),
-                    'replayed' => true,
-                ]);
+                    SseEmitter::emit('extension.started', [
+                        'request_id' => $requestId,
+                        'tool_key' => data_get($actionPreview, 'tool_key'),
+                        'status' => 'previewing',
+                        'replayed' => true,
+                    ]);
+
+                    SseEmitter::emit('action.preview_ready', [
+                        'request_id' => $requestId,
+                        'message_id' => $assistantMessage->getKey(),
+                        'tool_key' => data_get($actionPreview, 'tool_key'),
+                        'preview' => data_get($actionPreview, 'preview', []),
+                        'requires_approval' => (bool) data_get($actionPreview, 'requires_approval', true),
+                        'replayed' => true,
+                    ]);
+                }
 
                 SseEmitter::emit('message.completed', [
                     'request_id' => $requestId,
