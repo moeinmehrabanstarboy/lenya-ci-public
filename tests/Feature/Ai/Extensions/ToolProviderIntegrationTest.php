@@ -163,6 +163,50 @@ final class ToolProviderIntegrationTest extends TestCase
             $this->assertStringNotContainsString($sensitiveField, $encoded);
         }
 
+        $operations = app(SharedOperationsService::class);
+        $warehouseId = $operations->storeWarehouse(
+            $workspace->getKey(),
+            $owner,
+            ['name' => 'انبار سفارش‌های آزمون'],
+        );
+        $operations->createSale($workspace->getKey(), $owner, [
+            'warehouse_id' => $warehouseId,
+            'currency' => 'IRR',
+            'idempotency_key' => 'store-ai-sales-read-order-0001',
+            'items' => [[
+                'product_id' => $parentProductId,
+                'quantity' => '2.0000',
+                'unit_price' => '12000.0000',
+            ]],
+        ]);
+        $operations->createPurchase($workspace->getKey(), $owner, [
+            'warehouse_id' => $warehouseId,
+            'currency' => 'IRR',
+            'idempotency_key' => 'store-ai-purchase-read-order-0001',
+            'items' => [[
+                'product_id' => $parentProductId,
+                'quantity' => '3.0000',
+                'unit_price' => '8000.0000',
+            ]],
+        ]);
+
+        foreach (['sales', 'purchases'] as $kind) {
+            $orderPreview = $extensions->preview('store.orders.read', ['kind' => $kind], $context);
+            $orderData = $orderPreview['result'];
+
+            $this->assertSame($kind, $orderData['kind']);
+            $this->assertSame($workspace->name, $orderData['workspace_name']);
+            $this->assertSame(1, $orderData['total']);
+            $this->assertCount(1, $orderData['orders']);
+            $this->assertSame(1, $orderData['orders'][0]['item_count']);
+            $this->assertSame('draft', $orderData['orders'][0]['status']);
+
+            $orderJson = json_encode($orderData, JSON_THROW_ON_ERROR | JSON_UNESCAPED_UNICODE);
+            foreach (['party_name', 'customer', 'supplier', 'phone', 'email', 'unit_price', 'total_amount', 'financial_account', 'payment'] as $sensitiveField) {
+                $this->assertStringNotContainsString($sensitiveField, mb_strtolower($orderJson));
+            }
+        }
+
         $referencePreview = $extensions->preview('store.reference_data.read', [], $context);
         $referenceData = $referencePreview['result'];
 
