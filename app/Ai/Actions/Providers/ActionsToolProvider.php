@@ -1709,7 +1709,7 @@ final class ActionsToolProvider implements ExecutableAiToolProvider
             [
                 'key' => 'manufacturing.order.details.read',
                 'version' => '1.0.0',
-                'description' => 'Read the bounded operational details of one production order. First identify its exact order_id from manufacturing.orders.read. The server rechecks workspace membership, manufacturing.view and branch visibility. Employee identities, financial costs, account references, ledger links and internal event IDs are not returned.',
+                'description' => 'Read the bounded operational details of one production order. First identify its exact order_id from manufacturing.orders.read. The server rechecks workspace membership, manufacturing.view and branch visibility. The material selector_id and operation selector_id plus reserved_quantity are model-only follow-up inputs for registered write tools; never display them. Employee identities, financial costs, account references, ledger links and internal event IDs are not returned.',
                 'operation' => 'read',
                 'permissions' => ['manufacturing.view'],
                 'scope' => 'workspace',
@@ -1751,10 +1751,12 @@ final class ActionsToolProvider implements ExecutableAiToolProvider
                             'items' => [
                                 'type' => 'object',
                                 'additionalProperties' => false,
-                                'required' => ['product_name', 'sku', 'required_quantity', 'consumed_quantity', 'scrap_quantity', 'remaining_required_quantity'],
+                                'required' => ['selector_id', 'product_name', 'sku', 'required_quantity', 'reserved_quantity', 'consumed_quantity', 'scrap_quantity', 'remaining_required_quantity'],
                                 'properties' => [
+                                    'selector_id' => ['type' => 'integer', 'minimum' => 1],
                                     'product_name' => ['type' => 'string', 'maxLength' => 180],
                                     'sku' => ['type' => 'string', 'maxLength' => 100],
+                                    'reserved_quantity' => ['type' => 'string', 'maxLength' => 40],
                                     'required_quantity' => ['type' => 'string', 'maxLength' => 40],
                                     'consumed_quantity' => ['type' => 'string', 'maxLength' => 40],
                                     'scrap_quantity' => ['type' => 'string', 'maxLength' => 40],
@@ -1768,8 +1770,9 @@ final class ActionsToolProvider implements ExecutableAiToolProvider
                             'items' => [
                                 'type' => 'object',
                                 'additionalProperties' => false,
-                                'required' => ['sequence', 'name', 'status', 'planned_minutes', 'actual_minutes', 'elapsed_seconds'],
+                                'required' => ['selector_id', 'sequence', 'name', 'status', 'planned_minutes', 'actual_minutes', 'elapsed_seconds'],
                                 'properties' => [
+                                    'selector_id' => ['type' => 'integer', 'minimum' => 1],
                                     'sequence' => ['type' => 'integer', 'minimum' => 0],
                                     'name' => ['type' => 'string', 'maxLength' => 180],
                                     'status' => ['type' => 'string', 'maxLength' => 32],
@@ -6561,9 +6564,11 @@ final class ActionsToolProvider implements ExecutableAiToolProvider
             'materials' => collect($details['materials'] ?? [])
                 ->take(50)
                 ->map(fn (object $material): array => [
+                    'selector_id' => (int) ($material->id ?? 0),
                     'product_name' => $label($material->product_name ?? ''),
                     'sku' => $label($material->sku ?? '', 100),
                     'required_quantity' => $this->fixedDecimal($material->required_quantity ?? '0'),
+                    'reserved_quantity' => $this->fixedDecimal($material->reserved_quantity ?? '0'),
                     'consumed_quantity' => $this->fixedDecimal($material->consumed_quantity ?? '0'),
                     'scrap_quantity' => $this->fixedDecimal($material->scrap_quantity ?? '0'),
                     'remaining_required_quantity' => $this->fixedDecimal($material->remaining_required_quantity ?? '0'),
@@ -6573,6 +6578,7 @@ final class ActionsToolProvider implements ExecutableAiToolProvider
             'operations' => collect($details['operations'] ?? [])
                 ->take(50)
                 ->map(fn (object $operation): array => [
+                    'selector_id' => (int) ($operation->id ?? 0),
                     'sequence' => max(0, (int) ($operation->sequence ?? 0)),
                     'name' => $label($operation->name ?? ''),
                     'status' => $label($operation->status ?? '', 32),

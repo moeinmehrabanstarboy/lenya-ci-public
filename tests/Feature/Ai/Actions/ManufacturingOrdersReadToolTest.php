@@ -2,6 +2,7 @@
 
 namespace Tests\Feature\Ai\Actions;
 
+use App\Ai\Actions\ActionLifecycleService;
 use App\Ai\Actions\ActionsServiceProvider;
 use App\Ai\Actions\ToolRegistry;
 use App\Models\Plan;
@@ -64,6 +65,12 @@ class ManufacturingOrdersReadToolTest extends TestCase
             'code' => 'AI-READER-WH',
             'name' => 'انبار آزمون دستیار',
         ]);
+        $centerId = $manufacturing->storeWorkCenter($workspace->getKey(), $owner, [
+            'name' => 'مرکز مونتاژ آزمون',
+            'minutes_per_shift' => 480,
+            'shifts_per_day' => 1,
+            'idempotency_key' => 'ai-reader-work-center-000001',
+        ]);
         $bomId = $manufacturing->storeBom($workspace->getKey(), $owner, [
             'product_id' => $finishedProductId,
             'output_quantity' => '1.0000',
@@ -77,6 +84,14 @@ class ManufacturingOrdersReadToolTest extends TestCase
                 'supply_mode' => 'stock',
             ]],
             'idempotency_key' => 'ai-reader-bom-create-000001',
+        ]);
+        $manufacturing->addBomOperation($workspace->getKey(), $owner, $bomId, [
+            'work_center_id' => $centerId,
+            'name' => 'مونتاژ نهایی',
+            'standard_minutes' => '30',
+            'labor_rate' => '0',
+            'overhead_rate' => '0',
+            'idempotency_key' => 'ai-reader-bom-operation-000001',
         ]);
         $manufacturing->approveBom($workspace->getKey(), $owner, $bomId);
 
@@ -113,9 +128,66 @@ class ManufacturingOrdersReadToolTest extends TestCase
         $this->assertCount(1, $details['materials']);
         $this->assertSame('کالای ماده اولیه آزمون', $details['materials'][0]['product_name']);
         $this->assertSame('2.0000', $details['materials'][0]['required_quantity']);
+        $this->assertGreaterThan(0, $details['materials'][0]['selector_id']);
+        $this->assertSame('0.0000', $details['materials'][0]['reserved_quantity']);
+        $this->assertCount(1, $details['operations']);
+        $this->assertGreaterThan(0, $details['operations'][0]['selector_id']);
         $this->assertArrayNotHasKey('costs', $details);
         $this->assertArrayNotHasKey('operators', $details);
         $this->assertArrayNotHasKey('events', $details);
+
+        $writeCases = [
+            ['manufacturing.production_order.schedule', [
+                'order_id' => $orderId,
+                'start_on' => today()->addDay()->toDateString(),
+            ]],
+            ['manufacturing.production_order.materials.reserve', ['order_id' => $orderId]],
+            ['manufacturing.production_order.transition', ['order_id' => $orderId, 'action' => 'start']],
+            ['manufacturing.production_order.complete', ['order_id' => $orderId]],
+            ['manufacturing.production_order.material.consume', [
+                'order_id' => $orderId,
+                'material_id' => $details['materials'][0]['selector_id'],
+                'quantity' => '1.0000',
+            ]],
+            ['manufacturing.production_order.output.record', ['order_id' => $orderId, 'quantity' => '1.0000']],
+            ['manufacturing.production_order.operation.transition', [
+                'order_id' => $orderId,
+                'operation_id' => $details['operations'][0]['selector_id'],
+                'action' => 'start',
+            ]],
+        ];
+
+        $actions = app(ActionLifecycleService::class);
+        foreach ($writeCases as $index => [$toolKey, $arguments]) {
+            $preview = $actions->createPreview(
+                $toolKey,
+                $arguments,
+                'manufacturing-order-action-preview-'.str_pad((string) $index, 4, '0', STR_PAD_LEFT),
+                $context,
+            );
+            $this->assertSame('pending_approval', $preview->status);
+        }
+
+        $this->assertSame('planned', DB::table('manufacturing_production_orders')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('id', $orderId)
+            ->value('status'));
+        $this->assertSame(0, DB::table('manufacturing_material_reservations')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('production_order_id', $orderId)
+            ->count());
+        $this->assertSame(0, DB::table('manufacturing_material_issues')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('production_order_id', $orderId)
+            ->count());
+        $this->assertSame(0, DB::table('manufacturing_production_outputs')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('production_order_id', $orderId)
+            ->count());
     }
 
     public function test_manufacturing_reference_reads_return_bounded_model_only_selectors(): void
@@ -279,7 +351,10 @@ class ManufacturingOrdersReadToolTest extends TestCase
                 'user' => $owner,
                 'tenant' => $tenant,
                 'workspace' => $workspace,
-                'request_id' => 'manufacturing-owner-request',
+                'tenant_id' => (int) $tenant->getKey(),
+            'workspace_id' => (int) $workspace->getKey(),
+            'conversation_scope' => 'workspace',
+            'request_id' => 'manufacturing-owner-request',
             ],
         ];
     }

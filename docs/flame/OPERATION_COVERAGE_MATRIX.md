@@ -36,7 +36,7 @@ Never create an unrestricted route dispatcher, SQL executor, shell executor, or 
 | Hospitality | Hotel overview and bounded room/rate/reservation/stay/housekeeping reads | Approval-gated room-type, room and rate creation plus housekeeping task create/assign/transition. Hotel reservation create/date change/cancel, check-in/out, folio items, deposits and settlement remain human-controlled. Guest identity/contact/private notes and payment details stay protected. |
 | Restaurant | Restaurant overview and bounded menu/table/order/reservation/inventory reads | Approval-gated menu category/item/modifier creation and item update, reversible menu state, modifier-group attachment, dining area/table create/update/status, pending reservation/waitlist creation, waitlist ready/cancelled transition, non-terminal kitchen progression, reservation confirmation with compatible table assignment and arrival within the scheduled window. Order completion/cancellation, reservation cancellation/no-show, bills, settlement and payments remain human-controlled. |
 | Gaming center | Gaming overview and bounded station/session/catalog reads plus aggregate reports (maximum 93 days) | Approval-gated station create/update/status, branch tariff create/update/status, time-package and catalog-service creation, pending reservation create/confirm/arrival, and waitlist create plus waiting → ready → assigned. Session start/end, bill/payment/settlement, cancellation/no-show, result correction and service attachment remain human-controlled. |
-| Manufacturing | Bounded `manufacturing.reference_data.read` directories for active products, accessible warehouses, work centers, work stations and BOMs; production-order list and bounded `manufacturing.order.details.read` (materials and operation progress, capped at 50; no operator identities or finance fields) | Approval-gated work-center/station setup and BOM drafts. Production-order creation, reservation/scheduling/transitions, costing policy/ledger mapping, material consumption, output/WIP issue/reversal, time logs and direct costs remain unavailable unless a dedicated registered approval-gated tool is added. |
+| Manufacturing | Bounded reference selectors, production-order list and detail (including model-only material/operation selectors and reserved quantities), material progress and operation progress | Approval-gated work-center/station setup, BOM and planned-order drafts, capacity-aware scheduling, material reservation, start/pause/resume, material consumption, production output, operation transitions and finance-gated completion, all connected to ManufacturingService. | Cancellation, WIP reversal, direct costs, time logs, BOM approval and costing/ledger policy changes remain human-controlled. Material consumption, output and completion require finance.manage in addition to manufacturing.manage. |
 | Project accounting | Project list, bounded project details and period report; daily logs, progress-report summaries and stage-level details; WBS revision/stage history; finance-gated contract and valuation summaries; document metadata only | Project creation, daily logs, WBS stage/revision drafts and progress-report submission/review; contract and valuation drafts remain approval-gated. Contract signature, WBS/progress approvals remain role-gated; ledger posting, valuation approval/settlement, guarantees and payment remain human-controlled. |
 | Payroll and HR | Bounded payroll-run read and privacy-preserving time-entry aggregates (counts/minutes by type/status only) | Employees, contracts/revisions/termination, rule sets, periods, time entries, corrections, run calculation/approval/posting and payslip data. Payroll PII and compensation require field-level output policy and independent reviewer checks. |
 | Tax and fiscal memory | Bounded tax submission status read | Fiscal memory/credential lifecycle, taxpayer and schema verification, invoice snapshots/revisions, dispatch/reconciliation/cancellation. Secrets, certificate material and legally binding submissions remain human-controlled unless a dedicated secure policy is approved. |
@@ -88,15 +88,23 @@ Project budget remains metadata; stages and contracts are draft-only. WBS approv
 
 ## Newly exposed Manufacturing writes
 
-| Tool key | Domain service | Permission | Approval |
+| Tool key | Backing domain service | Required permission | Approval |
 |---|---|---|---|
-| `manufacturing.work_center.create` | `ManufacturingService::storeWorkCenter` | `manufacturing.manage` | Required |
-| `manufacturing.work_station.create` | `ManufacturingService::storeWorkStation` | `manufacturing.manage` | Required |
-| `manufacturing.bom.draft.create` | `ManufacturingService::storeBom` | `manufacturing.manage` | Required |
-| `manufacturing.production_order.draft.create` | `ManufacturingService::createProductionOrder` | `manufacturing.manage` | Required |
+| manufacturing.work_center.create | ManufacturingService::storeWorkCenter | manufacturing.manage | Required |
+| manufacturing.work_station.create | ManufacturingService::storeWorkStation | manufacturing.manage | Required |
+| manufacturing.bom.draft.create | ManufacturingService::storeBom | manufacturing.manage | Required |
+| manufacturing.production_order.draft.create | ManufacturingService::createProductionOrder | manufacturing.manage | Required |
+| manufacturing.production_order.schedule | ManufacturingService::planOrderSchedule | manufacturing.manage | Required |
+| manufacturing.production_order.materials.reserve | ManufacturingService::reserveMaterials | manufacturing.manage | Required |
+| manufacturing.production_order.transition | ManufacturingService::transitionOrder (start, pause, resume) | manufacturing.manage | Required |
+| manufacturing.production_order.complete | ManufacturingService::transitionOrder (complete) | manufacturing.manage, finance.manage | Required |
+| manufacturing.production_order.material.consume | ManufacturingService::consumeMaterial | manufacturing.manage, finance.manage | Required |
+| manufacturing.production_order.output.record | ManufacturingService::recordOutput | manufacturing.manage, finance.manage | Required |
+| manufacturing.production_order.operation.transition | ManufacturingService::updateOperationStatus | manufacturing.manage | Required |
 
-Production orders are planned only. BOM approval, material reservation/consumption, WIP posting and output recording remain separate risk-gated operations.
+Each action is a distinct approval-gated run. The lifecycle recomputes the preview before execution and invalidates approval when the preview snapshot changes. The domain service remains authoritative for current status, branch access, stock, capacity, quantity, idempotency and WIP validation. The detail-read tool exposes material/operation selectors only to the model for exact same-order follow-up calls.
 
+Cancellation, WIP reversal, direct costs, employee time logs, BOM approval and costing/ledger settings remain unavailable through Flame.
 ## Newly exposed Hospitality, Restaurant and Gaming configuration writes
 
 | Tool key | Domain service | Permission | Approval |
@@ -403,7 +411,7 @@ The Budgets page now supports active expense-category lookup, approval-gated bud
 
 ## Exact provider inventory reconciliation — 2026-12-18
 
-The registered provider source now contains **127 distinct model-facing tool keys**, of which **82 are approval-gated business writes**: ActionsToolProvider 41 (29 read / 12 write); SharedOperationsActionToolProvider 22 writes; VerticalOperationsActionToolProvider 36 writes; ProjectAccountingActionToolProvider 3 writes; ManufacturingActionToolProvider 4 writes; LoyaltyActionToolProvider 4 writes; PayrollActionToolProvider 2 (1 read / 1 write); PersonalFinanceReadToolProvider 1; PersonalFinancePageReadToolProvider 6; VerticalOperationsReadToolProvider 5 (3 module summaries, 1 generic record read, 1 Gaming reports read); LoyaltyReadToolProvider 1; FormsToolProvider 1; NavigationToolProvider 1. Counts represent distinct model-facing keys, not per-user availability; `forms.draft.create` is a temporary draft rather than a business write.
+The registered provider source now contains **135 distinct model-facing tool keys**, of which **90 are approval-gated business writes**: ActionsToolProvider 41; SharedOperationsActionToolProvider 22 writes; VerticalOperationsActionToolProvider 36 writes; ProjectAccountingActionToolProvider 3 writes; ManufacturingActionToolProvider 11 writes; LoyaltyActionToolProvider 4 writes; PayrollActionToolProvider 2 (1 read / 1 write); PersonalFinanceReadToolProvider 1; PersonalFinancePageReadToolProvider 6; VerticalOperationsReadToolProvider 5 (3 module summaries, 1 generic record read, 1 Gaming reports read); LoyaltyReadToolProvider 1; FormsToolProvider 1; NavigationToolProvider 1; WorkflowSequenceToolProvider 1 approval-gated write. Counts represent registered source keys, not per-user availability; forms.draft.create remains a temporary draft rather than a business write. Counts represent distinct model-facing keys, not per-user availability; `forms.draft.create` is a temporary draft rather than a business write.
 
 
 ## Financial category configuration — 2026-12-18
