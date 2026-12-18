@@ -940,3 +940,43 @@ Each action uses strict input schemas, requires expected revision and reason, pr
 6. Keep PR #166 Draft and unmerged. Do not touch `development` or `main`; the 374-commit behind divergence requires explicit integration planning and user approval.
 
 **Status:** reservation/waitlist page reads and Restaurant menu/floor reads are implemented and exact-head SQLite, MySQL 8.4 and security validation pass. Full page/capability coverage remains incomplete; the next tranche is safe Store and Workspace page reads.
+
+
+## Resume update — Store reference intelligence and exact-head CI repair (2026-12-17)
+
+### Repository and branch
+- Work continues on feature/flame-full-application-intelligence.
+- Code/test candidate before this checkpoint update: 787deaaf64f314caa0946028056f96df9d0fe31d.
+- The branch remains divergent from current development: 250 commits ahead / 374 behind at the last comparison. No rebase, merge or PR transition was performed.
+- main remains unchanged; do not modify it.
+
+### Implemented in this tranche
+- Added StoreCatalogExtensionService::referenceData, a dedicated read-only query path that reuses the existing trusted tenant/workspace membership and branch visibility guard.
+- Added store.reference_data.read to ActionsToolProvider, requiring operations.view and the Store profile. It returns at most 100 active branches, accessible active warehouses, active product categories and active measurement units.
+- The response is an explicit field allowlist. It excludes customer identities/contact data, order records, inventory balances/movements, price lists and financial fields.
+- Extended ToolProviderIntegrationTest to validate the reference-data response bounds and deny sensitive fields.
+- Corrected the existing variant integration expectation to match the actual stored attribute value (آبی, not the display label رنگ آبی). No production behavior was changed for that test correction.
+
+### CI evidence and current status
+- The preceding exact candidate fa3f9d0a709207a5262b1d420ada764400a7e7ae exposed one test-only assertion mismatch: SQLite full suite 1,274 tests, 1 failure, 13 skipped; MySQL 8.4 suite 1,272 passed, 1 failed, 1 skipped. Both failures expected رنگ آبی but the stored attribute value was آبی.
+- Security audit on that preceding candidate succeeded.
+- The expectation was corrected in the new code/test candidate; the new reference-data test was added.
+- Exact-candidate runs for code/test SHA 787deaaf64f314caa0946028056f96df9d0fe31d: tests run 50188377345 pending, MySQL 8.4 run 50188377630 in progress, security audit 50188377657 queued at last poll.
+- Do not claim this tranche green until all exact-head SQLite, MySQL, security, static quality, frontend contract/build and browser checks complete successfully.
+
+### Updated coverage accounting
+- ActionsToolProvider now has 20 definitions (17 read / 3 write).
+- The aggregate source-level catalog is updated to 80 keys / 57 executable writes. The new tool is read-only and does not increase write count.
+- PAGE_CAPABILITY_INVENTORY.md, ACTION_CATALOG.md and OPERATION_COVERAGE_MATRIX.md now record this tranche.
+- The overall page inventory remains 131 route-page modules; this is not full page-operation coverage.
+
+### Next work
+1. Poll the exact-head CI; inspect and fix only evidence-backed failures.
+2. Continue Store read coverage by reviewing purchase/sales order visibility and financial/customer field permissions before exposing any additional fields.
+3. Reconcile Store write operations with the existing approval lifecycle; keep posting, refunds, settlement and cash movement withheld until separately reviewed.
+4. Continue page-by-page reconciliation for Workspace, personal finance, accounting, payroll, tax, integrations, manufacturing, projects, loyalty, hospitality, restaurant, gaming and admin/Growth.
+5. Keep high-impact financial, credential, destructive, legal/fiscal and external-message operations user-controlled until dedicated safeguards are in place.
+6. Keep the Flame visual/animation/microphone/launcher unchanged.
+7. Keep PR #166 Draft and unmerged. Do not merge or rebase without explicit authorization.
+
+**Status:** Store reference data is implemented but exact-head validation is pending. Full application capability coverage remains incomplete.
