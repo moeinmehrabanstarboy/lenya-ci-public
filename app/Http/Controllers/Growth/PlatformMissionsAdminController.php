@@ -24,7 +24,7 @@ use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
 use Inertia\Inertia;
 use Inertia\Response;
-use Symfony\Component\HttpFoundation\StreamedResponse;
+use Symfony\Component\HttpFoundation\Response as SymfonyResponse;
 use Throwable;
 
 final class PlatformMissionsAdminController extends Controller
@@ -390,7 +390,7 @@ final class PlatformMissionsAdminController extends Controller
         ]);
     }
 
-    public function downloadEvidence(Request $request, UserMissionProgress $submission): StreamedResponse
+    public function downloadEvidence(Request $request, UserMissionProgress $submission): SymfonyResponse
     {
         $path = (string) $submission->evidence_path;
         abort_unless($path !== '' && Str::startsWith($path, 'platform-missions/evidence/') && ! str_contains($path, '..'), 404);
@@ -405,11 +405,32 @@ final class PlatformMissionsAdminController extends Controller
         $this->audit($request, 'mission.evidence_downloaded', $submission, [
             'mission_id' => $submission->platform_mission_id,
             'evidence_size_bytes' => $submission->evidence_size_bytes,
+            'access_mode' => $request->boolean('inline') ? 'inline_preview' : 'download',
         ]);
 
         $downloadName = Str::of($submission->evidence_original_name ?: 'mission-evidence')
             ->replaceMatches('/[\r\n"\\]/', '_')
             ->toString();
+
+        $mimeType = strtolower((string) $submission->evidence_mime_type);
+        $inlinePreviewAllowed = in_array($mimeType, [
+            'image/jpeg',
+            'image/png',
+            'video/mp4',
+            'video/webm',
+            'video/quicktime',
+        ], true);
+
+        if ($request->boolean('inline') && $inlinePreviewAllowed) {
+            return response($content, 200, [
+                'Content-Type' => $mimeType,
+                'Content-Disposition' => 'inline; filename="'.$downloadName.'"',
+                'Cache-Control' => 'private, no-store, max-age=0',
+                'X-Content-Type-Options' => 'nosniff',
+                'Content-Security-Policy' => "default-src 'none'; sandbox",
+                'Referrer-Policy' => 'no-referrer',
+            ]);
+        }
 
         return response()->streamDownload(
             static function () use ($content): void {
@@ -417,7 +438,7 @@ final class PlatformMissionsAdminController extends Controller
             },
             $downloadName,
             [
-                'Content-Type' => $submission->evidence_mime_type ?: 'application/octet-stream',
+                'Content-Type' => $mimeType !== '' ? $mimeType : 'application/octet-stream',
                 'Cache-Control' => 'private, no-store',
                 'X-Content-Type-Options' => 'nosniff',
             ],
