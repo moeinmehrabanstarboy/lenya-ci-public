@@ -513,3 +513,7 @@ For approved Restaurant/Gaming follow-up operations, vertical.records.read retur
 ## Restaurant modifier configuration coverage — 2026-12-18
 
 The Restaurant menu modifier group and modifier configuration actions are now integrated as approval-gated creates. `modifier_groups` read records include a model-only selector for `restaurant.modifier_group.create` follow-up; `modifiers` records include a model-only selector and parent-group selector. The assistant must never present these internal IDs to users. The page-level operation is create/read covered; update/deactivate/archive semantics remain to be audited separately.
+
+## Restaurant modifier status operations — 2026-12-18
+
+Modifier-group activation and modifier availability are now reversible, approval-gated transitions. The assistant must read the modifier group/modifier selector and revision from vertical.records.read; the domain service checks ownership, expected revision, active parent-group constraints, idempotency and audit. Hard-delete is not exposed.
