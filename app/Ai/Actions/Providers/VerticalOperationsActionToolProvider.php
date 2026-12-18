@@ -194,7 +194,7 @@ final class VerticalOperationsActionToolProvider implements ExecutableAiToolProv
             throw new AuthorizationException('The requested vertical action is unavailable.');
         }
 
-        [$actor, , $workspace] = $this->workspaceScopeOrFail($trustedContext);
+        [$actor, $tenant, $workspace] = $this->workspaceScopeOrFail($trustedContext);
         $workspaceId = (int) $workspace->getKey();
         $this->profileAccess->assertSupportsModule($workspace, $tool['module']);
         $branchId = $this->branchId($tool['service'], $workspaceId, $actor);
