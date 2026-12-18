@@ -2,7 +2,7 @@
 
 **Repository:** `moeinmehrabanstarboy/lenya-ci-public`  
 **Branch:** `feature/flame-full-application-intelligence`  
-**Inventory revision:** `9e7e320810cf2646363cd70a3097b2b7faf6b35d`  
+**Inventory revision:** `0328bdb8316baf70e33794f1ac34082f3ecb23de`  
 **Date:** 2026-12-18
 
 ## Purpose and counting
@@ -382,7 +382,7 @@ This audit maps the 19 Store page modules to routes/store-catalog.php, routes/op
 | verticals/store/suppliers/index.tsx, verticals/store/live/suppliers/index.tsx | operations parties routes → SharedOperationsController | Same privacy-safe party directory boundary; supplier contacts and bank/payment data are excluded. |
 | verticals/store/inventory/index.tsx, verticals/store/live/inventory/index.tsx | operations inventory and catalog routes → SharedOperationsController | Bounded inventory/catalog/reference reads are available. Inventory adjustment, same-branch transfer, stocktake and inventory-only purchase return use explicit preview/approval. Cross-branch transfer and valuation/cost changes are not enabled. |
 | verticals/store/products/index.tsx, verticals/store/live/products/index.tsx | store-catalog index/data/product detail → StoreCatalogExtensionController | Product catalog and safe reference data reads are available; selected product create/update/status actions use the shared approved lifecycle. Price lists and stock reservations remain UI-only. |
-| verticals/store/variants/index.tsx | product variants routes → StoreCatalogExtensionController | Bounded variant/reference reads plus approval-gated create/update/status are available. Updates/status changes require expected revision; all writes use preview, explicit approval and idempotency. Stock balances, movements, price lists and hard-delete remain excluded. |
+| verticals/store/variants/index.tsx | product variants routes → StoreCatalogExtensionController | Bounded variant/reference reads plus approval-gated create/update/status are available only in matching Store workspace profiles. Updates/status changes require expected revision; all writes use preview, explicit approval and idempotency. Stock balances, movements, price lists and hard-delete remain excluded. |
 | verticals/store/sales/index.tsx, verticals/store/live/sales/index.tsx | operations sales routes → SharedOperationsController | Sales order status and bounded line detail reads are available. Draft sale preparation is approval-gated where catalogued; posting, POS posting, sale returns and financial settlement remain human-only. |
 | verticals/store/purchases/index.tsx, verticals/store/live/purchases/index.tsx | operations purchasing routes → SharedOperationsController | Purchase status and bounded line detail reads are available. Draft purchase preparation and inventory-only purchase return are approval-gated. Receipt is withheld because the domain method also creates a payable and queues notifications; payment is human-only. |
 | verticals/store/live/orders/index.tsx | operations sales/purchasing routes → SharedOperationsController | Bounded sales/purchase status and line reads only; order posting, external notifications and settlement are not exposed. |
