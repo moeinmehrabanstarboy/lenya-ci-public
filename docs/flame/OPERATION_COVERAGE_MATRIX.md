@@ -412,7 +412,7 @@ The Budgets page now supports active expense-category lookup, approval-gated bud
 
 ## Exact provider inventory reconciliation — 2026-12-18
 
-The registered provider source now contains **136 distinct model-facing tool keys**, of which **91 are approval-gated business writes**: ActionsToolProvider 41; SharedOperationsActionToolProvider 22 writes; VerticalOperationsActionToolProvider 36 writes; ProjectAccountingActionToolProvider 3 writes; ManufacturingActionToolProvider 11 writes; LoyaltyActionToolProvider 4 writes; PayrollActionToolProvider 2 (1 read / 1 write); PersonalFinanceReadToolProvider 1; PersonalFinancePageReadToolProvider 6; VerticalOperationsReadToolProvider 5 (3 module summaries, 1 generic record read, 1 Gaming reports read); LoyaltyReadToolProvider 1; FormsToolProvider 1; NavigationToolProvider 1; WorkflowSequenceToolProvider 1 approval-gated write. Counts represent registered source keys, not per-user availability; forms.draft.create remains a temporary draft rather than a business write. Counts represent distinct model-facing keys, not per-user availability; `forms.draft.create` is a temporary draft rather than a business write.
+The registered provider source now contains **137 distinct model-facing tool keys**, of which **91 are approval-gated business writes**: ActionsToolProvider 41; SharedOperationsActionToolProvider 22 writes; VerticalOperationsActionToolProvider 36 writes; ProjectAccountingActionToolProvider 3 writes; ManufacturingActionToolProvider 11 writes; LoyaltyActionToolProvider 4 writes; PayrollActionToolProvider 2 (1 read / 1 write); PersonalFinanceReadToolProvider 1; PersonalFinancePageReadToolProvider 6; VerticalOperationsReadToolProvider 5 (3 module summaries, 1 generic record read, 1 Gaming reports read); LoyaltyReadToolProvider 1; FormsToolProvider 1; NavigationToolProvider 1; WorkflowSequenceToolProvider 1 approval-gated write. Counts represent registered source keys, not per-user availability; forms.draft.create remains a temporary draft rather than a business write. Counts represent distinct model-facing keys, not per-user availability; `forms.draft.create` is a temporary draft rather than a business write.
 
 
 ## Financial category configuration — 2026-12-18
@@ -512,3 +512,11 @@ The cross-page workflow tool can coordinate only registered, available, approval
 ## Project progress report stage detail
 
 `projects.progress.report.details.read` accepts a project selector and progress-report selector already returned by authorized project reads. It reuses the project service's tenant/workspace/branch authorization, verifies that the report belongs to that project, and returns at most 50 stage items. Submitter/approver identities and database ownership fields are omitted; financial progress fields are independently gated by `finance.view`.
+
+
+## Workspace ledger entries read — 2026-12-18
+
+- Added finance.ledger.entries.read as a read-only Workspace tool, backed by ReadWorkspaceLedgerEntries and the same FinancialAccountAuthorization checks used by WorkspaceLedgerController.
+- The service enforces finance.view, active Tenant/Workspace membership, authorized branch scope and account branch access. It applies date, entry type, branch, account and text filters; the date range is capped at 93 days and the result at 30 entries, with up to 40 lines per entry.
+- Output returns amount/currency/type/description/time and debit/credit labels only. It excludes entry/line/creator/Tenant/Workspace IDs, reversal IDs, idempotency keys and hashes. Account and cost-center labels are hidden when outside the user's branch scope.
+- The tool does not post, update, reverse, settle, import or reconcile. Those remain distinct human-operated workflows.
