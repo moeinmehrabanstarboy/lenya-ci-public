@@ -1645,6 +1645,50 @@ final class ActionsToolProvider implements ExecutableAiToolProvider
                     ],
                 ],
             ],
+            [
+                'key' => 'operations.cash.shifts.read',
+                'version' => '1.0.0',
+                'description' => 'Read a bounded list of cash-shift operational statuses in the active workspace. Requires finance.view; SharedOperationsService rechecks membership and branch visibility. Only status and shift timing are returned; cash amounts, account IDs, operator identities and transaction details are excluded.',
+                'operation' => 'read',
+                'permissions' => ['finance.view'],
+                'scope' => 'workspace',
+                'sensitivity' => 'financial_operational',
+                'requires_approval' => false,
+                'timeout_ms' => 12_000,
+                'rate_limit_per_minute' => 8,
+                'idempotency' => 'not_required',
+                'input_schema' => [
+                    'type' => 'object',
+                    'additionalProperties' => false,
+                    'required' => [],
+                    'properties' => [],
+                ],
+                'output_schema' => [
+                    'type' => 'object',
+                    'additionalProperties' => false,
+                    'required' => ['workspace_name', 'total', 'truncated', 'shifts'],
+                    'properties' => [
+                        'workspace_name' => ['type' => 'string', 'maxLength' => 180],
+                        'total' => ['type' => 'integer', 'minimum' => 0],
+                        'truncated' => ['type' => 'boolean'],
+                        'shifts' => [
+                            'type' => 'array',
+                            'maxItems' => 20,
+                            'items' => [
+                                'type' => 'object',
+                                'additionalProperties' => false,
+                                'required' => ['status', 'opened_at', 'closed_at', 'elapsed_seconds'],
+                                'properties' => [
+                                    'status' => ['type' => 'string', 'maxLength' => 24],
+                                    'opened_at' => ['type' => 'string', 'maxLength' => 40],
+                                    'closed_at' => ['type' => 'string', 'maxLength' => 40],
+                                    'elapsed_seconds' => ['type' => 'integer', 'minimum' => 0],
+                                ],
+                            ],
+                        ],
+                    ],
+                ],
+            ],
         ];
 
         if ($trustedContext !== []) {
@@ -1699,6 +1743,7 @@ final class ActionsToolProvider implements ExecutableAiToolProvider
             'workspace.branches.read' => $this->previewWorkspaceBranches($trustedContext),
             'workspace.branch.staff.read' => $this->previewWorkspaceBranchStaff($arguments, $trustedContext),
             'operations.party.directory.read' => $this->previewOperationsPartyDirectory($arguments, $trustedContext),
+            'operations.cash.shifts.read' => $this->previewOperationsCashShifts($trustedContext),
             'workspace.branch.update' => $this->previewWorkspaceBranchUpdate($arguments, $trustedContext),
             default => throw new InvalidArgumentException('Unknown or unavailable tool.'),
         };
@@ -2614,6 +2659,44 @@ final class ActionsToolProvider implements ExecutableAiToolProvider
             'truncated' => $total > count($recentRuns),
             'status_counts' => $statusCounts,
             'recent_runs' => $recentRuns,
+        ];
+    }
+
+    /** @param array<string, mixed> $trustedContext
+     * @return array<string, mixed>
+     */
+    private function previewOperationsCashShifts(array $trustedContext): array
+    {
+        [$actor, , $workspace] = $this->trustedModels($trustedContext);
+        $this->assertCurrentWorkspace($workspace);
+
+        $data = $this->sharedOperations->pageData(
+            (int) $workspace->getKey(),
+            $actor,
+            'sales',
+        );
+        $paginator = data_get($data, 'records.shifts');
+
+        if (! $paginator instanceof \Illuminate\Contracts\Pagination\LengthAwarePaginator) {
+            throw new RuntimeUnavailableException('cash_shift_read_unavailable');
+        }
+
+        $shifts = $paginator->getCollection()
+            ->take(20)
+            ->map(static fn (object $shift): array => [
+                'status' => mb_substr((string) ($shift->status ?? ''), 0, 24, 'UTF-8'),
+                'opened_at' => mb_substr((string) ($shift->opened_at ?? ''), 0, 40, 'UTF-8'),
+                'closed_at' => mb_substr((string) ($shift->closed_at ?? ''), 0, 40, 'UTF-8'),
+                'elapsed_seconds' => max(0, (int) ($shift->elapsed_seconds ?? 0)),
+            ])
+            ->values()
+            ->all();
+
+        return [
+            'workspace_name' => (string) $workspace->name,
+            'total' => (int) $paginator->total(),
+            'truncated' => (int) $paginator->total() > count($shifts),
+            'shifts' => $shifts,
         ];
     }
 
