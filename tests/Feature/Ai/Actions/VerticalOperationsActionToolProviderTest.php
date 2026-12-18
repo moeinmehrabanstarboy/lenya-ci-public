@@ -864,6 +864,69 @@ final class VerticalOperationsActionToolProviderTest extends TestCase
     }
 
 
+    public function test_gaming_branch_tariff_update_and_status_are_approved_revision_checked_and_readable(): void
+    {
+        [$owner, $tenant, $workspace, $branch, $context] = $this->createBusinessContext('gaming_center');
+        $currency = (string) DB::table('organizations')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->value('currency');
+        $lifecycle = app(ActionLifecycleService::class);
+        $create = $lifecycle->createPreview(
+            'gaming.tariff.create',
+            ['name' => 'تعرفه آزمایشی', 'device_type' => 'playstation', 'rate_amount' => '60000', 'billing_unit_minutes' => 30, 'minimum_units' => 1, 'currency' => $currency],
+            'gaming-tariff-create-lifecycle-0001',
+            $context,
+        );
+        $lifecycle->approve((string) $create->public_id, (string) $create->snapshot_hash, $context);
+        $created = $lifecycle->execute((string) $create->public_id, (string) $create->snapshot_hash, $context);
+        $this->assertSame('completed', $created->status);
+        $tariffId = (int) $created->result['record_id'];
+
+        $read = app(\App\Ai\Actions\Providers\VerticalOperationsReadToolProvider::class);
+        $records = $read->preview('vertical.records.read', ['module' => 'gaming', 'section' => 'catalog', 'limit' => 30], $context)['records'];
+        $tariff = collect($records)->firstWhere('selector_id', $tariffId);
+        $this->assertNotNull($tariff);
+        $this->assertSame((int) $branch->getKey(), $tariff['branch_id']);
+
+        $update = $lifecycle->createPreview(
+            'gaming.tariff.update',
+            ['tariff_id' => $tariffId, 'expected_revision' => $tariff['revision'], 'name' => 'تعرفه ویرایش‌شده', 'device_type' => 'playstation', 'rate_amount' => '75000', 'billing_unit_minutes' => 30, 'minimum_units' => 2, 'currency' => $currency],
+            'gaming-tariff-update-lifecycle-0001',
+            $context,
+        );
+        $lifecycle->approve((string) $update->public_id, (string) $update->snapshot_hash, $context);
+        $updated = $lifecycle->execute((string) $update->public_id, (string) $update->snapshot_hash, $context);
+        $this->assertSame('completed', $updated->status);
+        $this->assertDatabaseHas('gaming_tariffs', [
+            'id' => $tariffId,
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $workspace->getKey(),
+            'branch_id' => $branch->getKey(),
+            'name' => 'تعرفه ویرایش‌شده',
+            'rate_amount' => '75000.0000',
+            'minimum_units' => 2,
+            'revision' => $tariff['revision'] + 1,
+        ]);
+
+        $records = $read->preview('vertical.records.read', ['module' => 'gaming', 'section' => 'catalog', 'limit' => 30], $context)['records'];
+        $tariff = collect($records)->firstWhere('selector_id', $tariffId);
+        $status = $lifecycle->createPreview(
+            'gaming.tariff.status.set',
+            ['tariff_id' => $tariffId, 'expected_revision' => $tariff['revision'], 'next_status' => 'inactive'],
+            'gaming-tariff-status-lifecycle-0001',
+            $context,
+        );
+        $lifecycle->approve((string) $status->public_id, (string) $status->snapshot_hash, $context);
+        $deactivated = $lifecycle->execute((string) $status->public_id, (string) $status->snapshot_hash, $context);
+        $this->assertSame('completed', $deactivated->status);
+        $this->assertDatabaseHas('gaming_tariffs', ['id' => $tariffId, 'is_active' => false, 'revision' => $tariff['revision'] + 1]);
+
+        $records = $read->preview('vertical.records.read', ['module' => 'gaming', 'section' => 'catalog', 'limit' => 30], $context)['records'];
+        $inactiveTariff = collect($records)->firstWhere('selector_id', $tariffId);
+        $this->assertNotNull($inactiveTariff, 'Managers must be able to read inactive tariffs to reactivate them safely.');
+        $this->assertFalse($inactiveTariff['is_active']);
+    }
     public function test_gaming_station_update_and_status_are_revision_checked_and_approved(): void
     {
         [$owner, $tenant, $workspace, $branch, $context] = $this->createBusinessContext('gaming_center');
