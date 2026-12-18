@@ -14,6 +14,7 @@ use App\Services\Workspaces\CreateBusinessWorkspace;
 use App\Support\Tenancy\CurrentTenant;
 use App\Support\Workspaces\CurrentWorkspace;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 use Tests\TestCase;
 
@@ -116,6 +117,11 @@ final class ToolProviderIntegrationTest extends TestCase
                 'track_inventory' => true,
             ],
         );
+        $parentSku = (string) DB::table('operations_products')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('id', $parentProductId)
+            ->value('sku');
         app(StoreCatalogExtensionService::class)->createVariant(
             $workspace->getKey(),
             $parentProductId,
@@ -245,7 +251,7 @@ final class ToolProviderIntegrationTest extends TestCase
             $this->assertSame(1, $orderDetail['total_items']);
             $this->assertCount(1, $orderDetail['items']);
             $this->assertSame('محصول پایه آزمون', $orderDetail['items'][0]['product_name']);
-            $this->assertSame('STORE-PARENT-001', $orderDetail['items'][0]['sku']);
+            $this->assertSame($parentSku, $orderDetail['items'][0]['sku']);
             $this->assertSame('عدد', $orderDetail['items'][0]['unit']);
             $this->assertEquals($kind === 'sales' ? 2.0 : 3.0, (float) $orderDetail['items'][0]['quantity']);
 
