@@ -2,7 +2,8 @@
 
 namespace Tests\Feature\Ai\Actions;
 
-use App\Ai\Core\Extensions\AiExtensionRegistry;
+use App\Ai\Actions\ActionsServiceProvider;
+use App\Ai\Actions\ToolRegistry;
 use App\Models\AiConversation;
 use App\Models\Plan;
 use App\Models\User;
@@ -18,6 +19,14 @@ use Tests\TestCase;
 final class FinancialAccountDirectoryReadToolTest extends TestCase
 {
     use RefreshDatabase;
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+        app()->instance(CurrentTenant::class, new CurrentTenant);
+        app()->instance(CurrentWorkspace::class, new CurrentWorkspace);
+        app()->register(ActionsServiceProvider::class);
+    }
 
     public function test_financial_account_directory_is_bounded_and_excludes_bank_reference_fields(): void
     {
@@ -70,12 +79,11 @@ final class FinancialAccountDirectoryReadToolTest extends TestCase
             'workspace' => $workspace,
         ];
 
-        $extensions = app(AiExtensionRegistry::class);
-        $keys = array_column($extensions->toolDefinitions($context), 'key');
+        $registry = app(ToolRegistry::class);
+        $keys = array_column($registry->availableTo($context), 'key');
         $this->assertContains('finance.accounts.read', $keys);
 
-        $preview = $extensions->preview('finance.accounts.read', [], $context);
-        $result = $preview['result'];
+        $result = $registry->preview('finance.accounts.read', [], $context);
 
         $this->assertSame(1, $result['total']);
         $this->assertFalse($result['truncated']);
