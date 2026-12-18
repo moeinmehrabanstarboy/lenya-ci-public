@@ -146,6 +146,9 @@ final class ToolProviderIntegrationTest extends TestCase
         $extensions = app(AiExtensionRegistry::class);
         $keys = array_column($extensions->toolDefinitions($context), 'key');
         $this->assertContains('store.variants.read', $keys);
+        $this->assertGreaterThan(32, count($keys));
+        $this->assertContains('operations.purchase.draft.create', $keys);
+        $this->assertContains('operations.inventory.stocktake.record', $keys);
 
         $preview = $extensions->preview('store.variants.read', [
             'product_id' => $parentProductId,
