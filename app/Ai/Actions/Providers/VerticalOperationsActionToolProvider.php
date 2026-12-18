@@ -14,6 +14,7 @@ use App\Support\Workspaces\CurrentWorkspace;
 use App\Support\Workspaces\WorkspaceProfileAccess;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Database\Eloquent\ModelNotFoundException;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 use Symfony\Component\HttpKernel\Exception\HttpExceptionInterface;
 
