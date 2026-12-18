@@ -2683,7 +2683,7 @@ final class ActionsToolProvider implements ExecutableAiToolProvider
                 'status' => $label($order->status ?? '', 32),
                 'schedule_status' => in_array(
                     $order->schedule_status ?? null,
-                    ['not_scheduled', 'late', 'early', 'on_time', 'overdue, 'on_track'],
+                    ['not_scheduled', 'late', 'early', 'on_time', 'overdue', 'on_track'],
                     true,
                 ) ? $order->schedule_status : 'not_scheduled',
                 'planned_finish_on' => $label($order->planned_finish_on ?? '', 10),
