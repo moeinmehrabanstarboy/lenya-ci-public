@@ -748,7 +748,7 @@ final class ActionsToolProvider implements ExecutableAiToolProvider
                                     'planned_quantity' => ['type' => 'string', 'maxLength' => 40],
                                     'produced_quantity' => ['type' => 'string', 'maxLength' => 40],
                                     'status' => ['type' => 'string', 'maxLength' => 32],
-                                    'schedule_status' => ['type' => 'string', 'enum' => ['not_scheduled', 'late', 'early', 'on_time', 'overdue', 'on_track']],
+                                    'schedule_status' => ['type' => 'string', 'enum' => ['not_scheduled', 'late', 'early', 'on_time', 'past_due_date', 'on_track']],
                                     'warehouse_name' => ['type' => 'string', 'maxLength' => 180],
                                 ],
                             ],
@@ -791,7 +791,7 @@ final class ActionsToolProvider implements ExecutableAiToolProvider
                                 'planned_quantity' => ['type' => 'string', 'maxLength' => 40],
                                 'produced_quantity' => ['type' => 'string', 'maxLength' => 40],
                                 'status' => ['type' => 'string', 'maxLength' => 32],
-                                'schedule_status' => ['type' => 'string', 'enum' => ['not_scheduled', 'late', 'early', 'on_time', 'overdue', 'on_track']],
+                                'schedule_status' => ['type' => 'string', 'enum' => ['not_scheduled', 'late', 'early', 'on_time', 'past_due_date', 'on_track']],
                                 'planned_finish_on' => ['type' => 'string', 'maxLength' => 10],
                             ],
                         ],
@@ -945,9 +945,9 @@ final class ActionsToolProvider implements ExecutableAiToolProvider
                         'due_buckets' => [
                             'type' => 'object',
                             'additionalProperties' => false,
-                            'required' => ['overdue', 'due_within_7_days', 'later'],
+                            'required' => ['past_due_date', 'due_within_7_days', 'later'],
                             'properties' => [
-                                'overdue' => ['type' => 'integer', 'minimum' => 0],
+                                'past_due_date' => ['type' => 'integer', 'minimum' => 0],
                                 'due_within_7_days' => ['type' => 'integer', 'minimum' => 0],
                                 'later' => ['type' => 'integer', 'minimum' => 0],
                             ],
@@ -2867,7 +2867,7 @@ final class ActionsToolProvider implements ExecutableAiToolProvider
                 ->values()
                 ->all(),
             'due_buckets' => [
-                'overdue' => $cheques->filter(static fn (array $cheque): bool => (string) ($cheque['due_date'] ?? '') !== ''
+                'past_due_date' => $cheques->filter(static fn (array $cheque): bool => (string) ($cheque['due_date'] ?? '') !== ''
                     && (string) $cheque['due_date'] < $today)->count(),
                 'due_within_7_days' => $cheques->filter(static fn (array $cheque): bool => (string) ($cheque['due_date'] ?? '') >= $today
                     && (string) ($cheque['due_date'] ?? '') <= $nextWeek)->count(),
@@ -3644,7 +3644,7 @@ final class ActionsToolProvider implements ExecutableAiToolProvider
                 'status' => $label($order->status ?? '', 32),
                 'schedule_status' => in_array(
                     $order->schedule_status ?? null,
-                    ['not_scheduled', 'late', 'early', 'on_time', 'overdue', 'on_track'],
+                    ['not_scheduled', 'late', 'early', 'on_time', 'past_due_date', 'on_track'],
                     true,
                 ) ? $order->schedule_status : 'not_scheduled',
                 'planned_finish_on' => $label($order->planned_finish_on ?? '', 10),
