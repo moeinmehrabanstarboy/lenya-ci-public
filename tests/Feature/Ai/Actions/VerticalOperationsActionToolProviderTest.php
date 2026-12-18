@@ -930,6 +930,7 @@ final class VerticalOperationsActionToolProviderTest extends TestCase
         $this->assertNotNull($inactiveTariff, 'Managers must be able to read inactive tariffs to reactivate them safely.');
         $this->assertFalse($inactiveTariff['is_active']);
     }
+
     public function test_gaming_station_update_and_status_are_revision_checked_and_approved(): void
     {
         [$owner, $tenant, $workspace, $branch, $context] = $this->createBusinessContext('gaming_center');
