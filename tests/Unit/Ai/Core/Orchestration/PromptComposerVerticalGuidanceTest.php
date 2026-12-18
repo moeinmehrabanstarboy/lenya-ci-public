@@ -45,5 +45,8 @@ final class PromptComposerVerticalGuidanceTest extends TestCase
         self::assertStringContainsString('hospitality.availability.read', $system);
         self::assertStringContainsString('limited to 31 nights', $system);
         self::assertStringContainsString('not a reservation or guarantee', $system);
+        self::assertStringContainsString('hospitality.calendar.availability.read', $system);
+        self::assertStringContainsString('at most 70 days', $system);
+        self::assertStringContainsString('blocked_dates', $system);
     }
 }
