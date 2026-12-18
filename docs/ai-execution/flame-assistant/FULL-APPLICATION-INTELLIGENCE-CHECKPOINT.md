@@ -1158,3 +1158,32 @@ Each action uses strict input schemas, requires expected revision and reason, pr
 6. Keep PR #166 Draft/unmerged and leave \`development\`/\`main\` untouched until explicit authorization.
 
 **Status:** broader model catalog and authorized page context are implemented; Store order detail is being expanded; latest exact-head CI is pending; full application operation coverage is not complete.
+
+
+## Resume update — Store order lines and current CI (2026-12-18)
+
+### New Store capability
+- Added `store.order.items.read`, accepting an exact visible order number and kind (`sales`/`purchases`). It resolves the order only inside the current tenant/workspace and authorized warehouse branches.
+- Output is capped at 100 lines and contains product name, SKU, unit, ordered quantity and returned quantity, plus visible order metadata. It excludes party identities/contact, unit prices, order totals, payment/financial account data and internal order IDs.
+- Prompt flow is: `store.orders.read` to identify a visible order number, then `store.order.items.read` for the selected order. No guessing or internal-ID lookup is permitted.
+- `ActionsToolProvider` now has 23 definitions (20 reads / 3 writes); aggregate static catalog is 83 keys / 57 writes.
+- Store integration coverage checks both sales and purchases and asserts sensitive-field exclusion. Quantity assertions compare numeric values to remain compatible with SQLite/MySQL decimal formatting.
+
+### Test fixture fixes after the last SQLite run
+- Run `50191190686` on syntax-fixed SHA `f16e4b...`: 1,275 tests, 11,259 assertions, 1 error, 1 failure, 13 skipped. The syntax cascade was gone.
+- Error cause: the >32-tool catalog test resolved `AiExtensionRegistry` before creating/binding its mocked trusted conversation. Fixed by assigning `$trustedContext` first.
+- Failure cause: navigation chat test used a business Workspace without a persisted profile, so the profile filter correctly omitted the Store target. Fixed the test fixture to explicitly set `commercial.retail`; no authorization rule was weakened.
+- The order-line feature and test fixes were added after those two fixture corrections. Latest code/test CI is running against `9b668d7259e15c336a110fd55034337632e87518`: tests pending, MySQL 8.4 in progress, security audit success. A separate browser validation on the preceding PromptComposer SHA `6f7ee15...` is still in progress.
+- Earlier browser/API/Assistant4 accessibility and approval lifecycle completed successfully on syntax-fixed `f16e4b...`; dependency audit also succeeded. That run does not validate Store order-line changes.
+
+### Branch / PR state
+- Latest compare: 325 commits ahead / 387 behind `development`, current development SHA `0d380039c9049e5cabeafcb65cf4c86e3da3a961`.
+- PR #166 remains Draft/open/unmerged with stale base SHA `0339f608ea3055254128e7008210a1311838a14d`. No rebase/merge; `development` and `main` untouched.
+
+### Remaining
+1. Confirm exact-head SQLite/MySQL/security/browser checks for the current tool and fixture changes.
+2. Continue page-by-page operation audit for all 131 page modules; current navigation map is 85 destinations, not full operation coverage.
+3. Measure real serialized tools+context against the configured Ollama context window before increasing payload further.
+4. Continue remaining safe Store, accounting, payroll, tax, admin/Growth, integrations and vertical reads/actions. Keep posting, payments, refunds, settlement, fiscal credentials/submission, payroll payments, external messaging, destructive actions and secret changes behind explicit approval or human-only controls.
+
+**Status:** Store order-line detail is implemented; two prior test fixture issues have been corrected; exact-head CI is pending/in progress; full application coverage remains incomplete.
