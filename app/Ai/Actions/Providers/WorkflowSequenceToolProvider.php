@@ -125,7 +125,7 @@ final class WorkflowSequenceToolProvider implements ExecutableAiToolProvider
             'output_schema' => [
                 'type' => 'object',
                 'additionalProperties' => false,
-                'required' => ['workflow_id', 'status', 'steps_total', 'steps_completed', 'steps', 'current_step'],
+                'required' => ['workflow_id', 'status', 'steps_total', 'steps_completed', 'steps', 'current_step', 'completed_effects_reversed'],
                 'properties' => [
                     'workflow_id' => ['type' => 'string', 'maxLength' => 36],
                     'status' => ['type' => 'string', 'maxLength' => 32],
@@ -148,6 +148,10 @@ final class WorkflowSequenceToolProvider implements ExecutableAiToolProvider
                             ],
                         ],
                     ],
+                    'failure_code' => ['type' => 'string', 'maxLength' => 80],
+                    'completed_at' => ['type' => 'string', 'format' => 'date-time', 'maxLength' => 40],
+                    'cancelled_at' => ['type' => 'string', 'format' => 'date-time', 'maxLength' => 40],
+                    'completed_effects_reversed' => ['type' => 'boolean'],
                     'current_step' => [
                         'type' => 'object',
                         'additionalProperties' => false,

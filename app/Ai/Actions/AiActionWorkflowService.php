@@ -770,32 +770,41 @@ final class AiActionWorkflowService
                     'snapshot_hash' => (string) $action->snapshot_hash,
                     'status' => (string) $action->status,
                     'title' => (string) ($preview['title'] ?? $current->title),
-                    'summary' => (string) ($preview['summary'] ?? ''),
+                    'summary' => mb_substr((string) ($preview['summary'] ?? ''), 0, 500, 'UTF-8'),
                     'risk' => (string) ($preview['risk'] ?? 'high'),
                     'impact' => collect($preview['impact'] ?? $preview['effects'] ?? [])
                         ->filter(static fn (mixed $item): bool => is_array($item)
                             && is_string($item['label'] ?? null)
                             && is_scalar($item['value'] ?? $item['after'] ?? $item['amount'] ?? null))
+                        ->take(32)
                         ->map(static fn (array $item): array => [
-                            'label' => $item['label'],
-                            'value' => (string) ($item['value'] ?? $item['after'] ?? $item['amount']),
+                            'label' => mb_substr($item['label'], 0, 120, 'UTF-8'),
+                            'value' => mb_substr((string) ($item['value'] ?? $item['after'] ?? $item['amount']), 0, 180, 'UTF-8'),
                         ])->values()->all(),
                 ] : null,
             ];
         }
 
-        return [
+        $result = [
             'workflow_id' => (string) $workflow->public_id,
             'status' => (string) $workflow->status,
             'steps_total' => (int) $workflow->steps_total,
             'steps_completed' => (int) $workflow->steps_completed,
             'steps' => $steps,
             'current_step' => $currentView,
-            'failure_code' => $workflow->failure_code,
-            'completed_at' => $workflow->completed_at?->toIso8601String(),
-            'cancelled_at' => $workflow->cancelled_at?->toIso8601String(),
             'completed_effects_reversed' => false,
         ];
+        if (is_string($workflow->failure_code) && $workflow->failure_code !== '') {
+            $result['failure_code'] = $workflow->failure_code;
+        }
+        if ($workflow->completed_at !== null) {
+            $result['completed_at'] = $workflow->completed_at->toIso8601String();
+        }
+        if ($workflow->cancelled_at !== null) {
+            $result['cancelled_at'] = $workflow->cancelled_at->toIso8601String();
+        }
+
+        return $result;
     }
 
     private function recordEvent(
@@ -829,6 +838,20 @@ final class AiActionWorkflowService
             || $this->currentTenant->id() !== (int) $tenant->getKey()
             || $this->currentWorkspace->id() !== (int) $workspace->getKey()) {
             throw new AuthorizationException('گردش‌کار به زمینه معتبر کاربر، سازمان و فضای کاری نیاز دارد.');
+        }
+
+        $tenantMembershipExists = DB::table('tenant_user')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('user_id', $actor->getKey())
+            ->exists();
+        $workspaceMembershipExists = $workspace->users()
+            ->whereKey($actor->getKey())
+            ->wherePivot('tenant_id', $tenant->getKey())
+            ->wherePivot('status', 'active')
+            ->exists();
+
+        if (! $tenantMembershipExists || ! $workspaceMembershipExists) {
+            throw new AuthorizationException('عضویت فعال کاربر در سازمان و فضای کاری برای دسترسی به گردش‌کار الزامی است.');
         }
 
         return [$actor, $tenant, $workspace];
