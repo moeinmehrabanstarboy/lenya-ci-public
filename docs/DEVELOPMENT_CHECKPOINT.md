@@ -143,3 +143,10 @@
 - Final contract test source correction commit: `60f00d86238430517e2ff380926cc3887f3b7513`.
 - The earlier intermediate commits are superseded by these corrections. The final implementation behavior remains the same: safe empty inbox + migration guidance when either table is missing.
 - Local execution is still unavailable here; do not treat source review as a passing test.
+
+
+### Contract assertion alignment — 2026-12-17
+
+- Adjusted the inbox contract assertion to match the controller's actual tenant-safe join alias `recipient.user_id`.
+- Updated contract test commit: `0aad9b1757844549aca156ed68363cd42e8499b1`.
+- This is a source-level correction only; no local test result is claimed.
