@@ -201,7 +201,30 @@ final class VerticalOperationsReadToolProvider implements AiToolProvider
         }
 
         if (isset($availableModules['gaming'])) {
-            $workspaceRole = DB::table('workspace_user')
+            $definitions[] = [
+                'key' => 'gaming.station.availability.read',
+                'description' => 'Read a bounded list of compatible Gaming stations for an exact future booking window and party size. Maximum booking window: 24 hours; maximum party size: 50 and maximum result count: 50. Requires an accessible Gaming branch. This is a point-in-time read, not a reservation or station hold; confirmation must recheck station status, active sessions, assigned waitlists and overlapping reservations.',
+                'operation' => 'read',
+                'requires_approval' => false,
+                'parameters' => [
+                    'type' => 'object',
+                    'additionalProperties' => false,
+                    'required' => ['starts_at', 'ends_at', 'device_type', 'party_size'],
+                    'properties' => [
+                        'starts_at' => ['type' => 'string', 'format' => 'date-time', 'description' => 'ISO-8601 datetime with timezone.'],
+                        'ends_at' => ['type' => 'string', 'format' => 'date-time', 'description' => 'ISO-8601 datetime with timezone.'],
+                        'device_type' => ['type' => 'string', 'minLength' => 2, 'maxLength' => 40],
+                        'party_size' => ['type' => 'integer', 'minimum' => 1, 'maximum' => 50],
+                        'limit' => ['type' => 'integer', 'minimum' => 1, 'maximum' => 50],
+                        'branch_name' => ['type' => 'string', 'minLength' => 1, 'maxLength' => 150],
+                        'branch_city' => ['type' => 'string', 'maxLength' => 100],
+                        'branch_province' => ['type' => 'string', 'maxLength' => 100],
+                    ],
+                ],
+            ];
+        }
+
+ = DB::table('workspace_user')
                 ->where('tenant_id', $this->tenantContext->id())
                 ->where('workspace_id', $workspace->getKey())
                 ->where('user_id', $actor->getKey())
@@ -308,6 +331,10 @@ final class VerticalOperationsReadToolProvider implements AiToolProvider
 
         if ($toolKey === 'hospitality.calendar.availability.read') {
             return $this->previewHospitalityCalendarAvailability($arguments, $trustedContext);
+        }
+
+        if ($toolKey === 'gaming.station.availability.read') {
+            return $this->previewGamingStationAvailability($arguments, $trustedContext);
         }
 
         if ($toolKey === 'gaming.reports.read') {
@@ -776,6 +803,121 @@ final class VerticalOperationsReadToolProvider implements AiToolProvider
      * @param  array<string, mixed>  $trustedContext
      * @return array<string, mixed>
      */
+    /**
+     * @param array<string, mixed> $arguments
+     * @param array<string, mixed> $trustedContext
+     * @return array<string, mixed>
+     */
+    private function previewGamingStationAvailability(array $arguments, array $trustedContext): array
+    {
+        $allowed = [
+            'starts_at', 'ends_at', 'device_type', 'party_size', 'limit',
+            ...self::BRANCH_ARGUMENTS,
+        ];
+        foreach (array_keys($arguments) as $key) {
+            if (! is_string($key) || ! in_array($key, $allowed, true)) {
+                throw ValidationException::withMessages([
+                    'arguments' => 'فقط بازه زمانی، نوع دستگاه، تعداد نفرات، سقف نتیجه و فیلترهای شعبه مجاز هستند.',
+                ]);
+            }
+        }
+
+        $startsAt = $arguments['starts_at'] ?? null;
+        $endsAt = $arguments['ends_at'] ?? null;
+        $deviceType = $arguments['device_type'] ?? null;
+        $partySize = $arguments['party_size'] ?? null;
+        $limit = $arguments['limit'] ?? 20;
+        $dateTimePattern = '/^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}(?::\\d{2})?(?:Z|[+-]\\d{2}:\\d{2})$/D';
+
+        if (! is_string($startsAt) || ! is_string($endsAt)
+            || preg_match($dateTimePattern, $startsAt) !== 1
+            || preg_match($dateTimePattern, $endsAt) !== 1) {
+            throw ValidationException::withMessages([
+                'starts_at' => 'زمان شروع و پایان باید تاریخ‌وساعت ISO-8601 همراه با منطقه زمانی باشند.',
+            ]);
+        }
+        try {
+            $start = CarbonImmutable::parse($startsAt)->utc();
+            $end = CarbonImmutable::parse($endsAt)->utc();
+        } catch (\\Throwable) {
+            throw ValidationException::withMessages([
+                'starts_at' => 'زمان شروع و پایان معتبر نیستند.',
+            ]);
+        }
+
+        if ($end->lessThanOrEqualTo($start)
+            || $start->lessThanOrEqualTo(now()->utc())
+            || $start->diffInMinutes($end) > 1440) {
+            throw ValidationException::withMessages([
+                'ends_at' => 'بازه ایستگاه باید در آینده، مثبت و حداکثر ۲۴ ساعت باشد.',
+            ]);
+        }
+        if (! is_string($deviceType)
+            || preg_match('/^[a-z][a-z0-9_-]{1,39}$/D', strtolower(trim($deviceType))) !== 1) {
+            throw ValidationException::withMessages([
+                'device_type' => 'نوع دستگاه معتبر نیست.',
+            ]);
+        }
+        if (! is_int($partySize) || $partySize < 1 || $partySize > 50) {
+            throw ValidationException::withMessages([
+                'party_size' => 'تعداد نفرات باید عددی صحیح بین ۱ تا ۵۰ باشد.',
+            ]);
+        }
+        if (! is_int($limit) || $limit < 1 || $limit > 50) {
+            throw ValidationException::withMessages([
+                'limit' => 'تعداد ایستگاه‌های درخواستی باید بین ۱ تا ۵۰ باشد.',
+            ]);
+        }
+
+        $branchName = $arguments['branch_name'] ?? null;
+        $branchCity = $arguments['branch_city'] ?? null;
+        $branchProvince = $arguments['branch_province'] ?? null;
+        foreach ([
+            'branch_name' => [$branchName, 150],
+            'branch_city' => [$branchCity, 100],
+            'branch_province' => [$branchProvince, 100],
+        ] as $field => [$value, $maximum]) {
+            if ($value !== null && (! is_string($value) || trim($value) === '' || mb_strlen($value) > $maximum)) {
+                throw ValidationException::withMessages([
+                    $field => 'مقدار فیلتر شعبه معتبر نیست.',
+                ]);
+            }
+        }
+        if (($branchCity !== null || $branchProvince !== null) && $branchName === null) {
+            throw ValidationException::withMessages([
+                'branch_name' => 'برای استفاده از شهر یا استان، نام دقیق شعبه را نیز وارد کنید.',
+            ]);
+        }
+
+        [$actor, $tenant, $workspace] = $this->workspaceScopeOrFail($trustedContext);
+        $this->profileAccess->assertSupportsModule($workspace, 'gaming');
+        $branchId = $this->resolveBranchId(
+            'gaming',
+            (int) $tenant->getKey(),
+            (int) $workspace->getKey(),
+            $actor,
+            $branchName,
+            $branchCity,
+            $branchProvince,
+        );
+
+        $availability = $this->gaming->stationAvailability(
+            (int) $workspace->getKey(),
+            $branchId,
+            $actor,
+            $startsAt,
+            $endsAt,
+            $deviceType,
+            $partySize,
+            $limit,
+        );
+
+        return [
+            'module' => 'gaming',
+            ...$availability,
+        ];
+    }
+
     private function previewGamingReports(array $arguments, array $trustedContext): array
     {
         $allowed = ['from', 'to', ...self::BRANCH_ARGUMENTS];
