@@ -37,6 +37,7 @@ const [
     aiExperienceStyles,
     workspaceNavigation,
     mobileNavigation,
+    branchSetupDialog,
     workspaceNavigationStyles,
     operationsLive,
     reservationWizard,
@@ -58,6 +59,7 @@ const [
     readSource('../../../resources/js/components/ai/lenya-ai-experience.css'),
     readSource('../../../resources/js/components/app-workspace-navigation.tsx'),
     readSource('../../../resources/js/components/app-mobile-navigation.tsx'),
+    readSource('../../../resources/js/components/workspaces/core/WorkspaceBranchSetupDialog.tsx'),
     readSource('../../../resources/css/app-navigation.css'),
     readSource(
         '../../../resources/js/components/workspaces/operations/operations-live-page.tsx',
