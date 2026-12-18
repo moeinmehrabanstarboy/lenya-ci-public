@@ -156,6 +156,46 @@ final class VerticalOperationsReadToolTest extends TestCase
         }
     }
 
+    public function test_hospitality_folio_summary_exposes_status_counts_without_financial_or_guest_fields(): void
+    {
+        [, , , , $context] = $this->createBusinessContext('hotel');
+        $provider = app(VerticalOperationsReadToolProvider::class);
+        $definitions = $provider->definitions($context);
+        $detailDefinition = collect($definitions)->firstWhere('key', 'vertical.records.read');
+
+        $this->assertIsArray($detailDefinition);
+        $this->assertContains(
+            'folio_summary',
+            $detailDefinition['parameters']['properties']['section']['enum'],
+        );
+
+        $result = $provider->preview('vertical.records.read', [
+            'module' => 'hospitality',
+            'section' => 'folio_summary',
+            'limit' => 10,
+        ], $context);
+
+        $this->assertSame('hospitality', $result['module']);
+        $this->assertSame('folio_summary', $result['section']);
+        $this->assertLessThanOrEqual(10, count($result['records']));
+        $this->assertSame([], $result['records']);
+
+        $encoded = json_encode($result, JSON_THROW_ON_ERROR | JSON_UNESCAPED_UNICODE);
+        foreach ([
+            'guest_name',
+            'guest_email',
+            'guest_phone',
+            'folio_total',
+            'folio_paid',
+            'folio_subtotal',
+            'folio_tax',
+            'ledger_entry_id',
+            'folio_id',
+        ] as $sensitiveField) {
+            $this->assertStringNotContainsString($sensitiveField, $encoded);
+        }
+    }
+
     public function test_detail_read_rejects_a_section_from_another_vertical_profile(): void
     {
         [, , , , $context] = $this->createBusinessContext('hotel');
