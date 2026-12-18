@@ -86,6 +86,7 @@ function dateLabel(value: string): string {
 
 export default function PersonalFinanceDashboard({
     workspace,
+    includedWorkspaces,
     period,
     summary,
     accounts,
@@ -143,6 +144,24 @@ export default function PersonalFinanceDashboard({
                         هنوز تراکنش مالی در ماه جاری ثبت نشده است.
                     </div>
                 )}
+            </section>
+
+            <section
+                aria-label="فضاهای کاری لحاظ‌شده در نمای مالی"
+                className="flex flex-wrap items-center gap-2 rounded-xl border bg-card p-4"
+            >
+                <span className="text-sm font-medium text-muted-foreground">
+                    فضاهای لحاظ‌شده در این گزارش:
+                </span>
+                {includedWorkspaces.map((item) => (
+                    <span
+                        key={item.id}
+                        className="rounded-full bg-muted px-3 py-1 text-xs font-medium"
+                    >
+                        {item.name}
+                        {item.type === 'personal' ? ' · شخصی' : ' · کسب‌وکار'}
+                    </span>
+                ))}
             </section>
 
             <section className="grid gap-4 2xl:grid-cols-2">
