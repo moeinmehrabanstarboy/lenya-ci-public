@@ -96,7 +96,7 @@ export function AppContent({
         }
 
         setPageEntering(true);
-        const timeout = window.setTimeout(() => setPageEntering(false), 480);
+        const timeout = window.setTimeout(() => setPageEntering(false), 600);
 
         return () => window.clearTimeout(timeout);
     }, [component, currentPath, url]);

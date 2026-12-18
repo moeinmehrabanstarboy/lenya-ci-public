@@ -387,3 +387,12 @@
 - Replaced an over-escaped selector regex with a direct source-string assertion for `[data-slot='card']`, ensuring the regression test verifies the exact shared-card selector used by the route motion stylesheet.
 - The previous exact-head formatter succeeded. Its automatic style commit cancelled the in-flight full test and MySQL jobs; they must complete on the updated head before claiming full validation.
 - Main untouched; no merge.
+
+
+### Align route-entry cleanup with the longest stagger — 2026-12-18
+
+- Base HEAD: `fc919fda00061992981f76cb43bad87343849258`; main rechecked at `0339f608ea3055254128e7008210a1311838a14d`.
+- Extended the route-entry state cleanup window to 600ms. The longest shared-card stagger completes by 540ms (160ms delay + 380ms animation), so the route class now remains active until every card has finished entering.
+- Added a contract assertion for the cleanup duration. No change to navigation filtering, page routing, or Flame exclusion.
+- Exact-head formatting, frontend tests/build, MySQL and browser validation must be rechecked after this commit.
+- Main untouched; no merge.
