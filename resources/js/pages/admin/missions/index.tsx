@@ -103,15 +103,22 @@ function EvidenceTypePicker({
     return (
         <div className="flex flex-wrap gap-3">
             {EVIDENCE_TYPE_OPTIONS.map((option) => (
-                <label key={option.value} className="flex items-center gap-2 text-sm">
+                <label
+                    key={option.value}
+                    className="flex items-center gap-2 text-sm"
+                >
                     <input
                         type="checkbox"
                         checked={value.includes(option.value)}
-                        onChange={(event) => onChange(
-                            event.target.checked
-                                ? [...value, option.value]
-                                : value.filter((item) => item !== option.value),
-                        )}
+                        onChange={(event) =>
+                            onChange(
+                                event.target.checked
+                                    ? [...value, option.value]
+                                    : value.filter(
+                                          (item) => item !== option.value,
+                                      ),
+                            )
+                        }
                     />
                     {option.label}
                 </label>
@@ -132,56 +139,86 @@ function ReviewCard({ item }: { item: Submission }) {
                     </p>
                     {item.mission.evidence_required && (
                         <p className="mt-1 text-xs font-semibold text-muted-foreground">
-                            مدرک درخواستی: {item.mission.requirements?.evidence_title || 'مدرک انجام مأموریت'}
+                            مدرک درخواستی:{' '}
+                            {item.mission.requirements?.evidence_title ||
+                                'مدرک انجام مأموریت'}
                         </p>
                     )}
                     {item.evidence_text && (
-                        <p className="mt-2 whitespace-pre-wrap text-sm text-muted-foreground">
+                        <p className="mt-2 text-sm whitespace-pre-wrap text-muted-foreground">
                             {item.evidence_text}
                         </p>
                     )}
                     {item.evidence_original_name && (
                         <p className="mt-2 text-xs text-muted-foreground">
                             {item.evidence_original_name}
-                            {item.evidence_mime_type ? ' · ' + item.evidence_mime_type : ''}
+                            {item.evidence_mime_type
+                                ? ' · ' + item.evidence_mime_type
+                                : ''}
                             {item.evidence_size_bytes
-                                ? ' · ' + Math.max(1, Math.ceil(item.evidence_size_bytes / 1024)).toLocaleString('fa-IR') + ' کیلوبایت'
+                                ? ' · ' +
+                                  Math.max(
+                                      1,
+                                      Math.ceil(
+                                          item.evidence_size_bytes / 1024,
+                                      ),
+                                  ).toLocaleString('fa-IR') +
+                                  ' کیلوبایت'
                                 : ''}
                         </p>
                     )}
                     {item.mission.requirements?.evidence_hint && (
                         <p className="mt-1 text-xs text-muted-foreground">
-                            انتظار ادمین: {item.mission.requirements.evidence_hint}
+                            انتظار ادمین:{' '}
+                            {item.mission.requirements.evidence_hint}
                         </p>
                     )}
-                    {item.evidence_path && item.evidence_mime_type?.startsWith('image/') && (
-                        <a
-                            className="mt-3 block max-w-sm overflow-hidden rounded-xl border"
-                            href={'/admin/growth/missions/submissions/' + item.id + '/evidence?inline=1'}
-                            target="_blank"
-                            rel="noreferrer"
-                        >
-                            <img
-                                src={'/admin/growth/missions/submissions/' + item.id + '/evidence?inline=1'}
-                                alt={item.mission.requirements?.evidence_title || 'مدرک تصویری مأموریت'}
-                                className="max-h-64 w-full object-contain"
-                                loading="lazy"
-                            />
-                        </a>
-                    )}
-                    {item.evidence_path && item.evidence_mime_type?.startsWith('video/') && (
-                        <video
-                            className="mt-3 max-h-72 w-full max-w-xl rounded-xl border bg-black"
-                            controls
-                            preload="metadata"
-                        >
-                            <source
-                                src={'/admin/growth/missions/submissions/' + item.id + '/evidence?inline=1'}
-                                type={item.evidence_mime_type}
-                            />
-                            پخش ویدئو در این مرورگر پشتیبانی نمی‌شود.
-                        </video>
-                    )}
+                    {item.evidence_path &&
+                        item.evidence_mime_type?.startsWith('image/') && (
+                            <a
+                                className="mt-3 block max-w-sm overflow-hidden rounded-xl border"
+                                href={
+                                    '/admin/growth/missions/submissions/' +
+                                    item.id +
+                                    '/evidence?inline=1'
+                                }
+                                target="_blank"
+                                rel="noreferrer"
+                            >
+                                <img
+                                    src={
+                                        '/admin/growth/missions/submissions/' +
+                                        item.id +
+                                        '/evidence?inline=1'
+                                    }
+                                    alt={
+                                        item.mission.requirements
+                                            ?.evidence_title ||
+                                        'مدرک تصویری مأموریت'
+                                    }
+                                    className="max-h-64 w-full object-contain"
+                                    loading="lazy"
+                                />
+                            </a>
+                        )}
+                    {item.evidence_path &&
+                        item.evidence_mime_type?.startsWith('video/') && (
+                            <video
+                                className="mt-3 max-h-72 w-full max-w-xl rounded-xl border bg-black"
+                                controls
+                                preload="metadata"
+                            >
+                                <source
+                                    src={
+                                        '/admin/growth/missions/submissions/' +
+                                        item.id +
+                                        '/evidence?inline=1'
+                                    }
+                                    type={item.evidence_mime_type}
+                                />
+                                پخش ویدئو در این مرورگر پشتیبانی نمی‌شود.
+                            </video>
+                        )}
                     {item.evidence_path && (
                         <Link
                             className="mt-2 inline-block text-sm text-primary underline"
@@ -191,7 +228,8 @@ function ReviewCard({ item }: { item: Submission }) {
                                 '/evidence'
                             }
                         >
-                            {item.evidence_mime_type?.startsWith('image/') || item.evidence_mime_type?.startsWith('video/')
+                            {item.evidence_mime_type?.startsWith('image/') ||
+                            item.evidence_mime_type?.startsWith('video/')
                                 ? 'دریافت فایل اصلی مدرک'
                                 : 'دانلود مدرک خصوصی'}
                         </Link>
@@ -248,9 +286,15 @@ function MissionRow({ item }: { item: Mission }) {
         title: item.title,
         description: item.description || '',
         instructions: item.requirements?.instructions || '',
-        evidence_title: item.requirements?.evidence_title || 'مدرک انجام مأموریت',
+        evidence_title:
+            item.requirements?.evidence_title || 'مدرک انجام مأموریت',
         evidence_hint: item.requirements?.evidence_hint || '',
-        evidence_types: item.requirements?.evidence_types || ['image', 'video', 'document', 'text'],
+        evidence_types: item.requirements?.evidence_types || [
+            'image',
+            'video',
+            'document',
+            'text',
+        ],
         category: item.category,
         points_reward: String(item.points_reward),
         recurrence: item.recurrence,
@@ -349,7 +393,9 @@ function MissionRow({ item }: { item: Mission }) {
                             className="min-h-24 w-full rounded-lg border bg-background p-3"
                             placeholder="هر مرحله را در یک خط بنویسید؛ کاربر دقیقاً بداند از کجا شروع کند و چه کاری انجام دهد."
                             value={form.data.instructions}
-                            onChange={(e) => form.setData('instructions', e.target.value)}
+                            onChange={(e) =>
+                                form.setData('instructions', e.target.value)
+                            }
                         />
                     </label>
                     <label className="space-y-1 text-sm">
@@ -453,7 +499,12 @@ function MissionRow({ item }: { item: Mission }) {
                                 <input
                                     className="h-10 w-full rounded-lg border bg-background px-3"
                                     value={form.data.evidence_title}
-                                    onChange={(e) => form.setData('evidence_title', e.target.value)}
+                                    onChange={(e) =>
+                                        form.setData(
+                                            'evidence_title',
+                                            e.target.value,
+                                        )
+                                    }
                                 />
                             </label>
                             <label className="space-y-1 text-sm">
@@ -461,15 +512,24 @@ function MissionRow({ item }: { item: Mission }) {
                                 <input
                                     className="h-10 w-full rounded-lg border bg-background px-3"
                                     value={form.data.evidence_hint}
-                                    onChange={(e) => form.setData('evidence_hint', e.target.value)}
+                                    onChange={(e) =>
+                                        form.setData(
+                                            'evidence_hint',
+                                            e.target.value,
+                                        )
+                                    }
                                     placeholder="مثلاً تصویر باید پیام موفقیت را نشان دهد."
                                 />
                             </label>
                             <div className="space-y-2 sm:col-span-2">
-                                <p className="text-sm font-medium">روش‌های قابل قبول برای اثبات انجام</p>
+                                <p className="text-sm font-medium">
+                                    روش‌های قابل قبول برای اثبات انجام
+                                </p>
                                 <EvidenceTypePicker
                                     value={form.data.evidence_types}
-                                    onChange={(value) => form.setData('evidence_types', value)}
+                                    onChange={(value) =>
+                                        form.setData('evidence_types', value)
+                                    }
                                 />
                             </div>
                         </>
@@ -593,17 +653,23 @@ function RewardRow({ item, plans }: { item: Reward; plans: Plan[] }) {
                             required
                             className="h-10 w-full rounded-lg border bg-background px-3"
                             value={form.data.target_plan_id}
-                            onChange={(e) => form.setData('target_plan_id', e.target.value)}
+                            onChange={(e) =>
+                                form.setData('target_plan_id', e.target.value)
+                            }
                         >
                             <option value="">انتخاب پلن هدف</option>
                             {plans.map((plan) => (
                                 <option key={plan.id} value={plan.id}>
-                                    {plan.name} · سطح {plan.level.toLocaleString('fa-IR')}
+                                    {plan.name} · سطح{' '}
+                                    {plan.level.toLocaleString('fa-IR')}
                                 </option>
                             ))}
                         </select>
                         <span className="block text-xs leading-6 text-muted-foreground">
-                            پلن هدف سطح امکاناتی است که کاربر پس از پرداخت امتیاز، برای مدت تعیین‌شده روی فضای شخصی خود دریافت می‌کند. فقط پلن‌های فعال دارای قابلیت در این فهرست هستند.
+                            پلن هدف سطح امکاناتی است که کاربر پس از پرداخت
+                            امتیاز، برای مدت تعیین‌شده روی فضای شخصی خود دریافت
+                            می‌کند. فقط پلن‌های فعال دارای قابلیت در این فهرست
+                            هستند.
                         </span>
                     </label>
                     <label className="space-y-1 text-sm">
@@ -841,7 +907,12 @@ export default function MissionsAdminIndex({
                                         className="min-h-24 w-full rounded-xl border bg-background p-3"
                                         placeholder="هر مرحله را در یک خط بنویسید؛ توضیح دهید کاربر دقیقاً کجا برود، چه کاری انجام دهد و چه نتیجه‌ای بگیرد."
                                         value={mission.data.instructions}
-                                        onChange={(e) => mission.setData('instructions', e.target.value)}
+                                        onChange={(e) =>
+                                            mission.setData(
+                                                'instructions',
+                                                e.target.value,
+                                            )
+                                        }
                                     />
                                 </label>
 
@@ -890,7 +961,10 @@ export default function MissionsAdminIndex({
                                                     : 'manual',
                                             );
                                             if (e.target.value === 'event') {
-                                                mission.setData('evidence_required', false);
+                                                mission.setData(
+                                                    'evidence_required',
+                                                    false,
+                                                );
                                                 mission.setData(
                                                     'recurrence',
                                                     'once',
@@ -1019,11 +1093,20 @@ export default function MissionsAdminIndex({
                                 {mission.data.mission_type === 'manual' && (
                                     <>
                                         <label className="space-y-1 text-sm">
-                                            <span>عنوان مدرکی که از کاربر می‌خواهید</span>
+                                            <span>
+                                                عنوان مدرکی که از کاربر می‌خواهید
+                                            </span>
                                             <input
                                                 className="h-10 w-full rounded-xl border bg-background px-3"
-                                                value={mission.data.evidence_title}
-                                                onChange={(e) => mission.setData('evidence_title', e.target.value)}
+                                                value={
+                                                    mission.data.evidence_title
+                                                }
+                                                onChange={(e) =>
+                                                    mission.setData(
+                                                        'evidence_title',
+                                                        e.target.value,
+                                                    )
+                                                }
                                                 placeholder="مثلاً اسکرین‌شات پیام موفقیت"
                                             />
                                         </label>
@@ -1031,19 +1114,39 @@ export default function MissionsAdminIndex({
                                             <span>راهنمای مدرک برای کاربر</span>
                                             <input
                                                 className="h-10 w-full rounded-xl border bg-background px-3"
-                                                value={mission.data.evidence_hint}
-                                                onChange={(e) => mission.setData('evidence_hint', e.target.value)}
+                                                value={
+                                                    mission.data.evidence_hint
+                                                }
+                                                onChange={(e) =>
+                                                    mission.setData(
+                                                        'evidence_hint',
+                                                        e.target.value,
+                                                    )
+                                                }
                                                 placeholder="چه چیزی باید در عکس یا ویدئو دیده شود؟"
                                             />
                                         </label>
-                                        <div className="space-y-2 sm:col-span-2 rounded-xl border p-3">
-                                            <p className="text-sm font-semibold">کاربر با چه روشی می‌تواند انجام مأموریت را ثابت کند؟</p>
+                                        <div className="space-y-2 rounded-xl border p-3 sm:col-span-2">
+                                            <p className="text-sm font-semibold">
+                                                کاربر با چه روشی می‌تواند انجام
+                                                مأموریت را ثابت کند؟
+                                            </p>
                                             <EvidenceTypePicker
-                                                value={mission.data.evidence_types}
-                                                onChange={(value) => mission.setData('evidence_types', value)}
+                                                value={
+                                                    mission.data.evidence_types
+                                                }
+                                                onChange={(value) =>
+                                                    mission.setData(
+                                                        'evidence_types',
+                                                        value,
+                                                    )
+                                                }
                                             />
                                             <p className="text-xs leading-6 text-muted-foreground">
-                                                تصویر/اسکرین‌شات، ویدئو، فایل PDF یا توضیح متنی را به‌دلخواه انتخاب کنید. کاربر فقط روش‌هایی را می‌بیند که اینجا فعال می‌کنید.
+                                                تصویر/اسکرین‌شات، ویدئو، فایل PDF
+                                                یا توضیح متنی را به‌دلخواه انتخاب
+                                                کنید. کاربر فقط روش‌هایی را
+                                                می‌بیند که اینجا فعال می‌کنید.
                                             </p>
                                         </div>
                                     </>
@@ -1144,7 +1247,9 @@ export default function MissionsAdminIndex({
                             >
                                 {plans.length === 0 && (
                                     <p className="rounded-xl border border-amber-500/30 bg-amber-500/5 p-3 text-sm leading-6 text-amber-800 sm:col-span-2">
-                                        هنوز پلن فعالِ دارای قابلیت برای پاداش وجود ندارد. ابتدا یک پلن را فعال کنید و برای آن حداقل یک قابلیت تعریف کنید.
+                                        هنوز پلن فعالِ دارای قابلیت برای پاداش
+                                        وجود ندارد. ابتدا یک پلن را فعال کنید و
+                                        برای آن حداقل یک قابلیت تعریف کنید.
                                     </p>
                                 )}
                                 <label className="space-y-1 text-sm sm:col-span-2">
@@ -1198,9 +1303,12 @@ export default function MissionsAdminIndex({
                                         ))}
                                     </select>
                                     <span className="block text-xs leading-6 text-muted-foreground">
-                                        پلن هدف یعنی سطح دسترسی‌ای که با خرج امتیاز برای مدت مشخص به فضای شخصی کاربر اضافه می‌شود؛ مثلاً امکانات حرفه‌ای یا کسب‌وکار. فقط پلن‌های فعال دارای قابلیت معتبر نمایش داده می‌شوند.
+                                        پلن هدف یعنی سطح دسترسی‌ای که با خرج
+                                        امتیاز برای مدت مشخص به فضای شخصی کاربر
+                                        اضافه می‌شود؛ مثلاً امکانات حرفه‌ای یا
+                                        کسب‌وکار. فقط پلن‌های فعال دارای قابلیت
+                                        معتبر نمایش داده می‌شوند.
                                     </span>
-
                                 </label>
                                 <label className="space-y-1 text-sm">
                                     <span>هزینه امتیاز</span>
