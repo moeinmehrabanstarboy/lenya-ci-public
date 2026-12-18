@@ -2,7 +2,7 @@
 
 **Repository:** `moeinmehrabanstarboy/lenya-ci-public`  
 **Working branch:** `feature/flame-full-application-intelligence`  
-**Source revision audited:** `9e7e320810cf2646363cd70a3097b2b7faf6b35d`  
+**Source revision audited:** `0328bdb8316baf70e33794f1ac34082f3ecb23de`  
 **Audit date:** 2026-12-18
 
 ## Model-facing catalog and context limits
@@ -103,7 +103,7 @@ These actions are restricted to an active business Workspace. They use strict sc
 | `store.variant.update` | `StoreCatalogExtensionService::updateVariant` | `operations.manage` | Requires expected revision; updates the child label, barcode and bounded attributes. Operational history rules remain enforced by the domain service. |
 | `store.variant.status.set` | `StoreCatalogExtensionService::setVariantStatus` | `operations.manage` | Reversible active/inactive change, revision-checked and audited. No record is deleted. |
 
-Each tool requires an active `commercial.retail` Store workspace, `operations.manage`, a non-mutating preview, explicit approval, and server-derived action idempotency. Output is allowlisted to variant identity, SKU/barcode, attributes, status and revision; price lists, balances, stock movements and financial values are not returned. There is intentionally no variant-delete tool.
+Each tool is dynamically exposed only when the active Workspace profile and subscription support the Store module; it additionally requires `operations.manage`, a non-mutating preview, explicit approval, and server-derived action idempotency. Output is allowlisted to variant identity, SKU/barcode, attributes, status and revision; price lists, balances, stock movements and financial values are not returned. There is intentionally no variant-delete tool.
 
 ## Payroll time entry action
 
