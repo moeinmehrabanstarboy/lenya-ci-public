@@ -258,3 +258,23 @@ The Loyalty dashboard route is included in the authorized page map for Operation
 | Calendar | Current Solar Hijri month; bounded transaction, savings-goal deadline and budget-boundary events | Read-only; event creation follows the underlying domain record lifecycle | Not applicable; source financial records retain their own lifecycle |
 
 These pages are **Partial**, not complete CRUD coverage. Calendar is read-covered for the current Solar Hijri month only. Automated regression coverage is added in `PersonalFinancePageReadToolTest`; execution is deferred to final verification. No hard-delete tool is introduced. Personal finance AI writes require a dedicated owner-scoped preview/approval/idempotency/audit lifecycle and may not weaken the Workspace permission guard.
+
+
+## Personal-finance route and operation audit — 2026-12-18
+
+The following audit reconciles all eight Personal Finance page modules against the current routes/web.php and routes/personal-finance-recurring.php declarations and their controllers. This is a domain-level audit; the other 123 page modules still require the same route/controller/service/policy reconciliation.
+
+| Page module | Route/controller operations | Domain behavior and current Flame coverage |
+|---|---|---|
+| verticals/personal-finance/index.tsx | personal-finance.index → ShowPersonalFinanceDashboardController::__invoke | Dashboard reads posted-ledger aggregates, account balances, recent transactions and budgets. Flame has bounded owner-only summary and account/transaction/budget reads; the dashboard's account balances and recent transaction detail are intentionally not exposed through a single broad payload. |
+| verticals/personal-finance/accounts/index.tsx | personal-finance.accounts.index/store/update/status → PersonalFinanceAccountController | Owner-only account directory read is available. Account create/update/status mutations remain UI-only until the personal-scope preview/approval lifecycle exists. No account delete route exists; accounts with ledger history must not be hard-deleted. |
+| verticals/personal-finance/transactions/index.tsx | personal-finance.transactions.index/store/reverse and personal-finance.categories.store → PersonalFinanceTransactionController | Bounded posted-entry read is available. New transaction posting, category creation and reversal remain human-operated; posted ledger entries are immutable and corrections use domain reversal semantics. |
+| verticals/personal-finance/budgets/index.tsx | personal-finance.budgets.index/store/status → PersonalFinanceBudgetController | Owner-scoped budget/actual read is available. Create and active/inactive status transitions remain UI-only pending dedicated personal action lifecycle. |
+| verticals/personal-finance/goals/index.tsx | personal-finance.goals.index/store/status → PersonalFinanceSavingGoalController | Owner-scoped goal/progress read is available. Create and status transitions remain UI-only pending dedicated personal action lifecycle. |
+| verticals/personal-finance/recurring/index.tsx | personal-finance.recurring.index/store/update/preview/status/occurrences.store → PersonalFinanceRecurringController | Bounded reminder/rule/occurrence reads are available. Create/update/status and occurrence review remain UI-only. Recurring remains reminder-only; no automatic payment or ledger posting is exposed. |
+| verticals/personal-finance/calendar/index.tsx | personal-finance.calendar.index → PersonalFinanceCalendarController::__invoke | Current Solar Hijri month read is available with bounded transaction, goal-deadline and budget-boundary events. Calendar has no direct write route. |
+| verticals/personal-finance/reports/index.tsx | personal-finance.reports.index/export → PersonalFinanceReportController::__invoke/export | Bounded aggregate report and monthly-trend read is available through personal.finance.summary.read. CSV export remains a user-initiated download and is not executed by Flame. |
+
+### Personal-finance write boundary
+
+The UI routes above are evidence of domain operations, not permission to expose them directly. Until the owner-scoped lifecycle is implemented, Flame must not invoke account/budget/goal/recurring mutations, ledger posting/reversal, or export. Existing UI authorization, personal Tenant ownership, entitlement checks, idempotency and audit behavior remain authoritative. There is no AI hard-delete capability for these pages.
