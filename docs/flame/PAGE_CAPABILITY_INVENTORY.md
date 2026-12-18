@@ -322,7 +322,7 @@ This audit reconciles the 11 Hospitality page modules against routes/hospitality
 
 | Page module | Route/controller evidence | Flame operation coverage and boundary |
 |---|---|---|
-| verticals/hospitality/index.tsx | HospitalityController::show and /data | Bounded module overview is available; guest identity, contact and folio amounts are excluded. |
+| verticals/hospitality/index.tsx | HospitalityController::show and /data | Bounded module overview plus `hospitality.availability.read` for authorized branch/date/guest-count capacity checks (maximum 31 nights). Availability returns aggregated room-type counts; nightly amounts require `finance.view`. Guest identity/contact, room numbers, booking identifiers and folio amounts are excluded. The result is not a reservation guarantee. |
 | verticals/hospitality/live/index.tsx | HospitalityController live data | Overview-only read; no direct AI mutation. |
 | verticals/hospitality/reports/index.tsx | HospitalityController section/report data | No dedicated detailed report tool; aggregate overview only. |
 | verticals/hospitality/rooms/index.tsx | dynamic section route; room create route | Bounded room reads expose `room_id` and `room_type_id` selectors; approval-gated room creation can use the selected active room type. Existing room update/delete remain UI-only. |
@@ -682,3 +682,8 @@ The SMS page has one bounded, read-only tool: `integrations.sms.delivery.summary
 ## Workspace API-token status summary — 2026-12-18
 
 The API Tokens page now exposes `integrations.api_tokens.status.summary.read` as a read-only aggregate status capability. The provider is owner/admin-only and requires `operations.view`; the existing ApiTokenService rechecks active tenant/workspace membership and permission. It returns lifecycle counts without token names, prefixes, scopes, one-time secrets, hashes, internal identifiers or creator information. Issuing, revealing, rotating and revoking API credentials remain human-operated. This change does not mark the page's full credential lifecycle as AI-complete.
+
+
+## Hospitality room availability AI read — 2026-12-18
+
+The hotel overview capability now includes `hospitality.availability.read`. Staff with Hospitality access can query an exact stay window (maximum 31 nights), guest count and optional room type from the same authorized branch. The service rechecks room overlaps and rate validity; the AI output aggregates available rooms by room type and keeps nightly prices behind `finance.view`. Room numbers, room selectors, guest identity/contact, reservations and payment records are omitted. This is a read-only availability snapshot and does not create or guarantee a booking; hotel reservation creation/date changes/cancellation and check-in/out remain on their existing human-controlled workflows.
