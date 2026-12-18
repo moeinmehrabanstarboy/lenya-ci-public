@@ -5432,3 +5432,12 @@ All validation below ran against feature HEAD `41df52134434a293a272a589d7be479c1
 - main روی `0339f608ea3055254128e7008210a1311838a14d` باقی می‌ماند.
 
 **اقدام بعدی:** اجرای CI exact-head؛ سپس اصلاح هر خطای build/contract و browser QA قبل از تبدیل صفحات پرتردد به split-view.
+
+
+### اصلاح قرارداد ناوبری و انتخاب فضای کاری پیش‌فرض — 2026-12-17
+- تست PHP روی commit `6a60ae66e47a4a5dbcf47e349eeefcc3ab82946e` یک انتظار قدیمی را نشان داد: پس از تغییر tenant و درخواست بعدی، middleware عمداً اولین workspace فعال را انتخاب و در session ذخیره می‌کند؛ بنابراین انتظار `currentWorkspaceId = null` نادرست بود.
+- تست `TenantSwitchTest` اکنون رفتار واقعی `SetCurrentWorkspace` را می‌سنجد: workspace شخصی tenant مقصد به‌عنوان workspace فعال اولیه انتخاب می‌شود.
+- قرارداد SPA بازنویسی شد تا ترتیب بارگذاری فایل‌ها با متغیرهای تست منطبق باشد؛ همچنین layout چندناحیه‌ای، prefetch، breakpoint موبایل و sticky sidebar بررسی می‌شوند.
+- CI روی commit `6a60ae66e47a4a5dbcf47e349eeefcc3ab82946e`: security و AI browser موفق؛ SQLite suite یک شکست داشت که همین‌جا اصلاح شد؛ MySQL در زمان بررسی هنوز در حال اجرا بود.
+- main هنگام این اصلاح: `0339f608ea3055254128e7008210a1311838a14d` و بدون تغییر.
+- نتیجهٔ نهایی باید از CI روی HEAD جدید `development` تأیید شود.

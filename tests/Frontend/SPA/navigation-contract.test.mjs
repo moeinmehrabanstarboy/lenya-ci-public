@@ -26,8 +26,7 @@ async function collectTypeScriptFiles(directory) {
 const [
     appContent,
     appBootstrap,
-    workspaceNavigation,
-    workspaceNavigationStyles,
+    appLayout,
     appTopNavigation,
     appHeader,
     appSidebar,
@@ -35,6 +34,8 @@ const [
     dashboard,
     aiExperience,
     aiExperienceStyles,
+    workspaceNavigation,
+    workspaceNavigationStyles,
     operationsLive,
     reservationWizard,
     dataExchangeImport,
@@ -43,78 +44,25 @@ const [
     loyaltyMember,
     payrollReports,
 ] = await Promise.all([
-    readFile(
-        new URL('../../../resources/js/components/app-content.tsx', import.meta.url),
-        'utf8',
-    ),
-    readFile(
-        new URL('../../../resources/js/app.tsx', import.meta.url),
-        'utf8',
-    ),
-    readFile(
-        new URL('../../../resources/js/components/app-top-navigation.tsx', import.meta.url),
-        'utf8',
-    ),
-    readFile(
-        new URL('../../../resources/js/components/app-header.tsx', import.meta.url),
-        'utf8',
-    ),
-    readFile(
-        new URL('../../../resources/js/components/app-sidebar.tsx', import.meta.url),
-        'utf8',
-    ),
-    readFile(
-        new URL('../../../resources/js/components/nav-main.tsx', import.meta.url),
-        'utf8',
-    ),
-    readFile(
-        new URL('../../../resources/js/pages/dashboard.tsx', import.meta.url),
-        'utf8',
-    ),
-    readFile(
-        new URL('../../../resources/js/components/ai/lenya-ai-experience.tsx', import.meta.url),
-        'utf8',
-    ),
-    readFile(
-        new URL('../../../resources/js/components/ai/lenya-ai-experience.css', import.meta.url),
-        'utf8',
-    ),
-    readFile(
-        new URL('../../../resources/js/components/app-workspace-navigation.tsx', import.meta.url),
-        'utf8',
-    ),
-    readFile(
-        new URL('../../../resources/css/app-navigation.css', import.meta.url),
-        'utf8',
-    ),
-    readFile(
-        new URL('../../../resources/js/components/workspaces/operations/operations-live-page.tsx', import.meta.url),
-        'utf8',
-    ),
-    readFile(
-        new URL('../../../resources/js/pages/verticals/hospitality/reservations/create.tsx', import.meta.url),
-        'utf8',
-    ),
-    readFile(
-        new URL('../../../resources/js/pages/workspaces/data-exchange/import.tsx', import.meta.url),
-        'utf8',
-    ),
-    readFile(
-        new URL('../../../resources/js/pages/workspaces/data-exchange/index.tsx', import.meta.url),
-        'utf8',
-    ),
-    readFile(
-        new URL('../../../resources/js/pages/workspaces/loyalty/index.tsx', import.meta.url),
-        'utf8',
-    ),
-    readFile(
-        new URL('../../../resources/js/pages/workspaces/loyalty/member.tsx', import.meta.url),
-        'utf8',
-    ),
-    readFile(
-        new URL('../../../resources/js/pages/workspaces/payroll/reports/index.tsx', import.meta.url),
-        'utf8',
-    ),
+    readFile(new URL('../../../resources/js/components/app-content.tsx', import.meta.url), 'utf8'),
+    readFile(new URL('../../../resources/js/app.tsx', import.meta.url), 'utf8'),
+    readFile(new URL('../../../resources/js/layouts/app/app-sidebar-layout.tsx', import.meta.url), 'utf8'),
+    readFile(new URL('../../../resources/js/components/app-top-navigation.tsx', import.meta.url), 'utf8'),
+    readFile(new URL('../../../resources/js/components/app-header.tsx', import.meta.url), 'utf8'),
+    readFile(new URL('../../../resources/js/components/app-sidebar.tsx', import.meta.url), 'utf8'),
+    readFile(new URL('../../../resources/js/components/nav-main.tsx', import.meta.url), 'utf8'),
+    readFile(new URL('../../../resources/js/pages/dashboard.tsx', import.meta.url), 'utf8'),
+    readFile(new URL('../../../resources/js/components/ai/lenya-ai-experience.tsx', import.meta.url), 'utf8'),
+    readFile(new URL('../../../resources/js/components/ai/lenya-ai-experience.css', import.meta.url), 'utf8'),
+    readFile(new URL('../../../resources/js/components/app-workspace-navigation.tsx', import.meta.url), 'utf8'),
+    readFile(new URL('../../../resources/css/app-navigation.css', import.meta.url), 'utf8'),
+    readFile(new URL('../../../resources/js/components/workspaces/operations/operations-live-page.tsx', import.meta.url), 'utf8'),
+    readFile(new URL('../../../resources/js/pages/verticals/hospitality/reservations/create.tsx', import.meta.url), 'utf8'),
+    readFile(new URL('../../../resources/js/pages/workspaces/data-exchange/import.tsx', import.meta.url), 'utf8'),
+    readFile(new URL('../../../resources/js/pages/workspaces/data-exchange/index.tsx', import.meta.url), 'utf8'),
+    readFile(new URL('../../../resources/js/pages/workspaces/loyalty/index.tsx', import.meta.url), 'utf8'),
+    readFile(new URL('../../../resources/js/pages/workspaces/loyalty/member.tsx', import.meta.url), 'utf8'),
+    readFile(new URL('../../../resources/js/pages/workspaces/payroll/reports/index.tsx', import.meta.url), 'utf8'),
 ]);
 
 void test('primary authenticated navigation uses Inertia links for internal pages', () => {
@@ -149,6 +97,7 @@ void test('authenticated routes share the persistent app shell without global lo
     assert.match(appBootstrap, /progress:\s*false/);
     assert.doesNotMatch(appBootstrap, /case name === 'ai\/index'/);
     assert.match(appBootstrap, /default:\s*return \[AppLayout, AssistantShell\]/);
+    assert.match(appLayout, /<AppWorkspaceNavigation\s*\/>/);
     assert.doesNotMatch(appBootstrap, /InertiaNavigationFeedback/);
     assert.doesNotMatch(appBootstrap, /showSpinner/);
 });
@@ -176,10 +125,10 @@ void test('assistant workspace participates in the shared shell instead of cover
 
 void test('authenticated shell exposes a persistent permission-aware workspace rail', () => {
     assert.match(workspaceNavigation, /buildShortcutGroups/);
-    assert.match(workspaceNavigation, /<Link[\\s\\S]*?href=\\{item\\.href\\}[\\s\\S]*?prefetch/);
+    assert.match(workspaceNavigation, /<Link[\s\S]*?href=\{item\.href\}[\s\S]*?prefetch/);
     assert.match(workspaceNavigation, /WorkspaceBranchSetupDialog/);
-    assert.match(workspaceNavigationStyles, /\\.lenya-workspace-sidebar\\s*\\{[\\s\\S]*?position:\\s*sticky/);
-    assert.match(workspaceNavigationStyles, /@media \\(max-width: 1279px\\)[\\s\\S]*?\\.lenya-workspace-sidebar\\s*\\{\\s*display:\\s*none/);
+    assert.match(workspaceNavigationStyles, /\.lenya-workspace-sidebar\s*\{[\s\S]*?position:\s*sticky/);
+    assert.match(workspaceNavigationStyles, /@media \(max-width: 1279px\)[\s\S]*?\.lenya-workspace-sidebar\s*\{\s*display:\s*none/);
 });
 
 void test('secondary workspace and assistant navigation stay inside the Inertia router', () => {
