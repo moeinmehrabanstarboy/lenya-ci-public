@@ -1187,3 +1187,41 @@ Each action uses strict input schemas, requires expected revision and reason, pr
 4. Continue remaining safe Store, accounting, payroll, tax, admin/Growth, integrations and vertical reads/actions. Keep posting, payments, refunds, settlement, fiscal credentials/submission, payroll payments, external messaging, destructive actions and secret changes behind explicit approval or human-only controls.
 
 **Status:** Store order-line detail is implemented; two prior test fixture issues have been corrected; exact-head CI is pending/in progress; full application coverage remains incomplete.
+
+
+## Resume update — reservation serializer audit and automation scope — 2026-12-18
+
+### Current repository state at audit
+- Work branch: `feature/flame-full-application-intelligence`.
+- Feature HEAD before this documentation update: `494e704e6b53069cfd7651303109b9b4a9a9b932` (includes the serializer fix and strengthened regression test).
+- PR #166 remains Draft/open/unmerged; base is `development`. No merge or rebase was performed.
+- `development` HEAD at compare: `448d6145953ac89dce1e98fee4bfc4bf7ec1183b`; feature branch is 347 commits ahead / 389 behind and remains divergent.
+- `main` HEAD remains `0339f608ea3055254128e7008210a1311838a14d`; no write to `main` or `development` was performed.
+
+### Implemented in this resume
+- Audited the Restaurant/Gaming reservation read path against the actual `RestaurantService::reservationsData` row shape.
+- Found and removed an unreachable duplicate Restaurant reservation match arm. The first duplicate expected camelCase properties; the active database service returns snake_case fields. This meant the detail read could omit important reservation attributes even though privacy checks passed.
+- Strengthened `VerticalOperationsReadToolTest` to assert expected party size, non-empty reservation start time and status presence, while retaining checks that guest/player identity and contact values never enter model output.
+- Updated `docs/flame/OPERATION_COVERAGE_MATRIX.md` with the defect, correction and exact-head validation requirement.
+
+### Files changed in this resume
+- `app/Ai/Actions/Providers/VerticalOperationsReadToolProvider.php`
+- `tests/Feature/Ai/Actions/VerticalOperationsReadToolTest.php`
+- `docs/flame/OPERATION_COVERAGE_MATRIX.md`
+- This checkpoint.
+
+### CI observations
+- Workflow runs triggered around intermediate commits were cancelled when the branch advanced; they are not passing results.
+- Security audit completed successfully for an earlier workflow candidate `be72103c1ac7ec6cc38690eeb37b49e985c7a284`, not the current feature HEAD.
+- Tests and MySQL jobs on that candidate were still queued/in progress when checked. A browser validation was running on an earlier SHA `19ed9970abe58a4e0de61f91f9ed3a86ad5f945c`.
+- The current serializer fix and new assertions still require exact-head SQLite, MySQL, security and browser/action-lifecycle validation. No local WAMP run has been performed.
+
+### Autonomy and remaining implementation
+- The model currently receives permission/profile-filtered tool definitions and authorized page destinations; navigation alone is not data or action access.
+- Read-only orchestration supports up to five sequential calls, with repeated-call protection and bounded result sizes. Writes currently produce a server-validated preview and require the existing approval lifecycle; they do not silently execute.
+- Continue building multi-step task orchestration on top of registered domain tools, preserving per-step authorization, idempotency, audit and failure handling. Do not introduce arbitrary SQL, shell, unrestricted route dispatch or model-held credentials.
+- Continue the 131-page audit: map every page's actual route/controller, read data, UI actions, service methods, FormRequests, policies/permissions, tenant/workspace/branch scope, sensitivity, approval, revision/idempotency and tests. Mark unsupported or human-only operations honestly.
+- Low-risk reversible actions may be considered for policy-configured automation only after explicit workspace-owner opt-in, deterministic rollback/idempotency and audit tests. Payments, accounting posting, payroll approval/payment, tax submission/credentials, secrets, external messaging, destructive actions and broad admin writes remain explicit-confirmation or human-only.
+- Measure actual serialized model context/tool definitions against the configured Ollama context window before increasing catalog limits.
+
+**Status:** reservation serializer defect fixed and regression assertions added; exact-head CI pending; the 131-page audit and full multi-step workflow orchestration remain incomplete. Keep PR #166 Draft/unmerged and do not touch `development` or `main` without explicit authorization.
