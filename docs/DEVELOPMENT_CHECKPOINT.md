@@ -5298,3 +5298,42 @@ All validation below ran against feature HEAD `41df52134434a293a272a589d7be479c1
 - No production data was queried or altered; no destructive migration or reset was run. CI and user-side WAMP migration execution are pending.
 - main remains untouched.
 - Next: verify exact-head CI, then locally run `php artisan migrate --force` (not migrate:fresh), confirm table exists and retry /workspaces/11/settings.
+
+
+## برش تجربه ناوبری SPA — 2026-12-17
+
+**شاخه:** `development`  
+**HEAD کد این برش:** `62a69a2190423e3609352297ee76c9794338b092`  
+**HEAD قبلی:** `fac514adcd9efd83d06ef1cd3f821c55c0901e1f`  
+**main هنگام شروع و پایان بررسی:** `0339f608ea3055254128e7008210a1311838a14d` — بدون تغییر.
+
+### تغییرات
+- کامپوننت سراسری `resources/js/components/inertia-navigation-feedback.tsx` اضافه شد؛ رویدادهای شروع/پایان بازدید Inertia را شنود می‌کند و نشانگر باریک و ثابت بالای برنامه را نمایش می‌دهد.
+- کامپوننت در ریشه React و کنار اپلیکیشن Inertia mount شد تا هنگام تعویض payload صفحه از بین نرود.
+- Spinner پیش‌فرض نوار پیشرفت Inertia غیرفعال شد تا بازخورد تکراری ایجاد نشود.
+- انتقال محتوای مرکزی در `resources/js/components/app-content.tsx` نرم‌تر شد: fade، جابه‌جایی کوتاه و blur بسیار کم؛ احترام به `prefers-reduced-motion` حفظ شد.
+- استایل نشانگر در `resources/css/app-navigation.css` اضافه شد؛ بدون overlay روی محتوای تعاملی و با پشتیبانی reduced motion.
+- تست قراردادی SPA برای وجود بازخورد پایدار و رویدادهای Inertia گسترش یافت.
+
+### فایل‌های تغییرکرده
+- `resources/js/components/inertia-navigation-feedback.tsx` (جدید)
+- `resources/js/app.tsx`
+- `resources/js/components/app-content.tsx`
+- `resources/css/app-navigation.css`
+- `tests/Frontend/SPA/navigation-contract.test.mjs`
+- `docs/DEVELOPMENT_CHECKPOINT.md`
+- `docs/ai-execution/assistant-1-spa-pwa/CHECKPOINT.md`
+
+### تست و اعتبارسنجی
+- تست قراردادی جدید اضافه شده، اما اجرای محلی Node/Vite/TypeScript در محیط WAMP کاربر از اینجا ممکن نیست.
+- برای SHA نهایی این برش، GitHub Actions push run در زمان بررسی پیدا نشد؛ بنابراین تست‌ها **اجراشده/سبز اعلام نمی‌شوند**.
+- آزمایش مرورگر واقعی و بررسی اینکه header/nav در همه گروه‌های layout بدون remount باقی بماند، هنوز نیازمند اجرای محلی است.
+- کاربر قبلاً در صفحه حساب‌های مالی مشاهده کرده که درخواست ناوبری از نوع Fetch/XHR است و فیلتر Doc خالی مانده؛ این شواهد فقط همان مسیر را پوشش می‌دهد.
+
+### اقدام بعدی
+1. اجرای `npm run test:frontend:contracts` و `npm run types:check` و `npm run build` روی محیط توسعه.
+2. تست مرورگر چند مسیر بین layoutهای یکسان و متفاوت؛ بررسی event listener cleanup در StrictMode و progress bar در بازدیدهای سریع/لغوشده.
+3. اگر تست‌ها موفق بودند، بازخورد ناوبری برای تغییر tenant/workspace و عملیات فرم‌ها را جداگانه بررسی کن.
+4. طراحی بصری کامل shell و صفحات هنوز در دامنه این برش انجام نشده؛ این تغییر فقط feedback و transition ناوبری را بهبود می‌دهد.
+
+**قواعد:** فقط `development`؛ `main` بدون تغییر؛ هیچ Merge/PR انجام نشد.
