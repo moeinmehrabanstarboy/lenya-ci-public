@@ -111,6 +111,21 @@ final class WorkspaceBankReconciliationSummaryReadTest extends TestCase
         );
     }
 
+    public function test_bank_reconciliation_summary_rejects_invalid_calendar_dates(): void
+    {
+        [$owner, , $workspace] = $this->createFinancialWorkspace();
+
+        $this->expectException(\\Illuminate\\Validation\\ValidationException::class);
+        app(FinancialDocumentService::class)->assistantBankReconciliationSummary(
+            (int) $workspace->getKey(),
+            $owner,
+            [
+                'from' => '2026-99-99',
+                'to' => today()->toDateString(),
+            ],
+        );
+    }
+
     private function createFinancialWorkspace(): array
     {
         $owner = User::factory()->create();
