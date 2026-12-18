@@ -75,7 +75,7 @@ final class VerticalOperationsReadToolTest extends TestCase
 
             $this->assertContains($case['tool_key'], $keys);
             $this->assertContains('vertical.records.read', $keys);
-            $expectedDefinitionCount = in_array($case['business_type'], ['hotel', 'gaming_center'], true) ? 3 : 2;
+            $expectedDefinitionCount = $case['business_type'] === 'hotel' ? 4 : ($case['business_type'] === 'gaming_center' ? 3 : 2);
             $this->assertCount($expectedDefinitionCount, $definitions, 'Only the current business profile may expose its own summary, detail and individually authorized aggregate tools.');
 
             $detailDefinition = collect($definitions)->firstWhere('key', 'vertical.records.read');
@@ -338,6 +338,20 @@ final class VerticalOperationsReadToolTest extends TestCase
         $this->assertSame('اتاق ظرفیت‌سنجی', $result['room_types'][0]['room_type_name']);
         $this->assertSame('نرخ ظرفیت‌سنجی', $result['room_types'][0]['rates'][0]['name']);
 
+        $this->assertContains('hospitality.calendar.availability.read', $keys);
+        $calendar = $provider->preview('hospitality.calendar.availability.read', [
+            'start_date' => $arrival,
+            'end_date' => $departure,
+            'guest_count' => 2,
+        ], $context);
+        $this->assertSame('hospitality', $calendar['module']);
+        $this->assertSame($branch->name, $calendar['branch_name']);
+        $this->assertSame($arrival, $calendar['start_date']);
+        $this->assertSame($departure, $calendar['end_date']);
+        $this->assertSame([], $calendar['blocked_dates']);
+        $this->assertTrue($calendar['calendar_is_snapshot']);
+
+
         if ($result['rates_include_amounts']) {
             $this->assertSame('125.0000', $result['room_types'][0]['rates'][0]['nightly_rate']);
         } else {
@@ -370,6 +384,17 @@ final class VerticalOperationsReadToolTest extends TestCase
                 'room_type_id' => $roomTypeId,
             ], $context);
             $this->fail('A stay longer than 31 nights must be rejected before the domain query.');
+        } catch (\Illuminate\Validation\ValidationException) {
+            $this->assertTrue(true);
+        }
+
+        try {
+            $provider->preview('hospitality.calendar.availability.read', [
+                'start_date' => today()->addDay()->toDateString(),
+                'end_date' => today()->addDays(75)->toDateString(),
+                'guest_count' => 2,
+            ], $context);
+            $this->fail('A calendar window longer than 70 days must be rejected.');
         } catch (\Illuminate\Validation\ValidationException) {
             $this->assertTrue(true);
         }
@@ -483,10 +508,22 @@ final class VerticalOperationsReadToolTest extends TestCase
             $this->assertTrue(true);
         }
 
+        try {
+            $provider->preview('hospitality.availability.read', [
+                'arrival_date' => today()->addDays(1)->toDateString(),
+                'departure_date' => today()->addDays(2)->toDateString(),
+                'guest_count' => 1,
+                'branch_name' => $firstBranch->name,
+            ], $context);
+            $this->fail('Availability reads must reject another branch outside the member scope.');
+        } catch (AuthorizationException) {
+            $this->assertTrue(true);
+        }
+
         $this->expectException(AuthorizationException::class);
-        $provider->preview('hospitality.availability.read', [
-            'arrival_date' => today()->addDays(1)->toDateString(),
-            'departure_date' => today()->addDays(2)->toDateString(),
+        $provider->preview('hospitality.calendar.availability.read', [
+            'start_date' => today()->addDays(1)->toDateString(),
+            'end_date' => today()->addDays(2)->toDateString(),
             'guest_count' => 1,
             'branch_name' => $firstBranch->name,
         ], $context);
