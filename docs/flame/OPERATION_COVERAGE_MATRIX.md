@@ -413,3 +413,8 @@ The active income/expense category directory is read-only and `finance.category.
 ## Restaurant dining-table writes — 2026-12-18
 
 The Restaurant floor page now supports approval-gated table update and available/out_of_service transitions in addition to table/area creation. Updates require expected revision and are rejected for occupied/reserved tables or when reservations/orders remain open. Transitions are limited to reversible maintenance availability and rechecked by RestaurantService. No delete, seating, order, reservation or settlement shortcut is exposed.
+
+
+## Gaming station writes — 2026-12-18
+
+Gaming Stations now support approval-gated create/update and reversible maintenance status transitions. Updates require expected revision and are rejected when sessions, active reservations or assigned waitlist entries exist. Status transitions are limited to available/needs_review/out_of_service and the domain service rechecks active use. Session start/end, settlement/payment and result correction remain human-only.
