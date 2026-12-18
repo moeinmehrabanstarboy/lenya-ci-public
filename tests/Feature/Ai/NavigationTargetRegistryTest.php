@@ -95,7 +95,7 @@ class NavigationTargetRegistryTest extends TestCase
         $this->assertContains('workspace.financial_balances', $targetKeys);
         $this->assertContains('workspace.payroll', $targetKeys);
         $this->assertContains('workspace.payroll_reports', $targetKeys);
-        $this->assertContains('workspace.manufacturing', $targetKeys);
+        $this->assertNotContains('workspace.manufacturing', $targetKeys);
         $this->assertNotContains('workspace.projects', $targetKeys);
         $this->assertContains('workspace.api_tokens', $targetKeys);
         $this->assertContains('workspace.webhooks', $targetKeys);
