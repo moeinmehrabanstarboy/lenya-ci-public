@@ -1225,3 +1225,48 @@ Each action uses strict input schemas, requires expected revision and reason, pr
 - Measure actual serialized model context/tool definitions against the configured Ollama context window before increasing catalog limits.
 
 **Status:** reservation serializer defect fixed and regression assertions added; exact-head CI pending; the 131-page audit and full multi-step workflow orchestration remain incomplete. Keep PR #166 Draft/unmerged and do not touch `development` or `main` without explicit authorization.
+
+
+## Continued implementation — manufacturing detail and cash-shift intelligence — 2026-12-18
+
+### Authoritative Git state
+- Work branch: `feature/flame-full-application-intelligence`.
+- Feature HEAD before this checkpoint update: `51dab7ef57ea6c35283e94f8229e147877e15701`.
+- PR #166 remains open, Draft and unmerged, targeting `development`.
+- `development` HEAD at audit: `261462efbf63765486eeaf095e019a996326e9f3`; feature branch is 366 commits ahead / 393 behind and remains divergent. Do not merge or rebase.
+- `main` remains `0339f608ea3055254128e7008210a1311838a14d`. No write was made to `main` or `development`.
+
+### New application capabilities
+- Added `manufacturing.order.details.read`. The assistant must first resolve the exact order selector through `manufacturing.orders.read`; the existing `ManufacturingService::orderDetails` then rechecks workspace membership, manufacturing permission and branch visibility. The DTO is allowlisted and bounded to 50 material rows and 50 operation rows. It excludes operator identities, event history/IDs, costs, financial accounts, ledger links and WIP amounts.
+- Added `operations.cash.shifts.read` for finance-authorized monitoring. It calls a dedicated `SharedOperationsService::cashShiftDirectoryData` read method (not the general pageData path, which also performs standard-unit initialization). The service rechecks active Tenant/Workspace membership, finance.view, profile applicability and branch visibility. It returns up to 20 status/timing rows only; cash balances, account IDs, operator identities and transaction details are omitted.
+- Added feature tests for manufacturing detail read output/privacy/authorization and cash-shift read DTO/permissions. Tests have deliberately not been executed yet, per the user's instruction to defer test runs until the implementation phase is complete.
+- Reconciled the navigation catalog against the actual registry: 75 Workspace targets + 11 private targets = 86. The 17 missing catalog rows were added. Page inventory remains 131 page modules (not 131 AI-complete pages).
+- Updated Action Catalog, Operation Coverage Matrix and Page Capability Inventory. Current static catalog count is 86 distinct source-level tool keys / 57 writes; navigation count is 86 destinations.
+
+### Files changed during this implementation tranche
+- `app/Ai/Actions/Providers/ActionsToolProvider.php`
+- `app/Ai/Actions/Providers/VerticalOperationsReadToolProvider.php`
+- `app/Services/Operations/SharedOperationsService.php`
+- `tests/Feature/Ai/Actions/ManufacturingOrdersReadToolTest.php`
+- `tests/Feature/Ai/Actions/OperationsCashShiftReadToolTest.php`
+- `tests/Feature/Ai/Actions/VerticalOperationsReadToolTest.php`
+- `docs/flame/ACTION_CATALOG.md`
+- `docs/flame/OPERATION_COVERAGE_MATRIX.md`
+- `docs/flame/PAGE_CAPABILITY_INVENTORY.md`
+- `docs/flame/ROUTE_CATALOG.md`
+- This checkpoint.
+
+### Test and CI policy for this continuation
+- No local test command was run in this continuation, as requested; batch tests only after the remaining implementation/audit work is complete.
+- GitHub Actions were triggered automatically by branch commits on exact SHA `51dab7ef57ea6c35283e94f8229e147877e15701`: tests pending, browser validation in progress, security audit in progress, MySQL in progress at last poll. These are not passing results.
+- No local WAMP acceptance test was performed.
+
+### Remaining implementation (not complete)
+1. Continue auditing all 131 page modules against route/controller, domain service, FormRequest, policy/permission, tenant/workspace/branch scope, sensitive fields, revision/idempotency and tests.
+2. Add bounded read capabilities for uncovered operational page families (including POS/cash operations, project detail, payroll/time-entry operational status and other vertical detail gaps) only through existing domain services and explicit field allowlists.
+3. Expand safe write coverage using existing preview/approval/idempotency/audit lifecycle; keep posting, payments, payroll approval/payment, tax submission/credentials, external messaging, destructive changes, account security and secrets behind explicit human approval or human-only controls.
+4. Design and implement persistent multi-step workflow orchestration with dependency state, per-step authorization, approval pauses, idempotency, audit, retry/failure and compensation semantics. Do not treat the current sequential read loop or single action-preview event as a complete workflow engine.
+5. Keep all test execution until the end of the implementation pass, then run focused feature/unit tests, full SQLite suite, MySQL workflow, browser/action lifecycle and security checks; fix all failures and record exact outcomes.
+6. Measure serialized tool definitions + prompt/context against the configured local model context window. Prepare local WAMP handoff only after the implementation and final verification pass.
+
+**Status:** implementation continues; two additional scoped read capabilities and the navigation-catalog reconciliation are committed. Full 131-page operation coverage, persistent multi-step workflows and final test/acceptance pass are not complete. Keep PR #166 Draft/unmerged; do not merge/rebase or touch `development` / `main`.
