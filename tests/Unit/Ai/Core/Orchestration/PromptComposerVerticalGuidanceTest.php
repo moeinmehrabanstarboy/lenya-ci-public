@@ -75,6 +75,10 @@ final class PromptComposerVerticalGuidanceTest extends TestCase
         self::assertStringContainsString('Never infer sales revenue, item popularity, order contents', $system);
         self::assertStringContainsString('employees section only when payroll.view and the matching employee branch scope are authorized', $system);
         self::assertStringContainsString('financial section only when finance.view is authorized', $system);
+        self::assertStringContainsString('manufacturing.dashboard.summary.read', $system);
+        self::assertStringContainsString('14-day aggregate capacity forecast', $system);
+        self::assertStringContainsString('optional conversion-cost summary is available only when the domain service confirms finance.view', $system);
+        self::assertStringContainsString('never describe aggregate center capacity as an order completion guarantee', $system);
         self::assertStringContainsString('direct costs, planned/actual conversion amounts and WIP quantity/unit-cost/value breakdowns', $system);
     }
 }
