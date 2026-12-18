@@ -439,3 +439,15 @@
 - At the last CI check: security audit succeeded on user code commit `75a9b530`; full Laravel tests and MySQL were running on that commit. Browser QA for route implementation commit `824dc81e` remained in progress. Frontend formatting on `824dc81e` passed formatting but the workflow's auto-push was rejected because newer commits had landed on `development` concurrently. This is a push race, not a formatter error.
 - This refinement requires a fresh exact-head formatter, tests, MySQL and security validation. Browser checks should include both sidebar and header shells, RTL and reduced-motion.
 - Main untouched; no merge.
+
+
+### Final SPA loading/motion handoff — 2026-12-18
+
+- Implementation is on `development`: `resources/js/components/app-content.tsx`, `resources/css/app.css`, new `resources/css/route-transition.css`, and `tests/Frontend/SPA/navigation-contract.test.mjs`.
+- Behavior: Inertia GET route changes show a thin route progress bar while keeping the current page rendered; after the destination payload arrives, the new page enters with a restrained fade/translate and staggered shared-card cascade. Same-path query/partial reloads and non-GET mutations do not show the global route bar. Cancelled stale visits cannot clear a newer visit's progress.
+- Flame/AI routes are excluded from both global route progress and page-entry animation. The route indicator is anchored to the shared content root for sidebar and header shells. RTL uses a mirrored progress sweep. `prefers-reduced-motion` disables the motion and progress fade.
+- The route-entry state lasts 600ms; the shared-card cascade completes by 540ms (160ms delay + 380ms animation).
+- Validation for the final code tree: frontend Oxfmt passed on the parent code tree; the CI formatter auto-commit `4f8d3e4638d3ea206999c9c49948760706b9d966` applies only Oxfmt changes to the route stylesheet and SPA contract test. Security audit passed on that exact head. Full Laravel/SQLite tests and MySQL 8.4 workflow were still in progress at the last poll; do not claim them as passing. Dashboard/pricing and Settings browser QA were also in progress against the preceding code-equivalent head `b1883305d92ac4719a6cb5b6a3dd61ef8eb21720`.
+- Local WAMP runtime and visual verification have not been performed in this environment.
+- Latest observed development code head before this checkpoint-only commit: `4f8d3e4638d3ea206999c9c49948760706b9d966`. Main remains `0339f608ea3055254128e7008210a1311838a14d`. No merge/rebase/cherry-pick.
+- Next: inspect final Laravel/MySQL/Playwright results, fix only evidence-backed failures, then verify the route transitions on local WAMP with RTL/LTR, sidebar/header, back/forward and reduced-motion.
