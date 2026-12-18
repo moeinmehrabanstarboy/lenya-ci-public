@@ -182,7 +182,7 @@ final class ActionsToolProvider implements ExecutableAiToolProvider
             [
                 'key' => 'finance.accounts.read',
                 'version' => '1.0.0',
-                'description' => 'Read a bounded directory of financial accounts in the active workspace. Return only account name, type, currency, active state and an opaque selector for internal follow-up. Never expose bank institution names, account numbers, reference hints or balances.',
+                'description' => 'Read a bounded directory of financial accounts in the active workspace. Return account_id and expected_updated_at as model-only selectors plus name, type, currency and active state. Never expose bank institution names, account numbers, reference hints or balances.',
                 'operation' => 'read',
                 'permissions' => ['finance.view'],
                 'scope' => 'workspace',
@@ -210,7 +210,7 @@ final class ActionsToolProvider implements ExecutableAiToolProvider
                             'items' => [
                                 'type' => 'object',
                                 'additionalProperties' => false,
-                                'required' => ['selector_id', 'name', 'type', 'currency', 'is_active', 'revision'],
+                                'required' => ['account_id', 'name', 'type', 'currency', 'is_active', 'expected_updated_at'],
                                 'properties' => [
                                     'account_id' => ['type' => 'integer', 'minimum' => 1],
                                     'name' => ['type' => 'string', 'maxLength' => 180],
@@ -2990,7 +2990,7 @@ final class ActionsToolProvider implements ExecutableAiToolProvider
             ->orderBy('name')
             ->orderBy('id')
             ->limit(101)
-            ->get(['id', 'name', 'type', 'currency', 'is_active'])
+            ->get(['id', 'name', 'type', 'currency', 'is_active', 'updated_at'])
             ->take(100)
             ->map(static fn (FinancialAccount $account): array => [
                 'account_id' => (int) $account->getKey(),
