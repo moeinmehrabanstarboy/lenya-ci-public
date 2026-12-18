@@ -221,6 +221,7 @@ export function AppWorkspaceNavigation({
                                                     setBranchGuideOpen(true)
                                                 }
                                                 aria-label={item.title}
+                                                tabIndex={expanded ? 0 : -1}
                                                 title={item.title}
                                             >
                                                 <Icon
@@ -247,6 +248,7 @@ export function AppWorkspaceNavigation({
                                                 active ? 'page' : undefined
                                             }
                                             aria-label={item.title}
+                                            tabIndex={expanded ? 0 : -1}
                                             title={
                                                 collapsed
                                                     ? item.title

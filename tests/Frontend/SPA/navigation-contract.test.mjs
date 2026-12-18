@@ -158,6 +158,7 @@ void test('workspace navigation is a contextual, keyboard-accessible information
     assert.match(workspaceNavigation, /onOpenCommandCenter/);
     assert.match(workspaceNavigation, /setOpenGroupId/);
     assert.match(workspaceNavigation, /aria-hidden=\{!expanded\}/);
+    assert.equal((workspaceNavigation.match(/tabIndex=\{expanded \? 0 : -1\}/g) ?? []).length, 2);
     assert.match(workspaceNavigation, /data-expanded=\{expanded\}/);
     assert.match(workspaceNavigation, /setOpenGroupId\(\(current\) => \(current === groupId \? null : groupId\)\)/);
     assert.match(workspaceNavigation, /aria-expanded=\{expanded\}/);
