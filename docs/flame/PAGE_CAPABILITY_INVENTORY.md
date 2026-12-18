@@ -443,7 +443,7 @@ This audit reconciles the 51 Workspace page modules against routes/web.php and t
 | workspaces/projects/show.tsx | ProjectAccountingController dashboard and project lifecycle | Bounded project metadata/progress/schedule/WBS read and approved project/daily-log/stage/contract draft creation are available. Contract approval, guarantees, valuation/settlement, ledger allocation, progress approval and document download remain human-only. |
 | workspaces/sms/index.tsx | SmsController settings/template/consent/send/bulk routes | Human-only for provider configuration, consent changes and message sending; external communications and contact data require explicit user control. |
 | workspaces/tax-invoices/index.tsx, workspaces/tax-invoices/submissions/show.tsx, workspaces/tax-invoices/fiscal-memories/index.tsx | WorkspaceTaxInvoiceController, WorkspaceTaxFiscalMemoryController and WorkspaceTaxRegistrationController | Human-only. Fiscal credentials, taxpayer registration, legal submission, schema approval, reconciliation and cancellation must not be automated by Flame. |
-| workspaces/webhooks/index.tsx | WebhookController endpoint/delivery routes | Human-only. Endpoint secrets, secret rotation, activation, deletion and delivery retries are external integration controls. |
+| workspaces/webhooks/index.tsx | WebhookController endpoint/delivery routes | Bounded read via `integrations.webhook.delivery.summary.read`: aggregate delivery counts for the last 30 days by queued/sending/retrying/delivered/failed/other. Requires `operations.view` and Workspace-wide owner/admin/manager; no endpoint or per-delivery details are returned. | Endpoint creation, activation, secret rotation, deletion and delivery retries remain human-operated external integration controls. |
 
 ### Workspace operation boundary
 
@@ -667,3 +667,8 @@ The financial Transactions/category subresource now supports a bounded active/in
 ## Workspace Data Exchange status capability — 2026-12-18
 
 The Data Exchange index now has one bounded, read-only status tool: data.exchange.status.read. It reuses the existing import/export dashboards and their access checks, is limited to Workspace-wide owner/admin/manager users with operations.view, and returns at most 10 recent jobs from each direction with resource, format, status, row counters and timestamps. Private filenames/paths, source data, mappings, errors, internal IDs and download links are excluded. Import upload/mapping/confirmation and export creation/download/deletion remain human-operated.
+
+
+## Workspace Webhook delivery status capability — 2026-12-18
+
+The Webhook page now has one bounded, read-only tool: `integrations.webhook.delivery.summary.read`. It returns Workspace aggregate counts for the previous 30 days and is restricted to Workspace-wide owner/admin/manager users with `operations.view`. Endpoint names/URLs, event subscriptions, signing secrets, payloads, response codes, error text and per-delivery IDs are excluded. Creating or changing endpoints and retrying/sending deliveries remain human-operated.
