@@ -231,3 +231,11 @@ The interim 61/131 audit note above is superseded by the completed inventory map
 - Commit `6ca41ec58c95998057d5dde5a35af3009396aa18` adds `gaming.station.update` and `gaming.station.transition` with expected-revision and active-session/reservation/waitlist safeguards.
 - Commit `904761af73625d81e43991b1a606f834a1da6476` adds approved update/status lifecycle coverage in VerticalOperationsActionToolProviderTest. Tests remain pending.
 - Catalog count is now 108 distinct source-level keys / 67 writes; VerticalOperationsActionToolProvider is 24 approved writes.
+
+## Latest exact-head checkpoint — 2026-12-18
+
+- Feature HEAD: 7a8f79fa2a4420678f26bdfcc75ea73c42120e9e; development be814f8f9654555beff6e98c1fbcca921deab261; main 0339f608ea3055254128e7008210a1311838a14d unchanged by this mission.
+- PR #166 remains open Draft/unmerged; compare 588 ahead / 432 behind, diverged. No merge/rebase/cherry-pick.
+- Catalog: 108 keys / 67 writes; 131 pages inventoried. Recent approved writes cover financial accounts/categories/budgets, Restaurant dining tables and Gaming stations; model-only selector IDs are available through vertical.records.read.
+- Exact-head CI: tests 50209515570 pending, MySQL 50209515536 pending, security 50209515597 pending. Browser validation 50209511393 is running on prior SHA 68cd46432ccc76b6fa6fc49e605d9af37df3342f. Prior syntax-only CI failures caused by doubled namespace separators were corrected; do not mark tests green until fresh runs finish.
+- Outstanding: exact-head CI logs, full SQLite/MySQL, frontend build/contracts, PHP syntax/static, browser validation, local WAMP smoke test, and final security regression. Keep PR Draft and do not merge.
