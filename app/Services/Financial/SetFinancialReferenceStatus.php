@@ -101,6 +101,7 @@ class SetFinancialReferenceStatus
             $costCenter,
             $actor,
             $isActive,
+            $expectedRevision,
         ): CostCenter {
             $lockedWorkspace = Workspace::query()
                 ->where('tenant_id', $tenant->getKey())
