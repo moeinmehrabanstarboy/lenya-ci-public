@@ -73,5 +73,8 @@ final class PromptComposerVerticalGuidanceTest extends TestCase
         self::assertStringContainsString('restaurant.reports.read', $system);
         self::assertStringContainsString('order status/channel counts, reservation-status counts, waitlist-status counts and current table-status counts', $system);
         self::assertStringContainsString('Never infer sales revenue, item popularity, order contents', $system);
+        self::assertStringContainsString('employees section only when payroll.view and the matching employee branch scope are authorized', $system);
+        self::assertStringContainsString('financial section only when finance.view is authorized', $system);
+        self::assertStringContainsString('direct costs, planned/actual conversion amounts and WIP quantity/unit-cost/value breakdowns', $system);
     }
 }
