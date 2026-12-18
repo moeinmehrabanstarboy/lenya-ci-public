@@ -845,16 +845,6 @@ final class VerticalOperationsActionToolProvider implements ExecutableAiToolProv
                     'station_id' => ['type' => 'integer', 'minimum' => 1],
                 ],
             ],
-            'gaming.waitlist.transition' => [
-                'required' => ['entry_id', 'expected_revision', 'expected_status', 'next_status'],
-                'properties' => [
-                    'entry_id' => ['type' => 'integer', 'minimum' => 1],
-                    'expected_revision' => ['type' => 'integer', 'minimum' => 1],
-                    'expected_status' => ['type' => 'string', 'enum' => ['waiting', 'ready']],
-                    'next_status' => ['type' => 'string', 'enum' => ['ready', 'assigned']],
-                    'station_id' => ['type' => 'integer', 'minimum' => 1],
-                ],
-            ],
             'gaming.reservation.arrive' => [
                 'required' => ['reservation_id', 'expected_revision'],
                 'properties' => [
