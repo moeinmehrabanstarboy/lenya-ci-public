@@ -870,3 +870,55 @@
 - Validation follow-up for article-editor code commit `cda226c9c7ff1137cf4bd4977a55116b00d3f69c`: the Growth backend and frontend build both failed because the media-library ternary in `PlatformArticleAdminController::index()` had a trailing comma after `->values()` before the `:` branch. This produced PHP ParseError at line 72; the frontend Wayfinder build failed when artisan route type generation parsed the same controller. The format workflow successfully ran Oxfmt checks but its auto-format push was rejected as non-fast-forward because another commit moved development.
 - Fixed that syntax in `7bea5c965bd8672ad769a13700dae10f123516ee` (`fix(articles): correct media library index syntax`). Exact code fix is on development. At checkpoint time, only the dependency vulnerability audit was queued for this fix commit; PHP/TypeScript/MySQL checks had not rerun yet. Do not claim them passed until a fresh CI run confirms.
 - Main was rechecked at `0339f608ea3055254128e7008210a1311838a14d` and remains unchanged. No force-push, merge, or direct main modification.
+
+
+## 2026-12-18 — تکمیل تنظیم پلن هدف و اثبات مأموریت‌ها
+
+- مخزن: `moeinmehrabanstarboy/lenya-ci-public`
+- شاخه توسعه: فقط `development`
+- آخرین commit اجرایی این مأموریت پیش از به‌روزرسانی اسناد: `a87dc35f3eae41519eed89ffc7d93dafc678dba5`
+- commit به‌روزرسانی مستندات محصول: `baac53941ee6784e36d2077c9ff6ef320042a3a2`
+- `main` هنگام بازبینی روی `0339f608ea3055254128e7008210a1311838a14d` بود؛ اختلاف با development برابر 638 commit جلو و صفر commit عقب بود. هیچ commit، merge، rebase یا push مستقیمی به main انجام نشد.
+
+### تکمیل‌شده
+
+- علت محدودیت پلن هدف پیدا شد: فیلتر کد `business` در کوئری فهرست پلن‌ها و اعتبارسنجی/اعطای پاداش. این محدودیت حذف شد؛ انتخاب پلن اکنون به فعال‌بودن و داشتن حداقل یک entitlement وابسته است. سرویس دریافت پاداش همچنان سطح پلن را نسبت به اشتراک پایه کنترل می‌کند و پاداش در فضای شخصی کاربر اعمال می‌شود.
+- فرم ایجاد/ویرایش پاداش پلن هدف را قابل انتخاب کرده و توضیح می‌دهد که پلن هدف یعنی مجموعه قابلیت‌هایی که برای مدت جایزه به فضای شخصی کاربر اعطا می‌شود.
+- فرم مأموریت مدیر راهنمای گام‌به‌گام، عنوان مدرک، راهنمای محتوای مدرک و کانال‌های مجاز اثبات (تصویر/اسکرین‌شات، ویدئو، PDF و متن) را ثبت می‌کند. مقادیر در JSON موجود `requirements` ذخیره شده‌اند؛ migration جدید لازم نبود.
+- صفحه مأموریت کاربر راهنمای مراحل و مدرک مورد انتظار را نمایش می‌دهد و ورودی‌ها را بر اساس کانال‌های مجاز همان مأموریت محدود می‌کند.
+- backend نوع واقعی فایل را بررسی می‌کند؛ فایل‌ها رمزگذاری‌شده و در storage خصوصی ذخیره می‌شوند. مدیر مجاز می‌تواند تصویر/ویدئو را از route دارای مجوز، با audit و headerهای محافظتی پیش‌نمایش کند یا فایل را دانلود کند.
+- رضایت نگهداری برای مدرک متنی و فایل الزامی شده است. نبود رضایت در backend رد می‌شود و زمان/نسخه رضایت برای هر نوع مدرک ثبت می‌شود.
+- تست‌های رگرسیون برای پلن غیر Business، ویرایش پلن هدف، پلن غیرفعال، نوع مدرک غیرمجاز، مدرک متنی با/بدون رضایت و پیش‌نمایش خصوصی اضافه شدند.
+
+### فایل‌های تغییرکرده
+
+- `app/Http/Controllers/Growth/PlatformMissionsAdminController.php`
+- `app/Http/Controllers/PlatformMissionsController.php`
+- `app/Services/PlatformMissions/MissionSubmissionService.php`
+- `app/Services/PlatformMissions/RewardRedemptionService.php`
+- `resources/js/pages/admin/missions/index.tsx`
+- `resources/js/pages/missions/index.tsx`
+- `tests/Feature/PlatformMissions/MissionEvidenceStorageTest.php`
+- `tests/Feature/PlatformMissions/PlatformMissionsAdminConfigurationTest.php`
+- `tests/Feature/PlatformMissions/RewardRedemptionServiceTest.php`
+- `tests/Frontend/PlatformMissions/contract.test.mjs`
+- `docs/product/platform-missions-and-rewards.md`
+- `docs/DEVELOPMENT_CHECKPOINT.md`
+
+### اعتبارسنجی و وضعیت تست
+
+- Security Audit روی کد اجرایی `a87dc35`: موفق.
+- Growth MySQL 8.4 migrations و تست‌های اختصاصی Growth روی `a87dc35`: موفق.
+- عملیات MySQL 8.4 مخزن: migrationها موفق؛ اجرای کامل Laravel suite هنگام آخرین بررسی هنوز در حال اجرا بود.
+- تست کامل SQLite قبلی روی commit پیش از اصلاحات نهایی: 1,333 تست، 11,681 assertion، 13 skipped، دو error و دو failure. دو مورد مربوط به همین تغییرات (کد پلن‌های آزمایشی تکراری و رضایت مدرک متنی) با commitهای بعدی اصلاح شدند؛ اجرای quality روی اصلاح نهایی هنوز در صف/در حال اجرا بود و نتیجه موفقی برای آن ثبت نشده است.
+- همان اجرای قدیمی یک failure مستقل و خارج از این مأموریت داشت: `ProjectAccountingActionToolProviderTest::test_wbs_revision_creation_requires_explicit_approval_and_replays_idempotently`؛ مقدار مورد انتظار `draft_created` و مقدار واقعی `created` بود.
+- Growth backend validation در Pint روی سه فایل خارج از محدوده مأموریت متوقف شد: `PlatformArticleAdminController.php`، `routes/console.php` و `PlatformArticlesTest.php`. کنترلر مأموریت دیگر در فهرست style issues نبود.
+- Growth frontend production build و TypeScript گذشتند؛ مرحله lint به‌علت import استفاده‌نشده `Tag` در `resources/js/pages/admin/growth/articles/index.tsx` شکست خورد (خارج از محدوده این مأموریت).
+- مرورگر محلی/WAMP در این محیط در دسترس نبود؛ تأیید بصری دستی در `http://127.0.0.1:8000/admin/growth/missions` و پنل کاربر هنوز انجام نشده است.
+
+### ادامه کار
+
+- نتیجه نهایی workflowهای تست روی HEAD اجرایی `a87dc35` را پس از اتمام اجرا ثبت کن؛ commit `baac539` فقط مستندات را تغییر داده است.
+- خطاهای CI مربوط به فایل‌های مقاله/زمان‌بندی و تست مستقل AI را از این مأموریت جدا نگه دار؛ بدون مجوز، scope را به آن‌ها گسترش نده.
+- پس از CI، فرم مأموریت/پاداش را در WAMP بررسی کن: انتخاب پلن غیر Business، ایجاد مأموریت تصویرمحور و متن‌محور، ارسال با/بدون رضایت، پیش‌نمایش مدرک توسط مدیر، تأیید/رد و اعطای امتیاز.
+- همه تغییرات روی `development` باقی بمانند؛ merge یا تغییر `main` بدون اجازه صریح ممنوع است.
