@@ -154,7 +154,7 @@ final class PlatformArticleAdminController extends Controller
         $base = Str::slug($value);
 
         if ($base === '') {
-            $base = 'article-' . Str::lower(Str::random(10));
+            $base = 'article-'.Str::lower(Str::random(10));
         }
 
         $slug = $base;
@@ -171,7 +171,7 @@ final class PlatformArticleAdminController extends Controller
                 return $slug;
             }
 
-            $slug = $base . '-' . $suffix++;
+            $slug = $base.'-'.$suffix++;
         }
     }
 
