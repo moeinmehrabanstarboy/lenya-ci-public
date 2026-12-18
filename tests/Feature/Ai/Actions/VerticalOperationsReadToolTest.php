@@ -1269,6 +1269,30 @@ final class VerticalOperationsReadToolTest extends TestCase
             $keys = array_column(app(VerticalOperationsReadToolProvider::class)->definitions($memberContext), 'key');
             $reportKey = $businessType === 'hotel' ? 'hospitality.reports.read' : 'restaurant.reports.read';
             $this->assertNotContains($reportKey, $keys);
+
+            try {
+                if ($businessType === 'hotel') {
+                    app(HospitalityService::class)->reportData(
+                        (int) $workspace->getKey(),
+                        (int) $branch->getKey(),
+                        $member,
+                        today()->toDateString(),
+                        today()->toDateString(),
+                    );
+                } else {
+                    app(RestaurantService::class)->reportData(
+                        (int) $workspace->getKey(),
+                        (int) $branch->getKey(),
+                        $member,
+                        today()->toDateString(),
+                        today()->toDateString(),
+                    );
+                }
+
+                $this->fail('A member without reports.view must be denied by the domain service itself.');
+            } catch (AuthorizationException) {
+                $this->assertTrue(true);
+            }
         }
     }
 
