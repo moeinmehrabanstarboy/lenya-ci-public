@@ -17,6 +17,7 @@ use App\Services\Workspaces\CreateBranch;
 use App\Services\Workspaces\CreateBusinessWorkspace;
 use App\Services\Workspaces\ManageBranchMembers;
 use App\Support\Tenancy\CurrentTenant;
+use App\Support\Workspaces\WorkspaceProfileCatalog;
 use Illuminate\Console\Command;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\DB;
@@ -125,22 +126,46 @@ class CreateLocalReviewUsers extends Command
                     'branch' => $this->ensureMainBranch($tenants['business'], $users['business'], $businessWorkspace, $branches, $currentTenant),
                 ];
 
-                foreach ([1, 2] as $index) {
+                $industryContexts = [];
+
+                foreach (array_values(WorkspaceProfileCatalog::all()) as $index => $profile) {
+                    $profileId = (string) $profile['id'];
+                    $workspaceName = 'Lenya Review '.str_replace('.', '-', $profileId);
+                    $organizationName = 'Lenya Review '.$profile['name'];
+                    $legacyWorkspaceName = match ($index) {
+                        0 => 'Lenya Review Growth Workspace 1',
+                        1 => 'Lenya Review Growth Workspace 2',
+                        default => null,
+                    };
+
                     $workspace = $this->ensureBusinessWorkspace(
                         $tenants['growth'],
                         $users['growth'],
-                        "Lenya Review Growth Workspace {$index}",
-                        "Lenya Review Growth Unit {$index}",
+                        $workspaceName,
+                        $organizationName,
+                        $profile,
                         $businessWorkspaces,
                         $currentTenant,
+                        $legacyWorkspaceName,
                     );
-                    $branchContexts[] = [
+                    $branch = $this->ensureMainBranch(
+                        $tenants['growth'],
+                        $users['growth'],
+                        $workspace,
+                        $branches,
+                        $currentTenant,
+                    );
+
+                    $industryContexts[] = [
+                        'profile' => $profile,
                         'tenant' => $tenants['growth'],
                         'owner' => $users['growth'],
                         'workspace' => $workspace,
-                        'branch' => $this->ensureMainBranch($tenants['growth'], $users['growth'], $workspace, $branches, $currentTenant),
+                        'branch' => $branch,
                     ];
                 }
+
+                $branchContexts = [...$branchContexts, ...$industryContexts];
 
                 foreach ($branchContexts as $context) {
                     $this->attachBranchEmployee(
@@ -159,6 +184,7 @@ class CreateLocalReviewUsers extends Command
                     'users' => $users,
                     'tenants' => $tenants,
                     'branch_contexts' => $branchContexts,
+                    'profile_contexts' => $industryContexts,
                 ];
             }, 3);
         } catch (\Throwable $exception) {
@@ -191,16 +217,16 @@ class CreateLocalReviewUsers extends Command
                 $result['users']['growth']->id,
                 $result['users']['growth']->email,
                 'growth',
-                '۲ فضای کسب‌وکار',
-                '۲ شعبه',
+                count($result['profile_contexts']).' فضای کسب‌وکار شغلی',
+                count($result['profile_contexts']).' شعبه',
             ],
             [
                 'کارمند شعبه',
                 $result['users']['branch_member']->id,
                 $result['users']['branch_member']->email,
                 'personal (حساب پایه)',
-                'عضو ۳ فضای کسب‌وکار',
-                'employee در ۳ شعبه',
+                'عضو '.(count($result['profile_contexts']) + 1).' فضای کسب‌وکار',
+                'employee در '.(count($result['profile_contexts']) + 1).' شعبه',
             ],
             [
                 'مدیر کل پلتفرم',
@@ -214,6 +240,19 @@ class CreateLocalReviewUsers extends Command
 
         $this->newLine();
         $this->table(['نوع حساب', 'User ID', 'ایمیل ورود', 'پلن', 'محیط‌ها', 'دسترسی شعبه'], $rows);
+        $this->newLine();
+
+        $profileRows = array_map(
+            static fn (array $context): array => [
+                $context['profile']['name'],
+                $context['profile']['id'],
+                $context['workspace']->getKey(),
+                $context['branch']->getKey(),
+            ],
+            $result['profile_contexts'],
+        );
+        $this->info('محیط‌ها و شعبه‌های آزمایشی بر اساس تمام پروفایل‌های شغلی کاتالوگ:');
+        $this->table(['پروفایل شغلی', 'شناسه پروفایل', 'Workspace ID', 'Branch ID'], $profileRows);
         $this->newLine();
         $this->info('رمز عبور حساب‌ها از ورودی همین فرمان دریافت شد و عمداً در خروجی چاپ نمی‌شود.');
 
@@ -291,36 +330,69 @@ class CreateLocalReviewUsers extends Command
         User $owner,
         string $workspaceName,
         string $organizationName,
+        array $profile,
         CreateBusinessWorkspace $businessWorkspaces,
         CurrentTenant $currentTenant,
+        ?string $legacyWorkspaceName = null,
     ): Workspace {
         $currentTenant->set($tenant);
+        $workspaceSlug = \Illuminate\Support\Str::slug($workspaceName);
         $workspace = Workspace::withoutGlobalScopes()
             ->where('tenant_id', $tenant->getKey())
             ->where('type', 'business')
-            ->where('slug', \Illuminate\Support\Str::slug($workspaceName))
+            ->where('slug', $workspaceSlug)
             ->first();
+        $repurposedLegacyWorkspace = false;
+
+        if (! $workspace && $legacyWorkspaceName !== null) {
+            $workspace = Workspace::withoutGlobalScopes()
+                ->where('tenant_id', $tenant->getKey())
+                ->where('type', 'business')
+                ->where('slug', \Illuminate\Support\Str::slug($legacyWorkspaceName))
+                ->first();
+            $repurposedLegacyWorkspace = $workspace !== null;
+        }
+
+        $organizationAttributes = [
+            'name' => $organizationName,
+            'business_type' => $profile['business_type'] ?? null,
+            'industry_type' => $profile['industry_type'] ?? null,
+            'contracting_type' => $profile['contracting_type'] ?? null,
+        ];
 
         if ($workspace) {
-            if (! Organization::withoutGlobalScopes()
+            $organization = Organization::withoutGlobalScopes()
                 ->where('tenant_id', $tenant->getKey())
                 ->where('workspace_id', $workspace->getKey())
-                ->exists()) {
+                ->first();
+
+            if (! $organization) {
                 throw new RuntimeException("Review workspace [{$workspaceName}] exists without its organization.");
             }
 
-            return $workspace;
+            if ($repurposedLegacyWorkspace) {
+                $workspace->forceFill([
+                    'name' => $workspaceName,
+                    'slug' => $workspaceSlug,
+                    'workspace_profile' => $profile['id'],
+                ])->save();
+
+                $organization->forceFill($organizationAttributes)->save();
+            } elseif ((string) $workspace->workspace_profile !== (string) $profile['id']) {
+                throw new RuntimeException("Review workspace [{$workspaceName}] has an unexpected profile.");
+            }
+
+            return $workspace->refresh();
         }
 
         return $businessWorkspaces->execute(
             $owner,
             [
                 'name' => $workspaceName,
-                'workspace_profile' => 'commercial.retail',
+                'workspace_profile' => $profile['id'],
             ],
             [
-                'name' => $organizationName,
-                'business_type' => 'retail',
+                ...$organizationAttributes,
                 'country_code' => 'IR',
                 'timezone' => 'Asia/Tehran',
                 'currency' => 'IRR',
