@@ -258,3 +258,12 @@ The interim 61/131 audit note above is superseded by the completed inventory map
 - Restaurant modifier create and reversible status transitions added; read-only selectors and PromptComposer guidance added. Feature tests added but not yet run.
 - Exact-head CI: tests `50211390400` pending; MySQL `50211390481` pending; browser validation `50211390458` queued. Older runs cancelled due newer commits; no final verification.
 - Continue page/domain audit. Final full test matrix remains deferred until all development is complete. Keep PR Draft.
+
+## Latest handoff — 2026-12-18
+
+- Feature branch `feature/flame-full-application-intelligence`, latest code HEAD `5c24dad2cae5d06bf241fd1f7effb494018e98e7` before checkpoint commits.
+- development `4bb10a64bf0262c091bcb477b8d28c4e64fc623c`; main `0339f608ea3055254128e7008210a1311838a14d` unchanged. PR #166 open Draft/unmerged. Compare 626 ahead / 436 behind, diverged; merge base main. No merge/rebase/cherry-pick.
+- Catalog 113 keys / 72 writes; VerticalOperationsActionToolProvider 29 writes; inventory 131 route pages plus one shared Payroll module.
+- Added branch-scoped Gaming tariff update and reversible active/inactive status tools, model-only catalog selector/revision/branch_id, management-only inactive reads, PromptComposer guidance and feature lifecycle test.
+- Exact-head CI for 07716075: tests 50211726370 pending, MySQL 50211726403 queued, security 50211726442 queued; browser run 50211668957 in progress on prior SHA 325c68b. Do not treat these as final results.
+- Continue page/domain audit; final complete test matrix is reserved for end of development. Keep PR Draft.
