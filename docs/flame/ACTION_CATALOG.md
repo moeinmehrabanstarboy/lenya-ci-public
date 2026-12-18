@@ -17,7 +17,7 @@
 
 This catalog records the tool definitions found in the current provider source files. A tool is made available per conversation only after its provider evaluates the trusted conversation context, Workspace membership, role, profile and permissions. The static key count is not the same as the number of tools visible to every user.
 
-- `ActionsToolProvider`: **28** definitions (25 read, 3 write).
+- `ActionsToolProvider`: **29** definitions (26 read, 3 write).
 - `SharedOperationsActionToolProvider`: **22** approved write definitions: seven create/draft actions, five scoped updates, five active/inactive status transitions, one product-specific unit conversion action, three inventory actions and one inventory-only purchase-return action.
 - `VerticalOperationsActionToolProvider`: **20** approved workflow actions, including waitlist and housekeeping state transitions. Conditional read/form/navigation providers add: 3 vertical read tools, 7 private personal-finance read tools, 1 form-draft tool and 1 navigation tool.
 - Total distinct source-level keys across these providers after the personal-page read tranches: **96**; 58 are executable writes. The conversation-level list is filtered dynamically and the model tool list has a configurable maximum.
@@ -361,3 +361,8 @@ The private-conversation provider now exposes five additional owner-only read to
 ## Personal finance calendar read — 2026-12-18
 
 `personal.finance.calendar.read` exposes the current Solar Hijri month for the authenticated owner's personal Workspace only. It returns at most 100 posted transaction events, 100 active savings-goal deadlines and 100 active budget-boundary events (300 combined), with dates, event type, bounded title and applicable amount/currency. It excludes database IDs, account selectors, counterparties and payment references. It is read-only and uses the existing owner-scoped private-conversation guard; no Workspace action lifecycle or write path is invoked.
+
+
+## Workspace financial-account directory read — 2026-12-18
+
+`finance.accounts.read` returns up to 100 active and inactive account directory entries for the authorized Workspace, with an opaque selector, name, type, currency and active state only. It requires `finance.view`; branch-scoped members see only accounts assigned to their active branch memberships and cannot see workspace-wide accounts. Institution names, account numbers, reference hints, balances and ledger details are excluded. The query pins Tenant and Workspace and rechecks active membership. `FinancialAccountDirectoryReadToolTest` covers discovery, safe field allowlisting and exclusion of bank/reference data; execution is deferred to final verification.
