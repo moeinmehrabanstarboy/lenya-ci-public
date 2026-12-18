@@ -77,8 +77,48 @@ final class VerticalOperationsReadToolTest extends TestCase
 
             $this->assertContains($case['tool_key'], $keys);
             $this->assertContains('vertical.records.read', $keys);
-            $expectedDefinitionCount = in_array($case['business_type'], ['hotel', 'gaming_center'], true) ? 4 : (in_array($case['business_type'], ['restaurant', 'cafe'], true) ? 3 : 2);
-            $this->assertCount($expectedDefinitionCount, $definitions, 'Only the current business profile may expose its own summary, detail and individually authorized aggregate tools.');
+            $profileReportKey = match ($case['module']) {
+                'hospitality' => 'hospitality.reports.read',
+                'restaurant' => 'restaurant.reports.read',
+                'gaming' => 'gaming.reports.read',
+            };
+            $profileAvailabilityKeys = match ($case['module']) {
+                'hospitality' => [
+                    'hospitality.availability.read',
+                    'hospitality.calendar.availability.read',
+                ],
+                'restaurant' => ['restaurant.table.availability.read'],
+                'gaming' => ['gaming.station.availability.read'],
+            };
+
+            $this->assertContains('workspace.branch.reports.read', $keys);
+            $this->assertContains($profileReportKey, $keys);
+            foreach ($profileAvailabilityKeys as $availabilityKey) {
+                $this->assertContains($availabilityKey, $keys);
+            }
+
+            $otherProfileKeys = [
+                'hospitality.overview.read',
+                'restaurant.overview.read',
+                'gaming.overview.read',
+                'hospitality.availability.read',
+                'hospitality.calendar.availability.read',
+                'restaurant.table.availability.read',
+                'gaming.station.availability.read',
+                'hospitality.reports.read',
+                'restaurant.reports.read',
+                'gaming.reports.read',
+            ];
+            foreach ($otherProfileKeys as $profileKey) {
+                $belongsToCurrentProfile = $profileKey === $case['tool_key']
+                    || $profileKey === $profileReportKey
+                    || in_array($profileKey, $profileAvailabilityKeys, true);
+                if (! $belongsToCurrentProfile) {
+                    $this->assertNotContains($profileKey, $keys);
+                }
+            }
+
+            $this->assertNotContains('store.reports.read', $keys);
 
             $detailDefinition = collect($definitions)->firstWhere('key', 'vertical.records.read');
             $this->assertIsArray($detailDefinition);
