@@ -1730,3 +1730,16 @@ Each action uses strict input schemas, requires expected revision and reason, pr
 - The current-step API exposes `can_retry` only for the no-child-action preview-failure case; the Flame UI already consumes this server flag.
 - Manufacturing reference selector read and its regression test were added in the preceding tranche. The integration test checks selector matching independent of result ordering and verifies tenant/branch/internal balance/costing/finance fields are absent. Tests remain deferred; no pass is claimed.
 - Full final validation remains deferred until all 131-page operation coverage and documentation reconciliation are complete.
+
+
+## Manufacturing reference selectors and workflow retry safety — 2026-12-18
+
+- Current work branch: `feature/flame-full-application-intelligence`; pre-checkpoint HEAD: `2aab34ee692a46a10a9e3fcd072b5f0168760e23`.
+- PR #166 remains OPEN / Draft / unmerged, target `development`. Never merge without explicit owner approval.
+- Branch comparison at checkpoint: `diverged`, 820 ahead / 525 behind; merge base `0339f608ea3055254128e7008210a1311838a14d`.
+- Protected branch observations: `development` = `d41b1e37acb6deb693ea607923c74f790ad33976`; `main` = `0339f608ea3055254128e7008210a1311838a14d`. No changes were made to either protected branch.
+- Added the read-only `manufacturing.reference_data.read` tool. It reuses `ManufacturingService::pageData` and returns bounded active products, accessible warehouses, work centers, work stations and BOM headers with model-only selectors. Output excludes tenant/workspace/branch identifiers, inventory balances, costing, financial accounts, ledger mappings, capacity override internals and employee details. Rows without valid product unit selectors are not exposed; each section is capped at 50.
+- Added a feature regression test for selector accuracy across a product, warehouse, work center, station and approved BOM, order-independent selector matching, and output minimization. Added non-member denial coverage. PromptComposer, Action Catalog, Operation Matrix, Page Inventory and local testing documentation were updated.
+- Tightened workflow retry semantics: a step can be prepared again only when a preview failed before creating a child action. Existing child actions that are failed, cancelled or expired cannot be retried under the old snapshot/idempotency key; a new workflow is required.
+- Prior Project Accounting and sequential workflow regression tests remain authored but unexecuted. All tests, migrations, static checks, frontend builds, browser/API validation and security suite remain intentionally deferred to the single final verification phase. No current-head test pass is claimed.
+- Remaining implementation: finish the safe operation audit over the 131 mapped page modules, reconcile model-facing catalog/route coverage, and document excluded human-only operations. Then run one final exact-HEAD full matrix (SQLite and MySQL 8.4 suites, migration rollback/reapply, Pint/PHP checks, OpenAPI, frontend/type/contract/build, browser/API/accessibility and dependency security). Owner-side WAMP acceptance remains after that phase.
