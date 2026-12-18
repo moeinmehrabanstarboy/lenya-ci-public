@@ -727,6 +727,95 @@ class FinancialDocumentService
         });
     }
 
+    /**
+     * Return a bounded, privacy-minimized view of supplier payables or customer
+     * receivables. Payroll-linked payables and all payment details are excluded.
+     *
+     * @param 'payables'|'receivables' $kind
+     * @param array<string, mixed> $filters
+     * @return array<string, mixed>
+     */
+    public function assistantFinancialDocumentsRead(
+        int $workspaceId,
+        User $actor,
+        string $kind,
+        array $filters = [],
+    ): array {
+        if (! in_array($kind, ['payables', 'receivables'], true)) {
+            throw ValidationException::withMessages(['kind' => 'نوع سند مالی معتبر نیست.']);
+        }
+
+        [$tenant, $workspace] = $this->workspace($workspaceId, $actor);
+        $branchScope = $this->financialBranchScope(
+            (int) $tenant->getKey(),
+            (int) $workspace->getKey(),
+            $actor,
+        );
+
+        $search = isset($filters['search']) ? trim((string) $filters['search']) : '';
+        if (mb_strlen($search) > 64) {
+            throw ValidationException::withMessages(['search' => 'عبارت جست‌وجوی شماره سند حداکثر ۶۴ نویسه است.']);
+        }
+
+        $status = isset($filters['status']) ? trim((string) $filters['status']) : '';
+        if (mb_strlen($status) > 20) {
+            throw ValidationException::withMessages(['status' => 'وضعیت سند معتبر نیست.']);
+        }
+
+        $limit = isset($filters['limit']) ? max(1, min(30, (int) $filters['limit'])) : 30;
+        $table = $kind === 'payables' ? 'financial_payables' : 'financial_receivables';
+        $settledColumn = $kind === 'payables' ? 'paid_amount' : 'received_amount';
+
+        $query = DB::table($table.' as documents')
+            ->where('documents.tenant_id', $tenant->getKey())
+            ->where('documents.workspace_id', $workspace->getKey())
+            ->when($branchScope !== null, fn ($builder) => $builder->whereIn('documents.branch_id', $branchScope))
+            ->when($kind === 'payables', fn ($builder) => $builder->whereNull('documents.payroll_slip_id'))
+            ->when($status !== '', fn ($builder) => $builder->where('documents.status', $status))
+            ->when($search !== '', fn ($builder) => $builder->where('documents.document_number', 'like', '%'.$search.'%'));
+
+        $total = (clone $query)->count();
+        $documents = $query
+            ->orderByRaw("CASE WHEN documents.status IN ('draft', 'open', 'partially_paid') THEN 0 ELSE 1 END")
+            ->orderBy('documents.due_date')
+            ->orderByDesc('documents.id')
+            ->limit($limit)
+            ->get([
+                'documents.document_number',
+                'documents.issue_date',
+                'documents.due_date',
+                'documents.currency',
+                'documents.total_amount',
+                'documents.'.$settledColumn.' as settled_amount',
+                'documents.status',
+            ])
+            ->map(static function (object $document): array {
+                return [
+                    'number' => mb_substr((string) $document->document_number, 0, 64, 'UTF-8'),
+                    'issue_date' => (string) $document->issue_date,
+                    'due_date' => (string) $document->due_date,
+                    'currency' => strtoupper((string) $document->currency),
+                    'total_amount' => (string) $document->total_amount,
+                    'settled_amount' => (string) $document->settled_amount,
+                    'remaining_amount' => Decimal::subtract(
+                        (string) $document->total_amount,
+                        (string) $document->settled_amount,
+                    ),
+                    'status' => mb_substr((string) $document->status, 0, 20, 'UTF-8'),
+                ];
+            })
+            ->values()
+            ->all();
+
+        return [
+            'kind' => $kind,
+            'total' => $total,
+            'returned' => count($documents),
+            'truncated' => $total > count($documents),
+            'documents' => $documents,
+        ];
+    }
+
     public function payablePageData(int $workspaceId, User $actor): array
     {
         [$tenant, $workspace] = $this->workspace($workspaceId, $actor);

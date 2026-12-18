@@ -14,6 +14,7 @@ use App\Ai\Actions\Providers\SharedOperationsActionToolProvider;
 use App\Ai\Actions\Providers\VerticalOperationsActionToolProvider;
 use App\Ai\Actions\Providers\VerticalOperationsReadToolProvider;
 use App\Ai\Actions\Providers\WorkspaceLedgerReadToolProvider;
+use App\Ai\Actions\Providers\WorkspaceFinancialDocumentsReadToolProvider;
 use App\Services\Financial\FinancialDocumentService;
 use App\Ai\Actions\Providers\WorkflowSequenceToolProvider;
 use App\Ai\Contracts\AiActionLifecycleProvider;
@@ -49,6 +50,7 @@ final class ActionsServiceProvider extends ServiceProvider
         $this->app->singleton(ProjectAccountingActionToolProvider::class);
         $this->app->singleton(ManufacturingActionToolProvider::class);
         $this->app->singleton(WorkspaceLedgerReadToolProvider::class);
+        $this->app->singleton(WorkspaceFinancialDocumentsReadToolProvider::class);
         $this->app->singleton(FinancialDocumentService::class);
         $this->app->singleton(PayrollActionToolProvider::class);
         $this->app->singleton(FormsToolProvider::class);
@@ -70,6 +72,7 @@ final class ActionsServiceProvider extends ServiceProvider
                 ProjectAccountingActionToolProvider::class,
                 ManufacturingActionToolProvider::class,
                 WorkspaceLedgerReadToolProvider::class,
+                WorkspaceFinancialDocumentsReadToolProvider::class,
                 PayrollActionToolProvider::class,
                 WorkflowSequenceToolProvider::class,
             ],
