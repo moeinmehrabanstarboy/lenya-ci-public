@@ -368,3 +368,8 @@ The page inventory now maps all 131 of 131 React page modules to route/controlle
 ## Financial-account directory read — 2026-12-18
 
 The Workspace Financial Accounts page now has a read-only `finance.accounts.read` directory capability. It requires finance.view, is Tenant/Workspace scoped, filters branch members to their active branch assignments and omits workspace-wide accounts for branch-only roles. Bank institution names, account reference hints, numbers and balances are excluded. Account mutations remain UI-only; the test is authored but not executed until final verification.
+
+
+## Payroll component configuration read — 2026-12-18
+
+The Payroll components page has a bounded read-only directory for active component code/name/type and branch label. It requires payroll.view and uses PayrollAuthorization branch scope; default amounts, tax/insurance flags, employee data and formulas are not exposed. The existing time-entry create action remains independently approval-gated. Regression coverage is added but not yet run.
