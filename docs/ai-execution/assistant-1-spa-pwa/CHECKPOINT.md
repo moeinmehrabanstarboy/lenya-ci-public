@@ -267,3 +267,8 @@ Latest observed GitHub Actions state:
 - فایل‌های تغییرکرده: `resources/js/components/inertia-navigation-feedback.tsx` (جدید)، `resources/js/app.tsx`، `resources/js/components/app-content.tsx`، `resources/css/app-navigation.css`، `tests/Frontend/SPA/navigation-contract.test.mjs`.
 - تست‌ها هنوز روی محیط اجرا نشده‌اند؛ push workflow برای exact SHA در زمان ثبت این checkpoint یافت نشد. هیچ نتیجه سبزی ادعا نمی‌شود.
 - اقدام بعدی: frontend contract tests، TypeScript، production build، سپس browser QA برای مسیرهای چند layout و Back/Forward.
+
+
+### اصلاح دسترس‌پذیری نشانگر ناوبری
+- در Commit `03625e227c56d8a8abc772ae8a60b6ee062c8423` متن وضعیت زنده از داخل ناحیه بصری progress جدا شد؛ نوار صرفاً تزئینی و `aria-hidden` است و اعلان screen reader به‌صورت sibling مستقل باقی می‌ماند.
+- این اصلاح ساختاری است؛ تست‌ها همچنان تا اجرای واقعی CI/محیط محلی تأییدنشده‌اند.
