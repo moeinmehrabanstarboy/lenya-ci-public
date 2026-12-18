@@ -10,7 +10,9 @@ import { cn } from '@/lib/utils';
 import type { AppVariant } from '@/types';
 
 type ContentVariant = AppVariant | 'standalone';
-type Props = React.ComponentPropsWithoutRef<'main'> & { variant?: ContentVariant };
+type Props = React.ComponentPropsWithoutRef<'main'> & {
+    variant?: ContentVariant;
+};
 
 function pathnameOf(url: string) {
     return url.split(/[?#]/, 1)[0] || '/';
