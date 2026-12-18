@@ -37,6 +37,22 @@ final class VerticalOperationsActionToolProviderTest extends TestCase
         app()->register(ActionsServiceProvider::class);
     }
 
+    public function test_every_registered_vertical_write_has_a_complete_input_schema(): void
+    {
+        $definitions = app(VerticalOperationsActionToolProvider::class)->definitions();
+
+        $this->assertNotEmpty($definitions);
+
+        foreach ($definitions as $definition) {
+            $this->assertIsArray($definition['input_schema'] ?? null, $definition['key'].' must expose an input schema.');
+            $this->assertSame('object', $definition['input_schema']['type'] ?? null);
+            $this->assertFalse($definition['input_schema']['additionalProperties'] ?? true);
+            $this->assertIsArray($definition['input_schema']['required'] ?? null);
+            $this->assertIsArray($definition['input_schema']['properties'] ?? null);
+            $this->assertNotEmpty($definition['input_schema']['required'], $definition['key'].' must declare required fields.');
+        }
+    }
+
     public function test_vertical_write_tools_are_profile_scoped_and_preview_only_until_approval(): void
     {
         $cases = [
