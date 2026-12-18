@@ -254,3 +254,16 @@ Latest observed GitHub Actions state:
 - No production data was queried or altered; no destructive migration or reset was run. CI and user-side WAMP migration execution are pending.
 - main remains untouched.
 - Next: verify exact-head CI, then locally run `php artisan migrate --force` (not migrate:fresh), confirm table exists and retry /workspaces/11/settings.
+
+
+## برش بازخورد ناوبری Inertia در development — 2026-12-17
+
+- توسعه مستقیم روی شاخه `development` انجام شد؛ هیچ تغییر یا ادغامی روی `main` انجام نشد.
+- کد: `62a69a2190423e3609352297ee76c9794338b092`.
+- نشانگر ناوبری پایدار Inertia در ریشه اپ اضافه شد؛ رویدادهای start/finish را دنبال می‌کند.
+- نوار Spinner داخلی Inertia خاموش شد تا تنها یک بازخورد ناوبری نمایش داده شود.
+- انیمیشن محتوای صفحه با fade/translate/blur بسیار محدود تقویت شد؛ reduced-motion رعایت می‌شود.
+- تست contract برای نصب feedback و listenerها اضافه شد.
+- فایل‌های تغییرکرده: `resources/js/components/inertia-navigation-feedback.tsx` (جدید)، `resources/js/app.tsx`، `resources/js/components/app-content.tsx`، `resources/css/app-navigation.css`، `tests/Frontend/SPA/navigation-contract.test.mjs`.
+- تست‌ها هنوز روی محیط اجرا نشده‌اند؛ push workflow برای exact SHA در زمان ثبت این checkpoint یافت نشد. هیچ نتیجه سبزی ادعا نمی‌شود.
+- اقدام بعدی: frontend contract tests، TypeScript، production build، سپس browser QA برای مسیرهای چند layout و Back/Forward.
