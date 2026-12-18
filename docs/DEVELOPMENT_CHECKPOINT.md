@@ -5534,3 +5534,11 @@ All validation below ran against feature HEAD `41df52134434a293a272a589d7be479c1
 - SHAهای فایل‌های AI و Flame در این commit و تمام commitهای این فاز بدون تغییر مانده‌اند؛ فایل‌های آنها در diff وجود ندارند.
 - main: `0339f608ea3055254128e7008210a1311838a14d` بدون تغییر.
 - اقدام بعدی: اجرای Fakap Playwright و frontend CI روی commitی که این اثبات SPA را اضافه می‌کند؛ در صورت سبز بودن، نتیجه در Checkpoint ثبت شود.
+
+
+### اثبات واقعی ناوبری Inertia در Playwright — 2026-12-17
+- روی commit `a30343057b6666a95335906cd672ab3443a236ff` یک Link تستی در harness Fakap اضافه شد که پاسخ Inertia واقعی‌نما با `X-Inertia: true` دریافت می‌کند.
+- تست browser درخواست document navigation جدید را رد می‌کند و identity همان DOM node پوستهٔ `.lenya-workspace-shell` را پس از تغییر URL کنترل می‌کند.
+- این آزمون fixture-only است؛ endpoint production یا رفتارهای AI/Flame را تغییر نمی‌دهد.
+- دو فایل harness و Playwright به formatter محدود UI افزوده شدند؛ هیچ فایل AI به فهرست formatter اضافه نشده است.
+- main همچنان باید در `0339f608ea3055254128e7008210a1311838a14d` باقی بماند.

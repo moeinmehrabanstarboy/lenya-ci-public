@@ -49,6 +49,8 @@ jobs:
             tests/Frontend/BusinessVerticals/vertical-contract.test.mjs
             tests/Frontend/CoreWorkspace/core-workspace.test.mjs
             tests/Frontend/DesignSystem/lenya-design-system.test.mjs
+            tests/Browser/Fakap/harness.tsx
+            tests/Browser/Fakap/fakap.browser.test.mjs
           )
           ./node_modules/.bin/vp fmt "${files[@]}"
           ./node_modules/.bin/vp fmt --check "${files[@]}"
@@ -76,7 +78,9 @@ jobs:
               resources/js/pages/admin/missions/index.tsx \
               tests/Frontend/BusinessVerticals/vertical-contract.test.mjs \
               tests/Frontend/CoreWorkspace/core-workspace.test.mjs \
-              tests/Frontend/DesignSystem/lenya-design-system.test.mjs
+              tests/Frontend/DesignSystem/lenya-design-system.test.mjs \
+              tests/Browser/Fakap/harness.tsx \
+              tests/Browser/Fakap/fakap.browser.test.mjs
             git commit -m "style(ui): format adaptive workspace navigation"
             git push origin HEAD:refs/heads/development
           fi
