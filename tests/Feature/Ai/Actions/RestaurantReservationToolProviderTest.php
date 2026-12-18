@@ -6,6 +6,7 @@ use App\Ai\Actions\ActionLifecycleService;
 use App\Ai\Actions\ActionsServiceProvider;
 use App\Ai\Actions\Providers\RestaurantReservationToolProvider;
 use App\Ai\Actions\ToolRegistry;
+use App\Models\Branch;
 use App\Models\Plan;
 use App\Models\Tenant;
 use App\Models\User;
@@ -17,6 +18,7 @@ use App\Services\Workspaces\CreateBusinessWorkspace;
 use App\Support\Tenancy\CurrentTenant;
 use App\Support\Workspaces\CurrentWorkspace;
 use Carbon\Carbon;
+use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
@@ -317,7 +319,7 @@ final class RestaurantReservationToolProviderTest extends TestCase
         $this->assertNotContains('restaurant.reservation.confirm', $available);
         $this->assertNotContains('restaurant.reservation.arrive', $available);
 
-        $this->expectException(\Illuminate\Auth\Access\AuthorizationException::class);
+        $this->expectException(AuthorizationException::class);
         app(ActionLifecycleService::class)->createPreview('restaurant.reservation.confirm', [
             'reservation_id' => 1,
             'expected_revision' => 1,
@@ -330,7 +332,7 @@ final class RestaurantReservationToolProviderTest extends TestCase
      *     0: User,
      *     1: Tenant,
      *     2: Workspace,
-     *     3: \App\Models\Branch,
+     *     3: Branch,
      *     4: int,
      *     5: int,
      *     6: array<string, mixed>
