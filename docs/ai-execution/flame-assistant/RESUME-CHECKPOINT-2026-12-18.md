@@ -239,3 +239,13 @@ The interim 61/131 audit note above is superseded by the completed inventory map
 - Catalog: 108 keys / 67 writes; 131 pages inventoried. Recent approved writes cover financial accounts/categories/budgets, Restaurant dining tables and Gaming stations; model-only selector IDs are available through vertical.records.read.
 - Exact-head CI: tests 50209515570 pending, MySQL 50209515536 pending, security 50209515597 pending. Browser validation 50209511393 is running on prior SHA 68cd46432ccc76b6fa6fc49e605d9af37df3342f. Prior syntax-only CI failures caused by doubled namespace separators were corrected; do not mark tests green until fresh runs finish.
 - Outstanding: exact-head CI logs, full SQLite/MySQL, frontend build/contracts, PHP syntax/static, browser validation, local WAMP smoke test, and final security regression. Keep PR Draft and do not merge.
+
+## Latest handoff — 2026-12-18
+
+- Feature branch `feature/flame-full-application-intelligence`, HEAD `e75240daddf821ed39c687ee0b7e9069f8e31b8a` before this checkpoint commit.
+- development `4bb10a64bf0262c091bcb477b8d28c4e64fc623c`; main `0339f608ea3055254128e7008210a1311838a14d`. PR #166 open Draft/unmerged. Compare 603 ahead / 436 behind, diverged; merge base is main. No merge/rebase/cherry-pick.
+- Catalog 110 keys / 69 writes; 131 route pages + one shared Payroll components module.
+- Added restaurant modifier group and modifier creation through approval lifecycle; added read-only internal selectors and PromptComposer handoff guidance. Feature test added for approval, mutation timing, selectors, currency and replay.
+- Exact-head CI on e75240d: tests 50211149508 pending; MySQL 50211149244 in progress; browser 50211149254 in progress; security 50211149249 pending. Tests are not yet final and must not be reported as passing.
+- Latest touched files: VerticalOperationsActionToolProvider.php, VerticalOperationsReadToolProvider.php, PromptComposer.php, VerticalOperationsActionToolProviderTest.php, ACTION_CATALOG.md, OPERATION_COVERAGE_MATRIX.md, PAGE_CAPABILITY_INVENTORY.md and checkpoints.
+- Continue page-by-page operation reconciliation and safe domain-specific integrations. Final full test matrix is reserved for the end. Local WAMP smoke test is still outstanding. Do not merge PR.
