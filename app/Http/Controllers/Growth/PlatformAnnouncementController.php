@@ -49,7 +49,9 @@ final class PlatformAnnouncementController extends Controller
                     'created_at' => $now,
                     'updated_at' => $now,
                 ])->all();
-                if ($rows !== []) DB::table('platform_announcement_user')->insertOrIgnore($rows);
+                if ($rows !== []) {
+                    DB::table('platform_announcement_user')->insertOrIgnore($rows);
+                }
             });
         }, 3);
 
