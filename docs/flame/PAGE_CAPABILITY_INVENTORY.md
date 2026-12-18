@@ -413,7 +413,7 @@ This audit reconciles the 51 Workspace page modules against routes/web.php and t
 | workspaces/cheques/reminders.tsx | WorkspaceChequeController reminders and reminder lifecycle | Aggregate due-date buckets only; reminder create/complete/cancel/read and exports remain UI-only. |
 | workspaces/create.tsx | business workspace creation and onboarding routes | Human-operated; creates a new business/tenant context and may trigger subscription/entitlement changes. |
 | workspaces/data-exchange/index.tsx, workspaces/data-exchange/import.tsx | DataExchangeController index/import/show/mapping/confirm/errors/export/download | Human-only. Imports can mutate large record sets and exports can disclose bulk data; no AI bulk import/export executor. |
-| workspaces/financial-accounts/index.tsx | WorkspaceFinancialAccountController index/store/update/status | Bounded branch-scoped account directory read is available via finance.accounts.read; bank/reference/balance fields are excluded. Account create/update/status remain UI-only pending dedicated financial mutation controls. |
+| workspaces/financial-accounts/index.tsx | WorkspaceFinancialAccountController index/store/update/status | Bounded branch-scoped account directory read is available via finance.accounts.read; bank/reference/balance fields are excluded. Account create/update/status are now approval-gated through the existing financial domain services and stable revision checks. Hard-delete is not exposed. |
 | workspaces/financial-analytics/index.tsx, workspaces/financial-balances/index.tsx | Advanced financial analytics/report controllers | Bounded financial analytics read is available to authorized roles and keeps currencies separate. Detailed account/ledger records and mutations remain restricted. |
 | workspaces/financial-module-unavailable.tsx | Entitlement/module fallback | Informational fallback only; no business operation. |
 | workspaces/financial-payables/index.tsx, workspaces/financial-receivables/index.tsx | AdvancedFinancialController payables/receivables | Aggregate aging is available through finance.analytics.read. Individual counterparties, invoices, payment details, posting and settlement remain human-only. |
@@ -480,3 +480,8 @@ The active Workspace member directory is now available through `workspace.member
 ## Branch Transfers page read coverage — 2026-12-18
 
 The branch transfer page now has `workspace.branch.transfers.read`, a read-only status summary backed by BranchOperationTransferService. It requires operations.view and owner/admin/manager role, and returns a maximum of 15 records with branch labels, status, timestamps and item count. It omits transfer references, reasons, notes, internal IDs and item-level details. State transitions and stock movement remain human-only. BranchTransferReadToolTest is added but not executed.
+
+
+## Financial Accounts page write coverage — 2026-12-18
+
+The page now supports `finance.account.create`, `finance.account.update` and `finance.account.status.set` under finance.manage. Each action requires explicit preview approval and action idempotency/audit. Updates use a stable SHA-256 account-state revision fingerprint and reject stale previews; hidden institution/reference metadata is preserved without being exposed. The domain service still prevents changing type/currency/branch after ledger activity. There is no delete action. Regression coverage is in FinancialAccountActionLifecycleTest and awaits final execution.
