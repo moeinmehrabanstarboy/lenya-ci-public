@@ -20,7 +20,7 @@ Never create an unrestricted route dispatcher, SQL executor, shell executor, or 
 - Existing route inventory records **29 route files**, **545 direct route declarations**, and **131 React pages**. These are source-level counts, not a promise that every route or page has an AI action.
 - The AI navigation allowlist currently registers **89 destinations** (75 Workspace and 14 private-account destinations).
 - Before the Shared Operations expansion, the action catalog contained 24 model-facing source-level tool keys and 3 executable writes.
-- The Shared Operations setup tranche adds five executable writes; the subsequent draft-document tranche adds two more; inventory adjustment/transfer/stocktake adds three; purchase return adds one; and three revision-checked vertical transitions add three. The current catalog is 111 distinct source-level keys and 70 executable writes; exact-head validation remains pending.
+- The Shared Operations setup tranche adds five executable writes; the subsequent draft-document tranche adds two more; inventory adjustment/transfer/stocktake adds three; purchase return adds one; and three revision-checked vertical transitions add three. The current catalog is 113 distinct source-level keys and 72 executable writes; exact-head validation remains pending.
 
 ## Domain matrix
 
@@ -426,3 +426,6 @@ Restaurant menu modifier groups and modifiers are now creatable through separate
 
 
 Restaurant modifier groups and modifiers support approved create actions and reversible status transitions only. The transition accepts modifier-group active/inactive and modifier available/unavailable states, with selector/revision read-back, server-side ownership checks and domain audit. Hard-delete and destructive group mutation remain unavailable.
+
+
+Gaming tariff configuration now includes approval-gated branch-level update and reversible activation/deactivation. Model-only selector, revision and branch context are read through the gaming catalog; inactive tariffs are visible only in management context to support safe reactivation. Global tariffs and session/settlement changes remain outside the AI write surface.
