@@ -5223,7 +5223,7 @@ final class ProjectAccountingService
             'period_end' => mb_substr((string) $report->period_end, 0, 10, 'UTF-8'),
             'status' => mb_substr((string) $report->status, 0, 24, 'UTF-8'),
             'summary' => mb_substr((string) $report->summary, 0, 1200, 'UTF-8'),
-            'physical_progress_percent' => Decimal::add('0.0000', (string) $report->weighted_physical_progress),
+            'physical_progress_percent' => Decimal::add('0.0000', (string) ($report->weighted_physical_progress ?? '0')),
             'items_total' => $itemsTotal,
             'items_truncated' => $itemsTotal > count($items),
             'items' => $items,
