@@ -247,4 +247,11 @@ The service reuses the established tenant/workspace membership and branch-scope 
 
 ## Store sales and purchase order status reads — 2026-12-17
 
-store.orders.read accepts only the kind selector sales or purchases and returns up to 50 authorized orders. It reads through StoreCatalogExtensionService::orderSummaries, using the existing tenant/workspace membership guard and current branch visibility. The allowlisted output is limited to order ID/number/status, creation/posting timestamps, warehouse/branch labels and line count. Customer/supplier names and contacts, order lines, quantities, unit prices, order totals, payment metadata and financial account data are not returned. Integration tests create draft sale and purchase records and assert the sensitive-field exclusions.
+store.orders.read accepts only the kind selector sales or purchases and returns up to 50 authorized orders. It reads through StoreCatalogExtensionService::orderSummaries, using the existing tenant/workspace membership guard and current branch visibility. The allowlisted output is limited to order number/status, creation/posting timestamps, warehouse/branch labels and line count; internal order IDs are not returned. Customer/supplier names and contacts, order lines, quantities, unit prices, order totals, payment metadata and financial account data are not returned. Integration tests create draft sale and purchase records and assert the sensitive-field exclusions.
+
+
+## Model knowledge and authorized page context — 2026-12-18
+
+The model receives the conversation's permission/profile-filtered tool definitions from AiExtensionRegistry. The default budget is 128 definitions / 96,000 bytes; any future omitted definitions are logged explicitly. The orchestrator can perform up to five distinct sequential read-only calls per turn, with one call per model response.
+
+ApplicationCapabilityContextProvider contributes the current account/Workspace's authorized page map (page keys and labels), plus non-sensitive Workspace name, business type, currency and timezone. It never sends signed navigation URLs, database IDs, membership rows, secrets or permission internals. This map helps the model identify application areas but does not confer record access; data must be read through the corresponding registered tools.
