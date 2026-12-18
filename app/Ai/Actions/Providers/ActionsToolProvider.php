@@ -273,7 +273,7 @@ final class ActionsToolProvider implements ExecutableAiToolProvider
                     'required' => ['account_id', 'expected_revision', 'name', 'type', 'currency'],
                     'properties' => [
                         'account_id' => ['type' => 'integer', 'minimum' => 1],
-                        'expected_revision' => ['type' => 'string', 'format' => 'date-time', 'maxLength' => 40],
+                        'expected_revision' => ['type' => 'string', 'pattern' => '/^[a-f0-9]{64}$/', 'maxLength' => 64],
                         'name' => ['type' => 'string', 'minLength' => 1, 'maxLength' => 120],
                         'type' => ['type' => 'string', 'enum' => ['cash', 'bank', 'wallet', 'other']],
                         'currency' => ['type' => 'string', 'pattern' => '/^[A-Z]{3}$/'],
@@ -303,7 +303,7 @@ final class ActionsToolProvider implements ExecutableAiToolProvider
                     'required' => ['account_id', 'expected_revision', 'is_active'],
                     'properties' => [
                         'account_id' => ['type' => 'integer', 'minimum' => 1],
-                        'expected_revision' => ['type' => 'string', 'format' => 'date-time', 'maxLength' => 40],
+                        'expected_revision' => ['type' => 'string', 'pattern' => '/^[a-f0-9]{64}$/', 'maxLength' => 64],
                         'is_active' => ['type' => 'boolean'],
                     ],
                 ],
@@ -2999,7 +2999,7 @@ final class ActionsToolProvider implements ExecutableAiToolProvider
                 'type' => (string) $account->type,
                 'currency' => (string) $account->currency,
                 'is_active' => (bool) $account->is_active,
-                'expected_revision' => $account->updated_at?->format('Y-m-d\\TH:i:s.uP') ?? '',
+                'expected_revision' => $account->revisionFingerprint(),
             ])
             ->values()
             ->all();
