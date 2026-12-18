@@ -12,6 +12,7 @@ use App\Services\Restaurant\RestaurantService;
 use App\Support\Tenancy\CurrentTenant;
 use App\Support\Workspaces\CurrentWorkspace;
 use App\Support\Workspaces\WorkspaceProfileAccess;
+use Carbon\CarbonImmutable;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Database\Eloquent\ModelNotFoundException;
 use Illuminate\Support\Facades\DB;
@@ -418,7 +419,9 @@ final class VerticalOperationsActionToolProvider implements ExecutableAiToolProv
             'restaurant.menu_item.create' => (string) $arguments['name'],
             'restaurant.menu_item.update' => (string) $arguments['name'],
             'restaurant.modifier_group.create', 'restaurant.modifier.create' => (string) $arguments['name'],
-            'restaurant.menu_state.transition' => match ($arguments['subject_type']) { 'menu_category' => 'دسته منو', 'menu_item' => 'آیتم منو', 'modifier_group' => 'گروه افزودنی', default => 'افزودنی منو' },
+            'restaurant.menu_state.transition' => match ($arguments['subject_type']) {
+                'menu_category' => 'دسته منو', 'menu_item' => 'آیتم منو', 'modifier_group' => 'گروه افزودنی', default => 'افزودنی منو'
+            },
             'restaurant.menu_item.modifier_group.attach' => $this->menuItemModifierAttachmentPreviewSubject($tenant, $workspace, $arguments),
             'restaurant.order.kitchen.transition' => 'سفارش آشپزخانه',
             'gaming.tariff.create', 'gaming.tariff.update' => (string) $arguments['name'],
@@ -448,8 +451,6 @@ final class VerticalOperationsActionToolProvider implements ExecutableAiToolProv
             'status' => (str_ends_with($toolKey, '.transition') || str_ends_with($toolKey, '.update') || str_ends_with($toolKey, '.status.set') || str_ends_with($toolKey, '.attach') || str_ends_with($toolKey, '.confirm') || str_ends_with($toolKey, '.assign') || str_ends_with($toolKey, '.arrive')) ? 'updated' : (str_ends_with($toolKey, '.reservation.create') ? 'pending' : (str_ends_with($toolKey, '.waitlist.create') ? 'waiting' : 'created')),
         ];
     }
-
-
 
     private function gamingWaitlistTransitionPreviewSubject(Tenant $tenant, Workspace $workspace, int $branchId, array $arguments): string
     {
@@ -483,6 +484,7 @@ final class VerticalOperationsActionToolProvider implements ExecutableAiToolProv
 
         return 'نوبت صف انتظار';
     }
+
     private function gamingReservationArrivePreviewSubject(Tenant $tenant, Workspace $workspace, int $branchId, array $arguments): string
     {
         $reservation = DB::table('gaming_reservations')
@@ -500,6 +502,7 @@ final class VerticalOperationsActionToolProvider implements ExecutableAiToolProv
 
         return 'رزرو مرکز بازی';
     }
+
     private function gamingReservationConfirmPreviewSubject(Tenant $tenant, Workspace $workspace, int $branchId, array $arguments): string
     {
         $reservation = DB::table('gaming_reservations')
@@ -529,6 +532,7 @@ final class VerticalOperationsActionToolProvider implements ExecutableAiToolProv
 
         return 'رزرو مرکز بازی';
     }
+
     private function gamingTariffPreviewSubject(Tenant $tenant, Workspace $workspace, int $branchId, array $arguments): string
     {
         $tariff = DB::table('gaming_tariffs')
@@ -558,6 +562,7 @@ final class VerticalOperationsActionToolProvider implements ExecutableAiToolProv
             ->where('id', $tariffId)
             ->value('name'), 0, 120, 'UTF-8');
     }
+
     private function gamingStationPreviewSubject(Tenant $tenant, Workspace $workspace, int $branchId, array $arguments, bool $updating): string
     {
         $stationId = (int) ($arguments['station_id'] ?? 0);
@@ -642,6 +647,7 @@ final class VerticalOperationsActionToolProvider implements ExecutableAiToolProv
 
         return (int) $matches->first()->id;
     }
+
     private function restaurantOrderKitchenPreviewSubject(Tenant $tenant, Workspace $workspace, int $branchId, array $arguments): string
     {
         $order = DB::table('restaurant_orders')
@@ -667,6 +673,7 @@ final class VerticalOperationsActionToolProvider implements ExecutableAiToolProv
 
         return 'سفارش آشپزخانه';
     }
+
     private function menuItemModifierAttachmentPreviewSubject(Tenant $tenant, Workspace $workspace, array $arguments): string
     {
         $item = DB::table('restaurant_menu_items')
@@ -687,6 +694,7 @@ final class VerticalOperationsActionToolProvider implements ExecutableAiToolProv
 
         return mb_substr((string) $item->name, 0, 120, 'UTF-8');
     }
+
     private function menuConfigurationPreviewSubject(Tenant $tenant, Workspace $workspace, array $arguments): string
     {
         $subjectType = (string) ($arguments['subject_type'] ?? '');
@@ -834,8 +842,8 @@ final class VerticalOperationsActionToolProvider implements ExecutableAiToolProv
             ]);
         }
 
-        $startsAt = \Carbon\CarbonImmutable::parse((string) $reservation->starts_at, 'UTC');
-        $endsAt = \Carbon\CarbonImmutable::parse((string) $reservation->ends_at, 'UTC');
+        $startsAt = CarbonImmutable::parse((string) $reservation->starts_at, 'UTC');
+        $endsAt = CarbonImmutable::parse((string) $reservation->ends_at, 'UTC');
         $nowUtc = now()->utc();
 
         if ($startsAt->greaterThan($nowUtc) || $endsAt->lessThanOrEqualTo($nowUtc)) {
@@ -1127,6 +1135,7 @@ final class VerticalOperationsActionToolProvider implements ExecutableAiToolProv
             'properties' => $schema['properties'],
         ];
     }
+
     private function workspaceScope(array $trustedContext): ?array
     {
         $actor = $trustedContext['user'] ?? null;
