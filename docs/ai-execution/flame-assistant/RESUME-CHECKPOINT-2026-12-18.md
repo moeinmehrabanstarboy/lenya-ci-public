@@ -217,3 +217,10 @@ The interim 61/131 audit note above is superseded by the completed inventory map
 - Commit `e1f19036f5791134d44294251c4a7114162ae871` expands finance.categories.read to active income/expense categories and adds approval-gated `finance.category.create` using CreateFinancialCategory. The service rechecks workspace-wide finance authorization, duplicate names, chart-of-accounts synchronization and audit.
 - Commit `b9d002853d95d5ac21ca26a22fe66e82bb934d95` adds approval and read-back regression coverage to FinancialBudgetActionLifecycleTest. Tests remain pending final verification.
 - Catalog count is now 104 distinct source-level keys / 63 writes; ActionsToolProvider is 38 definitions (29 reads / 9 writes).
+
+
+## Restaurant dining-table lifecycle
+
+- Commit `d6d8837194e7dd911ea496ff099b1198f88cb0b0` adds `restaurant.dining_table.update` and `restaurant.dining_table.transition` with branch-scoped preview, revision checks and existing RestaurantService execution. Commit `2b64237575ad07ba5f78b8f497f22bf806fda9f2` corrects preview/result labels; `9e6dd1036ec1c08ad945d96f76c0a15c59acac20` adds the DB facade import.
+- Commit `4d11ca378a4497b81f41d4159ba797d19c6fec79` adds end-to-end approval tests for update and out_of_service transition. No tests have run yet.
+- Catalog count is now 106 distinct source-level keys / 65 writes; VerticalOperationsActionToolProvider is 22 writes.
