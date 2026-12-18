@@ -35,14 +35,15 @@ class LocalBusinessCohortCommandTest extends TestCase
 
     public function test_it_creates_ten_isolated_business_workspaces_with_a_member_and_employee_for_each_and_is_idempotent(): void
     {
+        $password = bin2hex(random_bytes(24));
         $firstCommandOutput = new BufferedOutput;
         $firstExitCode = Artisan::call('lenya:seed-business-cohort', [
-            '--password' => '12345678',
+            '--password' => $password,
         ], $firstCommandOutput);
 
         $firstOutput = $firstCommandOutput->fetch();
         $this->assertSame(0, $firstExitCode, $firstOutput);
-        $this->assertStringNotContainsString('12345678', $firstOutput);
+        $this->assertStringNotContainsString($password, $firstOutput);
         $this->assertStringContainsString('30 accounts', $firstOutput);
 
         foreach (self::PROFILES as $index => $profileId) {
@@ -52,7 +53,7 @@ class LocalBusinessCohortCommandTest extends TestCase
             $employee = User::query()->where('email', "review.employee.{$number}@lenya.test")->firstOrFail();
 
             foreach ([$owner, $member, $employee] as $user) {
-                $this->assertTrue(Hash::check('12345678', $user->password));
+                $this->assertTrue(Hash::check($password, $user->password));
                 $this->assertNotNull($user->email_verified_at);
                 $this->assertDatabaseHas('tenants', [
                     'personal_owner_id' => $user->getKey(),
@@ -152,15 +153,21 @@ class LocalBusinessCohortCommandTest extends TestCase
             ->where('status', 'active')
             ->count());
 
+        $retryPassword = bin2hex(random_bytes(24));
         $secondCommandOutput = new BufferedOutput;
         $secondExitCode = Artisan::call('lenya:seed-business-cohort', [
-            '--password' => '12345678',
+            '--password' => $retryPassword,
         ], $secondCommandOutput);
 
         $secondOutput = $secondCommandOutput->fetch();
         $this->assertSame(0, $secondExitCode, $secondOutput);
-        $this->assertStringNotContainsString('12345678', $secondOutput);
+        $this->assertStringNotContainsString($retryPassword, $secondOutput);
         $this->assertSame(30, User::query()->whereIn('email', $expectedEmails)->count());
+
+        foreach ($expectedEmails as $email) {
+            $user = User::query()->where('email', $email)->firstOrFail();
+            $this->assertTrue(Hash::check($retryPassword, $user->password));
+        }
 
         for ($index = 1; $index <= 10; $index++) {
             $number = str_pad((string) $index, 2, '0', STR_PAD_LEFT);
