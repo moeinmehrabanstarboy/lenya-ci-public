@@ -610,3 +610,16 @@
   - Oxfmt frontend formatting run `50379728964`: passed and generated `c46bd33`. The initial JSX parse error in business account edit form was fixed before that formatter run.
   - Full Vite production build has not yet been confirmed: the quality job stops at the unrelated baseline PHPUnit WBS failure before the frontend build step. No local WAMP/browser validation against `127.0.0.1:8000` was possible in this environment.
 - Remaining: collect the final MySQL suite and rollback/reapply result; refresh this checkpoint with final outcomes; if MySQL exposes a feature regression, fix it on development and rerun. Do not merge this branch.
+
+
+## Final validation update — 2026-12-18
+
+- Checkpoint starting head: `8c1b27fd0b7e0cb1c3d7be92fd9d3a9db5529875` on `development`. `main` was verified at `0339f608ea3055254128e7008210a1311838a14d`; no writes were made to main.
+- SQLite full suite on functional/test commit `d77b4d3e13aaa6dae002743c06a0e6099a05d216`: `1307 tests, 11506 assertions, 1 failure, 13 skipped`. Thus 1306 tests passed. The one failure is the same unrelated WBS assertion: expected `draft_created`, actual `created`.
+- MySQL 8.4 full suite on the same functional/test commit: `1306 tests, 10935 assertions, 1 failure, 1 skipped`; 1305 passed. The one failure is the same unrelated WBS assertion; the relevant Gaming, FinancialAccount and PersonalFinance dashboard tests all passed on MySQL.
+- MySQL migration validation: `Run migrations against MySQL 8.4` succeeded; `Verify latest MySQL migrations roll back and reapply` also succeeded. The new shared-account migration is therefore verified on MySQL 8.4.
+- Security audit on commit `d77b4d3`: success. Previous assistant/browser, Persian voice round-trip and Qwen/tool-call validation jobs on the same test commit completed successfully; gated staging load was skipped as configured.
+- The two-business acceptance scenario passed: one personal canonical account, two owner business workspaces, income 100 USD + expense 30 USD, one account balance 70 USD, and provenance for both businesses.
+- Formatting: Oxfmt run `50379728964` succeeded and produced `c46bd33`. The later full test runs were triggered by the additional test and its assertion correction. Frontend production build remains unverified because the quality job stops at the unrelated WBS PHPUnit failure before reaching the frontend build step.
+- No local WAMP/browser session was available from this GitHub-connected environment, so `http://127.0.0.1:8000/workspaces/64/branches/36/gaming` and `/personal-finance` still need a user-local end-to-end pass after pulling `development`.
+- Current status: finance/Gaming feature work and targeted acceptance tests are complete; the remaining CI blocker is the unrelated WBS baseline test, and the remaining environment validation is the local WAMP/UI pass. No merge is performed or authorized.
