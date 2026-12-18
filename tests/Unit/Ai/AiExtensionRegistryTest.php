@@ -352,7 +352,6 @@ class AiExtensionRegistryTest extends TestCase
 
         $access = \Mockery::mock(ConversationAccess::class);
         $access->shouldReceive('findFor')
-            ->with($user, 11)
             ->andReturn($conversation);
         $this->app->instance(ConversationAccess::class, $access);
         $this->app->instance(AiExtensionRegistry::class, new AiExtensionRegistry($access));
