@@ -4,6 +4,17 @@ import { readFile } from 'node:fs/promises';
 
 const read = (path) => readFile(new URL(path, import.meta.url), 'utf8');
 
+test('announcement pages rely on the global app layout exactly once', async () => {
+    const [app, inbox, admin] = await Promise.all([
+        read('../../../resources/js/app.tsx'),
+        read('../../../resources/js/pages/announcements/index.tsx'),
+        read('../../../resources/js/pages/admin/growth/announcements/index.tsx'),
+    ]);
+    assert.match(app, /default:\s*return \[AppLayout, AssistantShell\]/);
+    assert.doesNotMatch(inbox, /import AppLayout|<AppLayout/);
+    assert.doesNotMatch(admin, /import AppLayout|<AppLayout/);
+});
+
 test('platform announcement publishing is admin-gated and batched', async () => {
     const [routes, controller, middleware, migration, inertia, page] = await Promise.all([
         read('../../../routes/growth.php'),
