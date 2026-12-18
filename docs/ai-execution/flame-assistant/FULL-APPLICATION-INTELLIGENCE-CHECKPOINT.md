@@ -1518,7 +1518,7 @@ Each action uses strict input schemas, requires expected revision and reason, pr
 
 ### Validation
 - No tests or build commands were run manually; final verification remains deferred.
-- GitHub Actions for code SHA `26ad6b8b9d93e6d0649b15113beba6f84bdef856`: `tests`, `operations-mysql` and `security-audit` were in progress at last poll. Earlier runs for intermediate commits were cancelled by newer pushes; cancelled runs are not passes.
+- GitHub Actions for code SHA `26ad6b8b9d93e6d0649b15113beba6f84bdef856`: `security-audit` completed successfully; `tests` (full SQLite suite) and `operations-mysql` were still in progress at the latest poll. Earlier runs for intermediate commits were cancelled by newer pushes; cancelled runs are not passes.
 - No exact-head pass is claimed. The latest documentation-only commits do not change the tested code SHA.
 
 ### Remaining
@@ -1527,3 +1527,10 @@ Each action uses strict input schemas, requires expected revision and reason, pr
 - Full page-by-page reconciliation of the 131-page inventory and final SQLite/MySQL, PHP/TypeScript, browser/action lifecycle and security verification.
 
 **Status:** Restaurant menu item updates are implemented but awaiting exact-code CI. Full application intelligence remains incomplete. Keep PR #166 Draft/unmerged; leave `development` and `main` untouched.
+
+
+### Latest CI poll — 2026-12-18
+- Security dependency audit for code SHA `26ad6b8b9d93e6d0649b15113beba6f84bdef856`: **success**.
+- Full SQLite test workflow for the same code SHA: **in progress**.
+- MySQL 8.4 workflow for the same code SHA: **in progress**.
+- PR #166 remains Draft/open/unmerged. Latest branch HEAD before this checkpoint update: `cf4a13f75c87b3b9d0bacff492316ead7b049604`.
