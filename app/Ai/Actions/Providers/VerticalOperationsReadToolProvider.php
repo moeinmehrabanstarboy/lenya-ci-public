@@ -736,12 +736,6 @@ final class VerticalOperationsReadToolProvider implements AiToolProvider
                 ];
             })->values()->all(),
             ['restaurant', 'reservations'] => $source->take($limit)->map(fn (mixed $reservation): array => [
-                'table_number' => $this->safeLabel(data_get($reservation, 'tableNumber')),
-                'starts_at' => $this->safeLabel(data_get($reservation, 'startsAt')),
-                'ends_at' => $this->safeLabel(data_get($reservation, 'endsAt')),
-                'revision' => (int) data_get($reservation, 'revision', 0),
-            ])->values()->all(),
-            ['restaurant', 'reservations'] => $source->take($limit)->map(fn (mixed $reservation): array => [
                 'area' => $this->safeLabel(data_get($reservation, 'area_name')),
                 'table_number' => $this->safeLabel(data_get($reservation, 'table_number')),
                 'party_size' => (int) data_get($reservation, 'party_size', 0),
