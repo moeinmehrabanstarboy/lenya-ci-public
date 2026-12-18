@@ -38,7 +38,8 @@ final class VerticalOperationsActionToolProvider implements ExecutableAiToolProv
         'restaurant.menu_item.update' => ['module' => 'restaurant', 'permission' => 'restaurant.manage', 'service' => 'restaurant', 'title' => 'ویرایش آیتم منو'],
         'restaurant.modifier_group.create' => ['module' => 'restaurant', 'permission' => 'restaurant.manage', 'service' => 'restaurant', 'title' => 'ایجاد گروه افزودنی منو'],
         'restaurant.modifier.create' => ['module' => 'restaurant', 'permission' => 'restaurant.manage', 'service' => 'restaurant', 'title' => 'ایجاد افزودنی منو'],
-        'restaurant.menu_state.transition' => ['module' => 'restaurant', 'permission' => 'restaurant.manage', 'service' => 'restaurant', 'title' => 'تغییر وضعیت گروه یا افزودنی منو'],
+        'restaurant.menu_state.transition' => ['module' => 'restaurant', 'permission' => 'restaurant.manage', 'service' => 'restaurant', 'title' => 'تغییر وضعیت پیکربندی منو'],
+        'restaurant.menu_item.modifier_group.attach' => ['module' => 'restaurant', 'permission' => 'restaurant.manage', 'service' => 'restaurant', 'title' => 'اتصال گروه افزودنی به آیتم منو'],
         'gaming.tariff.create' => ['module' => 'gaming', 'permission' => 'gaming.manage', 'service' => 'gaming', 'title' => 'ایجاد تعرفه بازی'],
         'gaming.tariff.update' => ['module' => 'gaming', 'permission' => 'gaming.manage', 'service' => 'gaming', 'title' => 'ویرایش تعرفه شعبه'],
         'gaming.tariff.status.set' => ['module' => 'gaming', 'permission' => 'gaming.manage', 'service' => 'gaming', 'title' => 'فعال یا غیرفعال‌کردن تعرفه شعبه'],
@@ -144,6 +145,7 @@ final class VerticalOperationsActionToolProvider implements ExecutableAiToolProv
             'restaurant.menu_item.update' => (string) $arguments['name'],
             'restaurant.modifier_group.create', 'restaurant.modifier.create' => (string) $arguments['name'],
             'restaurant.menu_state.transition' => $this->menuConfigurationPreviewSubject($tenant, $workspace, $arguments),
+            'restaurant.menu_item.modifier_group.attach' => $this->menuItemModifierAttachmentPreviewSubject($tenant, $workspace, $arguments),
             'gaming.tariff.create' => (string) $arguments['name'],
             'gaming.tariff.update' => $this->gamingTariffPreviewSubject($tenant, $workspace, $branchId, $arguments),
             'gaming.tariff.status.set' => $this->gamingTariffPreviewSubject($tenant, $workspace, $branchId, $arguments),
@@ -265,6 +267,11 @@ final class VerticalOperationsActionToolProvider implements ExecutableAiToolProv
             'restaurant.menu_item.create' => $this->restaurant->createMenuItem($workspaceId, $branchId, $actor, $arguments),
             'restaurant.modifier_group.create' => $this->restaurant->createModifierGroup($workspaceId, $branchId, $actor, (string) $arguments['name'], (int) ($arguments['min_selections'] ?? 0), (int) $arguments['max_selections']),
             'restaurant.modifier.create' => $this->restaurant->createModifier($workspaceId, $branchId, $actor, (int) $arguments['group_id'], (string) $arguments['name'], (string) $arguments['price_delta']),
+            'restaurant.menu_item.modifier_group.attach' => (function () use ($workspaceId, $branchId, $actor, $arguments): int {
+                $this->restaurant->attachModifierGroup($workspaceId, $branchId, $actor, (int) $arguments['item_id'], (int) $arguments['group_id']);
+
+                return (int) $arguments['item_id'];
+            })(),
             'restaurant.menu_state.transition' => (function () use ($workspaceId, $branchId, $actor, $arguments, $key): int {
                 $this->restaurant->transitionMenuState($workspaceId, $branchId, $actor, (string) $arguments['subject_type'], (int) $arguments['subject_id'], (int) $arguments['expected_revision'], (string) $arguments['next_status'], $key);
 
@@ -338,6 +345,7 @@ final class VerticalOperationsActionToolProvider implements ExecutableAiToolProv
             'restaurant.menu_item.update' => (string) $arguments['name'],
             'restaurant.modifier_group.create', 'restaurant.modifier.create' => (string) $arguments['name'],
             'restaurant.menu_state.transition' => match ($arguments['subject_type']) { 'menu_category' => 'دسته منو', 'menu_item' => 'آیتم منو', 'modifier_group' => 'گروه افزودنی', default => 'افزودنی منو' },
+            'restaurant.menu_item.modifier_group.attach' => $this->menuItemModifierAttachmentPreviewSubject($tenant, $workspace, $arguments),
             'gaming.tariff.create', 'gaming.tariff.update' => (string) $arguments['name'],
             'gaming.tariff.status.set' => $this->gamingTariffName($tenant, $workspace, $branchId, (int) $recordId),
             'gaming.time_package.create' => (string) $arguments['name'],
@@ -428,6 +436,26 @@ final class VerticalOperationsActionToolProvider implements ExecutableAiToolProv
         return mb_substr((string) $station->name, 0, 120, 'UTF-8');
     }
 
+    private function menuItemModifierAttachmentPreviewSubject(Tenant $tenant, Workspace $workspace, array $arguments): string
+    {
+        $item = DB::table('restaurant_menu_items')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('id', (int) ($arguments['item_id'] ?? 0))
+            ->first();
+        $group = DB::table('restaurant_modifier_groups')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('id', (int) ($arguments['group_id'] ?? 0))
+            ->where('status', 'active')
+            ->first();
+
+        if (! $item || ! $group) {
+            throw ValidationException::withMessages(['group_id' => 'آیتم منو یا گروه افزودنی فعال در این فضای کاری معتبر نیست.']);
+        }
+
+        return mb_substr((string) $item->name, 0, 120, 'UTF-8');
+    }
     private function menuConfigurationPreviewSubject(Tenant $tenant, Workspace $workspace, array $arguments): string
     {
         $subjectType = (string) ($arguments['subject_type'] ?? '');
@@ -860,6 +888,13 @@ final class VerticalOperationsActionToolProvider implements ExecutableAiToolProv
                     'subject_id' => ['type' => 'integer', 'minimum' => 1],
                     'expected_revision' => ['type' => 'integer', 'minimum' => 1],
                     'next_status' => ['type' => 'string', 'enum' => ['active', 'inactive', 'available', 'unavailable']],
+                ],
+            ],
+            'restaurant.menu_item.modifier_group.attach' => [
+                'required' => ['item_id', 'group_id'],
+                'properties' => [
+                    'item_id' => ['type' => 'integer', 'minimum' => 1],
+                    'group_id' => ['type' => 'integer', 'minimum' => 1],
                 ],
             ],
             'restaurant.menu_item.create' => [
