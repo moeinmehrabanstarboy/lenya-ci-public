@@ -17,7 +17,7 @@ use Symfony\Component\HttpKernel\Exception\HttpExceptionInterface;
 
 final class NavigationTargetRegistry
 {
-    /** @var list<array{key: string, label: string, route: string, permission: string, business_only: bool, workspace_parameter: bool, route_parameters?: array<string, string>, branch_module?: string, profile_module?: string}> */
+    /** @var list<array{key: string, label: string, route: string, permission: string, business_only: bool, workspace_parameter: bool, route_parameters?: array<string, string>, branch_module?: string, profile_module?: string, profile_modules?: list<string>}> */
     private const TARGETS = [
         ['key' => 'dashboard', 'label' => 'داشبورد', 'route' => 'dashboard', 'permission' => 'workspace.view', 'business_only' => false, 'workspace_parameter' => false],
         ['key' => 'workspace.settings', 'label' => 'تنظیمات فضای کاری', 'route' => 'workspaces.settings.edit', 'permission' => 'workspace.manage', 'business_only' => true, 'workspace_parameter' => true],
@@ -48,8 +48,8 @@ final class NavigationTargetRegistry
         ['key' => 'workspace.store_suppliers', 'label' => 'تأمین‌کنندگان فروشگاه', 'route' => 'workspaces.store.vertical', 'permission' => 'store.view', 'business_only' => true, 'workspace_parameter' => true, 'route_parameters' => ['page' => 'suppliers'], 'profile_module' => 'store'],
         ['key' => 'workspace.store_reports', 'label' => 'گزارش‌های فروشگاه', 'route' => 'workspaces.store.reports', 'permission' => 'reports.view', 'business_only' => true, 'workspace_parameter' => true, 'profile_module' => 'store'],
         ['key' => 'workspace.store_purchase_payments', 'label' => 'پرداخت‌های خرید فروشگاه', 'route' => 'workspaces.store.purchase-payments.index', 'permission' => 'finance.view', 'business_only' => true, 'workspace_parameter' => true, 'profile_module' => 'store'],
-        ['key' => 'workspace.operations_catalog', 'label' => 'کاتالوگ عملیات', 'route' => 'workspaces.operations.index', 'permission' => 'operations.view', 'business_only' => true, 'workspace_parameter' => true, 'route_parameters' => ['section' => 'catalog'], 'profile_module' => 'operations'],
-        ['key' => 'workspace.operations_parties', 'label' => 'اشخاص و طرف‌های حساب', 'route' => 'workspaces.operations.parties.index', 'permission' => 'operations.view', 'business_only' => true, 'workspace_parameter' => true],
+        ['key' => 'workspace.operations_catalog', 'label' => 'کاتالوگ عملیات', 'route' => 'workspaces.operations.index', 'permission' => 'operations.view', 'business_only' => true, 'workspace_parameter' => true, 'route_parameters' => ['section' => 'catalog'], 'profile_modules' => ['operations', 'inventory']],
+        ['key' => 'workspace.operations_parties', 'label' => 'اشخاص و طرف‌های حساب', 'route' => 'workspaces.operations.parties.index', 'permission' => 'operations.view', 'business_only' => true, 'workspace_parameter' => true, 'profile_modules' => ['projects', 'operations', 'inventory'],
         ['key' => 'workspace.operations_cash_register', 'label' => 'صندوق و شیفت‌ها', 'route' => 'workspaces.operations.index', 'permission' => 'operations.view', 'business_only' => true, 'workspace_parameter' => true, 'route_parameters' => ['section' => 'cash-register'], 'profile_module' => 'operations'],
         ['key' => 'workspace.operations_pos', 'label' => 'فروش نقطه‌ای', 'route' => 'workspaces.operations.index', 'permission' => 'operations.view', 'business_only' => true, 'workspace_parameter' => true, 'route_parameters' => ['section' => 'pos'], 'profile_module' => 'operations'],
         ['key' => 'workspace.hospitality_reports', 'label' => 'گزارش‌های اقامتگاه', 'route' => 'workspaces.hospitality.reports', 'permission' => 'hospitality.view', 'business_only' => true, 'workspace_parameter' => true, 'branch_module' => 'hospitality'],
@@ -129,8 +129,10 @@ final class NavigationTargetRegistry
 
         foreach (self::TARGETS as $target) {
             if (
-                isset($target['profile_module'])
-                && ! $this->supportsProfile($workspace, $target['profile_module'])
+                (isset($target['profile_module'])
+                    && ! $this->supportsProfile($workspace, $target['profile_module']))
+                || (isset($target['profile_modules'])
+                    && ! $this->supportsAnyProfile($workspace, $target['profile_modules']))
             ) {
                 continue;
             }
@@ -198,6 +200,18 @@ final class NavigationTargetRegistry
             'workspace_id' => (int) $workspace->getKey(),
             'targets' => $targets,
         ];
+    }
+
+    /** @param list<string> $modules */
+    private function supportsAnyProfile(Workspace $workspace, array $modules): bool
+    {
+        foreach ($modules as $module) {
+            if (is_string($module) && $this->supportsProfile($workspace, $module)) {
+                return true;
+            }
+        }
+
+        return false;
     }
 
     private function supportsProfile(Workspace $workspace, string $module): bool
