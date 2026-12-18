@@ -267,3 +267,12 @@ The interim 61/131 audit note above is superseded by the completed inventory map
 - Added branch-scoped Gaming tariff update and reversible active/inactive status tools, model-only catalog selector/revision/branch_id, management-only inactive reads, PromptComposer guidance and feature lifecycle test.
 - Exact-head CI for 07716075: tests 50211726370 pending, MySQL 50211726403 queued, security 50211726442 queued; browser run 50211668957 in progress on prior SHA 325c68b. Do not treat these as final results.
 - Continue page/domain audit; final complete test matrix is reserved for end of development. Keep PR Draft.
+
+## Latest handoff — 2026-12-18
+
+- Feature HEAD `d536b1f307973e70110fdc902200ce9fbe5ad0ee`; development `4bb10a64bf0262c091bcb477b8d28c4e64fc623c`; main `0339f608ea3055254128e7008210a1311838a14d` unchanged.
+- PR #166 open Draft/unmerged. Compare 676 ahead / 436 behind, diverged; merge base main. No merge/rebase/cherry-pick.
+- Catalog: 120 distinct tool keys / 75 writes; VerticalOperationsActionToolProvider: 32 writes; page inventory 131 route pages + shared Payroll module.
+- Recent additions: Restaurant menu state and modifier attachment, kitchen order progression; Gaming branch tariff update/status, aggregate reports read, reservation confirmation with compatible station assignment. Tests added but not executed yet.
+- Exact-head CI: tests `50213115792` pending; browser `50213115734` in progress; security `50213115823` in progress; MySQL `50213115721` in progress. Not final verification.
+- Continue page/domain audit; final complete test matrix at the end. Keep PR Draft.
