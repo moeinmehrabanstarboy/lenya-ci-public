@@ -1045,13 +1045,13 @@ final class ActionsToolProvider implements ExecutableAiToolProvider
             [
                 'key' => 'projects.progress.report.details.read',
                 'version' => '1.0.0',
-                'description' => 'Read a bounded stage-level breakdown for one progress report in an authorized project. Submitter/approver identities and internal persistence metadata are excluded; financial progress fields are returned only when finance.view is granted.',
+                'description' => 'Read one authorized project progress report and its bounded stage-level progress items. Financial progress appears only when the actor has finance.view; submitter and approver identities are never returned.',
                 'operation' => 'read',
                 'permissions' => ['projects.view'],
                 'scope' => 'workspace',
                 'sensitivity' => 'business_operational',
                 'requires_approval' => false,
-                'timeout_ms' => 15_000,
+                'timeout_ms' => 20_000,
                 'rate_limit_per_minute' => 8,
                 'idempotency' => 'not_required',
                 'input_schema' => [
@@ -1061,34 +1061,39 @@ final class ActionsToolProvider implements ExecutableAiToolProvider
                     'properties' => [
                         'project_id' => ['type' => 'integer', 'minimum' => 1],
                         'report_id' => ['type' => 'integer', 'minimum' => 1],
-                        'limit' => ['type' => 'integer', 'minimum' => 1, 'maximum' => 50],
                     ],
                 ],
                 'output_schema' => [
                     'type' => 'object',
                     'additionalProperties' => false,
-                    'required' => [
-                        'workspace_name', 'project_title', 'report_id', 'report_number',
-                        'period_start', 'period_end', 'status', 'summary',
-                        'physical_progress_percent', 'items_total', 'items_truncated', 'items',
-                    ],
+                    'required' => ['workspace_name', 'project_title', 'report', 'item_total', 'items_truncated', 'items'],
                     'properties' => [
                         'workspace_name' => ['type' => 'string', 'maxLength' => 180],
                         'project_title' => ['type' => 'string', 'maxLength' => 180],
-                        'report_id' => ['type' => 'integer', 'minimum' => 1],
-                        'report_number' => ['type' => 'string', 'maxLength' => 64],
-                        'period_start' => ['type' => 'string', 'maxLength' => 10],
-                        'period_end' => ['type' => 'string', 'maxLength' => 10],
-                        'status' => ['type' => 'string', 'maxLength' => 24],
-                        'summary' => ['type' => 'string', 'maxLength' => 1200],
-                        'physical_progress_percent' => ['type' => 'string', 'maxLength' => 40],
-                        'financial_progress_percent' => ['type' => 'string', 'maxLength' => 40],
-                        'correction_of_report_number' => ['type' => 'string', 'maxLength' => 64],
-                        'items_total' => ['type' => 'integer', 'minimum' => 0],
+                        'report' => [
+                            'type' => 'object',
+                            'additionalProperties' => false,
+                            'required' => ['report_number', 'period_start', 'period_end', 'status', 'summary', 'physical_progress_percent'],
+                            'properties' => [
+                                'report_number' => ['type' => 'string', 'maxLength' => 64],
+                                'period_start' => ['type' => 'string', 'maxLength' => 10],
+                                'period_end' => ['type' => 'string', 'maxLength' => 10],
+                                'status' => ['type' => 'string', 'maxLength' => 24],
+                                'summary' => ['type' => 'string', 'maxLength' => 1200],
+                                'physical_progress_percent' => ['type' => 'string', 'maxLength' => 40],
+                                'financial_progress_percent' => ['type' => 'string', 'maxLength' => 40],
+                                'correction_of_report_number' => ['type' => 'string', 'maxLength' => 64],
+                                'submitted_at' => ['type' => 'string', 'maxLength' => 40],
+                                'approved_at' => ['type' => 'string', 'maxLength' => 40],
+                                'rejected_at' => ['type' => 'string', 'maxLength' => 40],
+                                'rejection_reason' => ['type' => 'string', 'maxLength' => 1000],
+                            ],
+                        ],
+                        'item_total' => ['type' => 'integer', 'minimum' => 0],
                         'items_truncated' => ['type' => 'boolean'],
                         'items' => [
                             'type' => 'array',
-                            'maxItems' => 50,
+                            'maxItems' => 100,
                             'items' => [
                                 'type' => 'object',
                                 'additionalProperties' => false,
@@ -1098,7 +1103,7 @@ final class ActionsToolProvider implements ExecutableAiToolProvider
                                     'stage_title' => ['type' => 'string', 'maxLength' => 180],
                                     'physical_progress_percent' => ['type' => 'string', 'maxLength' => 40],
                                     'financial_progress_percent' => ['type' => 'string', 'maxLength' => 40],
-                                    'notes' => ['type' => 'string', 'maxLength' => 1000],
+                                    'notes' => ['type' => 'string', 'maxLength' => 500],
                                 ],
                             ],
                         ],
@@ -6116,12 +6121,36 @@ final class ActionsToolProvider implements ExecutableAiToolProvider
             $limit,
         );
         $projectTitle = (string) ($details['project_title'] ?? '');
-        unset($details['project_title']);
+
+        $report = [
+            'report_number' => (string) ($details['report_number'] ?? ''),
+            'period_start' => (string) ($details['period_start'] ?? ''),
+            'period_end' => (string) ($details['period_end'] ?? ''),
+            'status' => (string) ($details['status'] ?? ''),
+            'summary' => (string) ($details['summary'] ?? ''),
+            'physical_progress_percent' => (string) ($details['physical_progress_percent'] ?? '0.0000'),
+        ];
+
+        foreach ([
+            'financial_progress_percent',
+            'correction_of_report_number',
+            'submitted_at',
+            'approved_at',
+            'rejected_at',
+            'rejection_reason',
+        ] as $optionalField) {
+            if (array_key_exists($optionalField, $details) && $details[$optionalField] !== null) {
+                $report[$optionalField] = $details[$optionalField];
+            }
+        }
 
         return [
             'workspace_name' => mb_substr((string) $workspace->name, 0, 180, 'UTF-8'),
             'project_title' => mb_substr($projectTitle, 0, 180, 'UTF-8'),
-            ...$details,
+            'report' => $report,
+            'item_total' => max(0, (int) ($details['items_total'] ?? 0)),
+            'items_truncated' => (bool) ($details['items_truncated'] ?? false),
+            'items' => array_values(is_array($details['items'] ?? null) ? $details['items'] : []),
         ];
     }
 
