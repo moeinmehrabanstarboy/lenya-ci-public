@@ -88,6 +88,34 @@ class MissionEvidenceStorageTest extends TestCase
         $this->assertSame(0, app(PointsLedgerService::class)->balance($user));
     }
 
+    public function test_text_only_proof_is_rejected_without_storage_consent(): void
+    {
+        $user = User::factory()->create();
+        $mission = PlatformMission::query()->create([
+            'code' => 'text-consent-'.str()->random(8),
+            'title' => 'توضیح نتیجه کار',
+            'category' => 'general',
+            'mission_type' => 'manual',
+            'verification_method' => 'manual',
+            'points_reward' => 100,
+            'recurrence' => 'once',
+            'per_user_limit' => 1,
+            'requirements' => ['evidence_types' => ['text']],
+            'evidence_required' => true,
+            'evidence_retention_days' => 30,
+            'status' => PlatformMission::STATUS_ACTIVE,
+        ]);
+
+        $this->actingAs($user)->post('/missions/'.$mission->getKey().'/submissions', [
+            'evidence_text' => 'مدرک متنی بدون رضایت نباید ثبت شود.',
+        ])->assertRedirect()->assertSessionHasErrors('evidence_consent');
+
+        $this->assertDatabaseMissing('user_mission_progress', [
+            'user_id' => $user->getKey(),
+            'platform_mission_id' => $mission->getKey(),
+        ]);
+    }
+
     public function test_text_only_proof_is_accepted_when_the_mission_requires_text(): void
     {
         $user = User::factory()->create();
@@ -112,6 +140,7 @@ class MissionEvidenceStorageTest extends TestCase
 
         $this->actingAs($user)->post('/missions/'.$mission->getKey().'/submissions', [
             'evidence_text' => 'مراحل انجام شد و نتیجه با موفقیت ثبت شد.',
+            'evidence_consent' => '1',
         ])->assertRedirect()->assertSessionHasNoErrors();
 
         $progress = $user->missionProgress()
