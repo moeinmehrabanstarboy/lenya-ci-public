@@ -13,24 +13,23 @@ use App\Models\User;
 use App\Models\Workspace;
 use App\Services\Audit\ListWorkspaceAuditEvents;
 use App\Services\Financial\BuildFinancialReport;
-use App\Services\Financial\FinancialDocumentService;
-
+use App\Services\Financial\ChequeManagementService;
 use App\Services\Financial\CreateFinancialAccount;
 use App\Services\Financial\CreateFinancialBudget;
 use App\Services\Financial\CreateFinancialCategory;
-use App\Services\Financial\UpdateFinancialAccount;
+use App\Services\Financial\FinancialDocumentService;
+use App\Services\Financial\ListWorkspaceBudgets;
 use App\Services\Financial\SetFinancialAccountStatus;
 use App\Services\Financial\SetFinancialBudgetStatus;
-use App\Services\Financial\ChequeManagementService;
-use App\Services\Financial\ListWorkspaceBudgets;
+use App\Services\Financial\UpdateFinancialAccount;
 use App\Services\Manufacturing\ManufacturingService;
 use App\Services\Operations\SharedOperationsService;
 use App\Services\Operations\StoreCatalogExtensionService;
 use App\Services\Payroll\PayrollAuthorization;
 use App\Services\Payroll\PayrollTimeEntryService;
 use App\Services\Projects\ProjectAccountingService;
-use App\Services\Workspaces\BuildVerticalOperationalReport;
 use App\Services\Workspaces\BranchOperationTransferService;
+use App\Services\Workspaces\BuildVerticalOperationalReport;
 use App\Services\Workspaces\CreateBranch;
 use App\Services\Workspaces\ManageBranchMembers;
 use App\Services\Workspaces\UpdateBranch;
@@ -43,6 +42,7 @@ use App\Support\Workspaces\WorkspaceProfileAccess;
 use Carbon\CarbonImmutable;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Database\Eloquent\ModelNotFoundException;
+use Illuminate\Pagination\LengthAwarePaginator;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 use InvalidArgumentException;
@@ -2965,14 +2965,13 @@ final class ActionsToolProvider implements ExecutableAiToolProvider
      * @return array<string, mixed>
      */
 
-
     /** @param array<string, mixed> $trustedContext
-     *  @return array<string, mixed>
+     * @return array<string, mixed>
      */
 
     /** @param array<string, mixed> $arguments
-     *  @param array<string, mixed> $trustedContext
-     *  @return array<string, mixed>
+     * @param  array<string, mixed>  $trustedContext
+     * @return array<string, mixed>
      */
     private function previewBranchTransfers(array $arguments, array $trustedContext): array
     {
@@ -3051,12 +3050,12 @@ final class ActionsToolProvider implements ExecutableAiToolProvider
     }
 
     /** @param array<string, mixed> $trustedContext
-     *  @return array<string, mixed>
+     * @return array<string, mixed>
      */
 
     /** @param array<string, mixed> $arguments
-     *  @param array<string, mixed> $trustedContext
-     *  @return array<string, mixed>
+     * @param  array<string, mixed>  $trustedContext
+     * @return array<string, mixed>
      */
     private function previewFinancialAccountCreation(array $arguments, array $trustedContext): array
     {
@@ -3101,8 +3100,8 @@ final class ActionsToolProvider implements ExecutableAiToolProvider
     }
 
     /** @param array<string, mixed> $arguments
-     *  @param array<string, mixed> $trustedContext
-     *  @return array<string, mixed>
+     * @param  array<string, mixed>  $trustedContext
+     * @return array<string, mixed>
      */
     private function previewFinancialAccountUpdate(array $arguments, array $trustedContext): array
     {
@@ -3159,8 +3158,8 @@ final class ActionsToolProvider implements ExecutableAiToolProvider
     }
 
     /** @param array<string, mixed> $arguments
-     *  @param array<string, mixed> $trustedContext
-     *  @return array<string, mixed>
+     * @param  array<string, mixed>  $trustedContext
+     * @return array<string, mixed>
      */
     private function previewFinancialAccountStatus(array $arguments, array $trustedContext): array
     {
@@ -3192,8 +3191,8 @@ final class ActionsToolProvider implements ExecutableAiToolProvider
     }
 
     /** @param array<string, mixed> $arguments
-     *  @param array<string, mixed> $trustedContext
-     *  @return array<string, mixed>
+     * @param  array<string, mixed>  $trustedContext
+     * @return array<string, mixed>
      */
     private function executeFinancialAccountCreation(array $arguments, array $trustedContext): array
     {
@@ -3210,8 +3209,8 @@ final class ActionsToolProvider implements ExecutableAiToolProvider
     }
 
     /** @param array<string, mixed> $arguments
-     *  @param array<string, mixed> $trustedContext
-     *  @return array<string, mixed>
+     * @param  array<string, mixed>  $trustedContext
+     * @return array<string, mixed>
      */
     private function executeFinancialAccountUpdate(array $arguments, array $trustedContext): array
     {
@@ -3233,8 +3232,8 @@ final class ActionsToolProvider implements ExecutableAiToolProvider
     }
 
     /** @param array<string, mixed> $arguments
-     *  @param array<string, mixed> $trustedContext
-     *  @return array<string, mixed>
+     * @param  array<string, mixed>  $trustedContext
+     * @return array<string, mixed>
      */
     private function executeFinancialAccountStatus(array $arguments, array $trustedContext): array
     {
@@ -3253,7 +3252,7 @@ final class ActionsToolProvider implements ExecutableAiToolProvider
     }
 
     /** @param array<string, mixed> $arguments
-     *  @return FinancialAccount
+     * @return FinancialAccount
      */
     private function resolveFinancialAccount(array $arguments, Tenant $tenant, Workspace $workspace): FinancialAccount
     {
@@ -3336,8 +3335,6 @@ final class ActionsToolProvider implements ExecutableAiToolProvider
             ],
         ];
     }
-
-
 
     private function previewFinancialCategoryCreation(array $arguments, array $trustedContext): array
     {
@@ -3765,8 +3762,8 @@ final class ActionsToolProvider implements ExecutableAiToolProvider
     }
 
     /**
-     * @param array<string, mixed> $arguments
-     * @param array<string, mixed> $trustedContext
+     * @param  array<string, mixed>  $arguments
+     * @param  array<string, mixed>  $trustedContext
      * @return array<string, mixed>
      */
     private function previewStoreVariantCreation(array $arguments, array $trustedContext): array
@@ -3830,8 +3827,8 @@ final class ActionsToolProvider implements ExecutableAiToolProvider
     }
 
     /**
-     * @param array<string, mixed> $arguments
-     * @param array<string, mixed> $trustedContext
+     * @param  array<string, mixed>  $arguments
+     * @param  array<string, mixed>  $trustedContext
      * @return array<string, mixed>
      */
     private function previewStoreVariantUpdate(array $arguments, array $trustedContext): array
@@ -3906,8 +3903,8 @@ final class ActionsToolProvider implements ExecutableAiToolProvider
     }
 
     /**
-     * @param array<string, mixed> $arguments
-     * @param array<string, mixed> $trustedContext
+     * @param  array<string, mixed>  $arguments
+     * @param  array<string, mixed>  $trustedContext
      * @return array<string, mixed>
      */
     private function previewStoreVariantStatus(array $arguments, array $trustedContext): array
@@ -3968,7 +3965,6 @@ final class ActionsToolProvider implements ExecutableAiToolProvider
     }
 
     /**
-     * @param mixed $attributes
      * @return array<string, string>
      */
     private function validatedStoreVariantAttributes(mixed $attributes): array
@@ -3995,7 +3991,6 @@ final class ActionsToolProvider implements ExecutableAiToolProvider
     }
 
     /**
-     * @param mixed $attributes
      * @return array<string, string>
      */
     private function safeStoreVariantAttributes(mixed $attributes): array
@@ -4620,7 +4615,6 @@ final class ActionsToolProvider implements ExecutableAiToolProvider
         );
     }
 
-
     /** @param array<string, mixed> $trustedContext
      * @return array<string, mixed>
      */
@@ -5029,13 +5023,9 @@ final class ActionsToolProvider implements ExecutableAiToolProvider
         ];
     }
 
-    /** @param array<string, mixed> $arguments
-     * @param  array<string, mixed>  $trustedContext
-     * @return array<string, mixed>
-     */
     /**
-     * @param array<string, mixed> $arguments
-     * @param array<string, mixed> $trustedContext
+     * @param  array<string, mixed>  $arguments
+     * @param  array<string, mixed>  $trustedContext
      * @return array<string, mixed>
      */
     private function executeStoreVariantCreation(array $arguments, array $trustedContext): array
@@ -5060,8 +5050,8 @@ final class ActionsToolProvider implements ExecutableAiToolProvider
     }
 
     /**
-     * @param array<string, mixed> $arguments
-     * @param array<string, mixed> $trustedContext
+     * @param  array<string, mixed>  $arguments
+     * @param  array<string, mixed>  $trustedContext
      * @return array<string, mixed>
      */
     private function executeStoreVariantUpdate(array $arguments, array $trustedContext): array
@@ -5101,8 +5091,8 @@ final class ActionsToolProvider implements ExecutableAiToolProvider
     }
 
     /**
-     * @param array<string, mixed> $arguments
-     * @param array<string, mixed> $trustedContext
+     * @param  array<string, mixed>  $arguments
+     * @param  array<string, mixed>  $trustedContext
      * @return array<string, mixed>
      */
     private function executeStoreVariantStatus(array $arguments, array $trustedContext): array
@@ -5163,6 +5153,11 @@ final class ActionsToolProvider implements ExecutableAiToolProvider
         ];
     }
 
+    /**
+     * @param  array<string, mixed>  $arguments
+     * @param  array<string, mixed>  $trustedContext
+     * @return array<string, mixed>
+     */
     private function executeProjectCreation(array $arguments, array $trustedContext): array
     {
         [$actor, , $workspace] = $this->trustedModels($trustedContext);
@@ -5237,16 +5232,9 @@ final class ActionsToolProvider implements ExecutableAiToolProvider
         ];
     }
 
-    /** @param array<string, mixed> $trustedContext
-     * @return array<string, mixed>
-     */
     /**
      * @param  array<string, mixed>  $arguments
      * @param  array<string, mixed>  $trustedContext
-     * @return array<string, mixed>
-     */
-    /** @param array<string, mixed> $arguments
-     * @param array<string, mixed> $trustedContext
      * @return array<string, mixed>
      */
     private function previewProjectDetails(array $arguments, array $trustedContext): array
@@ -5385,8 +5373,8 @@ final class ActionsToolProvider implements ExecutableAiToolProvider
     }
 
     /** @param array<string, mixed> $arguments
-     *  @param array<string, mixed> $trustedContext
-     *  @return array<string, mixed>
+     * @param  array<string, mixed>  $trustedContext
+     * @return array<string, mixed>
      */
     private function previewManufacturingOrderDetails(array $arguments, array $trustedContext): array
     {
