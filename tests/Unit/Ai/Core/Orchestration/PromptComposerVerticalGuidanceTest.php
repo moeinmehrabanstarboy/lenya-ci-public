@@ -22,6 +22,7 @@ final class PromptComposerVerticalGuidanceTest extends TestCase
         self::assertStringContainsString('Never claim to have performed a business operation', $system);
         self::assertStringContainsString('source sample may be truncated', $system);
         self::assertStringContainsString('Use vertical overview tools for aggregate status', $system);
+        self::assertStringContainsString('opaque internal selectors such as party_id', $system);
         self::assertStringContainsString('registered tool definitions supplied for this turn', $system);
         self::assertStringContainsString('payroll and HR', $system);
         self::assertStringContainsString('up to five distinct relevant read-only tool calls', $system);
