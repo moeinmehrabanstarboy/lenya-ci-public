@@ -4928,3 +4928,14 @@ All validation below ran against feature HEAD `41df52134434a293a272a589d7be479c1
 - Exact-head validation at 040adbcee85b9e369c260a52017f8fd4c521fcee: tests pending, security pending, MySQL 8.4 in progress. Previous SHA success does not validate this latest change.
 - Feature branch diverged from development by 293 ahead / 377 behind at last compare; development `fac514adcd9efd83d06ef1cd3f821c55c0901e1f`. PR #166 remains Draft/unmerged and has stale base SHA `0339f608ea3055254128e7008210a1311838a14d`. No rebase/merge; no development/main modifications.
 - Remaining: exact CI and browser/static checks, model context-window validation, and controller/service/policy audit for the 131-page baseline. Navigation destination mapping is not the same as read/write feature completion.
+
+
+## Flame assistant — party directory and navigation syntax repair (2026-12-18)
+
+- Current mission branch: `feature/flame-full-application-intelligence`; latest source fix: `f16e4b19ecac6c656c645bc05389b017baab572f`.
+- Added `operations.party.directory.read` using `SharedOperationsService::partyDirectoryData`, with 20-row pagination, profile-specific permission exposure, and existing tenant/workspace/branch guards. Output excludes phone/email/address/contact data; opaque party_id/revision are for tool arguments only.
+- ActionsToolProvider has 22 definitions (19 read / 3 write); aggregate source catalog 82 keys / 57 executable writes.
+- The previous SQLite run at `040adb...` reported 1,275 tests, 10,215 assertions, 65 errors, 27 failures, 13 skips. Root cause was a missing closing bracket in `NavigationTargetRegistry.php` for `workspace.operations_parties`; this produced a ParseError and caused downstream registry/provider failures. Corrected in `f16e4b...`.
+- Previous MySQL run was cancelled after rollback/reapply migrations succeeded; previous security audit succeeded. Latest exact-head checks after this syntax fix and party directory are still pending/queued; no green claim.
+- Latest compare: 305 ahead / 382 behind development (`62a69a2190423e3609352297ee76c9794338b092`). PR #166 remains Draft/open/unmerged, stale base `0339f608ea3055254128e7008210a1311838a14d`. No merge/rebase or changes to development/main.
+- Outstanding: verify full CI, continue 131-page operation coverage, test the party directory on branch-restricted roles, and measure tool/context payload against local model window.
