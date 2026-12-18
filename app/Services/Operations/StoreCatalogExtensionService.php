@@ -981,6 +981,102 @@ class StoreCatalogExtensionService
         ];
     }
 
+
+    /**
+     * Return non-sensitive Store reference data for the current authorized workspace.
+     *
+     * @return array{
+     *   workspace_name:string,
+     *   branches:array<int, array{id:int,name:string}>,
+     *   warehouses:array<int, array{id:int,name:string,code:string,branch_name:string}>,
+     *   categories:array<int, array{id:int,name:string}>,
+     *   units:array<int, array{id:int,code:string,name:string,category:string,dimension:string,symbol:string,ucum_code:string}>
+     * }
+     */
+    public function referenceData(int $workspaceId, User $actor): array
+    {
+        [$tenant, $workspace, $allowedBranchIds] = $this->context($workspaceId, $actor);
+
+        $branches = DB::table('branches')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('status', 'active')
+            ->when($allowedBranchIds !== null, fn ($query) => $query->whereIn('id', $allowedBranchIds))
+            ->orderBy('name')
+            ->limit(100)
+            ->get(['id', 'name'])
+            ->map(static fn (object $branch): array => [
+                'id' => (int) $branch->id,
+                'name' => mb_substr((string) $branch->name, 0, 180, 'UTF-8'),
+            ])
+            ->all();
+
+        $warehouses = DB::table('operations_warehouses')
+            ->leftJoin('branches', function ($join): void {
+                $join->on('branches.id', '=', 'operations_warehouses.branch_id')
+                    ->on('branches.tenant_id', '=', 'operations_warehouses.tenant_id')
+                    ->on('branches.workspace_id', '=', 'operations_warehouses.workspace_id');
+            })
+            ->where('operations_warehouses.tenant_id', $tenant->getKey())
+            ->where('operations_warehouses.workspace_id', $workspace->getKey())
+            ->where('operations_warehouses.status', 'active')
+            ->when($allowedBranchIds !== null, fn ($query) => $query->whereIn('operations_warehouses.branch_id', $allowedBranchIds))
+            ->orderBy('operations_warehouses.name')
+            ->limit(100)
+            ->get([
+                'operations_warehouses.id',
+                'operations_warehouses.name',
+                'operations_warehouses.code',
+                'branches.name as branch_name',
+            ])
+            ->map(static fn (object $warehouse): array => [
+                'id' => (int) $warehouse->id,
+                'name' => mb_substr((string) $warehouse->name, 0, 180, 'UTF-8'),
+                'code' => mb_substr((string) ($warehouse->code ?? ''), 0, 80, 'UTF-8'),
+                'branch_name' => mb_substr((string) ($warehouse->branch_name ?? ''), 0, 180, 'UTF-8'),
+            ])
+            ->all();
+
+        $categories = DB::table('operations_categories')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('status', 'active')
+            ->orderBy('name')
+            ->limit(100)
+            ->get(['id', 'name'])
+            ->map(static fn (object $category): array => [
+                'id' => (int) $category->id,
+                'name' => mb_substr((string) $category->name, 0, 180, 'UTF-8'),
+            ])
+            ->all();
+
+        $units = DB::table('operations_units')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('status', 'active')
+            ->orderBy('name')
+            ->limit(100)
+            ->get(['id', 'code', 'name', 'category', 'dimension', 'symbol', 'ucum_code'])
+            ->map(static fn (object $unit): array => [
+                'id' => (int) $unit->id,
+                'code' => mb_substr((string) $unit->code, 0, 64, 'UTF-8'),
+                'name' => mb_substr((string) $unit->name, 0, 120, 'UTF-8'),
+                'category' => mb_substr((string) $unit->category, 0, 32, 'UTF-8'),
+                'dimension' => mb_substr((string) $unit->dimension, 0, 32, 'UTF-8'),
+                'symbol' => mb_substr((string) ($unit->symbol ?? ''), 0, 24, 'UTF-8'),
+                'ucum_code' => mb_substr((string) ($unit->ucum_code ?? ''), 0, 32, 'UTF-8'),
+            ])
+            ->all();
+
+        return [
+            'workspace_name' => mb_substr((string) $workspace->name, 0, 180, 'UTF-8'),
+            'branches' => $branches,
+            'warehouses' => $warehouses,
+            'categories' => $categories,
+            'units' => $units,
+        ];
+    }
+
     public function createVariant(int $workspaceId, int $parentProductId, User $actor, array $data): int
     {
         return DB::transaction(function () use ($workspaceId, $parentProductId, $actor, $data): int {
