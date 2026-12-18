@@ -2,7 +2,7 @@
 
 **Repository:** `moeinmehrabanstarboy/lenya-ci-public`  
 **Working branch:** `feature/flame-full-application-intelligence`  
-**Source revision audited:** `0328bdb8316baf70e33794f1ac34082f3ecb23de`  
+**Source revision audited:** `eebe1bce528c56f71ba218bf9cefd4055c819473`  
 **Audit date:** 2026-12-18
 
 ## Model-facing catalog and context limits
@@ -19,13 +19,13 @@ This catalog records the tool definitions found in the current provider source f
 
 - `ActionsToolProvider`: **41** definitions (29 read, 12 write), including the approved Store variant lifecycle.
 - `SharedOperationsActionToolProvider`: **22** approved write definitions.
-- `VerticalOperationsActionToolProvider`: **35** approved workflow write definitions.
+- `VerticalOperationsActionToolProvider`: **37** approved workflow write definitions, including Restaurant reservation confirmation and arrival.
 - `ProjectAccountingActionToolProvider`: **3** approved draft/create writes (the fourth project create action is registered in ActionsToolProvider).
 - `ManufacturingActionToolProvider`: **4** approved draft/configuration writes.
 - `LoyaltyActionToolProvider`: **4** approved tier/reward/draft-campaign writes.
 - `PayrollActionToolProvider`: **2** definitions (1 read, 1 approved write).
 - Read/context providers add 3 profile-scoped vertical module summaries, 1 generic vertical-record read, 7 private personal-finance reads, 1 Loyalty aggregate read, 1 bounded Gaming reports read, 1 form-draft tool and 1 navigation tool.
-- Total distinct source-level model-facing keys after the Store variant tranche: **126**; 81 are approval-gated business write definitions. `forms.draft.create` is a temporary data-collection draft, not an executable business write. The conversation-level list is filtered dynamically and the model tool list has a configurable maximum.
+- Total distinct source-level model-facing keys after the Restaurant reservation lifecycle tranche: **128**; 83 are approval-gated business write definitions. `forms.draft.create` is a temporary data-collection draft, not an executable business write. The conversation-level list is filtered dynamically and the model tool list has a configurable maximum.
 - `ToolRegistry` is the validated lifecycle registry for executable tools. `AiExtensionRegistry` supplies the broader model-facing catalog, including read-only, navigation and form-draft providers. They serve different parts of the runtime and should not be treated as interchangeable.
 
 ## Workspace ActionProvider definitions
@@ -436,7 +436,7 @@ Three approval-gated actions are now registered: `finance.account.create`, `fina
 
 ## Selector and vertical lifecycle reconciliation — 2026-12-18
 
-The generic vertical.records.read tool now returns model-only area_id, table_id, station_id and revision selectors where corresponding approved follow-up actions exist. These selectors are never user-facing. PromptComposer explicitly directs the model to use them only with matching tools and to keep read/action branch context aligned with the server-resolved default accessible branch. Current catalog is 126 model-facing keys / 81 approval-gated business writes, plus one temporary form-draft tool.
+The generic vertical.records.read tool now returns model-only area_id, table_id, station_id and revision selectors where corresponding approved follow-up actions exist. These selectors are never user-facing. PromptComposer explicitly directs the model to use them only with matching tools and to keep read/action branch context aligned with the server-resolved default accessible branch. Current catalog is 128 model-facing keys / 83 approval-gated business writes, plus one temporary form-draft tool.
 
 
 ## Restaurant menu modifier creation — 2026-12-18
@@ -488,6 +488,12 @@ The earlier modifier-only action is generalized as `restaurant.menu_state.transi
 
 `gaming.waitlist.transition` supports only `waiting → ready` and `ready → assigned`. It uses the model-only waitlist selector/revision and, for assignment, an available compatible station selector from the same branch. Preview checks expected status/revision and station compatibility; `GamingCenterService::transitionWaitlistEntry` rechecks active sessions, current/future reservations and other assigned entries under lock, then records an audit event. Cancellation remains user-controlled. Guest names and contact details are excluded from the read contract.
 
+
+## Restaurant reservation confirmation and arrival — 2026-12-18
+
+Two profile- and branch-scoped tools are now available: `restaurant.reservation.confirm` and `restaurant.reservation.arrive`. Confirmation requires a pending reservation selector/revision and an available table selector from the same authorized branch. Preview checks table capacity, area, overlapping reservations and active orders; `RestaurantService::confirmReservation` rechecks under row locks, reserves the table, advances revisions and records domain/audit events. Arrival is offered only for a confirmed reservation and only during its scheduled window; execution delegates to `RestaurantService::transitionReservation`, which rechecks status, revision and time under lock. Both require `restaurant.manage`, preview, explicit approval and trusted action idempotency. Guest names and contact details are excluded from model-facing reads, previews and results. Cancellation, no-show, billing, settlement and payment remain human-controlled.
+
+`VerticalOperationsActionToolProviderTest` now covers non-mutating confirmation preview, insufficient table-capacity rejection, confirmed table assignment, idempotent replay, early-arrival rejection, in-window arrival and guest-data minimization.
 
 ## Gaming reservation arrival — 2026-12-18
 
