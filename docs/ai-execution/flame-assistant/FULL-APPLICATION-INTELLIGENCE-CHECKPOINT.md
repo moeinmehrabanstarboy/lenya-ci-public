@@ -1636,3 +1636,36 @@ Each action uses strict input schemas, requires expected revision and reason, pr
 3. Continue the 131-page operation audit and then run full SQLite/MySQL, PHP/TypeScript, browser/action lifecycle and security verification.
 
 **Status:** Not ready for merge. Keep PR #166 Draft/unmerged and leave `development` / `main` untouched.
+
+
+## Follow-up CI diagnostics and loyalty query correction — 2026-12-18
+
+### Changes
+- Made the registry unit fixture deterministic by binding the test's `AiExtensionRegistry` directly to its mocked `ConversationAccess`, then relaxed only the mock argument matcher; production trusted-context validation is unchanged.
+- Added a direct, read-only `LoyaltyService::assistantOverview` invocation in the feature test to surface domain exceptions without the registry wrapper.
+- Corrected the loyalty tier-distribution aggregate query to qualify `loyalty_memberships.tenant_id` and `loyalty_memberships.workspace_id` before joining `loyalty_tiers`, avoiding ambiguous scoped column references on SQLite/MySQL.
+
+### Changed files
+- `tests/Unit/Ai/AiExtensionRegistryTest.php`
+- `tests/Feature/Ai/Extensions/LoyaltyReadToolProviderTest.php`
+- `app/Services/Loyalty/LoyaltyService.php`
+- This checkpoint.
+
+### Validation in progress
+- Previous diagnostic CI for SHA `9b94c78f428b077ba27b00ec69a31df527df5205`: security audit passed; MySQL 8.4 still in progress at last poll; SQLite test run was cancelled by the subsequent push and is not a pass.
+- Latest code SHA `a927472a2b70589d8a11789c116602dc8ec41ad1` has new workflows pending/in progress: tests run `50202132729` was cancelled due to the next push; MySQL run `50202132732` pending; security audit run `50202132748` in progress. No full-suite pass is claimed.
+- No local test/build/browser run has been executed in this session.
+
+### Git state
+- Feature branch HEAD: `a927472a2b70589d8a11789c116602dc8ec41ad1`.
+- PR #166: open, Draft, unmerged, target `development`.
+- Latest `development` HEAD observed: `dab0ab3f738f8062fab452582ac8fd0beab4a553`; it continues advancing independently.
+- Latest `main` HEAD observed: `0339f608ea3055254128e7008210a1311838a14d`.
+- Compare status: `diverged`, 446 ahead / 411 behind, merge base `0339f608ea3055254128e7008210a1311838a14d`. No merge/rebase/cherry-pick or writes to `development` / `main`.
+
+### Next
+1. Poll the current CI runs and inspect exact failing logs; do not mask authorization or privacy regressions.
+2. Once the action lifecycle tests are green, implement durable sequential workflow parent/step state with per-step approvals, scope revalidation, idempotency, append-only audit, bounded recovery and cancellation.
+3. Continue the 131-page operation audit and perform full final verification after implementation.
+
+**Status:** The two prior test failures have targeted fixes, but these fixes are not yet CI-verified. Persistent dependent workflows and full application coverage remain incomplete. Keep PR #166 Draft/unmerged; leave `development` and `main` untouched.
