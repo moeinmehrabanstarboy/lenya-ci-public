@@ -407,7 +407,7 @@ This audit reconciles the 51 Workspace page modules against routes/web.php and t
 | workspaces/branches/members/index.tsx | BranchMembersController | Branch staff directory read is available with identity/contact minimization. Membership add/update/default/remove/transfer remain human-operated. |
 | workspaces/branches/reports/index.tsx | OrganizationBranchReportController | No separate branch-report tool; existing financial/operational aggregate reads do not imply unrestricted branch reports. |
 | workspaces/branches/transfers/index.tsx | BranchOperationTransferController | Bounded transfer status read is available for owners/admins/managers with operations.view; it omits references, reasons, notes, internal IDs and item-level details. Request/approve/reject/ship/receive/complete/cancel remain human-only and require the dedicated dual-control workflow. |
-| workspaces/budgets/index.tsx | WorkspaceBudgetController index/store/status | Finance budget read is available to authorized owners/admins. Create/status changes remain UI-only; no generic financial mutation is exposed. |
+| workspaces/budgets/index.tsx | WorkspaceBudgetController index/store/status | Expense-category selector read, bounded budget read, approval-gated create and activate/deactivate status actions are available under finance.view/finance.manage. Domain overlap and branch checks are repeated on execution; hard-delete and arbitrary amount edits are not exposed. |
 | workspaces/cheques/index.tsx, workspaces/cheques/aging.tsx | WorkspaceChequeController index/aging/export/store/transition/settle/allocations/reversal/holder | Only aggregate cheque counts and due-date buckets are exposed. Individual cheque numbers, parties, bank/account details and amounts are excluded; issuance, transition, settlement, allocation, holder transfer and reversal remain human-only. |
 | workspaces/cheques/print.tsx | WorkspaceChequeController print/print-layout | Human-only; print output and layout changes are user-operated. |
 | workspaces/cheques/reminders.tsx | WorkspaceChequeController reminders and reminder lifecycle | Aggregate due-date buckets only; reminder create/complete/cancel/read and exports remain UI-only. |
@@ -485,3 +485,8 @@ The branch transfer page now has `workspace.branch.transfers.read`, a read-only 
 ## Financial Accounts page write coverage — 2026-12-18
 
 The page now supports `finance.account.create`, `finance.account.update` and `finance.account.status.set` under finance.manage. Each action requires explicit preview approval and action idempotency/audit. Updates use a stable SHA-256 account-state revision fingerprint and reject stale previews; hidden institution/reference metadata is preserved without being exposed. The domain service still prevents changing type/currency/branch after ledger activity. There is no delete action. Regression coverage is in FinancialAccountActionLifecycleTest and awaits final execution.
+
+
+## Workspace Budgets page write coverage — 2026-12-18
+
+The page now supports `finance.categories.read`, `finance.budget.create` and `finance.budget.status.set`. Creation uses exact decimal strings and domain validation for category, currency, dates, branch and overlapping active periods. Status transitions use SetFinancialBudgetStatus and recheck overlap when activating. All mutations require finance.manage and explicit preview approval. No hard-delete or arbitrary budget amount update is exposed. `FinancialBudgetActionLifecycleTest` is added; execution awaits final verification.
