@@ -31,6 +31,51 @@ class PlatformAdminDashboardTest extends TestCase
                 ->has('recentWorkspaces'));
     }
 
+    public function test_platform_admin_can_open_the_dashboard_through_an_inertia_visit_without_a_tenant(): void
+    {
+        $admin = User::factory()->create();
+        config(['growth.platform_admin_ids' => [(int) $admin->getKey()]]);
+
+        $this->actingAs($admin)
+            ->withHeaders([
+                'X-Inertia' => 'true',
+                'X-Requested-With' => 'XMLHttpRequest',
+            ])
+            ->get('/admin')
+            ->assertOk()
+            ->assertHeader('X-Inertia', 'true')
+            ->assertInertia(fn (Assert $page) => $page
+                ->component('admin/dashboard')
+                ->where('growth.isPlatformAdmin', true));
+    }
+
+    public function test_platform_admin_landing_redirect_after_login_does_not_require_a_tenant(): void
+    {
+        $password = 'platform-admin-login-test-password';
+        $admin = User::factory()->create([
+            'email' => 'platform-admin-no-tenant@lenya.test',
+            'password' => $password,
+        ]);
+        config(['growth.platform_admin_ids' => [(int) $admin->getKey()]]);
+
+        $this->get('/admin')->assertRedirect(route('login'));
+
+        $this->post(route('login.store'), [
+            'email' => $admin->email,
+            'password' => $password,
+        ])->assertRedirect(route('admin.dashboard', absolute: false));
+
+        $this->withHeaders([
+            'X-Inertia' => 'true',
+            'X-Requested-With' => 'XMLHttpRequest',
+        ])
+            ->get('/admin')
+            ->assertOk()
+            ->assertInertia(fn (Assert $page) => $page
+                ->component('admin/dashboard')
+                ->where('growth.isPlatformAdmin', true));
+    }
+
     public function test_regular_users_cannot_access_the_main_platform_admin_dashboard(): void
     {
         $user = User::factory()->create();

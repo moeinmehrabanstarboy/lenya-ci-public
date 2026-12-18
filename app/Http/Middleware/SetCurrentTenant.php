@@ -19,7 +19,8 @@ class SetCurrentTenant
         $currentTenant->set(null);
 
         try {
-            if ($request->is('admin/growth', 'admin/growth/*', 'solutions/*', 'growth/leads', 'growth/events', 'growth/experiments/*')) {
+            // Platform administration is global and must not require a selected tenant.
+            if ($request->is('admin', 'admin/*', 'solutions/*', 'growth/leads', 'growth/events', 'growth/experiments/*')) {
                 return $next($request);
             }
 
