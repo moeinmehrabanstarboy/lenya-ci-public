@@ -131,3 +131,17 @@ Record:
 - Browser observations and any reproducible issue
 
 The existing C:\wamp64\www\lenya checkout remains on development throughout. Do not merge the feature branch or change main from this guide.
+
+
+## Sequential workflow UI/API smoke steps (deferred to final acceptance)
+
+- Prepare a two-step low-risk Workspace workflow whose second step needs a required scalar ID produced by the first step.
+- Approve the parent plan; verify that no child business record changes before the first child preview is independently reviewed and approved.
+- Approve and execute the first step. Verify the second step only then appears with a fresh preview and the resolved dependency.
+- Reject/leave pending a child preview and verify later steps do not run.
+- Cancel with one completed step; verify later steps stop and the completed business effect remains unchanged.
+- Reload the conversation and verify the same workflow ID and durable step state are restored.
+- Attempt an unavailable child tool, a read tool, an invalid binding, a cross-user workflow ID, and a cross-workspace context; each must fail closed.
+- Verify event history remains append-only and that cancellation/recovery does not delete or silently repeat prior steps.
+
+These steps are documentation only. Do not run this checklist until the single final test and owner-side local acceptance phase.

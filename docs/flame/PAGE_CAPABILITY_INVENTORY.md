@@ -595,3 +595,8 @@ The reservations page supports arrival/check-in for confirmed reservations only 
 ## Project accounting read coverage extension — 2026-12-18
 
 Flame now has service-scoped readers for bounded project daily logs, progress-report summaries and stage-level progress details, WBS revision history/current stage schedules, finance-gated contract and valuation summaries, and document metadata only. Each read resolves the project through ProjectAccountingService::dashboard, which rechecks active Workspace membership and the project's branch visibility. Financial fields are conditionally returned by the existing service and checked against the registered permission contract. Raw storage paths, file hashes, signatures, contract terms, payment-account names, journal identifiers and actor identities are excluded. This is additional operation coverage, not a claim that every Project Accounting page or action is fully AI-enabled.
+
+
+## Cross-page workflow capability
+
+A persistent sequential orchestration layer is available as `workflow.sequence.prepare`. It can coordinate 2–8 registered, available, approval-gated Workspace write steps, with typed required-scalar bindings from earlier completed steps. Each child preview, approval and execution remains an independent ActionLifecycleService operation. Workflow/step records, encrypted arguments/results and append-only recovery/audit events are persisted and scoped by user, tenant and workspace. Cancellation halts future steps but does not reverse completed business changes. The workflow layer does not make otherwise unavailable page operations executable and does not relax any human-only or sensitive-operation boundary.

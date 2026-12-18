@@ -523,3 +523,16 @@ The catalog previously contained the registered key `hospitality.rate.create` wi
 A new feature regression test verifies every registered vertical write definition exposes an object schema, disallows additional properties, and supplies non-empty required fields and a properties map. The schema itself does not bypass permission, active profile, branch scope, approval, idempotency or domain audit.
 
 Verified source revision: `96a65bce94cdf0ee1797e1ac5a71ed9ce09bbe5a`. Exact-head CI is tracked in `docs/ai-execution/flame-assistant/DEVELOPMENT_CHECKPOINT.md`; a green security audit alone is not final acceptance.
+
+
+## Sequential approval-gated workflows
+
+| Tool key | Operation | Scope | Risk | Approval |
+|---|---|---|---|---|
+| `workflow.sequence.prepare` | آماده‌سازی گردش‌کار ترتیبی | Current Workspace only | medium | Required |
+
+The workflow provider accepts 2–8 ordered steps. Every step must reference a registered, currently available, approval-gated write tool and pass that tool's strict input contract. A step may bind a required scalar input only to a required scalar output field of an earlier step with a compatible type. Read tools, optional/untyped outputs, unknown fields, and unavailable child operations are rejected.
+
+The parent plan must first be reviewed and approved. That approval only creates the durable workflow and first child preview; it does not approve any business operation. Every child action uses the existing ActionLifecycleService preview, explicit approval, fresh permission/domain validation, idempotency key and audit lifecycle. Each step must be reviewed and approved independently before execution. The next step is not previewed until the previous step has completed successfully.
+
+Workflow state is scoped to the current user, tenant and workspace. Step arguments, dependency bindings and results are encrypted at rest; append-only workflow events retain creation, preview, approval, execution, failure, recovery and cancellation transitions. Recovery reconciles the current child action with parent state; it does not silently re-run a cancelled or expired action. Cancellation prevents future steps but never claims to reverse completed effects. The workflow engine does not broaden child permissions or expose generic SQL, shell, route dispatch, arbitrary CRUD or high-risk human-only actions.

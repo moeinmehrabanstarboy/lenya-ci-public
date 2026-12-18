@@ -493,3 +493,8 @@ Source code revision: `96a65bce94cdf0ee1797e1ac5a71ed9ce09bbe5a`.
 - Gaming: the assistant can create/update/transition stations, create and update branch tariffs, set tariff active status, create time packages/catalog services, create pending reservations, confirm reservations with compatible station assignment, record arrival only within the scheduled window, and move waitlist entries waiting → ready → assigned with compatible station assignment.
 - No AI hard-delete action is exposed. Restaurant payment/settlement, Gaming session start/end/settlement/payment/result correction, Hospitality cancellation/refund/check-in/out/folio settlement, external effects, credentials/security and Growth publishing remain human-controlled.
 - The 131-page inventory is mapped, while detailed service-level coverage and runtime `php artisan route:list` export remain open. The 89 navigation destinations are not equivalent to 131 page capabilities.
+
+
+## Cross-page sequential workflow coverage
+
+The cross-page workflow tool can coordinate only registered, available, approval-gated write operations in the current Workspace. Each step retains its own existing page/domain permission checks, preview snapshot, explicit approval, idempotency and audit lifecycle. Dependencies are limited to required scalar outputs from earlier completed steps. This is orchestration support, not blanket access to all 131 page operations. Payment/settlement, ledger posting, signatures, HR-sensitive changes, tax filings, credentials/security, external effects, publishing and destructive/bulk actions remain outside generic workflow execution.
