@@ -33,7 +33,9 @@ void test('the platform dashboard and entry point use the platform-admin access 
 });
 
 void test('the main admin surface is RTL, responsive, and respects reduced motion', () => {
-    assert.ok(dashboard.includes("../../../css/admin-dashboard-experience.css"));
+    assert.ok(
+        dashboard.includes('../../../css/admin-dashboard-experience.css'),
+    );
     assert.ok(dashboard.includes('dir="rtl"'));
     assert.ok(dashboard.includes('مرکز مدیریت کل لنیا'));
     assert.ok(dashboardStyles.includes('@media (max-width: 640px)'));
