@@ -1,6 +1,10 @@
 /* Lenya's workspace rail: information-dense, calm, and keyboard-first. */
 .lenya-workspace-sidebar {
-    border-inline-start-color: color-mix(in srgb, var(--lenya-color-border) 72%, transparent);
+    border-inline-start-color: color-mix(
+        in srgb,
+        var(--lenya-color-border) 72%,
+        transparent
+    );
     background: var(--lenya-color-surface);
 }
 
@@ -27,7 +31,12 @@
     height: 2.45rem;
     flex: 0 0 auto;
     place-items: center;
-    border: 1px solid color-mix(in srgb, var(--lenya-color-interactive) 20%, var(--lenya-color-border));
+    border: 1px solid
+        color-mix(
+            in srgb,
+            var(--lenya-color-interactive) 20%,
+            var(--lenya-color-border)
+        );
     border-radius: 0.85rem;
     background: var(--lenya-color-interactive-soft);
     color: var(--lenya-color-interactive);
@@ -161,11 +170,18 @@
     font-size: 0.68rem;
     font-weight: 700;
     text-align: start;
-    transition: border-color 140ms ease, background-color 140ms ease, color 140ms ease;
+    transition:
+        border-color 140ms ease,
+        background-color 140ms ease,
+        color 140ms ease;
 }
 
 .lenya-workspace-command-trigger:hover {
-    border-color: color-mix(in srgb, var(--lenya-color-interactive) 35%, var(--lenya-color-border));
+    border-color: color-mix(
+        in srgb,
+        var(--lenya-color-interactive) 35%,
+        var(--lenya-color-border)
+    );
     background: var(--lenya-color-interactive-soft);
     color: var(--lenya-color-interactive);
 }
@@ -214,7 +230,11 @@
 }
 
 .lenya-workspace-nav-group.is-current {
-    background: color-mix(in srgb, var(--lenya-color-interactive-soft) 48%, transparent);
+    background: color-mix(
+        in srgb,
+        var(--lenya-color-interactive-soft) 48%,
+        transparent
+    );
 }
 
 .lenya-workspace-nav-group-trigger {
@@ -232,7 +252,9 @@
     font: inherit;
     text-align: start;
     cursor: pointer;
-    transition: background-color 140ms ease, color 140ms ease;
+    transition:
+        background-color 140ms ease,
+        color 140ms ease;
 }
 
 .lenya-workspace-nav-group-trigger:hover {
@@ -246,11 +268,19 @@
 .lenya-workspace-nav-group-icon {
     width: 2rem;
     height: 2rem;
-    border: 1px solid color-mix(in srgb, var(--lenya-color-interactive) 14%, var(--lenya-color-border));
+    border: 1px solid
+        color-mix(
+            in srgb,
+            var(--lenya-color-interactive) 14%,
+            var(--lenya-color-border)
+        );
     border-radius: 0.72rem;
     background: var(--lenya-color-surface);
     color: var(--lenya-color-content-secondary);
-    transition: background-color 140ms ease, color 140ms ease, border-color 140ms ease;
+    transition:
+        background-color 140ms ease,
+        color 140ms ease,
+        border-color 140ms ease;
 }
 
 .lenya-workspace-nav-group.is-current .lenya-workspace-nav-group-icon {
@@ -320,7 +350,9 @@
     border-radius: 2px;
     background: transparent;
     content: '';
-    transition: background-color 140ms ease, transform 140ms ease;
+    transition:
+        background-color 140ms ease,
+        transform 140ms ease;
 }
 
 .lenya-workspace-nav-item.is-active::before,
@@ -331,7 +363,8 @@
 .lenya-workspace-nav-item.is-active {
     border-color: transparent;
     background: var(--lenya-color-surface);
-    box-shadow: 0 1px 2px color-mix(in srgb, var(--lenya-color-content) 7%, transparent);
+    box-shadow: 0 1px 2px
+        color-mix(in srgb, var(--lenya-color-content) 7%, transparent);
 }
 
 .lenya-workspace-nav-item-icon {
@@ -408,8 +441,12 @@
 .lenya-workspace-shell.is-sidebar-collapsed .lenya-workspace-brand-copy,
 .lenya-workspace-shell.is-sidebar-collapsed .lenya-workspace-context-copy,
 .lenya-workspace-shell.is-sidebar-collapsed .lenya-workspace-context-state,
-.lenya-workspace-shell.is-sidebar-collapsed .lenya-workspace-nav-overview > span,
-.lenya-workspace-shell.is-sidebar-collapsed .lenya-workspace-nav-overview > small,
+.lenya-workspace-shell.is-sidebar-collapsed
+    .lenya-workspace-nav-overview
+    > span,
+.lenya-workspace-shell.is-sidebar-collapsed
+    .lenya-workspace-nav-overview
+    > small,
 .lenya-workspace-shell.is-sidebar-collapsed .lenya-workspace-nav-group-label,
 .lenya-workspace-shell.is-sidebar-collapsed .lenya-workspace-nav-group-count,
 .lenya-workspace-shell.is-sidebar-collapsed .lenya-workspace-nav-group-chevron,
@@ -457,7 +494,6 @@
     }
 }
 
-
 /* Quiet navigation: one open section, compact labels, and invisible scrolling. */
 .lenya-workspace-sidebar-nav {
     scrollbar-width: none;
@@ -484,7 +520,10 @@
     min-height: 2.85rem;
     gap: 0.58rem;
     padding-block: 0.38rem;
-    transition: background-color 220ms cubic-bezier(0.2, 0.8, 0.2, 1), color 220ms cubic-bezier(0.2, 0.8, 0.2, 1), transform 220ms cubic-bezier(0.2, 0.8, 0.2, 1);
+    transition:
+        background-color 220ms cubic-bezier(0.2, 0.8, 0.2, 1),
+        color 220ms cubic-bezier(0.2, 0.8, 0.2, 1),
+        transform 220ms cubic-bezier(0.2, 0.8, 0.2, 1);
 }
 
 .lenya-workspace-nav-group-trigger:hover {
@@ -495,7 +534,10 @@
     width: 1.8rem;
     height: 1.8rem;
     border-radius: 0.62rem;
-    transition: transform 320ms cubic-bezier(0.2, 0.8, 0.2, 1), background-color 220ms ease, color 220ms ease;
+    transition:
+        transform 320ms cubic-bezier(0.2, 0.8, 0.2, 1),
+        background-color 220ms ease,
+        color 220ms ease;
 }
 
 .lenya-workspace-nav-group-trigger:hover .lenya-workspace-nav-group-icon {
@@ -511,7 +553,8 @@
     transition: transform 360ms cubic-bezier(0.2, 0.8, 0.2, 1);
 }
 
-.lenya-workspace-nav-group-trigger[aria-expanded='true'] .lenya-workspace-nav-group-chevron {
+.lenya-workspace-nav-group-trigger[aria-expanded='true']
+    .lenya-workspace-nav-group-chevron {
     transform: rotate(180deg);
 }
 
@@ -521,7 +564,11 @@
     opacity: 0;
     transform: translateY(-5px);
     visibility: hidden;
-    transition: grid-template-rows 360ms cubic-bezier(0.2, 0.8, 0.2, 1), opacity 240ms ease, transform 360ms cubic-bezier(0.2, 0.8, 0.2, 1), visibility 360ms;
+    transition:
+        grid-template-rows 360ms cubic-bezier(0.2, 0.8, 0.2, 1),
+        opacity 240ms ease,
+        transform 360ms cubic-bezier(0.2, 0.8, 0.2, 1),
+        visibility 360ms;
     pointer-events: none;
 }
 
@@ -545,7 +592,11 @@
     border-radius: 0.58rem;
     padding-inline: 0.62rem;
     font-size: 0.66rem;
-    transition: background-color 180ms ease, color 180ms ease, transform 220ms cubic-bezier(0.2, 0.8, 0.2, 1), box-shadow 180ms ease;
+    transition:
+        background-color 180ms ease,
+        color 180ms ease,
+        transform 220ms cubic-bezier(0.2, 0.8, 0.2, 1),
+        box-shadow 180ms ease;
 }
 
 .lenya-workspace-nav-item:hover {
@@ -596,7 +647,6 @@
     }
 }
 
-
 /* Clear, unmistakable location state for the currently viewed destination. */
 .lenya-workspace-nav-overview {
     min-height: auto;
@@ -604,16 +654,31 @@
 }
 
 .lenya-workspace-nav-group.is-current {
-    border: 1px solid color-mix(in srgb, var(--lenya-color-interactive) 24%, var(--lenya-color-border));
-    background: color-mix(in srgb, var(--lenya-color-interactive-soft) 72%, var(--lenya-color-surface));
+    border: 1px solid
+        color-mix(
+            in srgb,
+            var(--lenya-color-interactive) 24%,
+            var(--lenya-color-border)
+        );
+    background: color-mix(
+        in srgb,
+        var(--lenya-color-interactive-soft) 72%,
+        var(--lenya-color-surface)
+    );
     box-shadow: inset 3px 0 0 var(--lenya-color-interactive);
 }
 
-.lenya-workspace-nav-group-trigger[data-active='true'] .lenya-workspace-nav-group-icon {
-    border-color: color-mix(in srgb, var(--lenya-color-interactive) 28%, transparent);
+.lenya-workspace-nav-group-trigger[data-active='true']
+    .lenya-workspace-nav-group-icon {
+    border-color: color-mix(
+        in srgb,
+        var(--lenya-color-interactive) 28%,
+        transparent
+    );
     background: var(--lenya-color-interactive);
     color: var(--lenya-color-canvas);
-    box-shadow: 0 3px 10px color-mix(in srgb, var(--lenya-color-interactive) 22%, transparent);
+    box-shadow: 0 3px 10px
+        color-mix(in srgb, var(--lenya-color-interactive) 22%, transparent);
 }
 
 .lenya-workspace-nav-item-label {
@@ -622,10 +687,18 @@
 }
 
 .lenya-workspace-nav-item.is-active {
-    border: 1px solid color-mix(in srgb, var(--lenya-color-interactive) 22%, var(--lenya-color-border));
+    border: 1px solid
+        color-mix(
+            in srgb,
+            var(--lenya-color-interactive) 22%,
+            var(--lenya-color-border)
+        );
     background: var(--lenya-color-interactive-soft);
     color: var(--lenya-color-interactive);
-    box-shadow: inset -3px 0 0 var(--lenya-color-interactive), 0 2px 8px color-mix(in srgb, var(--lenya-color-interactive) 9%, transparent);
+    box-shadow:
+        inset -3px 0 0 var(--lenya-color-interactive),
+        0 2px 8px
+            color-mix(in srgb, var(--lenya-color-interactive) 9%, transparent);
     font-weight: 850;
 }
 
@@ -636,54 +709,154 @@
 
 .lenya-workspace-nav-item-current {
     flex: 0 0 auto;
-    border: 1px solid color-mix(in srgb, var(--lenya-color-interactive) 20%, transparent);
+    border: 1px solid
+        color-mix(in srgb, var(--lenya-color-interactive) 20%, transparent);
     border-radius: 999px;
     padding: 0.12rem 0.42rem;
-    background: color-mix(in srgb, var(--lenya-color-interactive) 10%, var(--lenya-color-surface));
+    background: color-mix(
+        in srgb,
+        var(--lenya-color-interactive) 10%,
+        var(--lenya-color-surface)
+    );
     color: var(--lenya-color-interactive);
     font-size: 0.54rem;
     font-weight: 850;
     line-height: 1.5;
 }
 
-.lenya-workspace-nav-group.is-current .lenya-workspace-nav-panel[data-expanded='true'] {
-    animation: lenya-sidebar-current-reveal 260ms cubic-bezier(0.2, 0.8, 0.2, 1) both;
+.lenya-workspace-nav-group.is-current
+    .lenya-workspace-nav-panel[data-expanded='true'] {
+    animation: lenya-sidebar-current-reveal 260ms cubic-bezier(0.2, 0.8, 0.2, 1)
+        both;
 }
 
 @keyframes lenya-sidebar-current-reveal {
-    from { opacity: 0.72; transform: translateY(-3px); }
-    to { opacity: 1; transform: translateY(0); }
+    from {
+        opacity: 0.72;
+        transform: translateY(-3px);
+    }
+    to {
+        opacity: 1;
+        transform: translateY(0);
+    }
 }
 
 @media (prefers-reduced-motion: reduce) {
-    .lenya-workspace-nav-group.is-current .lenya-workspace-nav-panel[data-expanded='true'] {
+    .lenya-workspace-nav-group.is-current
+        .lenya-workspace-nav-panel[data-expanded='true'] {
         animation: none;
     }
 }
 
-
-.lenya-workspace-announcement-link { margin: .15rem .65rem .55rem; width: calc(100% - 1.3rem); min-height: 2.85rem; border-color: color-mix(in srgb, var(--lenya-color-interactive) 14%, var(--lenya-color-border)); background: color-mix(in srgb, var(--lenya-color-interactive-soft) 55%, transparent); }
-.lenya-workspace-announcement-count { display: inline-flex; min-width: 1.2rem; height: 1.2rem; align-items: center; justify-content: center; border-radius: 999px; padding-inline: .3rem; background: var(--lenya-color-danger, #dc3d4b); color: white; font-size: .58rem; font-weight: 900; }
-.lenya-workspace-admin-announcements { margin: 0 .65rem .55rem; width: calc(100% - 1.3rem); }
+.lenya-workspace-announcement-link {
+    margin: 0.15rem 0.65rem 0.55rem;
+    width: calc(100% - 1.3rem);
+    min-height: 2.85rem;
+    border-color: color-mix(
+        in srgb,
+        var(--lenya-color-interactive) 14%,
+        var(--lenya-color-border)
+    );
+    background: color-mix(
+        in srgb,
+        var(--lenya-color-interactive-soft) 55%,
+        transparent
+    );
+}
+.lenya-workspace-announcement-count {
+    display: inline-flex;
+    min-width: 1.2rem;
+    height: 1.2rem;
+    align-items: center;
+    justify-content: center;
+    border-radius: 999px;
+    padding-inline: 0.3rem;
+    background: var(--lenya-color-danger, #dc3d4b);
+    color: white;
+    font-size: 0.58rem;
+    font-weight: 900;
+}
+.lenya-workspace-admin-announcements {
+    margin: 0 0.65rem 0.55rem;
+    width: calc(100% - 1.3rem);
+}
 .lenya-workspace-shell.is-sidebar-collapsed .lenya-workspace-announcement-link,
-.lenya-workspace-shell.is-sidebar-collapsed .lenya-workspace-admin-announcements { width: calc(100% - .9rem); margin-inline: .45rem; justify-content: center; }
-.lenya-announcement-card { border: 1px solid var(--lenya-color-border); border-radius: 1.25rem; padding: 1.1rem; background: var(--lenya-color-surface); transition: border-color 160ms ease, background-color 160ms ease, box-shadow 160ms ease; }
-.lenya-announcement-card.is-unread { border-color: color-mix(in srgb, var(--lenya-color-interactive) 30%, var(--lenya-color-border)); background: color-mix(in srgb, var(--lenya-color-interactive-soft) 55%, var(--lenya-color-surface)); box-shadow: inset -3px 0 0 var(--lenya-color-interactive), 0 5px 18px color-mix(in srgb, var(--lenya-color-interactive) 7%, transparent); }
-.lenya-announcement-card.is-read { background: var(--lenya-color-surface); opacity: .82; }
-.lenya-announcement-card-icon { display: grid; width: 2.6rem; height: 2.6rem; flex: 0 0 auto; place-items: center; border-radius: .9rem; background: var(--lenya-color-surface-secondary); color: var(--lenya-color-content-secondary); }
-.lenya-announcement-card.is-unread .lenya-announcement-card-icon { background: var(--lenya-color-interactive); color: white; }
-@media (prefers-reduced-motion: reduce) { .lenya-notification-badge, .lenya-announcement-card { animation: none; transition: none; } }
-
+.lenya-workspace-shell.is-sidebar-collapsed
+    .lenya-workspace-admin-announcements {
+    width: calc(100% - 0.9rem);
+    margin-inline: 0.45rem;
+    justify-content: center;
+}
+.lenya-announcement-card {
+    border: 1px solid var(--lenya-color-border);
+    border-radius: 1.25rem;
+    padding: 1.1rem;
+    background: var(--lenya-color-surface);
+    transition:
+        border-color 160ms ease,
+        background-color 160ms ease,
+        box-shadow 160ms ease;
+}
+.lenya-announcement-card.is-unread {
+    border-color: color-mix(
+        in srgb,
+        var(--lenya-color-interactive) 30%,
+        var(--lenya-color-border)
+    );
+    background: color-mix(
+        in srgb,
+        var(--lenya-color-interactive-soft) 55%,
+        var(--lenya-color-surface)
+    );
+    box-shadow:
+        inset -3px 0 0 var(--lenya-color-interactive),
+        0 5px 18px
+            color-mix(in srgb, var(--lenya-color-interactive) 7%, transparent);
+}
+.lenya-announcement-card.is-read {
+    background: var(--lenya-color-surface);
+    opacity: 0.82;
+}
+.lenya-announcement-card-icon {
+    display: grid;
+    width: 2.6rem;
+    height: 2.6rem;
+    flex: 0 0 auto;
+    place-items: center;
+    border-radius: 0.9rem;
+    background: var(--lenya-color-surface-secondary);
+    color: var(--lenya-color-content-secondary);
+}
+.lenya-announcement-card.is-unread .lenya-announcement-card-icon {
+    background: var(--lenya-color-interactive);
+    color: white;
+}
+@media (prefers-reduced-motion: reduce) {
+    .lenya-notification-badge,
+    .lenya-announcement-card {
+        animation: none;
+        transition: none;
+    }
+}
 
 /* Platform-admin navigation is intentionally separate from workspace shortcuts. */
 .lenya-workspace-admin-nav {
     display: grid;
     gap: 0.38rem;
     margin: 0.1rem 0.45rem 0.75rem;
-    border: 1px solid color-mix(in srgb, var(--lenya-color-interactive) 24%, var(--lenya-color-border));
+    border: 1px solid
+        color-mix(
+            in srgb,
+            var(--lenya-color-interactive) 24%,
+            var(--lenya-color-border)
+        );
     border-radius: 1rem;
     padding: 0.55rem 0.42rem 0.62rem;
-    background: color-mix(in srgb, var(--lenya-color-interactive-soft) 42%, var(--lenya-color-surface));
+    background: color-mix(
+        in srgb,
+        var(--lenya-color-interactive-soft) 42%,
+        var(--lenya-color-surface)
+    );
 }
 .lenya-workspace-admin-nav-heading {
     display: flex;
@@ -695,34 +868,86 @@
     font-size: 0.68rem;
     font-weight: 900;
 }
-.lenya-workspace-admin-nav-heading svg { width: 1rem; height: 1rem; flex: 0 0 auto; }
-.lenya-workspace-admin-nav-items { display: grid; gap: 0.14rem; }
+.lenya-workspace-admin-nav-heading svg {
+    width: 1rem;
+    height: 1rem;
+    flex: 0 0 auto;
+}
+.lenya-workspace-admin-nav-items {
+    display: grid;
+    gap: 0.14rem;
+}
 .lenya-workspace-admin-nav-item {
-    position: relative; display: flex; min-height: 2.45rem; min-width: 0;
-    align-items: center; gap: 0.62rem; border: 1px solid transparent;
-    border-radius: 0.68rem; padding: 0.38rem 0.62rem;
-    color: var(--lenya-color-content-secondary); font-size: 0.66rem;
-    font-weight: 700; text-decoration: none;
-    transition: color 180ms ease, background-color 180ms ease, border-color 180ms ease, transform 220ms cubic-bezier(0.2, 0.8, 0.2, 1);
+    position: relative;
+    display: flex;
+    min-height: 2.45rem;
+    min-width: 0;
+    align-items: center;
+    gap: 0.62rem;
+    border: 1px solid transparent;
+    border-radius: 0.68rem;
+    padding: 0.38rem 0.62rem;
+    color: var(--lenya-color-content-secondary);
+    font-size: 0.66rem;
+    font-weight: 700;
+    text-decoration: none;
+    transition:
+        color 180ms ease,
+        background-color 180ms ease,
+        border-color 180ms ease,
+        transform 220ms cubic-bezier(0.2, 0.8, 0.2, 1);
 }
 .lenya-workspace-admin-nav-item:hover {
-    transform: translateX(-2px); background: var(--lenya-color-surface);
+    transform: translateX(-2px);
+    background: var(--lenya-color-surface);
     color: var(--lenya-color-interactive);
 }
 .lenya-workspace-admin-nav-item.is-active {
-    border-color: color-mix(in srgb, var(--lenya-color-interactive) 22%, var(--lenya-color-border));
-    background: var(--lenya-color-surface); color: var(--lenya-color-interactive);
-    box-shadow: inset -3px 0 0 var(--lenya-color-interactive), 0 2px 8px color-mix(in srgb, var(--lenya-color-interactive) 8%, transparent);
+    border-color: color-mix(
+        in srgb,
+        var(--lenya-color-interactive) 22%,
+        var(--lenya-color-border)
+    );
+    background: var(--lenya-color-surface);
+    color: var(--lenya-color-interactive);
+    box-shadow:
+        inset -3px 0 0 var(--lenya-color-interactive),
+        0 2px 8px
+            color-mix(in srgb, var(--lenya-color-interactive) 8%, transparent);
     font-weight: 900;
 }
-.lenya-workspace-admin-nav-item > span:first-of-type { min-width: 0; flex: 1; }
-.lenya-workspace-admin-current {
-    flex: 0 0 auto; border-radius: 999px; padding: 0.08rem 0.4rem;
-    background: var(--lenya-color-interactive-soft); color: var(--lenya-color-interactive);
-    font-size: 0.52rem; font-weight: 900;
+.lenya-workspace-admin-nav-item > span:first-of-type {
+    min-width: 0;
+    flex: 1;
 }
-.lenya-workspace-admin-nav-item:focus-visible { outline: 2px solid var(--lenya-color-interactive); outline-offset: 2px; }
-.lenya-workspace-shell.is-sidebar-collapsed .lenya-workspace-admin-nav { margin-inline: 0.35rem; padding-inline: 0.2rem; }
-.lenya-workspace-shell.is-sidebar-collapsed .lenya-workspace-admin-nav-heading { justify-content: center; padding-inline: 0; }
-.lenya-workspace-shell.is-sidebar-collapsed .lenya-workspace-admin-nav-item { justify-content: center; padding-inline: 0.25rem; }
-@media (prefers-reduced-motion: reduce) { .lenya-workspace-admin-nav-item { transform: none !important; transition: none !important; } }
+.lenya-workspace-admin-current {
+    flex: 0 0 auto;
+    border-radius: 999px;
+    padding: 0.08rem 0.4rem;
+    background: var(--lenya-color-interactive-soft);
+    color: var(--lenya-color-interactive);
+    font-size: 0.52rem;
+    font-weight: 900;
+}
+.lenya-workspace-admin-nav-item:focus-visible {
+    outline: 2px solid var(--lenya-color-interactive);
+    outline-offset: 2px;
+}
+.lenya-workspace-shell.is-sidebar-collapsed .lenya-workspace-admin-nav {
+    margin-inline: 0.35rem;
+    padding-inline: 0.2rem;
+}
+.lenya-workspace-shell.is-sidebar-collapsed .lenya-workspace-admin-nav-heading {
+    justify-content: center;
+    padding-inline: 0;
+}
+.lenya-workspace-shell.is-sidebar-collapsed .lenya-workspace-admin-nav-item {
+    justify-content: center;
+    padding-inline: 0.25rem;
+}
+@media (prefers-reduced-motion: reduce) {
+    .lenya-workspace-admin-nav-item {
+        transform: none !important;
+        transition: none !important;
+    }
+}

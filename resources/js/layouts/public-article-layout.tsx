@@ -2,7 +2,11 @@ import type { ReactNode } from 'react';
 import { Link } from '@inertiajs/react';
 import { ArrowLeft, BookOpen, Sparkles } from 'lucide-react';
 
-export default function PublicArticleLayout({ children }: { children: ReactNode }) {
+export default function PublicArticleLayout({
+    children,
+}: {
+    children: ReactNode;
+}) {
     return (
         <div dir="rtl" className="min-h-screen bg-background text-foreground">
             <header className="sticky top-0 z-30 border-b bg-background/85 backdrop-blur-xl">
@@ -12,16 +16,26 @@ export default function PublicArticleLayout({ children }: { children: ReactNode 
                             <Sparkles className="size-5" />
                         </span>
                         <span className="grid leading-tight">
-                            <strong className="text-lg font-black tracking-tight">LENYA</strong>
-                            <span className="text-[10px] font-bold tracking-[0.2em] text-muted-foreground">IDEAS & STORIES</span>
+                            <strong className="text-lg font-black tracking-tight">
+                                LENYA
+                            </strong>
+                            <span className="text-[10px] font-bold tracking-[0.2em] text-muted-foreground">
+                                IDEAS & STORIES
+                            </span>
                         </span>
                     </Link>
                     <nav className="flex items-center gap-2 text-sm font-semibold">
-                        <Link href="/articles" className="inline-flex items-center gap-2 rounded-full bg-muted px-4 py-2 transition hover:bg-primary/10 hover:text-primary">
+                        <Link
+                            href="/articles"
+                            className="inline-flex items-center gap-2 rounded-full bg-muted px-4 py-2 transition hover:bg-primary/10 hover:text-primary"
+                        >
                             <BookOpen className="size-4" />
                             مجله لنیا
                         </Link>
-                        <Link href="/login" className="hidden items-center gap-2 rounded-full px-4 py-2 text-muted-foreground transition hover:text-foreground sm:inline-flex">
+                        <Link
+                            href="/login"
+                            className="hidden items-center gap-2 rounded-full px-4 py-2 text-muted-foreground transition hover:text-foreground sm:inline-flex"
+                        >
                             ورود به حساب
                             <ArrowLeft className="size-4" />
                         </Link>
@@ -32,7 +46,9 @@ export default function PublicArticleLayout({ children }: { children: ReactNode 
             <footer className="mt-20 border-t">
                 <div className="mx-auto flex max-w-7xl flex-col gap-3 px-4 py-8 text-sm text-muted-foreground sm:flex-row sm:items-center sm:justify-between sm:px-6 lg:px-8">
                     <span>© لنیا — داستان‌ها، تجربه‌ها و ایده‌های تازه.</span>
-                    <Link href="/articles" className="font-bold text-primary">بازگشت به مجله</Link>
+                    <Link href="/articles" className="font-bold text-primary">
+                        بازگشت به مجله
+                    </Link>
                 </div>
             </footer>
         </div>

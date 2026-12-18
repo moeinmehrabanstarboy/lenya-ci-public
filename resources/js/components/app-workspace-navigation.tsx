@@ -45,19 +45,47 @@ type Props = {
 const PLATFORM_ADMIN_LINKS = [
     { href: '/admin', title: 'نمای کلی مدیریت', icon: LayoutDashboard },
     { href: '/admin/growth', title: 'مرکز رشد و بازاریابی', icon: Activity },
-    { href: '/admin/growth/missions', title: 'مأموریت‌ها و پاداش‌ها', icon: Target },
-    { href: '/admin/growth/missions/users', title: 'کاربران و کیف امتیاز', icon: Users },
+    {
+        href: '/admin/growth/missions',
+        title: 'مأموریت‌ها و پاداش‌ها',
+        icon: Target,
+    },
+    {
+        href: '/admin/growth/missions/users',
+        title: 'کاربران و کیف امتیاز',
+        icon: Users,
+    },
     { href: '/admin/growth/articles', title: 'انتشار مقاله', icon: BookOpen },
-    { href: '/admin/growth/announcements', title: 'مدیریت اعلانات', icon: Megaphone },
-    { href: '/admin/growth/content', title: 'محتوای صفحات سایت', icon: FileText },
+    {
+        href: '/admin/growth/announcements',
+        title: 'مدیریت اعلانات',
+        icon: Megaphone,
+    },
+    {
+        href: '/admin/growth/content',
+        title: 'محتوای صفحات سایت',
+        icon: FileText,
+    },
     { href: '/admin/growth/media', title: 'کتابخانه رسانه', icon: Image },
     { href: '/admin/growth/plans', title: 'پلن‌ها و اشتراک‌ها', icon: Layers3 },
     { href: '/admin/growth/leads', title: 'سرنخ‌های فروش', icon: Users },
     { href: '/admin/growth/campaigns', title: 'کمپین‌ها', icon: TrendingUp },
-    { href: '/admin/growth/experiments', title: 'آزمایش‌ها', icon: FlaskConical },
-    { href: '/admin/growth/demos', title: 'سناریوهای نمایشی', icon: CirclePlay },
+    {
+        href: '/admin/growth/experiments',
+        title: 'آزمایش‌ها',
+        icon: FlaskConical,
+    },
+    {
+        href: '/admin/growth/demos',
+        title: 'سناریوهای نمایشی',
+        icon: CirclePlay,
+    },
     { href: '/admin/growth/agent', title: 'دستیار بازاریابی', icon: Bot },
-    { href: '/admin/growth/industries', title: 'صنایع و دسته‌ها', icon: Building2 },
+    {
+        href: '/admin/growth/industries',
+        title: 'صنایع و دسته‌ها',
+        icon: Building2,
+    },
 ] as const;
 
 export function AppWorkspaceNavigation({
@@ -91,14 +119,14 @@ export function AppWorkspaceNavigation({
             ?.id ?? null;
 
     const activeAdminHref = growth.isPlatformAdmin
-        ? [...PLATFORM_ADMIN_LINKS]
+        ? ([...PLATFORM_ADMIN_LINKS]
               .filter(
                   (item) =>
                       currentUrl === item.href ||
                       currentUrl.startsWith(item.href + '/'),
               )
               .sort((left, right) => right.href.length - left.href.length)[0]
-              ?.href ?? null
+              ?.href ?? null)
         : null;
 
     useEffect(() => {
@@ -169,12 +197,14 @@ export function AppWorkspaceNavigation({
                 {!collapsed && (
                     <span className="lenya-workspace-context-copy">
                         <small>
-                            {growth.isPlatformAdmin ? 'سطح دسترسی' : 'فضای فعال'}
+                            {growth.isPlatformAdmin
+                                ? 'سطح دسترسی'
+                                : 'فضای فعال'}
                         </small>
                         <strong title={activeWorkspace?.name ?? 'مرکز مدیریت'}>
                             {growth.isPlatformAdmin && !activeWorkspace
                                 ? 'مدیر کل پلتفرم'
-                                : activeWorkspace?.name ?? 'مرکز مدیریت'}
+                                : (activeWorkspace?.name ?? 'مرکز مدیریت')}
                         </strong>
                     </span>
                 )}
@@ -267,8 +297,12 @@ export function AppWorkspaceNavigation({
                                     <Link
                                         key={item.href}
                                         href={item.href}
-                                        aria-current={active ? 'page' : undefined}
-                                        title={collapsed ? item.title : undefined}
+                                        aria-current={
+                                            active ? 'page' : undefined
+                                        }
+                                        title={
+                                            collapsed ? item.title : undefined
+                                        }
                                         className={
                                             'lenya-workspace-admin-nav-item' +
                                             (active ? ' is-active' : '')
