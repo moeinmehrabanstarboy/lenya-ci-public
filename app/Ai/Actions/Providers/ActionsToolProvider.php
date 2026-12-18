@@ -212,7 +212,7 @@ final class ActionsToolProvider implements ExecutableAiToolProvider
                                 'additionalProperties' => false,
                                 'required' => ['selector_id', 'name', 'type', 'currency', 'is_active', 'revision'],
                                 'properties' => [
-                                    'selector_id' => ['type' => 'integer', 'minimum' => 1],
+                                    'account_id' => ['type' => 'integer', 'minimum' => 1],
                                     'name' => ['type' => 'string', 'maxLength' => 180],
                                     'type' => ['type' => 'string', 'maxLength' => 40],
                                     'currency' => ['type' => 'string', 'pattern' => '/^[A-Z]{3}$/'],
@@ -2993,12 +2993,12 @@ final class ActionsToolProvider implements ExecutableAiToolProvider
             ->get(['id', 'name', 'type', 'currency', 'is_active'])
             ->take(100)
             ->map(static fn (FinancialAccount $account): array => [
-                'selector_id' => (int) $account->getKey(),
+                'account_id' => (int) $account->getKey(),
                 'name' => mb_substr((string) $account->name, 0, 180, 'UTF-8'),
                 'type' => (string) $account->type,
                 'currency' => (string) $account->currency,
                 'is_active' => (bool) $account->is_active,
-                'revision' => $account->updated_at?->format('Y-m-d\\TH:i:s.uP') ?? '',
+                'expected_updated_at' => $account->updated_at?->format('Y-m-d\\TH:i:s.uP') ?? '',
             ])
             ->values()
             ->all();
