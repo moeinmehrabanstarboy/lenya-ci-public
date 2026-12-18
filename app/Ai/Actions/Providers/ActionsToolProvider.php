@@ -21,6 +21,7 @@ use App\Services\Financial\FinancialDocumentService;
 use App\Services\Financial\ListWorkspaceBudgets;
 use App\Services\Financial\SetFinancialAccountStatus;
 use App\Services\Financial\SetFinancialBudgetStatus;
+use App\Services\Financial\SetFinancialReferenceStatus;
 use App\Services\Financial\UpdateFinancialAccount;
 use App\Services\Manufacturing\ManufacturingService;
 use App\Services\Operations\SharedOperationsService;
@@ -58,6 +59,7 @@ final class ActionsToolProvider implements ExecutableAiToolProvider
         private readonly UpdateFinancialAccount $updateFinancialAccount,
         private readonly SetFinancialAccountStatus $setFinancialAccountStatus,
         private readonly SetFinancialBudgetStatus $setFinancialBudgetStatus,
+        private readonly SetFinancialReferenceStatus $setFinancialReferenceStatus,
         private readonly FinancialAccountAuthorization $financialAccountAuthorization,
         private readonly ListWorkspaceBudgets $workspaceBudgets,
         private readonly FinancialDocumentService $financialDocuments,
@@ -324,7 +326,7 @@ final class ActionsToolProvider implements ExecutableAiToolProvider
             [
                 'key' => 'finance.categories.read',
                 'version' => '1.0.0',
-                'description' => 'Read the active income and expense category directory for the authorized workspace. Return only category selector, name, type and system status; do not expose financial totals or account data.',
+                'description' => 'Read the bounded income and expense category directory for the authorized workspace, including inactive categories when requested. Return category name, type and system status; selector_id and expected_revision are model-only follow-up arguments and must never be shown. No financial totals or account data are returned.',
                 'operation' => 'read',
                 'permissions' => ['finance.view'],
                 'scope' => 'workspace',
@@ -337,7 +339,10 @@ final class ActionsToolProvider implements ExecutableAiToolProvider
                     'type' => 'object',
                     'additionalProperties' => false,
                     'required' => [],
-                    'properties' => [],
+                    'properties' => [
+                        'type' => ['type' => 'string', 'enum' => ['income', 'expense']],
+                        'is_active' => ['type' => 'boolean'],
+                    ],
                 ],
                 'output_schema' => [
                     'type' => 'object',
@@ -352,12 +357,14 @@ final class ActionsToolProvider implements ExecutableAiToolProvider
                             'items' => [
                                 'type' => 'object',
                                 'additionalProperties' => false,
-                                'required' => ['category_id', 'name', 'type', 'is_system'],
+                                'required' => ['category_id', 'name', 'type', 'is_system', 'is_active', 'expected_revision'],
                                 'properties' => [
                                     'category_id' => ['type' => 'integer', 'minimum' => 1],
                                     'name' => ['type' => 'string', 'maxLength' => 150],
                                     'type' => ['type' => 'string', 'enum' => ['income', 'expense']],
                                     'is_system' => ['type' => 'boolean'],
+                                    'is_active' => ['type' => 'boolean'],
+                                    'expected_revision' => ['type' => 'string', 'pattern' => '/^[a-f0-9]{64}$/', 'maxLength' => 64],
                                 ],
                             ],
                         ],
@@ -407,6 +414,56 @@ final class ActionsToolProvider implements ExecutableAiToolProvider
                     'properties' => [
                         'record_id' => ['type' => 'integer', 'minimum' => 1],
                         'name' => ['type' => 'string', 'maxLength' => 120],
+                        'type' => ['type' => 'string', 'enum' => ['income', 'expense']],
+                        'is_active' => ['type' => 'boolean'],
+                    ],
+                ],
+            ],
+            [
+                'key' => 'finance.category.status.set',
+                'version' => '1.0.0',
+                'title' => 'تغییر وضعیت دسته‌بندی مالی',
+                'description' => 'Activate or deactivate one authorized income or expense category after explicit approval. The exact category selector and revision must come from the latest finance.categories.read result. System categories cannot be deactivated; workspace-wide finance permission is required. No deletion or category edits are exposed.',
+                'risk' => 'medium',
+                'operation' => 'write',
+                'permissions' => ['finance.manage'],
+                'scope' => 'workspace',
+                'sensitivity' => 'financial',
+                'requires_approval' => true,
+                'timeout_ms' => 15_000,
+                'rate_limit_per_minute' => 5,
+                'idempotency' => 'required',
+                'input_schema' => [
+                    'type' => 'object',
+                    'additionalProperties' => false,
+                    'required' => ['category_id', 'expected_revision', 'is_active'],
+                    'properties' => [
+                        'category_id' => ['type' => 'integer', 'minimum' => 1],
+                        'expected_revision' => ['type' => 'string', 'pattern' => '/^[a-f0-9]{64}$/', 'maxLength' => 64],
+                        'is_active' => ['type' => 'boolean'],
+                    ],
+                ],
+                'preview_schema' => [
+                    'type' => 'object',
+                    'additionalProperties' => false,
+                    'required' => ['operation', 'workspace_name', 'category_name', 'category_type', 'previous_active', 'target_active', 'summary'],
+                    'properties' => [
+                        'operation' => ['type' => 'string', 'maxLength' => 100],
+                        'workspace_name' => ['type' => 'string', 'maxLength' => 180],
+                        'category_name' => ['type' => 'string', 'maxLength' => 150],
+                        'category_type' => ['type' => 'string', 'enum' => ['income', 'expense']],
+                        'previous_active' => ['type' => 'boolean'],
+                        'target_active' => ['type' => 'boolean'],
+                        'summary' => ['type' => 'string', 'maxLength' => 400],
+                    ],
+                ],
+                'output_schema' => [
+                    'type' => 'object',
+                    'additionalProperties' => false,
+                    'required' => ['record_id', 'name', 'type', 'is_active'],
+                    'properties' => [
+                        'record_id' => ['type' => 'integer', 'minimum' => 1],
+                        'name' => ['type' => 'string', 'maxLength' => 150],
                         'type' => ['type' => 'string', 'enum' => ['income', 'expense']],
                         'is_active' => ['type' => 'boolean'],
                     ],
@@ -3177,8 +3234,9 @@ final class ActionsToolProvider implements ExecutableAiToolProvider
             'finance.account.create' => $this->previewFinancialAccountCreation($arguments, $trustedContext),
             'finance.account.update' => $this->previewFinancialAccountUpdate($arguments, $trustedContext),
             'finance.account.status.set' => $this->previewFinancialAccountStatus($arguments, $trustedContext),
-            'finance.categories.read' => $this->previewFinancialCategories($trustedContext),
+            'finance.categories.read' => $this->previewFinancialCategories($trustedContext, $arguments),
             'finance.category.create' => $this->previewFinancialCategoryCreation($arguments, $trustedContext),
+            'finance.category.status.set' => $this->previewFinancialCategoryStatus($arguments, $trustedContext),
             'finance.budget.create' => $this->previewFinancialBudgetCreation($arguments, $trustedContext),
             'finance.budget.status.set' => $this->previewFinancialBudgetStatus($arguments, $trustedContext),
             'workspace.members.directory.read' => $this->previewWorkspaceMemberDirectory($trustedContext),
@@ -3236,12 +3294,13 @@ final class ActionsToolProvider implements ExecutableAiToolProvider
             };
         }
 
-        if (in_array($toolKey, ['finance.account.create', 'finance.account.update', 'finance.account.status.set', 'finance.category.create', 'finance.budget.create', 'finance.budget.status.set'], true)) {
+        if (in_array($toolKey, ['finance.account.create', 'finance.account.update', 'finance.account.status.set', 'finance.category.create', 'finance.category.status.set', 'finance.budget.create', 'finance.budget.status.set'], true)) {
             return match ($toolKey) {
                 'finance.account.create' => $this->executeFinancialAccountCreation($arguments, $trustedContext),
                 'finance.account.update' => $this->executeFinancialAccountUpdate($arguments, $trustedContext),
                 'finance.account.status.set' => $this->executeFinancialAccountStatus($arguments, $trustedContext),
                 'finance.category.create' => $this->executeFinancialCategoryCreation($arguments, $trustedContext),
+                'finance.category.status.set' => $this->executeFinancialCategoryStatus($arguments, $trustedContext),
                 'finance.budget.create' => $this->executeFinancialBudgetCreation($arguments, $trustedContext),
                 'finance.budget.status.set' => $this->executeFinancialBudgetStatus($arguments, $trustedContext),
             };
@@ -3980,6 +4039,72 @@ final class ActionsToolProvider implements ExecutableAiToolProvider
         ];
     }
 
+    private function previewFinancialCategoryStatus(array $arguments, array $trustedContext): array
+    {
+        [$actor, $tenant, $workspace] = $this->trustedModels($trustedContext);
+        $this->assertCurrentWorkspace($workspace);
+        $this->financialAccountAuthorization->assertCanManage($workspace, $tenant, $actor, true);
+        $this->financialAccountAuthorization->assertCanManageWorkspaceWide($workspace, $tenant, $actor);
+
+        $category = FinancialCategory::query()
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->whereKey((int) $arguments['category_id'])
+            ->firstOrFail();
+
+        $expectedRevision = (string) $arguments['expected_revision'];
+        if (! hash_equals(
+            SetFinancialReferenceStatus::financialCategoryRevisionFingerprint($category),
+            $expectedRevision,
+        )) {
+            throw ValidationException::withMessages([
+                'expected_revision' => 'اطلاعات دسته‌بندی پس از آخرین خواندن تغییر کرده است؛ فهرست را دوباره بخوانید.',
+            ]);
+        }
+
+        $targetActive = (bool) $arguments['is_active'];
+        if ($category->is_system && ! $targetActive) {
+            throw ValidationException::withMessages([
+                'category_id' => 'دسته‌بندی‌های پیش‌فرض سامانه قابل غیرفعال‌سازی نیستند.',
+            ]);
+        }
+
+        return [
+            'operation' => 'finance.category.status.set',
+            'workspace_name' => mb_substr((string) $workspace->name, 0, 180, 'UTF-8'),
+            'category_name' => mb_substr((string) $category->name, 0, 150, 'UTF-8'),
+            'category_type' => (string) $category->type,
+            'previous_active' => (bool) $category->is_active,
+            'target_active' => $targetActive,
+            'summary' => 'تغییر وضعیت دسته‌بندی «'.$category->name.'» از '.($category->is_active ? 'فعال' : 'غیرفعال').' به '.($targetActive ? 'فعال' : 'غیرفعال').'؛ دسته‌بندی‌های سیستمی در برابر غیرفعال‌سازی محافظت می‌شوند.',
+        ];
+    }
+
+    private function executeFinancialCategoryStatus(array $arguments, array $trustedContext): array
+    {
+        [$actor, , $workspace] = $this->trustedModels($trustedContext);
+        $category = FinancialCategory::query()
+            ->where('tenant_id', $trustedContext['tenant']->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->whereKey((int) $arguments['category_id'])
+            ->firstOrFail();
+
+        $updated = $this->setFinancialReferenceStatus->setCategoryStatus(
+            $workspace,
+            $category,
+            $actor,
+            (bool) $arguments['is_active'],
+            (string) $arguments['expected_revision'],
+        );
+
+        return [
+            'record_id' => (int) $updated->getKey(),
+            'name' => mb_substr((string) $updated->name, 0, 150, 'UTF-8'),
+            'type' => (string) $updated->type,
+            'is_active' => (bool) $updated->is_active,
+        ];
+    }
+
     private function previewFinancialCategoryCreation(array $arguments, array $trustedContext): array
     {
         [$actor, $tenant, $workspace] = $this->trustedModels($trustedContext);
@@ -4031,7 +4156,7 @@ final class ActionsToolProvider implements ExecutableAiToolProvider
         ];
     }
 
-    private function previewFinancialCategories(array $trustedContext): array
+    private function previewFinancialCategories(array $trustedContext, array $arguments = []): array
     {
         [$actor, $tenant, $workspace] = $this->trustedModels($trustedContext);
         $this->assertCurrentWorkspace($workspace);
@@ -4040,20 +4165,25 @@ final class ActionsToolProvider implements ExecutableAiToolProvider
         $query = FinancialCategory::query()
             ->where('tenant_id', $tenant->getKey())
             ->where('workspace_id', $workspace->getKey())
-            ->where('is_active', true)
+            ->when(isset($arguments['type']), fn ($builder) => $builder->where('type', $arguments['type']))
+            ->when(array_key_exists('is_active', $arguments), fn ($builder) => $builder->where('is_active', (bool) $arguments['is_active']))
+            ->orderBy('type')
             ->orderBy('name')
             ->orderBy('id');
 
         $total = (clone $query)->count();
         $categories = $query
             ->limit(101)
-            ->get(['id', 'name', 'type', 'is_system'])
+            ->limit(101)
+            ->get()
             ->take(100)
             ->map(static fn (FinancialCategory $category): array => [
                 'category_id' => (int) $category->getKey(),
                 'name' => mb_substr((string) $category->name, 0, 150, 'UTF-8'),
                 'type' => (string) $category->type,
                 'is_system' => (bool) $category->is_system,
+                'is_active' => (bool) $category->is_active,
+                'expected_revision' => SetFinancialReferenceStatus::financialCategoryRevisionFingerprint($category),
             ])
             ->values()
             ->all();

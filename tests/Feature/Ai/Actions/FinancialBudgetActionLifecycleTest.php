@@ -7,9 +7,11 @@ use App\Ai\Actions\ActionsServiceProvider;
 use App\Ai\Actions\ToolRegistry;
 use App\Models\AiConversation;
 use App\Models\FinancialBudget;
+use App\Models\FinancialCategory;
 use App\Models\Plan;
 use App\Models\User;
 use App\Services\Financial\CreateFinancialCategory;
+use App\Services\Financial\SetFinancialReferenceStatus;
 use App\Services\Tenancy\ProvisionPersonalTenant;
 use App\Services\Workspaces\CreateBusinessWorkspace;
 use App\Support\Tenancy\CurrentTenant;
@@ -126,6 +128,138 @@ final class FinancialBudgetActionLifecycleTest extends TestCase
         $createdCategory = collect($directory['categories'])->firstWhere('category_id', $created->result['record_id']);
         $this->assertNotNull($createdCategory);
         $this->assertSame('expense', $createdCategory['type']);
+    }
+
+    public function test_category_directory_includes_inactive_records_and_status_changes_require_approval(): void
+    {
+        [$owner, $tenant, $workspace, $context] = $this->createBusinessContext();
+        $category = app(CreateFinancialCategory::class)->execute(
+            $workspace,
+            $owner,
+            'expense',
+            'هزینه مرکز داده',
+        );
+        $registry = app(ToolRegistry::class);
+        $actions = app(ActionLifecycleService::class);
+
+        $directory = $registry->preview('finance.categories.read', [
+            'type' => 'expense',
+            'is_active' => true,
+        ], $context);
+        $record = collect($directory['categories'])->firstWhere('category_id', $category->getKey());
+        $this->assertNotNull($record);
+        $this->assertTrue($record['is_active']);
+        $this->assertMatchesRegularExpression('/^[a-f0-9]{64}$/', $record['expected_revision']);
+
+        $encoded = json_encode($directory, JSON_THROW_ON_ERROR | JSON_UNESCAPED_UNICODE);
+        foreach (['tenant_id', 'workspace_id', 'created_by', 'updated_at'] as $forbidden) {
+            $this->assertStringNotContainsString($forbidden, $encoded);
+        }
+
+        $deactivate = $actions->createPreview(
+            'finance.category.status.set',
+            [
+                'category_id' => $record['category_id'],
+                'expected_revision' => $record['expected_revision'],
+                'is_active' => false,
+            ],
+            'finance-category-status-off-preview-0001',
+            $context,
+        );
+        $this->assertSame('pending_approval', $deactivate->status);
+        $this->assertTrue($category->fresh()->is_active);
+
+        $actions->approve($deactivate->public_id, $deactivate->snapshot_hash, $context);
+        $deactivated = $actions->execute($deactivate->public_id, $deactivate->snapshot_hash, $context);
+        $this->assertSame('completed', $deactivated->status);
+        $this->assertFalse($category->fresh()->is_active);
+        $this->assertFalse($deactivated->result['is_active']);
+
+        $inactiveDirectory = $registry->preview('finance.categories.read', [
+            'type' => 'expense',
+            'is_active' => false,
+        ], $context);
+        $inactiveRecord = collect($inactiveDirectory['categories'])->firstWhere('category_id', $category->getKey());
+        $this->assertNotNull($inactiveRecord);
+        $this->assertFalse($inactiveRecord['is_active']);
+
+        $activate = $actions->createPreview(
+            'finance.category.status.set',
+            [
+                'category_id' => $inactiveRecord['category_id'],
+                'expected_revision' => $inactiveRecord['expected_revision'],
+                'is_active' => true,
+            ],
+            'finance-category-status-on-preview-0001',
+            $context,
+        );
+        $this->assertSame('pending_approval', $activate->status);
+        $actions->approve($activate->public_id, $activate->snapshot_hash, $context);
+        $activated = $actions->execute($activate->public_id, $activate->snapshot_hash, $context);
+        $this->assertSame('completed', $activated->status);
+        $this->assertTrue($category->fresh()->is_active);
+
+        $this->assertDatabaseHas('audit_events', [
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $workspace->getKey(),
+            'event_key' => 'financial.category.status_changed',
+            'subject_id' => $category->getKey(),
+        ]);
+    }
+
+    public function test_category_status_rejects_stale_revisions_and_system_category_deactivation(): void
+    {
+        [$owner, $tenant, $workspace, $context] = $this->createBusinessContext();
+        $category = app(CreateFinancialCategory::class)->execute(
+            $workspace,
+            $owner,
+            'income',
+            'درآمد قراردادها',
+        );
+        $directory = app(ToolRegistry::class)->preview('finance.categories.read', [], $context);
+        $record = collect($directory['categories'])->firstWhere('category_id', $category->getKey());
+        $this->assertNotNull($record);
+
+        DB::table('financial_categories')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('id', $category->getKey())
+            ->update(['name' => 'درآمد قراردادهای اصلاح‌شده', 'updated_at' => now()->addSecond()]);
+
+        $this->expectException(ValidationException::class);
+        app(ActionLifecycleService::class)->createPreview(
+            'finance.category.status.set',
+            [
+                'category_id' => $record['category_id'],
+                'expected_revision' => $record['expected_revision'],
+                'is_active' => false,
+            ],
+            'finance-category-stale-status-preview-0001',
+            $context,
+        );
+    }
+
+    public function test_system_financial_category_cannot_be_deactivated_through_domain_status_service(): void
+    {
+        [$owner, $tenant, $workspace] = $this->createBusinessContext();
+        $systemCategory = FinancialCategory::query()->create([
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $workspace->getKey(),
+            'type' => 'expense',
+            'name' => 'دسته پیش‌فرض سیستمی',
+            'icon' => 'shapes',
+            'color' => '#64748b',
+            'is_active' => true,
+            'is_system' => true,
+        ]);
+
+        $this->expectException(ValidationException::class);
+        app(SetFinancialReferenceStatus::class)->setCategoryStatus(
+            $workspace,
+            $systemCategory,
+            $owner,
+            false,
+        );
     }
 
     public function test_overlapping_active_budget_is_rejected_before_preview_approval(): void
