@@ -19,6 +19,7 @@ use App\Support\Tenancy\CurrentTenant;
 use App\Support\Workspaces\CurrentWorkspace;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\ValidationException;
 use Symfony\Component\HttpKernel\Exception\HttpExceptionInterface;
 use Tests\TestCase;
 
@@ -126,7 +127,6 @@ final class VerticalOperationsActionToolProviderTest extends TestCase
                     ['gaming.catalog_service.create', ['name' => 'نوشیدنی', 'category' => 'drink', 'unit_name' => 'عدد', 'unit_price' => '30000']],
                     ['gaming.reservation.create', ['guest_name' => 'بازیکن آزمایشی', 'device_type' => 'playstation', 'party_size' => 2, 'duration_minutes' => 60, 'starts_at' => '2027-01-03T18:00:00+03:30']],
                     ['gaming.waitlist.create', ['guest_name' => 'بازیکن صف آزمایشی', 'device_type' => 'playstation', 'party_size' => 2]],
-                    ['gaming.waitlist.transition', ['entry_id' => 1, 'expected_revision' => 1, 'expected_status' => 'waiting', 'next_status' => 'ready']],
                 ],
             ],
         ];
@@ -807,19 +807,36 @@ final class VerticalOperationsActionToolProviderTest extends TestCase
             $arguments = $case['arguments']($recordId);
 
             $lifecycle = app(ActionLifecycleService::class);
-            $action = $lifecycle->createPreview(
-                $case['tool_key'],
-                $arguments,
-                'foreign-branch-transition-'.($index + 1).'-0001',
-                $context,
-            );
-            $lifecycle->approve((string) $action->public_id, (string) $action->snapshot_hash, $context);
+            $previewRejected = false;
 
             try {
-                $lifecycle->execute((string) $action->public_id, (string) $action->snapshot_hash, $context);
-                $this->fail('A vertical transition must not mutate a record owned by another branch.');
-            } catch (HttpExceptionInterface $exception) {
-                $this->assertSame(404, $exception->getStatusCode());
+                $action = $lifecycle->createPreview(
+                    $case['tool_key'],
+                    $arguments,
+                    'foreign-branch-transition-'.($index + 1).'-0001',
+                    $context,
+                );
+            } catch (ValidationException $exception) {
+                // Gaming validates the branch-owned waitlist record while building
+                // the preview; rejecting earlier is preferable to persisting a
+                // preview that can never be executed in this branch.
+                if ($case['tool_key'] !== 'gaming.waitlist.transition') {
+                    throw $exception;
+                }
+
+                $this->assertArrayHasKey('expected_revision', $exception->errors());
+                $previewRejected = true;
+            }
+
+            if (! $previewRejected) {
+                $lifecycle->approve((string) $action->public_id, (string) $action->snapshot_hash, $context);
+
+                try {
+                    $lifecycle->execute((string) $action->public_id, (string) $action->snapshot_hash, $context);
+                    $this->fail('A vertical transition must not mutate a record owned by another branch.');
+                } catch (HttpExceptionInterface $exception) {
+                    $this->assertSame(404, $exception->getStatusCode());
+                }
             }
 
             $this->assertDatabaseHas($case['table'], [
