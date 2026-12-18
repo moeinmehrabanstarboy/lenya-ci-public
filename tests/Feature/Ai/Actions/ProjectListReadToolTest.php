@@ -89,7 +89,6 @@ class ProjectListReadToolTest extends TestCase
         $this->assertArrayNotHasKey('valuations', $details);
         $this->assertArrayNotHasKey('valuationPayments', $details);
 
-
         app(ProjectAccountingService::class)->createDailyLog($workspace->getKey(), $projectId, $owner, [
             'log_date' => today()->subDay()->toDateString(),
             'work_description' => str_repeat('الف', 2200),

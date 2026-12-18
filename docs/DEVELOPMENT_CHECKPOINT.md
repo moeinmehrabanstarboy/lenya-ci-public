@@ -259,3 +259,18 @@
 - Pending exact-head CI after this change: SQLite/PHPUnit, static/Pint, TypeScript/OpenAPI/frontend contracts/build, MySQL 8.4, browser/API and Security.
 - `main` remains `0339f608ea3055254128e7008210a1311838a14d`; feature branch remains `aca7881bdc28be27468d42f97ec5ce34a8b91011`; PR #166 remains Draft/open/unmerged. No merge, rebase or cherry-pick.
 - Next: verify this exact-head CI, then continue with the next missing project operation only after review of its domain authorization and approval requirements.
+
+
+## Daily log read CI result and Pint formatting correction — 2026-12-18
+
+- Exact candidate HEAD before formatting-only correction: `38d4e12e2d17f6f5c0a65148ab33fe539696acc2`.
+- Verified CI results on that candidate:
+  - Full SQLite PHPUnit suite, purchase receipt integrity, SQLite workflow regressions and SQLite migration rollback/reapply: success.
+  - MySQL 8.4 migrations, full Laravel suite and migration rollback/reapply: success.
+  - Browser/accessibility, real browser-to-Laravel API and action approval lifecycle: success.
+  - AI document Laravel/parser contract jobs: success.
+  - Security audit: success.
+  - The aggregate test workflow failed only at Pint `no_extra_blank_lines` in `tests/Feature/Ai/Actions/ProjectListReadToolTest.php`; one additional blank line immediately before the first daily-log fixture call is removed below. Static check stopped before downstream OpenAPI/Frontend checks on this candidate.
+- Updated file for this correction: `tests/Feature/Ai/Actions/ProjectListReadToolTest.php`; no behavior or assertions changed.
+- Next: rerun exact-head tests, confirm Pint/OpenAPI/frontend contracts/build and all other workflows on the new commit. Do not mark the candidate ready for merge until exact-head CI is green.
+- `main` remains `0339f608ea3055254128e7008210a1311838a14d`; feature branch remains `aca7881bdc28be27468d42f97ec5ce34a8b91011`; PR #166 remains Draft/open/unmerged. No merge, rebase or cherry-pick.
