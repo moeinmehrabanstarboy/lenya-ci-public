@@ -717,6 +717,10 @@ final class VerticalOperationsReadToolProvider implements AiToolProvider
 
         return match ([$module, $section]) {
             ['hospitality', 'rooms'] => $source->take($limit)->map(fn (mixed $room): array => [
+                'selector_id' => (int) data_get($room, 'id', 0),
+                'room_id' => (int) data_get($room, 'id', 0),
+                'room_type_id' => (int) data_get($room, 'room_type_id', 0),
+                'revision' => (int) data_get($room, 'revision', 0),
                 'room_number' => $this->safeLabel(data_get($room, 'room_number')),
                 'floor' => data_get($room, 'floor') === null ? null : (int) data_get($room, 'floor'),
                 'room_type' => $this->safeLabel(data_get($room, 'room_type_name')),
@@ -725,6 +729,8 @@ final class VerticalOperationsReadToolProvider implements AiToolProvider
                 'revision' => (int) data_get($room, 'revision', 0),
             ])->values()->all(),
             ['hospitality', 'room_types'] => $source->take($limit)->map(fn (mixed $type): array => [
+                'selector_id' => (int) data_get($type, 'id', 0),
+                'room_type_id' => (int) data_get($type, 'id', 0),
                 'name' => $this->safeLabel(data_get($type, 'name')),
                 'code' => $this->safeLabel(data_get($type, 'code')),
                 'description' => $this->safeLabel(data_get($type, 'description')),
@@ -734,6 +740,9 @@ final class VerticalOperationsReadToolProvider implements AiToolProvider
                 'is_active' => (bool) data_get($type, 'is_active', false),
             ])->values()->all(),
             ['hospitality', 'rates'] => $source->take($limit)->map(fn (mixed $rate): array => [
+                'selector_id' => (int) data_get($rate, 'id', 0),
+                'rate_id' => (int) data_get($rate, 'id', 0),
+                'room_type_id' => (int) data_get($rate, 'room_type_id', 0),
                 'name' => $this->safeLabel(data_get($rate, 'name')),
                 'valid_from' => $this->safeLabel(data_get($rate, 'valid_from')),
                 'valid_until' => $this->safeLabel(data_get($rate, 'valid_until')),
