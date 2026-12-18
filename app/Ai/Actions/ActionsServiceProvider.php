@@ -3,6 +3,8 @@
 namespace App\Ai\Actions;
 
 use App\Ai\Actions\Providers\ActionsToolProvider;
+use App\Ai\Actions\Providers\ManufacturingActionToolProvider;
+use App\Ai\Actions\Providers\ProjectAccountingActionToolProvider;
 use App\Ai\Actions\Providers\RestaurantReservationToolProvider;
 use App\Ai\Contracts\AiActionLifecycleProvider;
 use App\Ai\Forms\FormCatalogContextProvider;
@@ -25,12 +27,16 @@ final class ActionsServiceProvider extends ServiceProvider
         $this->app->singleton(FormDraftService::class);
         $this->app->singleton(ActionsToolProvider::class);
         $this->app->singleton(RestaurantReservationToolProvider::class);
+        $this->app->singleton(ProjectAccountingActionToolProvider::class);
+        $this->app->singleton(ManufacturingActionToolProvider::class);
         $this->app->singleton(FormsToolProvider::class);
         $this->app->scoped(FormCatalogContextProvider::class);
         $this->app->tag(
             [
                 ActionsToolProvider::class,
                 RestaurantReservationToolProvider::class,
+                ProjectAccountingActionToolProvider::class,
+                ManufacturingActionToolProvider::class,
                 FormsToolProvider::class,
             ],
             ToolRegistry::PROVIDER_TAG,
