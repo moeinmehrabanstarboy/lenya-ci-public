@@ -420,3 +420,11 @@
 - Test coverage checks all 10 plan owners, one Workspace and active main Branch per owner, canonical profile assignments, member and employee memberships/roles, password hashes, no plaintext password output, and rerun idempotency.
 - Exact-head GitHub Actions for test commit c1749f226e737920bf77351ae48fe915fbc15a0a: security-audit queued, tests pending, and operations-mysql queued at last inspection. No passing result is claimed. Local WAMP database execution and browser sign-in checks have not been performed; the user must run the command locally.
 - Next: verify CI against the checkpoint commit, fix only evidence-backed failures, then provide the local command and 30 deterministic emails. Do not merge. AI/Flame files were not touched.
+
+
+### Business cohort assertion refinement — 2026-12-18
+
+- Follow-up test commit: 75a9b530cdf296860c8fa5462d573402f35b79c7.
+- Expanded the cohort feature test to assert the structured Organization profile attributes for every seeded activity and verify that each member/employee account retains its own Personal subscription.
+- Exact-head Actions at the last poll: security-audit in progress, operations-mysql in progress, tests pending. The initial runs for the immediately preceding test commit were cancelled by the subsequent push; do not treat cancellation as a test failure or success.
+- The latest validation head is 75a9b530cdf296860c8fa5462d573402f35b79c7. No PHP test, MySQL, or local WAMP result is yet claimed.
