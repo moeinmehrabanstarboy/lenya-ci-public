@@ -1002,3 +1002,34 @@ Each action uses strict input schemas, requires expected revision and reason, pr
 4. Keep PR #166 Draft/unmerged and keep development/main unchanged.
 
 **Status:** scoped sales/purchase status reads implemented; exact-head CI pending; full application coverage incomplete.
+
+
+## Resume update — complete model catalog and authorized application map (2026-12-18)
+
+### Implemented
+- Raised default model-facing tool catalog limits from 32 definitions / 24,000 bytes to 128 definitions / 96,000 bytes; added an explicit notice log when configured limits cause definitions to be omitted.
+- Raised per-turn sequential read-only budget from 3 to 5. Prompt instructions require one tool call per model response and use the registered definitions as the authoritative, permission/profile-filtered capability catalog.
+- Added `ApplicationCapabilityContextProvider`: per-conversation authorized page keys and labels; Workspace conversations also receive non-sensitive Workspace name, business type, currency and timezone. Private/workspace scope separation is checked. No URL, signed token, database ID, membership row or permission internals are placed in model context.
+- Added tests for more than 32 tools, later Store operations visibility, cross-scope page-map isolation, prompt guidance and hidden internal order IDs.
+- Store order summaries now omit the internal order ID. Only order number/status/dates, warehouse/branch labels and item count are returned.
+
+### Current exact-head validation
+- Current PR head when checked: `f9762b91e925e41a153e883bb8c6c3333eaed0d8`.
+- Dependency vulnerability audit: **success** (run `50189784262`).
+- SQLite/full test workflow: **pending / not yet started** (run `50189784265`).
+- MySQL 8.4 workflow: **in progress**, still running migrations (run `50189784358`).
+- Do not mark the branch green until tests, MySQL full suite and migration rollback/reapply all complete successfully. The follow-up commits after this SHA will also need exact-head CI.
+
+### Branch / PR state
+- Feature branch is 280 commits ahead and 377 behind `development` at comparison time; it is divergent. `development` head was `fac514adcd9efd83d06ef1cd3f821c55c0901e1f`.
+- PR #166 remains Draft/open/unmerged. Base SHA is stale (`0339f608ea3055254128e7008210a1311838a14d`); do not update/rebase/merge without explicit permission.
+- No changes to `development` or `main` were made. Flame visuals, launcher, animation and microphone were not changed.
+
+### Remaining work
+1. Poll the exact-head CI and diagnose failures from logs; rerun validation after any fix.
+2. Verify actual model context fit with the configured Ollama context size; avoid making the tool catalog so large that it exceeds the model's usable context window.
+3. Continue page-by-page audit of the 131 React page modules, map each uncovered page operation to its controller/service/policy, and add bounded reads/approved writes only where safe.
+4. Continue remaining Store, accounting, payroll, tax, admin/Growth, integrations and vertical workflows; keep private/financial/identity fields restricted by purpose and permission.
+5. Keep PR #166 Draft/unmerged and leave `development`/`main` unchanged until explicit authorization.
+
+**Status:** the model now receives a larger complete registered tool catalog and an authorized page map. Full 131-page operational coverage and exact-head test validation remain incomplete.
