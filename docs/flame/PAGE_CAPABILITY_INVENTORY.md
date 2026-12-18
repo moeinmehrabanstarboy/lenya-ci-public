@@ -314,3 +314,26 @@ This tranche reconciles 17 vertical page modules with routes/restaurant.php and 
 ### Explicitly excluded vertical operations
 
 Restaurant billing and all settlement/payment routes; Gaming session settlement/payment/result correction; and external or financial side effects remain human-only. Existing approval-gated vertical writes are limited to the exact operation keys documented in ACTION_CATALOG.md; page visibility never grants additional write authority.
+
+
+## Hospitality route-operation audit — 2026-12-18
+
+This audit reconciles the 11 Hospitality page modules against routes/hospitality.php and HospitalityController. Reads use HospitalityService branch-scoped data; approved AI transitions are limited to the exact housekeeping task operation already catalogued.
+
+| Page module | Route/controller evidence | Flame operation coverage and boundary |
+|---|---|---|
+| verticals/hospitality/index.tsx | HospitalityController::show and /data | Bounded module overview is available; guest identity, contact and folio amounts are excluded. |
+| verticals/hospitality/live/index.tsx | HospitalityController live data | Overview-only read; no direct AI mutation. |
+| verticals/hospitality/reports/index.tsx | HospitalityController section/report data | No dedicated detailed report tool; aggregate overview only. |
+| verticals/hospitality/rooms/index.tsx | dynamic section route; room create route | Bounded room status read is available. Room creation remains UI-only. |
+| verticals/hospitality/room-types/index.tsx | dynamic section route; room-type create route | Bounded room-type configuration read is available. Room-type creation remains UI-only. |
+| verticals/hospitality/rates/index.tsx | dynamic section route; rate create route | Bounded rate-period read is available. Rate creation remains UI-only. |
+| verticals/hospitality/reservations/index.tsx | reservationsPage; reservation create/date-update/cancel/deposit-refund routes | Privacy-filtered reservation read is available. Create/date update/cancel and deposit refund remain human-operated; cancellation and refunds have critical side effects. |
+| verticals/hospitality/reservations/create.tsx | reservationWizardPage and reservation store route | Navigation only; reservation creation is not exposed to Flame. |
+| verticals/hospitality/folio/index.tsx | folioPage; folio item and settlement routes | Only aggregate stay counts by folio status are exposed. Folio items, balances, taxes, payments and settlement remain human-only. |
+| verticals/hospitality/housekeeping/index.tsx | housekeepingPage; task create/assign/status routes | Bounded task read and approval-gated transition among the allowed task states are available. Task creation and assignment remain UI-only. |
+| verticals/hospitality/check-in/index.tsx | reservation check-in and stay check-out routes | Navigation only; check-in/out remain human-operated pending dedicated operational and financial safeguards. |
+
+### Explicitly excluded Hospitality operations
+
+Reservation cancellation, deposit refund, check-in/out, folio item creation and folio settlement remain human-only. Guest identity/contact fields and individual folio financial values are not included in assistant read DTOs. The page audit does not grant capabilities beyond the registered, permission-filtered tool catalog.
