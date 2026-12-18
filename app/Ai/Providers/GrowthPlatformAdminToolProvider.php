@@ -151,7 +151,6 @@ final class GrowthPlatformAdminToolProvider implements AiToolProvider
         return $actor;
     }
 
-    /** @return array{0: CarbonImmutable, 1: CarbonImmutable} */
     private function strictDate(mixed $value, string $field): CarbonImmutable
     {
         if (! is_string($value) || preg_match('/^\\d{4}-\\d{2}-\\d{2}$/', $value) !== 1) {
