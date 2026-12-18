@@ -189,3 +189,13 @@ void test('mission and reward campaigns expose scheduling and capacity through c
     assert.ok(page.includes('type="datetime-local"'));
     assert.ok(page.includes('max_total_redemptions'));
 });
+
+
+void test('admin proof review cards stay compact until the reviewer opens one', () => {
+    const page = read('resources/js/pages/admin/missions/index.tsx');
+
+    assert.ok(page.includes('<details className="group rounded-2xl border bg-card p-4">'));
+    assert.ok(page.includes('<ChevronDown className="size-4 transition-transform group-open:rotate-180" />'));
+    assert.ok(page.includes('مشاهده و بررسی'));
+    assert.ok(page.includes('ثبت بررسی'));
+});
