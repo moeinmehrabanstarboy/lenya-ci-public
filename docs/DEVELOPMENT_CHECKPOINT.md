@@ -360,3 +360,12 @@
 - No application behavior changed in this test-only hardening step.
 - Exact-head test/build/browser checks for this follow-up remain pending; do not report the implementation as fully verified until they complete.
 - Main untouched; no merge.
+
+
+### Simplified route exclusion and contract assertions — 2026-12-18
+
+- Base HEAD before this correction: `e49cbbb8adfd8b0ad1fb701f7f7939f509ce5213`; main rechecked at `0339f608ea3055254128e7008210a1311838a14d`, unchanged.
+- Replaced the regular-expression Flame destination check with explicit `/ai` and `/ai/*` path checks. Updated tests to assert these source conditions directly.
+- Replaced a double-escaped CSS regex assertion with a direct check for the absolute content-scoped progress indicator. This addresses the formatter failure seen in the prior iteration and makes the assertion unambiguous.
+- Exact-head formatting and test/build/browser validation remain required. No local execution is claimed.
+- Main untouched; no merge.

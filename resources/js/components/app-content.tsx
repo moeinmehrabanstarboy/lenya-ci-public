@@ -43,7 +43,8 @@ export function AppContent({
                 destination.origin !== window.location.origin ||
                 destination.pathname === currentPath ||
                 component.startsWith('ai/') ||
-                /^\/ai(?:\/|$)/.test(destination.pathname)
+                destination.pathname === '/ai' ||
+                destination.pathname.startsWith('/ai/')
             ) {
                 return;
             }
