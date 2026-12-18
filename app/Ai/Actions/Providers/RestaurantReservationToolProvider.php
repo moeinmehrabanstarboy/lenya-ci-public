@@ -3,6 +3,7 @@
 namespace App\Ai\Actions\Providers;
 
 use App\Ai\Actions\Contracts\ExecutableAiToolProvider;
+use App\Ai\Actions\ToolPermissionGuard;
 use App\Models\Tenant;
 use App\Models\User;
 use App\Models\Workspace;
@@ -29,6 +30,7 @@ final class RestaurantReservationToolProvider implements ExecutableAiToolProvide
         private readonly CurrentTenant $tenantContext,
         private readonly CurrentWorkspace $workspaceContext,
         private readonly WorkspaceProfileAccess $profileAccess,
+        private readonly ToolPermissionGuard $permissionGuard,
         private readonly RestaurantService $restaurant,
     ) {}
 
@@ -61,11 +63,20 @@ final class RestaurantReservationToolProvider implements ExecutableAiToolProvide
             }
         }
 
-        return [
+        $definitions = [
             $this->readDefinition(),
             $this->confirmDefinition(),
             $this->arrivalDefinition(),
         ];
+
+        if ($trustedContext === []) {
+            return $definitions;
+        }
+
+        return array_values(array_filter(
+            $definitions,
+            fn (array $definition): bool => $this->permissionGuard->allows($definition, $trustedContext),
+        ));
     }
 
     /**
