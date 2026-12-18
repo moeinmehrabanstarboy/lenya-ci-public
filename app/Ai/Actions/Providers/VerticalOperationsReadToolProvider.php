@@ -865,6 +865,8 @@ final class VerticalOperationsReadToolProvider implements AiToolProvider
                 ];
             })->values()->all(),
             ['restaurant', 'reservations'] => $source->take($limit)->map(fn (mixed $reservation): array => [
+                'selector_id' => (int) data_get($reservation, 'id', 0),
+                'revision' => (int) data_get($reservation, 'revision', 0),
                 'area' => $this->safeLabel(data_get($reservation, 'area_name')),
                 'table_number' => $this->safeLabel(data_get($reservation, 'table_number')),
                 'party_size' => (int) data_get($reservation, 'party_size', 0),
@@ -875,6 +877,8 @@ final class VerticalOperationsReadToolProvider implements AiToolProvider
                 'source' => $this->safeLabel(data_get($reservation, 'source')),
             ])->values()->all(),
             ['restaurant', 'waitlist'] => $source->take($limit)->map(fn (mixed $entry): array => [
+                'selector_id' => (int) data_get($entry, 'id', 0),
+                'revision' => (int) data_get($entry, 'revision', 0),
                 'area' => $this->safeLabel(data_get($entry, 'area_name')),
                 'party_size' => (int) data_get($entry, 'party_size', 0),
                 'status' => $this->safeLabel(data_get($entry, 'status')),
