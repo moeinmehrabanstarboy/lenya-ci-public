@@ -2,7 +2,7 @@
 
 **Repository:** `moeinmehrabanstarboy/lenya-ci-public`  
 **Working branch:** `feature/flame-full-application-intelligence`  
-**Source revision audited:** `98ee06cd1007d663e4c8df0c0e3e8be629b67cbd`  
+**Source revision audited:** `9e7e320810cf2646363cd70a3097b2b7faf6b35d`  
 **Audit date:** 2026-12-18
 
 ## Model-facing catalog and context limits
@@ -17,7 +17,7 @@
 
 This catalog records the tool definitions found in the current provider source files. A tool is made available per conversation only after its provider evaluates the trusted conversation context, Workspace membership, role, profile and permissions. The static key count is not the same as the number of tools visible to every user.
 
-- `ActionsToolProvider`: **38** definitions (29 read, 9 write).
+- `ActionsToolProvider`: **41** definitions (29 read, 12 write), including the approved Store variant lifecycle.
 - `SharedOperationsActionToolProvider`: **22** approved write definitions.
 - `VerticalOperationsActionToolProvider`: **35** approved workflow write definitions.
 - `ProjectAccountingActionToolProvider`: **3** approved draft/create writes (the fourth project create action is registered in ActionsToolProvider).
@@ -25,7 +25,7 @@ This catalog records the tool definitions found in the current provider source f
 - `LoyaltyActionToolProvider`: **4** approved tier/reward/draft-campaign writes.
 - `PayrollActionToolProvider`: **2** definitions (1 read, 1 approved write).
 - Read/context providers add 3 profile-scoped vertical module summaries, 1 generic vertical-record read, 7 private personal-finance reads, 1 Loyalty aggregate read, 1 bounded Gaming reports read, 1 form-draft tool and 1 navigation tool.
-- Total distinct source-level model-facing keys after the latest vertical tranche: **123**; 78 are approval-gated business write definitions. `forms.draft.create` is a temporary data-collection draft, not an executable business write. The conversation-level list is filtered dynamically and the model tool list has a configurable maximum.
+- Total distinct source-level model-facing keys after the Store variant tranche: **126**; 81 are approval-gated business write definitions. `forms.draft.create` is a temporary data-collection draft, not an executable business write. The conversation-level list is filtered dynamically and the model tool list has a configurable maximum.
 - `ToolRegistry` is the validated lifecycle registry for executable tools. `AiExtensionRegistry` supplies the broader model-facing catalog, including read-only, navigation and form-draft providers. They serve different parts of the runtime and should not be treated as interchangeable.
 
 ## Workspace ActionProvider definitions
@@ -75,6 +75,7 @@ This catalog records the tool definitions found in the current provider source f
 - **`workspace.branch.create`:** Prepare and, after explicit approval, create a branch in the active business workspace.
 - **`store.inventory.read`:** Read a bounded, branch-authorized view of store inventory balances using the existing operations service.
 - **`store.catalog.products.read`:** Search the active Workspace product catalogue. Returns only product identity, SKU/barcode, type, unit and inventory-tracking state. Use store.inventory.read for stock quantities. Inactive products are returned only when explicitly requested.
+- **`store.variant.create`, `store.variant.update`, `store.variant.status.set`:** Create a child variant under an active parent product; update its name, barcode and attributes; and reversibly activate/deactivate it. All require `operations.manage`, the Store profile, an explicit preview and approval, expected revision for update/status and server-derived idempotency. SKU generation stays server-side. Only allowlisted variant fields are returned; stock balances, movements, price lists and hard-delete are excluded.
 - **`operations.inventory.read`:** Read a bounded, branch-authorized view of operational inventory balances using the existing operations service.
 - **`workspace.tax.submissions.read`:** Read bounded tax invoice submission status and non-sensitive operational metadata in the authorized workspace and branch scope.
 - **`workspace.payroll.runs.read`:** Read bounded payroll run status and period summaries using the existing payroll authorization and branch scope; compensation values and employee identities are excluded.
@@ -92,7 +93,17 @@ This catalog records the tool definitions found in the current provider source f
 | `operations.unit.create` | Create a measurement unit | `operations.manage` | `SharedOperationsService::storeUnit` |
 | `operations.product.create` | Create a product or service | `operations.manage` | `SharedOperationsService::storeProduct` |
 
-These actions are restricted to an active business Workspace. They use strict schemas, a server-generated action idempotency key for product creation, preview snapshots and the existing explicit approval lifecycle. They do not execute arbitrary routes or controller methods. Purchase and sales drafts are also available through strict schemas and the same approval lifecycle. Both operations create draft-only documents; they do not receive stock, post sales, reserve inventory or settle payment. Exact-head CI is pending.
+These actions are restricted to an active business Workspace. They use strict schemas, a server-generated action idempotency key for product creation, preview snapshots and the existing explicit approval lifecycle. They do not execute arbitrary routes or controller methods. Purchase and sales drafts are also available through strict schemas and the same approval lifecycle. Both operations create draft-only documents; they do not receive stock, post sales, reserve inventory or settle payment. The previous validation head passed SQLite, frontend, browser/API and security; the new Store-variant head is undergoing a fresh exact-head SQLite/MySQL run.
+
+## Store variant lifecycle
+
+| Tool key | Domain method | Permission | Boundary |
+|---|---|---|---|
+| `store.variant.create` | `StoreCatalogExtensionService::createVariant` | `operations.manage` | Creates a child under an active parent product; the server generates SKU. |
+| `store.variant.update` | `StoreCatalogExtensionService::updateVariant` | `operations.manage` | Requires expected revision; updates the child label, barcode and bounded attributes. Operational history rules remain enforced by the domain service. |
+| `store.variant.status.set` | `StoreCatalogExtensionService::setVariantStatus` | `operations.manage` | Reversible active/inactive change, revision-checked and audited. No record is deleted. |
+
+Each tool requires an active `commercial.retail` Store workspace, `operations.manage`, a non-mutating preview, explicit approval, and server-derived action idempotency. Output is allowlisted to variant identity, SKU/barcode, attributes, status and revision; price lists, balances, stock movements and financial values are not returned. There is intentionally no variant-delete tool.
 
 ## Payroll time entry action
 
@@ -314,7 +325,7 @@ Official references:
 
 ## Full application coverage
 
-The complete domain-by-domain gap inventory is maintained in [OPERATION_COVERAGE_MATRIX.md](OPERATION_COVERAGE_MATRIX.md). It distinguishes model-facing reads, approved writes, human-only operations and not-yet-integrated route families. The current 123 source-level keys are still partial coverage of the application; do not describe them as unrestricted full-app control.
+The complete domain-by-domain gap inventory is maintained in [OPERATION_COVERAGE_MATRIX.md](OPERATION_COVERAGE_MATRIX.md). It distinguishes model-facing reads, approved writes, human-only operations and not-yet-integrated route families. The current 126 source-level keys are still partial coverage of the application; do not describe them as unrestricted full-app control.
 
 
 ## Inventory and purchase-return actions
@@ -425,7 +436,7 @@ Three approval-gated actions are now registered: `finance.account.create`, `fina
 
 ## Selector and vertical lifecycle reconciliation — 2026-12-18
 
-The generic vertical.records.read tool now returns model-only area_id, table_id, station_id and revision selectors where corresponding approved follow-up actions exist. These selectors are never user-facing. PromptComposer explicitly directs the model to use them only with matching tools and to keep read/action branch context aligned with the server-resolved default accessible branch. Current catalog is 123 model-facing keys / 78 approval-gated business writes, plus one temporary form-draft tool.
+The generic vertical.records.read tool now returns model-only area_id, table_id, station_id and revision selectors where corresponding approved follow-up actions exist. These selectors are never user-facing. PromptComposer explicitly directs the model to use them only with matching tools and to keep read/action branch context aligned with the server-resolved default accessible branch. Current catalog is 126 model-facing keys / 81 approval-gated business writes, plus one temporary form-draft tool.
 
 
 ## Restaurant menu modifier creation — 2026-12-18
