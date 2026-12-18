@@ -435,3 +435,8 @@ Two approval-gated actions are now available for restaurant workspaces: `restaur
 ## Gaming tariff lifecycle — 2026-12-18
 
 Two branch-scoped tools are now available: `gaming.tariff.update` and `gaming.tariff.status.set`. Both require `gaming.manage`, use an exact tariff selector and expected revision from the authorized catalog read, and inherit preview/approval/idempotency/audit. Updates delegate to `GamingCenterService::updateTariff` and revalidate organization currency and configuration uniqueness; status changes delegate to `setTariffStatus` and are reversible active/inactive transitions. Global Workspace tariffs are intentionally excluded from model-facing mutations. Managers can read inactive tariffs (including selector and revision) to reactivate them; non-managers continue to see active catalog entries only. `VerticalOperationsActionToolProviderTest` covers approved update, status change and inactive read-back; final tests remain pending.
+
+
+## Unified restaurant menu state lifecycle — 2026-12-18
+
+The earlier modifier-only action is generalized as `restaurant.menu_state.transition`. It supports reversible `active/inactive` for menu categories and modifier groups, and `available/unavailable` for menu items and modifiers. It uses model-only selectors/revisions from the matching `vertical.records.read` section and delegates to `RestaurantService::transitionMenuState`, which locks the record, enforces revision and active-parent constraints, and writes configuration/audit events. Preview and explicit approval are required. No destructive menu deletion is exposed.
