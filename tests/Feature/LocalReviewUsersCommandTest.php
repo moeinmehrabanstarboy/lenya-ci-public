@@ -2,14 +2,16 @@
 
 namespace Tests\Feature;
 
+use App\Models\Branch;
 use App\Models\Plan;
 use App\Models\Subscription;
 use App\Models\Tenant;
 use App\Models\User;
 use App\Models\Workspace;
+use App\Support\Workspaces\WorkspaceProfileCatalog;
 use Illuminate\Foundation\Testing\RefreshDatabase;
-use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Artisan;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
 use Tests\TestCase;
 
@@ -66,20 +68,49 @@ class LocalReviewUsersCommandTest extends TestCase
 
         $growthUser = User::query()->where('email', 'review.growth@lenya.test')->firstOrFail();
         $growthTenant = Tenant::query()->where('personal_owner_id', $growthUser->getKey())->firstOrFail();
-        $this->assertSame(2, Workspace::withoutGlobalScopes()
+        $profiles = WorkspaceProfileCatalog::all();
+        $growthWorkspaces = Workspace::withoutGlobalScopes()
             ->where('tenant_id', $growthTenant->getKey())
             ->where('type', 'business')
-            ->count());
+            ->get();
+        $this->assertCount(count($profiles), $growthWorkspaces);
+        $this->assertEqualsCanonicalizing(
+            array_keys($profiles),
+            $growthWorkspaces->pluck('workspace_profile')->all(),
+        );
+
+        foreach ($profiles as $profileId => $profile) {
+            $workspace = $growthWorkspaces->firstWhere('workspace_profile', $profileId);
+            $this->assertNotNull($workspace);
+
+            $this->assertDatabaseHas('organizations', [
+                'tenant_id' => $growthTenant->getKey(),
+                'workspace_id' => $workspace->getKey(),
+                'name' => 'Lenya Review '.$profile['name'],
+                'business_type' => $profile['business_type'] ?? null,
+                'industry_type' => $profile['industry_type'] ?? null,
+                'contracting_type' => $profile['contracting_type'] ?? null,
+            ]);
+
+            $branch = Branch::withoutGlobalScopes()
+                ->where('tenant_id', $growthTenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->where('is_main', true)
+                ->where('status', 'active')
+                ->first();
+            $this->assertNotNull($branch);
+        }
 
         $branchEmployee = User::query()->where('email', 'review.branch@lenya.test')->firstOrFail();
+        $expectedMemberships = count($profiles) + 1;
         $memberships = DB::table('branch_memberships')
             ->where('user_id', $branchEmployee->getKey())
             ->where('status', 'active')
             ->where('role', 'employee')
             ->get();
-        $this->assertCount(3, $memberships);
+        $this->assertCount($expectedMemberships, $memberships);
 
-        $this->assertSame(3, DB::table('workspace_user')
+        $this->assertSame($expectedMemberships, DB::table('workspace_user')
             ->where('user_id', $branchEmployee->getKey())
             ->where('status', 'active')
             ->where('role', 'member')
