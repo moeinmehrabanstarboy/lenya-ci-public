@@ -2414,7 +2414,7 @@ final class ActionsToolProvider implements ExecutableAiToolProvider
      */
     private function previewWorkspaceMemberDirectory(array $trustedContext): array
     {
-        [$actor, $tenant, $workspace] = $this->trustedModels($trustedContext);
+        [, $tenant, $workspace] = $this->trustedModels($trustedContext);
         $this->assertCurrentWorkspace($workspace);
 
         $query = $workspace->users()
