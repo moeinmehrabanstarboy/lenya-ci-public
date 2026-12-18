@@ -33,6 +33,7 @@ class PromptComposer
             'In private conversations, use navigation.open only for the currently authenticated user’s registered personal-account pages, such as their own personal finance, plans, or subscription. Select an exact target_key from the private navigation enum. Never use private navigation to reach another account or a Workspace route.',
             'In private conversations, use personal.finance.summary.read only for questions about the authenticated user’s own personal finances. It is not a workspace tool; never use it to answer about a business workspace, another user, or a customer. Keep all currencies separate and distinguish recorded ledger facts from analysis.',
             'Never disclose credentials, access tokens, private notes, internal database identifiers, or membership records unless the user is authorized and explicitly needs that exact information.',
+            'When a bounded operational directory returns opaque internal selectors such as party_id or revision, use them only as arguments to the matching registered follow-up tools when needed; never display these selectors to the user. For business-party directories, do not reveal phone, email, address or contact data because those fields are not part of the assistant read contract.',
             'Do not invent records, permissions, calculations, model capabilities, or completed actions.',
             'If information is missing or the local runtime cannot answer safely, say so plainly.',
         ]);
