@@ -1458,7 +1458,85 @@ final class ActionsToolProvider implements ExecutableAiToolProvider
                     ],
                 ],
             ],
+            [
+                'key' => 'operations.party.directory.read',
+                'version' => '1.0.0',
+                'description' => 'Read a bounded customer/supplier directory for the active Workspace using existing profile, permission and branch restrictions. Returns only internal party selector/revision plus business name, code, type and status; phone, email, address and contact fields are excluded.',
+                'operation' => 'read',
+                'permissions' => ['workspace.view'],
+                'scope' => 'workspace',
+                'sensitivity' => 'business_party_directory',
+                'requires_approval' => false,
+                'timeout_ms' => 12_000,
+                'rate_limit_per_minute' => 10,
+                'idempotency' => 'not_required',
+                'input_schema' => [
+                    'type' => 'object',
+                    'additionalProperties' => false,
+                    'required' => [],
+                    'properties' => [
+                        'search' => ['type' => 'string', 'maxLength' => 100],
+                        'party_kind' => ['type' => 'string', 'enum' => ['all', 'customer', 'supplier']],
+                        'status' => ['type' => 'string', 'enum' => ['active', 'inactive']],
+                        'page' => ['type' => 'integer', 'minimum' => 1, 'maximum' => 1000],
+                    ],
+                ],
+                'output_schema' => [
+                    'type' => 'object',
+                    'additionalProperties' => false,
+                    'required' => ['workspace_name', 'party_kind', 'status', 'page', 'last_page', 'per_page', 'total', 'truncated', 'parties'],
+                    'properties' => [
+                        'workspace_name' => ['type' => 'string', 'maxLength' => 180],
+                        'party_kind' => ['type' => 'string', 'enum' => ['all', 'customer', 'supplier']],
+                        'status' => ['type' => 'string', 'enum' => ['all', 'active', 'inactive']],
+                        'page' => ['type' => 'integer', 'minimum' => 1],
+                        'last_page' => ['type' => 'integer', 'minimum' => 1],
+                        'per_page' => ['type' => 'integer', 'minimum' => 1, 'maximum' => 20],
+                        'total' => ['type' => 'integer', 'minimum' => 0],
+                        'truncated' => ['type' => 'boolean'],
+                        'parties' => [
+                            'type' => 'array',
+                            'maxItems' => 20,
+                            'items' => [
+                                'type' => 'object',
+                                'additionalProperties' => false,
+                                'required' => ['party_id', 'revision', 'name', 'code', 'type', 'status'],
+                                'properties' => [
+                                    'party_id' => ['type' => 'integer', 'minimum' => 1],
+                                    'revision' => ['type' => 'integer', 'minimum' => 1],
+                                    'name' => ['type' => 'string', 'maxLength' => 180],
+                                    'code' => ['type' => 'string', 'maxLength' => 64],
+                                    'type' => ['type' => 'string', 'enum' => ['customer', 'supplier', 'both']],
+                                    'status' => ['type' => 'string', 'enum' => ['active', 'inactive']],
+                                ],
+                            ],
+                        ],
+                    ],
+                ],
+            ],
         ];
+
+        if ($trustedContext !== []) {
+            [, , $workspace] = $this->trustedModels($trustedContext);
+            $this->assertCurrentWorkspace($workspace);
+            $partyPermission = $this->partyDirectoryPermission($workspace);
+
+            foreach ($definitions as $index => $definition) {
+                if (($definition['key'] ?? null) !== 'operations.party.directory.read') {
+                    continue;
+                }
+
+                if ($partyPermission === null) {
+                    unset($definitions[$index]);
+                } else {
+                    $definitions[$index]['permissions'] = [$partyPermission];
+                }
+
+                break;
+            }
+
+            $definitions = array_values($definitions);
+        }
 
         return $trustedContext === []
             ? $definitions
@@ -1487,6 +1565,7 @@ final class ActionsToolProvider implements ExecutableAiToolProvider
             'workspace.payroll.runs.read' => $this->previewWorkspacePayrollRuns($trustedContext),
             'workspace.branches.read' => $this->previewWorkspaceBranches($trustedContext),
             'workspace.branch.staff.read' => $this->previewWorkspaceBranchStaff($arguments, $trustedContext),
+            'operations.party.directory.read' => $this->previewOperationsPartyDirectory($arguments, $trustedContext),
             'workspace.branch.update' => $this->previewWorkspaceBranchUpdate($arguments, $trustedContext),
             default => throw new InvalidArgumentException('Unknown or unavailable tool.'),
         };
@@ -2125,6 +2204,93 @@ final class ActionsToolProvider implements ExecutableAiToolProvider
     /** @param array<string, mixed> $trustedContext
      * @return array<string, mixed>
      */
+    private function partyDirectoryPermission(Workspace $workspace): ?string
+    {
+        try {
+            $profile = $this->profileAccess->profile($workspace);
+        } catch (AuthorizationException) {
+            return null;
+        }
+
+        if (($profile['family'] ?? null) === 'contracting') {
+            return 'projects.view';
+        }
+
+        $businessType = $profile['business_type'] ?? null;
+        if (in_array($businessType, ['retail', 'store', 'shop', 'market'], true)) {
+            return 'store.view';
+        }
+
+        $modules = $profile['modules'] ?? [];
+        if (is_array($modules) && array_intersect(['operations', 'inventory'], $modules) !== []) {
+            return 'operations.view';
+        }
+
+        return null;
+    }
+
+    private function previewOperationsPartyDirectory(array $arguments, array $trustedContext): array
+    {
+        [$actor, , $workspace] = $this->trustedModels($trustedContext);
+        $this->assertCurrentWorkspace($workspace);
+
+        $partyKind = $arguments['party_kind'] ?? 'all';
+        if (! in_array($partyKind, ['all', 'customer', 'supplier'], true)) {
+            throw ValidationException::withMessages([
+                'party_kind' => 'نوع طرف تجاری معتبر نیست.',
+            ]);
+        }
+
+        $status = $arguments['status'] ?? null;
+        if ($status !== null && ! in_array($status, ['active', 'inactive'], true)) {
+            throw ValidationException::withMessages([
+                'status' => 'وضعیت طرف تجاری معتبر نیست.',
+            ]);
+        }
+
+        $directory = $this->sharedOperations->partyDirectoryData(
+            (int) $workspace->getKey(),
+            $actor,
+            [
+                'search' => is_string($arguments['search'] ?? null)
+                    ? mb_substr(trim($arguments['search']), 0, 100, 'UTF-8')
+                    : '',
+                'status' => $status,
+                'party_kind' => $partyKind === 'all' ? null : $partyKind,
+                'page' => max(1, min(1000, (int) ($arguments['page'] ?? 1))),
+            ],
+        );
+
+        $paginator = data_get($directory, 'records.parties');
+        if (! $paginator instanceof \Illuminate\Pagination\LengthAwarePaginator) {
+            throw new \LogicException('The party directory returned an invalid pagination result.');
+        }
+
+        $parties = $paginator->getCollection()
+            ->map(static fn (object $party): array => [
+                'party_id' => (int) $party->id,
+                'revision' => max(1, (int) ($party->revision ?? 1)),
+                'name' => mb_substr((string) $party->name, 0, 180, 'UTF-8'),
+                'code' => mb_substr((string) ($party->code ?? ''), 0, 64, 'UTF-8'),
+                'type' => (string) $party->type,
+                'status' => (string) $party->status,
+            ])
+            ->values()
+            ->all();
+
+        return [
+            'workspace_name' => mb_substr((string) $workspace->name, 0, 180, 'UTF-8'),
+            'party_kind' => $partyKind,
+            'status' => $status ?? 'all',
+            'page' => (int) $paginator->currentPage(),
+            'last_page' => max(1, (int) $paginator->lastPage()),
+            'per_page' => max(1, min(20, (int) $paginator->perPage())),
+            'total' => (int) $paginator->total(),
+            'truncated' => $paginator->hasMorePages(),
+            'parties' => $parties,
+        ];
+    }
+
     private function previewWorkspaceBranches(array $trustedContext): array
     {
         [$actor, $tenant, $workspace] = $this->trustedModels($trustedContext);
