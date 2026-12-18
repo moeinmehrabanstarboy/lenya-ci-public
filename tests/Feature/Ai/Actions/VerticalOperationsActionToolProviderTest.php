@@ -1056,6 +1056,23 @@ final class VerticalOperationsActionToolProviderTest extends TestCase
             'station_id' => $stationId,
             'revision' => $reservation['revision'] + 1,
         ]);
+
+        $reservationRow = DB::table('gaming_reservations')->where('id', $reservationId)->first();
+        \Carbon\Carbon::setTestNow(\Carbon\Carbon::parse($reservationRow->starts_at)->addMinute());
+        try {
+            $records = $read->preview('vertical.records.read', ['module' => 'gaming', 'section' => 'reservations', 'limit' => 20], $context)['records'];
+            $current = collect($records)->firstWhere('selector_id', $reservationId);
+            $arrival = $lifecycle->createPreview('gaming.reservation.arrive', [
+                'reservation_id' => $reservationId,
+                'expected_revision' => $current['revision'],
+            ], 'gaming-reservation-arrival-0001', $context);
+            $lifecycle->approve((string) $arrival->public_id, (string) $arrival->snapshot_hash, $context);
+            $arrived = $lifecycle->execute((string) $arrival->public_id, (string) $arrival->snapshot_hash, $context);
+            $this->assertSame('completed', $arrived->status);
+            $this->assertDatabaseHas('gaming_reservations', ['id' => $reservationId, 'status' => 'arrived', 'revision' => $current['revision'] + 1]);
+        } finally {
+            \Carbon\Carbon::setTestNow();
+        }
     }
     public function test_gaming_reports_read_returns_bounded_aggregate_data_with_permission_scope(): void
     {
