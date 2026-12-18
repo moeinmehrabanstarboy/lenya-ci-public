@@ -20,7 +20,7 @@ Never create an unrestricted route dispatcher, SQL executor, shell executor, or 
 - Existing route inventory records **29 route files**, **545 direct route declarations**, and **131 React pages**. These are source-level counts, not a promise that every route or page has an AI action.
 - The AI navigation allowlist currently registers **89 destinations** (75 Workspace and 14 private-account destinations).
 - Before the Shared Operations expansion, the action catalog contained 24 model-facing source-level tool keys and 3 executable writes.
-- The Shared Operations setup tranche adds five executable writes; the subsequent draft-document tranche adds two more; inventory adjustment/transfer/stocktake adds three; purchase return adds one; and three revision-checked vertical transitions add three. The current catalog is 90 distinct source-level keys and 58 executable writes; exact-head validation remains pending.
+- The Shared Operations setup tranche adds five executable writes; the subsequent draft-document tranche adds two more; inventory adjustment/transfer/stocktake adds three; purchase return adds one; and three revision-checked vertical transitions add three. The current catalog is 110 distinct source-level keys and 69 executable writes; exact-head validation remains pending.
 
 ## Domain matrix
 
@@ -418,3 +418,8 @@ The Restaurant floor page now supports approval-gated table update and available
 ## Gaming station writes — 2026-12-18
 
 Gaming Stations now support approval-gated create/update and reversible maintenance status transitions. Updates require expected revision and are rejected when sessions, active reservations or assigned waitlist entries exist. Status transitions are limited to available/needs_review/out_of_service and the domain service rechecks active use. Session start/end, settlement/payment and result correction remain human-only.
+
+
+## Restaurant modifier configuration
+
+Restaurant menu modifier groups and modifiers are now creatable through separate approval-gated actions. The modifier-group and modifier read sections provide opaque selector IDs for tool-to-tool reference only. The domain service enforces selection bounds, active-group ownership and decimal price-delta validation. No modifier delete or destructive group mutation is exposed; those operations require an explicit lifecycle and dependency review.
