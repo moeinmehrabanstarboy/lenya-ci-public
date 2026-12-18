@@ -966,3 +966,17 @@
 - Changed files: \`app/Console/Commands/ExportLocalUserDirectory.php\` (new), \`tests/Feature/UserDirectoryExportCommandTest.php\` (new), \`.gitignore\`, and this checkpoint.
 - Validation at commit creation: tests are added but have not yet been executed against the local WAMP database. Run \`php artisan test --filter=UserDirectoryExportCommandTest\`, \`vendor/bin/pint --test app/Console/Commands/ExportLocalUserDirectory.php tests/Feature/UserDirectoryExportCommandTest.php\`, then \`php artisan lenya:export-users\` locally after \`php artisan migrate\`. No test pass is claimed here.
 - Next: verify CI on the exact resulting development commit and have the local owner generate the CSV from the database containing the intended user population. Keep \`main\` unchanged; no merge or promotion.
+
+
+## Missions and rewards administration refinement — 2026-12-18
+
+- Starting HEAD: `9914128b3f35f356c84eb53f13fb540ec4c71d7c` on `development`.
+- Protected `main` was verified at `0339f608ea3055254128e7008210a1311838a14d`; development was 650 commits ahead and zero behind. No main writes, merges, rebases, cherry-picks or force-pushes were performed.
+- The admin review inbox is now a searchable Laravel paginator (10 per page) with a dedicated `submission_page` cursor, preserving the existing mission list's own pagination. Search covers submitter name, email and mission title; the former fixed 30-row limit is removed.
+- Mission create/edit and reward create/edit expose schedule dates and global redemption/completion limits in collapsed advanced-settings sections. The primary form stays focused on essential content; optional campaign controls are available on demand.
+- Reward update now validates schedule dates consistently with reward creation. Local date-time values are serialized in the application timezone for edit forms.
+- Feature and frontend regression checks cover review pagination/search, scheduled mission creation, scheduled reward creation/editing and campaign capacities.
+- Changed files: `app/Http/Controllers/Growth/PlatformMissionsAdminController.php`, `resources/js/pages/admin/missions/index.tsx`, `tests/Feature/PlatformMissions/PlatformMissionsAdminConfigurationTest.php`, `tests/Frontend/PlatformMissions/contract.test.mjs`, and this checkpoint.
+- Validation is pending until exact-commit GitHub Actions complete. No local PHP, TypeScript, frontend or browser result is claimed from this environment.
+- Next: verify PHP/Pint, MySQL and SQLite migration/test jobs, frontend contracts, TypeScript and production build; fix only failures attributable to this change. Then update the local WAMP checkout from `development` for browser acceptance.
+- All work remains on `development`; no merge is authorized. `main` remains unchanged.
