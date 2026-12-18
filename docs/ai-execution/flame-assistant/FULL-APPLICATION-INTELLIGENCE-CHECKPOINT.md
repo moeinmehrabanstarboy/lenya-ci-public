@@ -1669,3 +1669,37 @@ Each action uses strict input schemas, requires expected revision and reason, pr
 3. Continue the 131-page operation audit and perform full final verification after implementation.
 
 **Status:** The two prior test failures have targeted fixes, but these fixes are not yet CI-verified. Persistent dependent workflows and full application coverage remain incomplete. Keep PR #166 Draft/unmerged; leave `development` and `main` untouched.
+
+
+## Navigation inventory reconciliation and loyalty regression coverage — 2026-12-18
+
+### Changes
+- Reconciled stale navigation counts in `docs/flame/OPERATION_COVERAGE_MATRIX.md`: 89 total destinations = 75 Workspace + 14 private-account. Replaced the obsolete 86/11 references.
+- Updated `docs/flame/PAGE_CAPABILITY_INVENTORY.md` to distinguish the 89 registered navigation destinations from the 131-page inventory; page navigation is not a claim of full page or operation integration.
+- Strengthened `LoyaltyReadToolProviderTest` to assign the fixture membership to its created tier and assert the populated tier-distribution aggregate. This exercises the joined query path rather than merely calling the service with an unassigned member.
+
+### Changed files in this tranche
+- `tests/Feature/Ai/Extensions/LoyaltyReadToolProviderTest.php`
+- `docs/flame/OPERATION_COVERAGE_MATRIX.md`
+- `docs/flame/PAGE_CAPABILITY_INVENTORY.md`
+- This checkpoint.
+
+### CI status
+- CI run `50202137954` (SQLite) and `50202137967` (MySQL 8.4) for code SHA `a927472a2b70589d8a11789c116602dc8ec41ad1` were cancelled by subsequent pushes before completion; neither is a pass or a definitive test failure.
+- Security audit for SHA `a927472a2b70589d8a11789c116602dc8ec41ad1` succeeded.
+- The populated-tier assertion was committed after those runs began and is not yet CI-verified. A new exact-head CI run is required after this tranche is checkpointed.
+- Workflow logs for in-progress/cancelled jobs were not available from the GitHub log endpoint at poll time; no unobserved test result is inferred.
+
+### Current Git state
+- Work branch: `feature/flame-full-application-intelligence`.
+- PR #166 remains open, Draft, unmerged, and targets `development`.
+- Latest compare: `diverged`, 451 ahead / 413 behind, merge base `0339f608ea3055254128e7008210a1311838a14d`.
+- `main` remains `0339f608ea3055254128e7008210a1311838a14d` at last observation; no writes to `main` or `development`.
+- No merge, rebase or cherry-pick was performed.
+
+### Next
+1. Trigger and complete exact-head SQLite/MySQL and security workflows; inspect the full suite logs for the two previously failing tests and the strengthened loyalty aggregate assertion.
+2. If the action lifecycle baseline is green, proceed with durable sequential workflow parent/step persistence, ensuring each write has its own explicit approval and every step revalidates tenant/workspace/branch scope and permission.
+3. Continue page-by-page reconciliation of all 131 pages; keep finance posting, payroll PII, tax submissions, credential/security changes and external side effects human-only.
+
+**Status:** Not ready for merge. Persistent dependent workflow orchestration, 131-page audit and final verification remain incomplete. Keep PR #166 Draft/unmerged; leave `development` and `main` untouched.
