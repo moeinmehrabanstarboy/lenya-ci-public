@@ -19,13 +19,13 @@ This catalog records the tool definitions found in the current provider source f
 
 - `ActionsToolProvider`: **38** definitions (29 read, 9 write).
 - `SharedOperationsActionToolProvider`: **22** approved write definitions.
-- `VerticalOperationsActionToolProvider`: **33** approved workflow write definitions.
+- `VerticalOperationsActionToolProvider`: **34** approved workflow write definitions.
 - `ProjectAccountingActionToolProvider`: **3** approved draft/create writes (the fourth project create action is registered in ActionsToolProvider).
 - `ManufacturingActionToolProvider`: **4** approved draft/configuration writes.
 - `LoyaltyActionToolProvider`: **4** approved tier/reward/draft-campaign writes.
 - `PayrollActionToolProvider`: **2** definitions (1 read, 1 approved write).
 - Read/context providers add 3 profile-scoped vertical module summaries, 1 generic vertical-record read, 7 private personal-finance reads, 1 Loyalty aggregate read, 1 bounded Gaming reports read, 1 form-draft tool and 1 navigation tool.
-- Total distinct source-level keys after the financial-account, budget, category, dining-table and gaming-station lifecycle tranches: **121**; 76 are executable writes. The conversation-level list is filtered dynamically and the model tool list has a configurable maximum.
+- Total distinct source-level keys after the financial-account, budget, category, dining-table and gaming-station lifecycle tranches: **122**; 77 are executable writes. The conversation-level list is filtered dynamically and the model tool list has a configurable maximum.
 - `ToolRegistry` is the validated lifecycle registry for executable tools. `AiExtensionRegistry` supplies the broader model-facing catalog, including read-only, navigation and form-draft providers. They serve different parts of the runtime and should not be treated as interchangeable.
 
 ## Workspace ActionProvider definitions
