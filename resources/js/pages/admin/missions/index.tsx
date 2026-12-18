@@ -613,7 +613,6 @@ function RewardRow({ item, plans }: { item: Reward; plans: Plan[] }) {
                 ? ''
                 : String(item.max_total_redemptions),
         max_per_user: String(item.max_per_user),
-        max_total_redemptions: item.max_total_redemptions === null ? '' : String(item.max_total_redemptions),
         starts_at: item.starts_at_local || '',
         ends_at: item.ends_at_local || '',
     });
