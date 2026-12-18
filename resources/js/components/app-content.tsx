@@ -56,8 +56,8 @@ export function AppContent({
             id="main-content"
             tabIndex={-1}
             className={cn(
-                'lenya-app-content mx-auto flex h-full w-full max-w-7xl flex-1 flex-col gap-4 rounded-xl',
-                className,
+                contentClassName,
+                'mx-auto flex h-full w-full max-w-7xl flex-1 flex-col gap-4 rounded-xl',
             )}
             {...props}
         >
