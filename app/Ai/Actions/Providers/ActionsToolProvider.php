@@ -2486,6 +2486,8 @@ final class ActionsToolProvider implements ExecutableAiToolProvider
             ]);
         }
 
+        $this->profileAccess->assertSupportsAnyModule($workspace, ['operations', 'inventory']);
+
         $branch = Branch::query()
             ->where('tenant_id', $tenant->getKey())
             ->where('workspace_id', $workspace->getKey())
