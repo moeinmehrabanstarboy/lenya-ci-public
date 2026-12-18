@@ -19,7 +19,7 @@ This catalog records the tool definitions found in the current provider source f
 - `ActionsToolProvider`: **23** definitions (20 read, 3 write).
 - `SharedOperationsActionToolProvider`: **22** approved write definitions: seven create/draft actions, five scoped updates, five active/inactive status transitions, one product-specific unit conversion action, three inventory actions and one inventory-only purchase-return action.
 - `VerticalOperationsActionToolProvider`: **19** approved workflow actions, including waitlist and housekeeping state transitions. Conditional read/form/navigation providers add: 3 vertical read tools, 1 private personal-finance read tool, 1 form-draft tool and 1 navigation tool.
-- Total distinct source-level keys across these providers: **83**; 57 are executable writes. The conversation-level list is filtered dynamically and the model tool list has a configurable maximum.
+- Total distinct source-level keys across these providers: **84**; 57 are executable writes. The conversation-level list is filtered dynamically and the model tool list has a configurable maximum.
 - `ToolRegistry` is the validated lifecycle registry for executable tools. `AiExtensionRegistry` supplies the broader model-facing catalog, including read-only, navigation and form-draft providers. They serve different parts of the runtime and should not be treated as interchangeable.
 
 ## Workspace ActionProvider definitions
@@ -330,3 +330,10 @@ All three actions use non-mutating previews, explicit approval, server-derived a
 ## Store order line detail read — 2026-12-18
 
 `store.order.items.read` resolves one exact sale or purchase order number using the current tenant/workspace and authorized warehouse-branch scope, then reads at most 100 product lines. The output is limited to order number/status/dates, warehouse/branch labels, product name/SKU/unit, ordered quantity and returned quantity. It excludes customer/supplier identity, phone/email/address, line prices, order totals, payment metadata, financial accounts and internal order IDs. Use `store.orders.read` first to identify an authorized visible order number; never guess an order number or use an internal database ID.
+
+
+## Aggregate Loyalty overview read — 2026-12-18
+
+`loyalty.overview.read` reads the program configuration, bounded tier and reward catalogs, campaign status, and aggregate point/ledger analytics for a Workspace where the user has `operations.view` and the active profile supports Operations. It deliberately omits member rows, top-member lists, customer names/contact, member numbers, private balances, membership/party IDs and per-member ledgers. The service uses the same `LoyaltyService::context` permission and WorkspaceWideAccess guard as the existing Loyalty dashboard. Read-only; no enrollment, point award, redemption or campaign execution is triggered.
+
+`ActionsToolProvider` retains 23 definitions (20 read / 3 write); `LoyaltyReadToolProvider` adds one aggregate read to the model-facing provider set. Total source-level catalog is now 84 keys / 57 writes.
