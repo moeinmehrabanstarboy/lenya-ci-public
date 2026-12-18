@@ -9,6 +9,7 @@ use App\Models\Plan;
 use App\Models\Tenant;
 use App\Models\User;
 use App\Models\Workspace;
+use App\Services\Hospitality\HospitalityService;
 use App\Services\Tenancy\ProvisionPersonalTenant;
 use App\Services\Workspaces\CreateBranch;
 use App\Services\Workspaces\CreateBusinessWorkspace;
@@ -154,6 +155,123 @@ final class VerticalOperationsReadToolTest extends TestCase
             ];
 
             $this->assertSame($before, $after, 'Operational read tools must not write business, audit or action records.');
+        }
+    }
+
+    public function test_hospitality_resource_reads_expose_only_the_selectors_required_by_supported_actions(): void
+    {
+        [$owner, , $workspace, $branch, $context] = $this->createBusinessContext('hotel');
+        $hospitality = app(HospitalityService::class);
+
+        $roomTypeId = $hospitality->createRoomType(
+            (int) $workspace->getKey(),
+            (int) $branch->getKey(),
+            $owner,
+            [
+                'name' => 'اتاق مدل‌محور',
+                'capacity' => 3,
+            ],
+        );
+        $roomId = $hospitality->createRoom(
+            (int) $workspace->getKey(),
+            (int) $branch->getKey(),
+            $owner,
+            [
+                'room_type_id' => $roomTypeId,
+                'room_number' => 'AI-101',
+                'floor' => '1',
+            ],
+        );
+        $rateId = $hospitality->createRate(
+            (int) $workspace->getKey(),
+            (int) $branch->getKey(),
+            $owner,
+            [
+                'room_type_id' => $roomTypeId,
+                'name' => 'تعرفه مدل‌محور',
+                'nightly_rate' => '125.0000',
+                'valid_from' => now()->toDateString(),
+                'valid_until' => now()->addDays(30)->toDateString(),
+                'minimum_nights' => 1,
+                'max_occupancy' => 3,
+            ],
+        );
+        $taskId = $hospitality->createHousekeepingTask(
+            (int) $workspace->getKey(),
+            (int) $branch->getKey(),
+            $owner,
+            [
+                'room_id' => $roomId,
+                'task_type' => 'cleaning',
+                'priority' => 'normal',
+                'title' => 'نظافت اتاق مدل‌محور',
+                'idempotency_key' => 'hotel-ai-read-housekeeping-0001',
+            ],
+        );
+
+        $provider = app(VerticalOperationsReadToolProvider::class);
+        $roomTypes = $provider->preview('vertical.records.read', [
+            'module' => 'hospitality',
+            'section' => 'room_types',
+            'limit' => 10,
+        ], $context)['records'];
+        $rooms = $provider->preview('vertical.records.read', [
+            'module' => 'hospitality',
+            'section' => 'rooms',
+            'limit' => 10,
+        ], $context)['records'];
+        $rates = $provider->preview('vertical.records.read', [
+            'module' => 'hospitality',
+            'section' => 'rates',
+            'limit' => 10,
+        ], $context)['records'];
+        $tasks = $provider->preview('vertical.records.read', [
+            'module' => 'hospitality',
+            'section' => 'housekeeping',
+            'limit' => 10,
+        ], $context)['records'];
+
+        $type = collect($roomTypes)->firstWhere('selector_id', $roomTypeId);
+        $room = collect($rooms)->firstWhere('selector_id', $roomId);
+        $rate = collect($rates)->firstWhere('selector_id', $rateId);
+        $task = collect($tasks)->firstWhere('selector_id', $taskId);
+
+        $this->assertIsArray($type);
+        $this->assertSame($roomTypeId, $type['room_type_id']);
+        $this->assertTrue($type['is_active']);
+
+        $this->assertIsArray($room);
+        $this->assertSame($roomId, $room['room_id']);
+        $this->assertSame($roomTypeId, $room['room_type_id']);
+        $this->assertSame('AI-101', $room['room_number']);
+
+        $this->assertIsArray($rate);
+        $this->assertSame($rateId, $rate['rate_id']);
+        $this->assertSame($roomTypeId, $rate['room_type_id']);
+        $this->assertSame('تعرفه مدل‌محور', $rate['name']);
+
+        $this->assertIsArray($task);
+        $this->assertSame($taskId, $task['selector_id']);
+        $this->assertSame(1, $task['revision']);
+
+        $encoded = json_encode([
+            'room_types' => $roomTypes,
+            'rooms' => $rooms,
+            'rates' => $rates,
+            'tasks' => $tasks,
+        ], JSON_THROW_ON_ERROR | JSON_UNESCAPED_UNICODE);
+
+        foreach ([
+            'internal_note',
+            'guest_name',
+            'guest_phone',
+            'guest_email',
+            'nightly_rate',
+            'total_amount',
+            'deposit_amount',
+            'ledger_entry_id',
+        ] as $sensitiveField) {
+            $this->assertStringNotContainsString($sensitiveField, $encoded);
         }
     }
 
