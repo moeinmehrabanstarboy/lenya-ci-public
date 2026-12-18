@@ -426,8 +426,32 @@ final class VerticalOperationsActionToolProviderTest extends TestCase
             'limit' => 20,
         ], $context)['records'];
 
-        $this->assertSame($groupId, collect($groupRecords)->firstWhere('selector_id', $groupId)['selector_id']);
-        $this->assertSame($groupId, collect($modifierRecords)->firstWhere('selector_id', $modifierId)['group_selector_id']);
+        $groupRecord = collect($groupRecords)->firstWhere('selector_id', $groupId);
+        $modifierRecord = collect($modifierRecords)->firstWhere('selector_id', $modifierId);
+        $this->assertSame($groupId, $groupRecord['selector_id']);
+        $this->assertSame($groupId, $modifierRecord['group_selector_id']);
+
+        $groupStatusAction = $lifecycle->createPreview(
+            'restaurant.menu_modifier.transition',
+            ['subject_type' => 'modifier_group', 'subject_id' => $groupId, 'expected_revision' => $groupRecord['revision'], 'next_status' => 'inactive'],
+            'restaurant-modifier-group-status-0001',
+            $context,
+        );
+        $lifecycle->approve((string) $groupStatusAction->public_id, (string) $groupStatusAction->snapshot_hash, $context);
+        $inactiveGroup = $lifecycle->execute((string) $groupStatusAction->public_id, (string) $groupStatusAction->snapshot_hash, $context);
+        $this->assertSame('completed', $inactiveGroup->status);
+        $this->assertDatabaseHas('restaurant_modifier_groups', ['id' => $groupId, 'status' => 'inactive', 'revision' => $groupRecord['revision'] + 1]);
+
+        $modifierStatusAction = $lifecycle->createPreview(
+            'restaurant.menu_modifier.transition',
+            ['subject_type' => 'modifier', 'subject_id' => $modifierId, 'expected_revision' => $modifierRecord['revision'], 'next_status' => 'unavailable'],
+            'restaurant-modifier-status-0001',
+            $context,
+        );
+        $lifecycle->approve((string) $modifierStatusAction->public_id, (string) $modifierStatusAction->snapshot_hash, $context);
+        $inactiveModifier = $lifecycle->execute((string) $modifierStatusAction->public_id, (string) $modifierStatusAction->snapshot_hash, $context);
+        $this->assertSame('completed', $inactiveModifier->status);
+        $this->assertDatabaseHas('restaurant_modifiers', ['id' => $modifierId, 'is_available' => false, 'revision' => $modifierRecord['revision'] + 1]);
 
         $replayed = $lifecycle->execute((string) $modifierAction->public_id, (string) $modifierAction->snapshot_hash, $context);
         $this->assertSame('completed', $replayed->status);
