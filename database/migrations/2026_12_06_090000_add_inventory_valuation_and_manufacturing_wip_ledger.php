@@ -32,19 +32,35 @@ return new class extends Migration
 
     public function up(): void
     {
+        // MySQL DDL is not transactional. A stopped deployment can leave the
+        // columns behind without recording this migration, so add only missing
+        // columns on retry and never overwrite existing valuation data.
         Schema::table('operations_stock_balances', function (Blueprint $table): void {
             // Existing balances remain explicitly unvalued until a controlled opening valuation.
-            $table->decimal('average_unit_cost', 20, 4)->nullable();
-            $table->char('valuation_currency', 3)->nullable();
+            if (! Schema::hasColumn('operations_stock_balances', 'average_unit_cost')) {
+                $table->decimal('average_unit_cost', 20, 4)->nullable();
+            }
+            if (! Schema::hasColumn('operations_stock_balances', 'valuation_currency')) {
+                $table->char('valuation_currency', 3)->nullable();
+            }
         });
 
         Schema::table('operations_inventory_movements', function (Blueprint $table): void {
-            $table->decimal('unit_cost', 20, 4)->nullable();
-            $table->decimal('total_cost', 20, 4)->nullable();
-            $table->char('valuation_currency', 3)->nullable();
+            if (! Schema::hasColumn('operations_inventory_movements', 'unit_cost')) {
+                $table->decimal('unit_cost', 20, 4)->nullable();
+            }
+            if (! Schema::hasColumn('operations_inventory_movements', 'total_cost')) {
+                $table->decimal('total_cost', 20, 4)->nullable();
+            }
+            if (! Schema::hasColumn('operations_inventory_movements', 'valuation_currency')) {
+                $table->char('valuation_currency', 3)->nullable();
+            }
         });
 
-        Schema::create('manufacturing_wip_entries', function (Blueprint $table): void {
+        // A prior interrupted MySQL attempt may have completed the CREATE TABLE
+        // before the migration record was committed. Do not recreate or truncate it.
+        if (! Schema::hasTable('manufacturing_wip_entries')) {
+            Schema::create('manufacturing_wip_entries', function (Blueprint $table): void {
             $table->id();
             $table->unsignedBigInteger('tenant_id');
             $table->unsignedBigInteger('workspace_id');
@@ -70,7 +86,8 @@ return new class extends Migration
             $table->unique(['tenant_id', 'workspace_id', 'id'], 'mfg_wip_scope_id_unique');
             $table->unique(['tenant_id', 'workspace_id', 'idempotency_key'], 'mfg_wip_idem_unique');
             $table->index(['tenant_id', 'workspace_id', 'production_order_id', 'entry_type'], 'mfg_wip_order_type_index');
-        });
+            });
+        }
 
         $this->addImmutableTriggers();
     }
@@ -84,12 +101,24 @@ return new class extends Migration
 
         Schema::dropIfExists('manufacturing_wip_entries');
 
-        Schema::table('operations_inventory_movements', function (Blueprint $table): void {
-            $table->dropColumn(['unit_cost', 'total_cost', 'valuation_currency']);
-        });
+        $movementColumns = array_values(array_filter(
+            ['unit_cost', 'total_cost', 'valuation_currency'],
+            static fn (string $column): bool => Schema::hasColumn('operations_inventory_movements', $column),
+        ));
+        if ($movementColumns !== []) {
+            Schema::table('operations_inventory_movements', function (Blueprint $table) use ($movementColumns): void {
+                $table->dropColumn($movementColumns);
+            });
+        }
 
-        Schema::table('operations_stock_balances', function (Blueprint $table): void {
-            $table->dropColumn(['average_unit_cost', 'valuation_currency']);
-        });
+        $stockColumns = array_values(array_filter(
+            ['average_unit_cost', 'valuation_currency'],
+            static fn (string $column): bool => Schema::hasColumn('operations_stock_balances', $column),
+        ));
+        if ($stockColumns !== []) {
+            Schema::table('operations_stock_balances', function (Blueprint $table) use ($stockColumns): void {
+                $table->dropColumn($stockColumns);
+            });
+        }
     }
 };
