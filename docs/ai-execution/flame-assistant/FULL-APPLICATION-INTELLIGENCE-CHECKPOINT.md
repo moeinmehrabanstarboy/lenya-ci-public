@@ -1270,3 +1270,42 @@ Each action uses strict input schemas, requires expected revision and reason, pr
 6. Measure serialized tool definitions + prompt/context against the configured local model context window. Prepare local WAMP handoff only after the implementation and final verification pass.
 
 **Status:** implementation continues; two additional scoped read capabilities and the navigation-catalog reconciliation are committed. Full 131-page operation coverage, persistent multi-step workflows and final test/acceptance pass are not complete. Keep PR #166 Draft/unmerged; do not merge/rebase or touch `development` / `main`.
+
+
+## Continued implementation — project and payroll read coverage — 2026-12-18
+
+### Current Git state
+- Work branch: `feature/flame-full-application-intelligence`.
+- Feature HEAD before this checkpoint update: `ed3c3ffb7313f9261b5f67539389e9c1a3b09f78`.
+- PR #166 is open, Draft and unmerged, targeting `development`.
+- `development` HEAD: `ee1599a8bda7ffff5099f5c3616cae3221efef3c`; compare is 378 commits ahead / 394 behind (diverged). No merge or rebase.
+- `main` HEAD remains `0339f608ea3055254128e7008210a1311838a14d`; no changes to `main` or `development`.
+
+### New read capabilities in this tranche
+- Added `projects.project.details.read`. It accepts a project selector from `projects.list.read`, delegates access to `ProjectAccountingService::dashboard`, and returns allowlisted project metadata, physical progress, schedule delay state and up to 50 WBS stage summaries. Financial values, partner contacts, documents and payment information are excluded.
+- Added `workspace.payroll.time.entries.summary.read`. It delegates to `PayrollTimeEntryService::pageData`, which enforces `payroll.view` and branch scope, then aggregates at most 250 recent entries by type/status and total minutes. Employee names/codes/IDs, individual rows, notes and review notes are not returned.
+- Added feature coverage to `ProjectListReadToolTest` for project detail output, financial-field exclusion and unauthorized access; added `PayrollTimeEntrySummaryReadToolTest` for aggregate-only output and permission denial.
+- The current Action Catalog count is **88 distinct source-level tool keys / 57 writes**. `ActionsToolProvider` now has **27 definitions (24 reads / 3 writes)**. Navigation catalog has 86 destinations; page inventory still has 131 page modules.
+
+### Files changed since the previous checkpoint tranche
+- `app/Ai/Actions/Providers/ActionsToolProvider.php`
+- `tests/Feature/Ai/Actions/ProjectListReadToolTest.php`
+- `tests/Feature/Ai/Actions/PayrollTimeEntrySummaryReadToolTest.php`
+- `docs/flame/ACTION_CATALOG.md`
+- `docs/flame/OPERATION_COVERAGE_MATRIX.md`
+- `docs/flame/PAGE_CAPABILITY_INVENTORY.md`
+- This checkpoint.
+
+### Validation policy and CI
+- No local tests have been executed in this tranche; the user explicitly asked to defer test runs until implementation is complete.
+- GitHub Actions triggered automatically on intermediate code SHA `5971b87f4f8a5fa86da0997daa02bfa7efac74e0`: security audit succeeded; tests were pending and MySQL was in progress at last poll. These runs do not cover the later docs-only commits and do not constitute a final test pass.
+- Browser/action lifecycle and WAMP local acceptance still need final exact-head validation.
+
+### Remaining implementation
+1. Continue the 131-page operation audit, with specific remaining work across POS/cash movement, cheque/finance details, tax/fiscal-memory status, project contract/valuation reads, payroll employee-safe operational views, vertical restaurant/hospitality/gaming detail and integration/admin/growth surfaces.
+2. Expand safe writes only through the existing domain services and action lifecycle; preserve explicit preview/approval, idempotency, authorization rechecks and audit. Do not silently auto-run payments, accounting posting, payroll approvals/payments, tax submissions, external messages, destructive changes, credential/security changes or secrets.
+3. Implement persistent multi-step workflow orchestration with step dependencies, saved progress, approval pauses, per-step permission rechecks, idempotency, audit, retries, failure recovery and compensation. The existing five-call read loop and one-action-preview UI are not a complete workflow engine.
+4. After implementation is complete, run the focused feature/unit tests, full SQLite suite, MySQL suite, browser/action lifecycle and security checks; fix all failures and record exact results. No tests were run manually in this tranche.
+5. Measure serialized tool definitions and context against the configured local model context window, then prepare the WAMP local handoff.
+
+**Status:** project and payroll read coverage expanded; tests added but intentionally deferred. Full page/operation coverage, persistent multi-step workflows and final verification remain incomplete. Keep PR #166 Draft/unmerged and leave `development` / `main` untouched.
