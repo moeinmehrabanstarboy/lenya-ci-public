@@ -1,23 +1,23 @@
 <?php
 
-namespace Tests\\Feature\\Ai\\Actions;
+namespace Tests\Feature\Ai\Actions;
 
-use App\\Ai\\Actions\\ActionLifecycleService;
-use App\\Ai\\Actions\\ActionsServiceProvider;
-use App\\Ai\\Actions\\ToolRegistry;
-use App\\Models\\AiConversation;
-use App\\Models\\FinancialBudget;
-use App\\Models\\Plan;
-use App\\Models\\User;
-use App\\Services\\Financial\\CreateFinancialCategory;
-use App\\Services\\Tenancy\\ProvisionPersonalTenant;
-use App\\Services\\Workspaces\\CreateBusinessWorkspace;
-use App\\Support\\Tenancy\\CurrentTenant;
-use App\\Support\\Workspaces\\CurrentWorkspace;
-use Illuminate\\Foundation\\Testing\\RefreshDatabase;
-use Illuminate\\Support\\Str;
-use Illuminate\\Validation\\ValidationException;
-use Tests\\TestCase;
+use App\Ai\Actions\ActionLifecycleService;
+use App\Ai\Actions\ActionsServiceProvider;
+use App\Ai\Actions\ToolRegistry;
+use App\Models\AiConversation;
+use App\Models\FinancialBudget;
+use App\Models\Plan;
+use App\Models\User;
+use App\Services\Financial\CreateFinancialCategory;
+use App\Services\Tenancy\ProvisionPersonalTenant;
+use App\Services\Workspaces\CreateBusinessWorkspace;
+use App\Support\Tenancy\CurrentTenant;
+use App\Support\Workspaces\CurrentWorkspace;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Str;
+use Illuminate\Validation\ValidationException;
+use Tests\TestCase;
 
 final class FinancialBudgetActionLifecycleTest extends TestCase
 {
