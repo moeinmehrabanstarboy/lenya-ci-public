@@ -61,31 +61,31 @@ return new class extends Migration
         // before the migration record was committed. Do not recreate or truncate it.
         if (! Schema::hasTable('manufacturing_wip_entries')) {
             Schema::create('manufacturing_wip_entries', function (Blueprint $table): void {
-            $table->id();
-            $table->unsignedBigInteger('tenant_id');
-            $table->unsignedBigInteger('workspace_id');
-            $table->unsignedBigInteger('production_order_id');
-            $table->string('entry_type', 24);
-            $table->decimal('quantity', 20, 4);
-            $table->decimal('unit_cost', 20, 4);
-            $table->decimal('amount', 20, 4);
-            $table->char('currency', 3);
-            $table->string('source_type', 40);
-            $table->unsignedBigInteger('source_id');
-            $table->string('idempotency_key', 100);
-            $table->char('payload_hash', 64);
-            $table->unsignedBigInteger('created_by');
-            $table->timestamp('occurred_at');
-            $table->timestamps();
+                $table->id();
+                $table->unsignedBigInteger('tenant_id');
+                $table->unsignedBigInteger('workspace_id');
+                $table->unsignedBigInteger('production_order_id');
+                $table->string('entry_type', 24);
+                $table->decimal('quantity', 20, 4);
+                $table->decimal('unit_cost', 20, 4);
+                $table->decimal('amount', 20, 4);
+                $table->char('currency', 3);
+                $table->string('source_type', 40);
+                $table->unsignedBigInteger('source_id');
+                $table->string('idempotency_key', 100);
+                $table->char('payload_hash', 64);
+                $table->unsignedBigInteger('created_by');
+                $table->timestamp('occurred_at');
+                $table->timestamps();
 
-            $table->foreign(['tenant_id', 'workspace_id'], 'mfg_wip_workspace_fk')
-                ->references(['tenant_id', 'id'])->on('workspaces')->restrictOnDelete();
-            $table->foreign(['tenant_id', 'workspace_id', 'production_order_id'], 'mfg_wip_order_fk')
-                ->references(['tenant_id', 'workspace_id', 'id'])->on('manufacturing_production_orders')->restrictOnDelete();
-            $table->foreign('created_by')->references('id')->on('users')->restrictOnDelete();
-            $table->unique(['tenant_id', 'workspace_id', 'id'], 'mfg_wip_scope_id_unique');
-            $table->unique(['tenant_id', 'workspace_id', 'idempotency_key'], 'mfg_wip_idem_unique');
-            $table->index(['tenant_id', 'workspace_id', 'production_order_id', 'entry_type'], 'mfg_wip_order_type_index');
+                $table->foreign(['tenant_id', 'workspace_id'], 'mfg_wip_workspace_fk')
+                    ->references(['tenant_id', 'id'])->on('workspaces')->restrictOnDelete();
+                $table->foreign(['tenant_id', 'workspace_id', 'production_order_id'], 'mfg_wip_order_fk')
+                    ->references(['tenant_id', 'workspace_id', 'id'])->on('manufacturing_production_orders')->restrictOnDelete();
+                $table->foreign('created_by')->references('id')->on('users')->restrictOnDelete();
+                $table->unique(['tenant_id', 'workspace_id', 'id'], 'mfg_wip_scope_id_unique');
+                $table->unique(['tenant_id', 'workspace_id', 'idempotency_key'], 'mfg_wip_idem_unique');
+                $table->index(['tenant_id', 'workspace_id', 'production_order_id', 'entry_type'], 'mfg_wip_order_type_index');
             });
         }
 
