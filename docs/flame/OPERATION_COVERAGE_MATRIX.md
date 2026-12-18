@@ -20,7 +20,7 @@ Never create an unrestricted route dispatcher, SQL executor, shell executor, or 
 - Existing route inventory records **29 route files**, **545 direct route declarations**, and **131 React pages**. These are source-level counts, not a promise that every route or page has an AI action.
 - The AI navigation allowlist currently registers **89 destinations** (75 Workspace and 14 private-account destinations).
 - Before the Shared Operations expansion, the action catalog contained 24 model-facing source-level tool keys and 3 executable writes.
-- The Shared Operations setup tranche adds five executable writes; the subsequent draft-document tranche adds two more; inventory adjustment/transfer/stocktake adds three; purchase return adds one; and three revision-checked vertical transitions add three. The current catalog is 116 distinct source-level keys and 74 executable writes; exact-head validation remains pending.
+- The Shared Operations setup tranche adds five executable writes; the subsequent draft-document tranche adds two more; inventory adjustment/transfer/stocktake adds three; purchase return adds one; and three revision-checked vertical transitions add three. The current catalog is 119 distinct source-level keys and 74 executable writes; exact-head validation remains pending.
 
 ## Domain matrix
 
@@ -402,7 +402,7 @@ The Budgets page now supports active expense-category lookup, approval-gated bud
 
 ## Exact provider inventory reconciliation — 2026-12-18
 
-The registered provider source now contains 103 distinct tool keys, of which 62 are executable writes: ActionsToolProvider 37 (29 read / 8 write); SharedOperationsActionToolProvider 22 writes; VerticalOperationsActionToolProvider 20 writes; ProjectAccountingActionToolProvider 3 writes (the fourth project create key is in ActionsToolProvider); ManufacturingActionToolProvider 4 writes; LoyaltyActionToolProvider 4 writes; PayrollActionToolProvider 2 (1 read / 1 write); PersonalFinanceReadToolProvider 1; PersonalFinancePageReadToolProvider 6; VerticalOperationsReadToolProvider 1 generic read; LoyaltyReadToolProvider 1; FormsToolProvider 1; NavigationToolProvider 1. This supersedes older catalog totals in historical checkpoint entries.
+The registered provider source now contains **119 distinct tool keys**, of which **74 are executable writes**: ActionsToolProvider 38 (29 read / 9 write); SharedOperationsActionToolProvider 22 writes; VerticalOperationsActionToolProvider 31 writes; ProjectAccountingActionToolProvider 3 writes; ManufacturingActionToolProvider 4 writes; LoyaltyActionToolProvider 4 writes; PayrollActionToolProvider 2 (1 read / 1 write); PersonalFinanceReadToolProvider 1; PersonalFinancePageReadToolProvider 6; VerticalOperationsReadToolProvider 5 (3 module summaries, 1 generic record read, 1 Gaming reports read); LoyaltyReadToolProvider 1; FormsToolProvider 1; NavigationToolProvider 1. Counts represent distinct model-facing keys, not per-user availability.
 
 
 ## Financial category configuration — 2026-12-18
@@ -441,3 +441,6 @@ Restaurant orders now support the non-terminal kitchen progression submitted →
 
 
 Gaming reports now have a bounded aggregate read for a maximum 93-day range. It requires reports.view, applies the current accessible branch, and includes financial totals only with finance.view. Player identities and individual result rows remain excluded.
+
+
+Current exact source-level count is 119 distinct tool keys / 74 executable writes. The count includes the three profile-scoped hospitality/restaurant/gaming module summaries and the Gaming aggregate reports read; older checkpoint totals are superseded by this reconciled count.
