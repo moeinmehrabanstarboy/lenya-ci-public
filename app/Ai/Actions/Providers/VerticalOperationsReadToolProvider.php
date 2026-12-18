@@ -153,6 +153,28 @@ final class VerticalOperationsReadToolProvider implements AiToolProvider
             ];
         }
 
+        if (isset($availableModules['hospitality'])) {
+            $definitions[] = [
+                'key' => 'hospitality.calendar.availability.read',
+                'description' => 'Read blocked nights for an authorized Hospitality branch across a calendar window of at most 70 days. Requires exact start/end dates and guest count. This is read-only calendar guidance, not a reservation or guarantee.',
+                'operation' => 'read',
+                'requires_approval' => false,
+                'parameters' => [
+                    'type' => 'object',
+                    'additionalProperties' => false,
+                    'required' => ['start_date', 'end_date', 'guest_count'],
+                    'properties' => [
+                        'start_date' => ['type' => 'string', 'format' => 'date'],
+                        'end_date' => ['type' => 'string', 'format' => 'date'],
+                        'guest_count' => ['type' => 'integer', 'minimum' => 1, 'maximum' => 20],
+                        'branch_name' => ['type' => 'string', 'minLength' => 1, 'maxLength' => 150],
+                        'branch_city' => ['type' => 'string', 'maxLength' => 100],
+                        'branch_province' => ['type' => 'string', 'maxLength' => 100],
+                    ],
+                ],
+            ];
+        }
+
         if (isset($availableModules['gaming'])) {
             $workspaceRole = DB::table('workspace_user')
                 ->where('tenant_id', $this->tenantContext->id())
@@ -253,6 +275,10 @@ final class VerticalOperationsReadToolProvider implements AiToolProvider
 
         if ($toolKey === 'hospitality.availability.read') {
             return $this->previewHospitalityAvailability($arguments, $trustedContext);
+        }
+
+        if ($toolKey === 'hospitality.calendar.availability.read') {
+            return $this->previewHospitalityCalendarAvailability($arguments, $trustedContext);
         }
 
         if ($toolKey === 'gaming.reports.read') {
@@ -481,6 +507,121 @@ final class VerticalOperationsReadToolProvider implements AiToolProvider
             'rates_include_amounts' => $canViewRates,
             'availability_is_snapshot' => true,
             'notice' => 'این نتیجه فقط وضعیت ظرفیت در لحظه خواندن است؛ هنگام ثبت رزرو، ظرفیت و تعرفه دوباره در سرویس اصلی بررسی می‌شوند.',
+            'privacy' => 'Guest identities, contacts, room numbers, internal selectors and booking/payment records are not returned.',
+        ];
+    }
+
+    /**
+     * @param array<string, mixed> $arguments
+     * @param array<string, mixed> $trustedContext
+     * @return array<string, mixed>
+     */
+    private function previewHospitalityCalendarAvailability(array $arguments, array $trustedContext): array
+    {
+        $allowed = [
+            'start_date', 'end_date', 'guest_count',
+            ...self::BRANCH_ARGUMENTS,
+        ];
+        foreach (array_keys($arguments) as $key) {
+            if (! is_string($key) || ! in_array($key, $allowed, true)) {
+                throw ValidationException::withMessages([
+                    'arguments' => 'فقط بازه تقویم، تعداد مهمان و فیلترهای شعبه مجاز هستند.',
+                ]);
+            }
+        }
+
+        $start = $arguments['start_date'] ?? null;
+        $end = $arguments['end_date'] ?? null;
+        $guestCount = $arguments['guest_count'] ?? null;
+        if (! is_string($start) || ! is_string($end)
+            || preg_match('/^\\d{4}-\\d{2}-\\d{2}$/D', $start) !== 1
+            || preg_match('/^\\d{4}-\\d{2}-\\d{2}$/D', $end) !== 1) {
+            throw ValidationException::withMessages([
+                'start_date' => 'تاریخ شروع و پایان باید با قالب YYYY-MM-DD ارسال شوند.',
+            ]);
+        }
+
+        try {
+            $startDate = CarbonImmutable::createFromFormat('!Y-m-d', $start);
+            $endDate = CarbonImmutable::createFromFormat('!Y-m-d', $end);
+        } catch (\\Throwable) {
+            $startDate = null;
+            $endDate = null;
+        }
+        if (! $startDate || ! $endDate
+            || $startDate->format('Y-m-d') !== $start
+            || $endDate->format('Y-m-d') !== $end
+            || $endDate->lessThan($startDate)
+            || $startDate->diffInDays($endDate) > 70) {
+            throw ValidationException::withMessages([
+                'end_date' => 'بازه تقویم باید معتبر، غیرمعکوس و حداکثر ۷۰ روز باشد.',
+            ]);
+        }
+        if (! is_int($guestCount) || $guestCount < 1 || $guestCount > 20) {
+            throw ValidationException::withMessages([
+                'guest_count' => 'تعداد مهمان باید عددی صحیح بین ۱ تا ۲۰ باشد.',
+            ]);
+        }
+
+        $branchName = $arguments['branch_name'] ?? null;
+        $branchCity = $arguments['branch_city'] ?? null;
+        $branchProvince = $arguments['branch_province'] ?? null;
+        foreach ([
+            'branch_name' => [$branchName, 150],
+            'branch_city' => [$branchCity, 100],
+            'branch_province' => [$branchProvince, 100],
+        ] as $field => [$value, $maximum]) {
+            if ($value !== null && (! is_string($value) || trim($value) === '' || mb_strlen($value) > $maximum)) {
+                throw ValidationException::withMessages([
+                    $field => 'مقدار فیلتر شعبه معتبر نیست.',
+                ]);
+            }
+        }
+        if (($branchCity !== null || $branchProvince !== null) && $branchName === null) {
+            throw ValidationException::withMessages([
+                'branch_name' => 'برای استفاده از شهر یا استان، نام دقیق شعبه را نیز وارد کنید.',
+            ]);
+        }
+
+        [$actor, $tenant, $workspace] = $this->workspaceScopeOrFail($trustedContext);
+        $this->profileAccess->assertSupportsModule($workspace, 'hospitality');
+        $branchId = $this->resolveBranchId(
+            'hospitality',
+            (int) $tenant->getKey(),
+            (int) $workspace->getKey(),
+            $actor,
+            $branchName,
+            $branchCity,
+            $branchProvince,
+        );
+
+        $calendar = $this->hospitality->calendarAvailability(
+            (int) $workspace->getKey(),
+            $branchId,
+            $actor,
+            $start,
+            $end,
+            $guestCount,
+        );
+        $resolvedBranchName = Branch::query()
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->whereKey($branchId)
+            ->value('name');
+
+        return [
+            'module' => 'hospitality',
+            'branch_name' => mb_substr((string) ($resolvedBranchName ?? ''), 0, 160, 'UTF-8'),
+            'start_date' => (string) ($calendar['startDate'] ?? $start),
+            'end_date' => (string) ($calendar['endDate'] ?? $end),
+            'guest_count' => $guestCount,
+            'blocked_dates' => array_values(array_slice(
+                is_array($calendar['blockedDates'] ?? null) ? $calendar['blockedDates'] : [],
+                0,
+                71,
+            )),
+            'calendar_is_snapshot' => true,
+            'notice' => 'این تقویم راهنمای ظرفیت در لحظه خواندن است؛ بررسی کامل اقامت و رزرو باید دوباره در سرویس اصلی انجام شود.',
             'privacy' => 'Guest identities, contacts, room numbers, internal selectors and booking/payment records are not returned.',
         ];
     }
