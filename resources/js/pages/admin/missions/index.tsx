@@ -1015,7 +1015,7 @@ export default function MissionsAdminIndex({
                                         }
                                     />
                                     مدرک الزامی است
-
+                                </label>
                                 {mission.data.mission_type === 'manual' && (
                                     <>
                                         <label className="space-y-1 text-sm">
@@ -1048,7 +1048,6 @@ export default function MissionsAdminIndex({
                                         </div>
                                     </>
                                 )}
-                                </label>
                                 <label className="space-y-1 text-sm sm:col-span-2">
                                     <span>
                                         شناسه کاربران هدف (اختیاری، با ویرگول
