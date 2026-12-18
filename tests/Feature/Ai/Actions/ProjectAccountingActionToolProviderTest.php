@@ -232,8 +232,9 @@ final class ProjectAccountingActionToolProviderTest extends TestCase
             'report_id' => $reportId,
             'limit' => 10,
         ], $context);
-        $this->assertSame('گزارش پیشرفت هفتگی', $reportDetails['summary']);
-        $this->assertSame(1, $reportDetails['items_total']);
+        $this->assertSame('گزارش پیشرفت هفتگی', $reportDetails['report']['summary']);
+        $this->assertSame(1, $reportDetails['item_total']);
+        $this->assertFalse($reportDetails['items_truncated']);
         $this->assertSame('مرحله نهایی', $reportDetails['items'][0]['stage_title']);
         $this->assertSame('25.0000', $reportDetails['items'][0]['physical_progress_percent']);
         $this->assertSame('20.0000', $reportDetails['items'][0]['financial_progress_percent']);
@@ -454,6 +455,10 @@ final class ProjectAccountingActionToolProviderTest extends TestCase
         ]);
 
         $actions = app(ActionLifecycleService::class);
+        $ledgerEntriesBeforeDraft = DB::table('ledger_entries')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->count();
         $preview = $actions->createPreview(
             'projects.valuation.draft.create',
             [
@@ -488,10 +493,9 @@ final class ProjectAccountingActionToolProviderTest extends TestCase
             'journal_entry_id' => null,
             'received_amount' => '0.0000',
         ]);
-        $this->assertSame(0, DB::table('ledger_entries')
+        $this->assertSame($ledgerEntriesBeforeDraft, DB::table('ledger_entries')
             ->where('tenant_id', $tenant->getKey())
             ->where('workspace_id', $workspace->getKey())
-            ->where('source_type', 'project_valuation')
             ->count());
 
         $cancelPreview = $actions->createPreview(
