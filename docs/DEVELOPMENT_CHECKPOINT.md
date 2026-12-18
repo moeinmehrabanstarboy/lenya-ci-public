@@ -4917,3 +4917,14 @@ All validation below ran against feature HEAD `41df52134434a293a272a589d7be479c1
 - Exact-head CI for `f9762b91...`: security audit success; SQLite tests pending/not started; MySQL 8.4 in progress at migrations. Further commits after this SHA require fresh CI. No green claim until all required checks pass.
 - At the last compare: feature branch 280 ahead / 377 behind `development` (`fac514adcd9efd83d06ef1cd3f821c55c0901e1f`). PR #166 remains Draft/open/unmerged with stale base SHA `0339f608ea3055254128e7008210a1311838a14d`. No merge/rebase; no `development` or `main` modifications.
 - Outstanding: confirm model catalog token/context fit, complete CI, continue controller/service/policy reconciliation across all 131 page modules, and implement/test the remaining safe reads and approval-gated actions. Flame visual/animation/microphone/launcher remain unchanged.
+
+
+## Flame assistant — model context and expanded page map (2026-12-18)
+
+- Active mission branch: `feature/flame-full-application-intelligence`; latest verified code/test head at update time: `040adbcee85b9e369c260a52017f8fd4c521fcee`.
+- Tool catalog defaults: 128 definitions / 96,000 bytes, with omitted-definition logging; sequential read-only calls per turn: 5. Prompt treats registered tools as authoritative and preserves approval boundaries.
+- ApplicationCapabilityContextProvider supplies scoped private/Workspace metadata and authorized page keys/labels only.
+- NavigationTargetRegistry expanded to 85 destinations (74 Workspace + 11 private account), filtered by permission, Workspace profile and branch access. Added Store orders/customers/suppliers/reports/purchase-payments; Operations catalog/parties/cash register/POS; Payroll components/time entries/corrections/contract revisions; and three vertical report destinations.
+- Exact-head validation at 040adbcee85b9e369c260a52017f8fd4c521fcee: tests pending, security pending, MySQL 8.4 in progress. Previous SHA success does not validate this latest change.
+- Feature branch diverged from development by 293 ahead / 377 behind at last compare; development `fac514adcd9efd83d06ef1cd3f821c55c0901e1f`. PR #166 remains Draft/unmerged and has stale base SHA `0339f608ea3055254128e7008210a1311838a14d`. No rebase/merge; no development/main modifications.
+- Remaining: exact CI and browser/static checks, model context-window validation, and controller/service/policy audit for the 131-page baseline. Navigation destination mapping is not the same as read/write feature completion.
