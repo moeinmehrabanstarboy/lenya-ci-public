@@ -259,7 +259,7 @@ ApplicationCapabilityContextProvider contributes the current account/Workspace's
 
 ## Authorized navigation map expansion — 2026-12-18
 
-The page map now contains 75 Workspace destinations and 11 private-account destinations. The additions cover Store orders/customers/suppliers/reports/purchase payments, Operations catalog/parties/cash register/POS, Payroll components/time entries/corrections/contract revisions, and the three vertical report pages. Navigation targets are filtered by workspace permission and active profile; branch pages resolve a branch via the existing vertical access service. A page target is not a data or write capability.
+The page map now contains 75 Workspace destinations and 14 private-account destinations (89 total), including the profile, appearance and security navigation-only destinations. The additions cover Store orders/customers/suppliers/reports/purchase payments, Operations catalog/parties/cash register/POS, Payroll components/time entries/corrections/contract revisions, and the three vertical report pages. Navigation targets are filtered by workspace permission and active profile; branch pages resolve a branch via the existing vertical access service. A page target is not a data or write capability.
 
 
 ## Operations party directory read — 2026-12-18
@@ -277,7 +277,7 @@ The page map now contains 75 Workspace destinations and 11 private-account desti
 `loyalty.overview.read` calls `LoyaltyService::assistantOverview` after the active Workspace/tenant/profile and `operations.view` checks. It returns bounded program, tier, reward, campaign and aggregate analytics only. The underlying service repeats existing membership and WorkspaceWideAccess checks. The model never receives member identity/contact data, individual balances, member number, party/membership IDs or the raw detailed Loyalty dashboard payload. Member pages remain only navigation targets and are not an AI data capability.
 
 
-The 86-destination navigation map now includes the Loyalty dashboard page when the Workspace profile supports Operations and the user has `operations.view`. Individual Loyalty member details remain excluded from assistant data access.
+The 89-destination navigation map now includes the Loyalty dashboard page when the Workspace profile supports Operations and the user has `operations.view`. Individual Loyalty member details remain excluded from assistant data access.
 
 
 ## Restaurant reservation AI serializer regression — 2026-12-18
