@@ -11,6 +11,7 @@ use App\Models\Workspace;
 use App\Services\Audit\ListWorkspaceAuditEvents;
 use App\Services\Financial\BuildFinancialReport;
 use App\Services\Financial\FinancialDocumentService;
+use App\Services\Financial\ChequeManagementService;
 use App\Services\Financial\ListWorkspaceBudgets;
 use App\Services\Manufacturing\ManufacturingService;
 use App\Services\Operations\SharedOperationsService;
@@ -41,6 +42,7 @@ final class ActionsToolProvider implements ExecutableAiToolProvider
         private readonly BuildFinancialReport $financialReports,
         private readonly ListWorkspaceBudgets $workspaceBudgets,
         private readonly FinancialDocumentService $financialDocuments,
+        private readonly ChequeManagementService $chequeManagement,
         private readonly ListWorkspaceAuditEvents $workspaceAuditEvents,
         private readonly BuildVerticalOperationalReport $verticalReports,
         private readonly ManufacturingService $manufacturing,
@@ -884,6 +886,72 @@ final class ActionsToolProvider implements ExecutableAiToolProvider
                             ],
                         ],
                         'draft_periods_available' => ['type' => 'integer', 'minimum' => 0, 'maximum' => 12],
+                    ],
+                ],
+            ],
+            [
+                'key' => 'finance.cheques.summary.read',
+                'version' => '1.0.0',
+                'description' => 'Read a privacy-preserving aggregate of cheque records in the authorized Workspace/branch scope. ChequeManagementService enforces cheques.view and branch/payroll-cheque visibility. Output includes counts by direction/status and sampled due-date buckets only; cheque numbers, bank/party names, account IDs, amounts, references and notes are excluded.',
+                'operation' => 'read',
+                'permissions' => ['cheques.view'],
+                'scope' => 'workspace',
+                'sensitivity' => 'financial_operational',
+                'requires_approval' => false,
+                'timeout_ms' => 15_000,
+                'rate_limit_per_minute' => 8,
+                'idempotency' => 'not_required',
+                'input_schema' => [
+                    'type' => 'object',
+                    'additionalProperties' => false,
+                    'required' => [],
+                    'properties' => [],
+                ],
+                'output_schema' => [
+                    'type' => 'object',
+                    'additionalProperties' => false,
+                    'required' => ['workspace_name', 'total_records', 'sampled_records', 'truncated', 'by_direction', 'by_status', 'due_buckets'],
+                    'properties' => [
+                        'workspace_name' => ['type' => 'string', 'maxLength' => 180],
+                        'total_records' => ['type' => 'integer', 'minimum' => 0],
+                        'sampled_records' => ['type' => 'integer', 'minimum' => 0, 'maximum' => 25],
+                        'truncated' => ['type' => 'boolean'],
+                        'by_direction' => [
+                            'type' => 'array',
+                            'maxItems' => 5,
+                            'items' => [
+                                'type' => 'object',
+                                'additionalProperties' => false,
+                                'required' => ['direction', 'count'],
+                                'properties' => [
+                                    'direction' => ['type' => 'string', 'maxLength' => 24],
+                                    'count' => ['type' => 'integer', 'minimum' => 0],
+                                ],
+                            ],
+                        ],
+                        'by_status' => [
+                            'type' => 'array',
+                            'maxItems' => 12,
+                            'items' => [
+                                'type' => 'object',
+                                'additionalProperties' => false,
+                                'required' => ['status', 'count'],
+                                'properties' => [
+                                    'status' => ['type' => 'string', 'maxLength' => 32],
+                                    'count' => ['type' => 'integer', 'minimum' => 0],
+                                ],
+                            ],
+                        ],
+                        'due_buckets' => [
+                            'type' => 'object',
+                            'additionalProperties' => false,
+                            'required' => ['overdue', 'due_within_7_days', 'later'],
+                            'properties' => [
+                                'overdue' => ['type' => 'integer', 'minimum' => 0],
+                                'due_within_7_days' => ['type' => 'integer', 'minimum' => 0],
+                                'later' => ['type' => 'integer', 'minimum' => 0],
+                            ],
+                        ],
                     ],
                 ],
             ],
@@ -1875,6 +1943,7 @@ final class ActionsToolProvider implements ExecutableAiToolProvider
             'store.inventory.read', 'operations.inventory.read' => $this->previewWorkspaceInventory($trustedContext),
             'workspace.tax.submissions.read' => $this->previewWorkspaceTaxSubmissions($trustedContext),
             'workspace.payroll.runs.read' => $this->previewWorkspacePayrollRuns($trustedContext),
+            'finance.cheques.summary.read' => $this->previewFinanceChequeSummary($trustedContext),
             'workspace.payroll.time.entries.summary.read' => $this->previewWorkspacePayrollTimeEntries($trustedContext),
             'workspace.branches.read' => $this->previewWorkspaceBranches($trustedContext),
             'workspace.branch.staff.read' => $this->previewWorkspaceBranchStaff($arguments, $trustedContext),
@@ -2756,6 +2825,54 @@ final class ActionsToolProvider implements ExecutableAiToolProvider
             'by_type' => $byType,
             'by_status' => $byStatus,
             'draft_periods_available' => min(12, count($data['periods'] ?? [])),
+        ];
+    }
+
+    /** @param array<string, mixed> $trustedContext
+     * @return array<string, mixed>
+     */
+    private function previewFinanceChequeSummary(array $trustedContext): array
+    {
+        [$actor, , $workspace] = $this->trustedModels($trustedContext);
+        $this->assertCurrentWorkspace($workspace);
+
+        $data = $this->chequeManagement->pageData(
+            (int) $workspace->getKey(),
+            $actor,
+            ['page' => 1, 'per_page' => 25],
+        );
+        $cheques = collect($data['cheques'] ?? []);
+        $today = today()->toDateString();
+        $nextWeek = today()->addDays(7)->toDateString();
+
+        return [
+            'workspace_name' => (string) $workspace->name,
+            'total_records' => (int) data_get($data, 'pagination.total', 0),
+            'sampled_records' => $cheques->count(),
+            'truncated' => (int) data_get($data, 'pagination.total', 0) > $cheques->count(),
+            'by_direction' => $cheques
+                ->groupBy(static fn (array $cheque): string => (string) ($cheque['direction'] ?? 'unknown'))
+                ->map(static fn ($group, string $direction): array => [
+                    'direction' => mb_substr($direction, 0, 24, 'UTF-8'),
+                    'count' => $group->count(),
+                ])
+                ->values()
+                ->all(),
+            'by_status' => $cheques
+                ->groupBy(static fn (array $cheque): string => (string) ($cheque['status'] ?? 'unknown'))
+                ->map(static fn ($group, string $status): array => [
+                    'status' => mb_substr($status, 0, 32, 'UTF-8'),
+                    'count' => $group->count(),
+                ])
+                ->values()
+                ->all(),
+            'due_buckets' => [
+                'overdue' => $cheques->filter(static fn (array $cheque): bool => (string) ($cheque['due_date'] ?? '') !== ''
+                    && (string) $cheque['due_date'] < $today)->count(),
+                'due_within_7_days' => $cheques->filter(static fn (array $cheque): bool => (string) ($cheque['due_date'] ?? '') >= $today
+                    && (string) ($cheque['due_date'] ?? '') <= $nextWeek)->count(),
+                'later' => $cheques->filter(static fn (array $cheque): bool => (string) ($cheque['due_date'] ?? '') > $nextWeek)->count(),
+            ],
         ];
     }
 
