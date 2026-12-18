@@ -159,6 +159,8 @@ void test('assistant workspace participates in the shared shell instead of cover
     assert.match(rootRule, /position:\s*relative/);
     assert.doesNotMatch(rootRule, /position:\s*fixed/);
     assert.doesNotMatch(aiExperienceStyles, /body:has\(\.lenya-ai-experience\)\s*\{\s*overflow:\s*hidden/);
+    assert.doesNotMatch(aiExperienceStyles, /:root:has\(\.lenya-ai-experience\)/);
+    assert.doesNotMatch(aiExperienceStyles, /body:has\(\.lenya-ai-experience\)/);
 });
 
 void test('secondary workspace and assistant navigation stay inside the Inertia router', () => {

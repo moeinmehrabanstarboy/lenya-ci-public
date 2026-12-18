@@ -1,21 +1,5 @@
-:root:has(.lenya-ai-experience) {
-    color-scheme: dark;
-}
-
-html:has(.lenya-ai-experience),
-body:has(.lenya-ai-experience),
-body:has(.lenya-ai-experience) #app {
-    width: 100%;
-    min-width: 0;
-    min-height: 100%;
-    margin: 0;
-}
-
-body:has(.lenya-ai-experience) {
-    overflow-x: hidden;
-}
-
 .lenya-ai-experience {
+    color-scheme: dark;
     --background: #071025;
     --foreground: #edf3ff;
     --card: #0b1733;
