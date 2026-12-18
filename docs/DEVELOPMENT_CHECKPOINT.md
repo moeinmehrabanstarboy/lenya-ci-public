@@ -109,3 +109,14 @@
 - Local PHP migration, frontend contract suite, TypeScript check, build, and browser validation remain outstanding.
 - Main last observed at `0339f608ea3055254128e7008210a1311838a14d`; unchanged. No merge.
 - AI/Flame files were not included in the changed-file set.
+
+
+## Local announcement migration / blank-page resilience — 2026-12-18
+
+- Starting development HEAD: `67c02b5d41679ec2c728c9ac3d76f6de99a4c6b8`; main observed as `0339f608ea3055254128e7008210a1311838a14d`.
+- Root-cause evidence: global Inertia shared props queried `platform_announcement_user` unconditionally for every authenticated request. A local database missing the new migration therefore returned a server error before the admin announcement page could render; the admin index also queried announcement tables directly.
+- Added schema readiness checks to global announcement props and the admin announcement index. If either announcement table is absent, global props safely return an empty notification state and the admin page renders an explicit migration instruction instead of a blank 500 page. Publishing is disabled until schema is ready.
+- Extended announcement contract test to assert schema guards and the setup-required UI.
+- Changed files: `app/Http/Middleware/HandleInertiaRequests.php`, `app/Http/Controllers/Growth/PlatformAnnouncementController.php`, `resources/js/pages/admin/growth/announcements/index.tsx`, `tests/Frontend/Announcements/contract.test.mjs`, and this checkpoint.
+- Tests/build/browser were not executable from this GitHub-only environment; no passing result is claimed. Run frontend contracts, PHP tests, typecheck and build in CI/local.
+- AI/Flame untouched. Work remains on `development`; `main` unchanged; no merge.

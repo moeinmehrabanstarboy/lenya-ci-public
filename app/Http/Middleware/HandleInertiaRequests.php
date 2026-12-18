@@ -10,6 +10,7 @@ use App\Support\Workspaces\WorkspacePermission;
 use App\Support\Workspaces\WorkspaceProfileCatalog;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Schema;
 use Inertia\Middleware;
 
 class HandleInertiaRequests extends Middleware
@@ -478,6 +479,9 @@ class HandleInertiaRequests extends Middleware
                 ])->values()
             : collect();
 
+        $announcementTablesReady = Schema::hasTable('platform_announcements')
+            && Schema::hasTable('platform_announcement_user');
+
         return [
             ...parent::share($request),
             'name' => config('app.name'),
@@ -485,7 +489,7 @@ class HandleInertiaRequests extends Middleware
             'growth' => [
                 'isPlatformAdmin' => $isGrowthPlatformAdmin,
             ],
-            'announcements' => fn () => $user ? [
+            'announcements' => fn () => $user && $announcementTablesReady ? [
                 'unreadCount' => DB::table('platform_announcement_user')->where('user_id', $user->getKey())->whereNull('read_at')->count(),
                 'recent' => DB::table('platform_announcement_user as recipient')
                     ->join('platform_announcements as announcement', 'announcement.id', '=', 'recipient.announcement_id')

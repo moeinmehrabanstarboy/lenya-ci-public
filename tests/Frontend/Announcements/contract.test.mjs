@@ -5,11 +5,13 @@ import { readFile } from 'node:fs/promises';
 const read = (path) => readFile(new URL(path, import.meta.url), 'utf8');
 
 test('platform announcement publishing is admin-gated and batched', async () => {
-    const [routes, controller, middleware, migration] = await Promise.all([
+    const [routes, controller, middleware, migration, inertia, page] = await Promise.all([
         read('../../../routes/growth.php'),
         read('../../../app/Http/Controllers/Growth/PlatformAnnouncementController.php'),
         read('../../../app/Http/Middleware/EnsureGrowthPlatformAdmin.php'),
         read('../../../database/migrations/2026_12_18_010000_create_platform_announcements_tables.php'),
+        read('../../../app/Http/Middleware/HandleInertiaRequests.php'),
+        read('../../../resources/js/pages/admin/growth/announcements/index.tsx'),
     ]);
     assert.match(routes, /PlatformAnnouncementController::class, 'index'/);
     assert.match(routes, /PlatformAnnouncementController::class, 'store'/);
@@ -18,6 +20,9 @@ test('platform announcement publishing is admin-gated and batched', async () => 
     assert.match(controller, /chunkById\(500/);
     assert.match(controller, /platform_announcement_user/);
     assert.match(migration, /unique\(\['announcement_id', 'user_id'\]\)/);
+    assert.match(inertia, /Schema::hasTable\('platform_announcement_user'\)/);
+    assert.match(controller, /'setupRequired' => ! \$tablesReady/);
+    assert.match(page, /php artisan migrate/);
 });
 
 test('user inbox exposes per-user read state and navigation indicators', async () => {

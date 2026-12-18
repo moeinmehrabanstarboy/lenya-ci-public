@@ -8,6 +8,7 @@ use App\Models\User;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Schema;
 use Inertia\Inertia;
 use Inertia\Response;
 
@@ -15,9 +16,18 @@ final class PlatformAnnouncementController extends Controller
 {
     public function index(): Response
     {
+        $tablesReady = Schema::hasTable('platform_announcements')
+            && Schema::hasTable('platform_announcement_user');
+
         return Inertia::render('admin/growth/announcements/index', [
-            'announcements' => PlatformAnnouncement::query()->with('creator:id,name')->withCount('recipients')->orderByDesc('created_at')->paginate(12),
-            'stats' => ['announcements' => PlatformAnnouncement::query()->count(), 'users' => User::query()->count()],
+            'announcements' => $tablesReady
+                ? PlatformAnnouncement::query()->with('creator:id,name')->withCount('recipients')->orderByDesc('created_at')->paginate(12)
+                : ['data' => [], 'links' => [], 'total' => 0],
+            'stats' => [
+                'announcements' => $tablesReady ? PlatformAnnouncement::query()->count() : 0,
+                'users' => User::query()->count(),
+            ],
+            'setupRequired' => ! $tablesReady,
         ]);
     }
 

@@ -1,5 +1,5 @@
 import { Head, router, useForm } from '@inertiajs/react';
-import { BellRing, Megaphone, Send, Users } from 'lucide-react';
+import { AlertTriangle, BellRing, Megaphone, Send, Users } from 'lucide-react';
 import { type FormEvent } from 'react';
 
 import { Button } from '@/components/ui/button';
@@ -10,9 +10,10 @@ type Announcement = { id: number; title: string; body: string; created_at: strin
 type Props = {
     announcements: { data: Announcement[]; links: { url: string | null; label: string; active: boolean }[]; total: number };
     stats: { announcements: number; users: number };
+    setupRequired: boolean;
 };
 
-export default function AdminAnnouncementsIndex({ announcements, stats }: Props) {
+export default function AdminAnnouncementsIndex({ announcements, stats, setupRequired }: Props) {
     const form = useForm({ title: '', body: '' });
     function submit(event: FormEvent) {
         event.preventDefault();
@@ -23,6 +24,7 @@ export default function AdminAnnouncementsIndex({ announcements, stats }: Props)
         <AppLayout breadcrumbs={[{ title: 'مدیریت اعلانات', href: '/admin/growth/announcements' }]}>
             <Head title="مدیریت اعلانات" />
             <div className="mx-auto max-w-6xl space-y-6" dir="rtl">
+                {setupRequired && <div role="alert" className="flex items-start gap-3 rounded-2xl border border-amber-500/40 bg-amber-500/10 p-4 text-sm leading-7"><AlertTriangle className="mt-1 size-5 shrink-0 text-amber-600" /><div><strong className="block">پایگاه داده اعلان‌ها هنوز آماده نیست</strong><span>برای فعال‌شدن این بخش، در پوشه پروژه دستور </span><code dir="ltr" className="rounded bg-background px-2 py-1">php artisan migrate</code><span> را اجرا کنید؛ سپس صفحه را تازه‌سازی کنید.</span></div></div>}
                 <section className="rounded-[1.7rem] border bg-card p-6 shadow-sm sm:p-8">
                     <div className="flex items-center gap-3"><span className="flex size-12 items-center justify-center rounded-2xl bg-primary/10 text-primary"><Megaphone className="size-6" /></span><div><p className="text-xs font-bold text-primary">PLATFORM COMMUNICATION</p><h1 className="mt-1 text-2xl font-black">مدیریت اعلانات</h1><p className="mt-1 text-sm text-muted-foreground">ارسال اطلاعیه متنی به صندوق اعلانات همه کاربران.</p></div></div>
                     <div className="mt-6 grid gap-3 sm:grid-cols-2">
@@ -34,7 +36,7 @@ export default function AdminAnnouncementsIndex({ announcements, stats }: Props)
                     <form onSubmit={submit} className="space-y-4">
                         <div><label htmlFor="announcement-title" className="mb-2 block text-sm font-bold">عنوان اعلان</label><input id="announcement-title" value={form.data.title} onChange={(event) => form.setData('title', event.target.value)} maxLength={180} required className="h-12 w-full rounded-xl border bg-background px-4 text-sm outline-none focus:border-primary focus:ring-2 focus:ring-primary/15" placeholder="مثلاً: به‌روزرسانی جدید لنیا" />{form.errors.title && <p className="mt-1 text-xs text-destructive">{form.errors.title}</p>}</div>
                         <div><label htmlFor="announcement-body" className="mb-2 block text-sm font-bold">متن اعلان</label><textarea id="announcement-body" value={form.data.body} onChange={(event) => form.setData('body', event.target.value)} maxLength={5000} required rows={5} className="w-full resize-y rounded-xl border bg-background p-4 text-sm leading-7 outline-none focus:border-primary focus:ring-2 focus:ring-primary/15" placeholder="متن اطلاعیه را بنویس..." /><div className="mt-1 flex justify-between text-xs text-muted-foreground"><span>{form.errors.body ?? ''}</span><span>{form.data.body.length.toLocaleString('fa-IR')} / ۵۰۰۰</span></div></div>
-                        <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl bg-muted/60 p-3 text-xs text-muted-foreground"><span>این اعلان برای همه حساب‌های کاربری ارسال می‌شود و در صندوق هر نفر باقی می‌ماند.</span><Button type="submit" disabled={form.processing || form.data.title.trim().length < 3 || form.data.body.trim().length < 5} className="gap-2"><Send className="size-4" />{form.processing ? 'در حال ارسال...' : 'ارسال به همه کاربران'}</Button></div>
+                        <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl bg-muted/60 p-3 text-xs text-muted-foreground"><span>این اعلان برای همه حساب‌های کاربری ارسال می‌شود و در صندوق هر نفر باقی می‌ماند.</span><Button type="submit" disabled={setupRequired || form.processing || form.data.title.trim().length < 3 || form.data.body.trim().length < 5} className="gap-2"><Send className="size-4" />{form.processing ? 'در حال ارسال...' : 'ارسال به همه کاربران'}</Button></div>
                     </form>
                 </CardContent></Card>
                 <section className="space-y-3"><div className="flex items-center justify-between"><h2 className="text-lg font-black">سوابق ارسال</h2><span className="text-xs text-muted-foreground">{announcements.total.toLocaleString('fa-IR')} مورد</span></div>
