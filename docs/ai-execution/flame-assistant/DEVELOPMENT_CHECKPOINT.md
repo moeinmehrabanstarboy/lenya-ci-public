@@ -660,3 +660,14 @@ The focused mission checkpoint is now maintained at \`docs/ai-execution/flame-as
 - Latest exact-head CI: security audit success; SQLite workflow pending/not started; MySQL 8.4 in progress at migration step. Do not mark as green yet.
 - Feature branch is 280 ahead / 377 behind development; PR #166 stays Draft and unmerged. Do not rebase or merge. Development and main remain untouched.
 - Remaining: validate actual tool payload against Ollama context window, complete CI, continue page-by-page audit of 131 React page modules and add safe missing data/actions.
+
+
+## Flame full application intelligence — page map expansion (2026-12-18)
+
+- Code/test SHA: `040adbcee85b9e369c260a52017f8fd4c521fcee`.
+- NavigationTargetRegistry now exposes 74 Workspace destinations + 11 private-account destinations (85 total), with role/permission and active-profile checks; branch destinations use branch access services.
+- Added Store orders/customers/suppliers/reports/purchase-payments, Operations catalog/parties/cash-register/POS, Payroll components/time-entries/corrections/contract-revisions, and Hospitality/Restaurant/Gaming reports.
+- ApplicationCapabilityContextProvider passes only the target keys/labels and limited non-sensitive Workspace information to the model. The context carries no URL or internal identifier.
+- Exact-head CI for 040adbcee85b9e369c260a52017f8fd4c521fcee: tests pending, security pending, MySQL 8.4 in progress. No green claim.
+- Feature branch remains 293 ahead / 377 behind development; PR #166 Draft/unmerged. Do not merge/rebase or modify development/main.
+- Remaining: exact CI, verify Ollama context fit, and continue auditing all 131 pages for actual read/write operation coverage; high-risk financial/security/legal/external side effects remain controlled.
