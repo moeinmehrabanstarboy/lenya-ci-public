@@ -947,7 +947,7 @@ class GamingCenterService
         $tariffs = DB::table('gaming_tariffs')
             ->where('tenant_id', $tenant->getKey())
             ->where('workspace_id', $workspace->getKey())
-            ->where('is_active', true)
+            ->when(! $canManage, fn ($query) => $query->where('is_active', true))
             ->where(function ($query) use ($branch): void {
                 $query->whereNull('branch_id')->orWhere('branch_id', $branch->id);
             })
