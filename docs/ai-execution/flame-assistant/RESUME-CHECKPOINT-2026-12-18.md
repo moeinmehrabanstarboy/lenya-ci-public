@@ -1,6 +1,6 @@
 # Flame Full Application Intelligence — Resume Checkpoint
 
-**Updated:** 2026-12-18 01:45 UTC  
+**Updated:** 2026-12-18 (latest implementation checkpoint)  
 **Repository:** `moeinmehrabanstarboy/lenya-ci-public`  
 **Work branch:** `feature/flame-full-application-intelligence`  
 **Exact feature HEAD at prior checkpoint:** `5c136aaee2c4ceb810f40774e824cc47bae3dba8`  
@@ -95,3 +95,21 @@ Five read-only tools now cover the personal-finance Accounts, Transactions, Budg
 - Previously observed `development`: `5a5f39fe09a21e52eff15ad834e8271422e527cb`; `main`: `0339f608ea3055254128e7008210a1311838a14d`.
 - Previous compare: 462 ahead / 419 behind, diverged at `0339f608ea3055254128e7008210a1311838a14d`. Recheck before next code tranche.
 - PR #166 remains Draft/unmerged. Neither `development` nor `main` was modified.
+
+
+## Personal finance calendar implementation and tests
+
+- `52262c856d29acee0509630b6737672926edfab3` — add owner-scoped `personal.finance.calendar.read` to `PersonalFinancePageReadToolProvider`.
+- `fcec244fedf7247086670f7dba92cf105396f613` — add `PersonalFinancePageReadToolTest` for private-only discovery, owner scope, bounded/read-only response and Tenant-context restoration. Tests are authored but not run, per requested end-of-work verification sequence.
+- Updated `ACTION_CATALOG.md`, `OPERATION_COVERAGE_MATRIX.md` and `PAGE_CAPABILITY_INVENTORY.md`; catalog count is now 96 source-level keys / 58 writes. Personal Finance now has bounded reads for all eight page families (dashboard summary, accounts, transactions, budgets, goals, recurring, calendar and reports summary). This is read coverage only, not CRUD completion.
+- Current calendar behavior: Solar Hijri current month; maximum 100 transactions, 100 active goal deadlines and 100 active budget boundaries; 300 combined. No mutation, internal record IDs, account selectors or payment references.
+
+## Outstanding work remains
+
+1. Dedicated owner-scoped personal-finance preview/approval lifecycle for safe non-ledger writes (accounts, budgets, goals, recurring), with actor ownership, snapshots, expiry, idempotency, append-only audit, locking and replay protection.
+2. Full route/controller/service/policy audit and operation mapping for all 131 page modules. Current inventory is a baseline; most pages remain partial or unaudited.
+3. Durable dependent workflow parent/step persistence with independent approvals and per-step reauthorization.
+4. Final full SQLite + MySQL 8.4, migrations, PHP/static, frontend build/contracts, browser/action lifecycle and security checks after implementation is complete.
+
+- Last observed feature implementation commit: `fcec244fedf7247086670f7dba92cf105396f613`.
+- `development` and `main` remain untouched; PR #166 remains Draft and unmerged. Branch divergence must be rechecked before subsequent work.
