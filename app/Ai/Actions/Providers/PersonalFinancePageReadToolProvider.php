@@ -4,9 +4,7 @@ namespace App\Ai\Actions\Providers;
 
 use App\Ai\Contracts\AiToolProvider;
 use App\Models\FinancialAccount;
-use App\Models\FinancialBudget;
 use App\Models\LedgerEntry;
-use App\Models\PersonalSavingGoal;
 use App\Models\Tenant;
 use App\Models\User;
 use App\Models\Workspace;
@@ -91,6 +89,7 @@ final class PersonalFinancePageReadToolProvider implements AiToolProvider
                             ->limit(100)
                             ->get(['name', 'type', 'currency', 'is_active'])
                             ->map(fn (FinancialAccount $account): array => [
+                                'selector_id' => (int) $account->getKey(),
                                 'name' => (string) $account->name,
                                 'type' => (string) $account->type,
                                 'currency' => (string) $account->currency,
@@ -137,8 +136,8 @@ final class PersonalFinancePageReadToolProvider implements AiToolProvider
     private function recurringRead(User $actor): array
     {
         $data = $this->recurring->pageData($actor);
-        $rules = array_slice(is_array($data['rules'] ?? null) ? $data['rules'] : [], 0, 100);
-        $occurrences = array_slice(is_array($data['occurrences'] ?? null) ? $data['occurrences'] : [], 0, 100);
+        $rules = collect($data['rules'] ?? [])->take(100)->all();
+        $occurrences = collect($data['occurrences'] ?? [])->take(100)->all();
 
         return [
             'module' => 'personal_finance',
