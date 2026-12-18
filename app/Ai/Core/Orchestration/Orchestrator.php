@@ -187,6 +187,16 @@ class Orchestrator
 
             $definition = $definitionByKey[$toolKey];
             $requiresApproval = (bool) $definition['requires_approval'];
+
+            if ($writePreviewCalls > 0 && in_array($toolKey, ['forms.draft.create', 'navigation.open'], true)) {
+                $messages[] = [
+                    'role' => 'user',
+                    'content' => 'Pending write previews are already prepared. Do not mix a form draft or navigation handoff into this action-preview response. Summarize the pending previews and explain that dependent steps must wait for approval and execution.',
+                ];
+                $toolsEnabled = false;
+
+                continue;
+            }
             $isReadOnly = ($definition['operation'] ?? null) === 'read' && ! $requiresApproval;
 
             if ($isReadOnly) {
