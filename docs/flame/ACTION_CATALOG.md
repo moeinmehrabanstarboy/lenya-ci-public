@@ -24,8 +24,8 @@ This catalog records the tool definitions found in the current provider source f
 - `ManufacturingActionToolProvider`: **12** approved configuration, draft and production-order workflow writes.
 - `LoyaltyActionToolProvider`: **4** approved tier/reward/draft-campaign writes.
 - `PayrollActionToolProvider`: **2** definitions (1 read, 1 approved write).
-- Read/context providers add 3 profile-scoped vertical module summaries, 1 generic vertical-record read, 7 private personal-finance reads, 5 bounded Workspace financial reads (posted ledger details, bank reconciliation aggregates, privacy-minimized payables/receivables summaries, and cost-center directory), 1 scoped Data Exchange status read, 1 Webhook delivery summary read, 1 SMS delivery summary read, 1 API-token lifecycle summary read, 1 Loyalty aggregate read, 1 bounded Gaming reports read, 1 form-draft tool and 1 navigation tool.
-- Total distinct source-level model-facing keys after the API-token status-read tranche: **148**; 94 are approval-gated business write definitions. The configured default catalog cap is 192 definitions / 192,000 bytes; actual per-user lists remain permission/profile filtered. `forms.draft.create` is a temporary data-collection draft, not an executable business write. The conversation-level list is filtered dynamically and the model tool list has a configurable maximum.
+- Read/context providers add 3 profile-scoped vertical module summaries, 1 generic vertical-record read, 7 private personal-finance reads, 5 bounded Workspace financial reads (posted ledger details, bank reconciliation aggregates, privacy-minimized payables/receivables summaries, and cost-center directory), 1 scoped Data Exchange status read, 1 Webhook delivery summary read, 1 SMS delivery summary read, 1 API-token lifecycle summary read, 1 Loyalty aggregate read, 1 bounded Gaming reports read, 1 Hospitality availability read, 1 form-draft tool and 1 navigation tool.
+- Total distinct source-level model-facing keys after the Hospitality availability-read tranche: **149**; 94 are approval-gated business write definitions. The configured default catalog cap is 192 definitions / 192,000 bytes; actual per-user lists remain permission/profile filtered. `forms.draft.create` is a temporary data-collection draft, not an executable business write. The conversation-level list is filtered dynamically and the model tool list has a configurable maximum.
 - `ToolRegistry` is the validated lifecycle registry for executable tools. `AiExtensionRegistry` supplies the broader model-facing catalog, including read-only, navigation and form-draft providers. They serve different parts of the runtime and should not be treated as interchangeable.
 
 ## Workspace ActionProvider definitions
@@ -600,3 +600,11 @@ The read-only tool `integrations.sms.delivery.summary.read` calls `SmsService::a
 - Token names, prefixes, scopes, one-time secrets, hashes, token/user/tenant/workspace IDs, creator details and per-token records are never returned.
 - This is status-only. Token issuance, one-time secret display, rotation and revocation remain user-controlled. No API credential is ever created or changed by this reader.
 - Regression coverage verifies lifecycle counts, 30-day windows, secret/identifier exclusion, active tenant membership, role filtering and the reader's refusal to execute writes.
+
+
+## Hospitality room availability read — 2026-12-18
+
+- Added `hospitality.availability.read` to `VerticalOperationsReadToolProvider`. It is exposed only for active Hospitality-profile workspaces with an accessible branch and delegates to `HospitalityService::availability`.
+- The query requires an exact arrival/departure window (maximum 31 nights) and guest count (1–20). An optional room-type selector must come from the authorized branch's `vertical.records.read` → `room_types` result. Branch selection is resolved by exact branch name and disambiguation; the domain service independently rechecks access.
+- The result is aggregated by room type and does not return room numbers, room IDs, reservation identifiers, guest information, or payment/ledger records. Rate labels and policy limits are returned; nightly amounts are included only when the actor also has `finance.view`.
+- Availability is a point-in-time read, not a reservation or guarantee. The domain service remains authoritative and must recheck availability and rate coverage during any later reservation workflow. The new reader cannot create, change or cancel a reservation.
