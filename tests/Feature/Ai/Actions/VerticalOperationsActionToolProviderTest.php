@@ -432,7 +432,7 @@ final class VerticalOperationsActionToolProviderTest extends TestCase
         $this->assertSame($groupId, $modifierRecord['group_selector_id']);
 
         $groupStatusAction = $lifecycle->createPreview(
-            'restaurant.menu_modifier.transition',
+            'restaurant.menu_state.transition',
             ['subject_type' => 'modifier_group', 'subject_id' => $groupId, 'expected_revision' => $groupRecord['revision'], 'next_status' => 'inactive'],
             'restaurant-modifier-group-status-0001',
             $context,
@@ -443,7 +443,7 @@ final class VerticalOperationsActionToolProviderTest extends TestCase
         $this->assertDatabaseHas('restaurant_modifier_groups', ['id' => $groupId, 'status' => 'inactive', 'revision' => $groupRecord['revision'] + 1]);
 
         $modifierStatusAction = $lifecycle->createPreview(
-            'restaurant.menu_modifier.transition',
+            'restaurant.menu_state.transition',
             ['subject_type' => 'modifier', 'subject_id' => $modifierId, 'expected_revision' => $modifierRecord['revision'], 'next_status' => 'unavailable'],
             'restaurant-modifier-status-0001',
             $context,
