@@ -13,6 +13,14 @@ final class AiActionWorkflow extends Model
 
     protected $guarded = [];
 
+    protected function casts(): array
+    {
+        return [
+            'completed_at' => 'immutable_datetime',
+            'cancelled_at' => 'immutable_datetime',
+        ];
+    }
+
     public function user(): BelongsTo
     {
         return $this->belongsTo(User::class);
