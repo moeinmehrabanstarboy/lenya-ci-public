@@ -142,6 +142,58 @@ class RewardRedemptionServiceTest extends TestCase
         $this->assertSame(0, app(EntitlementService::class)->snapshotForTenant($tenant)['features']['business_workspaces']['limit']);
     }
 
+    public function test_reward_can_grant_any_active_plan_with_valid_entitlements(): void
+    {
+        [$user, , $baseReward] = $this->fixture();
+
+        $targetPlan = Plan::query()->create([
+            'code' => 'professional-'.str()->lower(str()->random(6)),
+            'name' => 'Professional',
+            'level' => 30,
+            'is_active' => true,
+            'is_published' => true,
+            'sort_order' => 30,
+            'price_amount' => 0,
+            'yearly_price_amount' => 0,
+            'price_currency' => 'IRR',
+            'billing_interval' => 'monthly',
+            'tax_inclusive' => false,
+        ]);
+        $targetPlan->entitlements()->create([
+            'feature_key' => 'advanced_reports',
+            'value' => ['enabled' => true, 'limit' => 5],
+        ]);
+
+        $reward = PlatformReward::query()->create([
+            'code' => 'professional-reward-'.str()->lower(str()->random(8)),
+            'title' => 'دسترسی حرفه‌ای',
+            'reward_type' => 'temporary_plan',
+            'target_plan_id' => $targetPlan->getKey(),
+            'points_cost' => 1000,
+            'duration_days' => 14,
+            'max_per_user' => 1,
+            'status' => 'active',
+        ]);
+
+        $points = app(PointsLedgerService::class);
+        $points->credit($user, 1500, 'اعتبار آزمایشی', 'test:reward:professional-plan', 'test');
+
+        $redemption = app(RewardRedemptionService::class)->redeem(
+            $user,
+            $reward,
+            'test:redemption:professional-plan',
+        );
+
+        $grant = SubscriptionRewardGrant::query()
+            ->where('source_redemption_id', $redemption->getKey())
+            ->firstOrFail();
+
+        $this->assertSame('active', $redemption->status);
+        $this->assertSame((int) $targetPlan->getKey(), (int) $grant->plan_id);
+        $this->assertSame(500, $points->balance($user));
+        $this->assertSame(['advanced_reports' => ['enabled' => true, 'limit' => 5]], $grant->entitlement_snapshot);
+    }
+
     /**
      * @return array{User, Tenant, PlatformReward}
      */
