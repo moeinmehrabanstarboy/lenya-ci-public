@@ -683,3 +683,14 @@ The focused mission checkpoint is now maintained at \`docs/ai-execution/flame-as
 - Previous MySQL full suite was cancelled after migration rollback/reapply step succeeded; security audit succeeded. Latest exact-head CI remains pending/queued and must be rerun.
 - Feature branch 305 ahead / 382 behind development (`62a69a2190423e3609352297ee76c9794338b092`); PR #166 remains Draft/unmerged. Do not merge/rebase; development/main untouched.
 - Continue 131-page operation audit; navigation count is not full read/write coverage. Verify runtime token/context fit.
+
+
+## Flame full application intelligence — Store order line continuation (2026-12-18)
+
+- Added `store.order.items.read` for exact authorized sales/purchase order numbers; returns at most 100 product lines with name/SKU/unit and ordered/returned quantities only. Party identity/contact, prices, totals, payment, financial account and internal IDs are excluded.
+- Prompt tells the model to first use `store.orders.read`, then the detail tool with the exact visible order number and kind.
+- ActionsToolProvider: 23 definitions (20 read / 3 write); aggregate source catalog 83 keys / 57 executable writes.
+- Fixed two test-fixture problems found after the SQLite run on `f16e4b...`: trusted conversation mock must be bound before resolving the registry; navigation chat fixture explicitly persists `commercial.retail` profile. The profile/permission checks themselves were not relaxed.
+- Latest code/test SHA `9b668d7259e15c336a110fd55034337632e87518`: tests pending, MySQL 8.4 in progress, dependency audit success. Browser validation on prior PromptComposer SHA `6f7ee15...` still in progress; browser/API validation on `f16e4b...` succeeded but predates order-line code.
+- Feature branch is 325 ahead / 387 behind development (`0d380039c9049e5cabeafcb65cf4c86e3da3a961`). PR #166 remains Draft/unmerged. Do not rebase/merge or modify development/main.
+- Remaining: exact-head CI, verify Ollama context-token fit, and continue auditing all 131 page modules for actual data/read/write capability rather than equating navigation with operation coverage.
