@@ -17,7 +17,7 @@
 
 This catalog records the tool definitions found in the current provider source files. A tool is made available per conversation only after its provider evaluates the trusted conversation context, Workspace membership, role, profile and permissions. The static key count is not the same as the number of tools visible to every user.
 
-- `ActionsToolProvider`: **37** definitions (29 read, 8 write).
+- `ActionsToolProvider`: **38** definitions (29 read, 9 write).
 - `SharedOperationsActionToolProvider`: **22** approved write definitions.
 - `VerticalOperationsActionToolProvider`: **20** approved workflow write definitions.
 - `ProjectAccountingActionToolProvider`: **3** approved draft/create writes (the fourth project create action is registered in ActionsToolProvider).
@@ -25,7 +25,7 @@ This catalog records the tool definitions found in the current provider source f
 - `LoyaltyActionToolProvider`: **4** approved tier/reward/draft-campaign writes.
 - `PayrollActionToolProvider`: **2** definitions (1 read, 1 approved write).
 - Read/context providers add 1 generic vertical-record read, 7 private personal-finance reads, 1 Loyalty aggregate read, 1 form-draft tool and 1 navigation tool.
-- Total distinct source-level keys after the financial-account and budget lifecycle tranches: **103**; 62 are executable writes. The conversation-level list is filtered dynamically and the model tool list has a configurable maximum.
+- Total distinct source-level keys after the financial-account, budget and category lifecycle tranches: **104**; 63 are executable writes. The conversation-level list is filtered dynamically and the model tool list has a configurable maximum.
 - `ToolRegistry` is the validated lifecycle registry for executable tools. `AiExtensionRegistry` supplies the broader model-facing catalog, including read-only, navigation and form-draft providers. They serve different parts of the runtime and should not be treated as interchangeable.
 
 ## Workspace ActionProvider definitions
@@ -396,3 +396,8 @@ Three approval-gated actions are now registered: `finance.account.create`, `fina
 ## Workspace budget lifecycle — 2026-12-18
 
 `finance.categories.read` exposes the active expense-category selector directory. `finance.budget.create` and `finance.budget.status.set` are approval-gated and use CreateFinancialBudget and SetFinancialBudgetStatus. Creation validates exact decimal amounts, category, currency, dates, branch scope and overlapping active budgets both at preview and execution. Activation rechecks overlaps; deactivation is a reversible status change. All writes require finance.manage and existing action idempotency/audit. No budget hard-delete or arbitrary amount update is exposed. `FinancialBudgetActionLifecycleTest` covers category discovery, approved create/deactivate and overlap rejection; execution is deferred to final verification.
+
+
+## Financial category creation — 2026-12-18
+
+`finance.categories.read` now returns active income and expense categories with selector, name, type and system flag. `finance.category.create` is an approval-gated write requiring finance.manage and workspace-wide finance management; it uses CreateFinancialCategory for duplicate protection, chart-of-accounts synchronization and audit. No category update, status mutation or delete tool is exposed. `FinancialBudgetActionLifecycleTest` covers approval and read-back; execution is deferred to final verification.
