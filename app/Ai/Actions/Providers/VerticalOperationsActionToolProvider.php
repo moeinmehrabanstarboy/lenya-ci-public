@@ -835,8 +835,8 @@ final class VerticalOperationsActionToolProvider implements ExecutableAiToolProv
             ]);
         }
 
-        $startsAt = \\Carbon\\CarbonImmutable::parse((string) $reservation->starts_at, 'UTC');
-        $endsAt = \\Carbon\\CarbonImmutable::parse((string) $reservation->ends_at, 'UTC');
+        $startsAt = \Carbon\CarbonImmutable::parse((string) $reservation->starts_at, 'UTC');
+        $endsAt = \Carbon\CarbonImmutable::parse((string) $reservation->ends_at, 'UTC');
         $nowUtc = now()->utc();
 
         if ($startsAt->greaterThan($nowUtc) || $endsAt->lessThanOrEqualTo($nowUtc)) {
