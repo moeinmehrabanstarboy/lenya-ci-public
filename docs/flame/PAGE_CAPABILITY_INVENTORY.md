@@ -322,7 +322,7 @@ This audit reconciles the 11 Hospitality page modules against routes/hospitality
 
 | Page module | Route/controller evidence | Flame operation coverage and boundary |
 |---|---|---|
-| verticals/hospitality/index.tsx | HospitalityController::show and /data | Bounded module overview plus `hospitality.availability.read` for authorized branch/date/guest-count capacity checks (maximum 31 nights). Availability returns aggregated room-type counts; nightly amounts require `finance.view`. Guest identity/contact, room numbers, booking identifiers and folio amounts are excluded. The result is not a reservation guarantee. |
+| verticals/hospitality/index.tsx | HospitalityController::show and /data | Bounded module overview plus `hospitality.availability.read` for authorized branch/date/guest-count capacity checks (maximum 31 nights) and `hospitality.calendar.availability.read` for blocked nights across a maximum 70-day calendar window. Availability returns aggregated room-type counts; nightly amounts require `finance.view`. Calendar results are read-only snapshots. Guest identity/contact, room numbers, booking identifiers and folio amounts are excluded. The result is not a reservation guarantee. |
 | verticals/hospitality/live/index.tsx | HospitalityController live data | Overview-only read; no direct AI mutation. |
 | verticals/hospitality/reports/index.tsx | HospitalityController section/report data | No dedicated detailed report tool; aggregate overview only. |
 | verticals/hospitality/rooms/index.tsx | dynamic section route; room create route | Bounded room reads expose `room_id` and `room_type_id` selectors; approval-gated room creation can use the selected active room type. Existing room update/delete remain UI-only. |
@@ -687,3 +687,8 @@ The API Tokens page now exposes `integrations.api_tokens.status.summary.read` as
 ## Hospitality room availability AI read — 2026-12-18
 
 The hotel overview capability now includes `hospitality.availability.read`. Staff with Hospitality access can query an exact stay window (maximum 31 nights), guest count and optional room type from the same authorized branch. The service rechecks room overlaps and rate validity; the AI output aggregates available rooms by room type and keeps nightly prices behind `finance.view`. Room numbers, room selectors, guest identity/contact, reservations and payment records are omitted. This is a read-only availability snapshot and does not create or guarantee a booking; hotel reservation creation/date changes/cancellation and check-in/out remain on their existing human-controlled workflows.
+
+
+## Hospitality calendar blocked-night read — 2026-12-18
+
+The Hotel overview now also exposes `hospitality.calendar.availability.read`, a branch-scoped blocked-night lookup capped at 70 days and 20 guests. It uses the existing HospitalityService calendar query and returns dates only. The existing stay-window lookup separately returns available room-type counts and rate options, with nightly amounts restricted to `finance.view`. Neither tool creates, modifies or guarantees a reservation, and guest identity/contact and room numbers remain excluded.
