@@ -126,7 +126,7 @@ final class VerticalOperationsActionToolProviderTest extends TestCase
                     ['gaming.catalog_service.create', ['name' => 'نوشیدنی', 'category' => 'drink', 'unit_name' => 'عدد', 'unit_price' => '30000']],
                     ['gaming.reservation.create', ['guest_name' => 'بازیکن آزمایشی', 'device_type' => 'playstation', 'party_size' => 2, 'duration_minutes' => 60, 'starts_at' => '2027-01-03T18:00:00+03:30']],
                     ['gaming.waitlist.create', ['guest_name' => 'بازیکن صف آزمایشی', 'device_type' => 'playstation', 'party_size' => 2]],
-                    ['gaming.waitlist.transition', ['entry_id' => 1, 'expected_revision' => 1, 'next_status' => 'ready', 'reason' => 'ایستگاه آماده شد']],
+                    ['gaming.waitlist.transition', ['entry_id' => 1, 'expected_revision' => 1, 'expected_status' => 'waiting', 'next_status' => 'ready']],
                 ],
             ],
         ];
@@ -221,14 +221,22 @@ final class VerticalOperationsActionToolProviderTest extends TestCase
                 ->where('branch_id', $branch->getKey())
                 ->first();
 
-            $transition = app(ActionLifecycleService::class)->createPreview(
-                $case['transition_tool'],
-                [
-                    'entry_id' => (int) $entry->id,
-                    'expected_revision' => (int) $entry->revision,
+            $transitionArguments = [
+                'entry_id' => (int) $entry->id,
+                'expected_revision' => (int) $entry->revision,
+            ] + ($case['transition_tool'] === 'gaming.waitlist.transition'
+                ? [
+                    'expected_status' => (string) $entry->status,
+                    'next_status' => 'ready',
+                ]
+                : [
                     'next_status' => 'ready',
                     'reason' => 'نوبت آماده ارائه است',
-                ],
+                ]);
+
+            $transition = app(ActionLifecycleService::class)->createPreview(
+                $case['transition_tool'],
+                $transitionArguments,
                 'vertical-waitlist-transition-'.($index + 1).'-0001',
                 $context,
             );
@@ -782,8 +790,8 @@ final class VerticalOperationsActionToolProviderTest extends TestCase
                 'arguments' => fn (int $id): array => [
                     'entry_id' => $id,
                     'expected_revision' => 1,
+                    'expected_status' => 'waiting',
                     'next_status' => 'ready',
-                    'reason' => 'نوبت آماده است',
                 ],
             ],
         ];
@@ -921,7 +929,13 @@ final class VerticalOperationsActionToolProviderTest extends TestCase
             'status' => 'out_of_service',
             'revision' => 3,
         ]);
-        $this->assertSame(2, DB::table('restaurant_configuration_events')
+        $this->assertSame(1, DB::table('restaurant_configuration_events')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('subject_type', 'dining_table_updated')
+            ->where('subject_id', $tableId)
+            ->count());
+        $this->assertSame(1, DB::table('restaurant_configuration_events')
             ->where('tenant_id', $tenant->getKey())
             ->where('workspace_id', $workspace->getKey())
             ->where('subject_type', 'dining_table')
