@@ -576,7 +576,14 @@ class SharedOperationsService
             }
         }
 
-        $parties = $partiesQuery->paginate(20)->withQueryString();
+        $requestedPage = filter_var(
+            $filters['page'] ?? request()->query('page', 1),
+            FILTER_VALIDATE_INT,
+        );
+        $page = is_int($requestedPage) && $requestedPage > 0
+            ? min($requestedPage, 1000)
+            : 1;
+        $parties = $partiesQuery->paginate(20, ['*'], 'page', $page)->withQueryString();
         $isWorkspaceWritable = $this->entitlements
             ->writableBusinessWorkspaceIds($tenant)
             ->contains((int) $workspace->getKey());
