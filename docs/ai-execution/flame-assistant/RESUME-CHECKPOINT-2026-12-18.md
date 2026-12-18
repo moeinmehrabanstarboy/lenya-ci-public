@@ -157,3 +157,10 @@ The interim 61/131 audit note above is superseded by the completed inventory map
 - Commit `ee6bd4a5e0badcd5bf0db8675c5c3e7042adb267` adds `finance.accounts.read` to ActionsToolProvider. It requires finance.view, returns at most 100 entries, and filters branch-only users to their active assigned branches; workspace-wide accounts are excluded for branch-only users. Institution names, account numbers, reference hints, balances and ledger details are never returned.
 - Commit `d60b53f9306878c498e2ca9006b9af85d4e24211` adds `FinancialAccountDirectoryReadToolTest` for tool discovery and privacy field exclusions. It has not been run yet.
 - Catalog count is now 97 distinct keys / 58 writes; ActionsToolProvider is 29 definitions (26 reads / 3 writes).
+
+
+## Payroll component directory read
+
+- Commit `a599f0d63165a08c62600a22760955fd327c8604` adds `workspace.payroll.components.read` to PayrollActionToolProvider. It uses PayrollAuthorization::branchScope and exposes active component code/name/type/branch only; default amounts, tax/insurance flags, formulas and employee data are excluded.
+- Commit `53c0bb48adeca2f69c6e249437ff5f4a15485da3` adds regression coverage to PayrollActionToolProviderTest and updates the existing definition-count assertion. No test has been executed yet.
+- Static catalog count is now 98 distinct keys / 58 writes; PayrollActionToolProvider exposes one approved write and one read.
