@@ -1,0 +1,94 @@
+<?php
+
+namespace Tests\\Feature\\Ai\\Actions;
+
+use App\\Ai\\Core\\Extensions\\AiExtensionRegistry;
+use App\\Models\\AiConversation;
+use App\\Models\\Plan;
+use App\\Models\\User;
+use App\\Services\\Financial\\CreateFinancialAccount;
+use App\\Services\\Tenancy\\ProvisionPersonalTenant;
+use App\\Services\\Workspaces\\CreateBusinessWorkspace;
+use App\\Support\\Tenancy\\CurrentTenant;
+use App\\Support\\Workspaces\\CurrentWorkspace;
+use Illuminate\\Foundation\\Testing\\RefreshDatabase;
+use Illuminate\\Support\\Str;
+use Tests\\TestCase;
+
+final class FinancialAccountDirectoryReadToolTest extends TestCase
+{
+    use RefreshDatabase;
+
+    public function test_financial_account_directory_is_bounded_and_excludes_bank_reference_fields(): void
+    {
+        $owner = User::factory()->create();
+        $tenant = app(ProvisionPersonalTenant::class)->execute($owner);
+        app(CurrentTenant::class)->set($tenant);
+
+        $growthPlan = Plan::query()->where('code', 'growth')->firstOrFail();
+        $tenant->subscription()->firstOrFail()->update([
+            'plan_id' => $growthPlan->getKey(),
+        ]);
+
+        $workspace = app(CreateBusinessWorkspace::class)->execute(
+            $owner,
+            ['name' => 'فضای کاری حساب‌های مالی'],
+            [
+                'name' => 'سازمان حساب‌های مالی',
+                'business_type' => 'retail',
+            ],
+        );
+        app(CurrentWorkspace::class)->set($workspace);
+
+        app(CreateFinancialAccount::class)->execute($workspace, $owner, [
+            'name' => 'حساب عملیاتی آزمون',
+            'type' => 'bank',
+            'currency' => 'USD',
+            'institution_name' => 'نام محرمانه بانک',
+            'reference_hint' => 'شماره مرجع محرمانه',
+        ]);
+
+        $conversation = AiConversation::query()->create([
+            'user_id' => $owner->getKey(),
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $workspace->getKey(),
+            'scope' => 'workspace',
+            'title' => 'Finance account directory integration',
+        ]);
+
+        $context = [
+            'request_id' => (string) Str::uuid(),
+            'user_id' => (int) $owner->getKey(),
+            'tenant_id' => (int) $tenant->getKey(),
+            'workspace_id' => (int) $workspace->getKey(),
+            'conversation_tenant_id' => (int) $tenant->getKey(),
+            'conversation_workspace_id' => (int) $workspace->getKey(),
+            'conversation_id' => (int) $conversation->getKey(),
+            'conversation_scope' => 'workspace',
+            'user' => $owner,
+            'tenant' => $tenant,
+            'workspace' => $workspace,
+        ];
+
+        $extensions = app(AiExtensionRegistry::class);
+        $keys = array_column($extensions->toolDefinitions($context), 'key');
+        $this->assertContains('finance.accounts.read', $keys);
+
+        $preview = $extensions->preview('finance.accounts.read', [], $context);
+        $result = $preview['result'];
+
+        $this->assertSame(1, $result['total']);
+        $this->assertFalse($result['truncated']);
+        $this->assertCount(1, $result['accounts']);
+        $this->assertSame('حساب عملیاتی آزمون', $result['accounts'][0]['name']);
+        $this->assertSame('bank', $result['accounts'][0]['type']);
+        $this->assertSame('USD', $result['accounts'][0]['currency']);
+        $this->assertTrue($result['accounts'][0]['is_active']);
+        $this->assertArrayHasKey('selector_id', $result['accounts'][0]);
+
+        $encoded = json_encode($result, JSON_THROW_ON_ERROR | JSON_UNESCAPED_UNICODE);
+        foreach (['نام محرمانه بانک', 'شماره مرجع محرمانه', 'institution_name', 'reference_hint', 'balance'] as $sensitiveField) {
+            $this->assertStringNotContainsString($sensitiveField, $encoded);
+        }
+    }
+}
