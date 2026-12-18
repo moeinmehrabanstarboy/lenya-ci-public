@@ -803,10 +803,13 @@
   - Laravel Pint: **passed** across 89 files.
   - Growth dependency security audit: **passed**.
   - Dependency vulnerability audit: **passed**.
-  - Growth frontend build / Wayfinder / TypeScript / frontend checks: still running; no final result claimed yet.
+  - Growth frontend build / Wayfinder / TypeScript / frontend checks: **passed** on `414c484`.
   - MySQL 8.4 migrations and Growth verification: still running; the previous run on `845f27b` showed migrations applied successfully but verification stopped at the tag-delimiter failure that was fixed in that commit. Await the fresh run.
   - Full SQLite quality suite and frontend contracts: still running on `414c484`. The previous run on `50ed06d` had 2 failures: the article tag-separator test (fixed in `845f27b`) and an unrelated pre-existing `ProjectAccountingActionToolProviderTest::test_wbs_revision_creation_requires_explicit_approval_and_replays_idempotently` mismatch (`draft_created` expected, `created` actual). Recheck the new full-suite result before deciding whether any new issue remains.
   - The earlier frontend-format workflow's push step failed because another concurrent commit moved the branch; the intended formatting changes were applied by the successful formatting run and exist in `c797d73`. This was a non-fast-forward race, not a formatter failure.
 - The admin double-sidebar fix, admin-only navigation, removal of sidebar hover prefetch, route-loader prefetch guard, article publishing studio, public journal pages, content sanitization and feature tests remain implemented on development.
 - No local WAMP or browser session is accessible here. The user's local database has not been migrated and local browser verification is still pending.
 - Next: collect the still-running exact-head frontend / SQLite / MySQL checks. Then update the local WAMP checkout from `development`, run `php artisan migrate`, `php artisan optimize:clear`, and `npm run build`; verify admin sidebar, article publish → public view, and click-only transition behavior in the user's browser.
+
+
+- CI status refresh after the checkpoint commit: the Growth frontend build, Wayfinder generation, TypeScript and frontend checks completed successfully on `414c484`. Growth backend tests and Pint also passed on that exact code commit. MySQL 8.4 verification and the broader full SQLite quality workflow were still running at the latest status check; no success or failure is claimed for those pending jobs.
