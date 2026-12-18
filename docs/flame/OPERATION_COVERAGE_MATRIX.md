@@ -1,7 +1,7 @@
 # Flame AI — Application Operation Coverage Matrix
 
 **Updated:** 2026-12-18  
-**Source code revision:** `eebe1bce528c56f71ba218bf9cefd4055c819473`  
+**Source code revision:** `c9d2fa440fb3e40eaeb5eb193f5dc062738949f8`  
 **Work branch:** feature/flame-full-application-intelligence  
 **Purpose:** Track every application domain and prevent navigation coverage from being mistaken for operational capability.
 
@@ -174,7 +174,7 @@ Status tools accept only `active` or `inactive`; the domain service remains auth
 
 The mission is not complete until every supported business operation is explicitly mapped to a tool or intentionally marked human-only, every exposed operation has an automated positive/negative authorization test, every write uses the correct domain service and approval policy, every output is bounded and privacy-reviewed, and the complete route/page inventory has no unexplained gaps. A route merely appearing in the navigation catalog does not count.
 
-**Current status: partial.** The current source inventory has 128 model-facing keys, including 83 approval-gated business writes; 37 of those writes are in `VerticalOperationsActionToolProvider`. The 131-page map is complete at route/controller/operation-family level but many operations are partial or human-only. Exact-head SQLite, MySQL, static, frontend, browser and security validation must be green before readiness can be considered.
+**Current status: partial.** The current source inventory has 127 distinct model-facing keys, including 82 approval-gated business writes; 36 of those writes are in `VerticalOperationsActionToolProvider`. The 131-page map is complete at route/controller/operation-family level but many operations are partial or human-only. Exact-head SQLite, MySQL, static, frontend, browser and security validation must be green before readiness can be considered.
 
 
 ## Newly exposed inventory operations
@@ -403,7 +403,7 @@ The Budgets page now supports active expense-category lookup, approval-gated bud
 
 ## Exact provider inventory reconciliation — 2026-12-18
 
-The registered provider source now contains **128 distinct model-facing tool keys**, of which **83 are approval-gated business writes**: ActionsToolProvider 41 (29 read / 12 write); SharedOperationsActionToolProvider 22 writes; VerticalOperationsActionToolProvider 37 writes; ProjectAccountingActionToolProvider 3 writes; ManufacturingActionToolProvider 4 writes; LoyaltyActionToolProvider 4 writes; PayrollActionToolProvider 2 (1 read / 1 write); PersonalFinanceReadToolProvider 1; PersonalFinancePageReadToolProvider 6; VerticalOperationsReadToolProvider 5 (3 module summaries, 1 generic record read, 1 Gaming reports read); LoyaltyReadToolProvider 1; FormsToolProvider 1; NavigationToolProvider 1. Counts represent distinct model-facing keys, not per-user availability; `forms.draft.create` is a temporary draft rather than a business write.
+The registered provider source now contains **127 distinct model-facing tool keys**, of which **82 are approval-gated business writes**: ActionsToolProvider 41 (29 read / 12 write); SharedOperationsActionToolProvider 22 writes; VerticalOperationsActionToolProvider 36 writes; ProjectAccountingActionToolProvider 3 writes; ManufacturingActionToolProvider 4 writes; LoyaltyActionToolProvider 4 writes; PayrollActionToolProvider 2 (1 read / 1 write); PersonalFinanceReadToolProvider 1; PersonalFinancePageReadToolProvider 6; VerticalOperationsReadToolProvider 5 (3 module summaries, 1 generic record read, 1 Gaming reports read); LoyaltyReadToolProvider 1; FormsToolProvider 1; NavigationToolProvider 1. Counts represent distinct model-facing keys, not per-user availability; `forms.draft.create` is a temporary draft rather than a business write.
 
 
 ## Financial category configuration — 2026-12-18
@@ -453,7 +453,7 @@ Gaming reservations support pending-reservation confirmation with compatible sta
 Hospitality housekeeping now supports approval-gated assignment of an open task to an exact, unique active branch staff member. The model sees only the staff name from the authorized roster; user IDs are resolved server-side and never returned. Task revision, branch membership, idempotency and audit are rechecked at execution.
 
 
-Current provider-source count after the Restaurant reservation tranche: 128 distinct model-facing keys, including 83 approval-gated business writes and one temporary form-draft tool (not an executable business write). `VerticalOperationsActionToolProvider` currently registers 37 write definitions, each with a matching strict input schema. The schema regression test verifies every registered write definition exposes an object schema, `additionalProperties: false`, explicit required fields and a properties map.
+Current provider-source count after the Restaurant reservation tranche: 127 distinct model-facing keys, including 82 approval-gated business writes and one temporary form-draft tool (not an executable business write). `VerticalOperationsActionToolProvider` currently registers 36 unique write definitions, each with a matching strict input schema. The schema regression test verifies every registered write definition exposes an object schema, `additionalProperties: false`, explicit required fields and a properties map.
 
 
 Gaming waitlist operations now support approved readiness and station assignment only. Assignment validates compatible capacity/device type and rechecks active sessions, current/future reservations and duplicate assignments. Cancellation remains human-controlled and guest identity/contact fields remain private.
@@ -469,6 +469,12 @@ Gaming reservations also support approval-gated arrival/check-in only while a co
 - `store.variant.status.set` is a reversible, audited active/inactive change under expected revision.
 - All three are hidden from non-Store profiles during contextual tool discovery and use `operations.manage`, Store profile validation, preview → explicit approval → execution, and a server-derived idempotency key. Output excludes balances, movements, price lists and financial data. No hard-delete tool is exposed.
 - `StoreVariantActionToolTest` covers preview non-mutation, approval, create/update/status execution, revisions, replay and non-member denial. Exact-head CI for SHA `9e7e320810cf2646363cd70a3097b2b7faf6b35d` is still running.
+
+## Latest Hospitality read-to-action reconciliation — 2026-12-18
+
+- Hospitality `rooms` records expose `selector_id`, `room_id`, `room_type_id` and revision; `room_types` expose `selector_id` / `room_type_id`; `rates` expose `selector_id` / `rate_id` / `room_type_id`; housekeeping tasks expose `selector_id` and revision.
+- These selectors let the assistant use a bounded, privacy-safe read to prepare the existing room, rate and housekeeping-task create actions. They do not expose guest names/contact, internal notes, nightly rate amounts, deposits, folio totals or ledger identifiers.
+- `VerticalOperationsReadToolTest` creates scoped room type, room, rate and housekeeping records, verifies all returned selectors against the exact created IDs, and asserts financial/private fields are absent.
 
 ## Latest Restaurant reservation lifecycle reconciliation — 2026-12-18
 
