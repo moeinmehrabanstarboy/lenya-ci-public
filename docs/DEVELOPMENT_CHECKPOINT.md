@@ -299,3 +299,14 @@
 - Updated file for this correction: `tests/Feature/Ai/Actions/ProjectAccountingActionToolProviderTest.php`; no runtime code changed.
 - Next: rerun exact-head tests and confirm Pint, TypeScript, OpenAPI, Frontend contracts/build plus all existing SQLite/MySQL/browser/model/security checks. The new approved daily-log write lifecycle must remain green.
 - `main` remains `0339f608ea3055254128e7008210a1311838a14d`; feature branch remains `aca7881bdc28be27468d42f97ec5ce34a8b91011`; PR #166 remains Draft/open/unmerged. No merge, rebase or cherry-pick.
+
+
+## WBS revision creation tool and approval lifecycle tests — 2026-12-18
+
+- Baseline HEAD: `24d482e340a6d9105180318df10b42bf61e3686f`; exact-head CI fully passed: SQLite full PHPUnit/receipt/workflow/migration tests, Pint/static, TypeScript, OpenAPI, all frontend contracts/build, loyalty regression, MySQL 8.4 full Laravel suite plus migration rollback/reapply, Browser/axe/API/action lifecycle, Persian Qwen3.5 inference/function calls, Persian Piper/Whisper round trip, and security audit.
+- Added approval-gated write tool `projects.wbs.revision.create` to `ProjectAccountingActionToolProvider`. It requires `projects.manage`, trusted workspace scope, explicit preview/approval, and an action-derived idempotency key. It creates a draft WBS revision using the existing domain service and clones the latest approved stages when present; it does not approve the revision/stages, change budgets, or post costs.
+- Extended output schema with `wbs_revision` kind and `draft_created` status. The provider continues to apply the shared workspace/profile permission guard and output allowlist.
+- Feature tests cover tool/profile/permission registration, preview without writes, no execution before approval, approval actor tracking, draft-only persisted result, and replay without duplicate revision.
+- Pending exact-head CI after this change: SQLite/PHPUnit, static/Pint, OpenAPI/frontend contracts/build, MySQL 8.4, browser/API, document intelligence and Security.
+- `main` remains `0339f608ea3055254128e7008210a1311838a14d`; feature branch remains `aca7881bdc28be27468d42f97ec5ce34a8b91011`; PR #166 remains Draft/open/unmerged. No merge, rebase or cherry-pick.
+- Next: verify this exact-head CI, then continue with draft WBS stage updates only after preserving existing budgets for callers without finance-view/manage access and validating stage/revision ownership.

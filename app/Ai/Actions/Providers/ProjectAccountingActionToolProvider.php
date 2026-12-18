@@ -18,6 +18,7 @@ final class ProjectAccountingActionToolProvider implements ExecutableAiToolProvi
 {
     private const TITLES = [
         'projects.daily_log.create' => 'ثبت گزارش روزانه پروژه',
+        'projects.wbs.revision.create' => 'ایجاد نسخه جدید ساختار شکست پروژه',
         'projects.stage.create' => 'ایجاد مرحله پروژه',
         'projects.contract.draft.create' => 'ایجاد پیش‌نویس قرارداد پروژه',
     ];
@@ -108,6 +109,21 @@ final class ProjectAccountingActionToolProvider implements ExecutableAiToolProvi
             ],
             [
                 ...$base,
+                'key' => 'projects.wbs.revision.create',
+                'title' => self::TITLES['projects.wbs.revision.create'],
+                'description' => 'Create a new draft work-breakdown revision for an authorized project. It clones the latest approved WBS when present, but does not approve any stage or revision, change budgets, post costs or alter the active approved WBS. Requires explicit preview and approval.',
+                'input_schema' => [
+                    'type' => 'object',
+                    'additionalProperties' => false,
+                    'required' => ['project_id', 'reason'],
+                    'properties' => [
+                        'project_id' => ['type' => 'integer', 'minimum' => 1],
+                        'reason' => ['type' => 'string', 'minLength' => 1, 'maxLength' => 2000],
+                    ],
+                ],
+            ],
+            [
+                ...$base,
                 'key' => 'projects.contract.draft.create',
                 'title' => self::TITLES['projects.contract.draft.create'],
                 'description' => 'Create a draft project contract with a workspace party. This does not approve, sign, activate or financially post the contract.',
@@ -148,6 +164,7 @@ final class ProjectAccountingActionToolProvider implements ExecutableAiToolProvi
         [, , $workspace] = $this->workspaceScopeOrFail($trustedContext);
         $subject = match ($toolKey) {
             'projects.daily_log.create' => 'پروژه شماره '.(int) $arguments['project_id'].' — '.trim((string) $arguments['log_date']),
+            'projects.wbs.revision.create' => 'نسخه جدید ساختار شکست پروژه شماره '.(int) $arguments['project_id'].' — '.trim((string) $arguments['reason']),
             'projects.stage.create' => 'مرحله «'.trim((string) $arguments['title']).'» برای پروژه شماره '.(int) $arguments['project_id'],
             'projects.contract.draft.create' => 'قرارداد '.trim((string) $arguments['contract_number']).' برای پروژه شماره '.(int) $arguments['project_id'],
             default => '',
@@ -177,6 +194,7 @@ final class ProjectAccountingActionToolProvider implements ExecutableAiToolProvi
 
         $recordId = match ($toolKey) {
             'projects.daily_log.create' => $this->projects->createDailyLog($workspaceId, (int) $arguments['project_id'], $actor, [...$arguments, 'idempotency_key' => $idempotencyKey]),
+            'projects.wbs.revision.create' => $this->projects->createWbsRevision($workspaceId, (int) $arguments['project_id'], $actor, [...$arguments, 'idempotency_key' => $idempotencyKey]),
             'projects.stage.create' => $this->projects->createStage($workspaceId, (int) $arguments['project_id'], $actor, [...$arguments, 'idempotency_key' => $idempotencyKey]),
             'projects.contract.draft.create' => $this->projects->createContract($workspaceId, (int) $arguments['project_id'], $actor, [...$arguments, 'idempotency_key' => $idempotencyKey]),
             default => throw new AuthorizationException('The requested project action is unavailable.'),
@@ -184,6 +202,7 @@ final class ProjectAccountingActionToolProvider implements ExecutableAiToolProvi
 
         $name = match ($toolKey) {
             'projects.daily_log.create' => 'گزارش روزانه پروژه شماره '.(int) $arguments['project_id'],
+            'projects.wbs.revision.create' => 'نسخه پیش‌نویس ساختار شکست پروژه شماره '.(int) $arguments['project_id'],
             'projects.stage.create' => trim((string) $arguments['title']),
             'projects.contract.draft.create' => 'پیش‌نویس قرارداد '.trim((string) $arguments['contract_number']),
             default => '',
@@ -194,6 +213,7 @@ final class ProjectAccountingActionToolProvider implements ExecutableAiToolProvi
             'name' => mb_substr($name, 0, 180, 'UTF-8'),
             'kind' => match ($toolKey) {
                 'projects.daily_log.create' => 'daily_log',
+                'projects.wbs.revision.create' => 'wbs_revision',
                 'projects.stage.create' => 'stage',
                 default => 'contract',
             },
@@ -273,7 +293,7 @@ final class ProjectAccountingActionToolProvider implements ExecutableAiToolProvi
             'properties' => [
                 'record_id' => ['type' => 'integer', 'minimum' => 1],
                 'name' => ['type' => 'string', 'maxLength' => 180],
-                'kind' => ['type' => 'string', 'enum' => ['project', 'daily_log', 'stage', 'contract']],
+                'kind' => ['type' => 'string', 'enum' => ['project', 'daily_log', 'stage', 'contract', 'wbs_revision']],
                 'status' => ['type' => 'string', 'enum' => ['created', 'draft_created']],
             ],
         ];
