@@ -342,6 +342,85 @@ final class VerticalOperationsActionToolProviderTest extends TestCase
             ->count());
     }
 
+    public function test_restaurant_modifier_group_and_modifier_creation_require_approved_lifecycle(): void
+    {
+        [$owner, $tenant, $workspace, $branch, $context] = $this->createBusinessContext('restaurant');
+        $definitions = app(VerticalOperationsActionToolProvider::class)->definitions($context);
+        $keys = array_column($definitions, 'key');
+
+        $this->assertContains('restaurant.modifier_group.create', $keys);
+        $this->assertContains('restaurant.modifier.create', $keys);
+
+        $lifecycle = app(ActionLifecycleService::class);
+        $groupAction = $lifecycle->createPreview(
+            'restaurant.modifier_group.create',
+            ['name' => 'گروه افزودنی تست', 'min_selections' => 0, 'max_selections' => 3],
+            'restaurant-modifier-group-create-0001',
+            $context,
+        );
+
+        $this->assertSame('pending_approval', $groupAction->status);
+        $this->assertDatabaseMissing('restaurant_modifier_groups', [
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $workspace->getKey(),
+            'name' => 'گروه افزودنی تست',
+        ]);
+
+        $lifecycle->approve((string) $groupAction->public_id, (string) $groupAction->snapshot_hash, $context);
+        $createdGroup = $lifecycle->execute((string) $groupAction->public_id, (string) $groupAction->snapshot_hash, $context);
+        $this->assertSame('completed', $createdGroup->status);
+        $groupId = (int) $createdGroup->result['record_id'];
+
+        $this->assertDatabaseHas('restaurant_modifier_groups', [
+            'id' => $groupId,
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $workspace->getKey(),
+            'name' => 'گروه افزودنی تست',
+            'min_selections' => 0,
+            'max_selections' => 3,
+            'status' => 'active',
+        ]);
+
+        $modifierAction = $lifecycle->createPreview(
+            'restaurant.modifier.create',
+            ['group_id' => $groupId, 'name' => 'پنیر اضافه', 'price_delta' => '45000'],
+            'restaurant-modifier-create-0001',
+            $context,
+        );
+        $this->assertSame('pending_approval', $modifierAction->status);
+        $this->assertDatabaseMissing('restaurant_modifiers', [
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $workspace->getKey(),
+            'group_id' => $groupId,
+            'name' => 'پنیر اضافه',
+        ]);
+
+        $lifecycle->approve((string) $modifierAction->public_id, (string) $modifierAction->snapshot_hash, $context);
+        $createdModifier = $lifecycle->execute((string) $modifierAction->public_id, (string) $modifierAction->snapshot_hash, $context);
+        $this->assertSame('completed', $createdModifier->status);
+        $modifierId = (int) $createdModifier->result['record_id'];
+
+        $this->assertDatabaseHas('restaurant_modifiers', [
+            'id' => $modifierId,
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $workspace->getKey(),
+            'group_id' => $groupId,
+            'name' => 'پنیر اضافه',
+            'price_delta' => '45000.0000',
+            'currency' => $workspace->currency,
+            'is_available' => true,
+        ]);
+
+        $replayed = $lifecycle->execute((string) $modifierAction->public_id, (string) $modifierAction->snapshot_hash, $context);
+        $this->assertSame('completed', $replayed->status);
+        $this->assertSame(1, DB::table('restaurant_modifiers')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('group_id', $groupId)
+            ->where('name', 'پنیر اضافه')
+            ->count());
+    }
+
     public function test_restaurant_menu_item_update_uses_opaque_read_selector_revision_and_approved_lifecycle(): void
     {
         [$owner, $tenant, $workspace, $branch, $context] = $this->createBusinessContext('restaurant');
