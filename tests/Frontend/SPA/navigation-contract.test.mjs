@@ -25,7 +25,6 @@ async function collectTypeScriptFiles(directory) {
 
 const [
     appContent,
-    navigationFeedback,
     appBootstrap,
     appTopNavigation,
     appHeader,
@@ -43,10 +42,6 @@ const [
 ] = await Promise.all([
     readFile(
         new URL('../../../resources/js/components/app-content.tsx', import.meta.url),
-        'utf8',
-    ),
-    readFile(
-        new URL('../../../resources/js/components/inertia-navigation-feedback.tsx', import.meta.url),
         'utf8',
     ),
     readFile(
@@ -135,7 +130,7 @@ void test('primary authenticated navigation uses Inertia links for internal page
     }
 });
 
-void test('authenticated Inertia visits show persistent navigation feedback without a document reload', () => {
+void test('authenticated routes share the persistent app shell without global loading UI', () => {
     assert.match(appBootstrap, /progress:\s*false/);
     assert.doesNotMatch(appBootstrap, /case name === 'ai\/index'/);
     assert.match(appBootstrap, /default:\s*return \[AppLayout, AssistantShell\]/);
@@ -143,9 +138,11 @@ void test('authenticated Inertia visits show persistent navigation feedback with
     assert.doesNotMatch(appBootstrap, /showSpinner/);
 });
 
-void test('Inertia page changes animate the content area without remounting page state', () => {
-    assert.match(appContent, /const \{ url \} = usePage\(\)/);
-    assert.match(appContent, /previousUrl\.current === url/);
+void test('route payload swaps do not animate or remount the shared content region', () => {
+    assert.match(appContent, /id="main-content"/);
+    assert.match(appContent, /lenya-app-content/);
+    assert.doesNotMatch(appContent, /usePage\(/);
+    assert.doesNotMatch(appContent, /useEffect\(/);
     assert.doesNotMatch(appContent, /content\.animate\(/);
     assert.doesNotMatch(appContent, /filter:\s*'blur/);
     assert.doesNotMatch(appContent, /key=\{url\}/);
