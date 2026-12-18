@@ -1,5 +1,5 @@
 import { Head, Link, router, useForm } from '@inertiajs/react';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import {
     BadgeCheck,
     ChevronDown,
@@ -824,6 +824,10 @@ export default function MissionsAdminIndex({
     filters,
 }: Props) {
     const [submissionSearch, setSubmissionSearch] = useState(filters.submission_search || '');
+    useEffect(() => {
+        setSubmissionSearch(filters.submission_search || '');
+    }, [filters.submission_search]);
+
     const mission = useForm({
         title: '',
         description: '',
@@ -838,7 +842,7 @@ export default function MissionsAdminIndex({
         points_reward: '100',
         recurrence: 'once',
         cooldown_hours: '0',
-        per_user_limit: '0',
+        per_user_limit: '1',
         max_completions: '',
         points_expire_days: '365',
         evidence_required: false,
