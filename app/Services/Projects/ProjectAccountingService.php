@@ -2,6 +2,8 @@
 
 namespace App\Services\Projects;
 
+use Illuminate\Database\Eloquent\ModelNotFoundException;
+
 use App\Models\LedgerEntry;
 use App\Models\User;
 use App\Models\Workspace;
