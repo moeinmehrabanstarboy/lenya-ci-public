@@ -40,6 +40,7 @@ final class VerticalOperationsActionToolProvider implements ExecutableAiToolProv
         'restaurant.modifier.create' => ['module' => 'restaurant', 'permission' => 'restaurant.manage', 'service' => 'restaurant', 'title' => 'ایجاد افزودنی منو'],
         'restaurant.menu_state.transition' => ['module' => 'restaurant', 'permission' => 'restaurant.manage', 'service' => 'restaurant', 'title' => 'تغییر وضعیت پیکربندی منو'],
         'restaurant.menu_item.modifier_group.attach' => ['module' => 'restaurant', 'permission' => 'restaurant.manage', 'service' => 'restaurant', 'title' => 'اتصال گروه افزودنی به آیتم منو'],
+        'restaurant.order.kitchen.transition' => ['module' => 'restaurant', 'permission' => 'restaurant.manage', 'service' => 'restaurant', 'title' => 'به‌روزرسانی وضعیت آماده‌سازی سفارش'],
         'gaming.tariff.create' => ['module' => 'gaming', 'permission' => 'gaming.manage', 'service' => 'gaming', 'title' => 'ایجاد تعرفه بازی'],
         'gaming.tariff.update' => ['module' => 'gaming', 'permission' => 'gaming.manage', 'service' => 'gaming', 'title' => 'ویرایش تعرفه شعبه'],
         'gaming.tariff.status.set' => ['module' => 'gaming', 'permission' => 'gaming.manage', 'service' => 'gaming', 'title' => 'فعال یا غیرفعال‌کردن تعرفه شعبه'],
@@ -146,6 +147,7 @@ final class VerticalOperationsActionToolProvider implements ExecutableAiToolProv
             'restaurant.modifier_group.create', 'restaurant.modifier.create' => (string) $arguments['name'],
             'restaurant.menu_state.transition' => $this->menuConfigurationPreviewSubject($tenant, $workspace, $arguments),
             'restaurant.menu_item.modifier_group.attach' => $this->menuItemModifierAttachmentPreviewSubject($tenant, $workspace, $arguments),
+            'restaurant.order.kitchen.transition' => $this->restaurantOrderKitchenPreviewSubject($tenant, $workspace, $branchId, $arguments),
             'gaming.tariff.create' => (string) $arguments['name'],
             'gaming.tariff.update' => $this->gamingTariffPreviewSubject($tenant, $workspace, $branchId, $arguments),
             'gaming.tariff.status.set' => $this->gamingTariffPreviewSubject($tenant, $workspace, $branchId, $arguments),
@@ -267,6 +269,11 @@ final class VerticalOperationsActionToolProvider implements ExecutableAiToolProv
             'restaurant.menu_item.create' => $this->restaurant->createMenuItem($workspaceId, $branchId, $actor, $arguments),
             'restaurant.modifier_group.create' => $this->restaurant->createModifierGroup($workspaceId, $branchId, $actor, (string) $arguments['name'], (int) ($arguments['min_selections'] ?? 0), (int) $arguments['max_selections']),
             'restaurant.modifier.create' => $this->restaurant->createModifier($workspaceId, $branchId, $actor, (int) $arguments['group_id'], (string) $arguments['name'], (string) $arguments['price_delta']),
+            'restaurant.order.kitchen.transition' => (function () use ($workspaceId, $branchId, $actor, $arguments, $key): int {
+                $this->restaurant->transitionOrder($workspaceId, $branchId, (int) $arguments['order_id'], $actor, [...$arguments, 'idempotency_key' => $key]);
+
+                return (int) $arguments['order_id'];
+            })(),
             'restaurant.menu_item.modifier_group.attach' => (function () use ($workspaceId, $branchId, $actor, $arguments): int {
                 $this->restaurant->attachModifierGroup($workspaceId, $branchId, $actor, (int) $arguments['item_id'], (int) $arguments['group_id']);
 
@@ -346,6 +353,7 @@ final class VerticalOperationsActionToolProvider implements ExecutableAiToolProv
             'restaurant.modifier_group.create', 'restaurant.modifier.create' => (string) $arguments['name'],
             'restaurant.menu_state.transition' => match ($arguments['subject_type']) { 'menu_category' => 'دسته منو', 'menu_item' => 'آیتم منو', 'modifier_group' => 'گروه افزودنی', default => 'افزودنی منو' },
             'restaurant.menu_item.modifier_group.attach' => $this->menuItemModifierAttachmentPreviewSubject($tenant, $workspace, $arguments),
+            'restaurant.order.kitchen.transition' => 'سفارش آشپزخانه',
             'gaming.tariff.create', 'gaming.tariff.update' => (string) $arguments['name'],
             'gaming.tariff.status.set' => $this->gamingTariffName($tenant, $workspace, $branchId, (int) $recordId),
             'gaming.time_package.create' => (string) $arguments['name'],
@@ -436,6 +444,31 @@ final class VerticalOperationsActionToolProvider implements ExecutableAiToolProv
         return mb_substr((string) $station->name, 0, 120, 'UTF-8');
     }
 
+    private function restaurantOrderKitchenPreviewSubject(Tenant $tenant, Workspace $workspace, int $branchId, array $arguments): string
+    {
+        $order = DB::table('restaurant_orders')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('branch_id', $branchId)
+            ->where('id', (int) ($arguments['order_id'] ?? 0))
+            ->first();
+
+        if (! $order) {
+            throw ValidationException::withMessages(['order_id' => 'سفارش انتخاب‌شده در شعبه فعال وجود ندارد.']);
+        }
+
+        if ((int) $order->revision !== (int) ($arguments['expected_revision'] ?? 0)
+            || (string) $order->status !== (string) ($arguments['expected_status'] ?? '')) {
+            throw ValidationException::withMessages(['expected_revision' => 'وضعیت یا نسخه سفارش تغییر کرده است؛ فهرست را تازه‌سازی کنید.']);
+        }
+
+        $allowed = ['submitted' => ['confirmed'], 'confirmed' => ['preparing'], 'preparing' => ['ready']];
+        if (! in_array((string) ($arguments['next_status'] ?? ''), $allowed[(string) $order->status] ?? [], true)) {
+            throw ValidationException::withMessages(['next_status' => 'فقط انتقال‌های آماده‌سازی سفارش مجاز هستند؛ تکمیل و لغو باید توسط کاربر انجام شود.']);
+        }
+
+        return 'سفارش آشپزخانه';
+    }
     private function menuItemModifierAttachmentPreviewSubject(Tenant $tenant, Workspace $workspace, array $arguments): string
     {
         $item = DB::table('restaurant_menu_items')
@@ -895,6 +928,16 @@ final class VerticalOperationsActionToolProvider implements ExecutableAiToolProv
                 'properties' => [
                     'item_id' => ['type' => 'integer', 'minimum' => 1],
                     'group_id' => ['type' => 'integer', 'minimum' => 1],
+                ],
+            ],
+            'restaurant.order.kitchen.transition' => [
+                'required' => ['order_id', 'expected_revision', 'expected_status', 'next_status'],
+                'properties' => [
+                    'order_id' => ['type' => 'integer', 'minimum' => 1],
+                    'expected_revision' => ['type' => 'integer', 'minimum' => 1],
+                    'expected_status' => ['type' => 'string', 'enum' => ['submitted', 'confirmed', 'preparing']],
+                    'next_status' => ['type' => 'string', 'enum' => ['confirmed', 'preparing', 'ready']],
+                    'reason' => ['type' => 'string', 'maxLength' => 500],
                 ],
             ],
             'restaurant.menu_item.create' => [
