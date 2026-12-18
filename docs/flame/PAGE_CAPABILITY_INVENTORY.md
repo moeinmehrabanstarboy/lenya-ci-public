@@ -337,3 +337,34 @@ This audit reconciles the 11 Hospitality page modules against routes/hospitality
 ### Explicitly excluded Hospitality operations
 
 Reservation cancellation, deposit refund, check-in/out, folio item creation and folio settlement remain human-only. Guest identity/contact fields and individual folio financial values are not included in assistant read DTOs. The page audit does not grant capabilities beyond the registered, permission-filtered tool catalog.
+
+
+## Core, authentication, settings, invitations, plans and Growth audit — 2026-12-18
+
+This tranche maps 25 additional page modules to their route families and current AI boundary. Authentication and account security are explicitly human-only. Growth administration includes customer/lead data, campaign spend and public publishing, so no generic AI executor is permitted.
+
+| Page module(s) | Route/controller family | Flame coverage and operation boundary |
+|---|---|---|
+| ai/index.tsx | routes/ai.php and AI UI routes | Existing AI conversation/runtime APIs are product functionality, not tools for arbitrary self-modification. Knowledge, memory, voice and runtime administration need separate narrow contracts. |
+| dashboard.tsx | dashboard route | Navigation destination only; dashboard aggregation is not a blanket permission to read every module. |
+| welcome.tsx | onboarding/home route | Navigation only; onboarding mutations remain on their dedicated UI flows. |
+| auth/confirm-password.tsx, auth/forgot-password.tsx, auth/login.tsx, auth/register.tsx, auth/reset-password.tsx, auth/two-factor-challenge.tsx, auth/verify-email.tsx | Laravel authentication/Fortify routes and middleware | Human-only. Passwords, recovery tokens, MFA challenges, registration credentials and verification links must never be supplied to or operated by Flame. |
+| settings/profile.tsx | settings/profile routes → ProfileController | Navigation only. Profile update and account deletion remain user-operated. |
+| settings/security.tsx | settings/security and password/session routes → SecurityController | Navigation only. Password changes, session revocation and passkey/security actions are human-only. |
+| settings/appearance.tsx | appearance route | Navigation only; visual preference changes remain user-operated. |
+| invitations/show.tsx | invitations.show/accept/decline → WorkspaceInvitationController | Invitation details and accept/decline are user-controlled; accepting changes workspace membership and must not be initiated autonomously. |
+| plans/index.tsx | plans/subscription routes → ShowPlansController and subscription controllers | Plan display is user-facing; downgrade and subscription cancellation/resume affect billing and remain human-confirmed. |
+| admin/growth/dashboard.tsx | admin.growth.dashboard → GrowthDashboardController | No broad AI data access; aggregate executive views require separate data-minimization review. |
+| admin/growth/agent/index.tsx | admin.growth.agent.index/ask → GrowthMarketingAgentController | Existing marketing agent is a distinct product surface; Flame must not invoke its endpoint as a generic tool. |
+| admin/growth/campaigns/index.tsx | GrowthCampaignController | Campaign creation/status, spend recording, receipt upload and spend reversal have financial/public effects; human-only. |
+| admin/growth/content/index.tsx | GrowthContentController | Content update, version restore, submit/review and publishing are public-facing; human-only with explicit review workflow. |
+| admin/growth/demos/index.tsx | GrowthDemoController | Demo execution can create external or stateful effects; human-only. |
+| admin/growth/experiments/index.tsx | GrowthExperimentController | Experiment creation/status changes and assignment affect live traffic; human-only. |
+| admin/growth/industries/index.tsx | GrowthIndustryController | Admin catalog mutation remains human-only. |
+| admin/growth/leads/index.tsx | GrowthLeadController and conversion controllers | Lead records contain personal/contact data; no AI individual-lead directory or mutation is exposed. Assignment, notes, follow-up, stage, bulk update and conversion/reversal remain human-operated. |
+| admin/growth/media/index.tsx | GrowthMediaController | Media upload/update/delete/download and public preview have storage/publication implications; human-only. |
+| admin/growth/plans/index.tsx | GrowthPlanCatalogController | Plan quota changes affect commercial entitlements; human-only. |
+
+### Core/admin boundary
+
+These routes are recorded for completeness, not as permission to expose them. No password, credential, session, MFA, invitation, subscription, lead-contact, campaign-spend, content-publishing, media-destruction or experiment-assignment tool is added by this audit. A future narrow read must be backed by an explicit permission and field allowlist.
