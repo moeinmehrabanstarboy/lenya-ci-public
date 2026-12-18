@@ -428,3 +428,14 @@
 - Expanded the cohort feature test to assert the structured Organization profile attributes for every seeded activity and verify that each member/employee account retains its own Personal subscription.
 - Exact-head Actions at the last poll: security-audit in progress, operations-mysql in progress, tests pending. The initial runs for the immediately preceding test commit were cancelled by the subsequent push; do not treat cancellation as a test failure or success.
 - The latest validation head is 75a9b530cdf296860c8fa5462d573402f35b79c7. No PHP test, MySQL, or local WAMP result is yet claimed.
+
+
+### Route progress positioning and reduced-motion polish — 2026-12-18
+
+- Base HEAD: `949ef34f8e3c0f1a378c3847b3b5e8aeb06dc731`; main rechecked at `0339f608ea3055254128e7008210a1311838a14d`.
+- Explicitly set the shared `.lenya-app-content` root to `position: relative` so the absolute route progress indicator is anchored correctly in both sidebar and header shells. SidebarInset already had this behavior; the header shell did not.
+- Disabled the progress indicator's opacity transition under `prefers-reduced-motion: reduce`, so reduced-motion mode also avoids the 150ms fade.
+- Added a route contract assertion for the shared positioning root.
+- At the last CI check: security audit succeeded on user code commit `75a9b530`; full Laravel tests and MySQL were running on that commit. Browser QA for route implementation commit `824dc81e` remained in progress. Frontend formatting on `824dc81e` passed formatting but the workflow's auto-push was rejected because newer commits had landed on `development` concurrently. This is a push race, not a formatter error.
+- This refinement requires a fresh exact-head formatter, tests, MySQL and security validation. Browser checks should include both sidebar and header shells, RTL and reduced-motion.
+- Main untouched; no merge.

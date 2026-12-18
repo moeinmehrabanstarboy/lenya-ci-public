@@ -3,6 +3,11 @@
  * Keep the previous page visible while Inertia requests the next payload,
  * then introduce the new page with short, restrained motion.
  */
+
+.lenya-app-content {
+    position: relative;
+}
+
 .lenya-app-content > .lenya-route-progress {
     position: absolute;
     inset-block-start: 0;
@@ -143,6 +148,10 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
+    .lenya-app-content > .lenya-route-progress {
+        transition: none;
+    }
+
     .lenya-route-progress[data-active='true'] .lenya-route-progress__bar {
         width: 100%;
         transform: none;
