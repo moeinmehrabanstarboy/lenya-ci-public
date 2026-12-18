@@ -286,6 +286,76 @@ void describe('Fakap workspace dashboard and pricing browser QA', () => {
             .waitFor({ state: 'visible' });
     });
 
+    void it('visits internal routes through Inertia without reloading the document or remounting the shell', async () => {
+        await openFixture('dashboard');
+
+        await page.evaluate(() => {
+            window.__lenyaShellBeforeSpaVisit = document.querySelector(
+                '.lenya-workspace-shell',
+            );
+        });
+
+        const documentNavigations = [];
+        page.on('request', (request) => {
+            if (
+                request.isNavigationRequest() &&
+                request.frame() === page.mainFrame()
+            ) {
+                documentNavigations.push(request.url());
+            }
+        });
+
+        await page.route(
+            (url) =>
+                url.pathname === '/dashboard' &&
+                url.searchParams.get('spa-shell-test') === '1',
+            async (route) => {
+                const requestHeaders = route.request().headers();
+                assert.equal(
+                    requestHeaders['x-inertia'],
+                    'true',
+                    'Internal navigation should use the Inertia protocol.',
+                );
+
+                const initialPage = await page.evaluate(
+                    () => window.__LENYA_FAKAP_INITIAL_PAGE__,
+                );
+                await route.fulfill({
+                    status: 200,
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'X-Inertia': 'true',
+                        Vary: 'Accept',
+                    },
+                    body: JSON.stringify({
+                        ...initialPage,
+                        url: '/dashboard?spa-shell-test=1',
+                    }),
+                });
+            },
+        );
+
+        await page.getByTestId('spa-navigation-probe').click();
+        await page.waitForURL(/spa-shell-test=1/);
+
+        const shellWasPreserved = await page.evaluate(
+            () =>
+                window.__lenyaShellBeforeSpaVisit ===
+                document.querySelector('.lenya-workspace-shell'),
+        );
+
+        assert.equal(
+            documentNavigations.length,
+            0,
+            'An Inertia route visit must not request a new HTML document.',
+        );
+        assert.equal(
+            shellWasPreserved,
+            true,
+            'The persistent application shell must stay mounted across route visits.',
+        );
+    });
+
     void it('renders all four plan records and locks subscribed plan definitions', async () => {
         await openFixture('plans');
 

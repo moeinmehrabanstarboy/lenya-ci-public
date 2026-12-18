@@ -5525,3 +5525,12 @@ All validation below ran against feature HEAD `41df52134434a293a272a589d7be479c1
 - تست‌های واقعی AI/Flame خارج از این اصلاح‌اند؛ هیچ فایل یا رفتار AI/Flame تغییر داده نشده است.
 - main هنگام این اصلاح: `0339f608ea3055254128e7008210a1311838a14d` و بدون تغییر.
 - formatter one-shot روی توسعه گسترش یافت تا همین چهار فایل جدید را نیز format کند؛ CI کامل بعد از commit قالب‌بندی‌شده دوباره اجرا می‌شود.
+
+
+### اثبات مرورگری ناوبری SPA و حفظ پوسته — 2026-12-17
+- روی commit `7a35ebc4b59189116c30325769836e97612902ea`: security audit، MySQL 8.4، Settings Playwright، Fakap Playwright، تست کامل SQLite، purchase receipt integrity، workflow regression، rollback/reapply مهاجرت‌ها، static quality، OpenAPI lint، همهٔ frontend contracts، frontend build و loyalty regression همگی موفق شدند.
+- یک تست Playwright جدید به fixture Fakap افزوده شد: لینک داخلی آزمایشی پاسخ Inertia معتبر دریافت می‌کند؛ تست بررسی می‌کند هدر `X-Inertia: true` ارسال شده، درخواست document navigation جدید رخ نداده و همان DOM node پوستهٔ اصلی پس از تغییر URL حفظ شده است.
+- این تست fixture-only است و backend/route production اضافه نمی‌کند.
+- SHAهای فایل‌های AI و Flame در این commit و تمام commitهای این فاز بدون تغییر مانده‌اند؛ فایل‌های آنها در diff وجود ندارند.
+- main: `0339f608ea3055254128e7008210a1311838a14d` بدون تغییر.
+- اقدام بعدی: اجرای Fakap Playwright و frontend CI روی commitی که این اثبات SPA را اضافه می‌کند؛ در صورت سبز بودن، نتیجه در Checkpoint ثبت شود.

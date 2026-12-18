@@ -1,5 +1,7 @@
 import { createInertiaApp } from '@inertiajs/react';
 import { createRoot } from 'react-dom/client';
+import { Link } from '@inertiajs/react';
+import type { ComponentProps } from 'react';
 
 import AppLayout from '@/layouts/app-layout';
 import Dashboard from '@/pages/dashboard';
@@ -264,6 +266,22 @@ const page = {
     version: null,
 };
 
+Object.assign(window, { __LENYA_FAKAP_INITIAL_PAGE__: page });
+
+function DashboardFixture(props: ComponentProps<typeof Dashboard>) {
+    return (
+        <>
+            <Link
+                href="/dashboard?spa-shell-test=1"
+                data-testid="spa-navigation-probe"
+            >
+                آزمون جابه‌جایی SPA
+            </Link>
+            <Dashboard {...props} />
+        </>
+    );
+}
+
 const root = document.getElementById('app');
 
 if (!root) {
@@ -274,7 +292,7 @@ void createInertiaApp({
     page,
     layout: (name) => (name === 'admin/growth/plans/index' ? null : AppLayout),
     resolve: async (name) => {
-        if (name === 'dashboard') return Dashboard;
+        if (name === 'dashboard') return DashboardFixture;
         if (name === 'admin/growth/plans/index') return GrowthPlans;
         throw new Error('Unexpected Fakap fixture page: ' + name);
     },
