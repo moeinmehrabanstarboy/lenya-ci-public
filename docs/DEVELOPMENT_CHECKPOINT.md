@@ -274,3 +274,13 @@
 - Updated file for this correction: `tests/Feature/Ai/Actions/ProjectListReadToolTest.php`; no behavior or assertions changed.
 - Next: rerun exact-head tests, confirm Pint/OpenAPI/frontend contracts/build and all other workflows on the new commit. Do not mark the candidate ready for merge until exact-head CI is green.
 - `main` remains `0339f608ea3055254128e7008210a1311838a14d`; feature branch remains `aca7881bdc28be27468d42f97ec5ce34a8b91011`; PR #166 remains Draft/open/unmerged. No merge, rebase or cherry-pick.
+
+
+## Daily log write approval lifecycle regression test — 2026-12-18
+
+- Baseline HEAD: `544ce35659f02a9afdd1ae693e815abfd3be2c81`; all CI on that head passed: full SQLite suite plus receipt/workflow/migration tests, Pint/static, TypeScript, OpenAPI, frontend contracts/build, loyalty regression, MySQL 8.4 full Laravel suite and migration rollback/reapply, browser/accessibility, live Persian Qwen3.5 inference/function calls, Piper/Whisper round trip, document intelligence contracts, and security audit.
+- Confirmed the repository already has a profile-scoped, approval-required write tool `projects.daily_log.create` in `ProjectAccountingActionToolProvider`; no duplicate write tool was added.
+- Expanded `ProjectAccountingActionToolProviderTest` to exercise a real project and the complete write lifecycle: preview creates no daily-log row, an unapproved execution is rejected, explicit approval allows execution, trusted action identity supplies the service idempotency key, and replay returns the same result without duplicate daily logs.
+- Files changed in this tranche: `tests/Feature/Ai/Actions/ProjectAccountingActionToolProviderTest.php` and this checkpoint only. No application behavior changed.
+- Next: run exact-head CI (SQLite/PHPUnit, static/Pint, OpenAPI, frontend contract/build, MySQL 8.4, browser/API, document intelligence and security). Resolve only observed failures, then consider strengthening preview validation for the daily-log target and continue with the next project operation.
+- `main` remains `0339f608ea3055254128e7008210a1311838a14d`; feature branch remains `aca7881bdc28be27468d42f97ec5ce34a8b91011`; PR #166 remains Draft/open/unmerged. No merge, rebase or cherry-pick.

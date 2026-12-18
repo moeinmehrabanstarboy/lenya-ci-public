@@ -3,16 +3,19 @@
 namespace Tests\Feature\Ai\Actions;
 
 use App\Ai\Actions\ActionsServiceProvider;
+use App\Ai\Actions\ActionLifecycleService;
 use App\Ai\Actions\Providers\ProjectAccountingActionToolProvider;
 use App\Ai\Actions\ToolRegistry;
 use App\Models\Plan;
 use App\Models\User;
 use App\Services\Tenancy\ProvisionPersonalTenant;
+use App\Services\Projects\ProjectAccountingService;
 use App\Services\Workspaces\CreateBusinessWorkspace;
 use App\Support\Tenancy\CurrentTenant;
 use App\Support\Workspaces\CurrentWorkspace;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\ValidationException;
 use Tests\TestCase;
 
 final class ProjectAccountingActionToolProviderTest extends TestCase
@@ -82,6 +85,110 @@ final class ProjectAccountingActionToolProviderTest extends TestCase
         $this->assertSame(0, DB::table('project_accounting_projects')->where('tenant_id', $tenant->getKey())->where('workspace_id', $workspace->getKey())->count());
         $this->assertSame(0, DB::table('project_accounting_daily_logs')->where('tenant_id', $tenant->getKey())->where('workspace_id', $workspace->getKey())->count());
         $this->assertSame(0, DB::table('ai_action_runs')->where('tenant_id', $tenant->getKey())->where('workspace_id', $workspace->getKey())->count());
+    }
+
+    public function test_daily_log_write_requires_explicit_approval_and_replays_idempotently(): void
+    {
+        [$owner, $tenant, $workspace, $context] = $this->createContractingContext();
+        $currency = strtoupper((string) DB::table('organizations')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->value('currency'));
+        $projectId = app(ProjectAccountingService::class)->createProject(
+            $workspace->getKey(),
+            $owner,
+            [
+                'title' => 'پروژه ثبت گزارش روزانه با دستیار',
+                'budget_amount' => '0.0000',
+                'currency' => $currency,
+                'idempotency_key' => 'ai-daily-log-project-setup-0001',
+            ],
+        );
+
+        $arguments = [
+            'project_id' => $projectId,
+            'log_date' => today()->toDateString(),
+            'work_description' => 'اجرای عملیات بتن‌ریزی در بخش جنوبی پروژه',
+            'issues' => 'تأخیر کوتاه در تحویل مصالح',
+            'weather' => 'آفتابی',
+            'workforce_count' => 14,
+        ];
+        $actions = app(ActionLifecycleService::class);
+        $preview = $actions->createPreview(
+            'projects.daily_log.create',
+            $arguments,
+            'ai-daily-log-action-idempotency-0001',
+            $context,
+        );
+        $duplicatePreview = $actions->createPreview(
+            'projects.daily_log.create',
+            $arguments,
+            'ai-daily-log-action-idempotency-0001',
+            $context,
+        );
+
+        $this->assertSame($preview->public_id, $duplicatePreview->public_id);
+        $this->assertSame('pending_approval', $preview->status);
+        $this->assertSame('projects.daily_log.create', $preview->preview['operation']);
+        $this->assertSame(0, DB::table('project_accounting_daily_logs')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('project_id', $projectId)
+            ->count());
+
+        try {
+            $actions->execute($preview->public_id, $preview->snapshot_hash, $context);
+            $this->fail('A pending daily-log action must not execute before explicit approval.');
+        } catch (ValidationException) {
+            $this->assertSame(
+                'pending_approval',
+                $actions->find($preview->public_id, $context)->status,
+            );
+        }
+
+        $approved = $actions->approve(
+            $preview->public_id,
+            $preview->snapshot_hash,
+            $context,
+        );
+        $this->assertSame('approved', $approved->status);
+        $this->assertSame($owner->getKey(), $approved->approved_by_user_id);
+
+        $completed = $actions->execute(
+            $preview->public_id,
+            $preview->snapshot_hash,
+            $context,
+        );
+        $this->assertSame('completed', $completed->status);
+        $this->assertSame('daily_log', $completed->result['kind']);
+        $this->assertSame('created', $completed->result['status']);
+        $this->assertGreaterThan(0, $completed->result['record_id']);
+
+        $this->assertDatabaseHas('project_accounting_daily_logs', [
+            'id' => $completed->result['record_id'],
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $workspace->getKey(),
+            'project_id' => $projectId,
+            'log_date' => $arguments['log_date'],
+            'work_description' => $arguments['work_description'],
+            'issues' => $arguments['issues'],
+            'weather' => $arguments['weather'],
+            'workforce_count' => 14,
+            'created_by' => $owner->getKey(),
+            'idempotency_key' => 'ai-action:'.$preview->public_id,
+        ]);
+
+        $replayed = $actions->execute(
+            $preview->public_id,
+            $preview->snapshot_hash,
+            $context,
+        );
+        $this->assertSame($completed->result, $replayed->result);
+        $this->assertSame(1, DB::table('project_accounting_daily_logs')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('project_id', $projectId)
+            ->count());
     }
 
     public function test_project_write_tools_are_filtered_for_members_without_projects_manage(): void
