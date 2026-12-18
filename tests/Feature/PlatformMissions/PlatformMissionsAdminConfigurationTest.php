@@ -4,6 +4,7 @@ namespace Tests\Feature\PlatformMissions;
 
 use App\Models\Plan;
 use App\Models\PlatformMission;
+use App\Models\PlatformReward;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
@@ -33,6 +34,40 @@ class PlatformMissionsAdminConfigurationTest extends TestCase
             'title' => 'دسترسی حرفه‌ای',
             'target_plan_id' => $plan->getKey(),
             'status' => 'draft',
+        ]);
+    }
+
+    public function test_admin_can_change_an_existing_reward_to_a_non_business_plan(): void
+    {
+        $admin = User::factory()->create();
+        config(['growth.platform_admin_ids' => [(int) $admin->getKey()]]);
+        $businessPlan = $this->plan('business', 'Business', 20);
+        $professionalPlan = $this->plan('professional', 'Professional', 30);
+        $reward = PlatformReward::query()->create([
+            'code' => 'editable-reward-'.str()->random(8),
+            'title' => 'پاداش قابل ویرایش',
+            'reward_type' => 'temporary_plan',
+            'target_plan_id' => $businessPlan->getKey(),
+            'points_cost' => 1000,
+            'duration_days' => 30,
+            'max_per_user' => 1,
+            'status' => 'draft',
+        ]);
+
+        $this->actingAs($admin)->patch('/admin/growth/rewards/'.$reward->getKey(), [
+            'title' => 'پاداش حرفه‌ای',
+            'description' => 'تغییر پلن هدف به حرفه‌ای',
+            'target_plan_id' => $professionalPlan->getKey(),
+            'points_cost' => 1500,
+            'duration_days' => 14,
+            'max_total_redemptions' => 50,
+            'max_per_user' => 1,
+        ])->assertRedirect()->assertSessionHasNoErrors();
+
+        $this->assertDatabaseHas('platform_rewards', [
+            'id' => $reward->getKey(),
+            'target_plan_id' => $professionalPlan->getKey(),
+            'title' => 'پاداش حرفه‌ای',
         ]);
     }
 
