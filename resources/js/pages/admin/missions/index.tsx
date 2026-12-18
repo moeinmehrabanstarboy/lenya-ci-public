@@ -2,6 +2,7 @@ import { Head, Link, router, useForm } from '@inertiajs/react';
 import { useState } from 'react';
 import {
     BadgeCheck,
+    ChevronDown,
     ClipboardList,
     Gift,
     Plus,
@@ -151,20 +152,21 @@ function ReviewCard({ item }: { item: Submission }) {
     return (
         <details className="group rounded-2xl border bg-card p-4">
             <summary className="flex cursor-pointer list-none items-center gap-3">
-                <div className="min-w-0 flex-1">
-                    <div className="flex flex-wrap items-center gap-2">
-                        <p className="truncate font-bold">{item.mission.title}</p>
+                <span className="min-w-0 flex-1">
+                    <span className="flex flex-wrap items-center gap-2">
+                        <span className="truncate font-bold">{item.mission.title}</span>
                         <span className="rounded-full bg-primary/10 px-2.5 py-1 text-xs font-bold text-primary">
                             +{item.mission.points_reward.toLocaleString('fa-IR')} امتیاز
                         </span>
-                    </div>
-                    <p className="mt-1 truncate text-xs text-muted-foreground">
+                    </span>
+                    <span className="mt-1 block truncate text-xs text-muted-foreground">
                         {item.user.name} · {item.user.email}
                         {submittedAt ? ' · ارسال ' + submittedAt : ''}
-                    </p>
-                </div>
-                <span className="shrink-0 rounded-full bg-muted px-3 py-1.5 text-xs font-semibold text-muted-foreground group-open:bg-primary/10 group-open:text-primary">
+                    </span>
+                </span>
+                <span className="flex shrink-0 items-center gap-2 rounded-full bg-muted px-3 py-1.5 text-xs font-semibold text-muted-foreground group-open:bg-primary/10 group-open:text-primary">
                     مشاهده و بررسی
+                    <ChevronDown className="size-4 transition-transform group-open:rotate-180" />
                 </span>
             </summary>
             <div className="mt-4 space-y-4 border-t pt-4">
