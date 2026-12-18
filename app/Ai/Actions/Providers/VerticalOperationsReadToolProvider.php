@@ -704,6 +704,8 @@ final class VerticalOperationsReadToolProvider implements AiToolProvider
                 'revision' => (int) data_get($category, 'revision', 0),
             ])->values()->all(),
             ['restaurant', 'modifier_groups'] => $source->take($limit)->map(fn (mixed $group): array => [
+                'selector_id' => (int) data_get($group, 'id', 0),
+                'revision' => (int) data_get($group, 'revision', 0),
                 'name' => $this->safeLabel(data_get($group, 'name')),
                 'min_selections' => (int) data_get($group, 'min_selections', 0),
                 'max_selections' => (int) data_get($group, 'max_selections', 0),
@@ -711,6 +713,9 @@ final class VerticalOperationsReadToolProvider implements AiToolProvider
                 'revision' => (int) data_get($group, 'revision', 0),
             ])->values()->all(),
             ['restaurant', 'modifiers'] => $source->take($limit)->map(fn (mixed $modifier): array => [
+                'selector_id' => (int) data_get($modifier, 'id', 0),
+                'group_selector_id' => (int) data_get($modifier, 'group_id', 0),
+                'revision' => (int) data_get($modifier, 'revision', 0),
                 'name' => $this->safeLabel(data_get($modifier, 'name')),
                 'group_status' => $this->safeLabel(data_get($modifier, 'group_status')),
                 'is_available' => (bool) data_get($modifier, 'is_available', false),
