@@ -210,3 +210,10 @@ The interim 61/131 audit note above is superseded by the completed inventory map
 - Recounted all registered provider definitions directly from the source. Current catalog: **103 distinct keys / 62 executable writes**. ActionsToolProvider 37 (29 reads / 8 writes); SharedOperations 22 writes; VerticalOperationsAction 20 writes; ProjectAccounting 3 writes (project.create is the additional project key in ActionsToolProvider); Manufacturing 4 writes; LoyaltyAction 4 writes; PayrollAction 2 (1 read / 1 write); PersonalFinanceRead 1; PersonalFinancePageRead 6; VerticalOperationsRead 1 generic read; LoyaltyRead 1; Forms 1; Navigation 1.
 - CI run `50207700191` and MySQL run `50207700116` checked out `b30f838aef155b9b069d391e0be6e9a9e2eb34b5` and failed before tests executed because generated test files contained doubled PHP namespace separators (`tests/Feature/Ai/Actions/BranchTransferReadToolTest.php:3`). This was a test-source syntax issue, not a domain assertion failure.
 - Corrected namespace/import escaping across all seven added/modified action test files in commits `b8f8b83dc791ed08e8574c267ae7ef31f643573e`, `c841e7fa6a221dc5ac7a1a91f01a68e32e46678f`, `748f3e9db228b44cc640f274e6e21f7eea8c792b`, `2ed5b8209688c228604aa94b6e9b06e79e5dab2d`, `a01c701b616331804da843641afe3bd4ade360e9`, `f7ede5caabc6d05c924735c483cb481d3a1d77a4` and `e9664c1984a88011a1ec2b83e8e1c6991c5fd6c0`. A fresh full verification is still pending.
+
+
+## Financial category creation
+
+- Commit `e1f19036f5791134d44294251c4a7114162ae871` expands finance.categories.read to active income/expense categories and adds approval-gated `finance.category.create` using CreateFinancialCategory. The service rechecks workspace-wide finance authorization, duplicate names, chart-of-accounts synchronization and audit.
+- Commit `b9d002853d95d5ac21ca26a22fe66e82bb934d95` adds approval and read-back regression coverage to FinancialBudgetActionLifecycleTest. Tests remain pending final verification.
+- Catalog count is now 104 distinct source-level keys / 63 writes; ActionsToolProvider is 38 definitions (29 reads / 9 writes).
