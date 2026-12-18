@@ -1357,3 +1357,39 @@ Each action uses strict input schemas, requires expected revision and reason, pr
 6. Measure actual serialized model context/tool definitions against the configured local model context window and prepare WAMP handoff after final verification.
 
 **Status:** independent multi-action preview planning and UI are implemented, with per-action approval preserved. Full 131-page operation coverage, dependent persistent workflow execution and final tests/acceptance remain incomplete. Keep PR #166 Draft/unmerged; leave `development` and `main` untouched.
+
+
+## Continued implementation — cheque summary intelligence — 2026-12-18
+
+### Current Git state
+- Work branch: `feature/flame-full-application-intelligence`.
+- Feature HEAD before this checkpoint update: `c6734f7ec404a5045e24b7eb71780d4fe8d9eb4e`.
+- PR #166 remains open, Draft and unmerged, targeting `development`.
+- `development` HEAD: `6031fbb94d8248dbbee8f9f93d3ec3a065282dec`; feature is 404 commits ahead / 395 behind and remains divergent.
+- `main` remains `0339f608ea3055254128e7008210a1311838a14d`. No merge/rebase or writes to `development` / `main`.
+
+### New capability
+- Added `finance.cheques.summary.read` using `ChequeManagementService::pageData`, which enforces `cheques.view`, branch scope and restricted payroll-cheque visibility. The assistant receives only direction/status counts and due-date buckets from a maximum 25-record sample. Cheque numbers, bank/party names, account IDs, amounts, references, notes, cheque books and account lists are excluded.
+- Added `ChequeSummaryReadToolTest` for aggregate-only output and permission denial. It has not been run.
+- Static catalog is now **89 distinct source-level tool keys / 57 writes**; `ActionsToolProvider` has **29 definitions (26 reads / 3 writes)** after the new cheque summary read. Navigation registry remains 86 destinations; page inventory remains 131 modules.
+
+### Files changed in this tranche
+- `app/Ai/Actions/Providers/ActionsToolProvider.php`
+- `tests/Feature/Ai/Actions/ChequeSummaryReadToolTest.php`
+- `docs/flame/ACTION_CATALOG.md`
+- `docs/flame/OPERATION_COVERAGE_MATRIX.md`
+- `docs/flame/PAGE_CAPABILITY_INVENTORY.md`
+- This checkpoint.
+
+### Validation policy and CI
+- No local tests or build commands have been run; final test execution remains deferred until the implementation pass is complete.
+- GitHub Actions triggered on code SHA `c87c63d7a8d49fe83e36534aa6a8d91fb30e3b03`: tests pending, MySQL in progress, security audit in progress at last poll. These are not passing results and do not validate the later documentation-only commit.
+- Final PHP/TypeScript checks, SQLite/MySQL tests, browser/action lifecycle and security validation remain outstanding.
+
+### Remaining implementation
+1. Continue the 131-page audit and expand remaining safe operations for POS/cash movements, tax/fiscal-memory, project contracts/valuations, payroll and other vertical detail gaps.
+2. Add persistent workflow state for dependent multi-step tasks; current bounded multi-preview support covers independent actions only.
+3. Keep sensitive and high-impact operations behind explicit approval/human-only controls.
+4. After implementation is complete, run all focused and full test suites, MySQL, browser/action lifecycle, frontend build and security checks; fix all failures and record exact results.
+
+**Status:** cheque summary coverage added; multi-preview orchestration remains limited to independent pending actions. Full page/operation coverage, dependent workflow engine and final verification are incomplete. Keep PR #166 Draft/unmerged and leave `development` / `main` untouched.
