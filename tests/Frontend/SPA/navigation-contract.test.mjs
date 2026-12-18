@@ -26,6 +26,8 @@ async function collectTypeScriptFiles(directory) {
 const [
     appContent,
     appBootstrap,
+    workspaceNavigation,
+    workspaceNavigationStyles,
     appTopNavigation,
     appHeader,
     appSidebar,
@@ -75,6 +77,14 @@ const [
     ),
     readFile(
         new URL('../../../resources/js/components/ai/lenya-ai-experience.css', import.meta.url),
+        'utf8',
+    ),
+    readFile(
+        new URL('../../../resources/js/components/app-workspace-navigation.tsx', import.meta.url),
+        'utf8',
+    ),
+    readFile(
+        new URL('../../../resources/css/app-navigation.css', import.meta.url),
         'utf8',
     ),
     readFile(
@@ -161,6 +171,15 @@ void test('assistant workspace participates in the shared shell instead of cover
     assert.doesNotMatch(aiExperienceStyles, /body:has\(\.lenya-ai-experience\)\s*\{\s*overflow:\s*hidden/);
     assert.doesNotMatch(aiExperienceStyles, /:root:has\(\.lenya-ai-experience\)/);
     assert.doesNotMatch(aiExperienceStyles, /body:has\(\.lenya-ai-experience\)/);
+});
+
+
+void test('authenticated shell exposes a persistent permission-aware workspace rail', () => {
+    assert.match(workspaceNavigation, /buildShortcutGroups/);
+    assert.match(workspaceNavigation, /<Link[\\s\\S]*?href=\\{item\\.href\\}[\\s\\S]*?prefetch/);
+    assert.match(workspaceNavigation, /WorkspaceBranchSetupDialog/);
+    assert.match(workspaceNavigationStyles, /\\.lenya-workspace-sidebar\\s*\\{[\\s\\S]*?position:\\s*sticky/);
+    assert.match(workspaceNavigationStyles, /@media \\(max-width: 1279px\\)[\\s\\S]*?\\.lenya-workspace-sidebar\\s*\\{\\s*display:\\s*none/);
 });
 
 void test('secondary workspace and assistant navigation stay inside the Inertia router', () => {

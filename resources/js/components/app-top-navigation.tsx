@@ -66,7 +66,7 @@ import WorkspaceBranchSetupDialog from '@/components/workspaces/core/WorkspaceBr
 import { useCurrentUrl } from '@/hooks/use-current-url';
 import type { BreadcrumbItem, Tenancy, User, WorkspaceSummary } from '@/types';
 
-type ShortcutItem = {
+export type ShortcutItem = {
     title: string;
     description: string;
     href: string;
@@ -75,7 +75,7 @@ type ShortcutItem = {
     requiresActiveBranch?: boolean;
 };
 
-type ShortcutGroup = {
+export type ShortcutGroup = {
     id: string;
     title: string;
     description: string;
@@ -94,7 +94,7 @@ function shortcut(
     return { title, description, href, icon, keywords };
 }
 
-function buildShortcutGroups(
+export function buildShortcutGroups(
     workspace: WorkspaceSummary | null,
     canCreateWorkspace: boolean,
 ): ShortcutGroup[] {
@@ -644,11 +644,7 @@ export function AppTopNavigation({ breadcrumbs = [] }: Props) {
         (total, group) => total + group.items.length,
         0,
     );
-    const featuredShortcuts = shortcutGroups
-        .filter((group) => group.id !== 'core')
-        .map((group) => group.items[0])
-        .filter((item): item is ShortcutItem => Boolean(item))
-        .slice(0, 3);
+
 
     useEffect(() => {
         const handleShortcut = (event: KeyboardEvent) => {
@@ -704,54 +700,7 @@ export function AppTopNavigation({ breadcrumbs = [] }: Props) {
                     <AppLogo />
                 </Link>
 
-                <nav
-                    aria-label="میانبرهای منتخب"
-                    className="lenya-app-nav-links hidden min-w-0 flex-1 items-center gap-1 xl:flex"
-                >
-                    <Link
-                        href="/dashboard"
-                        prefetch
-                        aria-current={
-                            isCurrentUrl('/dashboard') ? 'page' : undefined
-                        }
-                        className={
-                            'lenya-app-nav-link ' +
-                            (isCurrentUrl('/dashboard') ? 'is-active' : '')
-                        }
-                    >
-                        <LayoutDashboard className="size-4" />
-                        داشبورد
-                    </Link>
-                    {featuredShortcuts.map((item) => {
-                        const Icon = item.icon;
-                        const active = isCurrentUrl(item.href);
 
-                        return (
-                            <Link
-                                key={item.href}
-                                href={item.href}
-                                prefetch={
-                                    !item.requiresActiveBranch ||
-                                    (activeWorkspace?.active_branches_count ??
-                                        0) > 0
-                                }
-                                onClick={(event) =>
-                                    handleShortcutClick(event, item)
-                                }
-                                aria-current={active ? 'page' : undefined}
-                                className={
-                                    'lenya-app-nav-link ' +
-                                    (active ? 'is-active' : '')
-                                }
-                            >
-                                <Icon className="size-4" />
-                                <span className="max-w-28 truncate">
-                                    {item.title}
-                                </span>
-                            </Link>
-                        );
-                    })}
-                </nav>
 
                 <div className="mr-auto flex min-w-0 shrink-0 items-center gap-2 sm:gap-3">
                     <Button

@@ -5404,3 +5404,31 @@ All validation below ran against feature HEAD `41df52134434a293a272a589d7be479c1
 - قرارداد SPA علاوه بر position ثابت، عدم تغییر global color-scheme و عدم دستکاری global body توسط CSS دستیار را کنترل می‌کند.
 - main هنگام این اصلاح: `0339f608ea3055254128e7008210a1311838a14d` و بدون تغییر.
 - CI exact-head در حال اجراست؛ این اصلاح هنوز تست مرورگر سبز دریافت نکرده است.
+
+
+## پوستهٔ چندناحیه‌ای شبیه تجربهٔ Telegram — 2026-12-17
+
+**HEAD مبنا:** `6a60ae66e47a4a5dbcf47e349eeefcc3ab82946e`  
+**main:** `0339f608ea3055254128e7008210a1311838a14d` — بدون تغییر.
+
+### تغییرات
+- ناوبری اصلی از چند میانبر محدود در نوار بالا به یک پنل پایدار سمت راست منتقل شد؛ پنل از همان گروه‌ها و مجوزهای موجود `buildShortcutGroups` تغذیه می‌شود تا فهرست قابلیت‌ها دو منبع حقیقت نداشته باشد.
+- گروه‌ها قابل باز و بسته‌شدن هستند، مسیر فعال مشخص می‌شود و مقصدها با Inertia Link و prefetch باز می‌شوند.
+- در عرض کمتر از 1280px پنل کناری پنهان می‌شود و مرکز فرمان فعلی مسیر دسترسی موبایل/تبلت باقی می‌ماند.
+- نوار بالا برای برند، جست‌وجو، حساب، tenant و workspace باقی می‌ماند؛ محتوای اصلی در ستون جدا حرکت می‌کند.
+- منطق نیاز به شعبهٔ فعال حفظ شده؛ مسیرهای شعبه‌محور در نبود شعبه به راهنمای راه‌اندازی متصل می‌شوند.
+
+### فایل‌ها
+- `resources/js/components/app-workspace-navigation.tsx` (جدید)
+- `resources/js/components/app-top-navigation.tsx`
+- `resources/js/layouts/app/app-sidebar-layout.tsx`
+- `resources/css/app-navigation.css`
+- `tests/Frontend/SPA/navigation-contract.test.mjs`
+- `docs/DEVELOPMENT_CHECKPOINT.md`
+
+### اعتبارسنجی
+- این تغییر هنوز روی محیط مرورگر واقعی تست نشده است. CI باید TypeScript، قرارداد SPA، build و browser checks را تأیید کند.
+- پنل در breakpointهای دسکتاپ/تبلت/موبایل و جهت RTL باید با دادهٔ واقعی workspace بررسی شود.
+- main روی `0339f608ea3055254128e7008210a1311838a14d` باقی می‌ماند.
+
+**اقدام بعدی:** اجرای CI exact-head؛ سپس اصلاح هر خطای build/contract و browser QA قبل از تبدیل صفحات پرتردد به split-view.
