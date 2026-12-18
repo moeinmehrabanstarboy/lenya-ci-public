@@ -342,7 +342,7 @@ final class VerticalOperationsActionToolProviderTest extends TestCase
             ->count());
     }
 
-    public function test_restaurant_modifier_group_and_modifier_creation_require_approved_lifecycle(): void
+    public function test_restaurant_menu_modifier_creation_and_menu_configuration_status_require_approval(): void
     {
         [$owner, $tenant, $workspace, $branch, $context] = $this->createBusinessContext('restaurant');
         $definitions = app(VerticalOperationsActionToolProvider::class)->definitions($context);
@@ -452,6 +452,42 @@ final class VerticalOperationsActionToolProviderTest extends TestCase
         $inactiveModifier = $lifecycle->execute((string) $modifierStatusAction->public_id, (string) $modifierStatusAction->snapshot_hash, $context);
         $this->assertSame('completed', $inactiveModifier->status);
         $this->assertDatabaseHas('restaurant_modifiers', ['id' => $modifierId, 'is_available' => false, 'revision' => $modifierRecord['revision'] + 1]);
+
+        $restaurant = app(RestaurantService::class);
+        $categoryId = $restaurant->createMenuCategory((int) $workspace->getKey(), (int) $branch->getKey(), $owner, 'دسته چرخه وضعیت');
+        $menuItemId = $restaurant->createMenuItem((int) $workspace->getKey(), (int) $branch->getKey(), $owner, [
+            'category_id' => $categoryId,
+            'name' => 'آیتم چرخه وضعیت',
+            'price' => '125000',
+        ]);
+        $categoryRecords = $read->preview('vertical.records.read', ['module' => 'restaurant', 'section' => 'menu_categories', 'limit' => 20], $context)['records'];
+        $menuRecords = $read->preview('vertical.records.read', ['module' => 'restaurant', 'section' => 'menu', 'limit' => 20], $context)['records'];
+        $categoryRecord = collect($categoryRecords)->firstWhere('selector_id', $categoryId);
+        $menuRecord = collect($menuRecords)->firstWhere('selector_id', $menuItemId);
+        $this->assertNotNull($categoryRecord);
+        $this->assertNotNull($menuRecord);
+
+        $itemState = $lifecycle->createPreview('restaurant.menu_state.transition', [
+            'subject_type' => 'menu_item',
+            'subject_id' => $menuItemId,
+            'expected_revision' => $menuRecord['revision'],
+            'next_status' => 'unavailable',
+        ], 'restaurant-menu-item-state-0001', $context);
+        $lifecycle->approve((string) $itemState->public_id, (string) $itemState->snapshot_hash, $context);
+        $itemStateDone = $lifecycle->execute((string) $itemState->public_id, (string) $itemState->snapshot_hash, $context);
+        $this->assertSame('completed', $itemStateDone->status);
+        $this->assertDatabaseHas('restaurant_menu_items', ['id' => $menuItemId, 'is_available' => false, 'revision' => $menuRecord['revision'] + 1]);
+
+        $categoryState = $lifecycle->createPreview('restaurant.menu_state.transition', [
+            'subject_type' => 'menu_category',
+            'subject_id' => $categoryId,
+            'expected_revision' => $categoryRecord['revision'],
+            'next_status' => 'inactive',
+        ], 'restaurant-menu-category-state-0001', $context);
+        $lifecycle->approve((string) $categoryState->public_id, (string) $categoryState->snapshot_hash, $context);
+        $categoryStateDone = $lifecycle->execute((string) $categoryState->public_id, (string) $categoryState->snapshot_hash, $context);
+        $this->assertSame('completed', $categoryStateDone->status);
+        $this->assertDatabaseHas('restaurant_menu_categories', ['id' => $categoryId, 'status' => 'inactive', 'revision' => $categoryRecord['revision'] + 1]);
 
         $replayed = $lifecycle->execute((string) $modifierAction->public_id, (string) $modifierAction->snapshot_hash, $context);
         $this->assertSame('completed', $replayed->status);
