@@ -236,28 +236,47 @@ function MissionCard({ mission }: { mission: Mission }) {
                         {mission.evidence_required && (
                             <div className="rounded-xl border border-primary/20 bg-primary/5 p-3">
                                 <p className="text-sm font-semibold">
-                                    {mission.requirements?.evidence_title || 'مدرک موردنیاز مأموریت'}
+                                    {mission.requirements?.evidence_title ||
+                                        'مدرک موردنیاز مأموریت'}
                                 </p>
                                 <p className="mt-1 text-sm leading-6 text-muted-foreground">
                                     {mission.requirements?.evidence_hint ||
                                         'مدرکی ارسال کنید که انجام این مأموریت را به‌روشنی نشان دهد.'}
                                 </p>
                                 <p className="mt-2 text-xs text-muted-foreground">
-                                    روش‌های پذیرفته‌شده: {evidenceTypes.map((type) => evidenceTypeLabels[type] || type).join('، ')}
+                                    روش‌های پذیرفته‌شده:{' '}
+                                    {evidenceTypes
+                                        .map(
+                                            (type) =>
+                                                evidenceTypeLabels[type] ||
+                                                type,
+                                        )
+                                        .join('، ')}
                                 </p>
                             </div>
                         )}
                         {acceptsText && (
                             <label className="block space-y-1 text-sm">
-                                <span>شرح انجام یا نتیجه کار {mission.evidence_required ? '(در صورت انتخاب توضیح متنی)' : '(اختیاری)'}</span>
+                                <span>
+                                    شرح انجام یا نتیجه کار{' '}
+                                    {mission.evidence_required
+                                        ? '(در صورت انتخاب توضیح متنی)'
+                                        : '(اختیاری)'}
+                                </span>
                                 <textarea
                                     className="min-h-24 w-full rounded-xl border bg-background p-3"
                                     value={form.data.evidence_text}
                                     onChange={(event) =>
-                                        form.setData('evidence_text', event.target.value)
+                                        form.setData(
+                                            'evidence_text',
+                                            event.target.value,
+                                        )
                                     }
                                     maxLength={5000}
-                                    required={mission.evidence_required && !acceptsFile}
+                                    required={
+                                        mission.evidence_required &&
+                                        !acceptsFile
+                                    }
                                     placeholder="بنویسید چه کاری انجام دادید و چه نتیجه‌ای گرفتید."
                                 />
                             </label>
@@ -265,25 +284,39 @@ function MissionCard({ mission }: { mission: Mission }) {
                         {acceptsFile && (
                             <label className="block space-y-1 text-sm">
                                 <span>
-                                    {mission.requirements?.evidence_title || 'بارگذاری مدرک'}
-                                    {mission.evidence_required && !acceptsText ? ' (الزامی)' : ' (اختیاری)'}
+                                    {mission.requirements?.evidence_title ||
+                                        'بارگذاری مدرک'}
+                                    {mission.evidence_required && !acceptsText
+                                        ? ' (الزامی)'
+                                        : ' (اختیاری)'}
                                 </span>
                                 <input
                                     type="file"
                                     accept={fileAccept}
-                                    required={mission.evidence_required && !acceptsText}
+                                    required={
+                                        mission.evidence_required &&
+                                        !acceptsText
+                                    }
                                     onChange={(event) =>
-                                        form.setData('evidence_file', event.target.files?.[0] ?? null)
+                                        form.setData(
+                                            'evidence_file',
+                                            event.target.files?.[0] ?? null,
+                                        )
                                     }
                                 />
                                 <span className="block text-xs leading-6 text-muted-foreground">
-                                    تصویر و PDF تا ۵ مگابایت؛ ویدئو تا ۲۰ مگابایت. اطلاعات محرمانه مثل رمز عبور یا کدهای یک‌بارمصرف را در تصویر قرار ندهید.
+                                    تصویر و PDF تا ۵ مگابایت؛ ویدئو تا ۲۰
+                                    مگابایت. اطلاعات محرمانه مثل رمز عبور یا
+                                    کدهای یک‌بارمصرف را در تصویر قرار ندهید.
                                 </span>
                             </label>
                         )}
                         {mission.evidence_required && (
                             <p className="text-xs leading-6 text-muted-foreground">
-                                مدرک ارسالی فقط برای بررسی همین مأموریت در فضای خصوصی نگهداری می‌شود و پس از {number(mission.evidence_retention_days)} روز از زمان بررسی طبق سیاست نگهداری حذف خواهد شد.
+                                مدرک ارسالی فقط برای بررسی همین مأموریت در فضای
+                                خصوصی نگهداری می‌شود و پس از{' '}
+                                {number(mission.evidence_retention_days)} روز از
+                                زمان بررسی طبق سیاست نگهداری حذف خواهد شد.
                             </p>
                         )}
                         {form.data.evidence_file && (
