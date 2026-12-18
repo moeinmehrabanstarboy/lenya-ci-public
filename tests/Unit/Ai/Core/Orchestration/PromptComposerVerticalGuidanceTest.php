@@ -52,5 +52,9 @@ final class PromptComposerVerticalGuidanceTest extends TestCase
         self::assertStringContainsString('The window is limited to 24 hours', $system);
         self::assertStringContainsString('table_id and selector_id are model-only', $system);
         self::assertStringContainsString('overlapping confirmed/arrived/seated reservations and active orders', $system);
+        self::assertStringContainsString('gaming.station.availability.read', $system);
+        self::assertStringContainsString('The window is limited to 24 hours and party size to 50', $system);
+        self::assertStringContainsString('active session, assigned waitlist entry or overlapping confirmed/arrived/in_session reservation', $system);
+        self::assertStringContainsString('station_id and selector_id are model-only', $system);
     }
 }
