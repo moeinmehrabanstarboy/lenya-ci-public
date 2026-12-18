@@ -666,3 +666,14 @@
 - No local WAMP/browser session was available here. The actual `http://127.0.0.1:8000/announcements` visual check still needs to be confirmed after the user pulls the branch and rebuilds assets.
 - No database migration or destructive data change is part of this fix. `main` remains `0339f608ea3055254128e7008210a1311838a14d`; no merge, rebase or cherry-pick.
 - Next: collect the pending SQLite/MySQL outcomes and perform the local WAMP smoke test.
+
+### Full-suite status update — 2026-12-18
+
+- Rechecked exact validation runs on code head `e198bb457ea72460cad58cad56c2d6659956d414`.
+- Generic SQLite quality workflow completed with `1307 tests, 11506 assertions, 1 failure, 13 skipped`. Its only failure is the existing unrelated `ProjectAccountingActionToolProviderTest::test_wbs_revision_creation_requires_explicit_approval_and_replays_idempotently`: expected `draft_created`, actual `created` at line 272. This test is outside announcement and Growth code; the full run stopped before frontend contract tests/build.
+- Growth validation completed successfully on the exact code head: 60 Growth feature tests / 659 assertions; Pint; production build; TypeScript; frontend checks; dependency audit; and MySQL 8.4 migration + Growth validation all passed.
+- The standalone security audit passed. Persian Piper/Faster-Whisper round-trip passed.
+- Generic Operations MySQL full Laravel suite was still running after successful migration; no final result claimed. Assistant 4 browser/API and Qwen validation jobs were still running and are unrelated to the announcement fix.
+- Local WAMP visual smoke test remains unperformed from this environment.
+- Checkpoint-only commit `f104e825d9de73511a45c11d92f1fc2d2761931c` is the latest development branch head at this update. Main remains `0339f608ea3055254128e7008210a1311838a14d`; no merge.
+- Next: collect the generic MySQL outcome and confirm the local WAMP route after the user updates their checkout.
