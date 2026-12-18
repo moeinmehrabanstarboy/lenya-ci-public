@@ -206,6 +206,20 @@ final class StoreVariantActionToolTest extends TestCase
         ]);
     }
 
+    public function test_store_variant_tools_are_hidden_from_non_store_workspace_profiles(): void
+    {
+        [$owner, $tenant, $workspace, $context] = $this->createBusinessContext('commercial.restaurant');
+
+        $availableKeys = array_column(app(ToolRegistry::class)->availableTo($context), 'key');
+
+        $this->assertNotContains('store.catalog.products.read', $availableKeys);
+        $this->assertNotContains('store.variants.read', $availableKeys);
+        $this->assertNotContains('store.variant.create', $availableKeys);
+        $this->assertNotContains('store.variant.update', $availableKeys);
+        $this->assertNotContains('store.variant.status.set', $availableKeys);
+        $this->assertContains('restaurant.menu.read', $availableKeys);
+    }
+
     public function test_store_variant_writes_are_not_available_to_non_members(): void
     {
         [$owner, $tenant, $workspace, $context] = $this->createBusinessContext();
@@ -234,7 +248,7 @@ final class StoreVariantActionToolTest extends TestCase
     /**
      * @return array{0: User, 1: \App\Models\Tenant, 2: \App\Models\Workspace, 3: array<string, mixed>}
      */
-    private function createBusinessContext(): array
+    private function createBusinessContext(string $profile = 'commercial.retail'): array
     {
         $owner = User::factory()->create();
         $tenant = app(ProvisionPersonalTenant::class)->execute($owner);
@@ -245,7 +259,7 @@ final class StoreVariantActionToolTest extends TestCase
 
         $workspace = app(CreateBusinessWorkspace::class)->execute(
             $owner,
-            ['name' => 'فضای کاری تنوع کالا', 'workspace_profile' => 'commercial.retail'],
+            ['name' => 'فضای کاری تنوع کالا', 'workspace_profile' => $profile],
             [
                 'name' => 'فروشگاه آزمایشی',
                 'business_type' => 'retail',
