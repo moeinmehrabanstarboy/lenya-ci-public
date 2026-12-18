@@ -17,10 +17,10 @@
 
 This catalog records the tool definitions found in the current provider source files. A tool is made available per conversation only after its provider evaluates the trusted conversation context, Workspace membership, role, profile and permissions. The static key count is not the same as the number of tools visible to every user.
 
-- `ActionsToolProvider`: **27** definitions (24 read, 3 write).
+- `ActionsToolProvider`: **28** definitions (25 read, 3 write).
 - `SharedOperationsActionToolProvider`: **22** approved write definitions: seven create/draft actions, five scoped updates, five active/inactive status transitions, one product-specific unit conversion action, three inventory actions and one inventory-only purchase-return action.
 - `VerticalOperationsActionToolProvider`: **19** approved workflow actions, including waitlist and housekeeping state transitions. Conditional read/form/navigation providers add: 3 vertical read tools, 1 private personal-finance read tool, 1 form-draft tool and 1 navigation tool.
-- Total distinct source-level keys across these providers: **88**; 57 are executable writes. The conversation-level list is filtered dynamically and the model tool list has a configurable maximum.
+- Total distinct source-level keys across these providers: **89**; 57 are executable writes. The conversation-level list is filtered dynamically and the model tool list has a configurable maximum.
 - `ToolRegistry` is the validated lifecycle registry for executable tools. `AiExtensionRegistry` supplies the broader model-facing catalog, including read-only, navigation and form-draft providers. They serve different parts of the runtime and should not be treated as interchangeable.
 
 ## Workspace ActionProvider definitions
@@ -34,6 +34,7 @@ This catalog records the tool definitions found in the current provider source f
 | `vertical.report.read` | خواندن | `workspace.view` | هر نقش دارای مجوز | operational_report | — | خیر |
 | `projects.list.read` | خواندن | `projects.view` | هر نقش دارای مجوز | business_operational | — | خیر |
 | `projects.project.details.read` | خواندن | `projects.view` | هر نقش دارای مجوز | business_operational | — | خیر |
+| `finance.cheques.summary.read` | خواندن | `cheques.view` | هر نقش دارای مجوز | financial_operational | — | خیر |
 | `projects.period.report.read` | خواندن | `projects.view, finance.view` | هر نقش دارای مجوز | financial | — | خیر |
 | `projects.project.create` | نوشتن | `projects.manage` | هر نقش دارای مجوز | business_write | medium | بله |
 | `manufacturing.orders.read` | خواندن | `manufacturing.view` | هر نقش دارای مجوز | business_operational | — | خیر |
@@ -55,6 +56,7 @@ This catalog records the tool definitions found in the current provider source f
 - **`finance.report.read`:** Read the authorized financial summary and category totals for the active workspace.
 - **`finance.analytics.read`:** Read recorded Workspace profit and loss, balance sheet, receivables/payables aging, bank balances and a deterministic 180-day cash-flow schedule. Results stay separated by currency. Forecasts are based on posted bank balances, open documents, cheques and working-calendar rules; they are not statistical predictions.
 - **`finance.budgets.read`:** Read workspace expense budgets, target amounts and current actuals. Available only to workspace owners and administrators.
+- **`finance.cheques.summary.read`:** Read up to 25 authorized cheque records through `ChequeManagementService::pageData` and return aggregate counts by direction/status and due-date buckets only. The service enforces `cheques.view`, branch visibility and payroll-cheque visibility. Cheque numbers, bank/party names, account IDs, amounts, references and notes are excluded.
 - **`workspace.payroll.time.entries.summary.read`:** Read up to 250 recent time entries through `PayrollTimeEntryService`, then expose only aggregate counts and total minutes by entry type/status plus the number of available draft periods. The service enforces payroll.view and branch scope. Employee names/codes/IDs, notes and individual rows are never returned.
 - **`projects.project.details.read`:** Read an authorized project's schedule, physical progress and bounded WBS stage status after resolving the project selector from `projects.list.read`. The existing ProjectAccountingService rechecks Workspace membership, project visibility and branch scope. Financial values, partner contacts, documents and payment details are excluded.
 - **`operations.cash.shifts.read`:** Read up to 20 authorized cash-shift status/timing records through `SharedOperationsService::pageData`. Requires `finance.view` and the service rechecks active Workspace and branch visibility. Cash amounts, financial account IDs, operator identities and transaction details are omitted.
