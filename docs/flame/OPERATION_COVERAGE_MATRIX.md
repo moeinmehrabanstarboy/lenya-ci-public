@@ -429,3 +429,6 @@ Restaurant modifier groups and modifiers support approved create actions and rev
 
 
 Gaming tariff configuration now includes approval-gated branch-level update and reversible activation/deactivation. Model-only selector, revision and branch context are read through the gaming catalog; inactive tariffs are visible only in management context to support safe reactivation. Global tariffs and session/settlement changes remain outside the AI write surface.
+
+
+Restaurant menu state operations now cover reversible category activation, item availability, modifier-group activation and modifier availability. Each transition requires a matching selector/revision from the menu read section and is approval-gated with domain locking, active-parent checks, idempotency and audit. Deletion remains unavailable.
