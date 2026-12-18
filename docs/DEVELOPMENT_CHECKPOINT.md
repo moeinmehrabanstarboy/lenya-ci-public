@@ -351,3 +351,12 @@
 - Validation at this point: implementation source and contracts updated; exact-head CI for the prior commit had formatter success and security audit success, but test and MySQL workflows were still running. Browser workflows were still in progress against the pre-format implementation commit. This follow-up must receive fresh exact-head checks.
 - Updated files: `resources/js/components/app-content.tsx`, `resources/css/route-transition.css`, `tests/Frontend/SPA/navigation-contract.test.mjs`, and this checkpoint.
 - Main untouched; no merge.
+
+
+### Route loading test hardening — 2026-12-18
+
+- Rechecked the latest branch before this update: `2db435bf9eb53e26d8827c88cc8b0a7e2332b45d`; main remains `0339f608ea3055254128e7008210a1311838a14d`.
+- Replaced a malformed test-regex literal with a direct source-contract assertion for the `/ai` path exclusion and asserted that the progress indicator is absolutely scoped to the content root beneath the sticky header.
+- No application behavior changed in this test-only hardening step.
+- Exact-head test/build/browser checks for this follow-up remain pending; do not report the implementation as fully verified until they complete.
+- Main untouched; no merge.
