@@ -653,3 +653,16 @@
 - Files changed in this correction: `app/Http/Controllers/Growth/PlatformAnnouncementController.php`, and this checkpoint.
 - Next: verify current-head Pint, frontend contract/type/build, full SQLite and MySQL workflows. Local WAMP browser confirmation is not available from this environment.
 - Main remains `0339f608ea3055254128e7008210a1311838a14d`, unchanged; all work stays on development; no merge.
+
+### Validation results — announcement blank-screen fix — 2026-12-18
+
+- Exact application/code head validated: `e198bb457ea72460cad58cad56c2d6659956d414`; parent implementation fixes are `ff243b0e29103e3b652d25f783ab7ac72af8f3fd`, frontend formatter output `2ae60264431cb10cb635e72aba9dfd2adaad23ce`, and PHP Pint correction `0c5e80fe3e14203570456d1bcd4262b1bf2a45f4`.
+- Growth backend validation passed: 60 feature tests, 659 assertions; Laravel Pint passed after the conditional formatting correction.
+- Growth frontend validation passed: production Vite build, TypeScript, and frontend checks.
+- Growth dependency security audit passed; standalone dependency security audit on this exact head also passed.
+- Real Persian Piper/Faster-Whisper round-trip validation passed.
+- The complete SQLite PHPUnit suite and the generic MySQL 8.4 workflow were still running at checkpoint time; do not mark either as passed. Growth-specific MySQL migrations succeeded and the Growth behavior validation step was still running.
+- Assistant 4 browser/axe and live Qwen3.5 inference workflows were still in progress; they are unrelated to the announcement fix.
+- No local WAMP/browser session was available here. The actual `http://127.0.0.1:8000/announcements` visual check still needs to be confirmed after the user pulls the branch and rebuilds assets.
+- No database migration or destructive data change is part of this fix. `main` remains `0339f608ea3055254128e7008210a1311838a14d`; no merge, rebase or cherry-pick.
+- Next: collect the pending SQLite/MySQL outcomes and perform the local WAMP smoke test.
