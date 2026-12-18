@@ -623,3 +623,21 @@
 - Formatting: Oxfmt run `50379728964` succeeded and produced `c46bd33`. The later full test runs were triggered by the additional test and its assertion correction. Frontend production build remains unverified because the quality job stops at the unrelated WBS PHPUnit failure before reaching the frontend build step.
 - No local WAMP/browser session was available from this GitHub-connected environment, so `http://127.0.0.1:8000/workspaces/64/branches/36/gaming` and `/personal-finance` still need a user-local end-to-end pass after pulling `development`.
 - Current status: finance/Gaming feature work and targeted acceptance tests are complete; the remaining CI blocker is the unrelated WBS baseline test, and the remaining environment validation is the local WAMP/UI pass. No merge is performed or authorized.
+
+## Announcement inbox blank-screen fix — 2026-12-18
+
+- Starting development HEAD: `eb7541c463c7d7c9c0441e571d211e3347750f64`; implementation commit: `ff243b0e29103e3b652d25f783ab7ac72af8f3fd`.
+- Root cause: both the user inbox and the platform-admin announcement history used the top-level Inertia prop `announcements`, which is already reserved by `HandleInertiaRequests` for the persistent header notification center shape `{ unreadCount, recent }`. Page props shadowed the shared prop, so `NotificationCenter` tried to read notification fields from a paginator and crashed the persistent React shell, blanking the whole page.
+- Fixed the user inbox payload to use `inbox` and the admin history payload to use `announcementHistory`. The global `announcements` shared prop remains unchanged for the header, bell dropdown and sidebar count.
+- Added a frontend regression contract that protects the global shared-prop namespace and verifies both page-specific payload names.
+- Changed files:
+  - `app/Http/Controllers/Announcements/AnnouncementInboxController.php`
+  - `resources/js/pages/announcements/index.tsx`
+  - `app/Http/Controllers/Growth/PlatformAnnouncementController.php`
+  - `resources/js/pages/admin/growth/announcements/index.tsx`
+  - `tests/Frontend/Announcements/contract.test.mjs`
+  - `docs/DEVELOPMENT_CHECKPOINT.md`
+- No database migration or stored-data change. AI/Flame source was not touched.
+- Automated tests/build/browser checks have not been executed in this GitHub-only environment; no passing result is claimed. Run `npm run test:frontend:contracts`, `npm run types:check`, `npm run build`, and the local WAMP route check.
+- `main` was verified at `0339f608ea3055254128e7008210a1311838a14d` and was not modified. No merge, rebase or cherry-pick.
+- Next: verify exact-head CI and confirm both `/announcements` and `/admin/growth/announcements` in the local browser after pulling `development`.
