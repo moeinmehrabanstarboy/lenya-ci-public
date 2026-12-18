@@ -144,7 +144,7 @@ void test('route transitions provide feedback without remounting the shared app 
     assert.match(appContent, /pendingVisit\.current/);
     assert.match(appContent, /destination\.pathname === currentPath/);
     assert.match(appContent, /component\.startsWith\('ai\/'\)/);
-    assert.ok(appContent.includes("/^\\/ai(?:\\/|$)/"));
+    assert.ok(appContent.includes('/^\\/ai(?:\\/|$)/'));
     assert.match(branchSetupDialog, /router\.visit\(branchesUrl/);
     assert.match(branchSetupDialog, /onOpenChange\(false\)/);
     assert.match(appContent, /aria-busy=\{navigationPending\}/);
