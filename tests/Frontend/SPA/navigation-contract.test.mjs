@@ -61,17 +61,29 @@ const [
     readSource('../../../resources/js/components/ai/lenya-ai-experience.css'),
     readSource('../../../resources/js/components/app-workspace-navigation.tsx'),
     readSource('../../../resources/js/components/app-mobile-navigation.tsx'),
-    readSource('../../../resources/js/components/workspaces/core/WorkspaceBranchSetupDialog.tsx'),
+    readSource(
+        '../../../resources/js/components/workspaces/core/WorkspaceBranchSetupDialog.tsx',
+    ),
     readSource('../../../resources/css/app-navigation.css'),
     readSource('../../../resources/css/app-workspace-sidebar.css'),
     readSource('../../../resources/css/route-transition.css'),
-    readSource('../../../resources/js/components/workspaces/operations/operations-live-page.tsx'),
-    readSource('../../../resources/js/pages/verticals/hospitality/reservations/create.tsx'),
-    readSource('../../../resources/js/pages/workspaces/data-exchange/import.tsx'),
-    readSource('../../../resources/js/pages/workspaces/data-exchange/index.tsx'),
+    readSource(
+        '../../../resources/js/components/workspaces/operations/operations-live-page.tsx',
+    ),
+    readSource(
+        '../../../resources/js/pages/verticals/hospitality/reservations/create.tsx',
+    ),
+    readSource(
+        '../../../resources/js/pages/workspaces/data-exchange/import.tsx',
+    ),
+    readSource(
+        '../../../resources/js/pages/workspaces/data-exchange/index.tsx',
+    ),
     readSource('../../../resources/js/pages/workspaces/loyalty/index.tsx'),
     readSource('../../../resources/js/pages/workspaces/loyalty/member.tsx'),
-    readSource('../../../resources/js/pages/workspaces/payroll/reports/index.tsx'),
+    readSource(
+        '../../../resources/js/pages/workspaces/payroll/reports/index.tsx',
+    ),
 ]);
 
 void test('primary authenticated navigation uses Inertia links for internal pages', () => {
@@ -113,7 +125,10 @@ void test('authenticated routes share the persistent app shell without global lo
         /default:\s*return \[AppLayout, AssistantShell\]/,
     );
     assert.match(appLayout, /<AppWorkspaceNavigation[\s\S]*?collapsed=/);
-    assert.match(appLayout, /onOpenCommandCenter=\{\(\) => setCommandOpen\(true\)\}/);
+    assert.match(
+        appLayout,
+        /onOpenCommandCenter=\{\(\) => setCommandOpen\(true\)\}/,
+    );
     assert.match(appLayout, /<AppMobileNavigation/);
     assert.doesNotMatch(appBootstrap, /InertiaNavigationFeedback/);
     assert.doesNotMatch(appBootstrap, /showSpinner/);
@@ -138,9 +153,18 @@ void test('route transitions provide feedback without remounting the shared app 
     assert.doesNotMatch(appContent, /filter:\s*'blur/);
     assert.doesNotMatch(appContent, /key=\{url\}/);
 
-    assert.match(routeTransitionStyles, /\.lenya-route-progress\[data-active='true'\]/);
-    assert.match(routeTransitionStyles, /\.lenya-app-content\.is-page-entering/);
-    assert.match(routeTransitionStyles, /@keyframes lenya-route-progress-sweep/);
+    assert.match(
+        routeTransitionStyles,
+        /\.lenya-route-progress\[data-active='true'\]/,
+    );
+    assert.match(
+        routeTransitionStyles,
+        /\.lenya-app-content\.is-page-entering/,
+    );
+    assert.match(
+        routeTransitionStyles,
+        /@keyframes lenya-route-progress-sweep/,
+    );
     assert.match(routeTransitionStyles, /@keyframes lenya-route-page-enter/);
     assert.match(routeTransitionStyles, /animation-delay/);
     assert.match(routeTransitionStyles, /prefers-reduced-motion:\s*reduce/);
@@ -172,20 +196,33 @@ void test('workspace navigation is a contextual, keyboard-accessible information
     assert.match(workspaceNavigation, /onOpenCommandCenter/);
     assert.match(workspaceNavigation, /setOpenGroupId/);
     assert.match(workspaceNavigation, /aria-hidden=\{!expanded\}/);
-    assert.equal((workspaceNavigation.match(/tabIndex=\{expanded \? 0 : -1\}/g) ?? []).length, 2);
+    assert.equal(
+        (workspaceNavigation.match(/tabIndex=\{expanded \? 0 : -1\}/g) ?? [])
+            .length,
+        2,
+    );
     assert.match(workspaceNavigation, /data-expanded=\{expanded\}/);
-    assert.match(workspaceNavigation, /setOpenGroupId\(\(current\) => \(current === groupId \? null : groupId\)\)/);
+    assert.match(
+        workspaceNavigation,
+        /setOpenGroupId\(\(current\) => \(current === groupId \? null : groupId\)\)/,
+    );
     assert.match(workspaceNavigation, /aria-expanded=\{expanded\}/);
     assert.match(workspaceNavigation, /aria-controls=\{panelId\}/);
     assert.match(workspaceNavigation, /aria-current=\{[\s\S]*?'page'/);
     assert.match(workspaceNavigation, /active_branches_count/);
     assert.doesNotMatch(workspaceNavigation, /ناوبری هوشمند/);
-    assert.match(workspaceNavigation, /aria-current=\{activeGroup \? 'location' : undefined\}/);
+    assert.match(
+        workspaceNavigation,
+        /aria-current=\{activeGroup \? 'location' : undefined\}/,
+    );
     assert.match(workspaceNavigation, /data-active=\{activeGroup\}/);
     assert.match(workspaceNavigation, /currentUrl\.startsWith\(sectionPath\)/);
     assert.match(workspaceNavigation, /lenya-workspace-nav-item-current/);
     assert.match(workspaceNavigation, /WorkspaceBranchSetupDialog/);
-    assert.match(workspaceNavigation, /<Link[\s\S]*?href=\{item\.href\}[\s\S]*?prefetch/);
+    assert.match(
+        workspaceNavigation,
+        /<Link[\s\S]*?href=\{item\.href\}[\s\S]*?prefetch/,
+    );
     assert.match(
         workspaceSidebarStyles,
         /\.lenya-workspace-brand-mark[\s\S]*?\.lenya-workspace-context[\s\S]*?\.lenya-workspace-command-trigger/,
@@ -194,12 +231,18 @@ void test('workspace navigation is a contextual, keyboard-accessible information
         workspaceSidebarStyles,
         /\.lenya-workspace-nav-group\.is-current[\s\S]*?\.lenya-workspace-nav-item\.is-active::before/,
     );
-    assert.match(workspaceSidebarStyles, /\.lenya-workspace-nav-panel\[data-expanded='true'\]/);
+    assert.match(
+        workspaceSidebarStyles,
+        /\.lenya-workspace-nav-panel\[data-expanded='true'\]/,
+    );
     assert.match(workspaceSidebarStyles, /scrollbar-width:\s*none/);
     assert.match(workspaceSidebarStyles, /::-webkit-scrollbar/);
     assert.match(workspaceSidebarStyles, /prefers-reduced-motion:\s*reduce/);
     assert.match(workspaceSidebarStyles, /lenya-workspace-nav-item-current/);
-    assert.match(workspaceSidebarStyles, /lenya-workspace-nav-group\.is-current/);
+    assert.match(
+        workspaceSidebarStyles,
+        /lenya-workspace-nav-group\.is-current/,
+    );
     assert.match(
         workspaceNavigationStyles,
         /grid-template-columns:\s*17\.5rem\s+minmax\(0,\s*1fr\)/,
