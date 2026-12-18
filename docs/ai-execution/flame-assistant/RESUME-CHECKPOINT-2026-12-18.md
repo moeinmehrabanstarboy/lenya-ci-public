@@ -276,3 +276,12 @@ The interim 61/131 audit note above is superseded by the completed inventory map
 - Recent additions: Restaurant menu state and modifier attachment, kitchen order progression; Gaming branch tariff update/status, aggregate reports read, reservation confirmation with compatible station assignment. Tests added but not executed yet.
 - Exact-head CI: tests `50213115792` pending; browser `50213115734` in progress; security `50213115823` in progress; MySQL `50213115721` in progress. Not final verification.
 - Continue page/domain audit; final complete test matrix at the end. Keep PR Draft.
+
+## Latest handoff — 2026-12-18
+
+- Feature HEAD `49f08ea7065ccef90f6a44f4589e400fc212ca9f`; development `4bb10a64bf0262c091bcb477b8d28c4e64fc623c`; main `0339f608ea3055254128e7008210a1311838a14d` unchanged.
+- PR #166 open Draft/unmerged. Compare 705 ahead / 436 behind, diverged; merge base main. No merge/rebase/cherry-pick.
+- Catalog 124 keys / 79 writes; VerticalOperationsActionToolProvider 36 writes; page inventory 131 route pages + shared Payroll module.
+- Recent features: Hospitality housekeeping assignment by exact branch staff name; Gaming waitlist ready/assign, reservation confirm/arrive, aggregate reports, branch tariff lifecycle; Restaurant menu state/modifier attachment/kitchen progression. Tests added, not run as final verification.
+- Exact-head CI: tests `50213802438` pending; MySQL `50213802501` queued; browser `50213802485` in progress; security `50213802450` pending.
+- Continue page/domain audit; run complete final matrix only after development is complete. Keep PR Draft.
