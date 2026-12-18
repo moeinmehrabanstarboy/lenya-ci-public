@@ -97,3 +97,15 @@
 - Added user inbox and platform-admin composer/history pages with distinct unread/read cards, empty states, timestamps, and pagination.
 - Added frontend contract coverage to the package frontend-contract test script.
 - UI implementation commit follows backend foundation `fa16653107d47661e8e2f0d24cb2e81ac15eaf1c`; test/build/browser execution still pending.
+
+
+## Announcement feature — verified handoff
+
+- Latest implementation HEAD: `a56971b78f01d8bf09c765edc8ef65f8eeafafc6` on `development`.
+- Feature scope: platform-admin text publishing, per-user persistent inbox/read state, global header bell with unread badge and 30-second Inertia polling, sidebar entry/count, and admin publishing shortcut.
+- New persistence: `platform_announcements` and `platform_announcement_user`; recipients are populated in batches of 500.
+- Added user inbox and admin composer/history pages, routes, controllers, model, and frontend contract test registered in `test:frontend:contracts`.
+- GitHub Actions snapshot at handoff: tests pending; frontend format, security audit, browser and database workflows running/in progress. No passing result is claimed yet.
+- Local PHP migration, frontend contract suite, TypeScript check, build, and browser validation remain outstanding.
+- Main last observed at `0339f608ea3055254128e7008210a1311838a14d`; unchanged. No merge.
+- AI/Flame files were not included in the changed-file set.
