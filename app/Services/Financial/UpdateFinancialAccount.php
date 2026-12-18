@@ -26,6 +26,7 @@ class UpdateFinancialAccount
         FinancialAccount $account,
         User $actor,
         array $data,
+        ?string $expectedUpdatedAt = null,
     ): FinancialAccount {
         $tenant = $this->currentTenant->require();
 
@@ -35,6 +36,7 @@ class UpdateFinancialAccount
             $account,
             $actor,
             $data,
+            $expectedUpdatedAt,
         ): FinancialAccount {
             $lockedWorkspace = Workspace::query()
                 ->where('tenant_id', $tenant->getKey())
@@ -49,6 +51,13 @@ class UpdateFinancialAccount
                 ->whereKey($account->getKey())
                 ->lockForUpdate()
                 ->firstOrFail();
+
+            if ($expectedUpdatedAt !== null
+                && $lockedAccount->updated_at?->format(DATE_ATOM) !== $expectedUpdatedAt) {
+                throw ValidationException::withMessages([
+                    'expected_updated_at' => 'حساب مالی پس از پیش‌نمایش تغییر کرده است؛ پیش‌نمایش جدید بگیرید.',
+                ]);
+            }
 
             $this->authorization->assertCanAccessBranch(
                 $lockedWorkspace,
