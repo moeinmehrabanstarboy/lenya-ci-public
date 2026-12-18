@@ -2,8 +2,8 @@
 
 **Repository:** `moeinmehrabanstarboy/lenya-ci-public`  
 **Working branch:** `feature/flame-full-application-intelligence`  
-**Source revision audited:** `6b279c79b142af203e826575f90d189e404e783a`  
-**Audit date:** 2026-12-17
+**Source revision audited:** `98ee06cd1007d663e4c8df0c0e3e8be629b67cbd`  
+**Audit date:** 2026-12-18
 
 ## Scope and counting rules
 
@@ -131,7 +131,7 @@ Private destinations are available only when the authenticated user owns a valid
 
 This is a **registered navigation catalog, not a complete application route inventory**.
 
-- It does not yet cover all 131 React pages or all route declarations in the application.
+- This catalog lists 89 explicit allowlisted navigation destinations; it is not intended to create one destination per React page. The canonical `PAGE_CAPABILITY_INVENTORY.md` maps all 131 route-page modules to route/controller/operation families. Full Laravel route declaration and middleware verification remains open.
 - Administrative/Growth pages, authentication flows, parts of system settings, several module sub-pages and some API-only workflows are not represented as navigation targets.
 - The underlying static inventory has not yet been regenerated with `php artisan route:list` on this branch. Runtime route names and middleware must be verified in an environment with the project's Composer dependencies.
 - Do not automatically expose every named route. New destinations must declare a stable key, exact route name, business/profile constraints, route parameters and a real authorization permission. Route middleware remains authoritative.
