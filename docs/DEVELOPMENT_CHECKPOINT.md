@@ -813,3 +813,9 @@
 
 
 - CI status refresh after the checkpoint commit: the Growth frontend build, Wayfinder generation, TypeScript and frontend checks completed successfully on `414c484`. Growth backend tests and Pint also passed on that exact code commit. MySQL 8.4 verification and the broader full SQLite quality workflow were still running at the latest status check; no success or failure is claimed for those pending jobs.
+
+
+- Final quality-suite update for code commit `414c4845445349dfe30c19b88d555a9536476400`: the full SQLite PHPUnit suite completed with 1,320 tests, 11,594 assertions, 13 skipped and **1 unrelated failure**. The only failure is `Tests\\Feature\\Ai\\Actions\\ProjectAccountingActionToolProviderTest::test_wbs_revision_creation_requires_explicit_approval_and_replays_idempotently`, which expects `draft_created` but receives `created`; this test is outside the article/navigation change and was not modified. The new `PlatformArticlesTest` cases passed in the full run.
+- Final confirmed CI results at this update: Growth backend feature tests **passed** (63 tests / 680 assertions); Laravel Pint **passed** (89 files); Growth frontend build, Wayfinder, TypeScript and frontend checks **passed**; Growth dependency security audit and the general dependency vulnerability audit **passed**.
+- MySQL 8.4 migration/verification is still in progress on the latest code run; do not treat it as passed until the verification step completes. The earlier `845f27b` run had successfully applied the MySQL migrations but stopped in verification on the Persian-tag delimiter assertion, which was corrected and passed in the later SQLite/Growth feature run.
+- Current branch head before this checkpoint refresh: `134d9bcb8dfc172dd43db5cd77132cdbb5888bd3`; main rechecked at `0339f608ea3055254128e7008210a1311838a14d` and remains unchanged. No merge or destructive operation performed.
