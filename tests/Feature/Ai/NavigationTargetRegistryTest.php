@@ -259,7 +259,7 @@ class NavigationTargetRegistryTest extends TestCase
         $runtime = new FakeAiRuntime;
         $runtime->chunks = [
             RuntimeChunk::toolCall('navigation.open', [
-                'target_key' => 'workspace.store',
+                'target_key' => 'dashboard',
             ]),
         ];
         $this->app->instance(LocalModelRuntime::class, $runtime);
@@ -286,7 +286,7 @@ class NavigationTargetRegistryTest extends TestCase
         $response->assertOk();
         $stream = $response->streamedContent();
         $this->assertStringContainsString('event: navigation.target_ready', $stream);
-        $this->assertStringContainsString('"target_id":"workspace.store"', $stream);
+        $this->assertStringContainsString('"target_id":"dashboard"', $stream);
         $this->assertStringContainsString('event: message.completed', $stream);
         $this->assertStringNotContainsString('https://', $stream);
 
@@ -294,7 +294,7 @@ class NavigationTargetRegistryTest extends TestCase
             ->where('role', 'assistant')
             ->firstOrFail();
         $this->assertSame(
-            'workspace.store',
+            'dashboard',
             data_get($assistantMessage->metadata, 'navigation_target_id'),
         );
 
@@ -302,7 +302,7 @@ class NavigationTargetRegistryTest extends TestCase
             ->assertOk()
             ->assertJsonPath(
                 'data.messages.items.1.metadata.navigation_target_id',
-                'workspace.store',
+                'dashboard',
             );
 
         $this->assertSame(1, $runtime->calls);
