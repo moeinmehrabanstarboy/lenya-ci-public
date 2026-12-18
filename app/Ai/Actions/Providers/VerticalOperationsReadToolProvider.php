@@ -360,7 +360,7 @@ final class VerticalOperationsReadToolProvider implements AiToolProvider
         try {
             $arrivalDate = CarbonImmutable::createFromFormat('!Y-m-d', $arrival);
             $departureDate = CarbonImmutable::createFromFormat('!Y-m-d', $departure);
-        } catch (\\Throwable) {
+        } catch (\Throwable) {
             $arrivalDate = null;
             $departureDate = null;
         }
