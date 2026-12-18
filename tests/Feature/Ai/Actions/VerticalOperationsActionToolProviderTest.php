@@ -914,6 +914,44 @@ final class VerticalOperationsActionToolProviderTest extends TestCase
     }
 
 
+    public function test_hospitality_housekeeping_assignment_uses_unique_active_branch_staff_name_and_approval(): void
+    {
+        [$owner, $tenant, $workspace, $branch, $context] = $this->createBusinessContext('hotel');
+        $hospitality = app(HospitalityService::class);
+        $roomTypeId = $hospitality->createRoomType((int) $workspace->getKey(), (int) $branch->getKey(), $owner, ['name' => 'نوع اتاق تخصیص', 'capacity' => 2]);
+        $roomId = $hospitality->createRoom((int) $workspace->getKey(), (int) $branch->getKey(), $owner, ['room_type_id' => $roomTypeId, 'room_number' => 'A-101']);
+        $taskId = $hospitality->createHousekeepingTask((int) $workspace->getKey(), (int) $branch->getKey(), $owner, [
+            'room_id' => $roomId,
+            'task_type' => 'cleaning',
+            'priority' => 'normal',
+            'title' => 'نظافت اتاق آزمایشی',
+            'idempotency_key' => 'hospitality-housekeeping-fixture-0001',
+        ]);
+        $read = app(\App\Ai\Actions\Providers\VerticalOperationsReadToolProvider::class);
+        $records = $read->preview('vertical.records.read', ['module' => 'hospitality', 'section' => 'housekeeping', 'limit' => 20], $context)['records'];
+        $task = collect($records)->firstWhere('selector_id', $taskId);
+        $this->assertNotNull($task);
+
+        $lifecycle = app(ActionLifecycleService::class);
+        $action = $lifecycle->createPreview('hospitality.housekeeping.task.assign', [
+            'task_id' => $task['selector_id'],
+            'expected_revision' => $task['revision'],
+            'assignee_name' => $owner->name,
+        ], 'hospitality-housekeeping-assign-0001', $context);
+        $this->assertSame('pending_approval', $action->status);
+        $this->assertDatabaseHas('hospitality_housekeeping_tasks', ['id' => $taskId, 'assignee_user_id' => null, 'revision' => $task['revision']]);
+        $lifecycle->approve((string) $action->public_id, (string) $action->snapshot_hash, $context);
+        $completed = $lifecycle->execute((string) $action->public_id, (string) $action->snapshot_hash, $context);
+        $this->assertSame('completed', $completed->status);
+        $this->assertDatabaseHas('hospitality_housekeeping_tasks', [
+            'id' => $taskId,
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $workspace->getKey(),
+            'branch_id' => $branch->getKey(),
+            'assignee_user_id' => $owner->getKey(),
+            'revision' => $task['revision'] + 1,
+        ]);
+    }
     public function test_gaming_reservation_confirmation_assigns_compatible_station_only_after_approval(): void
     {
         [$owner, $tenant, $workspace, $branch, $context] = $this->createBusinessContext('gaming_center');
