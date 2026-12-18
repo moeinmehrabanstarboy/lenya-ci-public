@@ -3,7 +3,15 @@ import { readFile } from 'node:fs/promises';
 import test from 'node:test';
 
 const read = (path) => readFile(new URL(path, import.meta.url), 'utf8');
-const [appContent, skeleton, loadingStyles, routeStyles, authLayout, welcome, appCss] = await Promise.all([
+const [
+    appContent,
+    skeleton,
+    loadingStyles,
+    routeStyles,
+    authLayout,
+    welcome,
+    appCss,
+] = await Promise.all([
     read('../../../resources/js/components/app-content.tsx'),
     read('../../../resources/js/components/ui/page-loading-skeleton.tsx'),
     read('../../../resources/css/loading-experience.css'),
@@ -20,7 +28,10 @@ void test('shared app surfaces show destination-shaped skeletons on slower route
     assert.match(appContent, /data-visible=\{loadingSkeletonVisible\}/);
     assert.match(appContent, /aria-busy=\{navigationPending\}/);
     assert.match(appContent, /role="status"/);
-    assert.match(appContent, /pendingVisit\.current !== String\(event\.detail\.visit\.url\)/);
+    assert.match(
+        appContent,
+        /pendingVisit\.current !== String\(event\.detail\.visit\.url\)/,
+    );
     assert.match(appContent, /destination\.pathname\.startsWith\('\/ai\/'\)/);
     assert.match(appContent, /component\.startsWith\('ai\/'\)/);
 });

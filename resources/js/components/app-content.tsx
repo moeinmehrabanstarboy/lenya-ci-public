@@ -1,7 +1,10 @@
 import * as React from 'react';
 import { useEffect, useRef, useState } from 'react';
 import { router, usePage } from '@inertiajs/react';
-import { PageLoadingSkeleton, getPageLoadingVariant } from '@/components/ui/page-loading-skeleton';
+import {
+    PageLoadingSkeleton,
+    getPageLoadingVariant,
+} from '@/components/ui/page-loading-skeleton';
 import { SidebarInset } from '@/components/ui/sidebar';
 import { cn } from '@/lib/utils';
 import type { AppVariant } from '@/types';
@@ -13,7 +16,12 @@ function pathnameOf(url: string) {
     return url.split(/[?#]/, 1)[0] || '/';
 }
 
-export function AppContent({ variant = 'sidebar', children, className, ...props }: Props) {
+export function AppContent({
+    variant = 'sidebar',
+    children,
+    className,
+    ...props
+}: Props) {
     const { component, url } = usePage();
     const currentPath = pathnameOf(url);
     const previousPage = useRef({ component, url });
@@ -22,7 +30,9 @@ export function AppContent({ variant = 'sidebar', children, className, ...props 
     const [pageEntering, setPageEntering] = useState(false);
     const [navigationPending, setNavigationPending] = useState(false);
     const [loadingSkeletonVisible, setLoadingSkeletonVisible] = useState(false);
-    const [loadingVariant, setLoadingVariant] = useState(getPageLoadingVariant(currentPath));
+    const [loadingVariant, setLoadingVariant] = useState(
+        getPageLoadingVariant(currentPath),
+    );
 
     useEffect(() => {
         const clearLoadingTimer = () => {
@@ -42,14 +52,18 @@ export function AppContent({ variant = 'sidebar', children, className, ...props 
             const visit = event.detail.visit;
             if (String(visit.method).toLowerCase() !== 'get') return;
 
-            const destination = new URL(String(visit.url), window.location.origin);
+            const destination = new URL(
+                String(visit.url),
+                window.location.origin,
+            );
             if (
                 destination.origin !== window.location.origin ||
                 destination.pathname === currentPath ||
                 component.startsWith('ai/') ||
                 destination.pathname === '/ai' ||
                 destination.pathname.startsWith('/ai/')
-            ) return;
+            )
+                return;
 
             clearLoadingTimer();
             pendingVisit.current = destination.href;
@@ -68,7 +82,10 @@ export function AppContent({ variant = 'sidebar', children, className, ...props 
             if (pendingVisit.current !== String(event.detail.visit.url)) return;
             clearNavigationFeedback();
         });
-        const removeNavigateListener = router.on('navigate', clearNavigationFeedback);
+        const removeNavigateListener = router.on(
+            'navigate',
+            clearNavigationFeedback,
+        );
 
         return () => {
             clearLoadingTimer();
@@ -81,12 +98,16 @@ export function AppContent({ variant = 'sidebar', children, className, ...props 
     useEffect(() => {
         const previous = previousPage.current;
         const previousPath = pathnameOf(previous.url);
-        const hasRouteChanged = previous.component !== component || previousPath !== currentPath;
+        const hasRouteChanged =
+            previous.component !== component || previousPath !== currentPath;
         previousPage.current = { component, url };
         if (!hasRouteChanged) return;
 
         // Flame keeps its own motion and interaction model.
-        if (previous.component.startsWith('ai/') || component.startsWith('ai/')) {
+        if (
+            previous.component.startsWith('ai/') ||
+            component.startsWith('ai/')
+        ) {
             setPageEntering(false);
             return;
         }
@@ -96,9 +117,17 @@ export function AppContent({ variant = 'sidebar', children, className, ...props 
         return () => window.clearTimeout(timeout);
     }, [component, currentPath, url]);
 
-    const contentClassName = cn('lenya-app-content', pageEntering && 'is-page-entering', className);
+    const contentClassName = cn(
+        'lenya-app-content',
+        pageEntering && 'is-page-entering',
+        className,
+    );
     const routeProgress = (
-        <div className="lenya-route-progress" data-active={navigationPending} aria-hidden="true">
+        <div
+            className="lenya-route-progress"
+            data-active={navigationPending}
+            aria-hidden="true"
+        >
             <span className="lenya-route-progress__track" />
             <span className="lenya-route-progress__bar" />
         </div>
@@ -118,7 +147,13 @@ export function AppContent({ variant = 'sidebar', children, className, ...props 
 
     if (variant === 'standalone') {
         return (
-            <div id="main-content" tabIndex={-1} aria-busy={navigationPending} className={contentClassName} {...props}>
+            <div
+                id="main-content"
+                tabIndex={-1}
+                aria-busy={navigationPending}
+                className={contentClassName}
+                {...props}
+            >
                 {routeProgress}
                 {routeLoadingSurface}
                 {children}
@@ -127,7 +162,13 @@ export function AppContent({ variant = 'sidebar', children, className, ...props 
     }
     if (variant === 'sidebar') {
         return (
-            <SidebarInset id="main-content" tabIndex={-1} aria-busy={navigationPending} className={contentClassName} {...props}>
+            <SidebarInset
+                id="main-content"
+                tabIndex={-1}
+                aria-busy={navigationPending}
+                className={contentClassName}
+                {...props}
+            >
                 {routeProgress}
                 {routeLoadingSurface}
                 {children}
@@ -139,7 +180,10 @@ export function AppContent({ variant = 'sidebar', children, className, ...props 
             id="main-content"
             tabIndex={-1}
             aria-busy={navigationPending}
-            className={cn(contentClassName, 'mx-auto flex h-full w-full max-w-7xl flex-1 flex-col gap-4 rounded-xl')}
+            className={cn(
+                contentClassName,
+                'mx-auto flex h-full w-full max-w-7xl flex-1 flex-col gap-4 rounded-xl',
+            )}
             {...props}
         >
             {routeProgress}
