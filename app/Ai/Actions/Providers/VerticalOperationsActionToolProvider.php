@@ -958,16 +958,17 @@ final class VerticalOperationsActionToolProvider implements ExecutableAiToolProv
                     'station_id' => ['type' => 'integer', 'minimum' => 1],
                 ],
             ],
-            'restaurant.menu_category.create' => [
-                'required' => ['name'],
-                'properties' => ['name' => ['type' => 'string', 'minLength' => 1, 'maxLength' => 120], 'sort_order' => ['type' => 'integer', 'minimum' => 0, 'maximum' => 10000]],
-            ],
-            'restaurant.menu_item.create' => [
-                'required' => ['category_id', 'name', 'price'],
-                'properties' => [
-                    'category_id' => ['type' => 'integer', 'minimum' => 1],
-                    'name' => ['type' => 'string', 'minLength' => 1, 'maxLength' => 180],
-                    'price' => ['type' => 'string', 'pattern' => '^[0-9]{1,16}(?:\\.[0-9]{1,4})?
+            'restaurant.menu_category.create' => ['required' => ['name'], 'properties' => ['name' => ['type' => 'string', 'minLength' => 1, 'maxLength' => 120], 'sort_order' => ['type' => 'integer', 'minimum' => 0, 'maximum' => 10000]]],
+            'restaurant.menu_item.create' => ['required' => ['category_id', 'name', 'price'], 'properties' => ['category_id' => ['type' => 'integer', 'minimum' => 1], 'name' => ['type' => 'string', 'minLength' => 1, 'maxLength' => 180], 'price' => ['type' => 'string', 'pattern' => '^[0-9]{1,16}(?:\\.[0-9]{1,4})?$'], 'description' => ['type' => 'string', 'maxLength' => 1000]]],
+            'restaurant.menu_item.update' => ['required' => ['item_id', 'expected_revision', 'category_id', 'name', 'price'], 'properties' => ['item_id' => ['type' => 'integer', 'minimum' => 1], 'expected_revision' => ['type' => 'integer', 'minimum' => 1], 'category_id' => ['type' => 'integer', 'minimum' => 1], 'name' => ['type' => 'string', 'minLength' => 1, 'maxLength' => 180], 'price' => ['type' => 'string', 'pattern' => '^[0-9]{1,16}(?:\\.[0-9]{1,4})?$'], 'description' => ['type' => 'string', 'maxLength' => 1000]]],
+            'restaurant.modifier_group.create' => ['required' => ['name', 'max_selections'], 'properties' => ['name' => ['type' => 'string', 'minLength' => 1, 'maxLength' => 120], 'min_selections' => ['type' => 'integer', 'minimum' => 0, 'maximum' => 20], 'max_selections' => ['type' => 'integer', 'minimum' => 1, 'maximum' => 20]]],
+            'restaurant.modifier.create' => ['required' => ['group_id', 'name', 'price_delta'], 'properties' => ['group_id' => ['type' => 'integer', 'minimum' => 1], 'name' => ['type' => 'string', 'minLength' => 1, 'maxLength' => 120], 'price_delta' => ['type' => 'string', 'pattern' => '^(?:0|[1-9][0-9]{0,15})(?:\\.[0-9]{1,4})?$']]],
+            'restaurant.menu_state.transition' => ['required' => ['subject_type', 'subject_id', 'expected_revision', 'next_status'], 'properties' => ['subject_type' => ['type' => 'string', 'enum' => ['menu_category', 'menu_item', 'modifier_group', 'modifier']], 'subject_id' => ['type' => 'integer', 'minimum' => 1], 'expected_revision' => ['type' => 'integer', 'minimum' => 1], 'next_status' => ['type' => 'string', 'enum' => ['active', 'inactive', 'available', 'unavailable']]]],
+            'restaurant.menu_item.modifier_group.attach' => ['required' => ['item_id', 'group_id'], 'properties' => ['item_id' => ['type' => 'integer', 'minimum' => 1], 'group_id' => ['type' => 'integer', 'minimum' => 1]]],
+            'restaurant.order.kitchen.transition' => ['required' => ['order_id', 'expected_revision', 'expected_status', 'next_status'], 'properties' => ['order_id' => ['type' => 'integer', 'minimum' => 1], 'expected_revision' => ['type' => 'integer', 'minimum' => 1], 'expected_status' => ['type' => 'string', 'enum' => ['submitted', 'confirmed', 'preparing']], 'next_status' => ['type' => 'string', 'enum' => ['confirmed', 'preparing', 'ready']], 'reason' => ['type' => 'string', 'maxLength' => 500]]],
+        ];
+
+        $schema = $schemas[$key] ?? throw new AuthorizationException('The requested vertical action is unavailable.');
 
         return [
             'type' => 'object',
@@ -976,10 +977,6 @@ final class VerticalOperationsActionToolProvider implements ExecutableAiToolProv
             'properties' => $schema['properties'],
         ];
     }
-
-    /** @param array<string, mixed> $trustedContext
-     * @return array{0: User, 1: Tenant, 2: Workspace}|null
-     */
     private function workspaceScope(array $trustedContext): ?array
     {
         $actor = $trustedContext['user'] ?? null;
