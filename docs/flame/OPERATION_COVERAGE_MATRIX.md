@@ -1,7 +1,7 @@
 # Flame AI — Application Operation Coverage Matrix
 
 **Updated:** 2026-12-18  
-**Source code revision:** `0328bdb8316baf70e33794f1ac34082f3ecb23de`  
+**Source code revision:** `eebe1bce528c56f71ba218bf9cefd4055c819473`  
 **Work branch:** feature/flame-full-application-intelligence  
 **Purpose:** Track every application domain and prevent navigation coverage from being mistaken for operational capability.
 
@@ -34,7 +34,7 @@ Never create an unrestricted route dispatcher, SQL executor, shell executor, or 
 | Shared operations and inventory | Inventory read, catalog-product read, operations inventory read | Party, category, warehouse, unit and product setup/update/status; purchase/sales draft creation; inventory adjustment, same-branch transfer, stocktake and inventory-only purchase returns are exposed. Purchase receipt remains human-operated because the current domain method also creates a draft payable and queues webhook/SMS notifications. Purchase-return tool schema omits refund and ledger fields. Sales posting/returns, POS, cash shifts and movements remain unexposed pending stronger finance, external-side-effect and risk-policy review. |
 | Store and commerce | Store inventory, product catalogue, bounded product variants, branch-scoped reference data, privacy-safe party directory, sales/purchase order status summaries and bounded order-line details; approved variant create/update/status | Full order/customer detail, price lists, reservations, customer operations and payments. Variant writes require Store profile, `operations.manage`, preview/approval, expected revision and idempotency; price/stock/financial fields and hard-delete remain unavailable. |
 | Hospitality | Hotel overview and bounded room/rate/reservation/stay/housekeeping reads | Approval-gated room-type, room and rate creation plus housekeeping task create/assign/transition. Hotel reservation create/date change/cancel, check-in/out, folio items, deposits and settlement remain human-controlled. Guest identity/contact/private notes and payment details stay protected. |
-| Restaurant | Restaurant overview and bounded menu/table/order/reservation/inventory reads | Approval-gated menu category/item/modifier creation and item update, reversible menu state, modifier-group attachment, dining area/table create/update/status, pending reservation/waitlist creation, waitlist ready/cancelled transition and non-terminal kitchen progression. Order completion/cancellation, reservation confirmation/status, bills, settlement and payments remain human-controlled. |
+| Restaurant | Restaurant overview and bounded menu/table/order/reservation/inventory reads | Approval-gated menu category/item/modifier creation and item update, reversible menu state, modifier-group attachment, dining area/table create/update/status, pending reservation/waitlist creation, waitlist ready/cancelled transition, non-terminal kitchen progression, reservation confirmation with compatible table assignment and arrival within the scheduled window. Order completion/cancellation, reservation cancellation/no-show, bills, settlement and payments remain human-controlled. |
 | Gaming center | Gaming overview and bounded station/session/catalog reads plus aggregate reports (maximum 93 days) | Approval-gated station create/update/status, branch tariff create/update/status, time-package and catalog-service creation, pending reservation create/confirm/arrival, and waitlist create plus waiting → ready → assigned. Session start/end, bill/payment/settlement, cancellation/no-show, result correction and service attachment remain human-controlled. |
 | Manufacturing | Bounded production-order list and `manufacturing.order.details.read` (materials and operation progress, capped at 50 each; no operator identities or finance fields) | BOM/work-center/station setup; costing policy and ledger mappings; order create/reserve/schedule/transition; material consumption; output/WIP issue and reversal; time logs and direct costs. |
 | Project accounting | Project list, bounded project details (schedule, physical progress and WBS stage status) and period report; project creation | Contracts/revisions/guarantees; WBS revisions and stage weights; daily logs/progress reports; project transactions/ledger allocations; valuations/approvals/settlements/retention; documents. Financial and approval transitions need explicit per-step policies. |
@@ -174,7 +174,7 @@ Status tools accept only `active` or `inactive`; the domain service remains auth
 
 The mission is not complete until every supported business operation is explicitly mapped to a tool or intentionally marked human-only, every exposed operation has an automated positive/negative authorization test, every write uses the correct domain service and approval policy, every output is bounded and privacy-reviewed, and the complete route/page inventory has no unexplained gaps. A route merely appearing in the navigation catalog does not count.
 
-**Current status: partial.** The current source inventory has 123 model-facing keys, including 78 approval-gated business writes; 35 of those writes are in `VerticalOperationsActionToolProvider`. The 131-page map is complete at route/controller/operation-family level but many operations are partial or human-only. Exact-head test, MySQL, static, frontend and browser validation must be green before readiness can be considered.
+**Current status: partial.** The current source inventory has 128 model-facing keys, including 83 approval-gated business writes; 37 of those writes are in `VerticalOperationsActionToolProvider`. The 131-page map is complete at route/controller/operation-family level but many operations are partial or human-only. Exact-head SQLite, MySQL, static, frontend, browser and security validation must be green before readiness can be considered.
 
 
 ## Newly exposed inventory operations
@@ -403,7 +403,7 @@ The Budgets page now supports active expense-category lookup, approval-gated bud
 
 ## Exact provider inventory reconciliation — 2026-12-18
 
-The registered provider source now contains **126 distinct model-facing tool keys**, of which **81 are approval-gated business writes**: ActionsToolProvider 41 (29 read / 12 write); SharedOperationsActionToolProvider 22 writes; VerticalOperationsActionToolProvider 35 writes; ProjectAccountingActionToolProvider 3 writes; ManufacturingActionToolProvider 4 writes; LoyaltyActionToolProvider 4 writes; PayrollActionToolProvider 2 (1 read / 1 write); PersonalFinanceReadToolProvider 1; PersonalFinancePageReadToolProvider 6; VerticalOperationsReadToolProvider 5 (3 module summaries, 1 generic record read, 1 Gaming reports read); LoyaltyReadToolProvider 1; FormsToolProvider 1; NavigationToolProvider 1. Counts represent distinct model-facing keys, not per-user availability; `forms.draft.create` is a temporary draft rather than a business write.
+The registered provider source now contains **128 distinct model-facing tool keys**, of which **83 are approval-gated business writes**: ActionsToolProvider 41 (29 read / 12 write); SharedOperationsActionToolProvider 22 writes; VerticalOperationsActionToolProvider 37 writes; ProjectAccountingActionToolProvider 3 writes; ManufacturingActionToolProvider 4 writes; LoyaltyActionToolProvider 4 writes; PayrollActionToolProvider 2 (1 read / 1 write); PersonalFinanceReadToolProvider 1; PersonalFinancePageReadToolProvider 6; VerticalOperationsReadToolProvider 5 (3 module summaries, 1 generic record read, 1 Gaming reports read); LoyaltyReadToolProvider 1; FormsToolProvider 1; NavigationToolProvider 1. Counts represent distinct model-facing keys, not per-user availability; `forms.draft.create` is a temporary draft rather than a business write.
 
 
 ## Financial category configuration — 2026-12-18
@@ -447,13 +447,13 @@ Gaming reports now have a bounded aggregate read for a maximum 93-day range. It 
 Historical source-level count at an earlier baseline was 119 distinct tool keys / 74 writes. It is superseded by the current audited count of 123 model-facing keys / 78 approval-gated business writes above.
 
 
-Gaming reservations now support pending-reservation confirmation with compatible station assignment. The operation is branch-scoped, revision-checked, approval-gated and revalidates station availability, active sessions, overlapping reservations and assigned waitlist entries. Guest identity/contact fields remain excluded. Cancellation, no-show, arrival and session start/end are not exposed by this action.
+Gaming reservations support pending-reservation confirmation with compatible station assignment and a separate arrival action during the scheduled window. Both are branch-scoped, revision-checked, approval-gated and revalidated by GamingCenterService. Guest identity/contact fields remain excluded. Cancellation, no-show and session start/end are not exposed.
 
 
 Hospitality housekeeping now supports approval-gated assignment of an open task to an exact, unique active branch staff member. The model sees only the staff name from the authorized roster; user IDs are resolved server-side and never returned. Task revision, branch membership, idempotency and audit are rechecked at execution.
 
 
-Current provider-source count after the Store variant tranche: 126 distinct model-facing keys, including 81 approval-gated business writes and one temporary form-draft tool (not an executable business write). `VerticalOperationsActionToolProvider` currently registers 35 write definitions, each with a matching strict input schema. The schema regression test verifies every registered write definition exposes an object schema, `additionalProperties: false`, explicit required fields and a properties map.
+Current provider-source count after the Restaurant reservation tranche: 128 distinct model-facing keys, including 83 approval-gated business writes and one temporary form-draft tool (not an executable business write). `VerticalOperationsActionToolProvider` currently registers 37 write definitions, each with a matching strict input schema. The schema regression test verifies every registered write definition exposes an object schema, `additionalProperties: false`, explicit required fields and a properties map.
 
 
 Gaming waitlist operations now support approved readiness and station assignment only. Assignment validates compatible capacity/device type and rechecks active sessions, current/future reservations and duplicate assignments. Cancellation remains human-controlled and guest identity/contact fields remain private.
@@ -469,6 +469,14 @@ Gaming reservations also support approval-gated arrival/check-in only while a co
 - `store.variant.status.set` is a reversible, audited active/inactive change under expected revision.
 - All three are hidden from non-Store profiles during contextual tool discovery and use `operations.manage`, Store profile validation, preview → explicit approval → execution, and a server-derived idempotency key. Output excludes balances, movements, price lists and financial data. No hard-delete tool is exposed.
 - `StoreVariantActionToolTest` covers preview non-mutation, approval, create/update/status execution, revisions, replay and non-member denial. Exact-head CI for SHA `9e7e320810cf2646363cd70a3097b2b7faf6b35d` is still running.
+
+## Latest Restaurant reservation lifecycle reconciliation — 2026-12-18
+
+- `restaurant.reservation.confirm` confirms a pending reservation and reserves a compatible available table in the same branch, with area/capacity, overlap and active-order checks.
+- `restaurant.reservation.arrive` records attendance only for a confirmed reservation within its scheduled time window.
+- Both require `restaurant.manage`, a bounded reservation read selector/revision, a non-mutating preview, explicit approval, server-derived idempotency and domain audit. Guest name/contact fields are excluded from tool output.
+- `VerticalOperationsActionToolProviderTest` covers insufficient-table-capacity rejection, no mutation before approval, table reservation, replay, early-arrival rejection, in-window arrival and privacy minimization.
+- Reservation cancellation/no-show, billing, settlement and payment remain human-controlled.
 
 ## Latest vertical capability reconciliation — 2026-12-18
 
