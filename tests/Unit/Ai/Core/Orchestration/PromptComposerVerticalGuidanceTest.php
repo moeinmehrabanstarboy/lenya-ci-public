@@ -42,5 +42,8 @@ final class PromptComposerVerticalGuidanceTest extends TestCase
         self::assertStringContainsString('active Workspace owner/admin users with operations.view', $system);
         self::assertStringContainsString('token names, prefixes, scopes, one-time secrets, hashes, IDs and creator details', $system);
         self::assertStringContainsString('Never use it to issue, reveal, rotate or revoke an API token', $system);
+        self::assertStringContainsString('hospitality.availability.read', $system);
+        self::assertStringContainsString('limited to 31 nights', $system);
+        self::assertStringContainsString('not a reservation or guarantee', $system);
     }
 }
