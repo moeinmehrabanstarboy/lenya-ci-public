@@ -5,6 +5,7 @@ namespace App\Ai\Actions\Providers;
 use App\Ai\Actions\Contracts\ExecutableAiToolProvider;
 use App\Ai\Actions\ToolPermissionGuard;
 use App\Models\Branch;
+use App\Models\FinancialAccount;
 use App\Models\Tenant;
 use App\Models\User;
 use App\Models\Workspace;
@@ -120,6 +121,50 @@ final class ActionsToolProvider implements ExecutableAiToolProvider
                                     'type' => ['type' => 'string', 'enum' => ['income', 'expense']],
                                     'currency' => ['type' => 'string', 'pattern' => '/^[A-Z]{3}$/'],
                                     'total' => ['type' => 'string', 'maxLength' => 64],
+                                ],
+                            ],
+                        ],
+                    ],
+                ],
+            ],
+            [
+                'key' => 'finance.accounts.read',
+                'version' => '1.0.0',
+                'description' => 'Read a bounded directory of financial accounts in the active workspace. Return only account name, type, currency, active state and an opaque selector for internal follow-up. Never expose bank institution names, account numbers, reference hints or balances.',
+                'operation' => 'read',
+                'permissions' => ['finance.view'],
+                'scope' => 'workspace',
+                'sensitivity' => 'financial',
+                'requires_approval' => false,
+                'timeout_ms' => 10_000,
+                'rate_limit_per_minute' => 10,
+                'idempotency' => 'not_required',
+                'input_schema' => [
+                    'type' => 'object',
+                    'additionalProperties' => false,
+                    'required' => [],
+                    'properties' => [],
+                ],
+                'output_schema' => [
+                    'type' => 'object',
+                    'additionalProperties' => false,
+                    'required' => ['total', 'truncated', 'accounts'],
+                    'properties' => [
+                        'total' => ['type' => 'integer', 'minimum' => 0],
+                        'truncated' => ['type' => 'boolean'],
+                        'accounts' => [
+                            'type' => 'array',
+                            'maxItems' => 100,
+                            'items' => [
+                                'type' => 'object',
+                                'additionalProperties' => false,
+                                'required' => ['selector_id', 'name', 'type', 'currency', 'is_active'],
+                                'properties' => [
+                                    'selector_id' => ['type' => 'integer', 'minimum' => 1],
+                                    'name' => ['type' => 'string', 'maxLength' => 180],
+                                    'type' => ['type' => 'string', 'maxLength' => 40],
+                                    'currency' => ['type' => 'string', 'pattern' => '/^[A-Z]{3}$/'],
+                                    'is_active' => ['type' => 'boolean'],
                                 ],
                             ],
                         ],
@@ -1924,6 +1969,7 @@ final class ActionsToolProvider implements ExecutableAiToolProvider
     {
         return match ($toolKey) {
             'finance.report.read' => $this->previewFinancialReport($arguments, $trustedContext),
+            'finance.accounts.read' => $this->previewFinancialAccounts($trustedContext),
             'finance.analytics.read' => $this->previewFinancialAnalytics($arguments, $trustedContext),
             'finance.budgets.read' => $this->previewWorkspaceBudgets($trustedContext),
             'workspace.audit.read' => $this->previewWorkspaceAudit($trustedContext),
@@ -2317,6 +2363,77 @@ final class ActionsToolProvider implements ExecutableAiToolProvider
     /** @param array<string, mixed> $trustedContext
      * @return array<string, mixed>
      */
+
+    /** @param array<string, mixed> $trustedContext
+     *  @return array<string, mixed>
+     */
+    private function previewFinancialAccounts(array $trustedContext): array
+    {
+        [$actor, $tenant, $workspace] = $this->trustedModels($trustedContext);
+        $this->assertCurrentWorkspace($workspace);
+
+        $membership = $workspace->users()
+            ->whereKey($actor->getKey())
+            ->wherePivot('tenant_id', $tenant->getKey())
+            ->wherePivot('status', 'active')
+            ->first();
+
+        if ($membership === null) {
+            throw new AuthorizationException('An active workspace membership is required.');
+        }
+
+        $branchScope = in_array((string) $membership->pivot->role, ['owner', 'admin'], true)
+            ? null
+            : DB::table('branch_memberships')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->where('user_id', $actor->getKey())
+                ->where('status', 'active')
+                ->orderBy('branch_id')
+                ->pluck('branch_id')
+                ->map(static fn ($id): int => (int) $id)
+                ->unique()
+                ->values()
+                ->all();
+
+        $query = FinancialAccount::query()
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey());
+
+        if ($branchScope !== null) {
+            if ($branchScope === []) {
+                $query->whereRaw('1 = 0');
+            } else {
+                // Branch members cannot see workspace-wide accounts or accounts
+                // assigned to a branch outside their active membership scope.
+                $query->whereIn('branch_id', $branchScope);
+            }
+        }
+
+        $total = (clone $query)->count();
+        $accounts = $query
+            ->orderBy('name')
+            ->orderBy('id')
+            ->limit(101)
+            ->get(['id', 'name', 'type', 'currency', 'is_active'])
+            ->take(100)
+            ->map(static fn (FinancialAccount $account): array => [
+                'selector_id' => (int) $account->getKey(),
+                'name' => mb_substr((string) $account->name, 0, 180, 'UTF-8'),
+                'type' => (string) $account->type,
+                'currency' => (string) $account->currency,
+                'is_active' => (bool) $account->is_active,
+            ])
+            ->values()
+            ->all();
+
+        return [
+            'total' => $total,
+            'truncated' => $total > count($accounts),
+            'accounts' => $accounts,
+        ];
+    }
+
     private function previewWorkspaceBudgets(array $trustedContext): array
     {
         [$actor, , $workspace] = $this->trustedModels($trustedContext);
