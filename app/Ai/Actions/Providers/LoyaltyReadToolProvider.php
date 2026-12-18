@@ -10,6 +10,7 @@ use App\Services\Loyalty\LoyaltyService;
 use App\Support\Tenancy\CurrentTenant;
 use App\Support\Workspaces\CurrentWorkspace;
 use App\Support\Workspaces\WorkspacePermission;
+use App\Support\Workspaces\WorkspaceWideAccess;
 use App\Support\Workspaces\WorkspaceProfileAccess;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Support\Facades\DB;
@@ -22,6 +23,7 @@ final class LoyaltyReadToolProvider implements AiToolProvider
         private readonly CurrentWorkspace $workspaceContext,
         private readonly WorkspacePermission $permissions,
         private readonly WorkspaceProfileAccess $profileAccess,
+        private readonly WorkspaceWideAccess $workspaceWideAccess,
     ) {}
 
     /** @param array<string, mixed> $trustedContext
