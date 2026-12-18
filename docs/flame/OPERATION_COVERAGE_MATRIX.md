@@ -97,9 +97,9 @@ Project budget remains metadata; stages and contracts are draft-only. WBS approv
 | manufacturing.production_order.schedule | ManufacturingService::planOrderSchedule | manufacturing.manage | Required |
 | manufacturing.production_order.materials.reserve | ManufacturingService::reserveMaterials | manufacturing.manage | Required |
 | manufacturing.production_order.transition | ManufacturingService::transitionOrder (start, pause, resume) | manufacturing.manage | Required |
-| manufacturing.production_order.complete | ManufacturingService::transitionOrder (complete) | manufacturing.manage, finance.manage | Required |
-| manufacturing.production_order.material.consume | ManufacturingService::consumeMaterial | manufacturing.manage, finance.manage | Required |
-| manufacturing.production_order.output.record | ManufacturingService::recordOutput | manufacturing.manage, finance.manage | Required |
+| manufacturing.production_order.complete | ManufacturingService::transitionOrder (complete) | manufacturing.view, manufacturing.manage, finance.manage | Required |
+| manufacturing.production_order.material.consume | ManufacturingService::consumeMaterial | manufacturing.view, manufacturing.manage, finance.manage | Required |
+| manufacturing.production_order.output.record | ManufacturingService::recordOutput | manufacturing.view, manufacturing.manage, finance.manage | Required |
 | manufacturing.production_order.operation.transition | ManufacturingService::updateOperationStatus | manufacturing.manage | Required |
 
 Each action is a distinct approval-gated run. The lifecycle recomputes the preview before execution and invalidates approval when the preview snapshot changes. The domain service remains authoritative for current status, branch access, stock, capacity, quantity, idempotency and WIP validation. The detail-read tool exposes material/operation selectors only to the model for exact same-order follow-up calls.

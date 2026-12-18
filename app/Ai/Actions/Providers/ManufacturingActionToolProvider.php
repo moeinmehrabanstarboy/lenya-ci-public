@@ -187,9 +187,10 @@ final class ManufacturingActionToolProvider implements ExecutableAiToolProvider
     {
         $orderId = ['type' => 'integer', 'minimum' => 1];
         $decimal = ['type' => 'string', 'pattern' => '^[0-9]{1,16}(?:\\.[0-9]{1,4})?$'];
-        $medium = [...$base, 'risk' => 'medium', 'rate_limit_per_minute' => 3];
-        $high = [...$base, 'risk' => 'high', 'rate_limit_per_minute' => 2];
-        $financeHigh = [...$high, 'permissions' => ['manufacturing.manage', 'finance.manage'], 'sensitivity' => 'production_finance_write'];
+        $orderPermissions = ['manufacturing.view', 'manufacturing.manage'];
+        $medium = [...$base, 'permissions' => $orderPermissions, 'risk' => 'medium', 'rate_limit_per_minute' => 3];
+        $high = [...$base, 'permissions' => $orderPermissions, 'risk' => 'high', 'rate_limit_per_minute' => 2];
+        $financeHigh = [...$high, 'permissions' => ['manufacturing.view', 'manufacturing.manage', 'finance.manage'], 'sensitivity' => 'production_finance_write'];
 
         return [
             [

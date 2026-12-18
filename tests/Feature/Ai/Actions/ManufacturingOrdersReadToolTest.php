@@ -352,9 +352,9 @@ class ManufacturingOrdersReadToolTest extends TestCase
                 'tenant' => $tenant,
                 'workspace' => $workspace,
                 'tenant_id' => (int) $tenant->getKey(),
-            'workspace_id' => (int) $workspace->getKey(),
-            'conversation_scope' => 'workspace',
-            'request_id' => 'manufacturing-owner-request',
+                'workspace_id' => (int) $workspace->getKey(),
+                'conversation_scope' => 'workspace',
+                'request_id' => 'manufacturing-owner-request',
             ],
         ];
     }

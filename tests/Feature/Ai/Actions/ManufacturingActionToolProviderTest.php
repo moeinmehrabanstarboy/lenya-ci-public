@@ -50,6 +50,14 @@ final class ManufacturingActionToolProviderTest extends TestCase
             'manufacturing.production_order.output.record',
             'manufacturing.production_order.operation.transition',
         ], $keys);
+        $this->assertSame(
+            ['manufacturing.view', 'manufacturing.manage'],
+            $definitions[4]['permissions'],
+        );
+        $this->assertSame(
+            ['manufacturing.view', 'manufacturing.manage', 'finance.manage'],
+            $definitions[7]['permissions'],
+        );
         $registryKeys = array_column(app(ToolRegistry::class)->availableTo($context), 'key');
         $this->assertContains('manufacturing.work_center.create', $registryKeys);
         $this->assertContains('manufacturing.production_order.draft.create', $registryKeys);
