@@ -4905,3 +4905,15 @@ All validation below ran against feature HEAD `41df52134434a293a272a589d7be479c1
 - At last GitHub comparison, the feature branch was 255 commits ahead / 374 behind `development` (diverged). `development` is `225aa24bec00c5439fe859d3db302cc4d62b42f3`; `main` remains `0339f608ea3055254128e7008210a1311838a14d`. Development is 374 commits ahead of main; no main changes were made by this mission.
 - No merge, rebase, force-push, PR transition or change to `development`/`main` was performed. Continue only on the assigned feature branch and keep PR #166 Draft until owner authorization.
 - Next: complete exact-head CI, then add further Store page reads only through existing domain services with field-level finance/customer privacy. Continue page-by-page reconciliation and preserve explicit approval, idempotency, audit and role/tenant/branch checks for writes.
+
+
+## Flame full application intelligence — model catalog and authorized page map (2026-12-18)
+
+- Active mission branch: `feature/flame-full-application-intelligence`; current implementation SHA at update time: `f9762b91e925e41a153e883bb8c6c3333eaed0d8`.
+- Added Store reference data and privacy-safe sales/purchase order status read tools. Order summaries omit internal order IDs, party identity/contact, line data, amounts, unit prices, payments and financial accounts.
+- Raised model-facing tool catalog defaults to 128 definitions / 96,000 bytes and per-turn read-only calls to five sequential calls; added explicit omitted-catalog logging and regression coverage beyond the previous 32-tool default.
+- Prompt now treats the current permission/profile-filtered tool list as authoritative across all Lenya domains and reports unsupported data categories rather than guessing.
+- Added ApplicationCapabilityContextProvider: sends only authorized navigation page keys/labels and limited non-sensitive Workspace metadata. Private and Workspace scopes are isolated. No signed URLs, internal IDs, membership rows, credentials or permission internals are included.
+- Exact-head CI for `f9762b91...`: security audit success; SQLite tests pending/not started; MySQL 8.4 in progress at migrations. Further commits after this SHA require fresh CI. No green claim until all required checks pass.
+- At the last compare: feature branch 280 ahead / 377 behind `development` (`fac514adcd9efd83d06ef1cd3f821c55c0901e1f`). PR #166 remains Draft/open/unmerged with stale base SHA `0339f608ea3055254128e7008210a1311838a14d`. No merge/rebase; no `development` or `main` modifications.
+- Outstanding: confirm model catalog token/context fit, complete CI, continue controller/service/policy reconciliation across all 131 page modules, and implement/test the remaining safe reads and approval-gated actions. Flame visual/animation/microphone/launcher remain unchanged.
