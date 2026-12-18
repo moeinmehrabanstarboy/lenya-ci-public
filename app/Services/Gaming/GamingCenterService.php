@@ -639,6 +639,11 @@ class GamingCenterService
         string $currency,
     ): array {
         $tenant = $this->currentTenant->require();
+        $lockedWorkspace = Workspace::query()
+            ->where('tenant_id', $tenant->getKey())
+            ->whereKey($workspace->getKey())
+            ->lockForUpdate()
+            ->firstOrFail();
         $localAccount = $financialAccountId === null
             ? null
             : FinancialAccount::query()
@@ -650,19 +655,20 @@ class GamingCenterService
                 ->where(function ($query) use ($branchId): void {
                     $query->whereNull('branch_id')->orWhere('branch_id', $branchId);
                 })
+                ->lockForUpdate()
                 ->first();
 
         if ($localAccount) {
             if ($localAccount->shared_account_id !== null) {
-                $canonicalAccountIsActive = FinancialAccount::query()
+                $canonicalAccount = FinancialAccount::query()
                     ->where('tenant_id', $tenant->getKey())
                     ->where('workspace_id', $tenant->personalWorkspace()->value('id'))
                     ->where('currency', $currency)
-                    ->where('is_active', true)
                     ->whereKey((int) $localAccount->shared_account_id)
-                    ->exists();
+                    ->lockForUpdate()
+                    ->first();
 
-                if (! $canonicalAccountIsActive) {
+                if (! $canonicalAccount || ! $canonicalAccount->is_active) {
                     throw ValidationException::withMessages([
                         'financial_account_id' => 'حساب اصلی پیوندخورده غیرفعال است؛ پیش از ثبت پرداخت، آن را در امور مالی شخصی دوباره فعال کنید.',
                     ]);
@@ -703,6 +709,7 @@ class GamingCenterService
                 ->where('workspace_id', $personalWorkspace->getKey())
                 ->where('is_active', true)
                 ->whereKey($financialAccountId)
+                ->lockForUpdate()
                 ->first();
 
             if (! $sharedAccount || $sharedAccount->currency !== $currency) {
@@ -721,6 +728,7 @@ class GamingCenterService
                 ->where('workspace_id', $personalWorkspace->getKey())
                 ->where('currency', $currency)
                 ->orderBy('id')
+                ->lockForUpdate()
                 ->get();
             $activeSharedAccounts = $sharedAccounts->where('is_active', true)->values();
 
@@ -778,6 +786,7 @@ class GamingCenterService
             ->where('shared_account_id', $sharedAccount->getKey())
             ->where('currency', $currency)
             ->where('is_active', true)
+            ->lockForUpdate()
             ->first();
 
         if ($existingAlias) {
