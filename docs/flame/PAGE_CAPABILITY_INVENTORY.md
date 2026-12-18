@@ -566,3 +566,8 @@ The housekeeping page now supports assigning an open task to an active member of
 ## Final Hospitality assignment coverage update — 2026-12-18
 
 The housekeeping task selector is now available from the bounded task read. The new approved assignment action accepts an exact unique active staff name from the branch roster, resolves the account ID server-side and revalidates the task revision/open state and active branch membership. No employee IDs or contact details are returned.
+
+
+## Gaming waitlist page coverage — 2026-12-18
+
+The Gaming waitlist page now supports approval-gated waiting → ready and ready → assigned transitions. Assignment requires a compatible available station selector from the same branch and is revalidated against active sessions, current/future reservations and other assigned entries. Cancellation and guest identity/contact data remain excluded.
