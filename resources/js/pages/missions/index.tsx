@@ -244,6 +244,9 @@ function MissionCard({ mission }: { mission: Mission }) {
                                         'مدرکی ارسال کنید که انجام این مأموریت را به‌روشنی نشان دهد.'}
                                 </p>
                                 <p className="mt-2 text-xs text-muted-foreground">
+                                    برای اثبات انجام، دست‌کم یکی از روش‌های مجاز زیر را ارسال کنید.
+                                </p>
+                                <p className="mt-2 text-xs text-muted-foreground">
                                     روش‌های پذیرفته‌شده:{' '}
                                     {evidenceTypes
                                         .map(
