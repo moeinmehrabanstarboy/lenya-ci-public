@@ -313,6 +313,24 @@ class ProjectListReadToolTest extends TestCase
         ], $context);
     }
 
+    public function test_user_without_tenant_membership_cannot_read_project_progress_report_details(): void
+    {
+        [$tenant, $workspace] = $this->createBusinessContext();
+        $member = User::factory()->create();
+        $context = [
+            'user' => $member,
+            'tenant' => $tenant,
+            'workspace' => $workspace,
+            'request_id' => 'project-progress-report-reader-denied',
+        ];
+
+        $this->expectException(AuthorizationException::class);
+        app(ToolRegistry::class)->preview('projects.progress.report.details.read', [
+            'project_id' => 1,
+            'report_id' => 1,
+        ], $context);
+    }
+
     private function createBusinessContext(): array
     {
         $owner = User::factory()->create();
