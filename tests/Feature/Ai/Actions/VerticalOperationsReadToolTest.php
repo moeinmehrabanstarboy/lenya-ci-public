@@ -1234,6 +1234,81 @@ final class VerticalOperationsReadToolTest extends TestCase
         }
     }
 
+    public function test_store_report_read_returns_bounded_metrics_and_financial_totals_only_for_authorized_roles(): void
+    {
+        [$owner, $tenant, $workspace, $branch, $context] = $this->createBusinessContext('retail');
+        $provider = app(VerticalOperationsReadToolProvider::class);
+
+        $keys = array_column($provider->definitions($context), 'key');
+        $this->assertContains('store.reports.read', $keys);
+
+        $from = today()->subDays(30)->toDateString();
+        $to = today()->toDateString();
+        $result = $provider->preview('store.reports.read', [
+            'from' => $from,
+            'to' => $to,
+        ], $context);
+
+        $this->assertSame($workspace->name, $result['workspace_name']);
+        $this->assertSame($from, $result['from']);
+        $this->assertSame($to, $result['to']);
+        $this->assertCount(4, $result['metrics']);
+        $this->assertLessThanOrEqual(31, count($result['daily_sales_trend']));
+        $this->assertLessThanOrEqual(8, count($result['top_selling_products']));
+        $this->assertIsArray($result['financial_totals']);
+        $this->assertNotSame('', $result['financial_note']);
+
+        $encoded = json_encode($result, JSON_THROW_ON_ERROR | JSON_UNESCAPED_UNICODE);
+        foreach ([
+            'tenant_id',
+            'workspace_id',
+            'branch_id',
+            'customer_id',
+            'party_id',
+            'order_id',
+            'payment_id',
+            'created_by',
+            'phone',
+            'email',
+            'address',
+        ] as $forbidden) {
+            $this->assertStringNotContainsString($forbidden, $encoded);
+        }
+
+        try {
+            $provider->preview('store.reports.read', [
+                'from' => today()->subDays(93)->toDateString(),
+                'to' => $to,
+            ], $context);
+            $this->fail('A Store report longer than 93 days must be rejected.');
+        } catch (ValidationException) {
+            $this->assertTrue(true);
+        }
+    }
+
+    public function test_store_report_read_is_not_exposed_to_a_member_without_report_or_operations_scope(): void
+    {
+        [, $tenant, $workspace, , $context] = $this->createBusinessContext('retail');
+        $member = User::factory()->create();
+        $tenant->users()->attach($member->getKey(), ['role' => 'member']);
+        $workspace->users()->attach($member->getKey(), [
+            'tenant_id' => $tenant->getKey(),
+            'role' => 'member',
+            'status' => 'active',
+        ]);
+
+        $memberContext = [
+            ...$context,
+            'user' => $member,
+        ];
+        $provider = app(VerticalOperationsReadToolProvider::class);
+        $keys = array_column($provider->definitions($memberContext), 'key');
+        $this->assertNotContains('store.reports.read', $keys);
+
+        $this->expectException(AuthorizationException::class);
+        $provider->preview('store.reports.read', [], $memberContext);
+    }
+
     public function test_hospitality_and_restaurant_reports_are_not_exposed_without_reports_permission(): void
     {
         foreach (['hotel', 'restaurant'] as $businessType) {
