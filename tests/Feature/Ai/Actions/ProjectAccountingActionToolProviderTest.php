@@ -235,7 +235,7 @@ final class ProjectAccountingActionToolProviderTest extends TestCase
         $this->assertSame('گزارش پیشرفت هفتگی', $reportDetails['report']['summary']);
         $this->assertSame(1, $reportDetails['item_total']);
         $this->assertFalse($reportDetails['items_truncated']);
-        $this->assertSame('مرحله نهایی', $reportDetails['items'][0]['stage_title']);
+        $this->assertSame('مرحله نهایی اصلاح‌شده', $reportDetails['items'][0]['stage_title']);
         $this->assertSame('25.0000', $reportDetails['items'][0]['physical_progress_percent']);
         $this->assertSame('20.0000', $reportDetails['items'][0]['financial_progress_percent']);
         $this->assertArrayNotHasKey('submitted_by', $reportDetails);
