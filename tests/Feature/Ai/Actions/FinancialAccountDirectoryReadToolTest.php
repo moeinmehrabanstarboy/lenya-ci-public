@@ -85,7 +85,7 @@ final class FinancialAccountDirectoryReadToolTest extends TestCase
         $this->assertSame('USD', $result['accounts'][0]['currency']);
         $this->assertTrue($result['accounts'][0]['is_active']);
         $this->assertArrayHasKey('account_id', $result['accounts'][0]);
-        $this->assertNotEmpty($result['accounts'][0]['expected_updated_at']);
+        $this->assertMatchesRegularExpression('/^[a-f0-9]{64}$/', $result['accounts'][0]['expected_revision']);
 
         $encoded = json_encode($result, JSON_THROW_ON_ERROR | JSON_UNESCAPED_UNICODE);
         foreach (['نام محرمانه بانک', 'شماره مرجع محرمانه', 'institution_name', 'reference_hint', 'balance'] as $sensitiveField) {
