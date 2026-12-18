@@ -726,7 +726,6 @@ final class VerticalOperationsReadToolProvider implements AiToolProvider
                 'room_type' => $this->safeLabel(data_get($room, 'room_type_name')),
                 'capacity' => (int) data_get($room, 'capacity', 0),
                 'operational_status' => $this->safeLabel(data_get($room, 'operational_status')),
-                'revision' => (int) data_get($room, 'revision', 0),
             ])->values()->all(),
             ['hospitality', 'room_types'] => $source->take($limit)->map(fn (mixed $type): array => [
                 'selector_id' => (int) data_get($type, 'id', 0),
@@ -785,12 +784,12 @@ final class VerticalOperationsReadToolProvider implements AiToolProvider
             ])->values()->all(),
             ['hospitality', 'housekeeping'] => $source->take($limit)->map(fn (mixed $task): array => [
                 'selector_id' => (int) data_get($task, 'id', 0),
+                'task_id' => (int) data_get($task, 'id', 0),
                 'revision' => (int) data_get($task, 'revision', 0),
                 'room_number' => $this->safeLabel(data_get($task, 'room_number')),
                 'task_type' => $this->safeLabel(data_get($task, 'task_type')),
                 'priority' => $this->safeLabel(data_get($task, 'priority')),
                 'status' => $this->safeLabel(data_get($task, 'status')),
-                'revision' => (int) data_get($task, 'revision', 0),
                 'created_at' => $this->safeLabel(data_get($task, 'created_at')),
                 'completed_at' => $this->safeLabel(data_get($task, 'completed_at')),
                 'elapsed_seconds' => data_get($task, 'elapsed_seconds') === null ? null : (int) data_get($task, 'elapsed_seconds'),
@@ -801,40 +800,42 @@ final class VerticalOperationsReadToolProvider implements AiToolProvider
 
                 return [
                     'selector_id' => (int) data_get($item, 'id', 0),
+                    'item_id' => (int) data_get($item, 'id', 0),
                     'category_selector_id' => (int) data_get($item, 'category_id', 0),
+                    'category_id' => (int) data_get($item, 'category_id', 0),
                     'revision' => (int) data_get($item, 'revision', 0),
                     'name' => $this->safeLabel(data_get($item, 'name')),
                     'category' => $this->safeLabel(data_get($category, 'name')),
                     'category_status' => $this->safeLabel(data_get($item, 'category_status')),
                     'is_available' => (bool) data_get($item, 'is_available', false),
-                    'revision' => (int) data_get($item, 'revision', 0),
                 ];
             })->values()->all(),
             ['restaurant', 'menu_categories'] => $source->take($limit)->map(fn (mixed $category): array => [
                 'selector_id' => (int) data_get($category, 'id', 0),
+                'category_id' => (int) data_get($category, 'id', 0),
                 'revision' => (int) data_get($category, 'revision', 0),
                 'name' => $this->safeLabel(data_get($category, 'name')),
                 'sort_order' => (int) data_get($category, 'sort_order', 0),
                 'status' => $this->safeLabel(data_get($category, 'status')),
-                'revision' => (int) data_get($category, 'revision', 0),
             ])->values()->all(),
             ['restaurant', 'modifier_groups'] => $source->take($limit)->map(fn (mixed $group): array => [
                 'selector_id' => (int) data_get($group, 'id', 0),
+                'group_id' => (int) data_get($group, 'id', 0),
                 'revision' => (int) data_get($group, 'revision', 0),
                 'name' => $this->safeLabel(data_get($group, 'name')),
                 'min_selections' => (int) data_get($group, 'min_selections', 0),
                 'max_selections' => (int) data_get($group, 'max_selections', 0),
                 'status' => $this->safeLabel(data_get($group, 'status')),
-                'revision' => (int) data_get($group, 'revision', 0),
             ])->values()->all(),
             ['restaurant', 'modifiers'] => $source->take($limit)->map(fn (mixed $modifier): array => [
                 'selector_id' => (int) data_get($modifier, 'id', 0),
+                'modifier_id' => (int) data_get($modifier, 'id', 0),
                 'group_selector_id' => (int) data_get($modifier, 'group_id', 0),
+                'group_id' => (int) data_get($modifier, 'group_id', 0),
                 'revision' => (int) data_get($modifier, 'revision', 0),
                 'name' => $this->safeLabel(data_get($modifier, 'name')),
                 'group_status' => $this->safeLabel(data_get($modifier, 'group_status')),
                 'is_available' => (bool) data_get($modifier, 'is_available', false),
-                'revision' => (int) data_get($modifier, 'revision', 0),
             ])->values()->all(),
             ['restaurant', 'areas'] => $source->take($limit)->map(fn (mixed $area): array => [
                 'area_id' => (int) data_get($area, 'id', 0),
@@ -866,6 +867,7 @@ final class VerticalOperationsReadToolProvider implements AiToolProvider
 
                 return [
                     'selector_id' => (int) data_get($order, 'id', 0),
+                    'order_id' => (int) data_get($order, 'id', 0),
                     'revision' => (int) data_get($order, 'revision', 0),
                     'channel' => $this->safeLabel(data_get($order, 'channel')),
                     'status' => $this->safeLabel(data_get($order, 'status')),
@@ -876,6 +878,7 @@ final class VerticalOperationsReadToolProvider implements AiToolProvider
             })->values()->all(),
             ['restaurant', 'reservations'] => $source->take($limit)->map(fn (mixed $reservation): array => [
                 'selector_id' => (int) data_get($reservation, 'id', 0),
+                'reservation_id' => (int) data_get($reservation, 'id', 0),
                 'revision' => (int) data_get($reservation, 'revision', 0),
                 'area' => $this->safeLabel(data_get($reservation, 'area_name')),
                 'table_number' => $this->safeLabel(data_get($reservation, 'table_number')),
@@ -887,6 +890,7 @@ final class VerticalOperationsReadToolProvider implements AiToolProvider
             ])->values()->all(),
             ['restaurant', 'waitlist'] => $source->take($limit)->map(fn (mixed $entry): array => [
                 'selector_id' => (int) data_get($entry, 'id', 0),
+                'entry_id' => (int) data_get($entry, 'id', 0),
                 'revision' => (int) data_get($entry, 'revision', 0),
                 'area' => $this->safeLabel(data_get($entry, 'area_name')),
                 'party_size' => (int) data_get($entry, 'party_size', 0),
@@ -896,6 +900,7 @@ final class VerticalOperationsReadToolProvider implements AiToolProvider
             ])->values()->all(),
             ['gaming', 'reservations'] => $source->take($limit)->map(fn (mixed $reservation): array => [
                 'selector_id' => (int) data_get($reservation, 'id', 0),
+                'reservation_id' => (int) data_get($reservation, 'id', 0),
                 'revision' => (int) data_get($reservation, 'revision', 0),
                 'station_code' => $this->safeLabel(data_get($reservation, 'station_code')),
                 'station_name' => $this->safeLabel(data_get($reservation, 'station_name')),
@@ -907,6 +912,7 @@ final class VerticalOperationsReadToolProvider implements AiToolProvider
             ])->values()->all(),
             ['gaming', 'waitlist'] => $source->take($limit)->map(fn (mixed $entry): array => [
                 'selector_id' => (int) data_get($entry, 'id', 0),
+                'entry_id' => (int) data_get($entry, 'id', 0),
                 'revision' => (int) data_get($entry, 'revision', 0),
                 'station_code' => $this->safeLabel(data_get($entry, 'station_code')),
                 'station_name' => $this->safeLabel(data_get($entry, 'station_name')),
@@ -915,7 +921,6 @@ final class VerticalOperationsReadToolProvider implements AiToolProvider
                 'status' => $this->safeLabel(data_get($entry, 'status')),
                 'joined_at' => $this->safeLabel(data_get($entry, 'joined_at')),
                 'elapsed_seconds' => (int) data_get($entry, 'elapsed_seconds', 0),
-                'revision' => (int) data_get($entry, 'revision', 0),
             ])->values()->all(),
             ['restaurant', 'inventory'] => $source->take($limit)->map(fn (mixed $product): array => [
                 'sku' => $this->safeLabel(data_get($product, 'sku')),
@@ -1011,6 +1016,7 @@ final class VerticalOperationsReadToolProvider implements AiToolProvider
             $records[] = [
                 'type' => 'tariff',
                 'selector_id' => (int) data_get($item, 'id', 0),
+                'tariff_id' => (int) data_get($item, 'id', 0),
                 'revision' => (int) data_get($item, 'revision', 0),
                 'branch_id' => data_get($item, 'branch_id') === null ? null : (int) data_get($item, 'branch_id'),
                 'name' => $this->safeLabel(data_get($item, 'name')),
