@@ -467,6 +467,20 @@ final class VerticalOperationsActionToolProviderTest extends TestCase
         $this->assertNotNull($categoryRecord);
         $this->assertNotNull($menuRecord);
 
+        $activeGroupId = $restaurant->createModifierGroup((int) $workspace->getKey(), (int) $branch->getKey(), $owner, 'گروه فعال اتصال', 0, 2);
+        $activeGroupRecords = $read->preview('vertical.records.read', ['module' => 'restaurant', 'section' => 'modifier_groups', 'limit' => 20], $context)['records'];
+        $activeGroupRecord = collect($activeGroupRecords)->firstWhere('selector_id', $activeGroupId);
+        $this->assertNotNull($activeGroupRecord);
+        $attach = $lifecycle->createPreview('restaurant.menu_item.modifier_group.attach', [
+            'item_id' => $menuItemId,
+            'group_id' => $activeGroupRecord['selector_id'],
+        ], 'restaurant-menu-modifier-attach-0001', $context);
+        $this->assertDatabaseMissing('restaurant_menu_item_modifier_groups', ['tenant_id' => $tenant->getKey(), 'workspace_id' => $workspace->getKey(), 'menu_item_id' => $menuItemId, 'group_id' => $activeGroupId]);
+        $lifecycle->approve((string) $attach->public_id, (string) $attach->snapshot_hash, $context);
+        $attached = $lifecycle->execute((string) $attach->public_id, (string) $attach->snapshot_hash, $context);
+        $this->assertSame('completed', $attached->status);
+        $this->assertDatabaseHas('restaurant_menu_item_modifier_groups', ['tenant_id' => $tenant->getKey(), 'workspace_id' => $workspace->getKey(), 'menu_item_id' => $menuItemId, 'group_id' => $activeGroupId]);
+
         $itemState = $lifecycle->createPreview('restaurant.menu_state.transition', [
             'subject_type' => 'menu_item',
             'subject_id' => $menuItemId,
