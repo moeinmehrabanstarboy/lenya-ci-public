@@ -401,7 +401,7 @@ This audit reconciles the 51 Workspace page modules against routes/web.php and t
 
 | Page module(s) | Route/controller family | Flame coverage and operation boundary |
 |---|---|---|
-| workspaces/api-tokens/index.tsx | ApiTokenController index/store/destroy | Human-only. Token creation and revocation are credential/security operations; token secrets are never exposed. |
+| workspaces/api-tokens/index.tsx | ApiTokenController index/store/destroy | Read-only aggregate `integrations.api_tokens.status.summary.read` is available to active Workspace owners/admins with `operations.view`; it reports total, active, revoked, expired, expiring-soon, recently-used and recently-created counts only. Token names, prefixes, scopes, one-time secrets, hashes, identifiers and creator details are excluded. Token creation, secret display, rotation and revocation remain human-only. |
 | workspaces/bank-reconciliation/index.tsx | advanced finance / bank reconciliation controller routes | Aggregate `finance.bank.reconciliation.summary.read` exposes unmatched/matched/ignored counts and absolute amount totals by currency for up to 93 days under `finance.view` and server-enforced bank-account/branch scope. Individual statement rows and references are excluded. | CSV import, bank-to-ledger/cheque match, allocation, ignore/restore, posting and reconciliation mutations remain human-operated. |
 | workspaces/branches/index.tsx | ShowWorkspaceBranchesController, StoreBranchController, UpdateBranchController, DeleteBranchController | Branch directory read, approved branch create and restricted name/city/province update are available. Branch delete remains UI-only and requires separate dependency/transfer review. |
 | workspaces/branches/members/index.tsx | BranchMembersController | Branch staff directory read is available with identity/contact minimization. Membership add/update/default/remove/transfer remain human-operated. |
@@ -677,3 +677,8 @@ The Webhook page now has one bounded, read-only tool: `integrations.webhook.deli
 ## Workspace SMS delivery status capability — 2026-12-18
 
 The SMS page has one bounded, read-only tool: `integrations.sms.delivery.summary.read`. It returns only aggregate status counts across the previous 30 days and is restricted to Workspace-wide owner/admin/manager users with `operations.view`. Recipient names/numbers, message bodies, consent records, provider metadata, response codes and delivery errors are excluded. It cannot modify consent or templates, configure providers or send messages.
+
+
+## Workspace API-token status summary — 2026-12-18
+
+The API Tokens page now exposes `integrations.api_tokens.status.summary.read` as a read-only aggregate status capability. The provider is owner/admin-only and requires `operations.view`; the existing ApiTokenService rechecks active tenant/workspace membership and permission. It returns lifecycle counts without token names, prefixes, scopes, one-time secrets, hashes, internal identifiers or creator information. Issuing, revealing, rotating and revoking API credentials remain human-operated. This change does not mark the page's full credential lifecycle as AI-complete.
