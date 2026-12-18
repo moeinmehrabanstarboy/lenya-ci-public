@@ -195,3 +195,11 @@ The interim 61/131 audit note above is superseded by the completed inventory map
 - Commit `1169d6842bdb4f89492edcaad2ccafcb5b859e80` adds end-to-end lifecycle tests; `95213ec45f274db473424d635b4c8c4d86b13a7c` updates them to stable fingerprints. `FinancialAccountDirectoryReadToolTest` also asserts the revision token.
 - No account hard-delete tool is exposed. Update preserves institution/reference fields internally and rejects stale revisions; domain service blocks type/currency/branch changes after ledger activity.
 - Catalog count is now 103 distinct keys / 61 writes; ActionsToolProvider 35 definitions (29 reads, 6 writes).
+
+
+## Workspace Budget lifecycle
+
+- Commit `c6fbcfebf5a72fdcaf6cbc916cd580efa8c1c018` registers `finance.categories.read`, `finance.budget.create` and `finance.budget.status.set` with ActionToolProvider; domain-backed preview/execute methods were completed in `9b83e4e5dc9ab3eca55e4d10c9f9ffe696703234`.
+- Budget creation revalidates exact decimal amount, active expense category, currency, dates, branch scope and overlapping active budget both during preview and in CreateFinancialBudget. Activation repeats overlap checks through SetFinancialBudgetStatus. All writes require finance.manage, explicit approval, idempotency and audit.
+- Commit `3a5c151233de5efe7ace8ca8df676d92f7bf2187` adds FinancialBudgetActionLifecycleTest; `b30f838aef155b9b069d391e0be6e9a9e2eb34b5` normalizes test class references. No tests have run yet.
+- Catalog count is now 106 distinct keys / 63 writes; ActionsToolProvider is 38 definitions (30 reads / 8 writes).
