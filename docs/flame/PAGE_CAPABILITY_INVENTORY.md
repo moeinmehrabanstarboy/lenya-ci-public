@@ -2,22 +2,22 @@
 
 **Repository:** `moeinmehrabanstarboy/lenya-ci-public`  
 **Branch:** `feature/flame-full-application-intelligence`  
-**Inventory revision:** `1ec1123084dd7d41a277c4a24f4fb04e80b8f139`  
-**Date:** 2026-12-17
+**Inventory revision:** `96a65bce94cdf0ee1797e1ac5a71ed9ce09bbe5a`  
+**Date:** 2026-12-18
 
 ## Purpose and counting
 
 This is the page-level traceability baseline for Flame's application intelligence work. It records every route page source file found under `resources/js/pages` and separates navigation, read access and executable business operations. A listed page is **not** considered AI-covered merely because it can be opened or appears in the navigation tool.
 
-The repository tree contains **132 TSX/JSX files** under the pages directory. One is the shared `workspaces/payroll/components.tsx` module rather than a route page, leaving **131 page modules** in this inventory. The latest broader route baseline remains 29 route files / 545 direct route declarations / 86 AI navigation destinations. These are source inventory counts, not a feature-completion claim.
+The repository tree contains **132 TSX/JSX files** under the pages directory. One is the shared `workspaces/payroll/components.tsx` module rather than a route page, leaving **131 page modules** in this inventory. The latest broader route baseline remains 29 route files / 545 direct route declarations / 89 AI navigation destinations. These are source inventory counts, not a feature-completion claim.
 
 ## Current AI coverage summary
 
 | Area | Current verified coverage | Remaining work |
 |---|---|---|
-| Hospitality | Module summary and bounded reads for rooms, room types, rates, reservations, stays and housekeeping; approved room/rate/reservation/waitlist/task workflows as catalogued | Folio and payment details require finance-specific read policy; check-in/out, cancellation and deposit refund remain human-controlled; add read sections only after page/service scope and privacy review. |
-| Restaurant | Module summary and bounded reads for menu, tables, orders, reservations and inventory; current tranche adds menu categories, modifier groups, modifiers and dining areas | Billing/settlement stays finance-restricted; expand order/kitchen, reservation and waitlist page workflows with revision/branch controls; never expose guest contact details. |
-| Gaming | Module summary and bounded reads for stations, sessions and catalog; approved waitlist creation/transitions | Reservations, waitlist details, session start/end, result correction and settlement need separate scope/risk review; do not expose payment or player identity fields. |
+| Hospitality | Module summary and bounded reads for rooms, room types, rates, reservations, stays and housekeeping; approved room, room-type, rate and housekeeping-task create/assign/transition actions | Reservation date changes/cancellation, check-in/out, folio items and deposit refunds remain human-controlled; guest identity/contact and payment details remain excluded. |
+| Restaurant | Module summary and bounded reads for menu, tables, orders, reservations and inventory; approved item update, category/modifier creation, reversible menu-state transitions, modifier-group attachment, dining-table changes and non-terminal kitchen progression | Billing/settlement/payment, order creation/completion/cancellation and reservation confirmation/status remain human-controlled; guest contact details stay excluded. |
+| Gaming | Module summary and bounded reads for stations, sessions and catalog; approved station and branch-tariff create/update/status, time-package creation, catalog-service creation, reservation create/confirm/arrival and waitlist create/ready/assignment | Session start/end, settlement/payment, no-show/cancellation, result correction and session-service attachment remain human-controlled; player identity is excluded. |
 | Personal finance | Private personal-finance summary; owner-scoped reads for Accounts, Transactions, Budgets, Goals, Recurring and current-month Calendar | Personal writes and further detailed page reads need a dedicated personal-scope lifecycle; workspace-only permission checks must not be weakened. |
 | Store / shared operations | Inventory, product catalogue, bounded variant/reference-data reads, privacy-safe sales/purchase order status summaries and finance-authorized cash-shift status/timing reads; approved shared setup, inventory adjustment/transfer/stocktake and inventory-only purchase return actions | Sales, purchases, POS, cash shifts, payment and returns that touch finance require distinct high-risk policy and approval semantics. |
 | Manufacturing | Production-order list plus bounded per-order material and operation progress reads; selected draft/configuration writes | BOM approval, scheduling changes, material reservation/consumption, production output, WIP reversals and direct-cost recording remain separately scoped actions with approval and finance gates. | Reconcile every page action; financial posting, payroll approval/payment, fiscal submission, secrets, external messaging, destructive actions and broad admin operations remain restricted until separately designed and tested. |
@@ -290,12 +290,12 @@ This tranche reconciles 17 vertical page modules with routes/restaurant.php and 
 |---|---|---|
 | verticals/restaurant/index.tsx | RestaurantController::show and /data | Bounded module overview is available. Finance totals and guest identity remain excluded. |
 | verticals/restaurant/live/index.tsx | RestaurantController::show / index live payload | Overview only; no direct AI mutation. |
-| verticals/restaurant/menu/index.tsx | RestaurantController::menuPage; menu state, entity update and category/item/modifier create routes | Menu and related categories/modifier groups/modifiers are read. Revision-checked menu-item update is approval-gated. Category/modifier creation and menu-state transitions remain UI-only. |
+| verticals/restaurant/menu/index.tsx | RestaurantController::menuPage; menu state, entity update and category/item/modifier create routes | Menu configuration reads plus approval-gated menu-item update, category/modifier-group/modifier create, reversible menu-state transitions and modifier-group attachment. No hard delete or detach is exposed. |
 | verticals/restaurant/floor/index.tsx | RestaurantController::floorPage; dining areas/tables create/update/status routes | Areas/tables are read; dining area/table create and approval-gated table update plus available/out_of_service transition are available. Update/status use expected revisions and reject occupied/reserved tables or open orders. Delete and seating/order workflows remain human-only. |
 | verticals/restaurant/billing/index.tsx | RestaurantController::billingPage; bill batch, settlement and bill payment routes | Human-only. Billing, settlement and payment have financial side effects and are not exposed as generic AI writes. |
-| verticals/restaurant/orders/index.tsx | RestaurantController::ordersPage; order create/status, kitchen queue/status, bills and settlement routes | Bounded order read is available. Order creation/status transition, kitchen status, bill creation, settlement and payment remain human-operated. |
+| verticals/restaurant/orders/index.tsx | RestaurantController::ordersPage; order create/status, kitchen queue/status, bills and settlement routes | Bounded order read and approval-gated non-terminal kitchen progression submitted → confirmed → preparing → ready are available. Order creation/status, completion/cancellation, bills, settlement and payment remain human-operated. |
 | verticals/restaurant/reports/index.tsx | RestaurantController report/data route | Aggregate overview only where available; detailed financial reporting is not exposed by the vertical read tool. |
-| verticals/restaurant/reservations/index.tsx | reservationsData/store/confirm/status and waitlistData/store/status routes | Privacy-filtered reservations and waitlist reads are available. Waitlist ready/cancelled transition is approval-gated. Reservation create/confirm/status and waitlist creation remain UI-only. |
+| verticals/restaurant/reservations/index.tsx | reservationsData/store/confirm/status and waitlistData/store/status routes | Privacy-filtered reservation/waitlist reads, pending reservation creation, waitlist creation and approval-gated ready/cancelled waitlist transition are available. Reservation confirmation/status and destructive waitlist actions remain human-controlled. |
 
 ### Gaming (9 pages)
 
@@ -304,12 +304,12 @@ This tranche reconciles 17 vertical page modules with routes/restaurant.php and 
 | verticals/gaming/index.tsx | GamingCenterController::show and /data | Bounded module overview is available; player identity and individual payment data are excluded. |
 | verticals/gaming/live/index.tsx | GamingCenterController live overview payload | Overview only; no direct AI mutation. |
 | verticals/gaming/reports/index.tsx | GamingCenterController::reportsData | `gaming.reports.read` provides aggregate completed-session, duration and match-result metrics for up to 93 days. It requires reports.view; financial totals require finance.view; player identities and individual result rows remain excluded. |
-| verticals/gaming/reservations/index.tsx | reservationsData/store/confirm/status routes | Privacy-filtered reservation read is available. Creation, confirmation and status transition remain UI-only. |
-| verticals/gaming/waitlist/index.tsx | waitlistData/store/status routes | Privacy-filtered waitlist read and approval-gated ready/cancelled transition are available. Creation and station assignment remain UI-only. |
+| verticals/gaming/reservations/index.tsx | reservationsData/store/confirm/status routes | Privacy-filtered reads plus approval-gated pending reservation creation, confirmation with compatible available station assignment, and arrival during the scheduled window. Cancellation/no-show and session start remain human-controlled. |
+| verticals/gaming/waitlist/index.tsx | waitlistData/store/status routes | Privacy-filtered read, approval-gated waitlist creation and waiting → ready → assigned transition are available. Assignment requires a compatible station in the same branch; cancellation remains human-controlled. |
 | verticals/gaming/sessions/index.tsx | sessionsPage; start/end/settlement/payment/result-correction routes | Bounded session status read is available. Start/end, settlement, bill payment, service additions and result corrections remain human-operated. |
 | verticals/gaming/stations/index.tsx | stationsPage; station create/update/status and session-start routes | Station read plus approval-gated station create/update and available/needs_review/out_of_service maintenance transitions are available. Update/status require expected revision and reject active sessions/reservations/assigned waitlist. Session start remains human-only. |
-| verticals/gaming/tariffs/index.tsx | tariffsPage; tariff/time-package create/update/status routes | Catalog/tariff summary read is available. Tariff and time-package create/update/status remain UI-only. |
-| verticals/gaming/services/index.tsx | Gaming catalog service create and session-service attach routes | Service names appear only in the bounded catalog summary; service creation and attaching services to sessions remain UI-only. |
+| verticals/gaming/tariffs/index.tsx | tariffsPage; tariff/time-package create/update/status routes | Catalog read plus approval-gated tariff create, branch-tariff update and reversible active/inactive status, and time-package creation. Time-package update/status remain UI-only; global tariffs are not mutable through Flame. |
+| verticals/gaming/services/index.tsx | Gaming catalog service create and session-service attach routes | Bounded catalog read and approval-gated catalog-service creation are available. Attaching services to active sessions remains human-operated. |
 
 ### Explicitly excluded vertical operations
 
@@ -325,13 +325,13 @@ This audit reconciles the 11 Hospitality page modules against routes/hospitality
 | verticals/hospitality/index.tsx | HospitalityController::show and /data | Bounded module overview is available; guest identity, contact and folio amounts are excluded. |
 | verticals/hospitality/live/index.tsx | HospitalityController live data | Overview-only read; no direct AI mutation. |
 | verticals/hospitality/reports/index.tsx | HospitalityController section/report data | No dedicated detailed report tool; aggregate overview only. |
-| verticals/hospitality/rooms/index.tsx | dynamic section route; room create route | Bounded room status read is available. Room creation remains UI-only. |
-| verticals/hospitality/room-types/index.tsx | dynamic section route; room-type create route | Bounded room-type configuration read is available. Room-type creation remains UI-only. |
-| verticals/hospitality/rates/index.tsx | dynamic section route; rate create route | Bounded rate-period read is available. Rate creation remains UI-only. |
+| verticals/hospitality/rooms/index.tsx | dynamic section route; room create route | Bounded room status read and approval-gated room creation are available; existing room update/delete remain UI-only. |
+| verticals/hospitality/room-types/index.tsx | dynamic section route; room-type create route | Bounded room-type configuration read and approval-gated room-type creation are available. |
+| verticals/hospitality/rates/index.tsx | dynamic section route; rate create route | Bounded rate-period read and approval-gated rate creation are available; domain service enforces active room type, currency, date range and occupancy limits. |
 | verticals/hospitality/reservations/index.tsx | reservationsPage; reservation create/date-update/cancel/deposit-refund routes | Privacy-filtered reservation read is available. Create/date update/cancel and deposit refund remain human-operated; cancellation and refunds have critical side effects. |
 | verticals/hospitality/reservations/create.tsx | reservationWizardPage and reservation store route | Navigation only; reservation creation is not exposed to Flame. |
 | verticals/hospitality/folio/index.tsx | folioPage; folio item and settlement routes | Only aggregate stay counts by folio status are exposed. Folio items, balances, taxes, payments and settlement remain human-only. |
-| verticals/hospitality/housekeeping/index.tsx | housekeepingPage; task create/assign/status routes | Bounded task read and approval-gated transition among the allowed task states are available. Task creation and assignment remain UI-only. |
+| verticals/hospitality/housekeeping/index.tsx | housekeepingPage; task create/assign/status routes | Bounded task read plus approval-gated task creation, assignment to one exact unique active branch-staff name, and revision-checked status transition are available. Employee IDs and contact details are not exposed. |
 | verticals/hospitality/check-in/index.tsx | reservation check-in and stay check-out routes | Navigation only; check-in/out remain human-operated pending dedicated operational and financial safeguards. |
 
 ### Explicitly excluded Hospitality operations
@@ -550,7 +550,7 @@ The Gaming reports page now has a dedicated bounded aggregate read for completed
 
 ## Tool catalog count reconciliation — 2026-12-18
 
-The provider-source inventory was reconciled across all registered providers: 119 distinct model-facing keys, including three profile-scoped vertical module summaries, generic vertical record reads, six private finance page reads plus summary, Gaming aggregate reports, Loyalty aggregate, form drafts and navigation; 74 are executable writes. This is a source count, not a claim that every tool is available to every user.
+The provider-source inventory was reconciled across the registered providers: 123 distinct model-facing keys, including 35 profile-scoped vertical write tools, 38 core Workspace tools, 22 shared-operations writes, project/manufacturing/loyalty/payroll tools, vertical summaries and records, seven private personal-finance reads, Gaming and Loyalty aggregates, form drafts and navigation. There are 78 approval-gated business writes; `forms.draft.create` is a temporary draft tool, not an executable business write. This is a source count, not a claim that every tool is available to every user.
 
 
 ## Gaming reservation confirmation page coverage — 2026-12-18
