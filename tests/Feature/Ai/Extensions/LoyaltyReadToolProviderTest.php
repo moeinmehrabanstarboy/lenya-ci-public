@@ -125,6 +125,10 @@ final class LoyaltyReadToolProviderTest extends TestCase
         $this->assertCount(1, $result['rewards']);
         $this->assertSame('POINTS-REWARD', $result['rewards'][0]['code']);
 
+        $this->assertArrayNotHasKey('members', $result);
+        $this->assertArrayNotHasKey('topMembers', $result);
+        $this->assertArrayNotHasKey('workspace', $result);
+
         $encoded = json_encode($result, JSON_THROW_ON_ERROR | JSON_UNESCAPED_UNICODE);
         foreach ([
             'مشتری خصوصی وفاداری',
@@ -136,7 +140,6 @@ final class LoyaltyReadToolProviderTest extends TestCase
             'phone',
             'email',
             'topMembers',
-            'members',
             'discount_amount',
             'tenant_id',
             'workspace_id',
