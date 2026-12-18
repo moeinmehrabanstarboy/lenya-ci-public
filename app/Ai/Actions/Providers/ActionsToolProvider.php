@@ -12,6 +12,9 @@ use App\Models\Workspace;
 use App\Services\Audit\ListWorkspaceAuditEvents;
 use App\Services\Financial\BuildFinancialReport;
 use App\Services\Financial\FinancialDocumentService;
+use App\Services\Financial\CreateFinancialAccount;
+use App\Services\Financial\UpdateFinancialAccount;
+use App\Services\Financial\SetFinancialAccountStatus;
 use App\Services\Financial\ChequeManagementService;
 use App\Services\Financial\ListWorkspaceBudgets;
 use App\Services\Manufacturing\ManufacturingService;
@@ -42,6 +45,10 @@ final class ActionsToolProvider implements ExecutableAiToolProvider
 {
     public function __construct(
         private readonly BuildFinancialReport $financialReports,
+        private readonly CreateFinancialAccount $createFinancialAccount,
+        private readonly UpdateFinancialAccount $updateFinancialAccount,
+        private readonly SetFinancialAccountStatus $setFinancialAccountStatus,
+        private readonly FinancialAccountAuthorization $financialAccountAuthorization,
         private readonly ListWorkspaceBudgets $workspaceBudgets,
         private readonly FinancialDocumentService $financialDocuments,
         private readonly ChequeManagementService $chequeManagement,
@@ -203,7 +210,7 @@ final class ActionsToolProvider implements ExecutableAiToolProvider
                             'items' => [
                                 'type' => 'object',
                                 'additionalProperties' => false,
-                                'required' => ['selector_id', 'name', 'type', 'currency', 'is_active'],
+                                'required' => ['selector_id', 'name', 'type', 'currency', 'is_active', 'revision'],
                                 'properties' => [
                                     'selector_id' => ['type' => 'integer', 'minimum' => 1],
                                     'name' => ['type' => 'string', 'maxLength' => 180],
@@ -215,6 +222,92 @@ final class ActionsToolProvider implements ExecutableAiToolProvider
                         ],
                     ],
                 ],
+            ],
+
+            [
+                'key' => 'finance.account.create',
+                'version' => '1.0.0',
+                'title' => 'ایجاد حساب مالی',
+                'description' => 'Create a financial account in the active workspace after explicit approval. Only name, type, currency and an authorized branch are accepted; institution names, account numbers and reference hints cannot be set by this tool.',
+                'risk' => 'medium',
+                'operation' => 'write',
+                'permissions' => ['finance.manage'],
+                'scope' => 'workspace',
+                'sensitivity' => 'financial',
+                'requires_approval' => true,
+                'timeout_ms' => 15_000,
+                'rate_limit_per_minute' => 5,
+                'idempotency' => 'required',
+                'input_schema' => [
+                    'type' => 'object',
+                    'additionalProperties' => false,
+                    'required' => ['name', 'type', 'currency'],
+                    'properties' => [
+                        'name' => ['type' => 'string', 'minLength' => 1, 'maxLength' => 120],
+                        'type' => ['type' => 'string', 'enum' => ['cash', 'bank', 'wallet', 'other']],
+                        'currency' => ['type' => 'string', 'pattern' => '/^[A-Z]{3}$/'],
+                        'branch_id' => ['type' => 'integer', 'minimum' => 1],
+                    ],
+                ],
+                'preview_schema' => $this->financialAccountPreviewSchema(),
+                'output_schema' => $this->financialAccountOutputSchema(),
+            ],
+            [
+                'key' => 'finance.account.update',
+                'version' => '1.0.0',
+                'title' => 'ویرایش حساب مالی',
+                'description' => 'Update the name, type, currency or branch of an authorized financial account after explicit approval and an exact updated_at revision check. The domain service blocks type/currency/branch changes after ledger activity.',
+                'risk' => 'medium',
+                'operation' => 'write',
+                'permissions' => ['finance.manage'],
+                'scope' => 'workspace',
+                'sensitivity' => 'financial',
+                'requires_approval' => true,
+                'timeout_ms' => 15_000,
+                'rate_limit_per_minute' => 5,
+                'idempotency' => 'required',
+                'input_schema' => [
+                    'type' => 'object',
+                    'additionalProperties' => false,
+                    'required' => ['account_id', 'expected_updated_at', 'name', 'type', 'currency'],
+                    'properties' => [
+                        'account_id' => ['type' => 'integer', 'minimum' => 1],
+                        'expected_updated_at' => ['type' => 'string', 'format' => 'date-time', 'maxLength' => 40],
+                        'name' => ['type' => 'string', 'minLength' => 1, 'maxLength' => 120],
+                        'type' => ['type' => 'string', 'enum' => ['cash', 'bank', 'wallet', 'other']],
+                        'currency' => ['type' => 'string', 'pattern' => '/^[A-Z]{3}$/'],
+                        'branch_id' => ['type' => 'integer', 'minimum' => 1],
+                    ],
+                ],
+                'preview_schema' => $this->financialAccountPreviewSchema(),
+                'output_schema' => $this->financialAccountOutputSchema(),
+            ],
+            [
+                'key' => 'finance.account.status.set',
+                'version' => '1.0.0',
+                'title' => 'تغییر وضعیت حساب مالی',
+                'description' => 'Activate or deactivate an authorized financial account after explicit approval and an exact updated_at revision check. This does not delete the account or alter posted ledger entries.',
+                'risk' => 'medium',
+                'operation' => 'write',
+                'permissions' => ['finance.manage'],
+                'scope' => 'workspace',
+                'sensitivity' => 'financial',
+                'requires_approval' => true,
+                'timeout_ms' => 15_000,
+                'rate_limit_per_minute' => 5,
+                'idempotency' => 'required',
+                'input_schema' => [
+                    'type' => 'object',
+                    'additionalProperties' => false,
+                    'required' => ['account_id', 'expected_updated_at', 'is_active'],
+                    'properties' => [
+                        'account_id' => ['type' => 'integer', 'minimum' => 1],
+                        'expected_updated_at' => ['type' => 'string', 'format' => 'date-time', 'maxLength' => 40],
+                        'is_active' => ['type' => 'boolean'],
+                    ],
+                ],
+                'preview_schema' => $this->financialAccountStatusPreviewSchema(),
+                'output_schema' => $this->financialAccountOutputSchema(),
             ],
             [
                 'key' => 'finance.analytics.read',
@@ -2069,6 +2162,9 @@ final class ActionsToolProvider implements ExecutableAiToolProvider
         return match ($toolKey) {
             'finance.report.read' => $this->previewFinancialReport($arguments, $trustedContext),
             'finance.accounts.read' => $this->previewFinancialAccounts($trustedContext),
+            'finance.account.create' => $this->previewFinancialAccountCreation($arguments, $trustedContext),
+            'finance.account.update' => $this->previewFinancialAccountUpdate($arguments, $trustedContext),
+            'finance.account.status.set' => $this->previewFinancialAccountStatus($arguments, $trustedContext),
             'workspace.members.directory.read' => $this->previewWorkspaceMemberDirectory($trustedContext),
             'finance.analytics.read' => $this->previewFinancialAnalytics($arguments, $trustedContext),
             'finance.budgets.read' => $this->previewWorkspaceBudgets($trustedContext),
@@ -2103,6 +2199,15 @@ final class ActionsToolProvider implements ExecutableAiToolProvider
 
     public function execute(string $toolKey, array $arguments, array $trustedContext): array
     {
+
+        if (in_array($toolKey, ['finance.account.create', 'finance.account.update', 'finance.account.status.set'], true)) {
+            return match ($toolKey) {
+                'finance.account.create' => $this->executeFinancialAccountCreation($arguments, $trustedContext),
+                'finance.account.update' => $this->executeFinancialAccountUpdate($arguments, $trustedContext),
+                'finance.account.status.set' => $this->executeFinancialAccountStatus($arguments, $trustedContext),
+            };
+        }
+
         if ($toolKey === 'projects.project.create') {
             return $this->executeProjectCreation($arguments, $trustedContext);
         }
@@ -2553,6 +2658,290 @@ final class ActionsToolProvider implements ExecutableAiToolProvider
     /** @param array<string, mixed> $trustedContext
      *  @return array<string, mixed>
      */
+
+    /** @param array<string, mixed> $arguments
+     *  @param array<string, mixed> $trustedContext
+     *  @return array<string, mixed>
+     */
+    private function previewFinancialAccountCreation(array $arguments, array $trustedContext): array
+    {
+        [$actor, $tenant, $workspace] = $this->trustedModels($trustedContext);
+        $this->assertCurrentWorkspace($workspace);
+        $this->financialAccountAuthorization->assertCanManage($workspace, $tenant, $actor, true);
+
+        $name = trim((string) ($arguments['name'] ?? ''));
+        $type = (string) ($arguments['type'] ?? '');
+        $currency = strtoupper(trim((string) ($arguments['currency'] ?? '')));
+        $branchId = isset($arguments['branch_id']) ? (int) $arguments['branch_id'] : null;
+
+        if ($name === '' || mb_strlen($name) > 120
+            || ! in_array($type, FinancialAccount::TYPES, true)
+            || preg_match('/^[A-Z]{3}$/', $currency) !== 1) {
+            throw ValidationException::withMessages(['account' => 'مشخصات حساب مالی معتبر نیست.']);
+        }
+
+        $this->financialAccountAuthorization->assertCanAccessBranch($workspace, $tenant, $actor, $branchId);
+        $branchName = 'همه شعب';
+        if ($branchId !== null) {
+            $branchName = (string) Branch::query()
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->where('status', 'active')
+                ->whereKey($branchId)
+                ->value('name');
+            if ($branchName === '') {
+                throw new AuthorizationException('شعبه انتخاب‌شده فعال یا در دسترس نیست.');
+            }
+        }
+
+        return [
+            'operation' => 'finance.account.create',
+            'workspace_name' => mb_substr((string) $workspace->name, 0, 180, 'UTF-8'),
+            'account_name' => mb_substr($name, 0, 120, 'UTF-8'),
+            'account_type' => $type,
+            'currency' => $currency,
+            'branch_name' => mb_substr($branchName, 0, 150, 'UTF-8'),
+            'summary' => 'ایجاد حساب مالی '.$name.' از نوع '.$type.' با ارز '.$currency,
+        ];
+    }
+
+    /** @param array<string, mixed> $arguments
+     *  @param array<string, mixed> $trustedContext
+     *  @return array<string, mixed>
+     */
+    private function previewFinancialAccountUpdate(array $arguments, array $trustedContext): array
+    {
+        [$actor, $tenant, $workspace] = $this->trustedModels($trustedContext);
+        $this->assertCurrentWorkspace($workspace);
+        $this->financialAccountAuthorization->assertCanManage($workspace, $tenant, $actor, true);
+
+        $account = $this->resolveFinancialAccount($arguments, $tenant, $workspace);
+        $this->financialAccountAuthorization->assertCanAccessBranch(
+            $workspace,
+            $tenant,
+            $actor,
+            $account->branch_id === null ? null : (int) $account->branch_id,
+        );
+        $expected = (string) ($arguments['expected_updated_at'] ?? '');
+        $revision = $account->updated_at?->format('Y-m-d\\TH:i:s.uP') ?? '';
+        if ($expected === '' || ! hash_equals($revision, $expected)) {
+            throw ValidationException::withMessages(['expected_updated_at' => 'نسخه حساب مالی تغییر کرده است؛ فهرست را تازه‌سازی کنید.']);
+        }
+
+        $name = trim((string) ($arguments['name'] ?? ''));
+        $type = (string) ($arguments['type'] ?? '');
+        $currency = strtoupper(trim((string) ($arguments['currency'] ?? '')));
+        $branchId = isset($arguments['branch_id']) ? (int) $arguments['branch_id'] : ($account->branch_id === null ? null : (int) $account->branch_id);
+        if ($name === '' || mb_strlen($name) > 120
+            || ! in_array($type, FinancialAccount::TYPES, true)
+            || preg_match('/^[A-Z]{3}$/', $currency) !== 1) {
+            throw ValidationException::withMessages(['account' => 'مشخصات حساب مالی معتبر نیست.']);
+        }
+        $this->financialAccountAuthorization->assertCanAccessBranch($workspace, $tenant, $actor, $branchId);
+        $branchName = 'همه شعب';
+        if ($branchId !== null) {
+            $branchName = (string) Branch::query()
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->where('status', 'active')
+                ->whereKey($branchId)
+                ->value('name');
+            if ($branchName === '') {
+                throw new AuthorizationException('شعبه انتخاب‌شده فعال یا در دسترس نیست.');
+            }
+        }
+
+        return [
+            'operation' => 'finance.account.update',
+            'workspace_name' => mb_substr((string) $workspace->name, 0, 180, 'UTF-8'),
+            'account_name' => mb_substr((string) $account->name, 0, 120, 'UTF-8'),
+            'target_name' => mb_substr($name, 0, 120, 'UTF-8'),
+            'account_type' => $type,
+            'currency' => $currency,
+            'branch_name' => mb_substr($branchName, 0, 150, 'UTF-8'),
+            'summary' => 'به‌روزرسانی حساب مالی '.$account->name.' به '.$name,
+        ];
+    }
+
+    /** @param array<string, mixed> $arguments
+     *  @param array<string, mixed> $trustedContext
+     *  @return array<string, mixed>
+     */
+    private function previewFinancialAccountStatus(array $arguments, array $trustedContext): array
+    {
+        [$actor, $tenant, $workspace] = $this->trustedModels($trustedContext);
+        $this->assertCurrentWorkspace($workspace);
+        $this->financialAccountAuthorization->assertCanManage($workspace, $tenant, $actor, true);
+        $account = $this->resolveFinancialAccount($arguments, $tenant, $workspace);
+        $this->financialAccountAuthorization->assertCanAccessBranch(
+            $workspace,
+            $tenant,
+            $actor,
+            $account->branch_id === null ? null : (int) $account->branch_id,
+        );
+
+        $expected = (string) ($arguments['expected_updated_at'] ?? '');
+        $revision = $account->updated_at?->format('Y-m-d\\TH:i:s.uP') ?? '';
+        if ($expected === '' || ! hash_equals($revision, $expected)) {
+            throw ValidationException::withMessages(['expected_updated_at' => 'نسخه حساب مالی تغییر کرده است؛ فهرست را تازه‌سازی کنید.']);
+        }
+
+        return [
+            'operation' => 'finance.account.status.set',
+            'workspace_name' => mb_substr((string) $workspace->name, 0, 180, 'UTF-8'),
+            'account_name' => mb_substr((string) $account->name, 0, 120, 'UTF-8'),
+            'current_active' => (bool) $account->is_active,
+            'target_active' => (bool) ($arguments['is_active'] ?? false),
+            'summary' => ((bool) ($arguments['is_active'] ?? false) ? 'فعال‌سازی' : 'غیرفعال‌سازی').' حساب مالی '.$account->name,
+        ];
+    }
+
+    /** @param array<string, mixed> $arguments
+     *  @param array<string, mixed> $trustedContext
+     *  @return array<string, mixed>
+     */
+    private function executeFinancialAccountCreation(array $arguments, array $trustedContext): array
+    {
+        [$actor, , $workspace] = $this->trustedModels($trustedContext);
+        $this->assertCurrentWorkspace($workspace);
+        $account = $this->createFinancialAccount->execute($workspace, $actor, [
+            'name' => $arguments['name'],
+            'type' => $arguments['type'],
+            'currency' => $arguments['currency'],
+            'branch_id' => $arguments['branch_id'] ?? null,
+        ]);
+
+        return $this->financialAccountResult($account);
+    }
+
+    /** @param array<string, mixed> $arguments
+     *  @param array<string, mixed> $trustedContext
+     *  @return array<string, mixed>
+     */
+    private function executeFinancialAccountUpdate(array $arguments, array $trustedContext): array
+    {
+        [$actor, $tenant, $workspace] = $this->trustedModels($trustedContext);
+        $this->assertCurrentWorkspace($workspace);
+        $account = $this->resolveFinancialAccount($arguments, $tenant, $workspace);
+        $branchId = isset($arguments['branch_id']) ? (int) $arguments['branch_id'] : ($account->branch_id === null ? null : (int) $account->branch_id);
+
+        $updated = $this->updateFinancialAccount->execute($workspace, $account, $actor, [
+            'name' => $arguments['name'],
+            'type' => $arguments['type'],
+            'currency' => $arguments['currency'],
+            'branch_id' => $branchId,
+            'institution_name' => $account->institution_name,
+            'reference_hint' => $account->reference_hint,
+        ], (string) $arguments['expected_updated_at']);
+
+        return $this->financialAccountResult($updated);
+    }
+
+    /** @param array<string, mixed> $arguments
+     *  @param array<string, mixed> $trustedContext
+     *  @return array<string, mixed>
+     */
+    private function executeFinancialAccountStatus(array $arguments, array $trustedContext): array
+    {
+        [$actor, $tenant, $workspace] = $this->trustedModels($trustedContext);
+        $this->assertCurrentWorkspace($workspace);
+        $account = $this->resolveFinancialAccount($arguments, $tenant, $workspace);
+        $updated = $this->setFinancialAccountStatus->execute(
+            $workspace,
+            $account,
+            $actor,
+            (bool) $arguments['is_active'],
+            (string) $arguments['expected_updated_at'],
+        );
+
+        return $this->financialAccountResult($updated);
+    }
+
+    /** @param array<string, mixed> $arguments
+     *  @return FinancialAccount
+     */
+    private function resolveFinancialAccount(array $arguments, Tenant $tenant, Workspace $workspace): FinancialAccount
+    {
+        $accountId = (int) ($arguments['account_id'] ?? 0);
+        if ($accountId < 1) {
+            throw ValidationException::withMessages(['account_id' => 'حساب مالی معتبر را از فهرست مجاز انتخاب کنید.']);
+        }
+
+        return FinancialAccount::query()
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->whereKey($accountId)
+            ->firstOrFail();
+    }
+
+    private function financialAccountResult(FinancialAccount $account): array
+    {
+        return [
+            'record_id' => (int) $account->getKey(),
+            'name' => (string) $account->name,
+            'type' => (string) $account->type,
+            'currency' => (string) $account->currency,
+            'is_active' => (bool) $account->is_active,
+        ];
+    }
+
+    /** @return array<string, mixed> */
+    private function financialAccountPreviewSchema(): array
+    {
+        return [
+            'type' => 'object',
+            'additionalProperties' => false,
+            'required' => ['operation', 'workspace_name', 'account_name', 'account_type', 'currency', 'branch_name', 'summary'],
+            'properties' => [
+                'operation' => ['type' => 'string', 'maxLength' => 100],
+                'workspace_name' => ['type' => 'string', 'maxLength' => 180],
+                'account_name' => ['type' => 'string', 'maxLength' => 120],
+                'target_name' => ['type' => 'string', 'maxLength' => 120],
+                'account_type' => ['type' => 'string', 'maxLength' => 40],
+                'currency' => ['type' => 'string', 'maxLength' => 3],
+                'branch_name' => ['type' => 'string', 'maxLength' => 150],
+                'summary' => ['type' => 'string', 'maxLength' => 400],
+                'current_active' => ['type' => 'boolean'],
+                'target_active' => ['type' => 'boolean'],
+            ],
+        ];
+    }
+
+    /** @return array<string, mixed> */
+    private function financialAccountStatusPreviewSchema(): array
+    {
+        return [
+            'type' => 'object',
+            'additionalProperties' => false,
+            'required' => ['operation', 'workspace_name', 'account_name', 'current_active', 'target_active', 'summary'],
+            'properties' => [
+                'operation' => ['type' => 'string', 'maxLength' => 100],
+                'workspace_name' => ['type' => 'string', 'maxLength' => 180],
+                'account_name' => ['type' => 'string', 'maxLength' => 120],
+                'current_active' => ['type' => 'boolean'],
+                'target_active' => ['type' => 'boolean'],
+                'summary' => ['type' => 'string', 'maxLength' => 400],
+            ],
+        ];
+    }
+
+    /** @return array<string, mixed> */
+    private function financialAccountOutputSchema(): array
+    {
+        return [
+            'type' => 'object',
+            'additionalProperties' => false,
+            'required' => ['record_id', 'name', 'type', 'currency', 'is_active'],
+            'properties' => [
+                'record_id' => ['type' => 'integer', 'minimum' => 1],
+                'name' => ['type' => 'string', 'maxLength' => 120],
+                'type' => ['type' => 'string', 'maxLength' => 40],
+                'currency' => ['type' => 'string', 'pattern' => '/^[A-Z]{3}$/'],
+                'is_active' => ['type' => 'boolean'],
+            ],
+        ];
+    }
+
     private function previewFinancialAccounts(array $trustedContext): array
     {
         [$actor, $tenant, $workspace] = $this->trustedModels($trustedContext);
@@ -2609,6 +2998,7 @@ final class ActionsToolProvider implements ExecutableAiToolProvider
                 'type' => (string) $account->type,
                 'currency' => (string) $account->currency,
                 'is_active' => (bool) $account->is_active,
+                'revision' => $account->updated_at?->format('Y-m-d\\TH:i:s.uP') ?? '',
             ])
             ->values()
             ->all();
