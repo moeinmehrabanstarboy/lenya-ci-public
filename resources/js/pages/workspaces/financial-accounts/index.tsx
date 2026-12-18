@@ -21,6 +21,7 @@ type Account = {
     referenceHint: string | null;
     branchName: string | null;
     branchId: number | null;
+    sharedAccountId: number | null;
     isActive: boolean;
     hasTransactions: boolean;
     balance: string;
@@ -118,7 +119,7 @@ export default function WorkspaceFinancialAccounts({
             institution_name: account.institutionName ?? '',
             reference_hint: account.referenceHint ?? '',
             branch_id: account.branchId ? String(account.branchId) : '',
-            shared_account_id: '',
+            shared_account_id: account.sharedAccountId ? String(account.sharedAccountId) : '',
         });
         editForm.clearErrors();
     }
@@ -735,10 +736,43 @@ export default function WorkspaceFinancialAccounts({
                                                         }
                                                     />
                                                 </div>
+                                                {workspace.type === 'business' && sharedAccounts.length > 0 && (
+                                                    <div className="space-y-2 sm:col-span-2">
+                                                        <Label
+                                                            htmlFor={'edit-shared-account-' + account.id}
+                                                        >
+                                                            اتصال به حساب شخصی
+                                                        </Label>
+                                                        <select
+                                                            id={'edit-shared-account-' + account.id}
+                                                            className="h-10 w-full rounded-md border bg-background px-3 text-sm"
+                                                            value={editForm.data.shared_account_id}
+                                                            onChange={(event) =>
+                                                                editForm.setData('shared_account_id', event.target.value)
+                                                            }
+                                                        >
+                                                            <option value="">
+                                                                بدون پیوند · حساب مستقل
+                                                            </option>
+                                                            {sharedAccounts
+                                                                .filter(
+                                                                    (sharedAccount) =>
+                                                                        sharedAccount.type === editForm.data.type &&
+                                                                        sharedAccount.currency === editForm.data.currency,
+                                                                )
+                                                                .map((sharedAccount) => (
+                                                                    <option key={sharedAccount.id} value={sharedAccount.id}>
+                                                                        {sharedAccount.name} · {sharedAccount.currency}
+                                                                    </option>
+                                                                ))}
+                                                        </select>
+                                                        <InputError message={editForm.errors.shared_account_id} />
+                                                    </div>
+                                                )}
                                                 <div className="space-y-2">
                                                     <Label
                                                         htmlFor={
-                                                            'edit-institution-' +
+                                                            'edit-institution-'
                                                             account.id
                                                         }
                                                     >
