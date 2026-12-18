@@ -788,3 +788,25 @@
 - No schema migration was executed against the user's local database. After updating the local checkout, apply `php artisan migrate`, clear caches and rebuild frontend assets before opening the article studio.
 - No merge, pull-request merge, rebase or change to `main` was performed. Keep all follow-up work on `development`.
 - Next: collect exact-commit CI, fix any reported failures on `development`, and then verify the admin navigation and article publish → public view flow in the local WAMP browser.
+
+
+## Validation follow-up — admin editorial studio and sidebar navigation — 2026-12-18
+
+- Latest development HEAD before this checkpoint update: `414c4845445349dfe30c19b88d555a9536476400`.
+- Main was rechecked at `0339f608ea3055254128e7008210a1311838a14d`; it remains unchanged. No merge, rebase, force-push or work on main.
+- Follow-up commits on development:
+  - `c797d7388452fbce07ee3b1961a62b09c220e04d`: repository Oxfmt formatting of the newly-added editorial and sidebar files; formatting validation passed.
+  - `845f27bc9a2e57c8da01ad35fc7aa1cf10e13658`: fixed Persian/Arabic comma separators for article tags; the Growth feature-test run then passed all 63 tests and 680 assertions.
+  - `414c4845445349dfe30c19b88d555a9536476400`: adjusted string concatenation to the repository Laravel Pint style after the previous run reported a single `concat_space` formatting issue.
+- Exact-head CI for `414c484` as of this checkpoint:
+  - Growth backend tests: **passed**; the three PlatformArticlesTest cases pass, and the complete Growth feature subset reports 63 passed / 680 assertions.
+  - Laravel Pint: **passed** across 89 files.
+  - Growth dependency security audit: **passed**.
+  - Dependency vulnerability audit: **passed**.
+  - Growth frontend build / Wayfinder / TypeScript / frontend checks: still running; no final result claimed yet.
+  - MySQL 8.4 migrations and Growth verification: still running; the previous run on `845f27b` showed migrations applied successfully but verification stopped at the tag-delimiter failure that was fixed in that commit. Await the fresh run.
+  - Full SQLite quality suite and frontend contracts: still running on `414c484`. The previous run on `50ed06d` had 2 failures: the article tag-separator test (fixed in `845f27b`) and an unrelated pre-existing `ProjectAccountingActionToolProviderTest::test_wbs_revision_creation_requires_explicit_approval_and_replays_idempotently` mismatch (`draft_created` expected, `created` actual). Recheck the new full-suite result before deciding whether any new issue remains.
+  - The earlier frontend-format workflow's push step failed because another concurrent commit moved the branch; the intended formatting changes were applied by the successful formatting run and exist in `c797d73`. This was a non-fast-forward race, not a formatter failure.
+- The admin double-sidebar fix, admin-only navigation, removal of sidebar hover prefetch, route-loader prefetch guard, article publishing studio, public journal pages, content sanitization and feature tests remain implemented on development.
+- No local WAMP or browser session is accessible here. The user's local database has not been migrated and local browser verification is still pending.
+- Next: collect the still-running exact-head frontend / SQLite / MySQL checks. Then update the local WAMP checkout from `development`, run `php artisan migrate`, `php artisan optimize:clear`, and `npm run build`; verify admin sidebar, article publish → public view, and click-only transition behavior in the user's browser.
