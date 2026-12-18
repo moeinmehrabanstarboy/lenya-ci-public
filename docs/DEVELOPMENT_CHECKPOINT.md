@@ -451,3 +451,15 @@
 - Local WAMP runtime and visual verification have not been performed in this environment.
 - Latest observed development code head before this checkpoint-only commit: `4f8d3e4638d3ea206999c9c49948760706b9d966`. Main remains `0339f608ea3055254128e7008210a1311838a14d`. No merge/rebase/cherry-pick.
 - Next: inspect final Laravel/MySQL/Playwright results, fix only evidence-backed failures, then verify the route transitions on local WAMP with RTL/LTR, sidebar/header, back/forward and reduced-motion.
+
+
+## Local business cohort password reset — 2026-12-18
+
+- Rechecked the latest repository state before this change. All code remains on development; main was observed at 0339f608ea3055254128e7008210a1311838a14d and was not changed.
+- Investigated the login contract: the UI submits the account email; Fortify uses email as its username; User::password uses Laravel's hashed cast. The cohort seeder writes the supplied password through this cast. Source review does not establish whether the local database was seeded, whether the attempted email matches the cohort list, or what password value was actually persisted on the user's WAMP machine.
+- Added app/Console/Commands/ResetLocalBusinessCohortPasswords.php with command lenya:reset-business-cohort-passwords. It is local/testing-only, accepts a secure hidden prompt or --password, requires at least eight characters, checks that the exact expected set of all 30 cohort users exists before changing anything, performs the password and remember-token updates in a transaction, and never prints the password. It does not create/delete users or touch workspaces, tenants, plans, branches or memberships.
+- Added tests/Feature/LocalBusinessCohortPasswordResetCommandTest.php. Coverage includes all 30 password hashes, remember-token rotation, successful email/password login through the actual login route, no plaintext password output, and fail-closed behavior when even one cohort account is missing.
+- Implementation commit: c46d98c32f02aea009ae21c575d3fcb774e8d98f. Test commit: a93e64b0b4bd81a6eab79689ebe9e07863c09e4f. Removed an unused import in follow-up commit 3c18c17de85e48213ad3c5b7be872bb536a756d9.
+- Exact-head GitHub Actions on 3c18c17de85e48213ad3c5b7be872bb536a756d9: tests pending, security-audit queued, operations-mysql queued at last inspection. Earlier test and MySQL runs for the immediate parent were canceled by subsequent pushes. No pass is claimed yet.
+- Local WAMP authentication has not been tested or modified from this environment. If all 30 accounts already exist locally, run the reset-only command. If the cohort has not been created or is incomplete, run lenya:seed-business-cohort with the desired password first; that command idempotently creates missing cohort records and also resets the supplied passwords. Never delete or recreate existing workspace data as a password fix.
+- Main untouched; no merge; AI/Flame untouched.
