@@ -102,6 +102,20 @@ class ManufacturingOrdersReadToolTest extends TestCase
         $this->assertSame('not_scheduled', $order['schedule_status']);
         $this->assertArrayNotHasKey('actual_cost', $order);
         $this->assertArrayNotHasKey('unit_cost', $order);
+
+        $details = app(ToolRegistry::class)->preview('manufacturing.order.details.read', [
+            'order_id' => $orderId,
+        ], $context);
+
+        $this->assertSame($order['order_number'], $details['order']['order_number']);
+        $this->assertSame('کالای محصول نهایی آزمون', $details['order']['product_name']);
+        $this->assertSame('2.0000', $details['order']['planned_quantity']);
+        $this->assertCount(1, $details['materials']);
+        $this->assertSame('کالای ماده اولیه آزمون', $details['materials'][0]['product_name']);
+        $this->assertSame('1.0000', $details['materials'][0]['required_quantity']);
+        $this->assertArrayNotHasKey('costs', $details);
+        $this->assertArrayNotHasKey('operators', $details);
+        $this->assertArrayNotHasKey('events', $details);
     }
 
     public function test_user_without_tenant_membership_cannot_read_production_orders(): void
@@ -116,7 +130,9 @@ class ManufacturingOrdersReadToolTest extends TestCase
         ];
 
         $this->expectException(AuthorizationException::class);
-        app(ToolRegistry::class)->preview('manufacturing.orders.read', [], $context);
+        app(ToolRegistry::class)->preview('manufacturing.order.details.read', [
+            'order_id' => 1,
+        ], $context);
     }
 
     private function createBusinessContext(): array
