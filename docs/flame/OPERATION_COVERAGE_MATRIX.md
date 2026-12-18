@@ -20,7 +20,7 @@ Never create an unrestricted route dispatcher, SQL executor, shell executor, or 
 - Existing route inventory records **29 route files**, **545 direct route declarations**, and **131 React pages**. These are source-level counts, not a promise that every route or page has an AI action.
 - The AI navigation allowlist currently registers **89 destinations** (75 Workspace and 14 private-account destinations).
 - Before the Shared Operations expansion, the action catalog contained 24 model-facing source-level tool keys and 3 executable writes.
-- The Shared Operations setup tranche adds five executable writes; the subsequent draft-document tranche adds two more; inventory adjustment/transfer/stocktake adds three; purchase return adds one; and three revision-checked vertical transitions add three. The current catalog is 113 distinct source-level keys and 72 executable writes; exact-head validation remains pending.
+- The Shared Operations setup tranche adds five executable writes; the subsequent draft-document tranche adds two more; inventory adjustment/transfer/stocktake adds three; purchase return adds one; and three revision-checked vertical transitions add three. The current catalog is 114 distinct source-level keys and 73 executable writes; exact-head validation remains pending.
 
 ## Domain matrix
 
@@ -432,3 +432,6 @@ Gaming tariff configuration now includes approval-gated branch-level update and 
 
 
 Restaurant menu state operations now cover reversible category activation, item availability, modifier-group activation and modifier availability. Each transition requires a matching selector/revision from the menu read section and is approval-gated with domain locking, active-parent checks, idempotency and audit. Deletion remains unavailable.
+
+
+Restaurant menu item configuration also supports attaching an existing active modifier group. The operation requires selectors from the authorized menu and modifier-group reads, preview/approval, same-workspace validation, duplicate protection and audit. Detachment remains unavailable pending dependency/usage semantics.
