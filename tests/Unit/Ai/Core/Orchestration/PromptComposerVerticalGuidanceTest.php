@@ -32,5 +32,8 @@ final class PromptComposerVerticalGuidanceTest extends TestCase
         self::assertStringContainsString('request only one tool call per model response', $system);
         self::assertStringContainsString('not a bypass of tenant, workspace, branch, role, field-level privacy', $system);
         self::assertStringContainsString('not currently exposed to the assistant', $system);
+        self::assertStringContainsString('integrations.webhook.delivery.summary.read', $system);
+        self::assertStringContainsString('aggregate status counts for the last 30 days', $system);
+        self::assertStringContainsString('Never use it to create, disable, rotate, retry or send a webhook', $system);
     }
 }
