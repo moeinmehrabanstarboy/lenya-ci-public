@@ -51,6 +51,41 @@ class MissionEvidenceStorageTest extends TestCase
         $this->assertNull($progress->evidence_retention_until);
     }
 
+    public function test_mission_rejects_a_proof_format_that_the_admin_did_not_enable(): void
+    {
+        Storage::fake('local');
+        $user = User::factory()->create();
+        $mission = PlatformMission::query()->create([
+            'code' => 'image-only-'.str()->random(8),
+            'title' => 'ارسال تصویر',
+            'category' => 'general',
+            'mission_type' => 'manual',
+            'verification_method' => 'manual',
+            'points_reward' => 100,
+            'recurrence' => 'once',
+            'per_user_limit' => 1,
+            'requirements' => [
+                'instructions' => 'از صفحه نتیجه عکس بگیرید.',
+                'evidence_title' => 'اسکرین‌شات نتیجه',
+                'evidence_types' => ['image'],
+            ],
+            'evidence_required' => true,
+            'evidence_retention_days' => 30,
+            'status' => PlatformMission::STATUS_ACTIVE,
+        ]);
+
+        $this->actingAs($user)->post('/missions/'.$mission->getKey().'/submissions', [
+            'evidence_file' => UploadedFile::fake()->create('proof.mp4', 100, 'video/mp4'),
+            'evidence_consent' => '1',
+        ])->assertSessionHasErrors('evidence_file');
+
+        $this->assertDatabaseMissing('user_mission_progress', [
+            'user_id' => $user->getKey(),
+            'platform_mission_id' => $mission->getKey(),
+        ]);
+        $this->assertSame(0, app(\\App\\Services\\PlatformMissions\\PointsLedgerService::class)->balance($user));
+    }
+
     public function test_uploaded_mission_evidence_is_encrypted_in_private_storage(): void
     {
         Storage::fake('local');
