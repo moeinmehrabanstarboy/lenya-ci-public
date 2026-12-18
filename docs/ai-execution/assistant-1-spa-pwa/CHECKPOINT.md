@@ -243,3 +243,14 @@ Latest observed GitHub Actions state:
 - Source/test commit: b51f9daac5cb89a809b156bf4faf0e0fcb9c87ee.
 - Exact-head workflows started: tests 50155782419 (quality queued), MySQL 50155782445 (in progress), security audit 50155782553 (in progress). No green test/build claim until all complete.
 - main remains unchanged; only development is modified.
+
+
+## Local migration repair — subscription reward grants — 2026-12-18
+
+- Local error reported: MySQL database `lenia_migration_test1` is missing `subscription_reward_grants` while workspace settings entitlement resolution queries it.
+- Root cause in repository: the table is defined inside `2026_12_17_180000_create_platform_missions_and_rewards_tables.php`, but an already-migrated/local schema can drift (migration recorded while table is absent), leaving runtime model/service references without the table.
+- Added defensive repair migration `2026_12_18_000100_repair_missing_subscription_reward_grants_table.php`. It creates the exact table, foreign keys and indexes only when absent; it is a no-op on fresh/healthy databases where the original migration already created it. Its down() intentionally does not drop live grants.
+- Commit: b10e540bdd630a3029f28d11fe342d4353432742 on development.
+- No production data was queried or altered; no destructive migration or reset was run. CI and user-side WAMP migration execution are pending.
+- main remains untouched.
+- Next: verify exact-head CI, then locally run `php artisan migrate --force` (not migrate:fresh), confirm table exists and retry /workspaces/11/settings.
