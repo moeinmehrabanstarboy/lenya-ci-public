@@ -362,7 +362,7 @@ class ChatGateway
                 if (connection_aborted() || $this->cancellations->isRequested($requestId)) {
                     if ($actionPreviews !== []) {
                         $partialContent = trim($answer) !== ''
-                            ? $answer."\\n\\nبخشی از پیش‌نمایش‌های مستقل آماده شد؛ ادامه گردش‌کار متوقف شده است."
+                            ? $answer."\n\nبخشی از پیش‌نمایش‌های مستقل آماده شد؛ ادامه گردش‌کار متوقف شده است."
                             : 'بخشی از پیش‌نمایش‌های مستقل آماده شد؛ ادامه گردش‌کار متوقف شده است.';
                         $this->completeAsActionPreviews($request, $assistantMessage, $partialContent, $actionPreviews);
                     } else {
@@ -527,7 +527,7 @@ class ChatGateway
             if ($this->cancellations->isRequested($requestId) || connection_aborted()) {
                 if ($actionPreviews !== []) {
                     $partialContent = trim($answer) !== ''
-                        ? $answer."\\n\\nبخشی از پیش‌نمایش‌های مستقل آماده شد؛ ادامه گردش‌کار متوقف شده است."
+                        ? $answer."\n\nبخشی از پیش‌نمایش‌های مستقل آماده شد؛ ادامه گردش‌کار متوقف شده است."
                         : 'بخشی از پیش‌نمایش‌های مستقل آماده شد؛ ادامه گردش‌کار متوقف شده است.';
                     $this->completeAsActionPreviews($request, $assistantMessage, $partialContent, $actionPreviews);
                 } else {
@@ -612,7 +612,7 @@ class ChatGateway
 
             if ($actionPreviews !== []) {
                 $partialContent = trim($answer) !== ''
-                    ? $answer."\\n\\nپیش‌نمایش‌های آماده‌شده حفظ شدند؛ ادامه گردش‌کار به‌دلیل خطای ابزار متوقف شد."
+                    ? $answer."\n\nپیش‌نمایش‌های آماده‌شده حفظ شدند؛ ادامه گردش‌کار به‌دلیل خطای ابزار متوقف شد."
                     : 'پیش‌نمایش‌های آماده‌شده حفظ شدند؛ ادامه گردش‌کار به‌دلیل خطای ابزار متوقف شد.';
                 if ($this->completeAsActionPreviews($request, $assistantMessage, $partialContent, $actionPreviews)) {
                     SseEmitter::emit('message.completed', [
@@ -647,7 +647,7 @@ class ChatGateway
 
             if ($actionPreviews !== []) {
                 $partialContent = trim($answer) !== ''
-                    ? $answer."\\n\\nپیش‌نمایش‌های آماده‌شده حفظ شدند؛ ادامه گردش‌کار به‌دلیل خطای داخلی متوقف شد."
+                    ? $answer."\n\nپیش‌نمایش‌های آماده‌شده حفظ شدند؛ ادامه گردش‌کار به‌دلیل خطای داخلی متوقف شد."
                     : 'پیش‌نمایش‌های آماده‌شده حفظ شدند؛ ادامه گردش‌کار به‌دلیل خطای داخلی متوقف شد.';
                 if ($this->completeAsActionPreviews($request, $assistantMessage, $partialContent, $actionPreviews)) {
                     SseEmitter::emit('message.completed', [
