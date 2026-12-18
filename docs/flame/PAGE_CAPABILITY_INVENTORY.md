@@ -218,7 +218,7 @@ At this revision, this file is an inventory baseline. **No claim is made that al
 
 ## Application map supplied to Flame — 2026-12-18
 
-The assistant now receives an authorized destination map for the active private account or Workspace. It contains only route keys and user-facing labels selected by the navigation registry, plus non-sensitive Workspace context. It is not a substitute for reading page data or performing actions; those still require registered tools, permissions and the normal approval lifecycle. The 131-page inventory is still a page-by-page audit baseline, not a fully completed integration claim.
+The assistant now receives an authorized destination map for the active private account or Workspace. It contains only route keys and user-facing labels selected by the navigation registry, plus non-sensitive Workspace context. It is not a substitute for reading page data or performing actions; those still require registered tools, permissions and the normal approval lifecycle. The 131-page inventory is still a page-by-page audit baseline, not a fully completed integration claim. The currently registered navigation map contains 89 authorized destinations (75 Workspace and 14 private-account targets); this count does not mean all 131 pages or their operations are integrated.
 
 
 ## Recently mapped destinations — 2026-12-18
