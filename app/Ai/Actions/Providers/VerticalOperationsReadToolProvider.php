@@ -7,8 +7,8 @@ use App\Models\Branch;
 use App\Models\Tenant;
 use App\Models\User;
 use App\Models\Workspace;
-use Carbon\CarbonImmutable;
 use App\Services\Gaming\GamingCenterService;
+use Carbon\CarbonImmutable;
 use App\Services\Hospitality\HospitalityService;
 use App\Services\Restaurant\RestaurantService;
 use App\Support\Tenancy\CurrentTenant;
@@ -315,6 +315,17 @@ final class VerticalOperationsReadToolProvider implements AiToolProvider
 
         $from = $arguments['from'] ?? null;
         $to = $arguments['to'] ?? null;
+        $branchName = $arguments['branch_name'] ?? null;
+        $branchCity = $arguments['branch_city'] ?? null;
+        $branchProvince = $arguments['branch_province'] ?? null;
+        foreach (['branch_name' => [$branchName, 150], 'branch_city' => [$branchCity, 100], 'branch_province' => [$branchProvince, 100]] as $field => [$value, $maximum]) {
+            if ($value !== null && (! is_string($value) || trim($value) === '' || mb_strlen($value) > $maximum)) {
+                throw ValidationException::withMessages([$field => 'مقدار فیلتر شعبه معتبر نیست.']);
+            }
+        }
+        if (($branchCity !== null || $branchProvince !== null) && $branchName === null) {
+            throw ValidationException::withMessages(['branch_name' => 'برای استفاده از شهر یا استان، نام دقیق شعبه را نیز وارد کنید.']);
+        }
         if (! is_string($from) || ! is_string($to)) {
             throw ValidationException::withMessages(['from' => 'تاریخ شروع و پایان گزارش الزامی است.']);
         }
@@ -338,9 +349,9 @@ final class VerticalOperationsReadToolProvider implements AiToolProvider
             (int) $tenant->getKey(),
             (int) $workspace->getKey(),
             $actor,
-            $arguments['branch_name'] ?? null,
-            $arguments['branch_city'] ?? null,
-            $arguments['branch_province'] ?? null,
+            $branchName,
+            $branchCity,
+            $branchProvince,
         );
         $report = $this->gaming->reportData((int) $workspace->getKey(), $branchId, $actor, $from, $to);
 
