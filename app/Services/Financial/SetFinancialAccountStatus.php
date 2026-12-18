@@ -24,7 +24,7 @@ class SetFinancialAccountStatus
         FinancialAccount $account,
         User $actor,
         bool $isActive,
-        ?string $expectedUpdatedAt = null,
+        ?string $expectedRevision = null,
     ): FinancialAccount {
         $tenant = $this->currentTenant->require();
 
@@ -34,7 +34,7 @@ class SetFinancialAccountStatus
             $account,
             $actor,
             $isActive,
-            $expectedUpdatedAt,
+            $expectedRevision,
         ): FinancialAccount {
             $lockedWorkspace = Workspace::query()
                 ->where('tenant_id', $tenant->getKey())
@@ -55,10 +55,10 @@ class SetFinancialAccountStatus
                 ->lockForUpdate()
                 ->firstOrFail();
 
-            if ($expectedUpdatedAt !== null
-                && $lockedAccount->updated_at?->format('Y-m-d\\TH:i:s.uP') !== $expectedUpdatedAt) {
+            if ($expectedRevision !== null
+                && ! hash_equals($lockedAccount->revisionFingerprint(), $expectedRevision)) {
                 throw ValidationException::withMessages([
-                    'expected_updated_at' => 'وضعیت حساب مالی پس از پیش‌نمایش تغییر کرده است؛ پیش‌نمایش جدید بگیرید.',
+                    'expected_revision' => 'وضعیت حساب مالی پس از پیش‌نمایش تغییر کرده است؛ پیش‌نمایش جدید بگیرید.',
                 ]);
             }
 
