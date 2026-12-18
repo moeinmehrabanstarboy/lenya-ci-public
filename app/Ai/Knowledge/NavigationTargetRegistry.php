@@ -109,6 +109,9 @@ final class NavigationTargetRegistry
         ['key' => 'personal.finance.recurring', 'label' => 'تراکنش‌های دوره‌ای شخصی', 'route' => 'personal-finance.recurring.index'],
         ['key' => 'personal.plans', 'label' => 'طرح‌ها و اشتراک‌ها', 'route' => 'plans.index'],
         ['key' => 'personal.subscription', 'label' => 'اشتراک من', 'route' => 'subscription.current'],
+        ['key' => 'personal.profile', 'label' => 'پروفایل کاربری', 'route' => 'profile.edit'],
+        ['key' => 'personal.appearance', 'label' => 'تنظیمات ظاهر', 'route' => 'appearance.edit'],
+        ['key' => 'personal.security', 'label' => 'امنیت حساب', 'route' => 'security.edit'],
     ];
 
     public function __construct(
