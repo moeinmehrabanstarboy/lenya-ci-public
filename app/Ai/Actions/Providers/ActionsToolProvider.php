@@ -217,6 +217,7 @@ final class ActionsToolProvider implements ExecutableAiToolProvider
                                     'type' => ['type' => 'string', 'maxLength' => 40],
                                     'currency' => ['type' => 'string', 'pattern' => '/^[A-Z]{3}$/'],
                                     'is_active' => ['type' => 'boolean'],
+                                    'expected_updated_at' => ['type' => 'string', 'format' => 'date-time', 'maxLength' => 40],
                                 ],
                             ],
                         ],
