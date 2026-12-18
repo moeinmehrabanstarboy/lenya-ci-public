@@ -6460,7 +6460,7 @@ final class ActionsToolProvider implements ExecutableAiToolProvider
             'name' => $toText($station->name ?? '', 160),
         ])->values()->all();
 
-        $bomRows = $boms->take($limit)->map(static function (object $bom) use ($toText): array {
+        $bomRows = $boms->take($limit)->map(function (object $bom) use ($toText): array {
             $row = [
                 'selector_id' => (int) $bom->id,
                 'product_selector_id' => (int) $bom->product_id,
