@@ -26,11 +26,22 @@ type Props = {
 
 export function NotificationCenter() {
     const { announcements } = usePage<Props>().props;
+    const unreadCount = announcements.unreadCount;
+    const unreadCountLabel = unreadCount.toLocaleString('fa-IR');
+    const unreadAriaLabel =
+        unreadCount > 0
+            ? 'اعلانات، ' + unreadCount + ' خوانده‌نشده'
+            : 'اعلانات';
+    const unreadSummary =
+        unreadCount > 0
+            ? unreadCountLabel + ' اعلان خوانده‌نشده'
+            : 'همه اعلان‌ها بررسی شده‌اند';
 
     useEffect(() => {
         const interval = window.setInterval(() => {
             router.reload({ only: ['announcements'] });
         }, 30000);
+
         return () => window.clearInterval(interval);
     }, []);
 
@@ -41,26 +52,48 @@ export function NotificationCenter() {
                     type="button"
                     variant="outline"
                     className="lenya-notification-trigger relative size-11 shrink-0 rounded-xl p-0"
-                    aria-label={announcements.unreadCount > 0 ? 'اعلانات، ' + announcements.unreadCount + ' خوانده‌نشده' : 'اعلانات'}
+                    aria-label={unreadAriaLabel}
                 >
                     <Bell className="size-[1.15rem]" />
-                    {announcements.unreadCount > 0 && (
-                        <span key={announcements.unreadCount} className="lenya-notification-badge" aria-hidden="true">
-                            {announcements.unreadCount > 99 ? '۹۹+' : announcements.unreadCount.toLocaleString('fa-IR')}
+                    {unreadCount > 0 && (
+                        <span
+                            key={unreadCount}
+                            className="lenya-notification-badge"
+                            aria-hidden="true"
+                        >
+                            {unreadCount > 99
+                                ? '۹۹+'
+                                : unreadCountLabel}
                         </span>
                     )}
                 </Button>
             </DropdownMenuTrigger>
-            <DropdownMenuContent align="end" sideOffset={10} className="lenya-notification-menu w-[min(92vw,390px)] p-0">
+            <DropdownMenuContent
+                align="end"
+                sideOffset={10}
+                className="lenya-notification-menu w-[min(92vw,390px)] p-0"
+            >
                 <div className="flex items-center justify-between gap-3 px-4 py-3">
                     <div>
-                        <DropdownMenuLabel className="p-0 text-sm font-extrabold">اعلانات</DropdownMenuLabel>
+                        <DropdownMenuLabel className="p-0 text-sm font-extrabold">
+                            اعلانات
+                        </DropdownMenuLabel>
                         <p className="mt-1 text-xs text-muted-foreground">
-                            {announcements.unreadCount > 0 ? announcements.unreadCount.toLocaleString('fa-IR') + ' اعلان خوانده‌نشده' : 'همه اعلان‌ها بررسی شده‌اند'}
+                            {unreadSummary}
                         </p>
                     </div>
-                    {announcements.unreadCount > 0 && (
-                        <Button type="button" variant="ghost" size="sm" className="h-8 gap-1.5 px-2 text-xs" onClick={() => router.patch('/announcements/read-all', {}, { preserveScroll: true })}>
+                    {unreadCount > 0 && (
+                        <Button
+                            type="button"
+                            variant="ghost"
+                            size="sm"
+                            className="h-8 gap-1.5 px-2 text-xs"
+                            onClick={() =>
+                                router.patch('/announcements/read-all', {}, {
+                                    preserveScroll: true,
+                                })
+                            }
+                        >
                             <CheckCheck className="size-3.5" /> خواندن همه
                         </Button>
                     )}
@@ -70,12 +103,25 @@ export function NotificationCenter() {
                     <div className="max-h-[min(65vh,440px)] overflow-y-auto p-2">
                         {announcements.recent.map((item) => (
                             <DropdownMenuItem key={item.id} asChild>
-                                <Link href="/announcements" className={'lenya-notification-row' + (!item.read_at ? ' is-unread' : '')}>
-                                    <span className="lenya-notification-state-dot" aria-hidden="true" />
+                                <Link
+                                    href="/announcements"
+                                    className={
+                                        'lenya-notification-row' +
+                                        (!item.read_at ? ' is-unread' : '')
+                                    }
+                                >
+                                    <span
+                                        className="lenya-notification-state-dot"
+                                        aria-hidden="true"
+                                    />
                                     <span className="min-w-0 flex-1">
                                         <strong>{item.title}</strong>
                                         <span>{item.body}</span>
-                                        <time dateTime={item.created_at}>{new Date(item.created_at).toLocaleString('fa-IR')}</time>
+                                        <time dateTime={item.created_at}>
+                                            {new Date(
+                                                item.created_at,
+                                            ).toLocaleString('fa-IR')}
+                                        </time>
                                     </span>
                                 </Link>
                             </DropdownMenuItem>
@@ -84,14 +130,23 @@ export function NotificationCenter() {
                 ) : (
                     <div className="px-5 py-9 text-center">
                         <Inbox className="mx-auto size-8 text-muted-foreground/50" />
-                        <p className="mt-2 text-sm font-bold">فعلاً اعلانی نداری</p>
-                        <p className="mt-1 text-xs text-muted-foreground">اعلان‌های مهم اینجا نمایش داده می‌شوند.</p>
+                        <p className="mt-2 text-sm font-bold">
+                            فعلاً اعلانی نداری
+                        </p>
+                        <p className="mt-1 text-xs text-muted-foreground">
+                            اعلان‌های مهم اینجا نمایش داده می‌شوند.
+                        </p>
                     </div>
                 )}
                 <DropdownMenuSeparator />
                 <div className="p-2">
                     <DropdownMenuItem asChild>
-                        <Link href="/announcements" className="justify-center font-bold text-primary">مشاهده همه اعلانات</Link>
+                        <Link
+                            href="/announcements"
+                            className="justify-center font-bold text-primary"
+                        >
+                            مشاهده همه اعلانات
+                        </Link>
                     </DropdownMenuItem>
                 </div>
             </DropdownMenuContent>

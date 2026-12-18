@@ -188,3 +188,14 @@
 - MySQL 8.4 migrations succeeded on the previous candidate; full MySQL Laravel suite was still running at the last poll. No MySQL pass is claimed yet.
 - Latest `main` observed: `0339f608ea3055254128e7008210a1311838a14d` (unchanged). Feature branch `feature/flame-full-application-intelligence` was not modified; PR #166 remains open Draft/unmerged. No merge, rebase or cherry-pick.
 - Outstanding: run exact-head CI after the Inertia v3 typing correction; verify MySQL 8.4, PHP/static, OpenAPI, frontend contracts/build, browser/API and security; local WAMP visual smoke testing remains owner-side. Then continue the bounded project-details read capability using `ProjectAccountingService::dashboard` with finance, contract, payment, document and partner data excluded from the model DTO.
+
+
+## Oxfmt correction and final verification continuation — 2026-12-18
+
+- Working branch: \`development\`. Pre-format HEAD: \`655af9e369acca781cf422db7471487bdf8ff00b\`.
+- Exact-head CI for \`655af9e...\`: SQLite full PHPUnit, purchase-receipt integrity, workflow regression and migration rollback/reapply all succeeded. MySQL 8.4 full Laravel suite and migration rollback/reapply succeeded. Security audit, Assistant 4 browser/axe, real browser-to-Laravel API/action/form lifecycle, Persian Piper/Whisper and live Qwen3.5 Persian generation/function-call tests succeeded.
+- The aggregate \`tests\` workflow failed only at Oxfmt changed-file formatting for \`resources/js/components/notification-center.tsx\` and \`tests/Frontend/Announcements/contract.test.mjs\`; the static check stopped before TypeScript, OpenAPI, frontend contract and build steps. The earlier Inertia v3 type error is addressed in source, but exact-head typecheck has not yet been reached.
+- Reformatted the two files to the repository Vite+ formatter settings (\`printWidth: 80\`, \`tabWidth: 4\`, \`singleQuote: true\`, \`semi: true\`, \`singleAttributePerLine: false\`). \`router.reload\` retains default state/scroll preservation; explicit read-all PATCH still uses \`preserveScroll: true\`.
+- Updated files: \`resources/js/components/notification-center.tsx\`, \`tests/Frontend/Announcements/contract.test.mjs\`, and this checkpoint.
+- Next: rerun exact-head CI and confirm Oxfmt, TypeScript, OpenAPI, frontend contracts/build, SQLite, MySQL, browser/API and security. Do not mark the frontend candidate merge-ready until all exact-head checks pass.
+- \`main\` remains \`0339f608ea3055254128e7008210a1311838a14d\`; feature branch \`feature/flame-full-application-intelligence\` remains untouched at \`aca7881bdc28be27468d42f97ec5ce34a8b91011\`; PR #166 remains Draft/open/unmerged. No merge, rebase or cherry-pick.
