@@ -341,6 +341,112 @@ final class VerticalOperationsActionToolProviderTest extends TestCase
             ->count());
     }
 
+    public function test_restaurant_menu_item_update_uses_opaque_read_selector_revision_and_approved_lifecycle(): void
+    {
+        [$owner, $tenant, $workspace, $branch, $context] = $this->createBusinessContext('restaurant');
+        $restaurant = app(RestaurantService::class);
+        $categoryId = $restaurant->createMenuCategory(
+            (int) $workspace->getKey(),
+            (int) $branch->getKey(),
+            $owner,
+            'دسته آزمایشی',
+        );
+        $itemId = $restaurant->createMenuItem(
+            (int) $workspace->getKey(),
+            (int) $branch->getKey(),
+            $owner,
+            [
+                'category_id' => $categoryId,
+                'name' => 'آیتم پیش از ویرایش',
+                'price' => '120000',
+                'description' => 'توضیح قبلی',
+            ],
+        );
+        $item = DB::table('restaurant_menu_items')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('id', $itemId)
+            ->first();
+
+        $details = app(\App\Ai\Actions\Providers\VerticalOperationsReadToolProvider::class)->preview(
+            'vertical.records.read',
+            ['module' => 'restaurant', 'section' => 'menu', 'limit' => 20],
+            $context,
+        );
+        $selector = collect($details['records'])->firstWhere('selector_id', $itemId);
+        $this->assertIsArray($selector);
+        $this->assertSame($categoryId, $selector['category_selector_id']);
+        $this->assertSame((int) $item->revision, $selector['revision']);
+
+        $tool = 'restaurant.menu_item.update';
+        $arguments = [
+            'item_id' => $itemId,
+            'expected_revision' => (int) $item->revision,
+            'category_id' => $categoryId,
+            'name' => 'آیتم ویرایش‌شده',
+            'description' => 'توضیح جدید',
+            'price' => '135000',
+        ];
+        $definitions = app(VerticalOperationsActionToolProvider::class)->definitions($context);
+        $this->assertContains($tool, array_column($definitions, 'key'));
+
+        $action = app(ActionLifecycleService::class)->createPreview(
+            $tool,
+            $arguments,
+            'restaurant-menu-item-update-0001',
+            $context,
+        );
+        $this->assertSame('pending_approval', $action->status);
+        $this->assertDatabaseHas('restaurant_menu_items', [
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $workspace->getKey(),
+            'id' => $itemId,
+            'name' => 'آیتم پیش از ویرایش',
+            'revision' => $item->revision,
+        ]);
+
+        app(ActionLifecycleService::class)->approve(
+            (string) $action->public_id,
+            (string) $action->snapshot_hash,
+            $context,
+        );
+        $completed = app(ActionLifecycleService::class)->execute(
+            (string) $action->public_id,
+            (string) $action->snapshot_hash,
+            $context,
+        );
+
+        $this->assertSame('completed', $completed->status);
+        $this->assertSame('updated', $completed->result['status']);
+        $this->assertDatabaseHas('restaurant_menu_items', [
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $workspace->getKey(),
+            'id' => $itemId,
+            'category_id' => $categoryId,
+            'name' => 'آیتم ویرایش‌شده',
+            'description' => 'توضیح جدید',
+            'price' => '135000',
+            'revision' => (int) $item->revision + 1,
+        ]);
+        $this->assertSame(1, DB::table('restaurant_configuration_events')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('idempotency_key', 'ai-action:'.$action->public_id)
+            ->count());
+
+        $replayed = app(ActionLifecycleService::class)->execute(
+            (string) $action->public_id,
+            (string) $action->snapshot_hash,
+            $context,
+        );
+        $this->assertSame('completed', $replayed->status);
+        $this->assertSame(1, DB::table('restaurant_configuration_events')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('idempotency_key', 'ai-action:'.$action->public_id)
+            ->count());
+    }
+
     public function test_vertical_write_tools_are_not_available_to_branch_members_without_manage_permission(): void
     {
         [, $tenant, $workspace, $branch] = $this->createBusinessContext('hotel');
