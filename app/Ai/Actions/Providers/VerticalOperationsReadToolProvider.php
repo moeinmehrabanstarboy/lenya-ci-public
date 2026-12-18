@@ -888,6 +888,9 @@ final class VerticalOperationsReadToolProvider implements AiToolProvider
         foreach (collect($data['tariffs'] ?? [])->take($limit) as $item) {
             $records[] = [
                 'type' => 'tariff',
+                'selector_id' => (int) data_get($item, 'id', 0),
+                'revision' => (int) data_get($item, 'revision', 0),
+                'branch_id' => data_get($item, 'branch_id') === null ? null : (int) data_get($item, 'branch_id'),
                 'name' => $this->safeLabel(data_get($item, 'name')),
                 'device_type' => $this->safeLabel(data_get($item, 'device_type')),
                 'is_active' => (bool) data_get($item, 'is_active', false),
