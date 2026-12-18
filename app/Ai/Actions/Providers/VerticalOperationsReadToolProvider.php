@@ -35,7 +35,7 @@ final class VerticalOperationsReadToolProvider implements AiToolProvider
             'permission' => 'hospitality.view',
             'service' => 'hospitality',
             'sample_limit' => 200,
-            'sections' => ['rooms', 'room_types', 'rates', 'reservations', 'stays', 'housekeeping'],
+            'sections' => ['rooms', 'room_types', 'rates', 'reservations', 'stays', 'folio_summary', 'housekeeping'],
         ],
         'restaurant.overview.read' => [
             'module' => 'restaurant',
@@ -580,7 +580,7 @@ final class VerticalOperationsReadToolProvider implements AiToolProvider
         $sourceCount = $this->sectionSource($module['module'], $section, $data)->count();
         $records = $this->recordsForSection($module['module'], $section, $data, $limit);
         $sourceLimit = match ([$module['module'], $section]) {
-            ['hospitality', 'reservations'], ['hospitality', 'stays'], ['hospitality', 'housekeeping'] => 200,
+            ['hospitality', 'reservations'], ['hospitality', 'stays'], ['hospitality', 'folio_summary'], ['hospitality', 'housekeeping'] => 200,
             ['restaurant', 'orders'] => 100,
             ['restaurant', 'reservations'], ['restaurant', 'waitlist'], ['gaming', 'reservations'], ['gaming', 'waitlist'] => 200,
             ['gaming', 'sessions'] => 300,
@@ -648,6 +648,15 @@ final class VerticalOperationsReadToolProvider implements AiToolProvider
                 'revision' => (int) data_get($reservation, 'revision', 0),
                 'created_at' => $this->safeLabel(data_get($reservation, 'created_at')),
             ])->values()->all(),
+            ['hospitality', 'folio_summary'] => $source
+                ->groupBy(fn (mixed $stay): string => $this->safeLabel(data_get($stay, 'folio_status')) ?: 'unavailable')
+                ->map(fn (Collection $stays, string $status): array => [
+                    'folio_status' => $status,
+                    'stay_count' => $stays->count(),
+                ])
+                ->take($limit)
+                ->values()
+                ->all(),
             ['hospitality', 'stays'] => $source->take($limit)->map(fn (mixed $stay): array => [
                 'room_number' => $this->safeLabel(data_get($stay, 'room_number')),
                 'arrival_date' => $this->safeLabel(data_get($stay, 'arrival_date')),
@@ -804,7 +813,7 @@ final class VerticalOperationsReadToolProvider implements AiToolProvider
             ['hospitality', 'room_types'] => $data['roomTypes'] ?? [],
             ['hospitality', 'rates'] => $data['rates'] ?? [],
             ['hospitality', 'reservations'] => $data['reservations'] ?? [],
-            ['hospitality', 'stays'] => $data['stays'] ?? [],
+            ['hospitality', 'stays'], ['hospitality', 'folio_summary'] => $data['stays'] ?? [],
             ['hospitality', 'housekeeping'] => $data['tasks'] ?? [],
             ['restaurant', 'menu'] => $data['menuItems'] ?? [],
             ['restaurant', 'menu_categories'] => $data['menuCategories'] ?? [],
