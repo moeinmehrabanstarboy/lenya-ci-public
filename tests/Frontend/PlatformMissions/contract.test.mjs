@@ -155,4 +155,9 @@ void test('points and evidence retention are scheduled and evidence is stored on
         ).includes('Crypt::decryptString'),
     );
     assert.ok(purge.includes("Storage::disk('local')->delete"));
+    assert.ok(controller.includes('inlinePreviewAllowed'));
+    assert.ok(controller.includes("'Content-Disposition' => 'inline; filename='"));
+    const adminPage = read('resources/js/pages/admin/missions/index.tsx');
+    assert.ok(adminPage.includes('<video'));
+    assert.ok(adminPage.includes('<img'));
 });
