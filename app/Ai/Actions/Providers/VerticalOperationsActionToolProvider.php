@@ -389,7 +389,7 @@ final class VerticalOperationsActionToolProvider implements ExecutableAiToolProv
             'record_id' => (int) $recordId,
             'name' => mb_substr(trim($name), 0, 180, 'UTF-8'),
             'kind' => $tool['module'],
-            'status' => (str_ends_with($toolKey, '.transition') || str_ends_with($toolKey, '.update') || str_ends_with($toolKey, '.status.set') || str_ends_with($toolKey, '.attach') || str_ends_with($toolKey, '.confirm')) ? 'updated' : (str_ends_with($toolKey, '.reservation.create') ? 'pending' : (str_ends_with($toolKey, '.waitlist.create') ? 'waiting' : 'created')),
+            'status' => (str_ends_with($toolKey, '.transition') || str_ends_with($toolKey, '.update') || str_ends_with($toolKey, '.status.set') || str_ends_with($toolKey, '.attach') || str_ends_with($toolKey, '.confirm') || str_ends_with($toolKey, '.assign')) ? 'updated' : (str_ends_with($toolKey, '.reservation.create') ? 'pending' : (str_ends_with($toolKey, '.waitlist.create') ? 'waiting' : 'created')),
         ];
     }
 
