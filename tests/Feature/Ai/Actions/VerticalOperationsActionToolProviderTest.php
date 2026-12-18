@@ -917,6 +917,17 @@ final class VerticalOperationsActionToolProviderTest extends TestCase
     public function test_hospitality_housekeeping_assignment_uses_unique_active_branch_staff_name_and_approval(): void
     {
         [$owner, $tenant, $workspace, $branch, $context] = $this->createBusinessContext('hotel');
+        DB::table('branch_memberships')->insert([
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $workspace->getKey(),
+            'branch_id' => $branch->getKey(),
+            'user_id' => $owner->getKey(),
+            'role' => 'branch_manager',
+            'status' => 'active',
+            'is_default' => true,
+            'created_at' => now(),
+            'updated_at' => now(),
+        ]);
         $hospitality = app(HospitalityService::class);
         $roomTypeId = $hospitality->createRoomType((int) $workspace->getKey(), (int) $branch->getKey(), $owner, ['name' => 'نوع اتاق تخصیص', 'capacity' => 2]);
         $roomId = $hospitality->createRoom((int) $workspace->getKey(), (int) $branch->getKey(), $owner, ['room_type_id' => $roomTypeId, 'room_number' => 'A-101']);
