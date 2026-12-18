@@ -1033,3 +1033,32 @@ Each action uses strict input schemas, requires expected revision and reason, pr
 5. Keep PR #166 Draft/unmerged and leave `development`/`main` unchanged until explicit authorization.
 
 **Status:** the model now receives a larger complete registered tool catalog and an authorized page map. Full 131-page operational coverage and exact-head test validation remain incomplete.
+
+
+## Resume update — profile-filtered destination map (2026-12-18)
+
+### Implemented
+- Expanded NavigationTargetRegistry from 69 to 85 registered destinations: 74 Workspace pages and 11 private-account pages.
+- Added route-backed destinations for Store orders/customers/suppliers/reports/purchase payments; Operations catalog/parties/cash register/POS; Payroll components/time entries/corrections/contract revisions; and Hospitality/Restaurant/Gaming reports.
+- Added profile gates for Store, Operations/Inventory, Manufacturing, Projects, Restaurant, Gaming and Hospitality destinations. Shared Operations parties uses profile allow-list projects/operations/inventory. Vertical report pages continue to require a server-resolved active branch.
+- Updated NavigationTargetRegistryTest to use a real retail profile for retail destinations and to assert unsupported Restaurant/Manufacturing/Projects pages are omitted. Added checks for new route destinations.
+- The ApplicationCapabilityContextProvider automatically publishes the updated allowed page keys and labels (up to 100) to the current scoped conversation. No signed URL, internal route parameter, DB id, permission internals or membership data enters the model prompt.
+
+### Exact-head CI
+- Current code/test SHA at last polling: `040adbcee85b9e369c260a52017f8fd4c521fcee`.
+- Tests workflow `50190465830`: pending.
+- Security audit `50190465846`: pending.
+- MySQL 8.4 workflow `50190465841`: in progress; still executing its database validation stage. No pass/fail conclusion yet.
+- Do not treat preceding SHA CI as validation of this latest target-map change.
+
+### Branch / PR state
+- Feature branch is 293 commits ahead / 377 behind `development` at last compare; diverged. Current development SHA: `fac514adcd9efd83d06ef1cd3f821c55c0901e1f`.
+- PR #166 remains Draft/open/unmerged; base SHA is still stale `0339f608ea3055254128e7008210a1311838a14d`. No rebase/merge or changes to development/main.
+
+### Remaining
+1. Confirm exact-head SQLite, MySQL 8.4, security and browser/static validation; fix only evidence-backed errors.
+2. Validate real model context size against the configured Ollama context window before increasing tool payload further.
+3. Continue the 131-page operation audit. Navigation map coverage is not operational coverage; financial posting, payroll approval/payment, fiscal credential/submission, secret rotation, external messaging, destructive actions and broad admin writes remain restricted pending dedicated risk controls.
+4. Continue remaining bounded read and approved-write coverage through existing domain services, with negative cross-tenant/branch/role and stale-revision tests.
+
+**Status:** the model now sees an expanded profile- and permission-filtered page map; operational coverage across all 131 page modules remains incomplete.
