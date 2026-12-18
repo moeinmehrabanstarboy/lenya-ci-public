@@ -7,6 +7,7 @@ use App\Models\Branch;
 use App\Models\Tenant;
 use App\Models\User;
 use App\Models\Workspace;
+use Carbon\CarbonImmutable;
 use App\Services\Gaming\GamingCenterService;
 use App\Services\Hospitality\HospitalityService;
 use App\Services\Restaurant\RestaurantService;
@@ -126,6 +127,26 @@ final class VerticalOperationsReadToolProvider implements AiToolProvider
             ];
         }
 
+        if (isset($availableModules['gaming'])) {
+            $definitions[] = [
+                'key' => 'gaming.reports.read',
+                'description' => 'Read a bounded aggregate gaming report for a date range of at most 93 days. Requires reports.view; financial totals are returned only when finance.view is also authorized. No player identities or individual session results are returned.',
+                'operation' => 'read',
+                'requires_approval' => false,
+                'parameters' => [
+                    'type' => 'object',
+                    'additionalProperties' => false,
+                    'required' => ['from', 'to'],
+                    'properties' => [
+                        'from' => ['type' => 'string', 'format' => 'date'],
+                        'to' => ['type' => 'string', 'format' => 'date'],
+                        'branch_name' => ['type' => 'string', 'minLength' => 1, 'maxLength' => 150],
+                        'branch_city' => ['type' => 'string', 'maxLength' => 100],
+                        'branch_province' => ['type' => 'string', 'maxLength' => 100],
+                    ],
+                ],
+            ];
+        }
         if ($availableModules !== []) {
             $allowedSections = array_values(array_unique(array_merge(
                 ...array_map(
@@ -193,6 +214,10 @@ final class VerticalOperationsReadToolProvider implements AiToolProvider
     {
         if ($toolKey === 'vertical.records.read') {
             return $this->previewRecords($arguments, $trustedContext);
+        }
+
+        if ($toolKey === 'gaming.reports.read') {
+            return $this->previewGamingReports($arguments, $trustedContext);
         }
 
         $module = self::MODULES[$toolKey] ?? null;
@@ -263,6 +288,60 @@ final class VerticalOperationsReadToolProvider implements AiToolProvider
      * @param  array<string, mixed>  $trustedContext
      * @return array{0: User, 1: Tenant, 2: Workspace}|null
      */
+    /** @param array<string, mixed> $arguments
+     * @param array<string, mixed> $trustedContext
+     * @return array<string, mixed>
+     */
+    private function previewGamingReports(array $arguments, array $trustedContext): array
+    {
+        $allowed = ['from', 'to', ...self::BRANCH_ARGUMENTS];
+        foreach (array_keys($arguments) as $key) {
+            if (! is_string($key) || ! in_array($key, $allowed, true)) {
+                throw ValidationException::withMessages(['arguments' => 'فقط بازه گزارش و فیلترهای شعبه مجاز هستند.']);
+            }
+        }
+
+        $from = $arguments['from'] ?? null;
+        $to = $arguments['to'] ?? null;
+        if (! is_string($from) || ! is_string($to)) {
+            throw ValidationException::withMessages(['from' => 'تاریخ شروع و پایان گزارش الزامی است.']);
+        }
+
+        try {
+            $fromDate = CarbonImmutable::createFromFormat('!Y-m-d', $from);
+            $toDate = CarbonImmutable::createFromFormat('!Y-m-d', $to);
+        } catch (\\Throwable) {
+            $fromDate = null;
+            $toDate = null;
+        }
+
+        if (! $fromDate || ! $toDate || $fromDate->format('Y-m-d') !== $from || $toDate->format('Y-m-d') !== $to || $toDate->lessThan($fromDate) || $fromDate->diffInDays($toDate) > 93) {
+            throw ValidationException::withMessages(['from' => 'بازه گزارش باید معتبر، غیرمعکوس و حداکثر ۹۳ روز باشد.']);
+        }
+
+        [$actor, $tenant, $workspace] = $this->workspaceScopeOrFail($trustedContext);
+        $this->profileAccess->assertSupportsModule($workspace, 'gaming');
+        $branchId = $this->resolveBranchId(
+            'gaming',
+            (int) $tenant->getKey(),
+            (int) $workspace->getKey(),
+            $actor,
+            $arguments['branch_name'] ?? null,
+            $arguments['branch_city'] ?? null,
+            $arguments['branch_province'] ?? null,
+        );
+        $report = $this->gaming->reportData((int) $workspace->getKey(), $branchId, $actor, $from, $to);
+
+        return [
+            'module' => 'gaming',
+            'branch_name' => (string) data_get($report, 'branch.name', ''),
+            'filters' => data_get($report, 'filters', []),
+            'summary' => data_get($report, 'summary', []),
+            'financial' => data_get($report, 'financial'),
+            'generated_at' => data_get($report, 'generatedAt'),
+            'privacy' => 'Only aggregate completed-session metrics are returned. Financial totals are included only when finance.view is authorized; player identities and individual result rows are never returned.',
+        ];
+    }
     private function workspaceScope(array $trustedContext): ?array
     {
         if (($trustedContext['conversation_scope'] ?? null) !== 'workspace') {
