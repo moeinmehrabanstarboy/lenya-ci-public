@@ -117,6 +117,51 @@ class ManufacturingOrdersReadToolTest extends TestCase
             'idempotency_key' => 'ai-reader-order-create-000001',
         ]);
 
+        $organization = DB::table('organizations')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->first();
+        $currency = strtoupper((string) ($organization->currency ?? 'IRR')) ?: 'IRR';
+        $operationRow = DB::table('manufacturing_production_order_operations')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('production_order_id', $orderId)
+            ->firstOrFail(['id']);
+
+        DB::table('manufacturing_operation_time_logs')->insert([
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $workspace->getKey(),
+            'operation_id' => $operationRow->id,
+            'operator_user_id' => $owner->getKey(),
+            'started_at' => now()->subMinutes(30),
+            'ended_at' => now(),
+            'minutes' => '30.0000',
+            'note' => 'CONFIDENTIAL_TIME_LOG_NOTE_DO_NOT_EXPOSE',
+            'idempotency_key' => 'ai-reader-time-log-000001',
+            'payload_hash' => hash('sha256', 'ai-reader-time-log-000001'),
+            'created_at' => now(),
+            'updated_at' => now(),
+        ]);
+
+        DB::table('manufacturing_wip_entries')->insert([
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $workspace->getKey(),
+            'production_order_id' => $orderId,
+            'entry_type' => 'debit',
+            'quantity' => '2.0000',
+            'unit_cost' => '12.5000',
+            'amount' => '25.0000',
+            'currency' => $currency,
+            'source_type' => 'test_fixture',
+            'source_id' => 1,
+            'idempotency_key' => 'ai-reader-wip-entry-000001',
+            'payload_hash' => hash('sha256', 'ai-reader-wip-entry-000001'),
+            'created_by' => $owner->getKey(),
+            'occurred_at' => now(),
+            'created_at' => now(),
+            'updated_at' => now(),
+        ]);
+
         $result = app(ToolRegistry::class)->preview('manufacturing.orders.read', [], $context);
         $order = $result['orders'][0] ?? [];
 
@@ -149,6 +194,40 @@ class ManufacturingOrdersReadToolTest extends TestCase
         $this->assertArrayNotHasKey('costs', $details);
         $this->assertArrayNotHasKey('operators', $details);
         $this->assertArrayNotHasKey('events', $details);
+        $this->assertSame([$owner->name], $details['employees']['eligible_operators']);
+        $this->assertCount(1, $details['employees']['time_logs']);
+        $this->assertSame($owner->name, $details['employees']['time_logs'][0]['employee_name']);
+        $this->assertSame('30.0000', $details['employees']['time_logs'][0]['minutes']);
+        $this->assertSame($currency, $details['financial']['currency']);
+        $this->assertSame('25.0000', $details['financial']['wip_balance']);
+        $this->assertSame('12.5000', $details['financial']['wip_entries'][0]['unit_cost']);
+        $this->assertSame('25.0000', $details['financial']['wip_entries'][0]['amount']);
+        $detailsJson = json_encode($details, JSON_THROW_ON_ERROR | JSON_UNESCAPED_UNICODE);
+        $this->assertStringNotContainsString('CONFIDENTIAL_TIME_LOG_NOTE_DO_NOT_EXPOSE', $detailsJson);
+        $this->assertStringNotContainsString('ledger_entry_id', $detailsJson);
+        $this->assertStringNotContainsString('source_id', $detailsJson);
+
+        $restrictedMember = User::factory()->create();
+        $tenant->users()->attach($restrictedMember->getKey(), ['role' => 'member']);
+        $workspace->users()->attach($restrictedMember->getKey(), [
+            'tenant_id' => $tenant->getKey(),
+            'role' => 'member',
+            'status' => 'active',
+        ]);
+        $restrictedContext = [
+            'user' => $restrictedMember,
+            'tenant' => $tenant,
+            'workspace' => $workspace,
+            'tenant_id' => (int) $tenant->getKey(),
+            'workspace_id' => (int) $workspace->getKey(),
+            'conversation_scope' => 'workspace',
+            'request_id' => 'manufacturing-member-restricted-read',
+        ];
+        $restrictedDetails = app(ToolRegistry::class)->preview('manufacturing.order.details.read', [
+            'order_id' => $orderId,
+        ], $restrictedContext);
+        $this->assertArrayNotHasKey('employees', $restrictedDetails);
+        $this->assertArrayNotHasKey('financial', $restrictedDetails);
 
         $writeCases = [
             ['manufacturing.production_order.schedule', [
