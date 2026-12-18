@@ -926,6 +926,7 @@ export default function WorkspaceChequesPage() {
                                 <PersianDateInput
                                     required
                                     type="date"
+                                    calendarPresentation="modal"
                                     className="h-10 w-full rounded-md border bg-background px-3"
                                     value={cheque.data.due_date}
                                     onChange={(e) =>
@@ -940,6 +941,7 @@ export default function WorkspaceChequesPage() {
                                 تاریخ صدور
                                 <PersianDateInput
                                     type="date"
+                                    calendarPresentation="modal"
                                     className="h-10 w-full rounded-md border bg-background px-3"
                                     value={cheque.data.issue_date}
                                     onChange={(e) =>

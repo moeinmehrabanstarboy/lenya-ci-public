@@ -214,3 +214,20 @@ await test('Persian date and time inputs keep canonical ISO form values', () => 
     assert.match(picker, /const normalized = normalizeTimeInput\(next\)/);
     assert.match(picker, /onValueChange\(normalized\)/);
 });
+
+await test('cheque issue and due dates use a centered, dimmed Persian calendar modal', () => {
+    const picker = read('resources/js/components/ui/persian-date-picker.tsx');
+    const cheques = read('resources/js/pages/workspaces/cheques/index.tsx');
+
+    assert.ok(picker.includes('createPortal('));
+    assert.ok(picker.includes('data-slot="persian-date-calendar-overlay"'));
+    assert.ok(picker.includes('fixed inset-0 z-[120]'));
+    assert.ok(picker.includes('backdrop-blur-[3px]'));
+    assert.ok(picker.includes("aria-modal={presentation === 'modal' ? true : undefined}"));
+    assert.ok(picker.includes('onTransitionEnd'));
+    assert.ok(picker.includes("calendarPresentation?: 'popover' | 'modal'"));
+    assert.equal(
+        (cheques.match(/calendarPresentation="modal"/g) ?? []).length,
+        2,
+    );
+});

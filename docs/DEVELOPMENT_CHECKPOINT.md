@@ -677,3 +677,15 @@
 - Local WAMP visual smoke test remains unperformed from this environment.
 - Checkpoint-only commit `f104e825d9de73511a45c11d92f1fc2d2761931c` is the latest development branch head at this update. Main remains `0339f608ea3055254128e7008210a1311838a14d`; no merge.
 - Next: collect the generic MySQL outcome and confirm the local WAMP route after the user updates their checkout.
+
+## Cheque date picker modal focus — 2026-12-18
+
+- Starting development HEAD: `3be1299a39cb92d54b93bbf4ec624a2ddc369321`; main observed at `0339f608ea3055254128e7008210a1311838a14d` and left untouched.
+- The cheque issue-date and due-date fields now opt into the shared Persian calendar's centered modal presentation. The default popover remains unchanged for other date inputs.
+- The modal is portaled to `document.body`, uses a full-screen dimmed/blurred backdrop, prevents background scrolling, supports Escape/backdrop dismissal and keyboard focus containment, and restores focus to the calendar trigger.
+- Selecting a day or “today” commits the same canonical ISO date and smoothly fades/scales the calendar closed. Month navigation, date range limits and Persian calendar conversion remain shared with the existing picker.
+- Changed files: `resources/js/components/ui/persian-date-picker.tsx`, `resources/js/pages/workspaces/cheques/index.tsx`, `tests/Frontend/PersianCalendar/component-contract.test.mjs`, and this checkpoint.
+- Added a frontend contract test for the modal portal/backdrop/transition and both cheque date-field opt-ins.
+- Tests, TypeScript, build and WAMP browser interaction have not been executed in this GitHub-connected environment. The exact-head GitHub Actions results must be checked after this commit; no passing result is claimed here.
+- Active branch remains `development`; no merge, rebase or cherry-pick; `main` unchanged.
+- Next: verify the exact-head frontend contract, TypeScript/build and browser workflows, then confirm the Persian calendar stays centered and fully visible on `/workspaces/64/cheques`.
