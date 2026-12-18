@@ -86,6 +86,50 @@ class MissionEvidenceStorageTest extends TestCase
         $this->assertSame(0, app(\\App\\Services\\PlatformMissions\\PointsLedgerService::class)->balance($user));
     }
 
+    public function test_platform_admin_can_preview_video_evidence_inline_without_public_storage(): void
+    {
+        Storage::fake('local');
+        $user = User::factory()->create();
+        $admin = User::factory()->create();
+        config(['growth.platform_admin_ids' => [(int) $admin->getKey()]]);
+        $mission = PlatformMission::query()->create([
+            'code' => 'video-preview-'.str()->random(8),
+            'title' => 'ارسال ویدئو',
+            'category' => 'general',
+            'mission_type' => 'manual',
+            'verification_method' => 'manual',
+            'points_reward' => 100,
+            'recurrence' => 'once',
+            'per_user_limit' => 1,
+            'evidence_required' => true,
+            'evidence_retention_days' => 30,
+            'status' => PlatformMission::STATUS_ACTIVE,
+        ]);
+
+        $this->actingAs($user)->post('/missions/'.$mission->getKey().'/submissions', [
+            'evidence_file' => UploadedFile::fake()->create('proof.mp4', 100, 'video/mp4'),
+            'evidence_consent' => '1',
+        ])->assertRedirect();
+
+        $progress = $user->missionProgress()
+            ->where('platform_mission_id', $mission->getKey())
+            ->firstOrFail();
+
+        $response = $this->actingAs($admin)->get(
+            '/admin/growth/missions/submissions/'.$progress->getKey().'/evidence?inline=1',
+        );
+
+        $response->assertOk();
+        $this->assertSame('video/mp4', $response->headers->get('Content-Type'));
+        $this->assertStringStartsWith('inline;', (string) $response->headers->get('Content-Disposition'));
+        $this->assertSame('nosniff', $response->headers->get('X-Content-Type-Options'));
+        $this->assertDatabaseHas('platform_mission_audit_events', [
+            'actor_user_id' => $admin->getKey(),
+            'subject_user_id' => $user->getKey(),
+            'event_key' => 'mission.evidence_downloaded',
+        ]);
+    }
+
     public function test_uploaded_mission_evidence_is_encrypted_in_private_storage(): void
     {
         Storage::fake('local');
