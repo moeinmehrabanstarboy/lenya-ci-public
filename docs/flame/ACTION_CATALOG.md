@@ -356,3 +356,8 @@ All three actions use non-mutating previews, explicit approval, server-derived a
 ## Personal-finance page read expansion — 2026-12-18
 
 The private-conversation provider now exposes five additional owner-only read tools: `personal.finance.accounts.read`, `personal.finance.transactions.read`, `personal.finance.budgets.read`, `personal.finance.goals.read`, and `personal.finance.recurring.read`. All require an authenticated private conversation, resolve the personal Tenant from the actor rather than model input, pin the personal Workspace ownership fields, temporarily set and restore the request Tenant context, and re-check personal-account authorization. Outputs are bounded. Transaction reads expose no account identifiers, counterparties, payment references or ledger links; recurring rules explicitly remain reminder-only. No personal-finance write capability is added by this tranche because the existing action lifecycle is Workspace-scoped and must not be bypassed.
+
+
+## Personal finance calendar read — 2026-12-18
+
+`personal.finance.calendar.read` exposes the current Solar Hijri month for the authenticated owner's personal Workspace only. It returns at most 100 posted transaction events, 100 active savings-goal deadlines and 100 active budget-boundary events (300 combined), with dates, event type, bounded title and applicable amount/currency. It excludes database IDs, account selectors, counterparties and payment references. It is read-only and uses the existing owner-scoped private-conversation guard; no Workspace action lifecycle or write path is invoked.
