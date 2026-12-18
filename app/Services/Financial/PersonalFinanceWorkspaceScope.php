@@ -25,7 +25,6 @@ class PersonalFinanceWorkspaceScope
             })
             ->where('workspaces.tenant_id', $tenant->getKey())
             ->where('workspaces.type', 'business')
-            ->whereNull('workspaces.archived_at')
             ->where('memberships.user_id', $actor->getKey())
             ->where('memberships.status', 'active')
             ->where('memberships.role', 'owner')

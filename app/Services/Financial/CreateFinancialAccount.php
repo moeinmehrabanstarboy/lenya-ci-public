@@ -124,11 +124,14 @@ class CreateFinancialAccount
                 $sharedAccount = FinancialAccount::query()
                     ->where('tenant_id', $tenant->getKey())
                     ->where('workspace_id', $personalWorkspace->getKey())
+                    ->whereNull('branch_id')
                     ->where('is_active', true)
                     ->whereKey((int) $data['shared_account_id'])
+                    ->lockForUpdate()
                     ->first();
 
                 if (! $sharedAccount
+                    || (int) $sharedAccount->shared_account_id !== (int) $sharedAccount->getKey()
                     || $sharedAccount->type !== $type
                     || $sharedAccount->currency !== $currency) {
                     throw ValidationException::withMessages([
@@ -140,7 +143,9 @@ class CreateFinancialAccount
             } elseif (! $lockedWorkspace->isPersonal()
                 && filled($data['institution_name'] ?? null)
                 && filled($data['reference_hint'] ?? null)) {
-                $personalWorkspace = $tenant->personalWorkspace()->first();
+                $personalWorkspace = $tenant->personalWorkspace()
+                    ->lockForUpdate()
+                    ->first();
                 $membership = $personalWorkspace
                     ? DB::table('workspace_user')
                         ->where('tenant_id', $tenant->getKey())
@@ -158,8 +163,9 @@ class CreateFinancialAccount
                         ->where('is_active', true)
                         ->where('type', $type)
                         ->where('currency', $currency)
-                        ->where('institution_name', trim((string) $data['institution_name']))
-                        ->where('reference_hint', trim((string) $data['reference_hint']))
+                        ->whereRaw('LOWER(TRIM(institution_name)) = LOWER(TRIM(?))', [trim((string) $data['institution_name'])])
+                        ->whereRaw('LOWER(TRIM(reference_hint)) = LOWER(TRIM(?))', [trim((string) $data['reference_hint'])])
+                        ->lockForUpdate()
                         ->pluck('id');
 
                     if ($matches->count() === 1) {
