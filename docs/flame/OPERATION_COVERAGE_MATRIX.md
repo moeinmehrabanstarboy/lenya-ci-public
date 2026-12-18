@@ -1,7 +1,7 @@
 # Flame AI — Application Operation Coverage Matrix
 
 **Updated:** 2026-12-18  
-**Source code revision:** `9e7e320810cf2646363cd70a3097b2b7faf6b35d`  
+**Source code revision:** `0328bdb8316baf70e33794f1ac34082f3ecb23de`  
 **Work branch:** feature/flame-full-application-intelligence  
 **Purpose:** Track every application domain and prevent navigation coverage from being mistaken for operational capability.
 
@@ -467,7 +467,7 @@ Gaming reservations also support approval-gated arrival/check-in only while a co
 - `store.variant.create` creates a child under an active parent product with a server-generated SKU.
 - `store.variant.update` changes only name, barcode and bounded attributes under expected-revision control; domain restrictions for operational history remain authoritative.
 - `store.variant.status.set` is a reversible, audited active/inactive change under expected revision.
-- All three use `operations.manage`, Store profile validation, preview → explicit approval → execution, and a server-derived idempotency key. Output excludes balances, movements, price lists and financial data. No hard-delete tool is exposed.
+- All three are hidden from non-Store profiles during contextual tool discovery and use `operations.manage`, Store profile validation, preview → explicit approval → execution, and a server-derived idempotency key. Output excludes balances, movements, price lists and financial data. No hard-delete tool is exposed.
 - `StoreVariantActionToolTest` covers preview non-mutation, approval, create/update/status execution, revisions, replay and non-member denial. Exact-head CI for SHA `9e7e320810cf2646363cd70a3097b2b7faf6b35d` is still running.
 
 ## Latest vertical capability reconciliation — 2026-12-18
