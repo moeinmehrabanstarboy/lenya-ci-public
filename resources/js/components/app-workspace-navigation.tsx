@@ -123,7 +123,7 @@ export function AppWorkspaceNavigation({
                     </span>
                 )}
                 {!collapsed && (
-                    <span className="lenya-workspace-context-state" aria-label="فضای کاری انتخاب‌شده">
+                    <span className="lenya-workspace-context-state" role="img" aria-label="فضای کاری انتخاب‌شده">
                         <span />
                     </span>
                 )}
@@ -134,7 +134,7 @@ export function AppWorkspaceNavigation({
                     type="button"
                     className="lenya-workspace-command-trigger"
                     onClick={onOpenCommandCenter}
-                    aria-label="جست‌وجو و فرمان‌ها"
+                    aria-label={collapsed ? 'جست‌وجو و فرمان‌ها' : undefined}
                     title="جست‌وجو و فرمان‌ها"
                 >
                     <Search aria-hidden="true" />

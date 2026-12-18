@@ -64,6 +64,7 @@ void test('incoming page elements animate from their actual count and visual RTL
 
 void test('dashboard reveals the actual visible cards and tracks dynamically added content', () => {
     assert.match(dashboard, /new MutationObserver\(scheduleObserveNewItems\)/);
+    assert.match(dashboard, /rootMargin: '0px 0px 420px 0px'/);
     assert.match(dashboard, /new IntersectionObserver/);
     assert.match(dashboard, /getBoundingClientRect\(\)/);
     assert.match(dashboard, /rowIndex \* 96 \+ columnIndex \* 52/);

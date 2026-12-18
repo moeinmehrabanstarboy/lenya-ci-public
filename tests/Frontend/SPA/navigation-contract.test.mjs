@@ -271,6 +271,17 @@ void test('workspace navigation is a contextual, keyboard-accessible information
     );
 });
 
+void test('workspace status and command triggers keep valid accessible names in expanded and collapsed modes', () => {
+    assert.match(
+        workspaceNavigation,
+        /lenya-workspace-context-state" role="img" aria-label="فضای کاری انتخاب‌شده"/,
+    );
+    assert.match(
+        workspaceNavigation,
+        /aria-label=\{collapsed \? 'جست‌وجو و فرمان‌ها' : undefined\}/,
+    );
+});
+
 void test('mobile dock reuses authorized shortcuts and opens the shared command center', () => {
     assert.match(mobileNavigation, /buildShortcutGroups/);
     assert.match(mobileNavigation, /onOpenCommandCenter/);

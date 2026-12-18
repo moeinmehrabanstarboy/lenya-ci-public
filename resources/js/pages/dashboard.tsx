@@ -494,7 +494,7 @@ export default function Dashboard() {
             },
             {
                 threshold: 0.08,
-                rootMargin: '0px 0px -28px 0px',
+                rootMargin: '0px 0px 420px 0px',
             },
         );
 
