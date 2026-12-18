@@ -156,7 +156,10 @@ void test('assistant workspace participates in the shared shell without being al
 void test('workspace navigation is a contextual, keyboard-accessible information architecture', () => {
     assert.match(workspaceNavigation, /buildShortcutGroups/);
     assert.match(workspaceNavigation, /onOpenCommandCenter/);
-    assert.match(workspaceNavigation, /setOpenGroups/);
+    assert.match(workspaceNavigation, /setOpenGroupId/);
+    assert.match(workspaceNavigation, /aria-hidden=\{!expanded\}/);
+    assert.match(workspaceNavigation, /data-expanded=\{expanded\}/);
+    assert.match(workspaceNavigation, /setOpenGroupId\(\(current\) => \(current === groupId \? null : groupId\)\)/);
     assert.match(workspaceNavigation, /aria-expanded=\{expanded\}/);
     assert.match(workspaceNavigation, /aria-controls=\{panelId\}/);
     assert.match(workspaceNavigation, /aria-current=\{[\s\S]*?'page'/);

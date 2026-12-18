@@ -36,9 +36,7 @@ export function AppWorkspaceNavigation({
     const { isCurrentOrParentUrl } = useCurrentUrl();
     const { tenancy } = usePage<{ tenancy: Tenancy }>().props;
     const [branchGuideOpen, setBranchGuideOpen] = useState(false);
-    const [openGroups, setOpenGroups] = useState<Record<string, boolean>>({
-        core: true,
-    });
+    const [openGroupId, setOpenGroupId] = useState<string | null>('core');
 
     const activeWorkspace =
         tenancy.workspaces.find(
@@ -57,12 +55,7 @@ export function AppWorkspaceNavigation({
         )?.id ?? null;
 
     useEffect(() => {
-        if (activeGroupId) {
-            setOpenGroups((current) => ({
-                ...current,
-                [activeGroupId]: true,
-            }));
-        }
+        setOpenGroupId(activeGroupId);
     }, [activeGroupId]);
 
     const totalDestinations = groups.reduce(
@@ -83,10 +76,7 @@ export function AppWorkspaceNavigation({
     }
 
     function toggleGroup(groupId: string) {
-        setOpenGroups((current) => ({
-            ...current,
-            [groupId]: !(current[groupId] ?? groupId === 'core'),
-        }));
+        setOpenGroupId((current) => (current === groupId ? null : groupId));
     }
 
     return (
@@ -173,8 +163,7 @@ export function AppWorkspaceNavigation({
                 {groups.map((group, index) => {
                     const activeGroup = group.id === activeGroupId;
                     const GroupIcon = group.items[0]?.icon;
-                    const expanded =
-                        openGroups[group.id] ?? index === 0;
+                    const expanded = openGroupId === group.id;
                     const panelId = 'lenya-workspace-group-' + group.id;
 
                     return (
@@ -201,12 +190,6 @@ export function AppWorkspaceNavigation({
                                 {!collapsed && (
                                     <span className="lenya-workspace-nav-group-label">
                                         <strong>{group.title}</strong>
-                                        <small>{group.description}</small>
-                                    </span>
-                                )}
-                                {!collapsed && (
-                                    <span className="lenya-workspace-nav-group-count">
-                                        {group.items.length.toLocaleString('fa-IR')}
                                     </span>
                                 )}
                                 {!collapsed && (
@@ -219,9 +202,11 @@ export function AppWorkspaceNavigation({
 
                             <div
                                 id={panelId}
-                                className="lenya-workspace-nav-items"
-                                hidden={!expanded}
+                                className="lenya-workspace-nav-panel"
+                                data-expanded={expanded}
+                                aria-hidden={!expanded}
                             >
+                                <div className="lenya-workspace-nav-items">
                                 {group.items.map((item) => {
                                     const Icon = item.icon;
                                     const active = isActive(item.href);
@@ -282,6 +267,7 @@ export function AppWorkspaceNavigation({
                                         </Link>
                                     );
                                 })}
+                                </div>
                             </div>
                         </section>
                     );

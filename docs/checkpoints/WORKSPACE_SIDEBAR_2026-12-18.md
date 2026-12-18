@@ -32,3 +32,16 @@
 2. Verify keyboard traversal, group expand/collapse, active route behavior, RTL, dark/light themes, narrow viewport and collapsed rail in a real browser.
 3. Keep AI/Flame paths untouched.
 4. Work only on `development`; do not merge or modify `main` without explicit authorization.
+
+
+## اصلاح شلوغی، انیمیشن زیرمنو و اسکرول نامرئی — 2026-12-18
+
+- مبنای این مرحله: `8dffb5394a8d2669a91ca8e42d7c98b003bdbfce` روی `development`.
+- گروه‌ها به آکاردئون تک‌باز تبدیل شدند؛ هم‌زمان فقط یک دسته باز است و با تغییر مسیر، دستهٔ مرتبط باز می‌شود.
+- توضیحات ثانویه و شمارنده‌های تکراری از ردیف دسته‌ها حذف شدند.
+- باز و بسته‌شدن زیرمنوها با انیمیشن ارتفاع شبکه‌ای، محوشدن و جابه‌جایی کوتاه انجام می‌شود؛ hover آیکون‌ها و آیتم‌ها نیز بازخورد ظریف دارد.
+- نوار اسکرول در WebKit، Firefox و حالت سازگار MS مخفی است؛ خود اسکرول حفظ می‌شود.
+- reduced-motion رعایت شده است.
+- تست‌های قراردادی برای آکاردئون تک‌باز، پنل انیمیشنی و scrollbar نامرئی به‌روز شدند.
+- تست واقعی هنوز اجرا نشده؛ نتیجه CI باید روی commit نهایی بررسی شود.
+- AI/Flame بدون تغییر؛ main دست‌نخورده؛ بدون ادغام.
