@@ -224,6 +224,47 @@ class ActionLifecycleTest extends TestCase
         ]);
     }
 
+    public function test_chat_action_idempotency_allows_multiple_distinct_previews_in_one_request(): void
+    {
+        [, , , $context] = $this->createBusinessContext();
+        $chatContext = array_merge($context, [
+            'conversation_scope' => 'workspace',
+            'conversation_id' => 'workspace-conversation-multi-preview',
+            'request_id' => 'workspace-request-multi-preview',
+        ]);
+        $actions = app(ActionLifecycleService::class);
+
+        $branch = $actions->createForChat(
+            'workspace.branch.create',
+            ['name' => 'شعبه پیش‌نمایش اول'],
+            $chatContext,
+        );
+        $party = $actions->createForChat(
+            'operations.party.create',
+            ['name' => 'تأمین‌کننده پیش‌نمایش دوم', 'type' => 'supplier'],
+            $chatContext,
+        );
+        $branchRetry = $actions->createForChat(
+            'workspace.branch.create',
+            ['name' => 'شعبه پیش‌نمایش اول'],
+            $chatContext,
+        );
+
+        $this->assertNotSame($branch['id'], $party['id']);
+        $this->assertSame($branch['id'], $branchRetry['id']);
+        $this->assertSame('pending_approval', $branch['status']);
+        $this->assertSame('pending_approval', $party['status']);
+        $this->assertDatabaseCount('ai_action_runs', 2);
+        $this->assertDatabaseMissing('branches', [
+            'workspace_id' => $context['workspace']->getKey(),
+            'name' => 'شعبه پیش‌نمایش اول',
+        ]);
+        $this->assertDatabaseMissing('operations_parties', [
+            'workspace_id' => $context['workspace']->getKey(),
+            'name' => 'تأمین‌کننده پیش‌نمایش دوم',
+        ]);
+    }
+
     public function test_private_chat_cannot_create_a_workspace_write_action(): void
     {
         [$owner, $tenant, $workspace, $context] = $this->createBusinessContext();
