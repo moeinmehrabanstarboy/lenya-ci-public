@@ -578,7 +578,9 @@ final class LoyaltyService
             ->where('status', 'active')
             ->count();
 
-        $tierDistribution = $scope(DB::table('loyalty_memberships'))
+        $tierDistribution = DB::table('loyalty_memberships')
+            ->where('loyalty_memberships.tenant_id', $tenant->getKey())
+            ->where('loyalty_memberships.workspace_id', $workspace->getKey())
             ->leftJoin('loyalty_tiers', function ($join): void {
                 $join->on('loyalty_tiers.id', '=', 'loyalty_memberships.tier_id')
                     ->on('loyalty_tiers.tenant_id', '=', 'loyalty_memberships.tenant_id')
