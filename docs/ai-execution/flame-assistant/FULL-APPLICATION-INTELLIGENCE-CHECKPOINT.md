@@ -1424,3 +1424,37 @@ Each action uses strict input schemas, requires expected revision and reason, pr
 - Run all focused/full tests, SQLite/MySQL, browser/action lifecycle, frontend build and security checks only after implementation is complete.
 
 **Status:** interruption-safe multi-preview support and cheque summaries are in place. Full application coverage and persistent dependent workflows are not complete. PR #166 remains Draft/unmerged; `development` and `main` remain untouched.
+
+
+## Continued implementation — private settings navigation discovery — 2026-12-18
+
+### Git state
+- Work branch: `feature/flame-full-application-intelligence` (owner-authorized exception for this mission only).
+- Feature HEAD before this checkpoint commit: `6b279c79b142af203e826575f90d189e404e783a`.
+- PR #166 remains open, Draft, unmerged, and targets `development`.
+- No commits, merges, rebases, or writes were made to `development` or `main`.
+
+### Implementation
+- Added three exact private-account navigation targets: `personal.profile` → `profile.edit`, `personal.appearance` → `appearance.edit`, and `personal.security` → `security.edit`.
+- These targets use the existing owner-verified, five-minute signed private-account gateway. The destination routes retain their own authentication and password-confirmation middleware.
+- No AI tool was added for profile updates, password changes, session revocation, passkeys, credential handling, or account deletion. This tranche is navigation only.
+- Added regression assertions for recurring transactions and the three settings destinations in `tests/Feature/Ai/NavigationTargetRegistryTest.php`.
+- Updated `docs/flame/ROUTE_CATALOG.md` and `docs/flame/OPERATION_COVERAGE_MATRIX.md`: registered navigation count is now 89 (75 Workspace + 14 private-account destinations). The 131-page inventory is still not fully audited.
+
+### Files changed
+- `app/Ai/Knowledge/NavigationTargetRegistry.php`
+- `tests/Feature/Ai/NavigationTargetRegistryTest.php`
+- `docs/flame/ROUTE_CATALOG.md`
+- `docs/flame/OPERATION_COVERAGE_MATRIX.md`
+- This checkpoint.
+
+### Validation
+- No tests or build commands were run in this tranche, in keeping with the agreed final-verification phase.
+- The new navigation regression assertions are pending execution. Route existence is verified from the checked-in route definitions for `profile.edit`, `appearance.edit` and `security.edit`; runtime route registration and signed-navigation behavior still require the test suite.
+
+### Remaining
+- Full page-by-page operation audit and safe read/write expansion across personal finance, business finance, POS/cash, tax, vertical modules, manufacturing, projects, payroll, Growth/admin and integrations.
+- Persistent dependent workflow orchestration with saved step state, approval pauses, per-step authorization, idempotency, audit, retries and recovery.
+- Final focused/full SQLite and MySQL tests, PHP/TypeScript quality checks, browser/action lifecycle and security checks.
+
+**Status:** three additional private settings destinations are implemented and documented. Full application intelligence remains incomplete. Keep PR #166 Draft/unmerged; leave `development` and `main` untouched.
