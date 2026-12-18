@@ -36,6 +36,8 @@ final class VerticalOperationsActionToolProvider implements ExecutableAiToolProv
         'restaurant.menu_category.create' => ['module' => 'restaurant', 'permission' => 'restaurant.manage', 'service' => 'restaurant', 'title' => 'ایجاد دسته‌بندی منو'],
         'restaurant.menu_item.create' => ['module' => 'restaurant', 'permission' => 'restaurant.manage', 'service' => 'restaurant', 'title' => 'ایجاد آیتم منو'],
         'restaurant.menu_item.update' => ['module' => 'restaurant', 'permission' => 'restaurant.manage', 'service' => 'restaurant', 'title' => 'ویرایش آیتم منو'],
+        'restaurant.modifier_group.create' => ['module' => 'restaurant', 'permission' => 'restaurant.manage', 'service' => 'restaurant', 'title' => 'ایجاد گروه افزودنی منو'],
+        'restaurant.modifier.create' => ['module' => 'restaurant', 'permission' => 'restaurant.manage', 'service' => 'restaurant', 'title' => 'ایجاد افزودنی منو'],
         'gaming.tariff.create' => ['module' => 'gaming', 'permission' => 'gaming.manage', 'service' => 'gaming', 'title' => 'ایجاد تعرفه بازی'],
         'gaming.time_package.create' => ['module' => 'gaming', 'permission' => 'gaming.manage', 'service' => 'gaming', 'title' => 'ایجاد بسته زمانی'],
         'gaming.catalog_service.create' => ['module' => 'gaming', 'permission' => 'gaming.manage', 'service' => 'gaming', 'title' => 'ایجاد خدمت جانبی'],
@@ -137,6 +139,7 @@ final class VerticalOperationsActionToolProvider implements ExecutableAiToolProv
             'restaurant.menu_category.create' => (string) $arguments['name'],
             'restaurant.menu_item.create' => (string) $arguments['name'],
             'restaurant.menu_item.update' => (string) $arguments['name'],
+            'restaurant.modifier_group.create', 'restaurant.modifier.create' => (string) $arguments['name'],
             'gaming.tariff.create' => (string) $arguments['name'],
             'gaming.time_package.create' => (string) $arguments['name'],
             'gaming.catalog_service.create' => (string) $arguments['name'],
@@ -254,6 +257,8 @@ final class VerticalOperationsActionToolProvider implements ExecutableAiToolProv
             'hospitality.rate.create' => $this->hospitality->createRate($workspaceId, $branchId, $actor, $arguments),
             'restaurant.menu_category.create' => $this->restaurant->createMenuCategory($workspaceId, $branchId, $actor, (string) $arguments['name'], (int) ($arguments['sort_order'] ?? 0)),
             'restaurant.menu_item.create' => $this->restaurant->createMenuItem($workspaceId, $branchId, $actor, $arguments),
+            'restaurant.modifier_group.create' => $this->restaurant->createModifierGroup($workspaceId, $branchId, $actor, (string) $arguments['name'], (int) ($arguments['min_selections'] ?? 0), (int) $arguments['max_selections']),
+            'restaurant.modifier.create' => $this->restaurant->createModifier($workspaceId, $branchId, $actor, (int) $arguments['group_id'], (string) $arguments['name'], (string) $arguments['price_delta']),
             'restaurant.menu_item.update' => (function () use ($workspaceId, $branchId, $actor, $arguments, $key): int {
                 $this->restaurant->updateMenuEntity(
                     $workspaceId,
@@ -310,6 +315,7 @@ final class VerticalOperationsActionToolProvider implements ExecutableAiToolProv
             'restaurant.menu_category.create' => (string) $arguments['name'],
             'restaurant.menu_item.create' => (string) $arguments['name'],
             'restaurant.menu_item.update' => (string) $arguments['name'],
+            'restaurant.modifier_group.create', 'restaurant.modifier.create' => (string) $arguments['name'],
             'gaming.tariff.create' => (string) $arguments['name'],
             'gaming.time_package.create' => (string) $arguments['name'],
             'gaming.catalog_service.create' => (string) $arguments['name'],
@@ -723,6 +729,22 @@ final class VerticalOperationsActionToolProvider implements ExecutableAiToolProv
                 'properties' => [
                     'name' => ['type' => 'string', 'minLength' => 1, 'maxLength' => 120],
                     'sort_order' => ['type' => 'integer', 'minimum' => 0, 'maximum' => 10000],
+                ],
+            ],
+            'restaurant.modifier_group.create' => [
+                'required' => ['name', 'max_selections'],
+                'properties' => [
+                    'name' => ['type' => 'string', 'minLength' => 1, 'maxLength' => 120],
+                    'min_selections' => ['type' => 'integer', 'minimum' => 0, 'maximum' => 20],
+                    'max_selections' => ['type' => 'integer', 'minimum' => 1, 'maximum' => 20],
+                ],
+            ],
+            'restaurant.modifier.create' => [
+                'required' => ['group_id', 'name', 'price_delta'],
+                'properties' => [
+                    'group_id' => ['type' => 'integer', 'minimum' => 1],
+                    'name' => ['type' => 'string', 'minLength' => 1, 'maxLength' => 120],
+                    'price_delta' => ['type' => 'string', 'pattern' => '^(?:0|[1-9][0-9]{0,15})(?:\\.[0-9]{1,4})?$'],
                 ],
             ],
             'restaurant.menu_item.create' => [
