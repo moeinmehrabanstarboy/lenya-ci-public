@@ -178,16 +178,27 @@ class ManufacturingOrdersReadToolTest extends TestCase
 
         $result = app(ToolRegistry::class)->preview('manufacturing.reference_data.read', [], $context);
         $this->assertSame($workspace->name, $result['workspace_name']);
-        $this->assertSame($finishedProductId, $result['products'][0]['selector_id']);
-        $this->assertSame((int) $rawProduct->unit_id, $result['products'][0]['unit_id']);
-        $this->assertSame($warehouseId, $result['warehouses'][0]['selector_id']);
-        $this->assertSame($centerId, $result['work_centers'][0]['selector_id']);
-        $this->assertSame(480, $result['work_centers'][0]['minutes_per_shift']);
-        $this->assertSame($stationId, $result['work_stations'][0]['selector_id']);
-        $this->assertSame($centerId, $result['work_stations'][0]['work_center_id']);
-        $this->assertSame($bomId, $result['boms'][0]['selector_id']);
-        $this->assertSame($finishedProductId, $result['boms'][0]['product_selector_id']);
-        $this->assertSame('approved', $result['boms'][0]['status']);
+        $finishedProduct = DB::table('operations_products')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('id', $finishedProductId)
+            ->firstOrFail();
+        $productSelector = collect($result['products'])->firstWhere('selector_id', $finishedProductId);
+        $warehouseSelector = collect($result['warehouses'])->firstWhere('selector_id', $warehouseId);
+        $centerSelector = collect($result['work_centers'])->firstWhere('selector_id', $centerId);
+        $stationSelector = collect($result['work_stations'])->firstWhere('selector_id', $stationId);
+        $bomSelector = collect($result['boms'])->firstWhere('selector_id', $bomId);
+
+        $this->assertNotNull($productSelector);
+        $this->assertNotNull($warehouseSelector);
+        $this->assertNotNull($centerSelector);
+        $this->assertNotNull($stationSelector);
+        $this->assertNotNull($bomSelector);
+        $this->assertSame((int) $finishedProduct->unit_id, $productSelector['unit_id']);
+        $this->assertSame(480, $centerSelector['minutes_per_shift']);
+        $this->assertSame($centerId, $stationSelector['work_center_id']);
+        $this->assertSame($finishedProductId, $bomSelector['product_selector_id']);
+        $this->assertSame('approved', $bomSelector['status']);
 
         foreach (['products', 'warehouses', 'work_centers', 'work_stations', 'boms'] as $section) {
             $this->assertArrayNotHasKey('branch_id', $result[$section][0] ?? []);
@@ -213,6 +224,21 @@ class ManufacturingOrdersReadToolTest extends TestCase
 
         $this->expectException(AuthorizationException::class);
         app(ToolRegistry::class)->preview('manufacturing.orders.read', [], $context);
+    }
+
+    public function test_user_without_tenant_membership_cannot_read_manufacturing_reference_data(): void
+    {
+        [$tenant, $workspace] = $this->createBusinessContext();
+        $member = User::factory()->create();
+        $context = [
+            'user' => $member,
+            'tenant' => $tenant,
+            'workspace' => $workspace,
+            'request_id' => 'manufacturing-reference-reader-denied',
+        ];
+
+        $this->expectException(AuthorizationException::class);
+        app(ToolRegistry::class)->preview('manufacturing.reference_data.read', [], $context);
     }
 
     public function test_user_without_tenant_membership_cannot_read_production_order_details(): void

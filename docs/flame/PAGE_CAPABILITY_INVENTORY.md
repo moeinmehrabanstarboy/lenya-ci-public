@@ -600,3 +600,8 @@ Flame now has service-scoped readers for bounded project daily logs, progress-re
 ## Cross-page workflow capability
 
 A persistent sequential orchestration layer is available as `workflow.sequence.prepare`. It can coordinate 2–8 registered, available, approval-gated Workspace write steps, with typed required-scalar bindings from earlier completed steps. Each child preview, approval and execution remains an independent ActionLifecycleService operation. Workflow/step records, encrypted arguments/results and append-only recovery/audit events are persisted and scoped by user, tenant and workspace. Cancellation halts future steps but does not reverse completed business changes. The workflow layer does not make otherwise unavailable page operations executable and does not relax any human-only or sensitive-operation boundary.
+
+
+## Manufacturing reference selector read — 2026-12-18
+
+Flame can read bounded, branch-aware selector directories for tracked active products, accessible warehouses, active work centers and work stations, and BOM revisions through `manufacturing.reference_data.read`. The output is a strict allowlist capped at 50 entries per section; internal selector fields are model-only and never shown to the user. Inventory balances, branch IDs, costing, financial accounts, ledger mappings, capacity override internals and employee details are excluded. This reader supplies reference resolution only; it does not authorize reservations, material issues, output postings or production execution.

@@ -145,3 +145,14 @@ The existing C:\wamp64\www\lenya checkout remains on development throughout. Do 
 - Verify event history remains append-only and that cancellation/recovery does not delete or silently repeat prior steps.
 
 These steps are documentation only. Do not run this checklist until the single final test and owner-side local acceptance phase.
+
+
+## Manufacturing reference selectors (deferred to final acceptance)
+
+- Open an industrial Workspace with at least one tracked product, active warehouse, work center, station and approved BOM.
+- Ask Flame to list production references and verify the visible SKU/name/status information while opaque selector values remain internal.
+- Prepare a planned production-order draft using selectors returned by the reader; verify it requires separate preview and approval and does not reserve stock or record output.
+- Verify a user without active Workspace membership or manufacturing.view cannot read the reference directory.
+- Verify branch-limited users cannot resolve warehouses/work centers from another branch and that branch IDs, stock balances, costing and ledger mappings are absent.
+
+This checklist is documentation only; defer execution to the consolidated final test and owner-side local acceptance phase.
