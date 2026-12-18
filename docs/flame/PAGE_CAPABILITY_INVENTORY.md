@@ -406,7 +406,7 @@ This audit reconciles the 51 Workspace page modules against routes/web.php and t
 | workspaces/branches/index.tsx | ShowWorkspaceBranchesController, StoreBranchController, UpdateBranchController, DeleteBranchController | Branch directory read, approved branch create and restricted name/city/province update are available. Branch delete remains UI-only and requires separate dependency/transfer review. |
 | workspaces/branches/members/index.tsx | BranchMembersController | Branch staff directory read is available with identity/contact minimization. Membership add/update/default/remove/transfer remain human-operated. |
 | workspaces/branches/reports/index.tsx | OrganizationBranchReportController | No separate branch-report tool; existing financial/operational aggregate reads do not imply unrestricted branch reports. |
-| workspaces/branches/transfers/index.tsx | BranchOperationTransferController | Human-only. Request/approve/reject/ship/receive/complete/cancel moves stock across branch boundaries and requires dedicated dual-control workflow. |
+| workspaces/branches/transfers/index.tsx | BranchOperationTransferController | Bounded transfer status read is available for owners/admins/managers with operations.view; it omits references, reasons, notes, internal IDs and item-level details. Request/approve/reject/ship/receive/complete/cancel remain human-only and require the dedicated dual-control workflow. |
 | workspaces/budgets/index.tsx | WorkspaceBudgetController index/store/status | Finance budget read is available to authorized owners/admins. Create/status changes remain UI-only; no generic financial mutation is exposed. |
 | workspaces/cheques/index.tsx, workspaces/cheques/aging.tsx | WorkspaceChequeController index/aging/export/store/transition/settle/allocations/reversal/holder | Only aggregate cheque counts and due-date buckets are exposed. Individual cheque numbers, parties, bank/account details and amounts are excluded; issuance, transition, settlement, allocation, holder transfer and reversal remain human-only. |
 | workspaces/cheques/print.tsx | WorkspaceChequeController print/print-layout | Human-only; print output and layout changes are user-operated. |
@@ -475,3 +475,8 @@ The shared workspaces/payroll/components.tsx module is the one TSX file excluded
 ## Workspace Members page read coverage — 2026-12-18
 
 The active Workspace member directory is now available through `workspace.members.directory.read` with members.view. It returns up to 100 members and exposes name, role and active status only; email, phone, invitation tokens and permission internals are excluded. Member management remains human-controlled. `WorkspaceMemberDirectoryReadToolTest` contains regression assertions; final execution remains pending.
+
+
+## Branch Transfers page read coverage — 2026-12-18
+
+The branch transfer page now has `workspace.branch.transfers.read`, a read-only status summary backed by BranchOperationTransferService. It requires operations.view and owner/admin/manager role, and returns a maximum of 15 records with branch labels, status, timestamps and item count. It omits transfer references, reasons, notes, internal IDs and item-level details. State transitions and stock movement remain human-only. BranchTransferReadToolTest is added but not executed.
