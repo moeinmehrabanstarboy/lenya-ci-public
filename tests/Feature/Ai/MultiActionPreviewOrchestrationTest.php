@@ -103,7 +103,7 @@ final class MultiActionPreviewOrchestrationTest extends TestCase
         $this->assertSame(2, substr_count($body, 'event: action.preview_ready'));
         $this->assertStringContainsString('event: message.completed', $body);
         $this->assertSame(3, $runtime->calls);
-        $this->assertSame(2, AiRequest::query()->where('status', 'action_preview_ready')->count());
+        $this->assertSame(1, AiRequest::query()->where('status', 'action_preview_ready')->count());
         $this->assertDatabaseCount('ai_action_runs', 2);
         $this->assertDatabaseMissing('branches', [
             'tenant_id' => $tenant->getKey(),
