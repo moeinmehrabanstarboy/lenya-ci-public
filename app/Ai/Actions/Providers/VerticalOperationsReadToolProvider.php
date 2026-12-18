@@ -13,10 +13,12 @@ use App\Services\Hospitality\HospitalityService;
 use App\Services\Restaurant\RestaurantService;
 use App\Support\Tenancy\CurrentTenant;
 use App\Support\Workspaces\CurrentWorkspace;
+use App\Support\Workspaces\WorkspacePermission;
 use App\Support\Workspaces\WorkspaceProfileAccess;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Database\Eloquent\ModelNotFoundException;
 use Illuminate\Support\Collection;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 use Symfony\Component\HttpKernel\Exception\HttpExceptionInterface;
 
@@ -60,6 +62,7 @@ final class VerticalOperationsReadToolProvider implements AiToolProvider
         private readonly CurrentTenant $tenantContext,
         private readonly CurrentWorkspace $workspaceContext,
         private readonly WorkspaceProfileAccess $profileAccess,
+        private readonly WorkspacePermission $permissions,
         private readonly HospitalityService $hospitality,
         private readonly RestaurantService $restaurant,
         private readonly GamingCenterService $gaming,
@@ -128,7 +131,15 @@ final class VerticalOperationsReadToolProvider implements AiToolProvider
         }
 
         if (isset($availableModules['gaming'])) {
-            $definitions[] = [
+            $workspaceRole = DB::table('workspace_user')
+                ->where('tenant_id', $this->tenantContext->id())
+                ->where('workspace_id', $workspace->getKey())
+                ->where('user_id', $actor->getKey())
+                ->where('status', 'active')
+                ->value('role');
+
+            if ($workspaceRole !== null && $this->permissions->allows((string) $workspaceRole, 'reports.view', (int) $workspace->getKey())) {
+                $definitions[] = [
                 'key' => 'gaming.reports.read',
                 'description' => 'Read a bounded aggregate gaming report for a date range of at most 93 days. Requires reports.view; financial totals are returned only when finance.view is also authorized. No player identities or individual session results are returned.',
                 'operation' => 'read',
@@ -145,7 +156,8 @@ final class VerticalOperationsReadToolProvider implements AiToolProvider
                         'branch_province' => ['type' => 'string', 'maxLength' => 100],
                     ],
                 ],
-            ];
+                ];
+            }
         }
         if ($availableModules !== []) {
             $allowedSections = array_values(array_unique(array_merge(
@@ -310,7 +322,7 @@ final class VerticalOperationsReadToolProvider implements AiToolProvider
         try {
             $fromDate = CarbonImmutable::createFromFormat('!Y-m-d', $from);
             $toDate = CarbonImmutable::createFromFormat('!Y-m-d', $to);
-        } catch (\\Throwable) {
+        } catch (\Throwable) {
             $fromDate = null;
             $toDate = null;
         }
@@ -342,6 +354,7 @@ final class VerticalOperationsReadToolProvider implements AiToolProvider
             'privacy' => 'Only aggregate completed-session metrics are returned. Financial totals are included only when finance.view is authorized; player identities and individual result rows are never returned.',
         ];
     }
+
     private function workspaceScope(array $trustedContext): ?array
     {
         if (($trustedContext['conversation_scope'] ?? null) !== 'workspace') {
