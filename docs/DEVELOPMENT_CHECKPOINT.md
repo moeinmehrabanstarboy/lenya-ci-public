@@ -524,3 +524,37 @@
 - The previous Fakap failure is recorded as a test-fixture bootstrap issue, not as evidence of a skeleton-rendering defect. Do not mark the rerun passed until its workflow result completes.
 - Latest development code + fixture HEAD at this checkpoint: `459b726f452155796d6dbcf8104d8c8bc376555c`. Main remains `0339f608ea3055254128e7008210a1311838a14d`; no merge, rebase or cherry-pick.
 - Local WAMP visual confirmation remains outstanding. The changes are frontend/test-only; no migration is required.
+
+
+## Layout-faithful, DOM-driven loading and page motion refinement — 2026-12-18
+
+- Rechecked GitHub refs before the refinement: `development` started at `cac41196a21aa5ad733ac413d15b030c73443252`; `main` was `0339f608ea3055254128e7008210a1311838a14d`. All work stayed on development; no merge/rebase/cherry-pick.
+- Replaced the generic fixed five-template loading overlay in `AppContent` with an in-place snapshot shimmer over the currently rendered page DOM. After 260ms of a qualifying cross-path GET visit, actual visible text, buttons, form controls, cards, rows, lists and media are visually masked/shimmered in their existing DOM nodes. The current content's real count, dimensions, spacing and exact arrangement remain in place while the Inertia destination response is pending. No destination-shaped fake arrangement is guessed before its payload exists.
+- When the incoming page is mounted, the new `resources/js/lib/page-motion.ts` measures actual visible semantic elements with `getBoundingClientRect()`, groups them by visual rows, and calculates order from their real X/Y position. It sorts RTL rows from right to left and LTR rows from left to right. Motion uses a 760ms transform-only entrance, 96ms row stagger, 48ms column stagger and a maximum 720ms delay. The count is determined by the actual DOM, not a fixed number of skeleton blocks or CSS nth-child rules.
+- The outer page entrance is now slower and restrained (620ms) and does not fade text. Element entrance uses opacity 1 in both keyframes; this was changed after the browser accessibility audit showed that opacity fades could lower text contrast during animation.
+- Dashboard reveal now observes actual current items, computes stagger by their visual rows and RTL/LTR order, and uses a MutationObserver to include cards inserted later by search/filter changes. WorkspaceGroup no longer force-marks itself visible. Workspace card wrappers are registered as reveal targets. The observer starts items shortly before they enter the viewport (`rootMargin: 0px 0px 420px 0px`).
+- Route progress was lengthened to a 2.2s RTL-aware sweep, with reduced-motion support. Flame/AI routes remain excluded from global route motion.
+- Corrected workspace navigation accessible names discovered by Playwright: the active-workspace state is exposed as a labeled image role, and the command-center trigger supplies an explicit aria-label only when collapsed (expanded mode uses its visible text).
+- Added/updated contract coverage for actual DOM geometry, row/column stagger, RTL order, dynamic dashboard mutations, live-DOM shimmer and reduced-motion behavior.
+- Files changed in this refinement:
+  - `resources/js/components/app-content.tsx`
+  - `resources/js/lib/page-motion.ts` (new)
+  - `resources/css/route-transition.css`
+  - `resources/css/loading-experience.css`
+  - `resources/css/app-navigation.css`
+  - `resources/js/pages/dashboard.tsx`
+  - `resources/css/dashboard-experience.css`
+  - `resources/js/components/app-workspace-navigation.tsx`
+  - `tests/Frontend/SPA/loading-experience.test.mjs`
+  - `tests/Frontend/SPA/navigation-contract.test.mjs`
+- Implementation history: geometry-driven motion commit `9337233b7bc83d1575243fc71a5c409e0e29ebb8`; Oxfmt commit `9b31ad214c46e3a57fd910528965a56ab2fb1e80`; test contract correction `75a7e80978becf2a2516e366007afe279235e9d8`; viewport/dashboard and nav a11y fix `c3453fb758b19c1ff14c25cc95258663370471a8`; Oxfmt `aba04aab80cfa772fdbf75000ca4099c88533c2f`; contrast-safe transform-only motion `8fdb847100773abdabebd661684f9a1fcae19801`; final loading contract regex correction `15c5a944f79bb5ac668f3d0fc06d422d553fd11f`.
+- Validation on the latest production-code-equivalent revision:
+  - Frontend Oxfmt / changed-file format succeeded on `15c5a944f79bb5ac668f3d0fc06d422d553fd11f` (run `50361609975`).
+  - Security audit succeeded on `15c5a944f79bb5ac668f3d0fc06d422d553fd11f` (run `50361610112`).
+  - Dashboard, pricing, responsiveness and serious accessibility browser QA passed on code-equivalent production source `8fdb847100773abdabebd661684f9a1fcae19801` (run `50361547519`). The subsequent `15c5a944` commit changed only the loading contract test assertion, not production files.
+  - Settings RTL/responsive/accessibility QA had one remaining, unrelated borderline contrast issue in an appearance-mode setting: foreground `#717172` on `#f5f5f5` measured 4.47:1 against a 4.5:1 target (run `50361547440`). This was not changed as part of the loading motion task.
+  - Full SQLite PHPUnit suite on `15c5a944f79bb5ac668f3d0fc06d422d553fd11f` (run `50361610017`) was still executing at checkpoint time. Static quality, OpenAPI lint, frontend contracts, build and SQLite loyalty tests had not yet run because the job was still in its full PHPUnit step. Do not mark the suite as passed.
+  - MySQL 8.4 validation on `15c5a944f79bb5ac668f3d0fc06d422d553fd11f` (run `50361610026`) had passed migrations and was still running the full Laravel suite; do not mark it as passed.
+  - No local WAMP run or manual visual confirmation has been performed from this environment.
+- Latest observed code/test HEAD: `15c5a944f79bb5ac668f3d0fc06d422d553fd11f` on `development`. `main` remains `0339f608ea3055254128e7008210a1311838a14d`.
+- Next: collect the final SQLite/MySQL results, inspect any failures, and then user can pull development for the real visual comparison on WAMP. This is frontend-only; no database migration is required.
