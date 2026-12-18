@@ -136,7 +136,7 @@ final class VerticalOperationsReadToolProvider implements AiToolProvider
 
             $definitions[] = [
                 'key' => 'vertical.records.read',
-                'description' => 'Read a bounded list from an authorized section of the active business module. The server verifies the selected profile, branch membership and module permissions. This read-only tool excludes guest/player identity, contact details, private notes and individual financial amounts.',
+                'description' => 'Read a bounded list from an authorized section of the active business module. The server verifies the selected profile, branch membership and module permissions. This read-only tool excludes guest/player identity, contact details, private notes and individual financial amounts. It may return model-only selector IDs for records with approved follow-up actions; never present those selectors as user-facing data.',
                 'operation' => 'read',
                 'requires_approval' => false,
                 'parameters' => [
@@ -599,7 +599,7 @@ final class VerticalOperationsReadToolProvider implements AiToolProvider
             'source_sample_limit' => $sourceLimit,
             'source_may_be_truncated' => $sourceLimit !== null && $sourceCount >= $sourceLimit,
             'records' => $records,
-            'privacy' => 'Identity, contact details, private notes, internal record IDs and individual financial amounts are excluded.',
+            'privacy' => 'Identity, contact details, private notes and individual financial amounts are excluded. Selector IDs are model-only and are returned solely for supported follow-up actions.',
         ];
     }
 
@@ -720,6 +720,8 @@ final class VerticalOperationsReadToolProvider implements AiToolProvider
                 'name' => $this->safeLabel(data_get($area, 'name')),
             ])->values()->all(),
             ['restaurant', 'tables'] => $source->take($limit)->map(fn (mixed $table): array => [
+                'table_id' => (int) data_get($table, 'id', 0),
+                'area_id' => (int) data_get($table, 'area_id', 0),
                 'table_number' => $this->safeLabel(data_get($table, 'table_number')),
                 'capacity' => (int) data_get($table, 'capacity', 0),
                 'status' => $this->safeLabel(data_get($table, 'status')),
@@ -794,6 +796,7 @@ final class VerticalOperationsReadToolProvider implements AiToolProvider
                 'available_quantity' => $this->safeLabel(data_get($product, 'availableQuantity')),
             ])->values()->all(),
             ['gaming', 'stations'] => $source->take($limit)->map(fn (mixed $station): array => [
+                'station_id' => (int) data_get($station, 'id', 0),
                 'code' => $this->safeLabel(data_get($station, 'code')),
                 'name' => $this->safeLabel(data_get($station, 'name')),
                 'device_type' => $this->safeLabel(data_get($station, 'deviceType')),
