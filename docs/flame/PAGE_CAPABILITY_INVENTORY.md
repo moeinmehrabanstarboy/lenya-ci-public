@@ -303,7 +303,7 @@ This tranche reconciles 17 vertical page modules with routes/restaurant.php and 
 |---|---|---|
 | verticals/gaming/index.tsx | GamingCenterController::show and /data | Bounded module overview is available; player identity and individual payment data are excluded. |
 | verticals/gaming/live/index.tsx | GamingCenterController live overview payload | Overview only; no direct AI mutation. |
-| verticals/gaming/reports/index.tsx | GamingCenterController::reportsData | Detailed report reads are not yet a dedicated AI capability; financial/session-result details remain restricted. |
+| verticals/gaming/reports/index.tsx | GamingCenterController::reportsData | `gaming.reports.read` provides aggregate completed-session, duration and match-result metrics for up to 93 days. It requires reports.view; financial totals require finance.view; player identities and individual result rows remain excluded. |
 | verticals/gaming/reservations/index.tsx | reservationsData/store/confirm/status routes | Privacy-filtered reservation read is available. Creation, confirmation and status transition remain UI-only. |
 | verticals/gaming/waitlist/index.tsx | waitlistData/store/status routes | Privacy-filtered waitlist read and approval-gated ready/cancelled transition are available. Creation and station assignment remain UI-only. |
 | verticals/gaming/sessions/index.tsx | sessionsPage; start/end/settlement/payment/result-correction routes | Bounded session status read is available. Start/end, settlement, bill payment, service additions and result corrections remain human-operated. |
@@ -541,3 +541,8 @@ The Restaurant menu page supports attaching an active modifier group to a menu i
 ## Restaurant kitchen order page coverage — 2026-12-18
 
 The Restaurant order/kitchen page now exposes bounded order selectors, current status and revision. Flame can progress orders through submitted → confirmed → preparing → ready after explicit approval. It cannot complete/cancel orders or trigger inventory consumption/release or settlement/payment.
+
+
+## Gaming reports page read coverage — 2026-12-18
+
+The Gaming reports page now has a dedicated bounded aggregate read for completed sessions, duration and match-result counts over at most 93 days. The tool is filtered by reports.view and financial totals are independently gated by finance.view. No individual player or result rows are exposed.
