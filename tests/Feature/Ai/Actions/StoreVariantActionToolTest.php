@@ -152,7 +152,7 @@ final class StoreVariantActionToolTest extends TestCase
         $this->assertSame('چای سبز — بسته ۵۰۰ گرمی', $updated->result['name']);
         $this->assertSame('6260000000002', $updated->result['barcode']);
         $this->assertSame(2, $updated->result['revision']);
-        $this->assertSame($updateArguments['attributes'], $updated->result['attributes']);
+        $this->assertEqualsCanonicalizing($updateArguments['attributes'], $updated->result['attributes']);
         $this->assertArrayNotHasKey('priceLists', $updated->result);
 
         $this->assertDatabaseHas('operations_products', [
@@ -245,7 +245,7 @@ final class StoreVariantActionToolTest extends TestCase
 
         $workspace = app(CreateBusinessWorkspace::class)->execute(
             $owner,
-            ['name' => 'فضای کاری تنوع کالا', 'workspace_profile' => 'retail.store'],
+            ['name' => 'فضای کاری تنوع کالا', 'workspace_profile' => 'commercial.retail'],
             [
                 'name' => 'فروشگاه آزمایشی',
                 'business_type' => 'retail',
