@@ -104,7 +104,7 @@ final class ToolSchemaValidator
 
             if (isset($schema['pattern'])) {
                 $pattern = $schema['pattern'];
-                $regex = is_string($pattern) && preg_match('/^[~#%\\/!;@].*[~#%\\/!;@][imsxADSUXJu]*$/s', $pattern) === 1
+                $regex = is_string($pattern) && preg_match('/^[~#%\/!;@].*[~#%\/!;@][imsxADSUXJu]*$/s', $pattern) === 1
                     ? $pattern
                     : (is_string($pattern) ? '~'.str_replace('~', '\\~', $pattern).'~u' : '');
 
@@ -131,11 +131,11 @@ final class ToolSchemaValidator
                 $dateTime = false;
                 if (preg_match($dateTimePattern, $value) === 1) {
                     try {
-                        $parsedDateTime = new \\DateTimeImmutable($value);
-                        $dateTime = $parsedDateTime->format('Y-m-d\\\\TH:i:s') === substr($value, 0, 19)
+                        $parsedDateTime = new \DateTimeImmutable($value);
+                        $dateTime = $parsedDateTime->format('Y-m-d\\TH:i:s') === substr($value, 0, 19)
                             ? $parsedDateTime
                             : false;
-                    } catch (\\Throwable) {
+                    } catch (\Throwable) {
                         $dateTime = false;
                     }
                 }
