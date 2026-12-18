@@ -24,8 +24,8 @@ This catalog records the tool definitions found in the current provider source f
 - `ManufacturingActionToolProvider`: **12** approved configuration, draft and production-order workflow writes.
 - `LoyaltyActionToolProvider`: **4** approved tier/reward/draft-campaign writes.
 - `PayrollActionToolProvider`: **2** definitions (1 read, 1 approved write).
-- Read/context providers add 3 profile-scoped vertical module summaries, 1 generic vertical-record read, 7 private personal-finance reads, 5 bounded Workspace financial reads (posted ledger details, bank reconciliation aggregates, privacy-minimized payables/receivables summaries, and cost-center directory), 1 scoped Data Exchange status read, 1 Loyalty aggregate read, 1 bounded Gaming reports read, 1 form-draft tool and 1 navigation tool.
-- Total distinct source-level model-facing keys after the Data Exchange status-read tranche: **145**; 94 are approval-gated business write definitions. The configured default catalog cap is 192 definitions / 192,000 bytes; actual per-user lists remain permission/profile filtered. `forms.draft.create` is a temporary data-collection draft, not an executable business write. The conversation-level list is filtered dynamically and the model tool list has a configurable maximum.
+- Read/context providers add 3 profile-scoped vertical module summaries, 1 generic vertical-record read, 7 private personal-finance reads, 5 bounded Workspace financial reads (posted ledger details, bank reconciliation aggregates, privacy-minimized payables/receivables summaries, and cost-center directory), 1 scoped Data Exchange status read, 1 Webhook delivery summary read, 1 Loyalty aggregate read, 1 bounded Gaming reports read, 1 form-draft tool and 1 navigation tool.
+- Total distinct source-level model-facing keys after the Webhook delivery status-read tranche: **146**; 94 are approval-gated business write definitions. The configured default catalog cap is 192 definitions / 192,000 bytes; actual per-user lists remain permission/profile filtered. `forms.draft.create` is a temporary data-collection draft, not an executable business write. The conversation-level list is filtered dynamically and the model tool list has a configurable maximum.
 - `ToolRegistry` is the validated lifecycle registry for executable tools. `AiExtensionRegistry` supplies the broader model-facing catalog, including read-only, navigation and form-draft providers. They serve different parts of the runtime and should not be treated as interchangeable.
 
 ## Workspace ActionProvider definitions
@@ -50,6 +50,7 @@ This catalog records the tool definitions found in the current provider source f
 | `projects.list.read` | خواندن | `projects.view` | هر نقش دارای مجوز | business_operational | — | خیر |
 | `projects.project.details.read` | خواندن | `projects.view` | هر نقش دارای مجوز | business_operational | — | خیر |
 | `data.exchange.status.read` | خواندن | `operations.view` | owner, admin, manager | business_operational | — | خیر |
+| `integrations.webhook.delivery.summary.read` | خواندن | `operations.view` | owner, admin, manager | business_operational | — | خیر |
 | `finance.cheques.summary.read` | خواندن | `cheques.view` | هر نقش دارای مجوز | financial_operational | — | خیر |
 | `projects.period.report.read` | خواندن | `projects.view, finance.view` | هر نقش دارای مجوز | financial | — | خیر |
 | `projects.daily.logs.read` | خواندن | `projects.view` | هر نقش دارای مجوز | business_operational | — | خیر |
@@ -578,3 +579,8 @@ Workflow state is scoped to the current user, tenant and workspace. Step argumen
 ## Data Exchange status read
 
 The read-only tool data.exchange.status.read calls the existing DataImportService and DataExportService dashboards. It is available only to Workspace-wide owner/admin/manager roles with operations.view. It returns up to 10 recent import and export job summaries: resource, format, status, row counters and timestamps. File names, private paths, source data, column mappings, error messages, identifiers and download URLs are excluded. It cannot upload, map, validate, confirm, create, download or delete any import/export job.
+
+
+## Webhook delivery status summary
+
+The read-only tool `integrations.webhook.delivery.summary.read` uses `WebhookService::assistantDeliveryStatusSummary` and is limited to the active Workspace for owner/admin/manager users with `operations.view`. It returns aggregate delivery counts for the last 30 days by queued, sending, retrying, delivered, failed and (when present) other status. It never returns endpoint names or URLs, event subscriptions, signing secrets, payloads, response codes, error text or per-delivery identifiers. It cannot create, disable, rotate, retry or send a webhook; all such integration changes remain user-controlled.
