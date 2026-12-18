@@ -126,7 +126,8 @@ class MissionEvidenceStorageTest extends TestCase
         $this->assertSame('nosniff', $response->headers->get('X-Content-Type-Options'));
         $this->assertDatabaseHas('platform_mission_audit_events', [
             'actor_user_id' => $admin->getKey(),
-            'subject_user_id' => $user->getKey(),
+            'subject_type' => \\App\\Models\\UserMissionProgress::class,
+            'subject_id' => $progress->getKey(),
             'event_key' => 'mission.evidence_downloaded',
         ]);
     }
