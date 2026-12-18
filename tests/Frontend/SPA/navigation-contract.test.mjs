@@ -2,8 +2,6 @@ import assert from 'node:assert/strict';
 import { readdir, readFile } from 'node:fs/promises';
 import test from 'node:test';
 
-
-
 async function collectTypeScriptFiles(directory) {
     const entries = await readdir(directory, { withFileTypes: true });
     const nested = await Promise.all(
@@ -12,6 +10,7 @@ async function collectTypeScriptFiles(directory) {
                 entry.name + (entry.isDirectory() ? '/' : ''),
                 directory,
             );
+
             if (entry.isDirectory()) {
                 return collectTypeScriptFiles(path);
             }
@@ -22,6 +21,9 @@ async function collectTypeScriptFiles(directory) {
 
     return nested.flat();
 }
+
+const readSource = (path) =>
+    readFile(new URL(path, import.meta.url), 'utf8');
 
 const [
     appContent,
@@ -35,6 +37,7 @@ const [
     aiExperience,
     aiExperienceStyles,
     workspaceNavigation,
+    mobileNavigation,
     workspaceNavigationStyles,
     operationsLive,
     reservationWizard,
@@ -44,25 +47,36 @@ const [
     loyaltyMember,
     payrollReports,
 ] = await Promise.all([
-    readFile(new URL('../../../resources/js/components/app-content.tsx', import.meta.url), 'utf8'),
-    readFile(new URL('../../../resources/js/app.tsx', import.meta.url), 'utf8'),
-    readFile(new URL('../../../resources/js/layouts/app/app-sidebar-layout.tsx', import.meta.url), 'utf8'),
-    readFile(new URL('../../../resources/js/components/app-top-navigation.tsx', import.meta.url), 'utf8'),
-    readFile(new URL('../../../resources/js/components/app-header.tsx', import.meta.url), 'utf8'),
-    readFile(new URL('../../../resources/js/components/app-sidebar.tsx', import.meta.url), 'utf8'),
-    readFile(new URL('../../../resources/js/components/nav-main.tsx', import.meta.url), 'utf8'),
-    readFile(new URL('../../../resources/js/pages/dashboard.tsx', import.meta.url), 'utf8'),
-    readFile(new URL('../../../resources/js/components/ai/lenya-ai-experience.tsx', import.meta.url), 'utf8'),
-    readFile(new URL('../../../resources/js/components/ai/lenya-ai-experience.css', import.meta.url), 'utf8'),
-    readFile(new URL('../../../resources/js/components/app-workspace-navigation.tsx', import.meta.url), 'utf8'),
-    readFile(new URL('../../../resources/css/app-navigation.css', import.meta.url), 'utf8'),
-    readFile(new URL('../../../resources/js/components/workspaces/operations/operations-live-page.tsx', import.meta.url), 'utf8'),
-    readFile(new URL('../../../resources/js/pages/verticals/hospitality/reservations/create.tsx', import.meta.url), 'utf8'),
-    readFile(new URL('../../../resources/js/pages/workspaces/data-exchange/import.tsx', import.meta.url), 'utf8'),
-    readFile(new URL('../../../resources/js/pages/workspaces/data-exchange/index.tsx', import.meta.url), 'utf8'),
-    readFile(new URL('../../../resources/js/pages/workspaces/loyalty/index.tsx', import.meta.url), 'utf8'),
-    readFile(new URL('../../../resources/js/pages/workspaces/loyalty/member.tsx', import.meta.url), 'utf8'),
-    readFile(new URL('../../../resources/js/pages/workspaces/payroll/reports/index.tsx', import.meta.url), 'utf8'),
+    readSource('../../../resources/js/components/app-content.tsx'),
+    readSource('../../../resources/js/app.tsx'),
+    readSource('../../../resources/js/layouts/app/app-sidebar-layout.tsx'),
+    readSource('../../../resources/js/components/app-top-navigation.tsx'),
+    readSource('../../../resources/js/components/app-header.tsx'),
+    readSource('../../../resources/js/components/app-sidebar.tsx'),
+    readSource('../../../resources/js/components/nav-main.tsx'),
+    readSource('../../../resources/js/pages/dashboard.tsx'),
+    readSource('../../../resources/js/components/ai/lenya-ai-experience.tsx'),
+    readSource('../../../resources/js/components/ai/lenya-ai-experience.css'),
+    readSource('../../../resources/js/components/app-workspace-navigation.tsx'),
+    readSource('../../../resources/js/components/app-mobile-navigation.tsx'),
+    readSource('../../../resources/css/app-navigation.css'),
+    readSource(
+        '../../../resources/js/components/workspaces/operations/operations-live-page.tsx',
+    ),
+    readSource(
+        '../../../resources/js/pages/verticals/hospitality/reservations/create.tsx',
+    ),
+    readSource(
+        '../../../resources/js/pages/workspaces/data-exchange/import.tsx',
+    ),
+    readSource(
+        '../../../resources/js/pages/workspaces/data-exchange/index.tsx',
+    ),
+    readSource('../../../resources/js/pages/workspaces/loyalty/index.tsx'),
+    readSource('../../../resources/js/pages/workspaces/loyalty/member.tsx'),
+    readSource(
+        '../../../resources/js/pages/workspaces/payroll/reports/index.tsx',
+    ),
 ]);
 
 void test('primary authenticated navigation uses Inertia links for internal pages', () => {
@@ -70,20 +84,34 @@ void test('primary authenticated navigation uses Inertia links for internal page
         appTopNavigation,
         /import\s*\{\s*Link,\s*router,\s*usePage\s*\}\s*from '@inertiajs\/react'/,
     );
-    assert.match(appTopNavigation, /<Link[\s\S]*?href=\{item\.href\}/);
+    assert.match(
+        appTopNavigation,
+        /<Link[\s\S]*?href=\{item\.href\}/,
+    );
     assert.match(
         appHeader,
         /import\s*\{\s*Link,\s*usePage\s*\}\s*from '@inertiajs\/react'/,
     );
     assert.match(appHeader, /<Link[\s\S]*?href=\{item\.href\}/);
-    assert.match(appSidebar, /import\s*\{\s*Link,\s*router,\s*usePage\s*\}/);
+    assert.match(
+        appSidebar,
+        /import\s*\{\s*Link,\s*router,\s*usePage\s*\}/,
+    );
     assert.match(appSidebar, /<Link href=\{dashboard\(\)\}/);
-    assert.match(navMain, /import \{ Link \} from '@inertiajs\/react'/);
+    assert.match(
+        navMain,
+        /import \{ Link \} from '@inertiajs\/react'/,
+    );
     assert.match(navMain, /<Link href=\{item\.href\} prefetch>/);
-    assert.match(dashboard, /import \{ Head, Link, usePage \} from '@inertiajs\/react'/);
+    assert.match(
+        dashboard,
+        /import \{ Head, Link, usePage \} from '@inertiajs\/react'/,
+    );
     assert.match(dashboard, /<Link href=/);
 
-    const externalAnchors = [...appHeader.matchAll(/<a\b[\s\S]*?<\/a>/g)]
+    const externalAnchors = [
+        ...appHeader.matchAll(/<a\b[\s\S]*?<\/a>/g),
+    ]
         .map(([anchor]) => anchor)
         .filter((anchor) => !anchor.includes('href="#main-content"'));
 
@@ -96,8 +124,12 @@ void test('primary authenticated navigation uses Inertia links for internal page
 void test('authenticated routes share the persistent app shell without global loading UI', () => {
     assert.match(appBootstrap, /progress:\s*false/);
     assert.doesNotMatch(appBootstrap, /case name === 'ai\/index'/);
-    assert.match(appBootstrap, /default:\s*return \[AppLayout, AssistantShell\]/);
-    assert.match(appLayout, /<AppWorkspaceNavigation\s*\/>/);
+    assert.match(
+        appBootstrap,
+        /default:\s*return \[AppLayout, AssistantShell\]/,
+    );
+    assert.match(appLayout, /<AppWorkspaceNavigation[\s\S]*?collapsed=/);
+    assert.match(appLayout, /<AppMobileNavigation/);
     assert.doesNotMatch(appBootstrap, /InertiaNavigationFeedback/);
     assert.doesNotMatch(appBootstrap, /showSpinner/);
 });
@@ -112,28 +144,66 @@ void test('route payload swaps do not animate or remount the shared content regi
     assert.doesNotMatch(appContent, /key=\{url\}/);
 });
 
+void test('assistant workspace participates in the shared shell without being altered', () => {
+    const rootRule =
+        aiExperienceStyles.match(/\.lenya-ai-experience\s*\{([^}]+)\}/)?.[1] ??
+        '';
 
-void test('assistant workspace participates in the shared shell instead of covering it', () => {
-    const rootRule = aiExperienceStyles.match(/\.lenya-ai-experience\s*\{([^}]+)\}/)?.[1] ?? '';
     assert.match(rootRule, /position:\s*relative/);
     assert.doesNotMatch(rootRule, /position:\s*fixed/);
-    assert.doesNotMatch(aiExperienceStyles, /body:has\(\.lenya-ai-experience\)\s*\{\s*overflow:\s*hidden/);
-    assert.doesNotMatch(aiExperienceStyles, /:root:has\(\.lenya-ai-experience\)/);
-    assert.doesNotMatch(aiExperienceStyles, /body:has\(\.lenya-ai-experience\)/);
+    assert.doesNotMatch(
+        aiExperienceStyles,
+        /body:has\(\.lenya-ai-experience\)\s*\{\s*overflow:\s*hidden/,
+    );
+    assert.doesNotMatch(
+        aiExperienceStyles,
+        /:root:has\(\.lenya-ai-experience\)/,
+    );
+    assert.doesNotMatch(
+        aiExperienceStyles,
+        /body:has\(\.lenya-ai-experience\)/,
+    );
+    assert.ok(aiExperience.includes('<Link href="/ai"'));
 });
 
-
-void test('authenticated shell exposes a persistent permission-aware workspace rail', () => {
+void test('authenticated shell exposes a collapsible permission-aware workspace rail', () => {
     assert.match(workspaceNavigation, /buildShortcutGroups/);
-    assert.match(workspaceNavigation, /<Link[\s\S]*?href=\{item\.href\}[\s\S]*?prefetch/);
+    assert.match(
+        workspaceNavigation,
+        /<Link[\s\S]*?href=\{item\.href\}[\s\S]*?prefetch/,
+    );
+    assert.match(workspaceNavigation, /onToggleCollapsed/);
+    assert.match(workspaceNavigation, /isCurrentOrParentUrl/);
     assert.match(workspaceNavigation, /WorkspaceBranchSetupDialog/);
-    assert.match(workspaceNavigationStyles, /\.lenya-workspace-sidebar\s*\{[\s\S]*?position:\s*sticky/);
-    assert.match(workspaceNavigationStyles, /grid-template-columns:\s*17\.5rem\s+minmax\(0,\s*1fr\)/);
-    assert.match(workspaceNavigationStyles, /@media \(max-width: 1279px\)[\s\S]*?\.lenya-workspace-sidebar\s*\{\s*display:\s*none/);
+    assert.match(
+        workspaceNavigationStyles,
+        /\.lenya-workspace-sidebar\s*\{[\s\S]*?position:\s*sticky/,
+    );
+    assert.match(
+        workspaceNavigationStyles,
+        /grid-template-columns:\s*17\.5rem\s+minmax\(0,\s*1fr\)/,
+    );
+    assert.match(
+        workspaceNavigationStyles,
+        /grid-template-columns:\s*4\.75rem\s+minmax\(0,\s*1fr\)/,
+    );
+});
+
+void test('mobile dock reuses authorized shortcuts and opens the shared command center', () => {
+    assert.match(mobileNavigation, /buildShortcutGroups/);
+    assert.match(mobileNavigation, /onOpenCommandCenter/);
+    assert.match(mobileNavigation, /WorkspaceBranchSetupDialog/);
+    assert.match(mobileNavigation, /prefetch/);
+    assert.match(appTopNavigation, /onCommandOpenChange/);
+    assert.match(appTopNavigation, /controlledCommandOpen/);
+    assert.match(
+        workspaceNavigationStyles,
+        /@media \(max-width: 1279px\)[\s\S]*?\.lenya-mobile-dock\s*\{[\s\S]*?display:\s*grid/,
+    );
+    assert.match(workspaceNavigationStyles, /prefers-reduced-motion:\s*reduce/);
 });
 
 void test('secondary workspace and assistant navigation stay inside the Inertia router', () => {
-    assert.ok(aiExperience.includes('<Link href="/ai"'));
     assert.ok(aiExperience.includes('href={item.href}'));
     assert.ok(aiExperience.includes('href="/settings/profile"'));
     assert.doesNotMatch(aiExperience, /<a\b/);
@@ -144,8 +214,13 @@ void test('secondary workspace and assistant navigation stay inside the Inertia 
     assert.ok(
         reservationWizard.includes("router.visit(base + '/reservations/new')"),
     );
-    assert.ok(reservationWizard.includes("router.visit(base + '/reservations')"));
-    assert.doesNotMatch(reservationWizard, /window\.location\.(assign|href|replace)/);
+    assert.ok(
+        reservationWizard.includes("router.visit(base + '/reservations')"),
+    );
+    assert.doesNotMatch(
+        reservationWizard,
+        /window\.location\.(assign|href|replace)/,
+    );
 
     assert.ok(dataExchangeImport.includes('/data-exchange'));
     assert.ok(dataExchangeIndex.includes('href={link.url}'));
@@ -157,17 +232,20 @@ void test('secondary workspace and assistant navigation stay inside the Inertia 
     assert.ok(loyaltyMember.includes('href={link.url}'));
 });
 
-
 void test('page and component modules do not use native anchors for internal navigation', async () => {
     const roots = [
         new URL('../../../resources/js/pages/', import.meta.url),
         new URL('../../../resources/js/components/', import.meta.url),
     ];
-    const files = (await Promise.all(roots.map(collectTypeScriptFiles))).flat();
+    const files = (
+        await Promise.all(roots.map(collectTypeScriptFiles))
+    ).flat();
 
     for (const file of files) {
         const source = await readFile(file, 'utf8');
-        const anchors = [...source.matchAll(/<a\b[^>]*>/gs)].map(([tag]) => tag);
+        const anchors = [...source.matchAll(/<a\b[^>]*>/gs)].map(
+            ([tag]) => tag,
+        );
 
         for (const anchor of anchors) {
             if (!/\bhref\s*=/.test(anchor)) {
@@ -179,26 +257,40 @@ void test('page and component modules do not use native anchors for internal nav
                 (file.pathname.endsWith('/landing/header.tsx') &&
                     /const links = \[[\s\S]*?href: '#/.test(source));
             const isDownload = /\bdownload(?:\s|=|>)/.test(anchor);
-            const opensExternal = /\btarget\s*=\s*["']_blank["']/.test(anchor);
-            const explicitExternal = /\bhref\s*=\s*["'](?:https?:|mailto:|tel:)/.test(anchor);
+            const opensExternal = /\btarget\s*=\s*["']_blank["']/.test(
+                anchor,
+            );
+            const explicitExternal =
+                /\bhref\s*=\s*["'](?:https?:|mailto:|tel:)/.test(anchor);
 
             assert.ok(
-                isFragment || isDownload || opensExternal || explicitExternal,
-                file.pathname + ' contains a native anchor for a possible internal route: ' + anchor,
+                isFragment ||
+                    isDownload ||
+                    opensExternal ||
+                    explicitExternal,
+                file.pathname +
+                    ' contains a native anchor for a possible internal route: ' +
+                    anchor,
             );
         }
 
         assert.doesNotMatch(
             source,
             /window\.location\.(?:assign|replace)/,
-            file.pathname + ' must use the Inertia router for internal navigation.',
+            file.pathname +
+                ' must use the Inertia router for internal navigation.',
         );
     }
 });
 
-
 void test('payroll report GET filters use the Inertia Form component', () => {
-    assert.match(payrollReports, /import\s*\{\s*Form,\s*Head,\s*Link\s*\}\s*from '@inertiajs\/react'/);
-    assert.match(payrollReports, /<Form[\s\S]*?method="get"[\s\S]*?preserveScroll: true/);
+    assert.match(
+        payrollReports,
+        /import\s*\{\s*Form,\s*Head,\s*Link\s*\}\s*from '@inertiajs\/react'/,
+    );
+    assert.match(
+        payrollReports,
+        /<Form[\s\S]*?method="get"[\s\S]*?preserveScroll: true/,
+    );
     assert.doesNotMatch(payrollReports, /<form[\s\S]*?method="get"/);
 });

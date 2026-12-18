@@ -236,6 +236,47 @@ void describe('Fakap workspace dashboard and pricing browser QA', () => {
         await assertNoSeriousAccessibilityViolations();
     });
 
+    void it('supports a compact desktop workspace rail without losing navigation', async () => {
+        await openFixture('dashboard');
+
+        const sidebar = page.locator('.lenya-workspace-sidebar');
+        await page
+            .getByRole('navigation', { name: 'بخش‌های فضای کاری' })
+            .waitFor({ state: 'visible' });
+
+        const expandedWidth = await sidebar.evaluate(
+            (element) => element.getBoundingClientRect().width,
+        );
+        await page.getByRole('button', { name: 'جمع‌کردن ناوبری' }).click();
+        await page
+            .locator('.lenya-workspace-shell.is-sidebar-collapsed')
+            .waitFor();
+
+        const collapsedWidth = await sidebar.evaluate(
+            (element) => element.getBoundingClientRect().width,
+        );
+        assert.ok(
+            collapsedWidth < expandedWidth,
+            'The desktop navigation should collapse to a compact icon rail.',
+        );
+        await assertNoHorizontalOverflow();
+    });
+
+    void it('opens the shared command center from the mobile navigation dock', async () => {
+        await openFixture('dashboard', { width: 375, height: 812 });
+
+        const mobileNavigation = page.getByRole('navigation', {
+            name: 'ناوبری سریع',
+        });
+        await mobileNavigation.waitFor({ state: 'visible' });
+        await mobileNavigation
+            .getByRole('button', { name: 'بازکردن همه بخش‌ها' })
+            .click();
+        await page
+            .getByRole('heading', { name: 'همه ابزارها، یک دسترسی' })
+            .waitFor({ state: 'visible' });
+    });
+
     void it('renders all four plan records and locks subscribed plan definitions', async () => {
         await openFixture('plans');
 

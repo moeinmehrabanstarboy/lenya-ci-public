@@ -5462,3 +5462,44 @@ All validation below ran against feature HEAD `41df52134434a293a272a589d7be479c1
 - تنها شکست job کیفیت، هشدار ESLint `no-useless-escape` در regex تست SPA بود (escape غیرضروری `#`). escape حذف شد؛ معنای تشخیص fragment link حفظ شده است.
 - CI جدید باید lint، تست قرارداد SPA، build و کل مجموعه را روی HEAD تازه تأیید کند.
 - main هنگام این اصلاح: `0339f608ea3055254128e7008210a1311838a14d` و بدون تغییر.
+
+
+## بازطراحی پوستهٔ چندحالته و ناوبری موبایل — 2026-12-17
+
+**شاخه:** `development`  
+**HEAD مبنا:** `339d9afdc349c51b066db2373754d598fe0132ea`  
+**main هنگام شروع:** `0339f608ea3055254128e7008210a1311838a14d` — بدون تغییر.
+
+### تغییرات
+- ناوبری دسکتاپ دو حالت دارد: پنل کامل 17.5rem و ریل فشردهٔ 4.75rem با آیکون‌ها و عنوان‌های دسترس‌پذیر.
+- وضعیت باز/بسته بودن پنل در layout مشترک نگهداری می‌شود تا با تغییر مسیر Inertia از بین نرود.
+- مسیر فعال با تطبیق مسیر والد نیز مشخص می‌شود؛ در صفحات جزئی‌تر، ماژول اصلی همچنان روشن می‌ماند.
+- نوار پایین موبایل/تبلت به‌صورت dock شیشه‌ای با رعایت safe-area اضافه شد. سه میانبر از همان فهرست مجاز فضای کاری انتخاب می‌شوند و دکمهٔ «همه» همان Command Center مشترک را باز می‌کند.
+- برای جلوگیری از نمایش ناوبری تکراری، دکمهٔ Command Center در نوار بالایی فقط روی نمایشگرهای بزرگ دیده می‌شود؛ در نمایشگرهای کوچک از dock به همان پنل دسترسی داریم.
+- حالت کم‌حرکتی سیستم رعایت شده و نوار موبایل برای محتوای اصلی فضای پایین رزرو می‌کند.
+- منطق راه‌اندازی شعبه برای مسیرهای نیازمند شعبه در ناوبری دسکتاپ و موبایل حفظ شده است.
+- **هیچ فایل اجرایی/استایلی AI یا Flame در این برش تغییر نکرده است.** همهٔ مسیرهای `resources/js/components/ai/`، صفحهٔ `resources/js/pages/ai/` و تست‌های شعله خارج از فایل‌های این commit هستند.
+
+### فایل‌های تغییرکرده
+- `resources/js/components/app-top-navigation.tsx`
+- `resources/js/components/app-workspace-navigation.tsx`
+- `resources/js/components/app-mobile-navigation.tsx` (جدید)
+- `resources/js/layouts/app/app-sidebar-layout.tsx`
+- `resources/css/app-navigation.css`
+- `tests/Frontend/SPA/navigation-contract.test.mjs`
+- `tests/Browser/Fakap/fakap.browser.test.mjs`
+- `docs/DEVELOPMENT_CHECKPOINT.md`
+
+### اعتبارسنجی
+- روی HEAD مبنا `339d9afdc349c51b066db2373754d598fe0132ea`: security audit موفق بود؛ تست کامل SQLite و regressionهای مالی/گردش‌کار و migration rollback/reapply موفق شدند؛ job کیفیت فقط در مرحلهٔ format check به‌خاطر قالب‌بندی تست SPA شکست خورد؛ MySQL 8.4 در زمان آخرین poll هنوز در حال اجرا بود.
+- تست مرورگر داشبورد و پلن‌ها روی commit `6031fbb94d8248dbbee8f9f93d3ec3a065282dec` موفق شد.
+- در این برش دو تست مرورگر برای ریل فشرده و نوار پایین موبایل اضافه شد؛ نتیجهٔ CI exact-head باید تأیید کند.
+- تست‌های Windows/WAMP و بررسی واقعی موبایل/دسکتاپ توسط مالک هنوز انجام نشده‌اند.
+
+### اقدام بعدی
+1. تأیید lint، formatting، TypeScript، build و تست‌های SPA روی exact HEAD.
+2. اجرای Playwright برای desktop rail و mobile dock، سپس بررسی accessibility، Back/Forward و tenant/workspace switching.
+3. ثبت خروجی نهایی CI و ادامهٔ اصلاح مشکلات احتمالی فقط روی `development`.
+4. فایل‌های AI/Flame را در تغییرات بعدی نیز خارج از محدوده نگه دار؛ تغییرات آیندهٔ shell نباید میکروفون، حرکت/بیدارشدن شعله، drag، صدای زنده یا پنل گفتگو را بشکنند.
+
+**قواعد:** فقط `development`; هیچ commit/merge روی `main` انجام نشد.

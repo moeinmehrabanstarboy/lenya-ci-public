@@ -82,7 +82,11 @@ export type ShortcutGroup = {
     items: ShortcutItem[];
 };
 
-type Props = { breadcrumbs?: BreadcrumbItem[] };
+type Props = {
+    breadcrumbs?: BreadcrumbItem[];
+    commandOpen?: boolean;
+    onCommandOpenChange?: (open: boolean) => void;
+};
 
 function shortcut(
     title: string,
@@ -594,13 +598,19 @@ export function buildShortcutGroups(
         }));
 }
 
-export function AppTopNavigation({ breadcrumbs = [] }: Props) {
+export function AppTopNavigation({
+    breadcrumbs = [],
+    commandOpen: controlledCommandOpen,
+    onCommandOpenChange,
+}: Props) {
     const { tenancy, auth } = usePage<{
         tenancy: Tenancy;
         auth: { user: User | null };
     }>().props;
     const { isCurrentUrl } = useCurrentUrl();
-    const [commandOpen, setCommandOpen] = useState(false);
+    const [localCommandOpen, setLocalCommandOpen] = useState(false);
+    const commandOpen = controlledCommandOpen ?? localCommandOpen;
+    const setCommandOpen = onCommandOpenChange ?? setLocalCommandOpen;
     const [branchGuideOpen, setBranchGuideOpen] = useState(false);
     const [search, setSearch] = useState('');
     const currentTenant = tenancy.currentTenant;
@@ -710,7 +720,7 @@ export function AppTopNavigation({ breadcrumbs = [] }: Props) {
                         aria-haspopup="dialog"
                         aria-expanded={commandOpen}
                         aria-label="جست‌وجو و باز کردن میانبرهای لنیا"
-                        className="lenya-command-trigger h-11 gap-2 rounded-xl px-3"
+                        className="lenya-command-trigger hidden h-11 gap-2 rounded-xl px-3 xl:inline-flex"
                     >
                         <Search className="size-4" />
                         <span className="hidden text-sm font-semibold sm:inline">
