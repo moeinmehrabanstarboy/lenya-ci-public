@@ -17,7 +17,7 @@
 
 This catalog records the tool definitions found in the current provider source files. A tool is made available per conversation only after its provider evaluates the trusted conversation context, Workspace membership, role, profile and permissions. The static key count is not the same as the number of tools visible to every user.
 
-- `ActionsToolProvider`: **35** definitions (29 read, 6 write).
+- `ActionsToolProvider`: **38** definitions (30 read, 8 write).
 - `SharedOperationsActionToolProvider`: **22** approved write definitions.
 - `VerticalOperationsActionToolProvider`: **20** approved workflow write definitions.
 - `ProjectAccountingActionToolProvider`: **4** approved draft/create writes.
@@ -25,7 +25,7 @@ This catalog records the tool definitions found in the current provider source f
 - `LoyaltyActionToolProvider`: **4** approved tier/reward/draft-campaign writes.
 - `PayrollActionToolProvider`: **2** definitions (1 read, 1 approved write).
 - Read/context providers add 3 vertical reads, 7 private personal-finance reads, 1 Loyalty aggregate read, 1 form-draft tool and 1 navigation tool.
-- Total distinct source-level keys after the financial-account lifecycle tranche: **103**; 61 are executable writes. The conversation-level list is filtered dynamically and the model tool list has a configurable maximum.
+- Total distinct source-level keys after the financial-account and budget lifecycle tranches: **106**; 63 are executable writes. The conversation-level list is filtered dynamically and the model tool list has a configurable maximum.
 - `ToolRegistry` is the validated lifecycle registry for executable tools. `AiExtensionRegistry` supplies the broader model-facing catalog, including read-only, navigation and form-draft providers. They serve different parts of the runtime and should not be treated as interchangeable.
 
 ## Workspace ActionProvider definitions
@@ -391,3 +391,8 @@ The private-conversation provider now exposes five additional owner-only read to
 ## Financial account lifecycle — 2026-12-18
 
 Three approval-gated actions are now registered: `finance.account.create`, `finance.account.update` and `finance.account.status.set`. They use the existing CreateFinancialAccount, UpdateFinancialAccount and SetFinancialAccountStatus domain services, require finance.manage and the existing action preview/approval/idempotency/audit lifecycle, and re-check tenant/workspace/branch ownership. Creation accepts only name/type/currency/branch. Update preserves institution/reference metadata internally and requires a SHA-256 revision fingerprint; type/currency/branch changes remain blocked by the domain service after ledger activity. Status changes are reversible activation/deactivation only; no hard-delete action exists. The revision fingerprint is derived internally from current account state and includes hidden bank/reference fields without exposing them. `FinancialAccountActionLifecycleTest` covers approved create/update/deactivate and stale-preview rejection; tests are deferred to final verification.
+
+
+## Workspace budget lifecycle — 2026-12-18
+
+`finance.categories.read` exposes the active expense-category selector directory. `finance.budget.create` and `finance.budget.status.set` are approval-gated and use CreateFinancialBudget and SetFinancialBudgetStatus. Creation validates exact decimal amounts, category, currency, dates, branch scope and overlapping active budgets both at preview and execution. Activation rechecks overlaps; deactivation is a reversible status change. All writes require finance.manage and existing action idempotency/audit. No budget hard-delete or arbitrary amount update is exposed. `FinancialBudgetActionLifecycleTest` covers category discovery, approved create/deactivate and overlap rejection; execution is deferred to final verification.
