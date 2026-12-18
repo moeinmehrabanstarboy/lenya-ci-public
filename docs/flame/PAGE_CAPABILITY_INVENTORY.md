@@ -2,7 +2,7 @@
 
 **Repository:** `moeinmehrabanstarboy/lenya-ci-public`  
 **Branch:** `feature/flame-full-application-intelligence`  
-**Inventory revision:** `eebe1bce528c56f71ba218bf9cefd4055c819473`  
+**Inventory revision:** `c9d2fa440fb3e40eaeb5eb193f5dc062738949f8`  
 **Date:** 2026-12-18
 
 ## Purpose and counting
@@ -325,13 +325,13 @@ This audit reconciles the 11 Hospitality page modules against routes/hospitality
 | verticals/hospitality/index.tsx | HospitalityController::show and /data | Bounded module overview is available; guest identity, contact and folio amounts are excluded. |
 | verticals/hospitality/live/index.tsx | HospitalityController live data | Overview-only read; no direct AI mutation. |
 | verticals/hospitality/reports/index.tsx | HospitalityController section/report data | No dedicated detailed report tool; aggregate overview only. |
-| verticals/hospitality/rooms/index.tsx | dynamic section route; room create route | Bounded room status read and approval-gated room creation are available; existing room update/delete remain UI-only. |
-| verticals/hospitality/room-types/index.tsx | dynamic section route; room-type create route | Bounded room-type configuration read and approval-gated room-type creation are available. |
-| verticals/hospitality/rates/index.tsx | dynamic section route; rate create route | Bounded rate-period read and approval-gated rate creation are available; domain service enforces active room type, currency, date range and occupancy limits. |
+| verticals/hospitality/rooms/index.tsx | dynamic section route; room create route | Bounded room reads expose `room_id` and `room_type_id` selectors; approval-gated room creation can use the selected active room type. Existing room update/delete remain UI-only. |
+| verticals/hospitality/room-types/index.tsx | dynamic section route; room-type create route | Bounded room-type reads expose `room_type_id` selectors; approval-gated room-type creation is available. |
+| verticals/hospitality/rates/index.tsx | dynamic section route; rate create route | Bounded rate-period reads expose `rate_id` and `room_type_id`; approval-gated rate creation is available, and the domain service enforces active room type, currency, date range and occupancy limits. Nightly amounts remain excluded from read output. |
 | verticals/hospitality/reservations/index.tsx | reservationsPage; reservation create/date-update/cancel/deposit-refund routes | Privacy-filtered reservation read is available. Create/date update/cancel and deposit refund remain human-operated; cancellation and refunds have critical side effects. |
 | verticals/hospitality/reservations/create.tsx | reservationWizardPage and reservation store route | Navigation only; reservation creation is not exposed to Flame. |
 | verticals/hospitality/folio/index.tsx | folioPage; folio item and settlement routes | Only aggregate stay counts by folio status are exposed. Folio items, balances, taxes, payments and settlement remain human-only. |
-| verticals/hospitality/housekeeping/index.tsx | housekeepingPage; task create/assign/status routes | Bounded task read plus approval-gated task creation, assignment to one exact unique active branch-staff name, and revision-checked status transition are available. Employee IDs and contact details are not exposed. |
+| verticals/hospitality/housekeeping/index.tsx | housekeepingPage; task create/assign/status routes | Bounded room and task reads expose only the `room_id` and task selector/revision needed by supported follow-up actions. Approval-gated task creation, exact unique active branch-staff assignment and revision-checked status transitions are available. Employee IDs and contact details remain excluded. |
 | verticals/hospitality/check-in/index.tsx | reservation check-in and stay check-out routes | Navigation only; check-in/out remain human-operated pending dedicated operational and financial safeguards. |
 
 ### Explicitly excluded Hospitality operations
@@ -550,8 +550,18 @@ The Gaming reports page now has a dedicated bounded aggregate read for completed
 
 ## Tool catalog count reconciliation — 2026-12-18
 
-The provider-source inventory was reconciled across the registered providers: 128 distinct model-facing keys, including 37 profile-scoped vertical write tools, 41 core Workspace tools, 22 shared-operations writes, project/manufacturing/loyalty/payroll tools, vertical summaries and records, seven private personal-finance reads, Gaming and Loyalty aggregates, form drafts and navigation. There are 83 approval-gated business writes; `forms.draft.create` is a temporary draft tool, not an executable business write. This is a source count, not a claim that every tool is available to every user.
+The provider-source inventory was reconciled across the registered providers: 127 distinct model-facing keys, including 36 unique profile-scoped vertical write tools, 41 core Workspace tools, 22 shared-operations writes, project/manufacturing/loyalty/payroll tools, vertical summaries and records, seven private personal-finance reads, Gaming and Loyalty aggregates, form drafts and navigation. There are 82 approval-gated business writes; `forms.draft.create` is a temporary draft tool, not an executable business write. This is a source count, not a claim that every tool is available to every user.
 
+
+## Hospitality read-to-action selectors — 2026-12-18
+
+Bounded hotel reads now return model-only selectors needed by existing approved actions:
+- Room-type records expose `room_type_id`.
+- Room records expose `room_id` and `room_type_id`.
+- Rate records expose `rate_id` and `room_type_id`.
+- Housekeeping records already expose their task selector and revision.
+
+The selector fields do not reveal guest identity/contact, internal room notes, nightly amounts, deposits, folio totals or ledger identifiers. Regression coverage in `VerticalOperationsReadToolTest` verifies selector-to-record accuracy and output minimization.
 
 ## Restaurant reservation lifecycle page coverage — 2026-12-18
 
