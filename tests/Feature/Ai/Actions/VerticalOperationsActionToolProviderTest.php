@@ -407,9 +407,27 @@ final class VerticalOperationsActionToolProviderTest extends TestCase
             'group_id' => $groupId,
             'name' => 'پنیر اضافه',
             'price_delta' => '45000.0000',
-            'currency' => $workspace->currency,
+            'currency' => DB::table('organizations')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->value('currency'),
             'is_available' => true,
         ]);
+
+        $read = app(\App\Ai\Actions\Providers\VerticalOperationsReadToolProvider::class);
+        $groupRecords = $read->preview('vertical.records.read', [
+            'module' => 'restaurant',
+            'section' => 'modifier_groups',
+            'limit' => 20,
+        ], $context)['records'];
+        $modifierRecords = $read->preview('vertical.records.read', [
+            'module' => 'restaurant',
+            'section' => 'modifiers',
+            'limit' => 20,
+        ], $context)['records'];
+
+        $this->assertSame($groupId, collect($groupRecords)->firstWhere('selector_id', $groupId)['selector_id']);
+        $this->assertSame($groupId, collect($modifierRecords)->firstWhere('selector_id', $modifierId)['group_selector_id']);
 
         $replayed = $lifecycle->execute((string) $modifierAction->public_id, (string) $modifierAction->snapshot_hash, $context);
         $this->assertSame('completed', $replayed->status);
