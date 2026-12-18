@@ -203,6 +203,7 @@ final class ToolProviderIntegrationTest extends TestCase
             $this->assertCount(1, $orderData['orders']);
             $this->assertSame(1, $orderData['orders'][0]['item_count']);
             $this->assertSame('draft', $orderData['orders'][0]['status']);
+            $this->assertStringNotContainsString('order_id', json_encode($orderData, JSON_THROW_ON_ERROR));
 
             $orderJson = json_encode($orderData, JSON_THROW_ON_ERROR | JSON_UNESCAPED_UNICODE);
             foreach (['party_name', 'customer', 'supplier', 'phone', 'email', 'unit_price', 'total_amount', 'financial_account', 'payment'] as $sensitiveField) {
