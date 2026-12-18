@@ -36,20 +36,42 @@ final class PlatformMissionsAdminController extends Controller
             ->withCount('progress')
             ->orderByDesc('updated_at')
             ->paginate(15)
-            ->withQueryString();
+            ->withQueryString()
+            ->through(static fn (PlatformMission $mission): array => [
+                ...$mission->toArray(),
+                'starts_at_local' => $mission->starts_at?->timezone(config('app.timezone'))->format('Y-m-d\\TH:i'),
+                'ends_at_local' => $mission->ends_at?->timezone(config('app.timezone'))->format('Y-m-d\\TH:i'),
+            ]);
 
         $rewards = PlatformReward::query()
             ->with('targetPlan:id,name,code')
             ->withCount('redemptions')
             ->orderByDesc('updated_at')
-            ->get();
+            ->get()
+            ->map(static fn (PlatformReward $reward): array => [
+                ...$reward->toArray(),
+                'starts_at_local' => $reward->starts_at?->timezone(config('app.timezone'))->format('Y-m-d\\TH:i'),
+                'ends_at_local' => $reward->ends_at?->timezone(config('app.timezone'))->format('Y-m-d\\TH:i'),
+            ]);
 
-        $submissions = UserMissionProgress::query()
+        $submissionSearch = trim((string) $request->input('submission_search', ''));
+        $submissionsQuery = UserMissionProgress::query()
             ->with(['user:id,name,email', 'mission:id,title,points_reward,requirements,evidence_required'])
-            ->where('status', 'submitted')
+            ->where('status', 'submitted');
+
+        if ($submissionSearch !== '') {
+            $submissionsQuery->where(fn ($query) => $query
+                ->whereHas('user', fn ($userQuery) => $userQuery
+                    ->where('name', 'like', '%'.$submissionSearch.'%')
+                    ->orWhere('email', 'like', '%'.$submissionSearch.'%'))
+                ->orWhereHas('mission', fn ($missionQuery) => $missionQuery
+                    ->where('title', 'like', '%'.$submissionSearch.'%')));
+        }
+
+        $submissions = $submissionsQuery
             ->orderBy('submitted_at')
-            ->limit(30)
-            ->get();
+            ->paginate(10, ['*'], 'submission_page')
+            ->withQueryString();
 
         return Inertia::render('admin/missions/index', [
             'missions' => $missions,
@@ -63,7 +85,10 @@ final class PlatformMissionsAdminController extends Controller
                 'pending_reviews' => UserMissionProgress::query()->where('status', 'submitted')->count(),
                 'rewards' => PlatformReward::query()->where('status', 'active')->count(),
             ],
-            'filters' => $request->only(['search']),
+            'filters' => [
+                ...$request->only(['search']),
+                'submission_search' => $submissionSearch,
+            ],
         ]);
     }
 
@@ -335,6 +360,8 @@ final class PlatformMissionsAdminController extends Controller
             'duration_days' => ['required', 'integer', 'min:1', 'max:365'],
             'max_total_redemptions' => ['nullable', 'integer', 'min:1'],
             'max_per_user' => ['required', 'integer', 'min:0', 'max:100'],
+            'starts_at' => ['nullable', 'date'],
+            'ends_at' => ['nullable', 'date', 'after:starts_at'],
         ]);
 
         $plan = Plan::query()->findOrFail($data['target_plan_id']);
