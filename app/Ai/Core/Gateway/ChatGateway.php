@@ -364,7 +364,7 @@ class ChatGateway
                         $partialContent = trim($answer) !== ''
                             ? $answer."\n\nبخشی از پیش‌نمایش‌های مستقل آماده شد؛ ادامه گردش‌کار متوقف شده است."
                             : 'بخشی از پیش‌نمایش‌های مستقل آماده شد؛ ادامه گردش‌کار متوقف شده است.';
-                        $this->completeAsActionPreviews($request, $assistantMessage, $partialContent, $actionPreviews);
+                        $this->completeAsActionPreviews($request, $assistantMessage, $partialContent, $actionPreviews, true);
                     } else {
                         $state = $this->completeAsCancelled($request, $assistantMessage, $answer);
                         $this->emitRequestFinalizationError($requestId, $state);
@@ -729,8 +729,9 @@ class ChatGateway
         AiMessage $assistantMessage,
         string $messageContent,
         array $actionPreviews,
+        bool $preserveOnCancellation = false,
     ): bool {
-        return DB::transaction(function () use ($request, $assistantMessage, $messageContent, $actionPreviews): bool {
+        return DB::transaction(function () use ($request, $assistantMessage, $messageContent, $actionPreviews, $preserveOnCancellation): bool {
             $lockedRequest = AiRequest::query()
                 ->whereKey($request->getKey())
                 ->lockForUpdate()
@@ -740,7 +741,7 @@ class ChatGateway
                 return false;
             }
 
-            if ($this->cancellations->isRequested((string) $request->getKey())) {
+            if (! $preserveOnCancellation && $this->cancellations->isRequested((string) $request->getKey())) {
                 $this->markCancelledLocked($lockedRequest, $assistantMessage, $messageContent);
 
                 return false;
