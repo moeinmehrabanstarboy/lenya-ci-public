@@ -18,10 +18,10 @@ final class PlatformAdminLoginResponse implements LoginResponse
                 true,
             );
 
-        if ($isPlatformAdmin) {
-            return redirect()->route('admin.dashboard');
-        }
+        $defaultRedirect = $isPlatformAdmin
+            ? route('admin.dashboard')
+            : Fortify::redirects('login');
 
-        return redirect()->intended(Fortify::redirects('login'));
+        return redirect()->intended($defaultRedirect);
     }
 }
