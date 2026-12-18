@@ -1068,6 +1068,172 @@ final class VerticalOperationsActionToolProviderTest extends TestCase
         ]);
     }
 
+    public function test_restaurant_reservation_confirmation_and_arrival_require_approval_and_preserve_guest_privacy(): void
+    {
+        [$owner, $tenant, $workspace, $branch, $context] = $this->createBusinessContext('restaurant');
+        $restaurant = app(RestaurantService::class);
+        $areaId = $restaurant->createDiningArea(
+            (int) $workspace->getKey(),
+            (int) $branch->getKey(),
+            $owner,
+            'سالن رزرو آزمایشی',
+        );
+        $tableId = $restaurant->createDiningTable(
+            (int) $workspace->getKey(),
+            (int) $branch->getKey(),
+            $owner,
+            $areaId,
+            'میز رزرو آزمایشی',
+            4,
+        );
+
+        $startsAt = now()->addMinutes(15);
+        $endsAt = (clone $startsAt)->addHour();
+        $reservationId = $restaurant->createReservation(
+            (int) $workspace->getKey(),
+            (int) $branch->getKey(),
+            $owner,
+            [
+                'guest_name' => 'مهمان خصوصی رزرو',
+                'contact' => 'private-restaurant-contact',
+                'party_size' => 3,
+                'area_id' => $areaId,
+                'starts_at' => $startsAt->toIso8601String(),
+                'ends_at' => $endsAt->toIso8601String(),
+                'idempotency_key' => 'restaurant-reservation-fixture-0001',
+            ],
+        );
+
+        $read = app(VerticalOperationsReadToolProvider::class);
+        $records = $read->preview('vertical.records.read', [
+            'module' => 'restaurant',
+            'section' => 'reservations',
+            'limit' => 20,
+        ], $context)['records'];
+        $reservation = collect($records)->firstWhere('selector_id', $reservationId);
+
+        $this->assertNotNull($reservation);
+        $this->assertArrayNotHasKey('guest_name', $reservation);
+        $this->assertArrayNotHasKey('contact', $reservation);
+
+        $definitions = app(VerticalOperationsActionToolProvider::class)->definitions($context);
+        $keys = array_column($definitions, 'key');
+        $this->assertContains('restaurant.reservation.confirm', $keys);
+        $this->assertContains('restaurant.reservation.arrive', $keys);
+
+        $confirmDefinition = collect($definitions)->firstWhere('key', 'restaurant.reservation.confirm');
+        $this->assertSame(
+            ['reservation_id', 'expected_revision', 'table_id'],
+            $confirmDefinition['input_schema']['required'],
+        );
+        $this->assertFalse($confirmDefinition['input_schema']['additionalProperties']);
+
+        $lifecycle = app(ActionLifecycleService::class);
+        $confirm = $lifecycle->createPreview('restaurant.reservation.confirm', [
+            'reservation_id' => $reservation['selector_id'],
+            'expected_revision' => $reservation['revision'],
+            'table_id' => $tableId,
+        ], 'restaurant-reservation-confirm-0001', $context);
+
+        $this->assertSame('pending_approval', $confirm->status);
+        $this->assertStringContainsString('میز رزرو آزمایشی', $confirm->preview['subject_name']);
+        $this->assertStringNotContainsString('مهمان خصوصی رزرو', $confirm->preview['summary']);
+        $this->assertStringNotContainsString('private-restaurant-contact', json_encode($confirm->preview, JSON_THROW_ON_ERROR));
+
+        $this->assertDatabaseHas('restaurant_reservations', [
+            'id' => $reservationId,
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $workspace->getKey(),
+            'branch_id' => $branch->getKey(),
+            'status' => 'pending',
+            'revision' => $reservation['revision'],
+            'table_id' => null,
+        ]);
+        $this->assertDatabaseHas('restaurant_dining_tables', [
+            'id' => $tableId,
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $workspace->getKey(),
+            'branch_id' => $branch->getKey(),
+            'status' => 'available',
+            'revision' => 1,
+        ]);
+
+        $lifecycle->approve((string) $confirm->public_id, (string) $confirm->snapshot_hash, $context);
+        $confirmed = $lifecycle->execute((string) $confirm->public_id, (string) $confirm->snapshot_hash, $context);
+        $this->assertSame('completed', $confirmed->status);
+        $this->assertSame($reservationId, (int) $confirmed->result['record_id']);
+        $this->assertArrayNotHasKey('guest_name', $confirmed->result);
+        $this->assertArrayNotHasKey('contact', $confirmed->result);
+
+        $this->assertDatabaseHas('restaurant_reservations', [
+            'id' => $reservationId,
+            'status' => 'confirmed',
+            'table_id' => $tableId,
+            'revision' => $reservation['revision'] + 1,
+        ]);
+        $this->assertDatabaseHas('restaurant_dining_tables', [
+            'id' => $tableId,
+            'status' => 'reserved',
+            'revision' => 2,
+        ]);
+
+        $replayedConfirmation = $lifecycle->execute((string) $confirm->public_id, (string) $confirm->snapshot_hash, $context);
+        $this->assertSame('completed', $replayedConfirmation->status);
+        $this->assertDatabaseHas('restaurant_reservations', [
+            'id' => $reservationId,
+            'revision' => $reservation['revision'] + 1,
+        ]);
+        $this->assertDatabaseHas('restaurant_dining_tables', [
+            'id' => $tableId,
+            'revision' => 2,
+        ]);
+
+        $reservationRow = DB::table('restaurant_reservations')->where('id', $reservationId)->first();
+        Carbon::setTestNow(Carbon::parse((string) $reservationRow->starts_at, 'UTC')->addMinute());
+        try {
+            $freshRecords = $read->preview('vertical.records.read', [
+                'module' => 'restaurant',
+                'section' => 'reservations',
+                'limit' => 20,
+            ], $context)['records'];
+            $freshReservation = collect($freshRecords)->firstWhere('selector_id', $reservationId);
+
+            $arrival = $lifecycle->createPreview('restaurant.reservation.arrive', [
+                'reservation_id' => $reservationId,
+                'expected_revision' => $freshReservation['revision'],
+            ], 'restaurant-reservation-arrival-0001', $context);
+
+            $this->assertSame('pending_approval', $arrival->status);
+            $this->assertStringNotContainsString('مهمان خصوصی رزرو', $arrival->preview['summary']);
+            $this->assertDatabaseHas('restaurant_reservations', [
+                'id' => $reservationId,
+                'status' => 'confirmed',
+                'revision' => $freshReservation['revision'],
+            ]);
+
+            $lifecycle->approve((string) $arrival->public_id, (string) $arrival->snapshot_hash, $context);
+            $arrived = $lifecycle->execute((string) $arrival->public_id, (string) $arrival->snapshot_hash, $context);
+            $this->assertSame('completed', $arrived->status);
+
+            $this->assertDatabaseHas('restaurant_reservations', [
+                'id' => $reservationId,
+                'status' => 'arrived',
+                'table_id' => $tableId,
+                'revision' => $freshReservation['revision'] + 1,
+            ]);
+
+            $replayedArrival = $lifecycle->execute((string) $arrival->public_id, (string) $arrival->snapshot_hash, $context);
+            $this->assertSame('completed', $replayedArrival->status);
+            $this->assertDatabaseHas('restaurant_reservations', [
+                'id' => $reservationId,
+                'status' => 'arrived',
+                'revision' => $freshReservation['revision'] + 1,
+            ]);
+        } finally {
+            Carbon::setTestNow();
+        }
+    }
+
     public function test_gaming_reservation_confirmation_assigns_compatible_station_only_after_approval(): void
     {
         [$owner, $tenant, $workspace, $branch, $context] = $this->createBusinessContext('gaming_center');
