@@ -333,3 +333,8 @@ The approved vertical action provider now exposes `restaurant.menu_item.update` 
 ## Restaurant menu item update — 2026-12-18
 
 The model may update an existing Restaurant menu item through `restaurant.menu_item.update` after `vertical.records.read` returns its opaque selector and current revision. The write requires `restaurant.manage`, active Restaurant profile/branch, expected revision, and explicit approval. It delegates to `RestaurantService::updateMenuEntity` and uses the existing action idempotency key and append-only configuration event. The serializer now provides `selector_id` and `category_selector_id` as model-only opaque references while continuing to omit internal payloads and guest/customer data. A feature test covers read-to-write selector handoff, non-mutating preview, approval, revision increment and replay; exact-head CI is pending.
+
+
+## Personal finance page reads — 2026-12-18
+
+The personal-finance Accounts, Transactions, Budgets, Goals and Recurring pages now have bounded private-conversation read tools. Each resolves only the authenticated actor's personal Tenant and personal Workspace; no model-supplied tenant/workspace selector is accepted. Reads are not write access. Transactions remain immutable ledger records and are not editable/deletable; corrections use explicit reversal semantics. Personal finance writes are pending a dedicated owner-scoped lifecycle and are not routed through the Workspace-only action lifecycle.
