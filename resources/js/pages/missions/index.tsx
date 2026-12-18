@@ -20,6 +20,13 @@ type Mission = {
     mission_type: 'manual' | 'event';
     title: string;
     description: string | null;
+    requirements: {
+        instructions?: string | null;
+        evidence_title?: string | null;
+        evidence_hint?: string | null;
+        evidence_types?: string[];
+    } | null;
+    evidence_retention_days: number;
     category: string;
     points_reward: number;
     recurrence: string;
@@ -90,6 +97,24 @@ const date = (value: string | null) =>
 
 function MissionCard({ mission }: { mission: Mission }) {
     const [expanded, setExpanded] = useState(false);
+    const evidenceTypes = mission.requirements?.evidence_types?.length
+        ? mission.requirements.evidence_types
+        : ['image', 'video', 'document', 'text'];
+    const acceptsText = evidenceTypes.includes('text');
+    const acceptsFile = evidenceTypes.some((type) =>
+        ['image', 'video', 'document'].includes(type),
+    );
+    const fileAccept = [
+        ...(evidenceTypes.includes('image') ? ['.jpg', '.jpeg', '.png'] : []),
+        ...(evidenceTypes.includes('video') ? ['.mp4', '.webm', '.mov'] : []),
+        ...(evidenceTypes.includes('document') ? ['.pdf'] : []),
+    ].join(',');
+    const evidenceTypeLabels: Record<string, string> = {
+        image: 'تصویر یا اسکرین‌شات',
+        video: 'ویدئو',
+        document: 'فایل PDF',
+        text: 'توضیح متنی',
+    };
     const form = useForm<{
         evidence_text: string;
         evidence_file: File | null;
@@ -113,6 +138,22 @@ function MissionCard({ mission }: { mission: Mission }) {
                                 {mission.description ||
                                     'جزئیات این مأموریت توسط مدیر اعلام می‌شود.'}
                             </p>
+                            {mission.requirements?.instructions && (
+                                <div className="mt-3 rounded-xl bg-muted/50 p-3">
+                                    <p className="mb-2 text-xs font-bold text-foreground">
+                                        روش انجام مأموریت
+                                    </p>
+                                    <ol className="list-inside list-decimal space-y-1 text-sm leading-6 text-muted-foreground">
+                                        {mission.requirements.instructions
+                                            .split(/\r?\n/)
+                                            .map((step) => step.trim())
+                                            .filter(Boolean)
+                                            .map((step, index) => (
+                                                <li key={index}>{step}</li>
+                                            ))}
+                                    </ol>
+                                </div>
+                            )}
                         </div>
                     </div>
                     <span className="shrink-0 rounded-full bg-amber-500/10 px-3 py-1 text-sm font-bold text-amber-700">
@@ -192,36 +233,58 @@ function MissionCard({ mission }: { mission: Mission }) {
                             );
                         }}
                     >
-                        <label className="block space-y-1 text-sm">
-                            <span>توضیحات یا نتیجه انجام</span>
-                            <textarea
-                                className="min-h-24 w-full rounded-xl border bg-background p-3"
-                                value={form.data.evidence_text}
-                                onChange={(event) =>
-                                    form.setData(
-                                        'evidence_text',
-                                        event.target.value,
-                                    )
-                                }
-                                maxLength={5000}
-                            />
-                        </label>
                         {mission.evidence_required && (
+                            <div className="rounded-xl border border-primary/20 bg-primary/5 p-3">
+                                <p className="text-sm font-semibold">
+                                    {mission.requirements?.evidence_title || 'مدرک موردنیاز مأموریت'}
+                                </p>
+                                <p className="mt-1 text-sm leading-6 text-muted-foreground">
+                                    {mission.requirements?.evidence_hint ||
+                                        'مدرکی ارسال کنید که انجام این مأموریت را به‌روشنی نشان دهد.'}
+                                </p>
+                                <p className="mt-2 text-xs text-muted-foreground">
+                                    روش‌های پذیرفته‌شده: {evidenceTypes.map((type) => evidenceTypeLabels[type] || type).join('، ')}
+                                </p>
+                            </div>
+                        )}
+                        {acceptsText && (
+                            <label className="block space-y-1 text-sm">
+                                <span>شرح انجام یا نتیجه کار {mission.evidence_required ? '(در صورت انتخاب توضیح متنی)' : '(اختیاری)'}</span>
+                                <textarea
+                                    className="min-h-24 w-full rounded-xl border bg-background p-3"
+                                    value={form.data.evidence_text}
+                                    onChange={(event) =>
+                                        form.setData('evidence_text', event.target.value)
+                                    }
+                                    maxLength={5000}
+                                    required={mission.evidence_required && !acceptsFile}
+                                    placeholder="بنویسید چه کاری انجام دادید و چه نتیجه‌ای گرفتید."
+                                />
+                            </label>
+                        )}
+                        {acceptsFile && (
                             <label className="block space-y-1 text-sm">
                                 <span>
-                                    مدرک (PDF، تصویر یا ویدئو تا ۲۰ مگابایت)
+                                    {mission.requirements?.evidence_title || 'بارگذاری مدرک'}
+                                    {mission.evidence_required && !acceptsText ? ' (الزامی)' : ' (اختیاری)'}
                                 </span>
                                 <input
                                     type="file"
-                                    accept=".pdf,.jpg,.jpeg,.png,.mp4,.webm,.mov,application/pdf,image/jpeg,image/png,video/mp4,video/webm,video/quicktime"
+                                    accept={fileAccept}
+                                    required={mission.evidence_required && !acceptsText}
                                     onChange={(event) =>
-                                        form.setData(
-                                            'evidence_file',
-                                            event.target.files?.[0] ?? null,
-                                        )
+                                        form.setData('evidence_file', event.target.files?.[0] ?? null)
                                     }
                                 />
+                                <span className="block text-xs leading-6 text-muted-foreground">
+                                    تصویر و PDF تا ۵ مگابایت؛ ویدئو تا ۲۰ مگابایت. اطلاعات محرمانه مثل رمز عبور یا کدهای یک‌بارمصرف را در تصویر قرار ندهید.
+                                </span>
                             </label>
+                        )}
+                        {mission.evidence_required && (
+                            <p className="text-xs leading-6 text-muted-foreground">
+                                مدرک ارسالی فقط برای بررسی همین مأموریت در فضای خصوصی نگهداری می‌شود و پس از {number(mission.evidence_retention_days)} روز از زمان بررسی طبق سیاست نگهداری حذف خواهد شد.
+                            </p>
                         )}
                         {form.data.evidence_file && (
                             <label className="flex items-start gap-2 text-xs text-muted-foreground">
