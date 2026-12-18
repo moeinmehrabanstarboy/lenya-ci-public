@@ -251,6 +251,57 @@ final class VerticalOperationsReadToolProvider implements AiToolProvider
                 ];
             }
         }
+        $reportWorkspaceRole = DB::table('workspace_user')
+            ->where('tenant_id', $this->tenantContext->id())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('user_id', $actor->getKey())
+            ->where('status', 'active')
+            ->value('role');
+        $canViewReports = $reportWorkspaceRole !== null
+            && $this->permissions->allows((string) $reportWorkspaceRole, 'reports.view', (int) $workspace->getKey());
+
+        if ($canViewReports && isset($availableModules['hospitality'])) {
+            $definitions[] = [
+                'key' => 'hospitality.reports.read',
+                'description' => 'Read a branch-scoped aggregate Hospitality operations report for a date range of at most 93 days. Requires reports.view. Includes room operational statuses, scheduled reservation statuses, actual check-in/check-out counts and housekeeping task statuses only. Guest identities, contacts, room numbers, folio amounts, deposits and payment records are excluded.',
+                'operation' => 'read',
+                'requires_approval' => false,
+                'parameters' => [
+                    'type' => 'object',
+                    'additionalProperties' => false,
+                    'required' => ['from', 'to'],
+                    'properties' => [
+                        'from' => ['type' => 'string', 'format' => 'date'],
+                        'to' => ['type' => 'string', 'format' => 'date'],
+                        'branch_name' => ['type' => 'string', 'minLength' => 1, 'maxLength' => 150],
+                        'branch_city' => ['type' => 'string', 'maxLength' => 100],
+                        'branch_province' => ['type' => 'string', 'maxLength' => 100],
+                    ],
+                ],
+            ];
+        }
+
+        if ($canViewReports && isset($availableModules['restaurant'])) {
+            $definitions[] = [
+                'key' => 'restaurant.reports.read',
+                'description' => 'Read a branch-scoped aggregate Restaurant operations report for a date range of at most 93 days. Requires reports.view. Includes order counts by status/channel, reservation counts by status, waitlist counts by status and current table status counts only. Guest identities, contacts, private notes, order contents, bills, settlement and payment amounts are excluded.',
+                'operation' => 'read',
+                'requires_approval' => false,
+                'parameters' => [
+                    'type' => 'object',
+                    'additionalProperties' => false,
+                    'required' => ['from', 'to'],
+                    'properties' => [
+                        'from' => ['type' => 'string', 'format' => 'date'],
+                        'to' => ['type' => 'string', 'format' => 'date'],
+                        'branch_name' => ['type' => 'string', 'minLength' => 1, 'maxLength' => 150],
+                        'branch_city' => ['type' => 'string', 'maxLength' => 100],
+                        'branch_province' => ['type' => 'string', 'maxLength' => 100],
+                    ],
+                ],
+            ];
+        }
+
         if ($availableModules !== []) {
             $allowedSections = array_values(array_unique(array_merge(
                 ...array_map(
@@ -334,6 +385,14 @@ final class VerticalOperationsReadToolProvider implements AiToolProvider
 
         if ($toolKey === 'gaming.station.availability.read') {
             return $this->previewGamingStationAvailability($arguments, $trustedContext);
+        }
+
+        if ($toolKey === 'hospitality.reports.read') {
+            return $this->previewHospitalityReports($arguments, $trustedContext);
+        }
+
+        if ($toolKey === 'restaurant.reports.read') {
+            return $this->previewRestaurantReports($arguments, $trustedContext);
         }
 
         if ($toolKey === 'gaming.reports.read') {
@@ -914,6 +973,135 @@ final class VerticalOperationsReadToolProvider implements AiToolProvider
         return [
             'module' => 'gaming',
             ...$availability,
+        ];
+    }
+
+    /**
+     * @param array<string, mixed> $arguments
+     * @param array<string, mixed> $trustedContext
+     * @return array<string, mixed>
+     */
+    private function previewHospitalityReports(array $arguments, array $trustedContext): array
+    {
+        $context = $this->reportReadContext($arguments, $trustedContext, 'hospitality');
+
+        return [
+            'module' => 'hospitality',
+            ...$this->hospitality->reportData(
+                (int) $context['workspace']->getKey(),
+                $context['branch_id'],
+                $context['actor'],
+                $context['from'],
+                $context['to'],
+            ),
+        ];
+    }
+
+    /**
+     * @param array<string, mixed> $arguments
+     * @param array<string, mixed> $trustedContext
+     * @return array<string, mixed>
+     */
+    private function previewRestaurantReports(array $arguments, array $trustedContext): array
+    {
+        $context = $this->reportReadContext($arguments, $trustedContext, 'restaurant');
+
+        return [
+            'module' => 'restaurant',
+            ...$this->restaurant->reportData(
+                (int) $context['workspace']->getKey(),
+                $context['branch_id'],
+                $context['actor'],
+                $context['from'],
+                $context['to'],
+            ),
+        ];
+    }
+
+    /**
+     * @param array<string, mixed> $arguments
+     * @param array<string, mixed> $trustedContext
+     * @return array{actor: User, tenant: Tenant, workspace: Workspace, branch_id: int, from: string, to: string}
+     */
+    private function reportReadContext(array $arguments, array $trustedContext, string $module): array
+    {
+        $allowed = ['from', 'to', ...self::BRANCH_ARGUMENTS];
+        foreach (array_keys($arguments) as $key) {
+            if (! is_string($key) || ! in_array($key, $allowed, true)) {
+                throw ValidationException::withMessages([
+                    'arguments' => 'فقط بازه گزارش و فیلترهای شعبه مجاز هستند.',
+                ]);
+            }
+        }
+
+        $from = $arguments['from'] ?? null;
+        $to = $arguments['to'] ?? null;
+        $branchName = $arguments['branch_name'] ?? null;
+        $branchCity = $arguments['branch_city'] ?? null;
+        $branchProvince = $arguments['branch_province'] ?? null;
+
+        foreach ([
+            'branch_name' => [$branchName, 150],
+            'branch_city' => [$branchCity, 100],
+            'branch_province' => [$branchProvince, 100],
+        ] as $field => [$value, $maximum]) {
+            if ($value !== null && (! is_string($value) || trim($value) === '' || mb_strlen($value) > $maximum)) {
+                throw ValidationException::withMessages([
+                    $field => 'مقدار فیلتر شعبه معتبر نیست.',
+                ]);
+            }
+        }
+
+        if (($branchCity !== null || $branchProvince !== null) && $branchName === null) {
+            throw ValidationException::withMessages([
+                'branch_name' => 'برای استفاده از شهر یا استان، نام دقیق شعبه را نیز وارد کنید.',
+            ]);
+        }
+
+        if (! is_string($from) || ! is_string($to)) {
+            throw ValidationException::withMessages([
+                'from' => 'تاریخ شروع و پایان گزارش الزامی است.',
+            ]);
+        }
+
+        try {
+            $fromDate = CarbonImmutable::createFromFormat('!Y-m-d', $from);
+            $toDate = CarbonImmutable::createFromFormat('!Y-m-d', $to);
+        } catch (\Throwable) {
+            $fromDate = null;
+            $toDate = null;
+        }
+
+        if (! $fromDate
+            || ! $toDate
+            || $fromDate->format('Y-m-d') !== $from
+            || $toDate->format('Y-m-d') !== $to
+            || $toDate->lessThan($fromDate)
+            || $fromDate->diffInDays($toDate) > 93) {
+            throw ValidationException::withMessages([
+                'from' => 'بازه گزارش باید معتبر، غیرمعکوس و حداکثر ۹۳ روز باشد.',
+            ]);
+        }
+
+        [$actor, $tenant, $workspace] = $this->workspaceScopeOrFail($trustedContext);
+        $this->profileAccess->assertSupportsModule($workspace, $module);
+        $branchId = $this->resolveBranchId(
+            $module,
+            (int) $tenant->getKey(),
+            (int) $workspace->getKey(),
+            $actor,
+            $branchName,
+            $branchCity,
+            $branchProvince,
+        );
+
+        return [
+            'actor' => $actor,
+            'tenant' => $tenant,
+            'workspace' => $workspace,
+            'branch_id' => $branchId,
+            'from' => $from,
+            'to' => $to,
         ];
     }
 
