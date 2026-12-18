@@ -980,3 +980,25 @@ Each action uses strict input schemas, requires expected revision and reason, pr
 7. Keep PR #166 Draft and unmerged. Do not merge or rebase without explicit authorization.
 
 **Status:** Store reference data is implemented but exact-head validation is pending. Full application capability coverage remains incomplete.
+
+
+## Resume update — Store order status reads (2026-12-17)
+
+### Implementation
+- Added StoreCatalogExtensionService::orderSummaries for bounded sales and purchase order status reads. The query reuses the established tenant/workspace membership and branch-scope guard.
+- Added store.orders.read with a strict sales/purchases selector and a maximum 50-order result. Returned fields are order number/status/dates, warehouse/branch labels and item count only.
+- Customer/supplier identities and contacts, order lines, amounts, unit prices, payment metadata and financial accounts are not exposed.
+- Extended ToolProviderIntegrationTest to create real draft sale and purchase orders and verify the returned summaries and sensitive-field exclusions.
+
+### Exact candidate and CI
+- Code/test candidate: 597b9d6bfbb7cd44b0b7c10f47b992e07d5d4142.
+- Exact-head workflow polling for the prior Store reference-only candidate 787deaaf64f314caa0946028056f96df9d0fe31d still showed SQLite queued, MySQL in progress and Security Audit success at last poll. The new order-read code/test candidate requires its own CI; no validation is inferred from the previous SHA.
+- Store provider inventory: 21 ActionsToolProvider definitions (18 reads / 3 writes); overall catalog 81 source-level keys / 57 writes.
+
+### Next
+1. Poll exact-head SQLite/MySQL/security/static/frontend/browser checks for this candidate; fix only verified failures.
+2. Continue Store operation coverage by separately reviewing detailed sales/purchase item data and privacy/finance permissions. Keep posting, receipt, refund, settlement and cash movement behind explicit approval and risk gates.
+3. Continue the page-by-page matrix for the remaining application domains; 131 pages remain the audit baseline, not completed coverage.
+4. Keep PR #166 Draft/unmerged and keep development/main unchanged.
+
+**Status:** scoped sales/purchase status reads implemented; exact-head CI pending; full application coverage incomplete.
