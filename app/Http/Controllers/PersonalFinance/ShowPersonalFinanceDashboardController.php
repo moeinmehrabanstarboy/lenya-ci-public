@@ -96,7 +96,7 @@ class ShowPersonalFinanceDashboardController extends Controller
                     'currency' => (string) $root->currency,
                     'isActive' => (bool) $root->is_active,
                     'balance' => (string) ($balances->get((int) $logicalId) ?? '0.0000'),
-                    'isShared' => $group->count() > 1 || (int) $root->workspace_id !== (int) $workspace->getKey(),
+                    'isShared' => $group->count() > 1,
                     'sourceWorkspaces' => $sourceWorkspaces,
                 ];
             })

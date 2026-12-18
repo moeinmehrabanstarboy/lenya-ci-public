@@ -195,6 +195,12 @@ export default function PersonalFinanceDashboard({
                                                     ? ' · غیرفعال'
                                                     : ''}
                                             </p>
+                                            {account.sourceWorkspaces &&
+                                                account.sourceWorkspaces.length > 0 && (
+                                                    <p className="mt-1 truncate text-xs text-muted-foreground">
+                                                        فضاهای متصل: {account.sourceWorkspaces.join('، ')}
+                                                    </p>
+                                                )}
                                         </div>
                                     </div>
                                     <span className="shrink-0 text-sm font-semibold tabular-nums">
