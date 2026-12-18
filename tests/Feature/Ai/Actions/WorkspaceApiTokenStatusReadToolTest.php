@@ -33,6 +33,20 @@ final class WorkspaceApiTokenStatusReadToolTest extends TestCase
         app()->register(ActionsServiceProvider::class);
     }
 
+    public function test_registered_model_facing_tool_keys_are_unique(): void
+    {
+        $keys = array_column(app(ToolRegistry::class)->definitions(), 'key');
+
+        $this->assertCount(count(array_unique($keys)), $keys);
+        $this->assertSame(
+            1,
+            count(array_filter(
+                $keys,
+                static fn (string $key): bool => $key === 'projects.progress.report.details.read',
+            )),
+        );
+    }
+
     public function test_api_token_status_read_returns_only_aggregate_lifecycle_counts(): void
     {
         [$owner, $tenant, $workspace, $context] = $this->createBusinessContext();
