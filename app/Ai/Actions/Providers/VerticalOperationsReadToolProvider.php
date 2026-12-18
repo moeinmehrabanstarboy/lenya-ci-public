@@ -10,6 +10,7 @@ use App\Models\Workspace;
 use App\Services\Gaming\GamingCenterService;
 use App\Services\Hospitality\HospitalityService;
 use App\Services\Restaurant\RestaurantService;
+use App\Services\Workspaces\BuildOrganizationBranchReport;
 use App\Support\Operations\Decimal;
 use App\Support\Tenancy\CurrentTenant;
 use App\Support\Workspaces\CurrentWorkspace;
@@ -259,6 +260,26 @@ final class VerticalOperationsReadToolProvider implements AiToolProvider
             ->value('role');
         $canViewReports = $reportWorkspaceRole !== null
             && $this->permissions->allows((string) $reportWorkspaceRole, 'reports.view', (int) $workspace->getKey());
+        $canViewBranchReports = $canViewReports || $this->hasBranchReportAssignment($workspace, $actor);
+
+        if ($canViewBranchReports) {
+            $definitions[] = [
+                'key' => 'workspace.branch.reports.read',
+                'description' => 'Read a bounded aggregate operational report for branches the current user is authorized to report on. Uses the existing organization branch report service, which independently enforces tenant, workspace, organization and branch-manager scope. Financial aggregates appear only when finance.view is granted. Branch managers see assigned branches only. Contact/address data, staff/customer identities, transaction rows and internal IDs are excluded.',
+                'operation' => 'read',
+                'requires_approval' => false,
+                'parameters' => [
+                    'type' => 'object',
+                    'additionalProperties' => false,
+                    'required' => [],
+                    'properties' => [
+                        'from' => ['type' => 'string', 'format' => 'date'],
+                        'to' => ['type' => 'string', 'format' => 'date'],
+                        'status' => ['type' => 'string', 'enum' => ['active', 'inactive']],
+                    ],
+                ],
+            ];
+        }
 
         if ($canViewReports && isset($availableModules['hospitality'])) {
             $definitions[] = [
@@ -367,6 +388,10 @@ final class VerticalOperationsReadToolProvider implements AiToolProvider
      */
     public function preview(string $toolKey, array $arguments, array $trustedContext): array
     {
+        if ($toolKey === 'workspace.branch.reports.read') {
+            return $this->previewWorkspaceBranchReports($arguments, $trustedContext);
+        }
+
         if ($toolKey === 'vertical.records.read') {
             return $this->previewRecords($arguments, $trustedContext);
         }
@@ -1103,6 +1128,192 @@ final class VerticalOperationsReadToolProvider implements AiToolProvider
             'from' => $from,
             'to' => $to,
         ];
+    }
+
+    /**
+     * @param array<string, mixed> $arguments
+     * @param array<string, mixed> $trustedContext
+     * @return array<string, mixed>
+     */
+    private function previewWorkspaceBranchReports(array $arguments, array $trustedContext): array
+    {
+        $allowed = ['from', 'to', 'status'];
+        foreach (array_keys($arguments) as $key) {
+            if (! is_string($key) || ! in_array($key, $allowed, true)) {
+                throw ValidationException::withMessages([
+                    'arguments' => 'فقط بازه زمانی و وضعیت شعبه برای گزارش مجاز است.',
+                ]);
+            }
+        }
+
+        $to = $arguments['to'] ?? now()->toDateString();
+        $from = $arguments['from'] ?? now()->subDays(29)->toDateString();
+        $fromDate = $this->strictReportDate($from, 'from');
+        $toDate = $this->strictReportDate($to, 'to');
+
+        if ($fromDate->greaterThan($toDate) || $fromDate->diffInDays($toDate) > 92) {
+            throw ValidationException::withMessages([
+                'to' => 'بازه گزارش شعب باید غیرمعکوس و حداکثر ۹۳ روز باشد.',
+            ]);
+        }
+
+        $status = $arguments['status'] ?? null;
+        if ($status !== null && ! in_array($status, ['active', 'inactive'], true)) {
+            throw ValidationException::withMessages([
+                'status' => 'وضعیت شعبه برای گزارش معتبر نیست.',
+            ]);
+        }
+
+        [$actor, , $workspace] = $this->workspaceScopeOrFail($trustedContext);
+        $filters = [
+            'from' => $fromDate->toDateString(),
+            'to' => $toDate->toDateString(),
+            'per_page' => 50,
+        ];
+        if ($status !== null) {
+            $filters['status'] = $status;
+        }
+
+        $report = app(BuildOrganizationBranchReport::class)->execute($workspace, $actor, $filters);
+        $summary = $report['summary'] ?? [];
+        $canViewFinancials = ($report['canViewFinancials'] ?? false) === true;
+        $branchesPaginator = $report['branches'] ?? null;
+
+        if (! $branchesPaginator instanceof \Illuminate\Contracts\Pagination\LengthAwarePaginator) {
+            throw new AuthorizationException('The branch report service returned an unsupported result.');
+        }
+
+        $branches = [];
+        foreach ($branchesPaginator->items() as $branch) {
+            $metrics = (array) ($branch->metrics ?? []);
+            $item = [
+                'name' => $this->safeLabel($branch->name ?? null),
+                'status' => in_array(($branch->status ?? null), ['active', 'inactive'], true)
+                    ? (string) $branch->status
+                    : 'inactive',
+                'active_staff' => max(0, (int) ($metrics['uniqueStaff'] ?? 0)),
+                'sales_count' => max(0, (int) ($metrics['salesCount'] ?? 0)),
+                'purchase_orders' => max(0, (int) ($metrics['purchaseOrders'] ?? 0)),
+                'restaurant_orders' => max(0, (int) ($metrics['restaurantOrders'] ?? 0)),
+                'gaming_sessions' => max(0, (int) ($metrics['gamingSessions'] ?? 0)),
+                'inventory_movements' => max(0, (int) ($metrics['inventoryMovements'] ?? 0)),
+                'incoming_transfers' => max(0, (int) ($metrics['incomingTransfers'] ?? 0)),
+                'outgoing_transfers' => max(0, (int) ($metrics['outgoingTransfers'] ?? 0)),
+            ];
+
+            if ($canViewFinancials) {
+                $item['sales_by_currency'] = collect($metrics['sales'] ?? [])
+                    ->map(fn (array $row): array => [
+                        'currency' => strtoupper(mb_substr((string) ($row['currency'] ?? ''), 0, 3, 'UTF-8')),
+                        'count' => max(0, (int) ($row['count'] ?? 0)),
+                        'amount' => (string) ($row['amount'] ?? '0'),
+                    ])->values()->all();
+                $item['financial_by_currency'] = collect($metrics['financial'] ?? [])
+                    ->map(fn (array $row): array => [
+                        'currency' => strtoupper(mb_substr((string) ($row['currency'] ?? ''), 0, 3, 'UTF-8')),
+                        'income' => (string) ($row['income'] ?? '0'),
+                        'expense' => (string) ($row['expense'] ?? '0'),
+                        'net' => (string) ($row['net'] ?? '0'),
+                    ])->values()->all();
+            }
+
+            $branches[] = $item;
+        }
+
+        $result = [
+            'workspace_name' => $this->safeLabel(data_get($report, 'workspace.name')),
+            'organization_name' => $this->safeLabel(data_get($report, 'organization.name')),
+            'from' => $fromDate->toDateString(),
+            'to' => $toDate->toDateString(),
+            'total_branches' => max(0, (int) ($summary['totalBranches'] ?? 0)),
+            'active_branches' => max(0, (int) ($summary['activeBranches'] ?? 0)),
+            'inactive_branches' => max(0, (int) ($summary['inactiveBranches'] ?? 0)),
+            'active_staff' => max(0, (int) ($summary['activeStaff'] ?? 0)),
+            'sales_count' => max(0, (int) ($summary['salesCount'] ?? 0)),
+            'purchase_orders' => max(0, (int) ($summary['purchaseOrders'] ?? 0)),
+            'restaurant_orders' => max(0, (int) ($summary['restaurantOrders'] ?? 0)),
+            'gaming_sessions' => max(0, (int) ($summary['gamingSessions'] ?? 0)),
+            'inventory_movements' => max(0, (int) ($summary['inventoryMovements'] ?? 0)),
+            'incoming_transfers' => max(0, (int) ($summary['incomingTransfers'] ?? 0)),
+            'outgoing_transfers' => max(0, (int) ($summary['outgoingTransfers'] ?? 0)),
+            'transfers' => [
+                'total' => max(0, (int) data_get($summary, 'transfers.total', 0)),
+                'completed' => max(0, (int) data_get($summary, 'transfers.completed', 0)),
+                'in_progress' => max(0, (int) data_get($summary, 'transfers.inProgress', 0)),
+                'rejected' => max(0, (int) data_get($summary, 'transfers.rejected', 0)),
+                'cancelled' => max(0, (int) data_get($summary, 'transfers.cancelled', 0)),
+            ],
+            'branches' => $branches,
+            'branches_returned' => count($branches),
+            'truncated' => $branchesPaginator->total() > count($branches),
+        ];
+
+        if ($canViewFinancials) {
+            $result['sales_by_currency'] = collect($summary['salesByCurrency'] ?? [])
+                ->map(fn (array $row): array => [
+                    'currency' => strtoupper(mb_substr((string) ($row['currency'] ?? ''), 0, 3, 'UTF-8')),
+                    'count' => max(0, (int) ($row['count'] ?? 0)),
+                    'amount' => (string) ($row['amount'] ?? '0'),
+                ])->values()->all();
+            $result['financial_by_currency'] = collect($summary['financialByCurrency'] ?? [])
+                ->map(fn (array $row): array => [
+                    'currency' => strtoupper(mb_substr((string) ($row['currency'] ?? ''), 0, 3, 'UTF-8')),
+                    'income' => (string) ($row['income'] ?? '0'),
+                    'expense' => (string) ($row['expense'] ?? '0'),
+                    'net' => (string) ($row['net'] ?? '0'),
+                ])->values()->all();
+        }
+
+        return $result;
+    }
+
+    private function strictReportDate(mixed $value, string $field): CarbonImmutable
+    {
+        if (! is_string($value) || preg_match('/^\\d{4}-\\d{2}-\\d{2}$/', $value) !== 1) {
+            throw ValidationException::withMessages([
+                $field => 'تاریخ باید با قالب YYYY-MM-DD ارسال شود.',
+            ]);
+        }
+
+        try {
+            $date = CarbonImmutable::createFromFormat('!Y-m-d', $value);
+        } catch (\\Throwable) {
+            $date = null;
+        }
+
+        if (! $date || $date->format('Y-m-d') !== $value) {
+            throw ValidationException::withMessages([
+                $field => 'تاریخ گزارش معتبر نیست.',
+            ]);
+        }
+
+        return $date;
+    }
+
+    private function hasBranchReportAssignment(Workspace $workspace, User $actor): bool
+    {
+        $organizationId = DB::table('organizations')
+            ->where('tenant_id', $this->tenantContext->id())
+            ->where('workspace_id', $workspace->getKey())
+            ->value('id');
+
+        if (! $organizationId) {
+            return false;
+        }
+
+        return DB::table('branch_memberships as memberships')
+            ->join('branches', function ($join): void {
+                $join->on('branches.id', '=', 'memberships.branch_id')
+                    ->on('branches.tenant_id', '=', 'memberships.tenant_id')
+                    ->on('branches.workspace_id', '=', 'memberships.workspace_id');
+            })
+            ->where('memberships.tenant_id', $this->tenantContext->id())
+            ->where('memberships.workspace_id', $workspace->getKey())
+            ->where('memberships.user_id', $actor->getKey())
+            ->where('memberships.status', 'active')
+            ->whereIn('memberships.role', ['branch_manager', 'organization_manager'])
+            ->where('branches.organization_id', $organizationId)
+            ->exists();
     }
 
     private function previewGamingReports(array $arguments, array $trustedContext): array
