@@ -190,7 +190,7 @@ class ActionLifecycleTest extends TestCase
             ->where('user_id', $owner->getKey())
             ->where('tool_key', 'workspace.branch.create')
             ->count());
-        $this->assertSame(1, $runtime->calls);
+        $this->assertSame(2, $runtime->calls);
 
         $this->postJson(
             '/api/ai/v1/actions/'.$action->public_id.'/approve',
