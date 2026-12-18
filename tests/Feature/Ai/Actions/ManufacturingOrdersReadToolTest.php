@@ -34,6 +34,74 @@ class ManufacturingOrdersReadToolTest extends TestCase
         app()->register(ActionsServiceProvider::class);
     }
 
+    public function test_manufacturing_dashboard_summary_returns_bounded_capacity_and_permission_gated_cost_totals(): void
+    {
+        [$tenant, $workspace, $context] = $this->createBusinessContext();
+        $owner = $context['user'];
+
+        app(ManufacturingService::class)->storeWorkCenter($workspace->getKey(), $owner, [
+            'name' => 'مرکز گزارش ظرفیت',
+            'minutes_per_shift' => 480,
+            'shifts_per_day' => 2,
+            'idempotency_key' => 'ai-manufacturing-summary-center-0001',
+        ]);
+
+        $keys = array_column(app(ToolRegistry::class)->availableTo($context), 'key');
+        $this->assertContains('manufacturing.dashboard.summary.read', $keys);
+
+        $result = app(ToolRegistry::class)->preview('manufacturing.dashboard.summary.read', [], $context);
+
+        $this->assertSame($workspace->name, $result['workspace_name']);
+        $this->assertSame(today()->toDateString(), $result['as_of_date']);
+        $this->assertSame(0, $result['schedule']['active']);
+        $this->assertSame(0, $result['schedule']['overdue']);
+        $this->assertSame(1, $result['work_centers_total']);
+        $this->assertFalse($result['work_centers_truncated']);
+        $this->assertSame('مرکز گزارش ظرفیت', $result['work_centers'][0]['name']);
+        $this->assertLessThanOrEqual(14, count($result['capacity_forecast']));
+        $this->assertSame('unselected', $result['costing_policy']);
+        $this->assertArrayHasKey('conversion_cost_summary', $result);
+        $this->assertSame('IRR', $result['conversion_cost_summary']['currency']);
+
+        $encoded = json_encode($result, JSON_THROW_ON_ERROR | JSON_UNESCAPED_UNICODE);
+        foreach ([
+            'tenant_id',
+            'workspace_id',
+            'branch_id',
+            'order_number',
+            'production_order_id',
+            'employee_name',
+            'operator_name',
+            'user_id',
+            'time_logs',
+            'selector_id',
+            'wip_entry_id',
+            'ledger_entry_id',
+            'financial_account_id',
+        ] as $forbidden) {
+            $this->assertStringNotContainsString($forbidden, $encoded);
+        }
+    }
+
+    public function test_manufacturing_dashboard_summary_is_not_available_without_manufacturing_view(): void
+    {
+        [, $workspace, $context] = $this->createBusinessContext();
+        $member = User::factory()->create();
+        $context['tenant']->users()->attach($member->getKey(), ['role' => 'member']);
+        $workspace->users()->attach($member->getKey(), [
+            'tenant_id' => $context['tenant']->getKey(),
+            'role' => 'member',
+            'status' => 'active',
+        ]);
+        $memberContext = [...$context, 'user' => $member];
+
+        $keys = array_column(app(ToolRegistry::class)->availableTo($memberContext), 'key');
+        $this->assertNotContains('manufacturing.dashboard.summary.read', $keys);
+
+        $this->expectException(AuthorizationException::class);
+        app(ToolRegistry::class)->preview('manufacturing.dashboard.summary.read', [], $memberContext);
+    }
+
     public function test_manufacturing_order_read_uses_the_existing_scoped_service_and_returns_bounded_dto(): void
     {
         [$tenant, $workspace, $context] = $this->createBusinessContext();
