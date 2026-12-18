@@ -914,6 +914,31 @@ final class VerticalOperationsActionToolProviderTest extends TestCase
     }
 
 
+    public function test_gaming_reports_read_returns_bounded_aggregate_data_with_permission_scope(): void
+    {
+        [, , , $branch, $context] = $this->createBusinessContext('gaming_center');
+        $provider = app(\App\Ai\Actions\Providers\VerticalOperationsReadToolProvider::class);
+        $definitions = $provider->definitions($context);
+        $definition = collect($definitions)->firstWhere('key', 'gaming.reports.read');
+        $this->assertNotNull($definition);
+        $report = $provider->preview('gaming.reports.read', [
+            'from' => '2027-01-01',
+            'to' => '2027-01-31',
+        ], $context);
+        $this->assertSame('gaming', $report['module']);
+        $this->assertSame($branch->name, $report['branch_name']);
+        $this->assertSame(0, $report['summary']['completedSessions']);
+        $this->assertSame(0, $report['summary']['durationSeconds']);
+        $this->assertSame(0, $report['summary']['matchResults']);
+        $this->assertArrayNotHasKey('players', $report);
+        $this->assertArrayNotHasKey('sessions', $report);
+
+        $this->expectException(\Illuminate\Validation\ValidationException::class);
+        $provider->preview('gaming.reports.read', [
+            'from' => '2027-01-01',
+            'to' => '2027-05-01',
+        ], $context);
+    }
     public function test_restaurant_kitchen_progression_is_approved_and_excludes_completion_or_cancellation(): void
     {
         [$owner, $tenant, $workspace, $branch, $context] = $this->createBusinessContext('restaurant');
