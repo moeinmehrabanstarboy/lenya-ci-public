@@ -130,6 +130,21 @@ class ManufacturingOrdersReadToolTest extends TestCase
         ];
 
         $this->expectException(AuthorizationException::class);
+        app(ToolRegistry::class)->preview('manufacturing.orders.read', [], $context);
+    }
+
+    public function test_user_without_tenant_membership_cannot_read_production_order_details(): void
+    {
+        [$tenant, $workspace] = $this->createBusinessContext();
+        $member = User::factory()->create();
+        $context = [
+            'user' => $member,
+            'tenant' => $tenant,
+            'workspace' => $workspace,
+            'request_id' => 'manufacturing-detail-reader-denied',
+        ];
+
+        $this->expectException(AuthorizationException::class);
         app(ToolRegistry::class)->preview('manufacturing.order.details.read', [
             'order_id' => 1,
         ], $context);
