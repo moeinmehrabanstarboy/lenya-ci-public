@@ -9,7 +9,7 @@
 
 This is the page-level traceability baseline for Flame's application intelligence work. It records every route page source file found under `resources/js/pages` and separates navigation, read access and executable business operations. A listed page is **not** considered AI-covered merely because it can be opened or appears in the navigation tool.
 
-The repository tree contains **132 TSX/JSX files** under the pages directory. One is the shared `workspaces/payroll/components.tsx` module rather than a route page, leaving **131 page modules** in this inventory. The latest broader route baseline remains 29 route files / 545 direct route declarations / 85 AI navigation destinations. These are source inventory counts, not a feature-completion claim.
+The repository tree contains **132 TSX/JSX files** under the pages directory. One is the shared `workspaces/payroll/components.tsx` module rather than a route page, leaving **131 page modules** in this inventory. The latest broader route baseline remains 29 route files / 545 direct route declarations / 86 AI navigation destinations. These are source inventory counts, not a feature-completion claim.
 
 ## Current AI coverage summary
 
@@ -239,3 +239,8 @@ Flame can now retrieve the safe line items for an exact, previously listed sales
 ## Loyalty page AI read boundary — 2026-12-18
 
 `workspaces/loyalty/index.tsx` now has an aggregate read capability for program, tier/reward, campaign and points analytics. `workspaces/loyalty/member.tsx` remains navigation-only: individual member rows, identity, contact, balances and ledger entries are not exposed through the assistant. Existing selected configuration writes still require explicit approval; enrollment, point manipulation, redemption and campaign execution remain outside the read tool.
+
+
+## Authorized Loyalty page destination — 2026-12-18
+
+The Loyalty dashboard route is included in the authorized page map for Operations-capable profiles and users with `operations.view`. The aggregate Loyalty tool still omits member detail and personal data; the member-detail page is not an AI data capability.
