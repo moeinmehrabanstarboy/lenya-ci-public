@@ -12,7 +12,7 @@ class ResetLocalBusinessCohortPasswords extends Command
 {
     protected $signature = 'lenya:reset-business-cohort-passwords {--email= : Optional exact email of one local cohort account} {--password= : New password for the requested local cohort account(s)}';
 
-    protected $description = 'Reset passwords for the exact 30 local business cohort accounts without recreating users or workspaces';
+    protected $description = 'Reset one or all local business cohort account passwords without recreating users or workspaces';
 
     public function handle(): int
     {
@@ -20,6 +20,20 @@ class ResetLocalBusinessCohortPasswords extends Command
             $this->error('This command is restricted to local/testing environments.');
 
             return self::FAILURE;
+        }
+
+        $requestedEmail = $this->option('email');
+
+        if (is_string($requestedEmail) && trim($requestedEmail) !== '') {
+            $requestedEmail = Str::lower(trim($requestedEmail));
+
+            if (preg_match('/\Areview\.(?:business|member|employee)\.(?:0[1-9]|10)@lenya\.test\z/', $requestedEmail) !== 1) {
+                $this->error('Only an exact local cohort email can be reset (for example: review.business.01@lenya.test).');
+
+                return self::FAILURE;
+            }
+        } else {
+            $requestedEmail = null;
         }
 
         $password = $this->option('password');
@@ -31,7 +45,7 @@ class ResetLocalBusinessCohortPasswords extends Command
                 return self::FAILURE;
             }
 
-            $password = $this->secret($this->option('email')
+            $password = $this->secret($requestedEmail !== null
                 ? 'New password for the selected local business cohort account'
                 : 'New password for all 30 local business cohort accounts');
         }
@@ -42,17 +56,7 @@ class ResetLocalBusinessCohortPasswords extends Command
             return self::FAILURE;
         }
 
-        $requestedEmail = $this->option('email');
-
-        if (is_string($requestedEmail) && trim($requestedEmail) !== '') {
-            $requestedEmail = Str::lower(trim($requestedEmail));
-
-            if (preg_match('/\\Areview\\.(?:business|member|employee)\\.(?:0[1-9]|10)@lenya\\.test\\z/', $requestedEmail) !== 1) {
-                $this->error('Only an exact local cohort email can be reset (for example: review.business.01@lenya.test).');
-
-                return self::FAILURE;
-            }
-
+        if ($requestedEmail !== null) {
             $emails = [$requestedEmail];
         } else {
             $emails = [];
