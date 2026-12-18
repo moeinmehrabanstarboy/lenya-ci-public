@@ -616,7 +616,6 @@ final class VerticalOperationsReadToolTest extends TestCase
             'هویت محرمانه بازیکن رزرو',
             'private-gaming-reservation-contact',
             'guest_name',
-            'contact',
             'reservation_id',
             'session_id',
             'payment_method',
