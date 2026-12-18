@@ -132,7 +132,7 @@ export function animatePageElements(root: HTMLElement): () => void {
             const animation = item.element.animate(
                 [
                     {
-                        opacity: 0,
+                        opacity: 1,
                         transform: 'translate3d(0, 16px, 0) scale(0.988)',
                     },
                     {

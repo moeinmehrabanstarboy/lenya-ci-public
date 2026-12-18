@@ -59,6 +59,12 @@ void test('incoming page elements animate from their actual count and visual RTL
     assert.match(pageMotion, /direction === 'rtl'/);
     assert.match(pageMotion, /element\.animate\(/);
     assert.match(pageMotion, /duration: MOTION_DURATION_MS/);
+    assert.match(pageMotion, /opacity: 1/);
+    assert.doesNotMatch(pageMotion, /opacity: 0/);
+    assert.match(
+        dashboardStyles,
+        /dashboard-motion-ready \\[data-dashboard-reveal\\]:not\\(.is-dashboard-visible\\) \\{\\s*opacity: 1/s,
+    );
     assert.match(pageMotion, /prefers-reduced-motion/);
 });
 

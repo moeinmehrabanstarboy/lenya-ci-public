@@ -825,7 +825,7 @@
 /* Central workspace pane: restrained spatial feedback, never a full-shell transition. */
 @keyframes lenya-page-enter {
     from {
-        opacity: 0.58;
+        opacity: 1;
         transform: translate3d(0, 0.9rem, 0) scale(0.994);
     }
     to {
