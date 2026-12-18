@@ -17,7 +17,7 @@
 
 This catalog records the tool definitions found in the current provider source files. A tool is made available per conversation only after its provider evaluates the trusted conversation context, Workspace membership, role, profile and permissions. The static key count is not the same as the number of tools visible to every user.
 
-- `ActionsToolProvider`: **32** definitions (29 read, 3 write).
+- `ActionsToolProvider`: **35** definitions (29 read, 6 write).
 - `SharedOperationsActionToolProvider`: **22** approved write definitions.
 - `VerticalOperationsActionToolProvider`: **20** approved workflow write definitions.
 - `ProjectAccountingActionToolProvider`: **4** approved draft/create writes.
@@ -25,7 +25,7 @@ This catalog records the tool definitions found in the current provider source f
 - `LoyaltyActionToolProvider`: **4** approved tier/reward/draft-campaign writes.
 - `PayrollActionToolProvider`: **2** definitions (1 read, 1 approved write).
 - Read/context providers add 3 vertical reads, 7 private personal-finance reads, 1 Loyalty aggregate read, 1 form-draft tool and 1 navigation tool.
-- Total distinct source-level keys after the personal-finance, financial-account, payroll-component, workspace-member and branch-transfer read tranches: **100**; 58 are executable writes. The conversation-level list is filtered dynamically and the model tool list has a configurable maximum.
+- Total distinct source-level keys after the financial-account lifecycle tranche: **103**; 61 are executable writes. The conversation-level list is filtered dynamically and the model tool list has a configurable maximum.
 - `ToolRegistry` is the validated lifecycle registry for executable tools. `AiExtensionRegistry` supplies the broader model-facing catalog, including read-only, navigation and form-draft providers. They serve different parts of the runtime and should not be treated as interchangeable.
 
 ## Workspace ActionProvider definitions
@@ -386,3 +386,8 @@ The private-conversation provider now exposes five additional owner-only read to
 ## Branch inventory-transfer status read — 2026-12-18
 
 `workspace.branch.transfers.read` accepts an exact branch selector from `workspace.branches.read`, requires operations.view and an owner/admin/manager workspace role, and delegates visibility to `BranchOperationTransferService::pageData`. It returns at most 15 transfers with status, source/destination branch labels, timestamps and item count only. Transfer references, reasons, notes, internal IDs and item-level financial details are omitted. No transfer state transition or cross-branch movement is exposed. `BranchTransferReadToolTest` covers the empty-page output contract; tests remain deferred to final verification.
+
+
+## Financial account lifecycle — 2026-12-18
+
+Three approval-gated actions are now registered: `finance.account.create`, `finance.account.update` and `finance.account.status.set`. They use the existing CreateFinancialAccount, UpdateFinancialAccount and SetFinancialAccountStatus domain services, require finance.manage and the existing action preview/approval/idempotency/audit lifecycle, and re-check tenant/workspace/branch ownership. Creation accepts only name/type/currency/branch. Update preserves institution/reference metadata internally and requires a SHA-256 revision fingerprint; type/currency/branch changes remain blocked by the domain service after ledger activity. Status changes are reversible activation/deactivation only; no hard-delete action exists. The revision fingerprint is derived internally from current account state and includes hidden bank/reference fields without exposing them. `FinancialAccountActionLifecycleTest` covers approved create/update/deactivate and stale-preview rejection; tests are deferred to final verification.
