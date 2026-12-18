@@ -38,6 +38,7 @@ final class VerticalOperationsActionToolProvider implements ExecutableAiToolProv
         'restaurant.menu_item.update' => ['module' => 'restaurant', 'permission' => 'restaurant.manage', 'service' => 'restaurant', 'title' => 'ویرایش آیتم منو'],
         'restaurant.modifier_group.create' => ['module' => 'restaurant', 'permission' => 'restaurant.manage', 'service' => 'restaurant', 'title' => 'ایجاد گروه افزودنی منو'],
         'restaurant.modifier.create' => ['module' => 'restaurant', 'permission' => 'restaurant.manage', 'service' => 'restaurant', 'title' => 'ایجاد افزودنی منو'],
+        'restaurant.menu_modifier.transition' => ['module' => 'restaurant', 'permission' => 'restaurant.manage', 'service' => 'restaurant', 'title' => 'تغییر وضعیت گروه یا افزودنی منو'],
         'gaming.tariff.create' => ['module' => 'gaming', 'permission' => 'gaming.manage', 'service' => 'gaming', 'title' => 'ایجاد تعرفه بازی'],
         'gaming.time_package.create' => ['module' => 'gaming', 'permission' => 'gaming.manage', 'service' => 'gaming', 'title' => 'ایجاد بسته زمانی'],
         'gaming.catalog_service.create' => ['module' => 'gaming', 'permission' => 'gaming.manage', 'service' => 'gaming', 'title' => 'ایجاد خدمت جانبی'],
@@ -140,6 +141,7 @@ final class VerticalOperationsActionToolProvider implements ExecutableAiToolProv
             'restaurant.menu_item.create' => (string) $arguments['name'],
             'restaurant.menu_item.update' => (string) $arguments['name'],
             'restaurant.modifier_group.create', 'restaurant.modifier.create' => (string) $arguments['name'],
+            'restaurant.menu_modifier.transition' => $this->menuModifierPreviewSubject($tenant, $workspace, $arguments),
             'gaming.tariff.create' => (string) $arguments['name'],
             'gaming.time_package.create' => (string) $arguments['name'],
             'gaming.catalog_service.create' => (string) $arguments['name'],
@@ -259,6 +261,11 @@ final class VerticalOperationsActionToolProvider implements ExecutableAiToolProv
             'restaurant.menu_item.create' => $this->restaurant->createMenuItem($workspaceId, $branchId, $actor, $arguments),
             'restaurant.modifier_group.create' => $this->restaurant->createModifierGroup($workspaceId, $branchId, $actor, (string) $arguments['name'], (int) ($arguments['min_selections'] ?? 0), (int) $arguments['max_selections']),
             'restaurant.modifier.create' => $this->restaurant->createModifier($workspaceId, $branchId, $actor, (int) $arguments['group_id'], (string) $arguments['name'], (string) $arguments['price_delta']),
+            'restaurant.menu_modifier.transition' => (function () use ($workspaceId, $branchId, $actor, $arguments, $key): int {
+                $this->restaurant->transitionMenuState($workspaceId, $branchId, $actor, (string) $arguments['subject_type'], (int) $arguments['subject_id'], (int) $arguments['expected_revision'], (string) $arguments['next_status'], $key);
+
+                return (int) $arguments['subject_id'];
+            })(),
             'restaurant.menu_item.update' => (function () use ($workspaceId, $branchId, $actor, $arguments, $key): int {
                 $this->restaurant->updateMenuEntity(
                     $workspaceId,
@@ -316,6 +323,7 @@ final class VerticalOperationsActionToolProvider implements ExecutableAiToolProv
             'restaurant.menu_item.create' => (string) $arguments['name'],
             'restaurant.menu_item.update' => (string) $arguments['name'],
             'restaurant.modifier_group.create', 'restaurant.modifier.create' => (string) $arguments['name'],
+            'restaurant.menu_modifier.transition' => $arguments['subject_type'] === 'modifier_group' ? 'گروه افزودنی' : 'افزودنی منو',
             'gaming.tariff.create' => (string) $arguments['name'],
             'gaming.time_package.create' => (string) $arguments['name'],
             'gaming.catalog_service.create' => (string) $arguments['name'],
@@ -376,6 +384,36 @@ final class VerticalOperationsActionToolProvider implements ExecutableAiToolProv
         return mb_substr((string) $station->name, 0, 120, 'UTF-8');
     }
 
+    private function menuModifierPreviewSubject(Tenant $tenant, Workspace $workspace, array $arguments): string
+    {
+        $subjectType = (string) ($arguments['subject_type'] ?? '');
+        $subjectId = (int) ($arguments['subject_id'] ?? 0);
+        $definition = match ($subjectType) {
+            'modifier_group' => ['table' => 'restaurant_modifier_groups', 'states' => ['active', 'inactive']],
+            'modifier' => ['table' => 'restaurant_modifiers', 'states' => ['available', 'unavailable']],
+            default => null,
+        };
+
+        if ($definition === null || ! in_array((string) ($arguments['next_status'] ?? ''), $definition['states'], true)) {
+            throw ValidationException::withMessages(['subject_type' => 'نوع رکورد یا وضعیت انتخاب‌شده برای افزودنی منو معتبر نیست.']);
+        }
+
+        $record = DB::table($definition['table'])
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('id', $subjectId)
+            ->first();
+
+        if (! $record) {
+            throw ValidationException::withMessages(['subject_id' => 'رکورد انتخاب‌شده در این فضای کاری وجود ندارد.']);
+        }
+
+        if ((int) $record->revision !== (int) ($arguments['expected_revision'] ?? 0)) {
+            throw ValidationException::withMessages(['expected_revision' => 'نسخه رکورد تغییر کرده است؛ فهرست را تازه‌سازی کنید.']);
+        }
+
+        return mb_substr((string) $record->name, 0, 120, 'UTF-8');
+    }
     private function diningTablePreviewSubject(Tenant $tenant, Workspace $workspace, int $branchId, array $arguments, bool $updating): string
     {
         $tableId = (int) ($arguments['table_id'] ?? 0);
@@ -745,6 +783,15 @@ final class VerticalOperationsActionToolProvider implements ExecutableAiToolProv
                     'group_id' => ['type' => 'integer', 'minimum' => 1],
                     'name' => ['type' => 'string', 'minLength' => 1, 'maxLength' => 120],
                     'price_delta' => ['type' => 'string', 'pattern' => '^(?:0|[1-9][0-9]{0,15})(?:\\.[0-9]{1,4})?$'],
+                ],
+            ],
+            'restaurant.menu_modifier.transition' => [
+                'required' => ['subject_type', 'subject_id', 'expected_revision', 'next_status'],
+                'properties' => [
+                    'subject_type' => ['type' => 'string', 'enum' => ['modifier_group', 'modifier']],
+                    'subject_id' => ['type' => 'integer', 'minimum' => 1],
+                    'expected_revision' => ['type' => 'integer', 'minimum' => 1],
+                    'next_status' => ['type' => 'string', 'enum' => ['active', 'inactive', 'available', 'unavailable']],
                 ],
             ],
             'restaurant.menu_item.create' => [
