@@ -960,6 +960,92 @@ final class ActionsToolProvider implements ExecutableAiToolProvider
                 ],
             ],
             [
+                'key' => 'store.reference_data.read',
+                'version' => '1.0.0',
+                'description' => 'Read the active branches, authorized warehouses, active product categories and measurement units for the current Store workspace. The response is bounded and excludes customer, order, stock, price and financial records.',
+                'operation' => 'read',
+                'permissions' => ['operations.view'],
+                'scope' => 'workspace',
+                'sensitivity' => 'inventory',
+                'requires_approval' => false,
+                'timeout_ms' => 10_000,
+                'rate_limit_per_minute' => 12,
+                'idempotency' => 'not_required',
+                'input_schema' => [
+                    'type' => 'object',
+                    'additionalProperties' => false,
+                    'required' => [],
+                    'properties' => [],
+                ],
+                'output_schema' => [
+                    'type' => 'object',
+                    'additionalProperties' => false,
+                    'required' => ['workspace_name', 'branches', 'warehouses', 'categories', 'units'],
+                    'properties' => [
+                        'workspace_name' => ['type' => 'string', 'maxLength' => 180],
+                        'branches' => [
+                            'type' => 'array',
+                            'maxItems' => 100,
+                            'items' => [
+                                'type' => 'object',
+                                'additionalProperties' => false,
+                                'required' => ['id', 'name'],
+                                'properties' => [
+                                    'id' => ['type' => 'integer', 'minimum' => 1],
+                                    'name' => ['type' => 'string', 'maxLength' => 180],
+                                ],
+                            ],
+                        ],
+                        'warehouses' => [
+                            'type' => 'array',
+                            'maxItems' => 100,
+                            'items' => [
+                                'type' => 'object',
+                                'additionalProperties' => false,
+                                'required' => ['id', 'name', 'code', 'branch_name'],
+                                'properties' => [
+                                    'id' => ['type' => 'integer', 'minimum' => 1],
+                                    'name' => ['type' => 'string', 'maxLength' => 180],
+                                    'code' => ['type' => 'string', 'maxLength' => 80],
+                                    'branch_name' => ['type' => 'string', 'maxLength' => 180],
+                                ],
+                            ],
+                        ],
+                        'categories' => [
+                            'type' => 'array',
+                            'maxItems' => 100,
+                            'items' => [
+                                'type' => 'object',
+                                'additionalProperties' => false,
+                                'required' => ['id', 'name'],
+                                'properties' => [
+                                    'id' => ['type' => 'integer', 'minimum' => 1],
+                                    'name' => ['type' => 'string', 'maxLength' => 180],
+                                ],
+                            ],
+                        ],
+                        'units' => [
+                            'type' => 'array',
+                            'maxItems' => 100,
+                            'items' => [
+                                'type' => 'object',
+                                'additionalProperties' => false,
+                                'required' => ['id', 'code', 'name', 'category', 'dimension', 'symbol', 'ucum_code'],
+                                'properties' => [
+                                    'id' => ['type' => 'integer', 'minimum' => 1],
+                                    'code' => ['type' => 'string', 'maxLength' => 64],
+                                    'name' => ['type' => 'string', 'maxLength' => 120],
+                                    'category' => ['type' => 'string', 'maxLength' => 32],
+                                    'dimension' => ['type' => 'string', 'maxLength' => 32],
+                                    'symbol' => ['type' => 'string', 'maxLength' => 24],
+                                    'ucum_code' => ['type' => 'string', 'maxLength' => 32],
+                                ],
+                            ],
+                        ],
+                    ],
+                ],
+            ],
+            [
                 'key' => 'operations.inventory.read',
                 'version' => '1.0.0',
                 'description' => 'Read a bounded, branch-authorized view of operational inventory balances using the existing operations service.',
@@ -1344,6 +1430,7 @@ final class ActionsToolProvider implements ExecutableAiToolProvider
             'workspace.branch.create' => $this->previewBranchCreation($arguments, $trustedContext),
             'store.catalog.products.read' => $this->previewStoreCatalogProducts($arguments, $trustedContext),
             'store.variants.read' => $this->previewStoreVariants($arguments, $trustedContext),
+            'store.reference_data.read' => $this->previewStoreReferenceData($trustedContext),
             'store.inventory.read', 'operations.inventory.read' => $this->previewWorkspaceInventory($trustedContext),
             'workspace.tax.submissions.read' => $this->previewWorkspaceTaxSubmissions($trustedContext),
             'workspace.payroll.runs.read' => $this->previewWorkspacePayrollRuns($trustedContext),
@@ -1821,6 +1908,18 @@ final class ActionsToolProvider implements ExecutableAiToolProvider
             ],
             'variants' => $variants,
         ];
+    }
+
+    private function previewStoreReferenceData(array $trustedContext): array
+    {
+        [$actor, , $workspace] = $this->trustedModels($trustedContext);
+        $this->assertCurrentWorkspace($workspace);
+        $this->profileAccess->assertSupportsModule($workspace, 'store');
+
+        return $this->storeCatalogExtension->referenceData(
+            (int) $workspace->getKey(),
+            $actor,
+        );
     }
 
     private function previewWorkspaceInventory(array $trustedContext): array
