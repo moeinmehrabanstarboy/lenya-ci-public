@@ -1,15 +1,15 @@
 <?php
 
-namespace App\\Http\\Controllers\\Announcements;
+namespace App\Http\Controllers\Announcements;
 
-use App\\Http\\Controllers\\Controller;
-use App\\Models\\PlatformAnnouncement;
-use Illuminate\\Http\\RedirectResponse;
-use Illuminate\\Http\\Request;
-use Illuminate\\Support\\Facades\\DB;
-use Illuminate\\Support\\Facades\\Schema;
-use Inertia\\Inertia;
-use Inertia\\Response;
+use App\Http\Controllers\Controller;
+use App\Models\PlatformAnnouncement;
+use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Schema;
+use Inertia\Inertia;
+use Inertia\Response;
 
 final class AnnouncementInboxController extends Controller
 {
