@@ -408,3 +408,8 @@ The registered provider source now contains 103 distinct tool keys, of which 62 
 ## Financial category configuration — 2026-12-18
 
 The active income/expense category directory is read-only and `finance.category.create` adds an approval-gated category creation path. The domain service enforces workspace-wide finance management, duplicate-name protection, chart-of-accounts synchronization and audit. Category update/deactivation/delete, ledger posting and financial settlement remain human-operated.
+
+
+## Restaurant dining-table writes — 2026-12-18
+
+The Restaurant floor page now supports approval-gated table update and available/out_of_service transitions in addition to table/area creation. Updates require expected revision and are rejected for occupied/reserved tables or when reservations/orders remain open. Transitions are limited to reversible maintenance availability and rechecked by RestaurantService. No delete, seating, order, reservation or settlement shortcut is exposed.
