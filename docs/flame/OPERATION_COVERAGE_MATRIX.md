@@ -27,7 +27,7 @@ Never create an unrestricted route dispatcher, SQL executor, shell executor, or 
 | Domain | Existing AI capability | Current gap / remaining operation families |
 |---|---|---|
 | AI core, memory, knowledge, voice | Chat, local inference, memory/knowledge APIs, voice, navigation and form-draft discovery | AI configuration, memory/knowledge source management and user-owned data operations need explicit tool contracts; do not expose internal runtime/session endpoints as generic tools. |
-| Navigation and workspace context | 85 allowlisted destinations; private-account signed navigation; branch directory/staff read; branch create/update | Complete the remaining page destinations and workspace settings, archive/restore, invitations, membership/roles, ownership transfers and tenant/workspace switching with explicit confirmation where context changes. |
+| Navigation and workspace context | 86 allowlisted destinations; private-account signed navigation; branch directory/staff read; branch create/update | Complete the remaining page destinations and workspace settings, archive/restore, invitations, membership/roles, ownership transfers and tenant/workspace switching with explicit confirmation where context changes. |
 | Personal finance | Private-conversation summary read with owner-only personal-tenant checks | Account create/update/status; transaction create/category/reversal; budgets; saving goals; recurring rules and occurrence generation; calendar/report exports. These require a personal-scope action lifecycle, not the current workspace-only ToolPermissionGuard. |
 | Business finance and accounting | Workspace financial summary, analytics, budget read, project period report and audit read | Accounts/categories/cost centers; journal and transaction posting/reversal; financial documents; payables/receivables and settlement; bank reconciliation; cheque book/cheque lifecycle, reminders, allocations and reversals. Financial posting remains unavailable until risk and approval semantics are proven. |
 | Shared operations and inventory | Inventory read, catalog-product read, operations inventory read | Party, category, warehouse, unit and product setup/update/status; purchase/sales draft creation; inventory adjustment, same-branch transfer, stocktake and inventory-only purchase returns are exposed. Purchase receipt remains human-operated because the current domain method also creates a draft payable and queues webhook/SMS notifications. Purchase-return tool schema omits refund and ledger fields. Sales posting/returns, POS, cash shifts and movements remain unexposed pending stronger finance, external-side-effect and risk-policy review. |
@@ -259,7 +259,7 @@ ApplicationCapabilityContextProvider contributes the current account/Workspace's
 
 ## Authorized navigation map expansion — 2026-12-18
 
-The page map now contains 74 Workspace destinations and 11 private-account destinations. The additions cover Store orders/customers/suppliers/reports/purchase payments, Operations catalog/parties/cash register/POS, Payroll components/time entries/corrections/contract revisions, and the three vertical report pages. Navigation targets are filtered by workspace permission and active profile; branch pages resolve a branch via the existing vertical access service. A page target is not a data or write capability.
+The page map now contains 75 Workspace destinations and 11 private-account destinations. The additions cover Store orders/customers/suppliers/reports/purchase payments, Operations catalog/parties/cash register/POS, Payroll components/time entries/corrections/contract revisions, and the three vertical report pages. Navigation targets are filtered by workspace permission and active profile; branch pages resolve a branch via the existing vertical access service. A page target is not a data or write capability.
 
 
 ## Operations party directory read — 2026-12-18
@@ -275,3 +275,6 @@ The page map now contains 74 Workspace destinations and 11 private-account desti
 ## Loyalty aggregate overview read — 2026-12-18
 
 `loyalty.overview.read` calls `LoyaltyService::assistantOverview` after the active Workspace/tenant/profile and `operations.view` checks. It returns bounded program, tier, reward, campaign and aggregate analytics only. The underlying service repeats existing membership and WorkspaceWideAccess checks. The model never receives member identity/contact data, individual balances, member number, party/membership IDs or the raw detailed Loyalty dashboard payload. Member pages remain only navigation targets and are not an AI data capability.
+
+
+The 86-destination navigation map now includes the Loyalty dashboard page when the Workspace profile supports Operations and the user has `operations.view`. Individual Loyalty member details remain excluded from assistant data access.
