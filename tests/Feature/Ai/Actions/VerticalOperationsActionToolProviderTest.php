@@ -952,6 +952,62 @@ final class VerticalOperationsActionToolProviderTest extends TestCase
             'revision' => $task['revision'] + 1,
         ]);
     }
+    public function test_gaming_waitlist_readiness_and_station_assignment_require_approval(): void
+    {
+        [$owner, $tenant, $workspace, $branch, $context] = $this->createBusinessContext('gaming_center');
+        $gaming = app(GamingCenterService::class);
+        $stationId = $gaming->createStation((int) $workspace->getKey(), (int) $branch->getKey(), $owner, [
+            'name' => 'ایستگاه صف انتظار',
+            'device_type' => 'playstation',
+            'capacity' => 2,
+            'idempotency_key' => 'gaming-waitlist-station-fixture-0001',
+        ]);
+        $entryId = $gaming->createWaitlistEntry((int) $workspace->getKey(), (int) $branch->getKey(), $owner, [
+            'guest_name' => 'مهمان صف انتظار',
+            'device_type' => 'playstation',
+            'party_size' => 2,
+            'idempotency_key' => 'gaming-waitlist-fixture-0001',
+        ]);
+        $read = app(\App\Ai\Actions\Providers\VerticalOperationsReadToolProvider::class);
+        $lifecycle = app(ActionLifecycleService::class);
+        $records = $read->preview('vertical.records.read', ['module' => 'gaming', 'section' => 'waitlist', 'limit' => 20], $context)['records'];
+        $entry = collect($records)->firstWhere('selector_id', $entryId);
+        $this->assertNotNull($entry);
+        $this->assertArrayNotHasKey('guest_name', $entry);
+
+        $ready = $lifecycle->createPreview('gaming.waitlist.transition', [
+            'entry_id' => $entryId,
+            'expected_revision' => $entry['revision'],
+            'expected_status' => 'waiting',
+            'next_status' => 'ready',
+        ], 'gaming-waitlist-ready-0001', $context);
+        $lifecycle->approve((string) $ready->public_id, (string) $ready->snapshot_hash, $context);
+        $readyResult = $lifecycle->execute((string) $ready->public_id, (string) $ready->snapshot_hash, $context);
+        $this->assertSame('completed', $readyResult->status);
+        $this->assertDatabaseHas('gaming_waitlist_entries', ['id' => $entryId, 'status' => 'ready', 'revision' => $entry['revision'] + 1]);
+
+        $records = $read->preview('vertical.records.read', ['module' => 'gaming', 'section' => 'waitlist', 'limit' => 20], $context)['records'];
+        $entry = collect($records)->firstWhere('selector_id', $entryId);
+        $assign = $lifecycle->createPreview('gaming.waitlist.transition', [
+            'entry_id' => $entryId,
+            'expected_revision' => $entry['revision'],
+            'expected_status' => 'ready',
+            'next_status' => 'assigned',
+            'station_id' => $stationId,
+        ], 'gaming-waitlist-assign-0001', $context);
+        $lifecycle->approve((string) $assign->public_id, (string) $assign->snapshot_hash, $context);
+        $assigned = $lifecycle->execute((string) $assign->public_id, (string) $assign->snapshot_hash, $context);
+        $this->assertSame('completed', $assigned->status);
+        $this->assertDatabaseHas('gaming_waitlist_entries', [
+            'id' => $entryId,
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $workspace->getKey(),
+            'branch_id' => $branch->getKey(),
+            'status' => 'assigned',
+            'station_id' => $stationId,
+            'revision' => $entry['revision'] + 1,
+        ]);
+    }
     public function test_gaming_reservation_confirmation_assigns_compatible_station_only_after_approval(): void
     {
         [$owner, $tenant, $workspace, $branch, $context] = $this->createBusinessContext('gaming_center');
