@@ -45,6 +45,14 @@ final class WorkspaceCostCenterToolProviderTest extends TestCase
             $branch->getKey(),
         );
 
+        $this->assertDatabaseHas('cost_centers', [
+            'id' => $existing->getKey(),
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $workspace->getKey(),
+            'branch_id' => $branch->getKey(),
+            'is_active' => true,
+        ]);
+
         $registry = app(ToolRegistry::class);
         $keys = array_column($registry->availableTo($context), 'key');
         $this->assertContains('finance.cost_centers.read', $keys);
