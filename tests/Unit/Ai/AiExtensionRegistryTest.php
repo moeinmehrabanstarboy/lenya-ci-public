@@ -355,6 +355,7 @@ class AiExtensionRegistryTest extends TestCase
             ->with($user, 11)
             ->andReturn($conversation);
         $this->app->instance(ConversationAccess::class, $access);
+        $this->app->forgetInstance(AiExtensionRegistry::class);
 
         return [
             'request_id' => '11111111-1111-4111-8111-111111111111',
