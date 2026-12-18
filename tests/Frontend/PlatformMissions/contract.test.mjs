@@ -199,3 +199,12 @@ void test('admin proof review cards stay compact until the reviewer opens one', 
     assert.ok(page.includes('مشاهده و بررسی'));
     assert.ok(page.includes('ثبت بررسی'));
 });
+
+
+void test('admin campaign search state follows navigation and a one-time mission defaults to one completion per user', () => {
+    const page = read('resources/js/pages/admin/missions/index.tsx');
+
+    assert.ok(page.includes('useEffect(() =>'));
+    assert.ok(page.includes('setSubmissionSearch(filters.submission_search || \'\')'));
+    assert.ok(page.includes("per_user_limit: '1'"));
+});
