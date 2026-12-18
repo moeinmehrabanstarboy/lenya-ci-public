@@ -184,6 +184,26 @@ class UpdateFinancialAccount
                 }
             }
 
+            if ($sharedAccountId !== null) {
+                $personalWorkspace = $tenant->personalWorkspace()->firstOrFail();
+                $canonicalAccount = FinancialAccount::query()
+                    ->where('tenant_id', $tenant->getKey())
+                    ->where('workspace_id', $personalWorkspace->getKey())
+                    ->whereNull('branch_id')
+                    ->whereKey($sharedAccountId)
+                    ->lockForUpdate()
+                    ->first();
+
+                if (! $canonicalAccount
+                    || (int) $canonicalAccount->shared_account_id !== (int) $canonicalAccount->getKey()
+                    || $canonicalAccount->type !== $type
+                    || $canonicalAccount->currency !== $currency) {
+                    throw ValidationException::withMessages([
+                        'shared_account_id' => 'حساب پیوندخورده باید حساب اصلی فضای شخصی با نوع و واحد پول یکسان باشد.',
+                    ]);
+                }
+            }
+
             $before = [
                 'type' => $lockedAccount->type,
                 'currency' => $lockedAccount->currency,

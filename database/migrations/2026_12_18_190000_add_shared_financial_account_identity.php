@@ -45,7 +45,9 @@ return new class extends Migration
             })
             ->where('source_workspace.type', 'business')
             ->whereNotNull('accounts.institution_name')
+            ->whereRaw("TRIM(accounts.institution_name) <> ''")
             ->whereNotNull('accounts.reference_hint')
+            ->whereRaw("TRIM(accounts.reference_hint) <> ''")
             ->whereNull('accounts.shared_account_id')
             ->get([
                 'accounts.id',

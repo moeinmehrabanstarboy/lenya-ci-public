@@ -2932,6 +2932,7 @@ class RecordAuditEvent
             'branch_id',
             'institution_name',
             'reference_hint',
+            'shared_account_id',
         ];
 
         if (! is_array($fields) || count($fields) > count($allowed)) {

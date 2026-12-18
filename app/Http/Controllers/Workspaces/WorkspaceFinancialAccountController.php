@@ -132,7 +132,8 @@ class WorkspaceFinancialAccountController extends Controller
                     'branchName' => $account->branch?->name,
                     'branchId' => $account->branch_id,
                     'sharedAccountId' => $account->shared_account_id,
-                    'isShared' => $account->shared_account_id !== null,
+                    'isShared' => $account->shared_account_id !== null
+                        && (int) $account->shared_account_id !== (int) $account->getKey(),
                     'isActive' => $account->is_active,
                     'hasTransactions' => $balances->has($account->getKey()),
                     'balance' => DecimalAmount::format($balances->get($account->getKey())),
