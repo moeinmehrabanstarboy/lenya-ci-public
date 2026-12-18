@@ -76,8 +76,8 @@
      * Their own entrance keeps dashboard grids from appearing as one sudden block.
      */
     .lenya-app-content.is-page-entering [data-slot='card'] {
-        animation: lenya-route-page-enter 380ms
-            cubic-bezier(0.2, 0.8, 0.2, 1) both;
+        animation: lenya-route-page-enter 380ms cubic-bezier(0.2, 0.8, 0.2, 1)
+            both;
     }
 
     .lenya-app-content.is-page-entering [data-slot='card']:nth-child(2) {
