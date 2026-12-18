@@ -46,10 +46,45 @@ void test('manual mission evidence accepts bounded encrypted video formats', () 
     );
     const config = read('config/platform_missions.php');
 
-    assert.ok(page.includes('.mp4,.webm,.mov'));
+    assert.ok(page.includes("['.mp4', '.webm', '.mov']"));
+    assert.ok(page.includes("evidenceTypes.includes('image')"));
+    assert.ok(page.includes("evidenceTypes.includes('video')"));
+    assert.ok(page.includes('fileAccept'));
     assert.ok(controller.includes('evidence_video_max_kilobytes'));
     assert.ok(config.includes("'evidence_video_max_kilobytes' => 20480"));
     assert.ok(config.includes("'mp4', 'webm', 'mov'"));
+});
+
+void test('admins can define clear mission steps, evidence prompts and accepted proof channels', () => {
+    const page = read('resources/js/pages/admin/missions/index.tsx');
+    const admin = read('app/Http/Controllers/Growth/PlatformMissionsAdminController.php');
+    const userPage = read('resources/js/pages/missions/index.tsx');
+    const userController = read('app/Http/Controllers/PlatformMissionsController.php');
+
+    assert.ok(page.includes('راهنمای مرحله‌به‌مرحله برای کاربر'));
+    assert.ok(page.includes('عنوان مدرکی که از کاربر می‌خواهید'));
+    assert.ok(page.includes('راهنمای مدرک برای کاربر'));
+    assert.ok(page.includes('EvidenceTypePicker'));
+    assert.ok(admin.includes("'evidence_types.*'"));
+    assert.ok(admin.includes('buildMissionRequirements'));
+    assert.ok(userPage.includes('روش انجام مأموریت'));
+    assert.ok(userPage.includes('mission.requirements?.evidence_title'));
+    assert.ok(userPage.includes('mission.requirements?.evidence_hint'));
+    assert.ok(userController.includes('$acceptedEvidenceTypes'));
+    assert.ok(userController.includes('نوع فایل انتخاب‌شده برای این مأموریت پذیرفته نمی‌شود'));
+});
+
+void test('reward target plan is not hardcoded to Business and is explained to administrators', () => {
+    const admin = read('app/Http/Controllers/Growth/PlatformMissionsAdminController.php');
+    const redemption = read('app/Services/PlatformMissions/RewardRedemptionService.php');
+    const page = read('resources/js/pages/admin/missions/index.tsx');
+
+    assert.ok(admin.includes("where('is_active', true)->whereHas('entitlements')"));
+    assert.ok(!admin.includes("where('code', 'business')"));
+    assert.ok(!admin.includes("$plan->code !== 'business'"));
+    assert.ok(!redemption.includes("$plan->code !== 'business'"));
+    assert.ok(page.includes('پلن هدف سطح امکاناتی است'));
+    assert.ok(page.includes('reward.data.target_plan_id'));
 });
 
 void test('admin mission management remains behind the platform admin middleware', () => {
