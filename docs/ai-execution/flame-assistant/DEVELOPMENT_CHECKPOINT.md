@@ -638,3 +638,13 @@ The focused mission checkpoint is now maintained at \`docs/ai-execution/flame-as
 - Exact-head tests 50188377345, MySQL 50188377630 and security 50188377657 were pending/in progress/queued at the time of this update. Do not treat them as green yet.
 - Current branch remains divergent from development (250 ahead / 374 behind at last comparison). No merge, rebase or PR state change; main untouched.
 - Next: verify exact-head CI, then continue Store sales/purchase reads only after field-level finance/party privacy review; keep high-impact financial actions behind separate explicit controls.
+
+
+## Flame full application intelligence — Store order reads (2026-12-17)
+
+- Code/test SHA: 597b9d6bfbb7cd44b0b7c10f47b992e07d5d4142.
+- Added privacy-safe store.orders.read for up to 50 sales or purchase status summaries, filtered to the authorized workspace and branches. The tool excludes party identities/contact, item prices, totals, payments and financial accounts.
+- Added actual draft sale/purchase integration fixtures and sensitive-field assertions.
+- ActionsToolProvider: 21 definitions (18 read / 3 write); aggregate catalog: 81 source keys / 57 executable writes.
+- The latest exact-head CI for the order-read SHA has not yet been confirmed; do not infer success from preceding commits.
+- Continue on feature/flame-full-application-intelligence only. PR #166 remains Draft/unmerged. Do not modify development or main.
