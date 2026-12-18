@@ -1,7 +1,48 @@
+import { usePage } from '@inertiajs/react';
 import { PwaStatus } from '@/components/pwa/pwa-status';
 import WorkflowReturnBanner from '@/components/workspaces/WorkflowReturnBanner';
 import AppLayoutTemplate from '@/layouts/app/app-sidebar-layout';
 import type { BreadcrumbItem } from '@/types';
+
+const GROWTH_PAGE_BREADCRUMBS: Record<string, BreadcrumbItem[]> = {
+    '/admin/growth': [{ title: 'رشد لنیا', href: '/admin/growth' }],
+    '/admin/growth/content': [
+        { title: 'رشد لنیا', href: '/admin/growth' },
+        { title: 'مدیریت محتوا', href: '/admin/growth/content' },
+    ],
+    '/admin/growth/media': [
+        { title: 'رشد لنیا', href: '/admin/growth' },
+        { title: 'کتابخانه رسانه', href: '/admin/growth/media' },
+    ],
+    '/admin/growth/plans': [
+        { title: 'رشد لنیا', href: '/admin/growth' },
+        { title: 'پلن‌ها و ظرفیت‌ها', href: '/admin/growth/plans' },
+    ],
+    '/admin/growth/leads': [
+        { title: 'رشد لنیا', href: '/admin/growth' },
+        { title: 'مدیریت سرنخ‌ها', href: '/admin/growth/leads' },
+    ],
+    '/admin/growth/campaigns': [
+        { title: 'رشد لنیا', href: '/admin/growth' },
+        { title: 'کمپین‌ها', href: '/admin/growth/campaigns' },
+    ],
+    '/admin/growth/experiments': [
+        { title: 'رشد لنیا', href: '/admin/growth' },
+        { title: 'آزمایش A/B', href: '/admin/growth/experiments' },
+    ],
+    '/admin/growth/demos': [
+        { title: 'رشد لنیا', href: '/admin/growth' },
+        { title: 'مرکز تجربه Agent', href: '/admin/growth/demos' },
+    ],
+    '/admin/growth/industries': [
+        { title: 'رشد لنیا', href: '/admin/growth' },
+        { title: 'صنایع هدف', href: '/admin/growth/industries' },
+    ],
+    '/admin/growth/agent': [
+        { title: 'رشد لنیا', href: '/admin/growth' },
+        { title: 'دستیار بازاریابی', href: '/admin/growth/agent' },
+    ],
+};
 
 export default function AppLayout({
     breadcrumbs = [],
@@ -10,9 +51,16 @@ export default function AppLayout({
     breadcrumbs?: BreadcrumbItem[];
     children: React.ReactNode;
 }) {
+    const { url } = usePage();
+    const pathname = url.split('?')[0].replace(/\/+$/, '') || '/';
+    const resolvedBreadcrumbs =
+        breadcrumbs.length > 0
+            ? breadcrumbs
+            : (GROWTH_PAGE_BREADCRUMBS[pathname] ?? []);
+
     return (
         <>
-            <AppLayoutTemplate breadcrumbs={breadcrumbs}>
+            <AppLayoutTemplate breadcrumbs={resolvedBreadcrumbs}>
                 <WorkflowReturnBanner />
                 {children}
             </AppLayoutTemplate>

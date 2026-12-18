@@ -1,6 +1,5 @@
 import { Head, Link, useForm } from '@inertiajs/react';
 import type { FormEvent } from 'react';
-import AppLayout from '@/layouts/app-layout';
 
 type AvailableModule = { key: string; label: string };
 type PlanConfiguration = {
@@ -245,12 +244,7 @@ function PlanQuotaCard({
 
 export default function GrowthPlans({ plans, availableModules }: Props) {
     return (
-        <AppLayout
-            breadcrumbs={[
-                { title: 'رشد لنیا', href: '/admin/growth' },
-                { title: 'پلن‌ها و ظرفیت‌ها', href: '/admin/growth/plans' },
-            ]}
-        >
+        <>
             <Head title="مدیریت ظرفیت پلن‌ها | Lenya" />
             <div
                 dir="rtl"
@@ -296,6 +290,6 @@ export default function GrowthPlans({ plans, availableModules }: Props) {
                     ))}
                 </section>
             </div>
-        </AppLayout>
+        </>
     );
 }

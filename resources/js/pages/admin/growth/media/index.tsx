@@ -1,5 +1,4 @@
 import { Head, Link, router, useForm } from '@inertiajs/react';
-import AppLayout from '@/layouts/app-layout';
 
 type MediaAsset = {
     id: number;
@@ -85,12 +84,7 @@ export default function GrowthMedia({ assets }: Props) {
     }
 
     return (
-        <AppLayout
-            breadcrumbs={[
-                { title: 'رشد لنیا', href: '/admin/growth' },
-                { title: 'کتابخانه رسانه', href: '/admin/growth/media' },
-            ]}
-        >
+        <>
             <Head title="کتابخانه رسانه | Lenya Growth" />
             <div
                 dir="rtl"
@@ -335,6 +329,6 @@ export default function GrowthMedia({ assets }: Props) {
                     )}
                 </section>
             </div>
-        </AppLayout>
+        </>
     );
 }

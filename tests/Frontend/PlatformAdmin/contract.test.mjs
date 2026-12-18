@@ -59,3 +59,56 @@ void test('the main admin surface is RTL, responsive, and respects reduced motio
     assert.ok(dashboardStyles.includes('prefers-reduced-motion: reduce'));
     assert.ok(!dashboard.includes('<AppLayout'));
 });
+
+void test('platform growth pages reuse the persistent shell without mounting a second sidebar', async () => {
+    const growthPages = [
+        '../../../resources/js/pages/admin/growth/dashboard.tsx',
+        '../../../resources/js/pages/admin/growth/content/index.tsx',
+        '../../../resources/js/pages/admin/growth/media/index.tsx',
+        '../../../resources/js/pages/admin/growth/plans/index.tsx',
+        '../../../resources/js/pages/admin/growth/leads/index.tsx',
+        '../../../resources/js/pages/admin/growth/campaigns/index.tsx',
+        '../../../resources/js/pages/admin/growth/experiments/index.tsx',
+        '../../../resources/js/pages/admin/growth/demos/index.tsx',
+        '../../../resources/js/pages/admin/growth/industries/index.tsx',
+        '../../../resources/js/pages/admin/growth/agent/index.tsx',
+    ];
+    const [pageSources, bootstrap, appLayout] = await Promise.all([
+        Promise.all(growthPages.map((path) => readSource(path))),
+        readSource('../../../resources/js/app.tsx'),
+        readSource('../../../resources/js/layouts/app-layout.tsx'),
+    ]);
+
+    for (const [index, source] of pageSources.entries()) {
+        assert.doesNotMatch(
+            source,
+            /\\bAppLayout\\b/,
+            growthPages[index],
+        );
+    }
+
+    assert.match(
+        bootstrap,
+        /default:\\s*return \\[AppLayout, AssistantShell\\]/,
+    );
+    assert.match(
+        appLayout,
+        /<AppLayoutTemplate breadcrumbs=\\{resolvedBreadcrumbs\\}>/,
+    );
+
+    for (const path of [
+        '/admin/growth',
+        '/admin/growth/content',
+        '/admin/growth/media',
+        '/admin/growth/plans',
+        '/admin/growth/leads',
+        '/admin/growth/campaigns',
+        '/admin/growth/experiments',
+        '/admin/growth/demos',
+        '/admin/growth/industries',
+        '/admin/growth/agent',
+    ]) {
+        assert.ok(appLayout.includes(path), path);
+    }
+});
+

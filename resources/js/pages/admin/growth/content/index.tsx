@@ -1,6 +1,5 @@
 import { Head, Link, router, useForm } from '@inertiajs/react';
 import { useState } from 'react';
-import AppLayout from '@/layouts/app-layout';
 
 type Section = {
     eyebrow?: string;
@@ -480,12 +479,7 @@ export default function GrowthContent({ pages, mediaAssets }: Props) {
         null;
 
     return (
-        <AppLayout
-            breadcrumbs={[
-                { title: 'رشد لنیا', href: '/admin/growth' },
-                { title: 'مدیریت محتوا', href: '/admin/growth/content' },
-            ]}
-        >
+        <>
             <Head title="مدیریت محتوای بازاریابی | Lenya Growth" />
 
             <div
@@ -1138,6 +1132,6 @@ export default function GrowthContent({ pages, mediaAssets }: Props) {
                     </form>
                 )}
             </div>
-        </AppLayout>
+        </>
     );
 }
