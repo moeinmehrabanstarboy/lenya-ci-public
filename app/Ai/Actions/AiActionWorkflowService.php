@@ -248,7 +248,8 @@ final class AiActionWorkflowService
             $lockedWorkflow = $this->workflowQueryForModel($workflow)->lockForUpdate()->firstOrFail();
             $lockedStep = $lockedWorkflow->steps()->whereKey($step->getKey())->lockForUpdate()->firstOrFail();
 
-            if (! in_array($lockedStep->status, ['approved', 'failed'], true)
+            if (! in_array($lockedWorkflow->status, ['awaiting_step_execution', 'failed'], true)
+                || ! in_array($lockedStep->status, ['approved', 'failed'], true)
                 || (int) $lockedWorkflow->current_step_sequence !== (int) $lockedStep->sequence) {
                 throw ValidationException::withMessages([
                     'workflow_step' => 'وضعیت مرحله پیش از اجرا تغییر کرده است.',
@@ -349,35 +350,40 @@ final class AiActionWorkflowService
         $workflow = $this->workflowQuery($actor, $tenant, $workspace)
             ->where('public_id', $workflowPublicId)
             ->firstOrFail();
-        $currentStep = $workflow->steps()
-            ->where('sequence', $workflow->current_step_sequence)
-            ->first();
 
-        if (in_array($workflow->status, ['completed', 'cancelled'], true)) {
-            return $this->present($workflow);
-        }
-
-        if ($currentStep?->status === 'executing') {
-            throw ValidationException::withMessages([
-                'workflow' => 'تا پایان اجرای مرحله جاری، لغو گردش‌کار مجاز نیست.',
-            ]);
-        }
-
-        if ($currentStep?->actionRun
-            && in_array($currentStep->actionRun->status, ['pending_approval', 'approved', 'failed'], true)) {
-            $this->actions()->cancel((string) $currentStep->actionRun->public_id, $trustedContext);
-        }
-
-        DB::transaction(function () use ($workflow, $currentStep, $actor): void {
+        DB::transaction(function () use ($workflow, $actor, $trustedContext): void {
             $locked = $this->workflowQueryForModel($workflow)->lockForUpdate()->firstOrFail();
+
+            if (in_array($locked->status, ['completed', 'cancelled'], true)) {
+                return;
+            }
+
+            $currentStep = $locked->steps()
+                ->where('sequence', $locked->current_step_sequence)
+                ->lockForUpdate()
+                ->first();
+
+            if ($locked->status === 'executing' || $currentStep?->status === 'executing') {
+                throw ValidationException::withMessages([
+                    'workflow' => 'تا پایان اجرای مرحله جاری، لغو گردش‌کار مجاز نیست.',
+                ]);
+            }
+
+            if ($currentStep?->actionRun
+                && in_array($currentStep->actionRun->status, ['pending_approval', 'approved', 'failed'], true)) {
+                $this->actions()->cancel((string) $currentStep->actionRun->public_id, $trustedContext);
+            }
+
             foreach ($locked->steps()->whereIn('status', ['waiting', 'pending_approval', 'approved', 'failed'])->lockForUpdate()->get() as $step) {
                 $step->forceFill(['status' => 'cancelled'])->save();
             }
+
             $locked->forceFill([
                 'status' => 'cancelled',
                 'cancelled_at' => now(),
                 'failure_code' => null,
             ])->save();
+
             $this->recordEvent($locked, $actor, 'workflow.cancelled', [
                 'completed_steps' => (int) $locked->steps()->where('status', 'completed')->count(),
                 'completed_steps_are_not_reversed' => true,
@@ -565,34 +571,49 @@ final class AiActionWorkflowService
         User $actor,
         array $trustedContext,
     ): void {
-        $resolvedArguments = $this->resolveArguments($workflow, $step);
-        $idempotencyKey = hash('sha256', implode(':', [
-            'ai-action-workflow-step',
-            (string) $workflow->public_id,
-            (string) $step->sequence,
-        ]));
-        $action = $this->actions()->createPreview(
-            $step->tool_key,
-            $resolvedArguments,
-            $idempotencyKey,
-            $trustedContext,
-        );
-        $step->forceFill([
-            'status' => 'pending_approval',
-            'action_run_id' => $action->getKey(),
-            'failure_code' => null,
-        ])->save();
-        $workflow->forceFill([
-            'status' => 'awaiting_step_approval',
-            'current_step_sequence' => $step->sequence,
-            'failure_code' => null,
-        ])->save();
-        $this->recordEvent($workflow, $actor, 'step.preview.created', [
-            'step_key' => $step->step_key,
-            'sequence' => (int) $step->sequence,
-            'tool_key' => $step->tool_key,
-            'action_public_id' => (string) $action->public_id,
-        ], $step);
+        DB::transaction(function () use ($workflow, $step, $actor, $trustedContext): void {
+            $lockedWorkflow = $this->workflowQueryForModel($workflow)->lockForUpdate()->firstOrFail();
+            $lockedStep = $lockedWorkflow->steps()->whereKey($step->getKey())->lockForUpdate()->firstOrFail();
+
+            if (! in_array($lockedWorkflow->status, ['preparing', 'failed'], true)
+                || (int) $lockedWorkflow->current_step_sequence !== (int) $lockedStep->sequence
+                || ! in_array($lockedStep->status, ['waiting', 'failed'], true)
+                || $lockedStep->action_run_id !== null) {
+                throw ValidationException::withMessages([
+                    'workflow_step' => 'این مرحله دیگر برای آماده‌سازی پیش‌نمایش در دسترس نیست.',
+                ]);
+            }
+
+            $resolvedArguments = $this->resolveArguments($lockedWorkflow, $lockedStep);
+            $idempotencyKey = hash('sha256', implode(':', [
+                'ai-action-workflow-step',
+                (string) $lockedWorkflow->public_id,
+                (string) $lockedStep->sequence,
+            ]));
+            $action = $this->actions()->createPreview(
+                $lockedStep->tool_key,
+                $resolvedArguments,
+                $idempotencyKey,
+                $trustedContext,
+            );
+
+            $lockedStep->forceFill([
+                'status' => 'pending_approval',
+                'action_run_id' => $action->getKey(),
+                'failure_code' => null,
+            ])->save();
+            $lockedWorkflow->forceFill([
+                'status' => 'awaiting_step_approval',
+                'current_step_sequence' => $lockedStep->sequence,
+                'failure_code' => null,
+            ])->save();
+            $this->recordEvent($lockedWorkflow, $actor, 'step.preview.created', [
+                'step_key' => $lockedStep->step_key,
+                'sequence' => (int) $lockedStep->sequence,
+                'tool_key' => $lockedStep->tool_key,
+                'action_public_id' => (string) $action->public_id,
+            ], $lockedStep);
+        }, 3);
     }
 
     private function resolveArguments(AiActionWorkflow $workflow, AiActionWorkflowStep $step): array
@@ -635,7 +656,9 @@ final class AiActionWorkflowService
             $lockedWorkflow = $this->workflowQueryForModel($workflow)->lockForUpdate()->firstOrFail();
             $lockedStep = $lockedWorkflow->steps()->whereKey($step->getKey())->lockForUpdate()->firstOrFail();
 
-            if ($lockedStep->status === 'completed') {
+            if ($lockedWorkflow->status !== 'executing'
+                || (int) $lockedWorkflow->current_step_sequence !== (int) $lockedStep->sequence
+                || $lockedStep->status !== 'executing') {
                 return;
             }
 
@@ -725,18 +748,40 @@ final class AiActionWorkflowService
             return;
         }
 
-        DB::transaction(function () use ($workflow, $step, $actor, $mapped, $action): void {
+        DB::transaction(function () use ($workflow, $step, $actor): void {
             $lockedWorkflow = $this->workflowQueryForModel($workflow)->lockForUpdate()->firstOrFail();
             $lockedStep = $lockedWorkflow->steps()->whereKey($step->getKey())->lockForUpdate()->firstOrFail();
-            $lockedStep->forceFill(['status' => $mapped['step']])->save();
+
+            if ($lockedWorkflow->status !== 'executing'
+                || $lockedStep->status !== 'executing'
+                || (int) $lockedWorkflow->current_step_sequence !== (int) $lockedStep->sequence) {
+                return;
+            }
+
+            $currentAction = $lockedStep->actionRun;
+            if (! $currentAction) {
+                return;
+            }
+
+            $currentMapping = match ($currentAction->status) {
+                'approved' => ['step' => 'approved', 'workflow' => 'awaiting_step_execution'],
+                'pending_approval' => ['step' => 'pending_approval', 'workflow' => 'awaiting_step_approval'],
+                'failed', 'cancelled', 'expired' => ['step' => 'failed', 'workflow' => 'failed'],
+                default => null,
+            };
+            if ($currentMapping === null) {
+                return;
+            }
+
+            $lockedStep->forceFill(['status' => $currentMapping['step']])->save();
             $lockedWorkflow->forceFill([
-                'status' => $mapped['workflow'],
-                'failure_code' => $mapped['workflow'] === 'failed' ? 'interrupted_step_failed' : null,
+                'status' => $currentMapping['workflow'],
+                'failure_code' => $currentMapping['workflow'] === 'failed' ? 'interrupted_step_failed' : null,
             ])->save();
             $this->recordEvent($lockedWorkflow, $actor, 'workflow.reconciled', [
                 'step_key' => $lockedStep->step_key,
                 'sequence' => (int) $lockedStep->sequence,
-                'action_status' => $action->status,
+                'action_status' => $currentAction->status,
             ], $lockedStep);
         }, 3);
     }

@@ -88,12 +88,12 @@ return new class extends Migration
             $table->timestamp('created_at');
 
             $table->foreign(['tenant_id', 'workspace_id', 'workflow_id'], 'ai_action_workflow_events_workflow_fk')
-                ->references(['tenant_id', 'workspace_id', 'id'])->on('ai_action_workflows')->cascadeOnDelete();
+                ->references(['tenant_id', 'workspace_id', 'id'])->on('ai_action_workflows')->restrictOnDelete();
             $table->foreign(
                 ['tenant_id', 'workspace_id', 'workflow_id', 'workflow_step_id'],
                 'ai_action_workflow_events_step_fk',
             )->references(['tenant_id', 'workspace_id', 'workflow_id', 'id'])
-                ->on('ai_action_workflow_steps')->cascadeOnDelete();
+                ->on('ai_action_workflow_steps')->restrictOnDelete();
             $table->index(
                 ['tenant_id', 'workspace_id', 'workflow_id', 'created_at'],
                 'ai_action_workflow_events_scope_index',
