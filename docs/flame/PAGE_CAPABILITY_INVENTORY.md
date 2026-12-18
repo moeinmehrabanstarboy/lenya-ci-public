@@ -536,3 +536,8 @@ The Restaurant menu page now has approval-gated reversible state transitions for
 ## Restaurant menu modifier attachment coverage — 2026-12-18
 
 The Restaurant menu page supports attaching an active modifier group to a menu item through an approval-gated operation. Both item and group selectors come from bounded read sections; the domain service checks ownership, active state, duplicate attachment and audit. Detach/delete remain unavailable.
+
+
+## Restaurant kitchen order page coverage — 2026-12-18
+
+The Restaurant order/kitchen page now exposes bounded order selectors, current status and revision. Flame can progress orders through submitted → confirmed → preparing → ready after explicit approval. It cannot complete/cancel orders or trigger inventory consumption/release or settlement/payment.
