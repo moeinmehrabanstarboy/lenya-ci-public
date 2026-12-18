@@ -20,7 +20,6 @@ final class WorkspaceBranchReportReadToolProvider implements ExecutableAiToolPro
     private const KEY = 'workspace.branch.reports.read';
 
     public function __construct(
-        private readonly BuildOrganizationBranchReport $reports,
         private readonly CurrentTenant $currentTenant,
         private readonly CurrentWorkspace $currentWorkspace,
         private readonly WorkspacePermission $permissions,
@@ -209,7 +208,7 @@ final class WorkspaceBranchReportReadToolProvider implements ExecutableAiToolPro
             $filters['status'] = $arguments['status'];
         }
 
-        $report = $this->reports->execute($workspace, $actor, $filters);
+        $report = app(BuildOrganizationBranchReport::class)->execute($workspace, $actor, $filters);
         $summary = $report['summary'];
         $canViewFinancials = ($report['canViewFinancials'] ?? false) === true;
         $branchesPaginator = $report['branches'];
