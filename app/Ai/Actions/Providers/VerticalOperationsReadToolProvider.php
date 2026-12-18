@@ -130,6 +130,29 @@ final class VerticalOperationsReadToolProvider implements AiToolProvider
             ];
         }
 
+        if (isset($availableModules['hospitality'])) {
+            $definitions[] = [
+                'key' => 'hospitality.availability.read',
+                'description' => 'Check room availability for an exact stay window in an authorized Hospitality branch. Maximum stay: 31 nights. Returns room-type availability counts and matching rates; nightly prices are included only when finance.view is authorized. Availability is a point-in-time read, not a reservation or guarantee; the reservation service must recheck before any booking.',
+                'operation' => 'read',
+                'requires_approval' => false,
+                'parameters' => [
+                    'type' => 'object',
+                    'additionalProperties' => false,
+                    'required' => ['arrival_date', 'departure_date', 'guest_count'],
+                    'properties' => [
+                        'arrival_date' => ['type' => 'string', 'format' => 'date'],
+                        'departure_date' => ['type' => 'string', 'format' => 'date'],
+                        'guest_count' => ['type' => 'integer', 'minimum' => 1, 'maximum' => 20],
+                        'room_type_id' => ['type' => 'integer', 'minimum' => 1, 'description' => 'Optional model-only selector from the active branch room_types read.'],
+                        'branch_name' => ['type' => 'string', 'minLength' => 1, 'maxLength' => 150],
+                        'branch_city' => ['type' => 'string', 'maxLength' => 100],
+                        'branch_province' => ['type' => 'string', 'maxLength' => 100],
+                    ],
+                ],
+            ];
+        }
+
         if (isset($availableModules['gaming'])) {
             $workspaceRole = DB::table('workspace_user')
                 ->where('tenant_id', $this->tenantContext->id())
@@ -228,6 +251,10 @@ final class VerticalOperationsReadToolProvider implements AiToolProvider
             return $this->previewRecords($arguments, $trustedContext);
         }
 
+        if ($toolKey === 'hospitality.availability.read') {
+            return $this->previewHospitalityAvailability($arguments, $trustedContext);
+        }
+
         if ($toolKey === 'gaming.reports.read') {
             return $this->previewGamingReports($arguments, $trustedContext);
         }
@@ -300,6 +327,164 @@ final class VerticalOperationsReadToolProvider implements AiToolProvider
      * @param  array<string, mixed>  $trustedContext
      * @return array{0: User, 1: Tenant, 2: Workspace}|null
      */
+    /**
+     * @param array<string, mixed> $arguments
+     * @param array<string, mixed> $trustedContext
+     * @return array<string, mixed>
+     */
+    private function previewHospitalityAvailability(array $arguments, array $trustedContext): array
+    {
+        $allowed = [
+            'arrival_date', 'departure_date', 'guest_count', 'room_type_id',
+            ...self::BRANCH_ARGUMENTS,
+        ];
+        foreach (array_keys($arguments) as $key) {
+            if (! is_string($key) || ! in_array($key, $allowed, true)) {
+                throw ValidationException::withMessages([
+                    'arguments' => 'فقط تاریخ اقامت، تعداد مهمان، نوع اتاق و فیلترهای شعبه مجاز هستند.',
+                ]);
+            }
+        }
+
+        $arrival = $arguments['arrival_date'] ?? null;
+        $departure = $arguments['departure_date'] ?? null;
+        $guestCount = $arguments['guest_count'] ?? null;
+        if (! is_string($arrival) || ! is_string($departure)
+            || preg_match('/^\\d{4}-\\d{2}-\\d{2}$/D', $arrival) !== 1
+            || preg_match('/^\\d{4}-\\d{2}-\\d{2}$/D', $departure) !== 1) {
+            throw ValidationException::withMessages([
+                'arrival_date' => 'تاریخ ورود و خروج باید با قالب YYYY-MM-DD ارسال شوند.',
+            ]);
+        }
+
+        try {
+            $arrivalDate = CarbonImmutable::createFromFormat('!Y-m-d', $arrival);
+            $departureDate = CarbonImmutable::createFromFormat('!Y-m-d', $departure);
+        } catch (\\Throwable) {
+            $arrivalDate = null;
+            $departureDate = null;
+        }
+        if (! $arrivalDate || ! $departureDate
+            || $arrivalDate->format('Y-m-d') !== $arrival
+            || $departureDate->format('Y-m-d') !== $departure
+            || $departureDate->lessThanOrEqualTo($arrivalDate)
+            || $arrivalDate->diffInDays($departureDate) > 31) {
+            throw ValidationException::withMessages([
+                'departure_date' => 'بازه اقامت باید معتبر، غیرمعکوس و حداکثر ۳۱ شب باشد.',
+            ]);
+        }
+        if (! is_int($guestCount) || $guestCount < 1 || $guestCount > 20) {
+            throw ValidationException::withMessages([
+                'guest_count' => 'تعداد مهمان باید عددی صحیح بین ۱ تا ۲۰ باشد.',
+            ]);
+        }
+
+        $roomTypeId = $arguments['room_type_id'] ?? null;
+        if ($roomTypeId !== null && (! is_int($roomTypeId) || $roomTypeId < 1)) {
+            throw ValidationException::withMessages([
+                'room_type_id' => 'انتخاب نوع اتاق معتبر نیست.',
+            ]);
+        }
+
+        $branchName = $arguments['branch_name'] ?? null;
+        $branchCity = $arguments['branch_city'] ?? null;
+        $branchProvince = $arguments['branch_province'] ?? null;
+        foreach ([
+            'branch_name' => [$branchName, 150],
+            'branch_city' => [$branchCity, 100],
+            'branch_province' => [$branchProvince, 100],
+        ] as $field => [$value, $maximum]) {
+            if ($value !== null && (! is_string($value) || trim($value) === '' || mb_strlen($value) > $maximum)) {
+                throw ValidationException::withMessages([
+                    $field => 'مقدار فیلتر شعبه معتبر نیست.',
+                ]);
+            }
+        }
+        if (($branchCity !== null || $branchProvince !== null) && $branchName === null) {
+            throw ValidationException::withMessages([
+                'branch_name' => 'برای استفاده از شهر یا استان، نام دقیق شعبه را نیز وارد کنید.',
+            ]);
+        }
+
+        [$actor, $tenant, $workspace] = $this->workspaceScopeOrFail($trustedContext);
+        $this->profileAccess->assertSupportsModule($workspace, 'hospitality');
+        $branchId = $this->resolveBranchId(
+            'hospitality',
+            (int) $tenant->getKey(),
+            (int) $workspace->getKey(),
+            $actor,
+            $branchName,
+            $branchCity,
+            $branchProvince,
+        );
+
+        $availability = $this->hospitality->availability(
+            (int) $workspace->getKey(),
+            $branchId,
+            $actor,
+            $arrival,
+            $departure,
+            $guestCount,
+            $roomTypeId,
+        );
+
+        $workspaceRole = DB::table('workspace_user')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('user_id', $actor->getKey())
+            ->where('status', 'active')
+            ->value('role');
+        $canViewRates = $workspaceRole !== null
+            && $this->permissions->allows((string) $workspaceRole, 'finance.view', (int) $workspace->getKey());
+
+        $rooms = collect($availability['rooms'] ?? []);
+        $roomTypes = $rooms
+            ->groupBy(static fn (array $room): int => (int) ($room['roomTypeId'] ?? 0))
+            ->take(30)
+            ->map(function (Collection $typeRooms): array use ($canViewRates) {
+                $first = $typeRooms->first() ?? [];
+                $rates = $typeRooms
+                    ->flatMap(static fn (array $room) => collect($room['rates'] ?? []))
+                    ->unique(static fn (array $rate): string => (string) ($rate['id'] ?? ''))
+                    ->take(5)
+                    ->map(static function (array $rate) use ($canViewRates): array {
+                        $item = [
+                            'name' => mb_substr((string) ($rate['name'] ?? ''), 0, 100, 'UTF-8'),
+                            'minimum_nights' => max(1, (int) ($rate['minimumNights'] ?? 1)),
+                            'maximum_occupancy' => max(1, (int) ($rate['maxOccupancy'] ?? 1)),
+                        ];
+                        if ($canViewRates) {
+                            $item['nightly_rate'] = (string) ($rate['nightlyRate'] ?? '0.0000');
+                            $item['currency'] = strtoupper(mb_substr((string) ($rate['currency'] ?? ''), 0, 3, 'UTF-8'));
+                        }
+
+                        return $item;
+                    })->values()->all();
+
+                return [
+                    'room_type_name' => mb_substr((string) ($first['roomTypeName'] ?? ''), 0, 120, 'UTF-8'),
+                    'room_capacity' => max(0, (int) ($first['capacity'] ?? 0)),
+                    'available_rooms' => $typeRooms->count(),
+                    'rates' => $rates,
+                ];
+            })->values()->all();
+
+        return [
+            'module' => 'hospitality',
+            'branch_name' => (string) data_get($availability, 'branch.name', ''),
+            'arrival_date' => (string) ($availability['arrivalDate'] ?? $arrival),
+            'departure_date' => (string) ($availability['departureDate'] ?? $departure),
+            'nights' => max(0, (int) ($availability['nights'] ?? 0)),
+            'guest_count' => $guestCount,
+            'room_types' => $roomTypes,
+            'available_room_count' => $rooms->count(),
+            'rates_include_amounts' => $canViewRates,
+            'availability_is_snapshot' => true,
+            'notice' => 'این نتیجه فقط وضعیت ظرفیت در لحظه خواندن است؛ هنگام ثبت رزرو، ظرفیت و تعرفه دوباره در سرویس اصلی بررسی می‌شوند.',
+            'privacy' => 'Guest identities, contacts, room numbers, internal selectors and booking/payment records are not returned.',
+        ];
+    }
+
     /**
      * @param  array<string, mixed>  $arguments
      * @param  array<string, mixed>  $trustedContext
