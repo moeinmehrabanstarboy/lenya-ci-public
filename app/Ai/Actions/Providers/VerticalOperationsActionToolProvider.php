@@ -49,6 +49,7 @@ final class VerticalOperationsActionToolProvider implements ExecutableAiToolProv
         'restaurant.reservation.create' => ['module' => 'restaurant', 'permission' => 'restaurant.manage', 'service' => 'restaurant', 'title' => 'ایجاد رزرو رستوران'],
         'gaming.reservation.create' => ['module' => 'gaming', 'permission' => 'gaming.manage', 'service' => 'gaming', 'title' => 'ایجاد رزرو مرکز بازی'],
         'gaming.reservation.confirm' => ['module' => 'gaming', 'permission' => 'gaming.manage', 'service' => 'gaming', 'title' => 'تأیید رزرو و تخصیص ایستگاه'],
+        'gaming.waitlist.transition' => ['module' => 'gaming', 'permission' => 'gaming.manage', 'service' => 'gaming', 'title' => 'آماده‌سازی و تخصیص نوبت صف انتظار'],
         'restaurant.waitlist.create' => ['module' => 'restaurant', 'permission' => 'restaurant.manage', 'service' => 'restaurant', 'title' => 'افزودن مهمان به صف انتظار رستوران'],
         'gaming.waitlist.create' => ['module' => 'gaming', 'permission' => 'gaming.manage', 'service' => 'gaming', 'title' => 'افزودن بازیکن به صف انتظار'],
         'hospitality.housekeeping.task.transition' => ['module' => 'hospitality', 'permission' => 'hospitality.manage', 'service' => 'hospitality', 'title' => 'تغییر وضعیت وظیفه خانه‌داری'],
@@ -152,6 +153,7 @@ final class VerticalOperationsActionToolProvider implements ExecutableAiToolProv
             'restaurant.order.kitchen.transition' => $this->restaurantOrderKitchenPreviewSubject($tenant, $workspace, $branchId, $arguments),
             'gaming.tariff.create' => (string) $arguments['name'],
             'gaming.reservation.confirm' => $this->gamingReservationConfirmPreviewSubject($tenant, $workspace, $branchId, $arguments),
+            'gaming.waitlist.transition' => $this->gamingWaitlistTransitionPreviewSubject($tenant, $workspace, $branchId, $arguments),
             'gaming.tariff.update' => $this->gamingTariffPreviewSubject($tenant, $workspace, $branchId, $arguments),
             'gaming.tariff.status.set' => $this->gamingTariffPreviewSubject($tenant, $workspace, $branchId, $arguments),
             'gaming.time_package.create' => (string) $arguments['name'],
@@ -322,6 +324,11 @@ final class VerticalOperationsActionToolProvider implements ExecutableAiToolProv
             'gaming.catalog_service.create' => $this->gaming->createCatalogService($workspaceId, $branchId, $actor, [...$arguments, 'idempotency_key' => $key]),
             'restaurant.reservation.create' => $this->restaurant->createReservation($workspaceId, $branchId, $actor, [...$arguments, 'idempotency_key' => $key]),
             'gaming.reservation.create' => $this->gaming->createReservation($workspaceId, $branchId, $actor, [...$arguments, 'idempotency_key' => $key]),
+            'gaming.waitlist.transition' => (function () use ($workspaceId, $branchId, $actor, $arguments, $key): int {
+                $this->gaming->transitionWaitlistEntry($workspaceId, $branchId, (int) $arguments['entry_id'], $actor, (int) $arguments['expected_revision'], (string) $arguments['next_status'], isset($arguments['station_id']) ? (int) $arguments['station_id'] : null, null, $key);
+
+                return (int) $arguments['entry_id'];
+            })(),
             'gaming.reservation.confirm' => (function () use ($workspaceId, $branchId, $actor, $arguments, $key): int {
                 $this->gaming->confirmReservation($workspaceId, $branchId, (int) $arguments['reservation_id'], $actor, (int) $arguments['expected_revision'], (int) $arguments['station_id'], $key);
 
@@ -376,6 +383,7 @@ final class VerticalOperationsActionToolProvider implements ExecutableAiToolProv
             'restaurant.reservation.create' => 'رزرو رستوران شماره '.(int) $recordId,
             'gaming.reservation.create' => 'رزرو مرکز بازی شماره '.(int) $recordId,
             'gaming.reservation.confirm' => 'رزرو مرکز بازی',
+            'gaming.waitlist.transition' => 'نوبت صف انتظار',
             'restaurant.waitlist.create' => 'درخواست صف انتظار رستوران شماره '.(int) $recordId,
             'gaming.waitlist.create' => 'درخواست صف انتظار بازی شماره '.(int) $recordId,
             'hospitality.housekeeping.task.transition' => 'وظیفه خانه‌داری شماره '.(int) $recordId,
@@ -395,6 +403,38 @@ final class VerticalOperationsActionToolProvider implements ExecutableAiToolProv
 
 
 
+    private function gamingWaitlistTransitionPreviewSubject(Tenant $tenant, Workspace $workspace, int $branchId, array $arguments): string
+    {
+        $entry = DB::table('gaming_waitlist_entries')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('branch_id', $branchId)
+            ->where('id', (int) ($arguments['entry_id'] ?? 0))
+            ->first();
+        if (! $entry || (int) $entry->revision !== (int) ($arguments['expected_revision'] ?? 0) || (string) $entry->status !== (string) ($arguments['expected_status'] ?? '')) {
+            throw ValidationException::withMessages(['expected_revision' => 'نوبت صف انتظار تغییر کرده است یا در شعبه فعال وجود ندارد.']);
+        }
+        $allowed = ['waiting' => ['ready'], 'ready' => ['assigned']];
+        $next = (string) ($arguments['next_status'] ?? '');
+        if (! in_array($next, $allowed[(string) $entry->status] ?? [], true)) {
+            throw ValidationException::withMessages(['next_status' => 'فقط آماده‌سازی یا تخصیص نوبت مجاز است؛ لغو باید توسط کاربر انجام شود.']);
+        }
+        if ($next === 'assigned') {
+            $station = DB::table('gaming_stations')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->where('branch_id', $branchId)
+                ->where('id', (int) ($arguments['station_id'] ?? 0))
+                ->first();
+            if (! $station || $station->status !== 'available' || $station->device_type !== $entry->device_type || (int) $station->capacity < (int) $entry->party_size) {
+                throw ValidationException::withMessages(['station_id' => 'ایستگاه آزاد و سازگار با نوبت انتخاب نشده است.']);
+            }
+        } elseif (isset($arguments['station_id'])) {
+            throw ValidationException::withMessages(['station_id' => 'ایستگاه فقط هنگام تخصیص نوبت ارسال می‌شود.']);
+        }
+
+        return 'نوبت صف انتظار';
+    }
     private function gamingReservationConfirmPreviewSubject(Tenant $tenant, Workspace $workspace, int $branchId, array $arguments): string
     {
         $reservation = DB::table('gaming_reservations')
@@ -777,6 +817,16 @@ final class VerticalOperationsActionToolProvider implements ExecutableAiToolProv
                 'properties' => [
                     'reservation_id' => ['type' => 'integer', 'minimum' => 1],
                     'expected_revision' => ['type' => 'integer', 'minimum' => 1],
+                    'station_id' => ['type' => 'integer', 'minimum' => 1],
+                ],
+            ],
+            'gaming.waitlist.transition' => [
+                'required' => ['entry_id', 'expected_revision', 'expected_status', 'next_status'],
+                'properties' => [
+                    'entry_id' => ['type' => 'integer', 'minimum' => 1],
+                    'expected_revision' => ['type' => 'integer', 'minimum' => 1],
+                    'expected_status' => ['type' => 'string', 'enum' => ['waiting', 'ready']],
+                    'next_status' => ['type' => 'string', 'enum' => ['ready', 'assigned']],
                     'station_id' => ['type' => 'integer', 'minimum' => 1],
                 ],
             ],
