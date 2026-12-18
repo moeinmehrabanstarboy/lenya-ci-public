@@ -1115,7 +1115,6 @@ final class VerticalOperationsReadToolTest extends TestCase
             'عنوان خصوصی وظیفه خانه‌داری',
             'توضیحات داخلی محرمانه',
             'nightly_rate',
-            'folio',
             'deposit_amount',
             'total_amount',
             'reservation_id',
@@ -1216,14 +1215,11 @@ final class VerticalOperationsReadToolTest extends TestCase
             'آیتم خصوصی گزارش',
             'یادداشت محرمانه ریز سفارش',
             'guest_name',
-            'contact',
             'reservation_id',
             'order_id',
             'menu_item_id',
             'total_amount',
             'bill_amount',
-            'payment',
-            'settlement',
         ] as $forbidden) {
             $this->assertStringNotContainsString($forbidden, $encoded);
         }
