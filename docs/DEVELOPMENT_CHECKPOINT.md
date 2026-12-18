@@ -710,3 +710,9 @@
 - No local WAMP connection was available. The admin account has NOT been created in the user's local database yet; it will be created only when the user pulls development and runs the setup command interactively. No local browser smoke test has been performed.
 - Next: user pulls development, runs php artisan lenya:setup-platform-admin and enters the requested initial password at the hidden prompt, then opens /admin. If local verification fails, inspect the exact command output without requesting the password.
 - Development HEAD at checkpoint time: 6a6031eed56095d967b5a66a0b179e6005639245. Main was rechecked at 0339f608ea3055254128e7008210a1311838a14d and remains unchanged. No merge is performed or authorized.
+
+### Modal keyboard focus boundary refinement
+
+- The modal now wraps reverse keyboard traversal as well as forward traversal when focus starts on the dialog surface, so Shift+Tab cannot escape to elements behind the overlay.
+- The Persian calendar contract test asserts this reverse-focus boundary alongside the modal/date-field contract.
+- Frontend formatter succeeded on the preceding code head; full test, MySQL and security workflows were still pending/in progress at the last poll. This refinement requires fresh exact-head CI validation.

@@ -240,6 +240,10 @@ await test('cheque issue and due dates use a centered, dimmed Persian calendar m
     );
     assert.doesNotMatch(timeField, /calendarPresentation/);
     assert.match(dateField, /calendarPresentation = 'popover'/);
+    assert.match(
+        picker,
+        /event\.shiftKey &&\s*\(document\.activeElement === first \|\|\s*document\.activeElement === dialogRef\.current\)/,
+    );
     assert.equal(
         (cheques.match(/calendarPresentation="modal"/g) ?? []).length,
         2,
