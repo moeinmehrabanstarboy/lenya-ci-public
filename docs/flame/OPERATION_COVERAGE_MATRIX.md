@@ -343,3 +343,8 @@ The personal-finance Accounts, Transactions, Budgets, Goals and Recurring pages 
 ## Personal finance calendar page read — 2026-12-18
 
 The Personal Finance Calendar page now has `personal.finance.calendar.read`, an owner-only private-conversation read of the current Solar Hijri month. Transaction, savings-goal and budget-boundary events are individually bounded and the combined output is capped at 300 events. The tool excludes internal IDs and account/payment references; it does not create, modify or post any financial record. The Calendar page remains read-only for Flame; the separate personal-scope write lifecycle is still required for mutations.
+
+
+## Personal finance calendar page read and regression coverage — 2026-12-18
+
+The owner-scoped `personal.finance.calendar.read` tool covers the Calendar page's current Solar Hijri month. It returns a bounded set of posted transaction events, active savings-goal deadlines and budget boundaries (100 per source, 300 combined), and excludes internal IDs/account selectors/payment references. `PersonalFinancePageReadToolTest` now covers private-only tool discovery, owner scoping, bounded read-only output and Tenant-context restoration. The tests are added but deliberately not executed until final verification.
