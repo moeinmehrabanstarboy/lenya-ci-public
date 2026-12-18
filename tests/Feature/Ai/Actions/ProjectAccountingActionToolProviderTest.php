@@ -40,6 +40,13 @@ final class ProjectAccountingActionToolProviderTest extends TestCase
         $this->assertSame([
             'projects.daily_log.create',
             'projects.stage.create',
+            'projects.stage.update',
+            'projects.wbs.revision.create',
+            'projects.wbs.revision.approve',
+            'projects.wbs.revision.cancel',
+            'projects.progress_report.submit',
+            'projects.progress_report.approve',
+            'projects.progress_report.reject',
             'projects.contract.draft.create',
         ], $keys);
         $registryKeys = array_column(app(ToolRegistry::class)->availableTo($context), 'key');
@@ -82,6 +89,197 @@ final class ProjectAccountingActionToolProviderTest extends TestCase
         $this->assertSame(0, DB::table('ai_action_runs')->where('tenant_id', $tenant->getKey())->where('workspace_id', $workspace->getKey())->count());
     }
 
+    public function test_wbs_and_progress_report_lifecycle_is_previewed_approved_and_idempotent(): void
+    {
+        [$owner, $tenant, $workspace, $context] = $this->createContractingContext();
+        $projects = app(ProjectAccountingService::class);
+        $currency = strtoupper((string) DB::table('organizations')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->value('currency'));
+        $projectId = $projects->createProject($workspace->getKey(), $owner, [
+            'title' => 'پروژه چرخه ساختار و پیشرفت',
+            'budget_amount' => '0.0000',
+            'currency' => $currency,
+            'idempotency_key' => 'ai-project-progress-setup-0001',
+        ]);
+        $projects->createStage($workspace->getKey(), $projectId, $owner, [
+            'title' => 'مرحله نهایی',
+            'weight_percent' => '100',
+            'budget_amount' => '125.0000',
+            'idempotency_key' => 'ai-project-progress-stage-0001',
+        ]);
+        $draftRevisionId = (int) DB::table('project_accounting_wbs_revisions')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('project_id', $projectId)
+            ->where('status', 'draft')
+            ->value('id');
+        $actions = app(ActionLifecycleService::class);
+
+        $wbsApproval = $actions->createPreview(
+            'projects.wbs.revision.approve',
+            ['project_id' => $projectId, 'revision_id' => $draftRevisionId],
+            'ai-project-wbs-approve-action-0001',
+            $context,
+        );
+        $this->assertSame('pending_approval', $wbsApproval->status);
+        $actions->approve($wbsApproval->public_id, $wbsApproval->snapshot_hash, $context);
+        $wbsCompleted = $actions->execute($wbsApproval->public_id, $wbsApproval->snapshot_hash, $context);
+        $this->assertSame('approved', $wbsCompleted->result['status']);
+        $this->assertDatabaseHas('project_accounting_wbs_revisions', [
+            'id' => $draftRevisionId,
+            'status' => 'approved',
+            'approved_by' => $owner->getKey(),
+        ]);
+
+        $revisionPreview = $actions->createPreview(
+            'projects.wbs.revision.create',
+            ['project_id' => $projectId, 'reason' => 'اصلاح برنامه اجرایی'],
+            'ai-project-wbs-revision-action-0001',
+            $context,
+        );
+        $this->assertSame('pending_approval', $revisionPreview->status);
+        $this->assertSame(0, DB::table('project_accounting_wbs_revisions')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('project_id', $projectId)
+            ->where('status', 'draft')
+            ->count());
+        $actions->approve($revisionPreview->public_id, $revisionPreview->snapshot_hash, $context);
+        $revisionCompleted = $actions->execute($revisionPreview->public_id, $revisionPreview->snapshot_hash, $context);
+        $this->assertSame('draft_created', $revisionCompleted->result['status']);
+        $newRevisionId = (int) $revisionCompleted->result['record_id'];
+        $clonedStageId = (int) DB::table('project_accounting_stages')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('wbs_revision_id', $newRevisionId)
+            ->value('id');
+        $this->assertGreaterThan(0, $clonedStageId);
+
+        $stageUpdate = $actions->createPreview(
+            'projects.stage.update',
+            ['project_id' => $projectId, 'stage_id' => $clonedStageId, 'title' => 'مرحله نهایی اصلاح‌شده'],
+            'ai-project-stage-update-action-0001',
+            $context,
+        );
+        $actions->approve($stageUpdate->public_id, $stageUpdate->snapshot_hash, $context);
+        $stageUpdated = $actions->execute($stageUpdate->public_id, $stageUpdate->snapshot_hash, $context);
+        $this->assertSame('updated', $stageUpdated->result['status']);
+        $this->assertDatabaseHas('project_accounting_stages', [
+            'id' => $clonedStageId,
+            'title' => 'مرحله نهایی اصلاح‌شده',
+            'weight_percent' => '100.0000',
+            'budget_amount' => '125.0000',
+            'status' => 'draft',
+        ]);
+
+        $newWbsApproval = $actions->createPreview(
+            'projects.wbs.revision.approve',
+            ['project_id' => $projectId, 'revision_id' => $newRevisionId],
+            'ai-project-wbs-approve-action-0002',
+            $context,
+        );
+        $actions->approve($newWbsApproval->public_id, $newWbsApproval->snapshot_hash, $context);
+        $actions->execute($newWbsApproval->public_id, $newWbsApproval->snapshot_hash, $context);
+
+        $reportArguments = [
+            'project_id' => $projectId,
+            'period_start' => today()->toDateString(),
+            'period_end' => today()->addDays(6)->toDateString(),
+            'summary' => 'گزارش پیشرفت هفتگی',
+            'items' => [[
+                'stage_id' => $clonedStageId,
+                'physical_progress_percent' => '25',
+                'financial_progress_percent' => '20',
+                'notes' => 'پیشرفت مرحله در بازه گزارش',
+            ]],
+        ];
+        $reportPreview = $actions->createPreview(
+            'projects.progress_report.submit',
+            $reportArguments,
+            'ai-project-progress-submit-action-0001',
+            $context,
+        );
+        $this->assertSame('pending_approval', $reportPreview->status);
+        $this->assertSame(0, DB::table('project_accounting_progress_reports')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('project_id', $projectId)
+            ->count());
+        $actions->approve($reportPreview->public_id, $reportPreview->snapshot_hash, $context);
+        $submitted = $actions->execute($reportPreview->public_id, $reportPreview->snapshot_hash, $context);
+        $this->assertSame('submitted', $submitted->result['status']);
+        $reportId = (int) $submitted->result['record_id'];
+        $this->assertDatabaseHas('project_accounting_progress_reports', [
+            'id' => $reportId,
+            'status' => 'submitted',
+            'submitted_by' => $owner->getKey(),
+        ]);
+        $replay = $actions->execute($reportPreview->public_id, $reportPreview->snapshot_hash, $context);
+        $this->assertSame($submitted->result, $replay->result);
+        $this->assertSame(1, DB::table('project_accounting_progress_reports')->where('id', $reportId)->count());
+
+        $reportApproval = $actions->createPreview(
+            'projects.progress_report.approve',
+            ['report_id' => $reportId],
+            'ai-project-progress-approve-action-0001',
+            $context,
+        );
+        $actions->approve($reportApproval->public_id, $reportApproval->snapshot_hash, $context);
+        $approvedReport = $actions->execute($reportApproval->public_id, $reportApproval->snapshot_hash, $context);
+        $this->assertSame('approved', $approvedReport->result['status']);
+        $this->assertDatabaseHas('project_accounting_progress_reports', [
+            'id' => $reportId,
+            'status' => 'approved',
+            'approved_by' => $owner->getKey(),
+        ]);
+
+        $rejectedReport = $projects->submitProgressReport($workspace->getKey(), $projectId, $owner, [
+            'period_start' => today()->addDays(7)->toDateString(),
+            'period_end' => today()->addDays(13)->toDateString(),
+            'summary' => 'گزارش نیازمند اصلاح',
+            'items' => [[
+                'stage_id' => $clonedStageId,
+                'physical_progress_percent' => '30',
+                'financial_progress_percent' => '25',
+            ]],
+            'idempotency_key' => 'ai-project-progress-reject-source-0001',
+        ]);
+        $rejectionPreview = $actions->createPreview(
+            'projects.progress_report.reject',
+            ['report_id' => $rejectedReport, 'reason' => 'مدارک پشتیبان پیشرفت کافی نیست.'],
+            'ai-project-progress-reject-action-0001',
+            $context,
+        );
+        $actions->approve($rejectionPreview->public_id, $rejectionPreview->snapshot_hash, $context);
+        $rejected = $actions->execute($rejectionPreview->public_id, $rejectionPreview->snapshot_hash, $context);
+        $this->assertSame('rejected', $rejected->result['status']);
+        $this->assertDatabaseHas('project_accounting_progress_reports', [
+            'id' => $rejectedReport,
+            'status' => 'rejected',
+            'rejection_reason' => 'مدارک پشتیبان پیشرفت کافی نیست.',
+        ]);
+
+        $cancelledRevisionId = $projects->createWbsRevision($workspace->getKey(), $projectId, $owner, [
+            'reason' => 'نسخه پیش‌نویس برای لغو',
+            'idempotency_key' => 'ai-project-wbs-cancel-setup-0001',
+        ]);
+        $cancelPreview = $actions->createPreview(
+            'projects.wbs.revision.cancel',
+            ['revision_id' => $cancelledRevisionId],
+            'ai-project-wbs-cancel-action-0001',
+            $context,
+        );
+        $actions->approve($cancelPreview->public_id, $cancelPreview->snapshot_hash, $context);
+        $cancelled = $actions->execute($cancelPreview->public_id, $cancelPreview->snapshot_hash, $context);
+        $this->assertSame('cancelled', $cancelled->result['status']);
+        $this->assertDatabaseHas('project_accounting_wbs_revisions', [
+            'id' => $cancelledRevisionId,
+            'status' => 'cancelled',
+        ]);
+    }
+
     public function test_project_write_tools_are_filtered_for_members_without_projects_manage(): void
     {
         [, $tenant, $workspace, $context] = $this->createContractingContext();
@@ -101,6 +299,13 @@ final class ProjectAccountingActionToolProviderTest extends TestCase
         $this->assertNotContains('projects.project.create', $keys);
         $this->assertNotContains('projects.daily_log.create', $keys);
         $this->assertNotContains('projects.stage.create', $keys);
+        $this->assertNotContains('projects.stage.update', $keys);
+        $this->assertNotContains('projects.wbs.revision.create', $keys);
+        $this->assertNotContains('projects.wbs.revision.approve', $keys);
+        $this->assertNotContains('projects.wbs.revision.cancel', $keys);
+        $this->assertNotContains('projects.progress_report.submit', $keys);
+        $this->assertNotContains('projects.progress_report.approve', $keys);
+        $this->assertNotContains('projects.progress_report.reject', $keys);
         $this->assertNotContains('projects.contract.draft.create', $keys);
     }
 

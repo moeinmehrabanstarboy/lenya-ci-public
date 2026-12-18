@@ -2042,14 +2042,16 @@ final class ProjectAccountingService
             }
 
             $code = (string) $stage->code;
-            $title = trim((string) ($data['title'] ?? ''));
+            $title = array_key_exists('title', $data)
+                ? trim((string) $data['title'])
+                : (string) $stage->title;
             if ($title === '' || mb_strlen($title) > 180) {
                 throw ValidationException::withMessages(['title' => 'عنوان مرحله پروژه معتبر الزامی است.']);
             }
 
-            $parentId = isset($data['parent_stage_id']) && $data['parent_stage_id'] !== ''
-                ? (int) $data['parent_stage_id']
-                : null;
+            $parentId = array_key_exists('parent_stage_id', $data)
+                ? (isset($data['parent_stage_id']) && $data['parent_stage_id'] !== '' ? (int) $data['parent_stage_id'] : null)
+                : ($stage->parent_stage_id === null ? null : (int) $stage->parent_stage_id);
             if ($parentId === $stageId) {
                 throw ValidationException::withMessages(['parent_stage_id' => 'مرحله نمی‌تواند والد خودش باشد.']);
             }
@@ -2088,13 +2090,19 @@ final class ProjectAccountingService
                 }
             }
 
-            $weight = $this->percent($data['weight_percent'] ?? null, 'weight_percent');
+            $weight = array_key_exists('weight_percent', $data)
+                ? $this->percent($data['weight_percent'], 'weight_percent')
+                : (string) $stage->weight_percent;
             $canManageFinance = $this->permissions->allows($membership->role, 'finance.manage', (int) $workspace->getKey());
-            $budget = $canManageFinance
-                ? $this->decimal($data['budget_amount'] ?? '0', 'budget_amount')
+            $budget = array_key_exists('budget_amount', $data) && $canManageFinance
+                ? $this->decimal($data['budget_amount'], 'budget_amount')
                 : (string) $stage->budget_amount;
-            $startsOn = $this->strictDate($data['planned_start_on'] ?? null, 'planned_start_on', true);
-            $finishOn = $this->strictDate($data['planned_finish_on'] ?? null, 'planned_finish_on', true);
+            $startsOn = array_key_exists('planned_start_on', $data)
+                ? $this->strictDate($data['planned_start_on'], 'planned_start_on', true)
+                : $stage->planned_start_on;
+            $finishOn = array_key_exists('planned_finish_on', $data)
+                ? $this->strictDate($data['planned_finish_on'], 'planned_finish_on', true)
+                : $stage->planned_finish_on;
             if ($startsOn !== null && $finishOn !== null && $finishOn < $startsOn) {
                 throw ValidationException::withMessages(['planned_finish_on' => 'پایان مرحله قبل از شروع آن است.']);
             }
@@ -2117,7 +2125,7 @@ final class ProjectAccountingService
                 'budget_amount' => $budget,
                 'planned_start_on' => $startsOn,
                 'planned_finish_on' => $finishOn,
-                'sort_order' => (int) ($data['sort_order'] ?? $stage->sort_order),
+                'sort_order' => array_key_exists('sort_order', $data) ? (int) $data['sort_order'] : (int) $stage->sort_order,
             ];
             if (DB::table('project_accounting_stages')
                 ->where('tenant_id', $tenant->getKey())
