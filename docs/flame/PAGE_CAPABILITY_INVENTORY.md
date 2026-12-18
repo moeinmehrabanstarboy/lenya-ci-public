@@ -571,3 +571,8 @@ The housekeeping task selector is now available from the bounded task read. The 
 ## Gaming waitlist page coverage — 2026-12-18
 
 The Gaming waitlist page now supports approval-gated waiting → ready and ready → assigned transitions. Assignment requires a compatible available station selector from the same branch and is revalidated against active sessions, current/future reservations and other assigned entries. Cancellation and guest identity/contact data remain excluded.
+
+
+## Gaming reservation arrival coverage — 2026-12-18
+
+The reservations page supports arrival/check-in for confirmed reservations only during the scheduled reservation window. The operation is branch-scoped, revision-checked, approval-gated and audited. Cancellation/no-show and session lifecycle remain excluded.
