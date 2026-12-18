@@ -1,0 +1,525 @@
+/* Main platform-admin dashboard: responsive, RTL-first control surface. */
+.admin-console {
+    display: grid;
+    min-width: 0;
+    gap: 1.5rem;
+    color: var(--lenya-color-content);
+}
+
+.admin-console-hero {
+    position: relative;
+    display: grid;
+    min-width: 0;
+    grid-template-columns: minmax(0, 1fr) minmax(13rem, 0.42fr);
+    gap: 1.5rem;
+    overflow: hidden;
+    align-items: center;
+    border: 1px solid oklch(0.78 0.055 250 / 0.18);
+    border-radius: 1.9rem;
+    background:
+        radial-gradient(circle at 82% 18%, oklch(0.66 0.13 245 / 0.24), transparent 30%),
+        linear-gradient(128deg, oklch(0.19 0.055 258), oklch(0.29 0.075 250) 62%, oklch(0.24 0.065 275));
+    padding: clamp(1.5rem, 3.2vw, 2.8rem);
+    color: oklch(0.97 0.008 250);
+    isolation: isolate;
+}
+
+.admin-console-hero::after {
+    position: absolute;
+    z-index: -1;
+    inset: auto -7rem -11rem auto;
+    width: 25rem;
+    height: 25rem;
+    border: 1px solid oklch(0.8 0.06 245 / 0.13);
+    border-radius: 50%;
+    content: '';
+    box-shadow: 0 0 0 2.5rem oklch(0.8 0.06 245 / 0.035), 0 0 0 5rem oklch(0.8 0.06 245 / 0.025);
+}
+
+.admin-console-hero-copy {
+    position: relative;
+    z-index: 1;
+    max-width: 52rem;
+}
+
+.admin-console-eyebrow,
+.admin-console-section-kicker {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5rem;
+    font-size: 0.7rem;
+    font-weight: 750;
+    letter-spacing: 0.1em;
+    direction: ltr;
+}
+
+.admin-console-eyebrow {
+    border: 1px solid oklch(0.85 0.045 245 / 0.2);
+    border-radius: 999px;
+    background: oklch(0.82 0.07 245 / 0.1);
+    padding: 0.48rem 0.8rem;
+    color: oklch(0.9 0.06 235);
+}
+
+.admin-console-hero h1 {
+    margin-block-start: 1.2rem;
+    font-size: clamp(1.9rem, 4vw, 3rem);
+    font-weight: 850;
+    line-height: 1.45;
+    letter-spacing: -0.035em;
+}
+
+.admin-console-hero-copy > p {
+    max-width: 44rem;
+    margin-block-start: 0.7rem;
+    color: oklch(0.84 0.025 250);
+    font-size: 0.92rem;
+    line-height: 1.95;
+}
+
+.admin-console-hero-actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.9rem;
+    margin-block-start: 1.35rem;
+}
+
+.admin-console-primary-action {
+    display: inline-flex;
+    min-height: 2.75rem;
+    align-items: center;
+    gap: 0.65rem;
+    border: 1px solid oklch(0.9 0.035 240 / 0.28);
+    border-radius: 0.9rem;
+    background: oklch(0.94 0.025 240);
+    padding: 0.65rem 1rem;
+    color: oklch(0.24 0.055 255);
+    font-size: 0.84rem;
+    font-weight: 750;
+    transition: transform 180ms ease, background-color 180ms ease;
+}
+
+.admin-console-primary-action:hover {
+    transform: translateY(-2px);
+    background: white;
+}
+
+.admin-console-primary-action:focus-visible,
+.admin-console-shortcut:focus-visible {
+    outline: 3px solid var(--ring);
+    outline-offset: 3px;
+}
+
+.admin-console-environment {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5rem;
+    color: oklch(0.86 0.025 245);
+    font-size: 0.78rem;
+}
+
+.admin-console-environment > span {
+    width: 0.5rem;
+    height: 0.5rem;
+    border-radius: 50%;
+    background: oklch(0.78 0.15 155);
+    box-shadow: 0 0 0 0.25rem oklch(0.78 0.15 155 / 0.13);
+}
+
+.admin-console-hero-mark {
+    display: grid;
+    justify-items: center;
+    gap: 0.7rem;
+}
+
+.admin-console-hero-orbit {
+    position: relative;
+    display: grid;
+    width: clamp(9rem, 16vw, 12.5rem);
+    aspect-ratio: 1;
+    place-items: center;
+    border: 1px solid oklch(0.82 0.07 240 / 0.24);
+    border-radius: 50%;
+    background: radial-gradient(circle, oklch(0.7 0.12 242 / 0.17), transparent 68%);
+    box-shadow: inset 0 0 2.2rem oklch(0.7 0.12 242 / 0.08), 0 1rem 4rem oklch(0.1 0.04 260 / 0.18);
+}
+
+.admin-console-hero-orbit::before,
+.admin-console-hero-orbit::after {
+    position: absolute;
+    inset: 12%;
+    border: 1px solid oklch(0.86 0.04 240 / 0.18);
+    border-radius: 50%;
+    content: '';
+}
+
+.admin-console-hero-orbit::after {
+    inset: 25%;
+    border-style: dashed;
+    opacity: 0.65;
+}
+
+.admin-console-hero-orbit-core {
+    display: grid;
+    width: 4.7rem;
+    aspect-ratio: 1;
+    place-items: center;
+    border: 1px solid oklch(0.9 0.05 240 / 0.3);
+    border-radius: 1.5rem;
+    background: linear-gradient(145deg, oklch(0.84 0.07 235 / 0.24), oklch(0.5 0.13 260 / 0.25));
+    color: oklch(0.94 0.04 230);
+    box-shadow: 0 0.8rem 2rem oklch(0.1 0.04 260 / 0.25);
+}
+
+.admin-console-orbit-dot {
+    position: absolute;
+    width: 0.5rem;
+    aspect-ratio: 1;
+    border: 2px solid oklch(0.23 0.06 255);
+    border-radius: 50%;
+    background: oklch(0.86 0.09 225);
+    box-shadow: 0 0 0 0.22rem oklch(0.82 0.08 235 / 0.12);
+}
+
+.admin-console-orbit-dot--one { inset-block-start: 13%; inset-inline-end: 24%; }
+.admin-console-orbit-dot--two { inset-block-end: 22%; inset-inline-start: 10%; }
+.admin-console-orbit-dot--three { inset-block-start: 48%; inset-inline-end: 3%; }
+
+.admin-console-hero-caption {
+    display: grid;
+    gap: 0.12rem;
+    text-align: center;
+}
+
+.admin-console-hero-caption strong {
+    font-size: 0.92rem;
+    font-weight: 850;
+    letter-spacing: 0.2em;
+}
+
+.admin-console-hero-caption span {
+    color: oklch(0.77 0.035 245);
+    font-size: 0.62rem;
+    letter-spacing: 0.15em;
+    direction: ltr;
+}
+
+.admin-console-section {
+    display: grid;
+    gap: 1rem;
+}
+
+.admin-console-section-heading,
+.admin-console-panel-heading {
+    display: flex;
+    min-width: 0;
+    flex-wrap: wrap;
+    align-items: end;
+    justify-content: space-between;
+    gap: 0.75rem;
+}
+
+.admin-console-section-kicker {
+    color: var(--lenya-color-content-secondary);
+    font-size: 0.63rem;
+}
+
+.admin-console-section-heading h2,
+.admin-console-panel-heading h2 {
+    margin-block-start: 0.25rem;
+    font-size: 1.12rem;
+    font-weight: 800;
+}
+
+.admin-console-updated {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.45rem;
+    color: var(--lenya-color-content-secondary);
+    font-size: 0.75rem;
+}
+
+.admin-console-metrics {
+    display: grid;
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+    gap: 0.85rem;
+}
+
+.admin-console-metric {
+    display: flex;
+    min-width: 0;
+    align-items: flex-start;
+    gap: 0.85rem;
+    border: 1px solid var(--lenya-color-border);
+    border-radius: 1.25rem;
+    background: var(--lenya-color-surface);
+    padding: 1.05rem;
+    box-shadow: 0 0.45rem 1.4rem oklch(0.2 0.025 255 / 0.035);
+    transition: transform 180ms ease, box-shadow 180ms ease;
+}
+
+.admin-console-metric:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 0.8rem 1.8rem oklch(0.2 0.025 255 / 0.08);
+}
+
+.admin-console-metric-icon,
+.admin-console-shortcut-icon,
+.admin-console-workspace-icon {
+    display: grid;
+    width: 2.55rem;
+    height: 2.55rem;
+    flex: 0 0 auto;
+    place-items: center;
+    border-radius: 0.9rem;
+    background: var(--lenya-color-interactive-soft);
+    color: var(--lenya-color-interactive);
+}
+
+.admin-console-metric-icon :where(svg),
+.admin-console-shortcut-icon :where(svg),
+.admin-console-workspace-icon :where(svg) {
+    width: 1.18rem;
+    height: 1.18rem;
+}
+
+.admin-console-metric--mint .admin-console-metric-icon { background: oklch(0.92 0.045 165); color: oklch(0.4 0.1 165); }
+.admin-console-metric--violet .admin-console-metric-icon { background: oklch(0.93 0.04 295); color: oklch(0.43 0.12 295); }
+.admin-console-metric--amber .admin-console-metric-icon { background: oklch(0.95 0.055 82); color: oklch(0.48 0.12 65); }
+.admin-console-metric--slate .admin-console-metric-icon { background: oklch(0.91 0.025 250); color: oklch(0.38 0.04 255); }
+
+.admin-console-muted {
+    color: var(--lenya-color-content-secondary);
+    font-size: 0.76rem;
+}
+
+.admin-console-metric-value {
+    margin-block-start: 0.3rem;
+    font-size: clamp(1.4rem, 2vw, 1.9rem);
+    font-weight: 850;
+    line-height: 1.25;
+    letter-spacing: -0.025em;
+    font-variant-numeric: tabular-nums;
+}
+
+.admin-console-metric-detail {
+    margin-block-start: 0.28rem;
+    color: var(--lenya-color-content-secondary);
+    font-size: 0.66rem;
+    line-height: 1.65;
+}
+
+.admin-console-content-grid {
+    display: grid;
+    grid-template-columns: minmax(0, 1.05fr) minmax(18rem, 0.95fr);
+    gap: 1rem;
+    align-items: start;
+}
+
+.admin-console-panel {
+    min-width: 0;
+    border: 1px solid var(--lenya-color-border);
+    border-radius: 1.35rem;
+    background: var(--lenya-color-surface);
+    padding: clamp(1rem, 2vw, 1.35rem);
+}
+
+.admin-console-panel-count {
+    border: 1px solid var(--lenya-color-border);
+    border-radius: 999px;
+    background: var(--lenya-color-surface-secondary);
+    padding: 0.32rem 0.65rem;
+    color: var(--lenya-color-content-secondary);
+    font-size: 0.68rem;
+}
+
+.admin-console-list,
+.admin-console-shortcuts,
+.admin-console-workspaces {
+    display: grid;
+    margin-block-start: 1rem;
+}
+
+.admin-console-user-row,
+.admin-console-workspace-row {
+    display: flex;
+    min-width: 0;
+    align-items: center;
+    gap: 0.75rem;
+    border-block-start: 1px solid var(--lenya-color-border);
+    padding-block: 0.8rem;
+}
+
+.admin-console-user-row:first-child,
+.admin-console-workspace-row:first-child {
+    border-block-start: 0;
+    padding-block-start: 0.1rem;
+}
+
+.admin-console-user-row > span:nth-child(2),
+.admin-console-workspace-row > span:nth-child(2) {
+    display: grid;
+    gap: 0.18rem;
+}
+
+.admin-console-user-row strong,
+.admin-console-workspace-row strong {
+    overflow: hidden;
+    font-size: 0.8rem;
+    font-weight: 750;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.admin-console-user-row > span:nth-child(2) > span,
+.admin-console-workspace-row > span:nth-child(2) > span {
+    overflow: hidden;
+    color: var(--lenya-color-content-secondary);
+    font-size: 0.69rem;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.admin-console-user-row time {
+    flex: 0 0 auto;
+    color: var(--lenya-color-content-secondary);
+    font-size: 0.66rem;
+}
+
+.admin-console-avatar {
+    display: grid;
+    width: 2.45rem;
+    height: 2.45rem;
+    flex: 0 0 auto;
+    place-items: center;
+    border: 1px solid var(--lenya-color-border);
+    border-radius: 0.85rem;
+    background: var(--lenya-color-surface-secondary);
+    color: var(--lenya-color-content);
+    font-size: 0.95rem;
+    font-weight: 800;
+}
+
+.admin-console-shortcuts {
+    gap: 0.55rem;
+}
+
+.admin-console-shortcut {
+    display: flex;
+    min-width: 0;
+    align-items: center;
+    gap: 0.75rem;
+    border: 1px solid transparent;
+    border-radius: 0.95rem;
+    padding: 0.65rem;
+    color: var(--lenya-color-content);
+    transition: border-color 180ms ease, background-color 180ms ease, transform 180ms ease;
+}
+
+.admin-console-shortcut:hover {
+    transform: translateX(-2px);
+    border-color: var(--lenya-color-border);
+    background: var(--lenya-color-surface-secondary);
+}
+
+.admin-console-shortcut > span:nth-child(2) {
+    display: grid;
+    gap: 0.2rem;
+}
+
+.admin-console-shortcut strong {
+    font-size: 0.78rem;
+    font-weight: 800;
+}
+
+.admin-console-shortcut > span:nth-child(2) > span {
+    color: var(--lenya-color-content-secondary);
+    font-size: 0.68rem;
+    line-height: 1.6;
+}
+
+.admin-console-shortcut > svg {
+    color: var(--lenya-color-content-secondary);
+}
+
+.admin-console-workspace-icon {
+    width: 2.4rem;
+    height: 2.4rem;
+}
+
+.admin-console-workspace-type {
+    flex: 0 0 auto;
+    border-radius: 999px;
+    background: var(--lenya-color-surface-secondary);
+    padding: 0.3rem 0.6rem;
+    color: var(--lenya-color-content-secondary);
+    font-size: 0.66rem;
+}
+
+.admin-console-empty {
+    margin-block-start: 1rem;
+    border: 1px dashed var(--lenya-color-border);
+    border-radius: 0.95rem;
+    padding: 1.5rem;
+    color: var(--lenya-color-content-secondary);
+    font-size: 0.8rem;
+    text-align: center;
+}
+
+@media (max-width: 1279px) {
+    .admin-console-metrics {
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+    }
+}
+
+@media (max-width: 900px) {
+    .admin-console-hero {
+        grid-template-columns: minmax(0, 1fr);
+    }
+
+    .admin-console-hero-mark {
+        display: none;
+    }
+
+    .admin-console-content-grid {
+        grid-template-columns: minmax(0, 1fr);
+    }
+}
+
+@media (max-width: 640px) {
+    .admin-console-metrics {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 0.65rem;
+    }
+
+    .admin-console-metric {
+        flex-direction: column;
+        gap: 0.65rem;
+        padding: 0.85rem;
+    }
+
+    .admin-console-user-row time {
+        display: none;
+    }
+
+    .admin-console-user-row,
+    .admin-console-workspace-row {
+        gap: 0.55rem;
+    }
+}
+
+@media (max-width: 420px) {
+    .admin-console-metrics {
+        grid-template-columns: minmax(0, 1fr);
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .admin-console *,
+    .admin-console *::before,
+    .admin-console *::after {
+        transition: none !important;
+        animation: none !important;
+    }
+}

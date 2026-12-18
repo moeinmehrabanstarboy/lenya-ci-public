@@ -9,6 +9,7 @@ import {
     PanelRightClose,
     PanelRightOpen,
     Search,
+    ShieldCheck,
 } from 'lucide-react';
 import { useEffect, useMemo, useState } from 'react';
 
@@ -201,6 +202,27 @@ export function AppWorkspaceNavigation({
                         </span>
                     )}
                 </Link>
+                {growth.isPlatformAdmin && (
+                    <Link
+                        href="/admin"
+                        aria-current={currentUrl === '/admin' ? 'page' : undefined}
+                        className={
+                            'lenya-workspace-nav-item lenya-workspace-admin-announcements' +
+                            (currentUrl === '/admin' ? ' is-active' : '')
+                        }
+                        title={collapsed ? 'مدیریت کل لنیا' : undefined}
+                    >
+                        <ShieldCheck
+                            aria-hidden="true"
+                            className="lenya-workspace-nav-item-icon"
+                        />
+                        {!collapsed && (
+                            <span className="lenya-workspace-nav-item-label">
+                                مدیریت کل لنیا
+                            </span>
+                        )}
+                    </Link>
+                )}
                 {growth.isPlatformAdmin && (
                     <Link
                         href="/admin/growth/announcements"

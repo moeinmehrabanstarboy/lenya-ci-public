@@ -3,6 +3,7 @@
 use App\Http\Controllers\Growth\GrowthCampaignController;
 use App\Http\Controllers\Growth\GrowthContentController;
 use App\Http\Controllers\Growth\GrowthDashboardController;
+use App\Http\Controllers\PlatformAdmin\PlatformAdminDashboardController;
 use App\Http\Controllers\Growth\GrowthDemoController;
 use App\Http\Controllers\Growth\GrowthExperimentAssignmentController;
 use App\Http\Controllers\Growth\GrowthExperimentController;
@@ -42,6 +43,10 @@ Route::post('/growth/experiments/{slug}/assign', GrowthExperimentAssignmentContr
 Route::post('/growth/events', GrowthTrackingController::class)
     ->middleware('throttle:90,1')
     ->name('growth.events.store');
+
+Route::get('/admin', PlatformAdminDashboardController::class)
+    ->middleware(['auth', EnsureGrowthPlatformAdmin::class, 'throttle:growth-admin'])
+    ->name('admin.dashboard');
 
 Route::prefix('admin/growth')
     ->name('admin.growth.')
