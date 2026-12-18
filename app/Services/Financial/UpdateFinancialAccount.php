@@ -134,11 +134,56 @@ class UpdateFinancialAccount
                 }
             }
 
+            $sharedAccountId = $lockedAccount->shared_account_id;
+            if ($lockedWorkspace->isPersonal()) {
+                $sharedAccountId = (int) $lockedAccount->getKey();
+            } elseif (array_key_exists('shared_account_id', $data)) {
+                $submittedSharedAccountId = $data['shared_account_id'] !== null && $data['shared_account_id'] !== ''
+                    ? (int) $data['shared_account_id']
+                    : null;
+
+                if ($submittedSharedAccountId !== null) {
+                    $personalWorkspace = $tenant->personalWorkspace()->firstOrFail();
+                    $membership = DB::table('workspace_user')
+                        ->where('tenant_id', $tenant->getKey())
+                        ->where('workspace_id', $personalWorkspace->getKey())
+                        ->where('user_id', $actor->getKey())
+                        ->where('status', 'active')
+                        ->first();
+
+                    if (! $membership || ! $this->authorization->canManage($personalWorkspace, $tenant, $actor)) {
+                        throw ValidationException::withMessages([
+                            'shared_account_id' => 'برای پیوند حساب کسب‌وکار، دسترسی مدیریت حساب‌های فضای شخصی لازم است.',
+                        ]);
+                    }
+
+                    $sharedAccount = FinancialAccount::query()
+                        ->where('tenant_id', $tenant->getKey())
+                        ->where('workspace_id', $personalWorkspace->getKey())
+                        ->whereNull('branch_id')
+                        ->where('is_active', true)
+                        ->whereKey($submittedSharedAccountId)
+                        ->first();
+
+                    if (! $sharedAccount
+                        || (int) $sharedAccount->shared_account_id !== (int) $sharedAccount->getKey()
+                        || $sharedAccount->type !== $type
+                        || $sharedAccount->currency !== $currency) {
+                        throw ValidationException::withMessages([
+                            'shared_account_id' => 'حساب شخصی انتخاب‌شده باید فعال باشد و نوع و ارز آن با حساب کسب‌وکار یکسان باشد.',
+                        ]);
+                    }
+                }
+
+                $sharedAccountId = $submittedSharedAccountId;
+            }
+
             $before = [
                 'type' => $lockedAccount->type,
                 'currency' => $lockedAccount->currency,
                 'is_active' => $lockedAccount->is_active,
                 'branch_scoped' => $lockedAccount->branch_id !== null,
+                'shared' => $lockedAccount->shared_account_id !== null,
             ];
 
             $lockedAccount->fill([
@@ -146,6 +191,7 @@ class UpdateFinancialAccount
                 'type' => $type,
                 'currency' => $currency,
                 'branch_id' => $branchId,
+                'shared_account_id' => $sharedAccountId,
                 'institution_name' => isset($data['institution_name'])
                     ? trim((string) $data['institution_name'])
                     : null,
@@ -171,6 +217,7 @@ class UpdateFinancialAccount
                             'currency' => $lockedAccount->currency,
                             'is_active' => $lockedAccount->is_active,
                             'branch_scoped' => $lockedAccount->branch_id !== null,
+                            'shared' => $lockedAccount->shared_account_id !== null,
                         ],
                         'changed_fields' => $changedFields,
                     ],

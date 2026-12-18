@@ -131,6 +131,7 @@ class WorkspaceFinancialAccountController extends Controller
                     'referenceHint' => $account->reference_hint,
                     'branchName' => $account->branch?->name,
                     'branchId' => $account->branch_id,
+                    'sharedAccountId' => $account->shared_account_id,
                     'isShared' => $account->shared_account_id !== null,
                     'isActive' => $account->is_active,
                     'hasTransactions' => $balances->has($account->getKey()),
@@ -180,6 +181,7 @@ class WorkspaceFinancialAccountController extends Controller
             'institution_name' => ['nullable', 'string', 'max:120'],
             'reference_hint' => ['nullable', 'string', 'max:32'],
             'branch_id' => ['nullable', 'integer', 'min:1'],
+            'shared_account_id' => ['nullable', 'integer', 'min:1'],
         ]);
 
         $updateAccount->execute(
