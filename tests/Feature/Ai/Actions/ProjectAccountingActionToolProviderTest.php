@@ -49,6 +49,8 @@ final class ProjectAccountingActionToolProviderTest extends TestCase
             'projects.progress_report.reject',
             'projects.contract.revision.create',
             'projects.contract.revision.cancel',
+            'projects.valuation.draft.create',
+            'projects.valuation.draft.cancel',
             'projects.contract.draft.create',
         ], $keys);
         $registryKeys = array_column(app(ToolRegistry::class)->availableTo($context), 'key');
@@ -381,6 +383,115 @@ final class ProjectAccountingActionToolProviderTest extends TestCase
         $this->assertNotContains('projects.contract.revision.approve', array_column(app(ToolRegistry::class)->availableTo($context), 'key'));
     }
 
+    public function test_valuation_draft_creation_and_cancellation_never_posts_a_journal(): void
+    {
+        [$owner, $tenant, $workspace, $context] = $this->createContractingContext();
+        $projects = app(ProjectAccountingService::class);
+        $currency = strtoupper((string) DB::table('organizations')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->value('currency'));
+        $projectId = $projects->createProject($workspace->getKey(), $owner, [
+            'title' => 'پروژه صورت‌وضعیت آزمایشی',
+            'budget_amount' => '0.0000',
+            'currency' => $currency,
+            'idempotency_key' => 'ai-valuation-project-setup-0001',
+        ]);
+        $contractId = (int) DB::table('project_accounting_contracts')->insertGetId([
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $workspace->getKey(),
+            'project_id' => $projectId,
+            'counterparty_party_id' => null,
+            'contract_number' => 'AI-VALUATION-001',
+            'contract_type' => 'main',
+            'idempotency_key' => 'ai-valuation-contract-setup-0001',
+            'payload_hash' => hash('sha256', 'ai-valuation-contract-setup'),
+            'status' => 'active',
+            'created_by' => $owner->getKey(),
+            'created_at' => now(),
+            'updated_at' => now(),
+        ]);
+        DB::table('project_accounting_contract_revisions')->insert([
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $workspace->getKey(),
+            'contract_id' => $contractId,
+            'revision_number' => 1,
+            'contract_amount' => '1000.0000',
+            'currency' => $currency,
+            'advance_percent' => '0.0000',
+            'retention_percent' => '0.0000',
+            'guarantee_amount' => '0.0000',
+            'starts_on' => today()->toDateString(),
+            'ends_on' => today()->addYear()->toDateString(),
+            'terms' => 'نسخه مصوب تست',
+            'change_summary' => null,
+            'idempotency_key' => 'ai-valuation-contract-revision-0001',
+            'payload_hash' => hash('sha256', 'ai-valuation-contract-revision-0001'),
+            'status' => 'approved',
+            'created_by' => $owner->getKey(),
+            'approved_by' => $owner->getKey(),
+            'approved_at' => now(),
+            'created_at' => now(),
+            'updated_at' => now(),
+        ]);
+
+        $actions = app(ActionLifecycleService::class);
+        $preview = $actions->createPreview(
+            'projects.valuation.draft.create',
+            [
+                'project_id' => $projectId,
+                'contract_id' => $contractId,
+                'valuation_type' => 'interim',
+                'period_start' => today()->toDateString(),
+                'period_end' => today()->addDays(6)->toDateString(),
+                'items' => [[
+                    'description' => 'اجرای ردیف آزمایشی',
+                    'quantity' => '1',
+                    'unit_rate' => '100.0000',
+                ]],
+            ],
+            'ai-valuation-draft-action-0001',
+            $context,
+        );
+        $this->assertSame('pending_approval', $preview->status);
+        $this->assertSame(0, DB::table('project_accounting_valuations')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('project_id', $projectId)
+            ->count());
+
+        $actions->approve($preview->public_id, $preview->snapshot_hash, $context);
+        $created = $actions->execute($preview->public_id, $preview->snapshot_hash, $context);
+        $this->assertSame('draft_created', $created->result['status']);
+        $valuationId = (int) $created->result['record_id'];
+        $this->assertDatabaseHas('project_accounting_valuations', [
+            'id' => $valuationId,
+            'status' => 'draft',
+            'journal_entry_id' => null,
+            'received_amount' => '0.0000',
+        ]);
+        $this->assertSame(0, DB::table('ledger_entries')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('source_type', 'project_valuation')
+            ->count());
+
+        $cancelPreview = $actions->createPreview(
+            'projects.valuation.draft.cancel',
+            ['valuation_id' => $valuationId],
+            'ai-valuation-cancel-action-0001',
+            $context,
+        );
+        $actions->approve($cancelPreview->public_id, $cancelPreview->snapshot_hash, $context);
+        $cancelled = $actions->execute($cancelPreview->public_id, $cancelPreview->snapshot_hash, $context);
+        $this->assertSame('cancelled', $cancelled->result['status']);
+        $this->assertDatabaseHas('project_accounting_valuations', [
+            'id' => $valuationId,
+            'status' => 'cancelled',
+            'journal_entry_id' => null,
+        ]);
+    }
+
     public function test_project_write_tools_are_filtered_for_members_without_projects_manage(): void
     {
         [, $tenant, $workspace, $context] = $this->createContractingContext();
@@ -409,6 +520,8 @@ final class ProjectAccountingActionToolProviderTest extends TestCase
         $this->assertNotContains('projects.progress_report.reject', $keys);
         $this->assertNotContains('projects.contract.revision.create', $keys);
         $this->assertNotContains('projects.contract.revision.cancel', $keys);
+        $this->assertNotContains('projects.valuation.draft.create', $keys);
+        $this->assertNotContains('projects.valuation.draft.cancel', $keys);
         $this->assertNotContains('projects.contract.draft.create', $keys);
     }
 
