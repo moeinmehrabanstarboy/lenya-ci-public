@@ -9,6 +9,7 @@ use App\Services\Audit\RecordAuditEvent;
 use App\Support\Financial\FinancialAccountAuthorization;
 use App\Support\Tenancy\CurrentTenant;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\ValidationException;
 
 class SetFinancialAccountStatus
 {
@@ -56,7 +57,7 @@ class SetFinancialAccountStatus
 
             if ($expectedUpdatedAt !== null
                 && $lockedAccount->updated_at?->format(DATE_ATOM) !== $expectedUpdatedAt) {
-                throw \\Illuminate\\Validation\\ValidationException::withMessages([
+                throw ValidationException::withMessages([
                     'expected_updated_at' => 'وضعیت حساب مالی پس از پیش‌نمایش تغییر کرده است؛ پیش‌نمایش جدید بگیرید.',
                 ]);
             }
