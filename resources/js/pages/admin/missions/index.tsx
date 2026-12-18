@@ -18,6 +18,12 @@ type Mission = {
     code: string;
     status: string;
     description: string | null;
+    requirements: {
+        instructions?: string | null;
+        evidence_title?: string | null;
+        evidence_hint?: string | null;
+        evidence_types?: string[];
+    } | null;
     category: string;
     points_reward: number;
     recurrence: string;
@@ -48,12 +54,20 @@ type Submission = {
     status: string;
     evidence_path: string | null;
     evidence_original_name: string | null;
+    evidence_mime_type: string | null;
+    evidence_size_bytes: number | null;
     evidence_text: string | null;
     submitted_at: string | null;
     user: { id: number; name: string; email: string };
-    mission: { id: number; title: string; points_reward: number };
+    mission: {
+        id: number;
+        title: string;
+        points_reward: number;
+        evidence_required: boolean;
+        requirements: Mission['requirements'];
+    };
 };
-type Plan = { id: number; name: string; code: string };
+type Plan = { id: number; name: string; code: string; level: number };
 type Props = {
     eventKeys: string[];
     missions: {
@@ -72,6 +86,40 @@ type Props = {
     };
 };
 
+const EVIDENCE_TYPE_OPTIONS = [
+    { value: 'image', label: 'تصویر یا اسکرین‌شات' },
+    { value: 'video', label: 'ویدئو' },
+    { value: 'document', label: 'سند PDF' },
+    { value: 'text', label: 'توضیح متنی' },
+] as const;
+
+function EvidenceTypePicker({
+    value,
+    onChange,
+}: {
+    value: string[];
+    onChange: (value: string[]) => void;
+}) {
+    return (
+        <div className="flex flex-wrap gap-3">
+            {EVIDENCE_TYPE_OPTIONS.map((option) => (
+                <label key={option.value} className="flex items-center gap-2 text-sm">
+                    <input
+                        type="checkbox"
+                        checked={value.includes(option.value)}
+                        onChange={(event) => onChange(
+                            event.target.checked
+                                ? [...value, option.value]
+                                : value.filter((item) => item !== option.value),
+                        )}
+                    />
+                    {option.label}
+                </label>
+            ))}
+        </div>
+    );
+}
+
 function ReviewCard({ item }: { item: Submission }) {
     const form = useForm({ decision: 'approve', reason: '' });
     return (
@@ -82,9 +130,30 @@ function ReviewCard({ item }: { item: Submission }) {
                     <p className="mt-1 text-xs text-muted-foreground">
                         {item.user.name} · {item.user.email}
                     </p>
-                    <p className="mt-1 text-sm text-muted-foreground">
-                        {item.evidence_text || 'توضیحی ثبت نشده است.'}
-                    </p>
+                    {item.mission.evidence_required && (
+                        <p className="mt-1 text-xs font-semibold text-muted-foreground">
+                            مدرک درخواستی: {item.mission.requirements?.evidence_title || 'مدرک انجام مأموریت'}
+                        </p>
+                    )}
+                    {item.evidence_text && (
+                        <p className="mt-2 whitespace-pre-wrap text-sm text-muted-foreground">
+                            {item.evidence_text}
+                        </p>
+                    )}
+                    {item.evidence_original_name && (
+                        <p className="mt-2 text-xs text-muted-foreground">
+                            {item.evidence_original_name}
+                            {item.evidence_mime_type ? ' · ' + item.evidence_mime_type : ''}
+                            {item.evidence_size_bytes
+                                ? ' · ' + Math.max(1, Math.ceil(item.evidence_size_bytes / 1024)).toLocaleString('fa-IR') + ' کیلوبایت'
+                                : ''}
+                        </p>
+                    )}
+                    {item.mission.requirements?.evidence_hint && (
+                        <p className="mt-1 text-xs text-muted-foreground">
+                            انتظار ادمین: {item.mission.requirements.evidence_hint}
+                        </p>
+                    )}
                     {item.evidence_path && (
                         <Link
                             className="mt-2 inline-block text-sm text-primary underline"
@@ -148,6 +217,10 @@ function MissionRow({ item }: { item: Mission }) {
     const form = useForm({
         title: item.title,
         description: item.description || '',
+        instructions: item.requirements?.instructions || '',
+        evidence_title: item.requirements?.evidence_title || 'مدرک انجام مأموریت',
+        evidence_hint: item.requirements?.evidence_hint || '',
+        evidence_types: item.requirements?.evidence_types || ['image', 'video', 'document', 'text'],
         category: item.category,
         points_reward: String(item.points_reward),
         recurrence: item.recurrence,
@@ -238,6 +311,15 @@ function MissionRow({ item }: { item: Mission }) {
                             onChange={(e) =>
                                 form.setData('description', e.target.value)
                             }
+                        />
+                    </label>
+                    <label className="space-y-1 text-sm sm:col-span-2">
+                        <span>راهنمای انجام مأموریت برای کاربر</span>
+                        <textarea
+                            className="min-h-24 w-full rounded-lg border bg-background p-3"
+                            placeholder="هر مرحله را در یک خط بنویسید؛ کاربر دقیقاً بداند از کجا شروع کند و چه کاری انجام دهد."
+                            value={form.data.instructions}
+                            onChange={(e) => form.setData('instructions', e.target.value)}
                         />
                     </label>
                     <label className="space-y-1 text-sm">
@@ -334,6 +416,34 @@ function MissionRow({ item }: { item: Mission }) {
                         />
                         مدرک الزامی است
                     </label>
+                    {item.mission_type === 'manual' && (
+                        <>
+                            <label className="space-y-1 text-sm">
+                                <span>عنوان مدرک درخواستی</span>
+                                <input
+                                    className="h-10 w-full rounded-lg border bg-background px-3"
+                                    value={form.data.evidence_title}
+                                    onChange={(e) => form.setData('evidence_title', e.target.value)}
+                                />
+                            </label>
+                            <label className="space-y-1 text-sm">
+                                <span>راهنمای ارسال مدرک</span>
+                                <input
+                                    className="h-10 w-full rounded-lg border bg-background px-3"
+                                    value={form.data.evidence_hint}
+                                    onChange={(e) => form.setData('evidence_hint', e.target.value)}
+                                    placeholder="مثلاً تصویر باید پیام موفقیت را نشان دهد."
+                                />
+                            </label>
+                            <div className="space-y-2 sm:col-span-2">
+                                <p className="text-sm font-medium">روش‌های قابل قبول برای اثبات انجام</p>
+                                <EvidenceTypePicker
+                                    value={form.data.evidence_types}
+                                    onChange={(value) => form.setData('evidence_types', value)}
+                                />
+                            </div>
+                        </>
+                    )}
                     <label className="space-y-1 text-sm">
                         <span>مدت نگهداری مدرک (روز)</span>
                         <input
@@ -463,6 +573,25 @@ function RewardRow({ item, plans }: { item: Reward; plans: Plan[] }) {
                             ))}
                         </select>
                     </label>
+                    <label className="space-y-1 text-sm sm:col-span-2">
+                        <span>پلن هدف</span>
+                        <select
+                            required
+                            className="h-10 w-full rounded-lg border bg-background px-3"
+                            value={form.data.target_plan_id}
+                            onChange={(e) => form.setData('target_plan_id', e.target.value)}
+                        >
+                            <option value="">انتخاب پلن هدف</option>
+                            {plans.map((plan) => (
+                                <option key={plan.id} value={plan.id}>
+                                    {plan.name} · سطح {plan.level.toLocaleString('fa-IR')}
+                                </option>
+                            ))}
+                        </select>
+                        <span className="block text-xs leading-6 text-muted-foreground">
+                            پلن هدف سطح امکاناتی است که کاربر پس از پرداخت امتیاز، برای مدت تعیین‌شده روی فضای شخصی خود دریافت می‌کند. فقط پلن‌های فعال دارای قابلیت در این فهرست هستند.
+                        </span>
+                    </label>
                     <label className="space-y-1 text-sm">
                         <span>هزینه امتیاز</span>
                         <input
@@ -545,6 +674,10 @@ export default function MissionsAdminIndex({
     const mission = useForm({
         title: '',
         description: '',
+        instructions: '',
+        evidence_title: 'مدرک انجام مأموریت',
+        evidence_hint: '',
+        evidence_types: ['image', 'video', 'document', 'text'],
         category: 'general',
         mission_type: 'manual',
         verification_method: 'manual',
@@ -688,6 +821,16 @@ export default function MissionsAdminIndex({
                                         }
                                     />
                                 </label>
+                                <label className="space-y-1 text-sm sm:col-span-2">
+                                    <span>راهنمای مرحله‌به‌مرحله برای کاربر</span>
+                                    <textarea
+                                        className="min-h-24 w-full rounded-xl border bg-background p-3"
+                                        placeholder="هر مرحله را در یک خط بنویسید؛ توضیح دهید کاربر دقیقاً کجا برود، چه کاری انجام دهد و چه نتیجه‌ای بگیرد."
+                                        value={mission.data.instructions}
+                                        onChange={(e) => mission.setData('instructions', e.target.value)}
+                                    />
+                                </label>
+
                                 <label className="space-y-1 text-sm">
                                     <span>امتیاز</span>
                                     <input
@@ -733,6 +876,7 @@ export default function MissionsAdminIndex({
                                                     : 'manual',
                                             );
                                             if (e.target.value === 'event') {
+                                                mission.setData('evidence_required', false);
                                                 mission.setData(
                                                     'recurrence',
                                                     'once',
@@ -857,6 +1001,39 @@ export default function MissionsAdminIndex({
                                         }
                                     />
                                     مدرک الزامی است
+
+                                {mission.data.mission_type === 'manual' && (
+                                    <>
+                                        <label className="space-y-1 text-sm">
+                                            <span>عنوان مدرکی که از کاربر می‌خواهید</span>
+                                            <input
+                                                className="h-10 w-full rounded-xl border bg-background px-3"
+                                                value={mission.data.evidence_title}
+                                                onChange={(e) => mission.setData('evidence_title', e.target.value)}
+                                                placeholder="مثلاً اسکرین‌شات پیام موفقیت"
+                                            />
+                                        </label>
+                                        <label className="space-y-1 text-sm">
+                                            <span>راهنمای مدرک برای کاربر</span>
+                                            <input
+                                                className="h-10 w-full rounded-xl border bg-background px-3"
+                                                value={mission.data.evidence_hint}
+                                                onChange={(e) => mission.setData('evidence_hint', e.target.value)}
+                                                placeholder="چه چیزی باید در عکس یا ویدئو دیده شود؟"
+                                            />
+                                        </label>
+                                        <div className="space-y-2 sm:col-span-2 rounded-xl border p-3">
+                                            <p className="text-sm font-semibold">کاربر با چه روشی می‌تواند انجام مأموریت را ثابت کند؟</p>
+                                            <EvidenceTypePicker
+                                                value={mission.data.evidence_types}
+                                                onChange={(value) => mission.setData('evidence_types', value)}
+                                            />
+                                            <p className="text-xs leading-6 text-muted-foreground">
+                                                تصویر/اسکرین‌شات، ویدئو، فایل PDF یا توضیح متنی را به‌دلخواه انتخاب کنید. کاربر فقط روش‌هایی را می‌بیند که اینجا فعال می‌کنید.
+                                            </p>
+                                        </div>
+                                    </>
+                                )}
                                 </label>
                                 <label className="space-y-1 text-sm sm:col-span-2">
                                     <span>
@@ -952,6 +1129,11 @@ export default function MissionsAdminIndex({
                                     });
                                 }}
                             >
+                                {plans.length === 0 && (
+                                    <p className="rounded-xl border border-amber-500/30 bg-amber-500/5 p-3 text-sm leading-6 text-amber-800 sm:col-span-2">
+                                        هنوز پلن فعالِ دارای قابلیت برای پاداش وجود ندارد. ابتدا یک پلن را فعال کنید و برای آن حداقل یک قابلیت تعریف کنید.
+                                    </p>
+                                )}
                                 <label className="space-y-1 text-sm sm:col-span-2">
                                     <span>عنوان پاداش</span>
                                     <input
@@ -1002,6 +1184,10 @@ export default function MissionsAdminIndex({
                                             </option>
                                         ))}
                                     </select>
+                                    <span className="block text-xs leading-6 text-muted-foreground">
+                                        پلن هدف یعنی سطح دسترسی‌ای که با خرج امتیاز برای مدت مشخص به فضای شخصی کاربر اضافه می‌شود؛ مثلاً امکانات حرفه‌ای یا کسب‌وکار. فقط پلن‌های فعال دارای قابلیت معتبر نمایش داده می‌شوند.
+                                    </span>
+
                                 </label>
                                 <label className="space-y-1 text-sm">
                                     <span>هزینه امتیاز</span>
@@ -1069,6 +1255,7 @@ export default function MissionsAdminIndex({
                                 <div className="sm:col-span-2">
                                     <Button
                                         disabled={
+                                            plans.length === 0 ||
                                             reward.processing ||
                                             !reward.data.target_plan_id
                                         }
