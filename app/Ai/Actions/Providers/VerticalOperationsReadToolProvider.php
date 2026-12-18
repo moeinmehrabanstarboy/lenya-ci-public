@@ -224,7 +224,7 @@ final class VerticalOperationsReadToolProvider implements AiToolProvider
             ];
         }
 
- = DB::table('workspace_user')
+            $workspaceRole = DB::table('workspace_user')
                 ->where('tenant_id', $this->tenantContext->id())
                 ->where('workspace_id', $workspace->getKey())
                 ->where('user_id', $actor->getKey())
