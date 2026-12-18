@@ -19,13 +19,13 @@ This catalog records the tool definitions found in the current provider source f
 
 - `ActionsToolProvider`: **38** definitions (29 read, 9 write).
 - `SharedOperationsActionToolProvider`: **22** approved write definitions.
-- `VerticalOperationsActionToolProvider`: **22** approved workflow write definitions.
+- `VerticalOperationsActionToolProvider`: **24** approved workflow write definitions.
 - `ProjectAccountingActionToolProvider`: **3** approved draft/create writes (the fourth project create action is registered in ActionsToolProvider).
 - `ManufacturingActionToolProvider`: **4** approved draft/configuration writes.
 - `LoyaltyActionToolProvider`: **4** approved tier/reward/draft-campaign writes.
 - `PayrollActionToolProvider`: **2** definitions (1 read, 1 approved write).
 - Read/context providers add 1 generic vertical-record read, 7 private personal-finance reads, 1 Loyalty aggregate read, 1 form-draft tool and 1 navigation tool.
-- Total distinct source-level keys after the financial-account, budget, category and dining-table lifecycle tranches: **106**; 65 are executable writes. The conversation-level list is filtered dynamically and the model tool list has a configurable maximum.
+- Total distinct source-level keys after the financial-account, budget, category, dining-table and gaming-station lifecycle tranches: **108**; 67 are executable writes. The conversation-level list is filtered dynamically and the model tool list has a configurable maximum.
 - `ToolRegistry` is the validated lifecycle registry for executable tools. `AiExtensionRegistry` supplies the broader model-facing catalog, including read-only, navigation and form-draft providers. They serve different parts of the runtime and should not be treated as interchangeable.
 
 ## Workspace ActionProvider definitions
@@ -406,3 +406,8 @@ Three approval-gated actions are now registered: `finance.account.create`, `fina
 ## Restaurant dining-table lifecycle — 2026-12-18
 
 `restaurant.dining_table.update` and `restaurant.dining_table.transition` are added to the profile/branch-scoped vertical action provider. Both require restaurant.manage, explicit approval, trusted action idempotency and expected table revision. Update is restricted to available/out-of-service tables and revalidates area, capacity, duplicate table number, reservations and open orders in RestaurantService. Status transitions are limited to available ↔ out_of_service; occupied/reserved/settlement states remain controlled by their own workflows. `VerticalOperationsActionToolProviderTest` covers approved update and status changes; tests are deferred to final verification.
+
+
+## Gaming station lifecycle — 2026-12-18
+
+`gaming.station.update` and `gaming.station.transition` add approval-gated station configuration and maintenance status operations. Both require gaming.manage, an accessible gaming branch, expected station revision and trusted action idempotency. Updates are limited to stations without active sessions/reservations/assigned waitlist entries. Status transitions are limited to the service's available/needs_review/out_of_service graph and recheck active sessions/reservations/waitlist before execution. `VerticalOperationsActionToolProviderTest` covers update and needs_review transition; final test execution remains pending.
