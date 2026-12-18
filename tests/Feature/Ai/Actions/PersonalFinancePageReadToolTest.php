@@ -29,6 +29,7 @@ final class PersonalFinancePageReadToolTest extends TestCase
         $owner = User::factory()->create();
         app(ProvisionPersonalTenant::class)->execute($owner);
 
+        app(CurrentTenant::class)->set(null);
         $provider = app(PersonalFinancePageReadToolProvider::class);
         $context = [
             'user' => $owner,
