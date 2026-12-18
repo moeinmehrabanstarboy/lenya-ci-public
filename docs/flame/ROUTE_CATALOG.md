@@ -9,7 +9,7 @@
 
 This catalog records the explicit destinations exposed by `App\Ai\Knowledge\NavigationTargetRegistry`, not every Laravel HTTP route or every React page.
 
-- Explicit registered destinations: **86** (75 Workspace destinations and 11 private-account destinations), matching the current `NavigationTargetRegistry` constants.
+- Explicit registered destinations: **89** (75 Workspace destinations and 14 private-account destinations), matching the current `NavigationTargetRegistry` constants.
 - The pre-existing static page inventory records 131 React pages, 29 route files and 545 direct `Route::...` declarations. Those are source-level counts, not a runtime `php artisan route:list` export.
 - A destination is exposed only when the exact Laravel named route exists. Generated URLs must remain internal paths; protocol-relative and external URLs are rejected.
 - Several target keys intentionally point to the same named route with different route parameters, such as the Store and Operations tabs.
@@ -114,6 +114,9 @@ Private destinations are available only when the authenticated user owns a valid
 | `personal.finance.recurring` | تراکنش‌های دوره‌ای شخصی | `personal-finance.recurring.index` | Own personal Tenant + personal Workspace; short-lived signed gateway |
 | `personal.plans` | طرح‌ها و اشتراک‌ها | `plans.index` | Own personal Tenant + personal Workspace; short-lived signed gateway |
 | `personal.subscription` | اشتراک من | `subscription.current` | Own personal Tenant + personal Workspace; short-lived signed gateway |
+| `personal.profile` | پروفایل کاربری | `profile.edit` | Own personal Tenant + personal Workspace; short-lived signed gateway |
+| `personal.appearance` | تنظیمات ظاهر | `appearance.edit` | Own personal Tenant + personal Workspace; short-lived signed gateway |
+| `personal.security` | امنیت حساب | `security.edit` | Own personal Tenant + personal Workspace; short-lived signed gateway; destination retains password confirmation |
 
 ## Runtime and security invariants
 
@@ -143,4 +146,4 @@ This is a **registered navigation catalog, not a complete application route inve
 - `routes/web.php`
 - `docs/design-system/apple-hig/ROUTE-INVENTORY.md` (static baseline; runtime export still pending)
 
-**Completion status:** partial. The 69 registered destinations are cataloged here; full route coverage and runtime export remain open.
+**Completion status:** partial. The 89 registered destinations are cataloged here; full route coverage and runtime export remain open.
