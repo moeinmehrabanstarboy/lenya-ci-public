@@ -2,7 +2,7 @@
 
 **Repository:** `moeinmehrabanstarboy/lenya-ci-public`  
 **Working branch:** `feature/flame-full-application-intelligence`  
-**Source revision audited:** `040adbcee85b9e369c260a52017f8fd4c521fcee`  
+**Source revision audited:** `f16e4b19ecac6c656c645bc05389b017baab572f`  
 **Audit date:** 2026-12-17
 
 ## Model-facing catalog and context limits
@@ -16,10 +16,10 @@
 
 This catalog records the tool definitions found in the current provider source files. A tool is made available per conversation only after its provider evaluates the trusted conversation context, Workspace membership, role, profile and permissions. The static key count is not the same as the number of tools visible to every user.
 
-- `ActionsToolProvider`: **21** definitions (18 read, 3 write).
+- `ActionsToolProvider`: **22** definitions (19 read, 3 write).
 - `SharedOperationsActionToolProvider`: **22** approved write definitions: seven create/draft actions, five scoped updates, five active/inactive status transitions, one product-specific unit conversion action, three inventory actions and one inventory-only purchase-return action.
 - `VerticalOperationsActionToolProvider`: **19** approved workflow actions, including waitlist and housekeeping state transitions. Conditional read/form/navigation providers add: 3 vertical read tools, 1 private personal-finance read tool, 1 form-draft tool and 1 navigation tool.
-- Total distinct source-level keys across these providers: **81**; 57 are executable writes. The conversation-level list is filtered dynamically and the model tool list has a configurable maximum.
+- Total distinct source-level keys across these providers: **82**; 57 are executable writes. The conversation-level list is filtered dynamically and the model tool list has a configurable maximum.
 - `ToolRegistry` is the validated lifecycle registry for executable tools. `AiExtensionRegistry` supplies the broader model-facing catalog, including read-only, navigation and form-draft providers. They serve different parts of the runtime and should not be treated as interchangeable.
 
 ## Workspace ActionProvider definitions
@@ -320,3 +320,8 @@ All three actions use non-mutating previews, explicit approval, server-derived a
 - Added Store orders/customers/suppliers/reports/purchase-payments; Operations catalog/parties/cash-register/POS; Payroll components/time-entries/corrections/contract revisions; and Hospitality/Restaurant/Gaming reports.
 - Profile-specific pages are excluded when the active Workspace profile does not support the module. Shared parties routes support project, operations and inventory profiles. Branch reports use the existing server-resolved branch scope.
 - The model-facing application map contains keys and labels only, not signed URLs, route parameters, database IDs, memberships or permission internals.
+
+
+## Business-party directory read — 2026-12-18
+
+`operations.party.directory.read` returns up to 20 authorized customers/suppliers per page using `SharedOperationsService::partyDirectoryData`. The definition is dynamically filtered by profile: `store.view` for retail, `projects.view` for contracting, and `operations.view` for supported operations/inventory profiles. The domain service independently enforces the same permission, tenant/workspace membership, and branch visibility. The model receives only opaque `party_id`/`revision` selectors plus name, code, type and status; phone, email, address and contact fields are omitted. Selectors may only be passed to matching follow-up tools and must never be shown in user-facing answers.
