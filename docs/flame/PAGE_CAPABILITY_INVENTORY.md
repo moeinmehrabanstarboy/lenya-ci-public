@@ -2,7 +2,7 @@
 
 **Repository:** `moeinmehrabanstarboy/lenya-ci-public`  
 **Branch:** `feature/flame-full-application-intelligence`  
-**Inventory revision:** `c9d2fa440fb3e40eaeb5eb193f5dc062738949f8`  
+**Inventory revision:** `8567e028b6ca29045606677f51dad0704d4e87c4`  
 **Date:** 2026-12-18
 
 ## Purpose and counting
@@ -416,7 +416,7 @@ This audit reconciles the 51 Workspace page modules against routes/web.php and t
 | workspaces/financial-accounts/index.tsx | WorkspaceFinancialAccountController index/store/update/status | Bounded branch-scoped account directory read is available via finance.accounts.read; bank/reference/balance fields are excluded. Account create/update/status are now approval-gated through the existing financial domain services and stable revision checks. Hard-delete is not exposed. |
 | workspaces/financial-analytics/index.tsx, workspaces/financial-balances/index.tsx | Advanced financial analytics/report controllers | Bounded financial analytics read is available to authorized roles and keeps currencies separate. Detailed account/ledger records and mutations remain restricted. |
 | workspaces/financial-module-unavailable.tsx | Entitlement/module fallback | Informational fallback only; no business operation. |
-| workspaces/financial-payables/index.tsx, workspaces/financial-receivables/index.tsx | AdvancedFinancialController payables/receivables | Aggregate aging is available through finance.analytics.read. Individual counterparties, invoices, payment details, posting and settlement remain human-only. |
+| workspaces/financial-payables/index.tsx, workspaces/financial-receivables/index.tsx | AdvancedFinancialController payables/receivables | Bounded finance.payables.read / finance.receivables.read returns at most 30 documents with number, issue/due dates, currency, total, settled, remaining and status; requires finance.view and branch scope. Payroll-linked payables and all counterparty identities/contact/payment detail are excluded. | Payment, collection, posting, settlement, editing and reversal remain human-only. No payroll compensation records, payment notes, account IDs or journal IDs are exposed. |
 | workspaces/financial-reports/index.tsx | WorkspaceFinancialReportController report/export | Bounded report summary/analytics read is available. Detailed export remains user-initiated. |
 | workspaces/ledger/index.tsx | WorkspaceLedgerController index/store/reverse/category/cost-center routes | Bounded posted-ledger entry and debit/credit line read with date/type/branch/account/search filters, a 93-day maximum range and 30-entry cap; requires finance.view and branch/account scope. | Posting, reversal, account/category/cost-center mutations, bank reconciliation and imports remain human-operated; posted entries are immutable and corrected through reversal. |
 | workspaces/loyalty/index.tsx | LoyaltyController program/tier/reward/campaign routes | Aggregate program/tier/reward/campaign and analytics read is available. Tier/reward creation, reward active status and campaign draft creation use approved tools. Enrollment, member status, member detail, point awards/redemption and campaign activation/cancel remain human-only. |
@@ -647,3 +647,8 @@ The ledger page has a bounded read tool, finance.ledger.entries.read. It uses th
 ## Workspace bank reconciliation aggregate read — 2026-12-18
 
 The bank reconciliation page now has a restricted aggregate read. Flame can retrieve unmatched/matched/ignored counts and absolute totals grouped by currency within a maximum 93-day period. It requires finance.view and the service limits results to the user's authorized bank accounts and branches. It does not expose statement rows, descriptions, external references, cheque numbers, match identities or record IDs. Importing, matching, allocating and changing reconciliation status remain human-operated.
+
+
+## Workspace payables and receivables read coverage — 2026-12-18
+
+The payables and receivables pages now have bounded document-summary reads. Each returns at most 30 documents and omits counterparty identity/contact fields, payment rows, notes and internal identifiers. Payables linked to payroll are excluded unconditionally. These tools require finance.view and enforce the existing branch scope. Payment, collection, posting, settlement and reversal remain human-operated.
