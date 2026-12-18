@@ -412,12 +412,12 @@ The Budgets page now supports active expense-category lookup, approval-gated bud
 
 ## Exact provider inventory reconciliation — 2026-12-18
 
-The registered provider source now contains **143 distinct model-facing tool keys**, of which **93 are approval-gated business writes**: ActionsToolProvider 41; SharedOperationsActionToolProvider 22 writes; VerticalOperationsActionToolProvider 37 writes; ProjectAccountingActionToolProvider 3 writes; ManufacturingActionToolProvider 12 writes; LoyaltyActionToolProvider 4 writes; PayrollActionToolProvider 2 (1 read / 1 write); PersonalFinanceReadToolProvider 1; PersonalFinancePageReadToolProvider 6; VerticalOperationsReadToolProvider 5 (3 module summaries, 1 generic record read, 1 Gaming reports read); LoyaltyReadToolProvider 1; FormsToolProvider 1; NavigationToolProvider 1; WorkflowSequenceToolProvider 1 approval-gated write; WorkspaceLedgerReadToolProvider 2 read-only tools (posted ledger entries and bank reconciliation aggregates); WorkspaceFinancialDocumentsReadToolProvider 2 privacy-minimized payables/receivables read tools. WorkspaceCostCenterToolProvider 3 tools (1 read, 2 approval-gated writes). Counts represent registered source keys, not per-user availability; forms.draft.create remains a temporary draft rather than a business write. Counts represent distinct model-facing keys, not per-user availability; `forms.draft.create` is a temporary draft rather than a business write.
+The registered provider source now contains **144 distinct model-facing tool keys**, of which **94 are approval-gated business writes**: ActionsToolProvider 42; SharedOperationsActionToolProvider 22 writes; VerticalOperationsActionToolProvider 37 writes; ProjectAccountingActionToolProvider 3 writes; ManufacturingActionToolProvider 12 writes; LoyaltyActionToolProvider 4 writes; PayrollActionToolProvider 2 (1 read / 1 write); PersonalFinanceReadToolProvider 1; PersonalFinancePageReadToolProvider 6; VerticalOperationsReadToolProvider 5 (3 module summaries, 1 generic record read, 1 Gaming reports read); LoyaltyReadToolProvider 1; FormsToolProvider 1; NavigationToolProvider 1; WorkflowSequenceToolProvider 1 approval-gated write; WorkspaceLedgerReadToolProvider 2 read-only tools (posted ledger entries and bank reconciliation aggregates); WorkspaceFinancialDocumentsReadToolProvider 2 privacy-minimized payables/receivables read tools. WorkspaceCostCenterToolProvider 3 tools (1 read, 2 approval-gated writes). Counts represent registered source keys, not per-user availability; forms.draft.create remains a temporary draft rather than a business write. Counts represent distinct model-facing keys, not per-user availability; `forms.draft.create` is a temporary draft rather than a business write.
 
 
 ## Financial category configuration — 2026-12-18
 
-The active income/expense category directory is read-only and `finance.category.create` adds an approval-gated category creation path. The domain service enforces workspace-wide finance management, duplicate-name protection, chart-of-accounts synchronization and audit. Category update/deactivation/delete, ledger posting and financial settlement remain human-operated.
+The income/expense category directory now supports active/inactive filtering and model-only revision selectors. finance.category.create and finance.category.status.set are separate approval-gated writes. Status uses SetFinancialReferenceStatus, validates the revision again under lock, and prohibits system-category deactivation. Category deletion/arbitrary edit, ledger posting and financial settlement remain human-operated.
 
 
 ## Restaurant dining-table writes — 2026-12-18
@@ -549,3 +549,12 @@ The cross-page workflow tool can coordinate only registered, available, approval
 - Creation uses the existing CreateCostCenter service; status changes use SetFinancialReferenceStatus. Both require finance.manage, active membership, entitlement and branch access, and each requires an individual action preview and approval.
 - Status changes compare the exact read revision again under the domain transaction lock. A stale revision is rejected. No delete action is exposed.
 - WorkspaceCostCenterToolProvider adds 3 source-level tool keys, of which 2 are approval-gated writes. Regression tests cover read minimization, create preview/approval/execution, status preview/approval/execution, stale revision rejection and non-member denial. Tests have NOT been run.
+
+
+## Financial category status operations — 2026-12-18
+
+- finance.categories.read now returns both active and inactive categories with optional type/status filters and a model-only revision fingerprint.
+- Added finance.category.status.set in ActionsToolProvider (one new key, one new approved write). It requires finance.manage and workspace-wide financial-reference access.
+- Preview reads the category in the active Tenant/Workspace and checks the exact revision. Execution calls SetFinancialReferenceStatus::setCategoryStatus, which rechecks the revision under lock and records the existing audit event.
+- System categories cannot be deactivated at either preview or domain-service level. No category delete or arbitrary edit is exposed.
+- Regression tests cover inactive-directory lookup, approved deactivate/reactivate, stale-revision rejection and system-category protection. Tests have NOT been run.

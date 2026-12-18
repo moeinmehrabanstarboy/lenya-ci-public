@@ -2,7 +2,7 @@
 
 **Repository:** `moeinmehrabanstarboy/lenya-ci-public`  
 **Working branch:** `feature/flame-full-application-intelligence`  
-**Source revision audited:** `a485bc2406ef2fe184db07c5e00ba30298a6c7f5`  
+**Source revision audited:** `1c5de864d1dbb45a61e08e44658d17db9858a9c0`  
 **Audit date:** 2026-12-18
 
 ## Model-facing catalog and context limits
@@ -17,7 +17,7 @@
 
 This catalog records the tool definitions found in the current provider source files. A tool is made available per conversation only after its provider evaluates the trusted conversation context, Workspace membership, role, profile and permissions. The static key count is not the same as the number of tools visible to every user.
 
-- `ActionsToolProvider`: **41** definitions (29 read, 12 write), including the approved Store variant lifecycle.
+- `ActionsToolProvider`: **42** definitions (29 read, 13 write), including the approved Store variant lifecycle and finance category status transition.
 - `SharedOperationsActionToolProvider`: **22** approved write definitions.
 - `VerticalOperationsActionToolProvider`: **37** approved workflow write definitions, including Restaurant reservation confirmation and arrival.
 - `ProjectAccountingActionToolProvider`: **3** approved draft/create writes (the fourth project create action is registered in ActionsToolProvider).
@@ -25,7 +25,7 @@ This catalog records the tool definitions found in the current provider source f
 - `LoyaltyActionToolProvider`: **4** approved tier/reward/draft-campaign writes.
 - `PayrollActionToolProvider`: **2** definitions (1 read, 1 approved write).
 - Read/context providers add 3 profile-scoped vertical module summaries, 1 generic vertical-record read, 7 private personal-finance reads, 5 bounded Workspace financial reads (posted ledger details, bank reconciliation aggregates, privacy-minimized payables/receivables summaries, and cost-center directory), 1 Loyalty aggregate read, 1 bounded Gaming reports read, 1 form-draft tool and 1 navigation tool.
-- Total distinct source-level model-facing keys after the cost-center operations tranche: **143**; 93 are approval-gated business write definitions. The configured default catalog cap is 192 definitions / 192,000 bytes; actual per-user lists remain permission/profile filtered. `forms.draft.create` is a temporary data-collection draft, not an executable business write. The conversation-level list is filtered dynamically and the model tool list has a configurable maximum.
+- Total distinct source-level model-facing keys after the financial category status tranche: **144**; 94 are approval-gated business write definitions. The configured default catalog cap is 192 definitions / 192,000 bytes; actual per-user lists remain permission/profile filtered. `forms.draft.create` is a temporary data-collection draft, not an executable business write. The conversation-level list is filtered dynamically and the model tool list has a configurable maximum.
 - `ToolRegistry` is the validated lifecycle registry for executable tools. `AiExtensionRegistry` supplies the broader model-facing catalog, including read-only, navigation and form-draft providers. They serve different parts of the runtime and should not be treated as interchangeable.
 
 ## Workspace ActionProvider definitions
@@ -41,6 +41,9 @@ This catalog records the tool definitions found in the current provider source f
 | `finance.cost_centers.read` | خواندن | `finance.view` | هر نقش دارای مجوز و محدوده شعب | financial_read | — | خیر |
 | `finance.cost_center.create` | نوشتن | `finance.manage` | هر نقش دارای مجوز و محدوده شعب | financial | medium | بله |
 | `finance.cost_center.status.set` | نوشتن | `finance.manage` | هر نقش دارای مجوز و محدوده شعب | financial | medium | بله |
+| `finance.categories.read` | خواندن | `finance.view` | هر نقش دارای مجوز | financial | — | خیر |
+| `finance.category.create` | نوشتن | `finance.manage` | مالک/مدیر فضای کاری | financial | medium | بله |
+| `finance.category.status.set` | نوشتن | `finance.manage` | مالک/مدیر فضای کاری | financial | medium | بله |
 | `finance.budgets.read` | خواندن | `finance.view` | owner, admin | financial | — | خیر |
 | `workspace.audit.read` | خواندن | `members.view` | هر نقش دارای مجوز | workspace_audit | — | خیر |
 | `vertical.report.read` | خواندن | `workspace.view` | هر نقش دارای مجوز | operational_report | — | خیر |
@@ -81,6 +84,9 @@ This catalog records the tool definitions found in the current provider source f
 - **finance.cost_centers.read:** Read up to 50 authorized cost centers with name, code, active status and branch label. Shared centers are visible alongside the user's assigned branches. The model-only selector and revision are never user-facing.
 - **finance.cost_center.create:** Prepare and create a branch-scoped or shared cost center through CreateCostCenter after individual preview approval. finance.manage, branch authorization, active membership, entitlement and audit are enforced by the existing service.
 - **finance.cost_center.status.set:** Activate or deactivate a center through SetFinancialReferenceStatus after an independent preview approval. It requires the exact selector and expected_revision from the latest directory read; stale revisions are rejected. No delete operation is exposed.
+- **finance.categories.read:** Read the bounded income/expense category directory, including inactive entries when requested. Each result includes model-only category_id and expected_revision values; never show them.
+- **finance.category.create:** Create an income/expense category after explicit approval through CreateFinancialCategory. Workspace-wide finance.manage, duplicate-name checks, chart-of-accounts synchronization and audit are enforced.
+- **finance.category.status.set:** Activate/deactivate an existing category through SetFinancialReferenceStatus after an independent preview approval. It requires the exact category_id and expected_revision from the latest directory result; stale revisions are rejected inside the domain transaction. System categories cannot be deactivated. No category delete or arbitrary edit is exposed.
 - **`finance.budgets.read`:** Read workspace expense budgets, target amounts and current actuals. Available only to workspace owners and administrators.
 - **`finance.cheques.summary.read`:** Read up to 25 authorized cheque records through `ChequeManagementService::pageData` and return aggregate counts by direction/status and due-date buckets only. The service enforces `cheques.view`, branch visibility and payroll-cheque visibility. Cheque numbers, bank/party names, account IDs, amounts, references and notes are excluded.
 - **`workspace.payroll.time.entries.summary.read`:** Read up to 250 recent time entries through `PayrollTimeEntryService`, then expose only aggregate counts and total minutes by entry type/status plus the number of available draft periods. The service enforces payroll.view and branch scope. Employee names/codes/IDs, notes and individual rows are never returned.
@@ -459,7 +465,7 @@ Three approval-gated actions are now registered: `finance.account.create`, `fina
 
 ## Financial category creation — 2026-12-18
 
-`finance.categories.read` now returns active income and expense categories with selector, name, type and system flag. `finance.category.create` is an approval-gated write requiring finance.manage and workspace-wide finance management; it uses CreateFinancialCategory for duplicate protection, chart-of-accounts synchronization and audit. No category update, status mutation or delete tool is exposed. `FinancialBudgetActionLifecycleTest` covers approval and read-back; passed in the full SQLite PHPUnit suite on `eafd110551a57b89a548a5e8afd9c6f4d4bc3fe2`; the latest type-contract CI rerun is active.
+finance.categories.read now returns active/inactive income and expense categories with name, type, system flag and model-only revision selectors. finance.category.create remains approval-gated through CreateFinancialCategory. finance.category.status.set adds independent preview/approval for activation and deactivation with a revision rechecked under lock; system categories cannot be deactivated. No category delete or arbitrary edit tool is exposed. FinancialBudgetActionLifecycleTest now also covers category status lifecycle, stale revisions and system-category protection; these new tests have NOT been run.
 
 
 ## Restaurant dining-table lifecycle — 2026-12-18

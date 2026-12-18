@@ -494,7 +494,7 @@ The page now supports `finance.categories.read`, `finance.budget.create` and `fi
 
 ## Financial category operation coverage — 2026-12-18
 
-The Transactions page now has `finance.categories.read` for active income/expense categories and `finance.category.create` for approval-gated category creation. CreateFinancialCategory rechecks workspace-wide finance authorization, duplicate names, chart-of-accounts synchronization and audit. Category edits, deactivation and deletion are not exposed.
+The Transactions page now has finance.categories.read for active/inactive income/expense categories, finance.category.create for approval-gated category creation and finance.category.status.set for approval-gated activation/deactivation. CreateFinancialCategory rechecks workspace-wide finance authorization, duplicate names, chart-of-accounts synchronization and audit. Status uses an exact model-only revision from the latest directory read and SetFinancialReferenceStatus checks it again under lock. System categories cannot be deactivated. Category deletion and arbitrary edits are not exposed.
 
 
 ## Restaurant floor page write coverage — 2026-12-18
@@ -657,3 +657,8 @@ The payables and receivables pages now have bounded document-summary reads. Each
 ## Workspace cost-center capability — 2026-12-18
 
 The Ledger page's cost-center subresource now supports a bounded directory read, approval-gated creation and approval-gated activation/deactivation. Read access is finance.view and respects branch scope. Create/status require finance.manage and recheck active membership, entitlement and branch access in the domain services. Status updates require an exact revision from the latest directory result, and stale revisions are rejected. Internal selectors/revisions remain model-only. Cost-center deletion is not exposed.
+
+
+## Financial category status capability — 2026-12-18
+
+The financial Transactions/category subresource now supports a bounded active/inactive directory, approval-gated creation and approval-gated activation/deactivation. The directory's category_id and expected_revision are model-only selectors. Status changes require workspace-wide finance.manage, use the exact latest revision, and are rechecked under the domain lock. System categories cannot be deactivated. Deletion and arbitrary category edits remain unavailable.
