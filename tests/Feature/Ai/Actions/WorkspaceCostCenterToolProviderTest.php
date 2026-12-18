@@ -50,14 +50,29 @@ final class WorkspaceCostCenterToolProviderTest extends TestCase
             'tenant_id' => $tenant->getKey(),
             'workspace_id' => $workspace->getKey(),
             'branch_id' => $branch->getKey(),
+            'name' => 'مرکز هزینه موجود',
             'is_active' => true,
         ]);
+        $this->assertSame('مرکز هزینه موجود', $existing->name);
 
         $registry = app(ToolRegistry::class);
         $keys = array_column($registry->availableTo($context), 'key');
         $this->assertContains('finance.cost_centers.read', $keys);
         $this->assertContains('finance.cost_center.create', $keys);
         $this->assertContains('finance.cost_center.status.set', $keys);
+
+        $unfilteredDirectory = $registry->preview('finance.cost_centers.read', [], $context);
+        $this->assertSame(1, $unfilteredDirectory['total'], 'The owner must see the workspace/branch cost-center row without optional filters.');
+
+        $searchedDirectory = $registry->preview('finance.cost_centers.read', [
+            'search' => $existing->name,
+        ], $context);
+        $this->assertSame(1, $searchedDirectory['total'], 'The cost-center name filter must match the persisted name.');
+
+        $activeDirectory = $registry->preview('finance.cost_centers.read', [
+            'is_active' => true,
+        ], $context);
+        $this->assertSame(1, $activeDirectory['total'], 'The active-only filter must retain active cost centers.');
 
         $directory = $registry->preview('finance.cost_centers.read', [
             'search' => 'مرکز هزینه موجود',
