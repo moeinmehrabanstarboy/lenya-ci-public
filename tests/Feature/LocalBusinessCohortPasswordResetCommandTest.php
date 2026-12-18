@@ -56,6 +56,64 @@ class LocalBusinessCohortPasswordResetCommandTest extends TestCase
         $response->assertRedirect(route('dashboard', absolute: false));
     }
 
+    public function test_it_can_reset_one_existing_cohort_account_without_touching_other_accounts(): void
+    {
+        $password = bin2hex(random_bytes(24));
+        $target = User::factory()->create([
+            'email' => 'review.business.01@lenya.test',
+            'password' => 'target-old-password',
+            'remember_token' => 'target-old-token',
+        ]);
+        $other = User::factory()->create([
+            'email' => 'review.member.01@lenya.test',
+            'password' => 'other-old-password',
+            'remember_token' => 'other-old-token',
+        ]);
+
+        $commandOutput = new BufferedOutput;
+        $exitCode = Artisan::call('lenya:reset-business-cohort-passwords', [
+            '--email' => $target->email,
+            '--password' => $password,
+        ], $commandOutput);
+
+        $output = $commandOutput->fetch();
+        $this->assertSame(0, $exitCode, $output);
+        $this->assertStringContainsString($target->email, $output);
+        $this->assertStringNotContainsString($password, $output);
+
+        $target->refresh();
+        $other->refresh();
+        $this->assertTrue(Hash::check($password, $target->password));
+        $this->assertNotSame('target-old-token', $target->remember_token);
+        $this->assertTrue(Hash::check('other-old-password', $other->password));
+        $this->assertSame('other-old-token', $other->remember_token);
+    }
+
+    public function test_it_reports_a_missing_single_account_without_modifying_other_users(): void
+    {
+        $password = bin2hex(random_bytes(24));
+        $other = User::factory()->create([
+            'email' => 'review.member.01@lenya.test',
+            'password' => 'other-old-password',
+            'remember_token' => 'other-old-token',
+        ]);
+
+        $commandOutput = new BufferedOutput;
+        $exitCode = Artisan::call('lenya:reset-business-cohort-passwords', [
+            '--email' => 'review.business.01@lenya.test',
+            '--password' => $password,
+        ], $commandOutput);
+
+        $output = $commandOutput->fetch();
+        $this->assertSame(1, $exitCode);
+        $this->assertStringContainsString('lenya:seed-business-cohort', $output);
+        $this->assertStringNotContainsString($password, $output);
+
+        $other->refresh();
+        $this->assertTrue(Hash::check('other-old-password', $other->password));
+        $this->assertSame('other-old-token', $other->remember_token);
+    }
+
     public function test_it_refuses_to_change_any_password_when_one_or_more_cohort_accounts_are_missing(): void
     {
         $emails = $this->cohortEmails();
