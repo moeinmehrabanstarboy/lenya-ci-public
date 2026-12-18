@@ -725,3 +725,14 @@ The focused mission checkpoint is now maintained at \`docs/ai-execution/flame-as
 - GitHub CI automatically triggered on exact HEAD `e75240d...`: tests run `50211149508` pending; MySQL `50211149244` in progress; browser validation `50211149254` in progress; security audit `50211149249` pending. A tests run `50211082363` on the immediately previous SHA was also in progress when last checked. Do not mark any of these green until completed.
 - Outstanding work remains broad: continue page/domain reconciliation, add safe domain-backed read/write coverage, keep destructive/high-impact/financial/security actions human-gated, and finish the full SQLite + MySQL 8.4 + PHP/static + frontend + browser + security matrix only after development is complete. Local WAMP smoke test remains outstanding.
 - Next action: continue auditing page-level operation families and add the next safe, bounded domain workflows; update this checkpoint after each tranche. Keep PR #166 Draft/unmerged.
+
+## Latest restaurant modifier lifecycle — 2026-12-18
+
+- Added `restaurant.menu_modifier.transition` for reversible modifier-group active/inactive and modifier available/unavailable transitions. It uses `RestaurantService::transitionMenuState`, requires restaurant.manage, exact selector/revision, preview/approval, trusted idempotency, domain locking and audit.
+- The modifier group and modifier selectors are model-only; PromptComposer now directs the assistant to use `vertical.records.read` first and never expose internal selectors.
+- Current catalog: 111 keys / 70 executable writes; VerticalOperationsActionToolProvider: 27 writes.
+- Feature HEAD before checkpoint update: `2779335788d80dac2fed941260c8e7190e8f300d`. `development`: `4bb10a64bf0262c091bcb477b8d28c4e64fc623c`; `main`: `0339f608ea3055254128e7008210a1311838a14d` unchanged. PR #166 open Draft/unmerged. Compare: 613 ahead / 436 behind, diverged; merge base remains main. No merge/rebase/cherry-pick.
+- Test added to `VerticalOperationsActionToolProviderTest.php` for group/modifier creation, read selectors, approved deactivation/unavailability, currency scope and idempotent replay. Full tests remain deferred to the end.
+- Exact-head CI for `2779335788...`: tests run `50211390400` pending, MySQL `50211390481` pending, browser validation `50211390458` queued. Runs for earlier SHAs were cancelled by newer pushes; none are final pass results.
+- Latest touched files also include `VerticalOperationsActionToolProvider.php`, `VerticalOperationsReadToolProvider.php`, `PromptComposer.php`, `ACTION_CATALOG.md`, `OPERATION_COVERAGE_MATRIX.md`, `PAGE_CAPABILITY_INVENTORY.md` and checkpoint documents.
+- Next: continue auditing page-specific operation families and add safe domain-backed capabilities; retain all human-only risk gates. Run complete SQLite/MySQL 8.4, PHP/static, frontend and browser/security checks only after feature development is complete.
