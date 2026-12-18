@@ -5169,3 +5169,17 @@ All validation below ran against feature HEAD `41df52134434a293a272a589d7be479c1
 - Manufacturing reference selector read and its regression test remain in place. The reference directory is bounded and excludes inventory balances, finance, costing, branch IDs, internal tenant/workspace identifiers and staff details. Production-order write capability remains governed by the currently registered action catalog; the reader itself does not grant create/reserve/schedule/issue/post operations.
 - Tests have not been run, as requested; no full-suite, migration, static, build, browser or security result is claimed for current HEAD. Commits in this tranche use `[skip ci]` to defer validation to the consolidated final phase.
 - Next: continue auditing mapped page operations for safe, domain-backed read/draft/update coverage; keep settlement, posting, payroll PII, tax filing, credentials/security, external effects, publish, bulk and destructive operations under dedicated human gates. After implementation completes, run the exact-HEAD full test and security matrix, then keep PR Draft/unmerged for local WAMP acceptance.
+
+
+## Project progress report detail read and current continuation — 2026-12-18
+
+- Work branch: `feature/flame-full-application-intelligence`; pre-checkpoint HEAD: `9798b69ceb46900f2249d39307cc4f995bd42b24`.
+- PR #166 remains OPEN / Draft / unmerged, target `development`. No merge/rebase/cherry-pick.
+- Latest comparison: `diverged`, 826 ahead / 525 behind, merge base `0339f608ea3055254128e7008210a1311838a14d`.
+- Protected branch refs: `development` = `d41b1e37acb6deb693ea607923c74f790ad33976`; `main` = `0339f608ea3055254128e7008210a1311838a14d`. Neither was changed.
+- Added `projects.progress.report.details.read` in ActionsToolProvider and a scoped `ProjectAccountingService::assistantProgressReportDetails` service method. It requires the exact project and report selectors from existing authorized reads, reuses project branch visibility, validates report ownership, caps stage detail at 50 rows, omits submitter/approver IDs and tenant/workspace ownership values, and includes financial progress only with `finance.view`.
+- Added a regression assertion to the existing Project Accounting lifecycle feature test for stage-level readback, the financial permission path and output minimization. PromptComposer, operation coverage and page inventory were updated.
+- Workflow sequence validation now requires dependency bindings to target required child inputs only; a regression test rejects a binding to the optional `workforce_count` input. Workflow tests also assert encrypted child arguments and append-only event behavior.
+- Manufacturing reference selector read and its branch/member/privacy regression coverage remain in place.
+- Tests, migrations, static checks, browser/API, frontend builds and security workflows remain deliberately deferred. No current-head verification pass is claimed.
+- Remaining implementation is the safe page/operation audit across 131 mapped modules, with explicit human-only exclusions retained. Final exact-head verification (SQLite, MySQL 8.4, migration rollback/reapply, Pint/PHP, OpenAPI, frontend/type/build, browser/API/accessibility and dependency security) is one consolidated phase after implementation completion. PR #166 stays Draft/unmerged for local WAMP acceptance.
