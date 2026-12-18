@@ -5542,3 +5542,36 @@ All validation below ran against feature HEAD `41df52134434a293a272a589d7be479c1
 - این آزمون fixture-only است؛ endpoint production یا رفتارهای AI/Flame را تغییر نمی‌دهد.
 - دو فایل harness و Playwright به formatter محدود UI افزوده شدند؛ هیچ فایل AI به فهرست formatter اضافه نشده است.
 - main همچنان باید در `0339f608ea3055254128e7008210a1311838a14d` باقی بماند.
+
+
+## اصلاح مسیر راه‌اندازی شعبه و تجربهٔ انتقال محتوای مرکزی — 2026-12-18
+
+**شاخه:** `development`  
+**HEAD مبنا:** `9ca87375953d177120825b1f7e94464b02a92108`  
+**main هنگام شروع:** `0339f608ea3055254128e7008210a1311838a14d` — بدون تغییر.
+
+### تغییرات
+- اقدام اصلی پنجرهٔ راهنمای شعبه از ترکیب Dialog/Link به اجرای صریح `router.visit` تغییر کرد؛ ابتدا Dialog بسته می‌شود و سپس مسیر مدیریت شعب همان فضای کاری با Inertia باز می‌شود.
+- پنل محتوای مرکزی هنگام تغییر صفحه، انتقال کوتاه و محدود opacity/translate/scale می‌گیرد؛ پوسته و سایدبار ثابت می‌مانند و حرکت کل viewport انجام نمی‌شود.
+- انیمیشن در `prefers-reduced-motion` غیرفعال است.
+- مسیرهای `ai/*` عمداً از این افکت مستثنا هستند تا تجربهٔ AI/Flame دست‌نخورده بماند.
+- تست قرارداد SPA برای ناوبری صریح شعبه، انتقال محدود محتوای مرکزی، reduced motion و استثنای AI گسترش یافت.
+
+### فایل‌های تغییرکرده
+- `resources/js/components/workspaces/core/WorkspaceBranchSetupDialog.tsx`
+- `resources/js/components/app-content.tsx`
+- `resources/css/app-navigation.css`
+- `tests/Frontend/SPA/navigation-contract.test.mjs`
+- `docs/DEVELOPMENT_CHECKPOINT.md`
+
+### اعتبارسنجی
+- تغییرات روی شاخهٔ `development` ثبت می‌شوند؛ تست‌های Node/TypeScript/build و مرورگر از این محیط اجرا نشده‌اند و تا اجرای CI سبز اعلام نمی‌شوند.
+- پس از ثبت تغییرات، CI exact-head و تست دستی مسیر «کسب‌وکار ← داشبورد ← بدون شعبه ← ایجاد اولین شعبه» باید بررسی شود.
+- انیمیشن باید با ناوبری سریع، Back/Forward، صفحه‌های AI و حالت reduced motion بررسی شود.
+
+### اقدام بعدی
+1. اجرای CI exact-head شامل frontend contracts، typecheck و build.
+2. تست دستی پنجرهٔ راهنمای شعبه و تأیید رسیدن به صفحهٔ مدیریت شعب.
+3. بررسی حس بصری انتقال در صفحات پرتردد و اصلاح فقط بر اساس نتیجهٔ واقعی مرورگر.
+
+**قواعد:** فقط `development`؛ هیچ commit، push یا merge روی `main` انجام نشود؛ هیچ ادغامی انجام نشد.
