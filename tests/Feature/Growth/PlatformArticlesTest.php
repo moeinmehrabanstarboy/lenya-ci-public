@@ -13,7 +13,6 @@ use Tests\TestCase;
 final class PlatformArticlesTest extends TestCase
 {
     use RefreshDatabase;
-
     private function admin(): User
     {
         $admin = User::factory()->create();

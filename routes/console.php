@@ -666,7 +666,7 @@ Schedule::command('growth:media-prune --limit=100')
     ->withoutOverlapping(60);
 
 Artisan::command('articles:publish-scheduled', function (): void {
-    if (! Schema::hasTable('platform_articles')) {
+    if (Schema::hasTable('platform_articles') === false) {
         $this->info('Platform article storage is not installed.');
 
         return;

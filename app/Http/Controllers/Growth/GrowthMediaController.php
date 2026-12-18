@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Models\Growth\GrowthAuditLog;
 use App\Models\Growth\GrowthLandingPage;
 use App\Models\Growth\GrowthMediaAsset;
+use App\Models\PlatformArticle;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -199,7 +200,7 @@ class GrowthMediaController extends Controller
             return false;
         }
 
-        return \App\Models\PlatformArticle::query()
+        return PlatformArticle::query()
             ->published()
             ->where(function ($query) use ($asset, $publicPreviewUrl): void {
                 $query->where('cover_media_asset_id', $asset->id)
@@ -216,7 +217,7 @@ class GrowthMediaController extends Controller
             return false;
         }
 
-        $isCurrentArticleReference = \App\Models\PlatformArticle::query()
+        $isCurrentArticleReference = PlatformArticle::query()
             ->where(function ($query) use ($asset, $publicPreviewUrl): void {
                 $query->where('cover_media_asset_id', $asset->id)
                     ->orWhere('body', 'like', '%'.$publicPreviewUrl.'%');

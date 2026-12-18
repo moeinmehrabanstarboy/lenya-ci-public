@@ -78,7 +78,7 @@ final class PlatformArticleAdminController extends Controller
                 'scheduled' => $tableReady ? PlatformArticle::query()->where('status', 'scheduled')->count() : 0,
                 'featured' => $tableReady ? PlatformArticle::query()->where('is_featured', true)->count() : 0,
             ],
-            'setupRequired' => ! $tableReady,
+            'setupRequired' => $tableReady === false,
         ]);
     }
 
@@ -383,7 +383,7 @@ final class PlatformArticleAdminController extends Controller
                 $query->where('id', '<>', $ignoreId);
             }
 
-            if (! $query->exists()) {
+            if ($query->exists() === false) {
                 return $slug;
             }
 
