@@ -509,3 +509,7 @@ The Transactions page now has `finance.categories.read` for active income/expens
 ## Vertical selector handoff — 2026-12-18
 
 For approved Restaurant/Gaming follow-up operations, vertical.records.read returns model-only selectors: Restaurant areas expose area_id; tables expose table_id, area_id, revision; Gaming stations expose station_id, revision. PromptComposer prohibits displaying these selectors and requires the same default accessible branch for read and write calls. These values are internal tool arguments only.
+
+## Restaurant modifier configuration coverage — 2026-12-18
+
+The Restaurant menu modifier group and modifier configuration actions are now integrated as approval-gated creates. `modifier_groups` read records include a model-only selector for `restaurant.modifier_group.create` follow-up; `modifiers` records include a model-only selector and parent-group selector. The assistant must never present these internal IDs to users. The page-level operation is create/read covered; update/deactivate/archive semantics remain to be audited separately.
