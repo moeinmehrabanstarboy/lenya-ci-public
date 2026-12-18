@@ -223,7 +223,7 @@ The assistant now receives an authorized destination map for the active private 
 
 ## Recently mapped destinations — 2026-12-18
 
-New page-map entries cover Store orders, customers, suppliers, reports and purchase payments; Operations catalog, parties, cash register and POS; Payroll components, time entries, corrections and contract revisions; and Hospitality, Restaurant and Gaming reports. The map contains 74 Workspace destinations and 11 private-account destinations after profile/permission/branch filtering. This is navigation discovery only and does not change the page-operation audit status.
+New page-map entries cover Store orders, customers, suppliers, reports and purchase payments; Operations catalog, parties, cash register and POS; Payroll components, time entries, corrections and contract revisions; and Hospitality, Restaurant and Gaming reports. The latest map contains 75 Workspace destinations and 14 private-account destinations after profile/permission/branch filtering. This is navigation discovery only and does not change the page-operation audit status.
 
 
 ## Party directory operation mapping — 2026-12-18
