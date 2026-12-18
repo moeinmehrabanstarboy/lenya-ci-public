@@ -3054,6 +3054,268 @@ final class ActionsToolProvider implements ExecutableAiToolProvider
         ];
     }
 
+
+    private function previewFinancialCategories(array $trustedContext): array
+    {
+        [$actor, $tenant, $workspace] = $this->trustedModels($trustedContext);
+        $this->assertCurrentWorkspace($workspace);
+        $this->financialAccountAuthorization->assertCanView($workspace, $tenant, $actor);
+
+        $query = FinancialCategory::query()
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('type', 'expense')
+            ->where('is_active', true)
+            ->orderBy('name')
+            ->orderBy('id');
+
+        $total = (clone $query)->count();
+        $categories = $query
+            ->limit(101)
+            ->get(['id', 'name', 'is_system'])
+            ->take(100)
+            ->map(static fn (FinancialCategory $category): array => [
+                'category_id' => (int) $category->getKey(),
+                'name' => mb_substr((string) $category->name, 0, 150, 'UTF-8'),
+                'is_system' => (bool) $category->is_system,
+            ])
+            ->values()
+            ->all();
+
+        return [
+            'total' => $total,
+            'truncated' => $total > count($categories),
+            'categories' => $categories,
+        ];
+    }
+
+    private function previewFinancialBudgetCreation(array $arguments, array $trustedContext): array
+    {
+        [$actor, $tenant, $workspace] = $this->trustedModels($trustedContext);
+        $this->assertCurrentWorkspace($workspace);
+        $this->financialAccountAuthorization->assertCanManage($workspace, $tenant, $actor, true);
+
+        $name = trim((string) ($arguments['name'] ?? ''));
+        $amount = (string) ($arguments['target_amount'] ?? '');
+        $currency = strtoupper(trim((string) ($arguments['currency'] ?? '')));
+        $categoryId = (int) ($arguments['category_id'] ?? 0);
+        $startsOn = (string) ($arguments['starts_on'] ?? '');
+        $endsOn = (string) ($arguments['ends_on'] ?? '');
+        $branchId = isset($arguments['branch_id']) ? (int) $arguments['branch_id'] : null;
+
+        if ($name === '' || mb_strlen($name) > 120 || $categoryId < 1
+            || ! preg_match('/^(?:0|[1-9][0-9]{0,15})(?:\\.[0-9]{1,4})?$/', $amount)
+            || ! preg_match('/[1-9]/', $amount)
+            || preg_match('/^[A-Z]{3}$/', $currency) !== 1
+            || $startsOn === '' || $endsOn === '' || $startsOn > $endsOn) {
+            throw ValidationException::withMessages(['budget' => 'مشخصات بودجه معتبر نیست.']);
+        }
+
+        $category = FinancialCategory::query()
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('type', 'expense')
+            ->where('is_active', true)
+            ->whereKey($categoryId)
+            ->firstOrFail();
+        $this->financialAccountAuthorization->assertCanAccessBranch($workspace, $tenant, $actor, $branchId);
+
+        $overlap = FinancialBudget::query()
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('category_id', $categoryId)
+            ->where('currency', $currency)
+            ->where('is_active', true)
+            ->whereDate('starts_on', '<=', $endsOn)
+            ->whereDate('ends_on', '>=', $startsOn);
+        $branchId === null ? $overlap->whereNull('branch_id') : $overlap->where('branch_id', $branchId);
+        if ($overlap->exists()) {
+            throw ValidationException::withMessages(['starts_on' => 'برای این دسته‌بندی، ارز و شعبه در این بازه بودجه فعال دیگری وجود دارد.']);
+        }
+
+        $branchName = 'همه شعب';
+        if ($branchId !== null) {
+            $branchName = (string) Branch::query()
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->where('status', 'active')
+                ->whereKey($branchId)
+                ->value('name');
+            if ($branchName === '') {
+                throw new AuthorizationException('شعبه انتخاب‌شده فعال یا در دسترس نیست.');
+            }
+        }
+
+        return [
+            'operation' => 'finance.budget.create',
+            'workspace_name' => mb_substr((string) $workspace->name, 0, 180, 'UTF-8'),
+            'budget_name' => mb_substr($name, 0, 120, 'UTF-8'),
+            'category_name' => mb_substr((string) $category->name, 0, 150, 'UTF-8'),
+            'target_amount' => $amount,
+            'currency' => $currency,
+            'starts_on' => $startsOn,
+            'ends_on' => $endsOn,
+            'branch_name' => mb_substr($branchName, 0, 150, 'UTF-8'),
+            'summary' => 'ایجاد بودجه '.$name.' برای دسته '.$category->name.' به مبلغ '.$amount.' '.$currency,
+        ];
+    }
+
+    private function previewFinancialBudgetStatus(array $arguments, array $trustedContext): array
+    {
+        [$actor, $tenant, $workspace] = $this->trustedModels($trustedContext);
+        $this->assertCurrentWorkspace($workspace);
+        $this->financialAccountAuthorization->assertCanManage($workspace, $tenant, $actor, true);
+        $budget = $this->resolveFinancialBudget($arguments, $tenant, $workspace);
+        $this->financialAccountAuthorization->assertCanAccessBranch(
+            $workspace,
+            $tenant,
+            $actor,
+            $budget->branch_id === null ? null : (int) $budget->branch_id,
+        );
+
+        $targetActive = (bool) ($arguments['is_active'] ?? false);
+        if ($targetActive && ! $budget->is_active) {
+            $overlap = FinancialBudget::query()
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->where('category_id', $budget->category_id)
+                ->where('currency', $budget->currency)
+                ->where('is_active', true)
+                ->where('id', '<>', $budget->getKey())
+                ->whereDate('starts_on', '<=', $budget->ends_on)
+                ->whereDate('ends_on', '>=', $budget->starts_on);
+            $budget->branch_id === null ? $overlap->whereNull('branch_id') : $overlap->where('branch_id', $budget->branch_id);
+            if ($overlap->exists()) {
+                throw ValidationException::withMessages(['is_active' => 'برای این دسته‌بندی، ارز و شعبه در این بازه بودجه فعال دیگری وجود دارد.']);
+            }
+        }
+
+        return [
+            'operation' => 'finance.budget.status.set',
+            'workspace_name' => mb_substr((string) $workspace->name, 0, 180, 'UTF-8'),
+            'budget_name' => mb_substr((string) $budget->name, 0, 120, 'UTF-8'),
+            'category_name' => mb_substr((string) ($budget->category?->name ?? ''), 0, 150, 'UTF-8'),
+            'target_amount' => (string) $budget->target_amount,
+            'currency' => (string) $budget->currency,
+            'branch_name' => mb_substr((string) ($budget->branch?->name ?? 'همه شعب'), 0, 150, 'UTF-8'),
+            'starts_on' => $budget->starts_on->toDateString(),
+            'ends_on' => $budget->ends_on->toDateString(),
+            'current_active' => (bool) $budget->is_active,
+            'target_active' => $targetActive,
+            'summary' => ($targetActive ? 'فعال‌سازی' : 'غیرفعال‌سازی').' بودجه '.$budget->name,
+        ];
+    }
+
+    private function executeFinancialBudgetCreation(array $arguments, array $trustedContext): array
+    {
+        [$actor, , $workspace] = $this->trustedModels($trustedContext);
+        $this->assertCurrentWorkspace($workspace);
+        $budget = $this->createFinancialBudget->execute($workspace, $actor, $arguments);
+
+        return $this->financialBudgetResult($budget);
+    }
+
+    private function executeFinancialBudgetStatus(array $arguments, array $trustedContext): array
+    {
+        [$actor, $tenant, $workspace] = $this->trustedModels($trustedContext);
+        $this->assertCurrentWorkspace($workspace);
+        $budget = $this->resolveFinancialBudget($arguments, $tenant, $workspace);
+        $updated = $this->setFinancialBudgetStatus->execute(
+            $workspace,
+            $budget,
+            $actor,
+            (bool) $arguments['is_active'],
+        );
+
+        return $this->financialBudgetResult($updated);
+    }
+
+    private function resolveFinancialBudget(array $arguments, Tenant $tenant, Workspace $workspace): FinancialBudget
+    {
+        $budgetId = (int) ($arguments['budget_id'] ?? 0);
+        if ($budgetId < 1) {
+            throw ValidationException::withMessages(['budget_id' => 'بودجه معتبر را از فهرست مجاز انتخاب کنید.']);
+        }
+
+        return FinancialBudget::query()
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->with(['category:id,name', 'branch:id,name'])
+            ->whereKey($budgetId)
+            ->firstOrFail();
+    }
+
+    private function financialBudgetResult(FinancialBudget $budget): array
+    {
+        return [
+            'record_id' => (int) $budget->getKey(),
+            'name' => (string) $budget->name,
+            'currency' => (string) $budget->currency,
+            'is_active' => (bool) $budget->is_active,
+        ];
+    }
+
+    private function financialBudgetPreviewSchema(): array
+    {
+        return [
+            'type' => 'object',
+            'additionalProperties' => false,
+            'required' => ['operation', 'workspace_name', 'budget_name', 'category_name', 'target_amount', 'currency', 'starts_on', 'ends_on', 'branch_name', 'summary'],
+            'properties' => [
+                'operation' => ['type' => 'string', 'maxLength' => 100],
+                'workspace_name' => ['type' => 'string', 'maxLength' => 180],
+                'budget_name' => ['type' => 'string', 'maxLength' => 120],
+                'category_name' => ['type' => 'string', 'maxLength' => 150],
+                'target_amount' => ['type' => 'string', 'maxLength' => 64],
+                'currency' => ['type' => 'string', 'maxLength' => 3],
+                'starts_on' => ['type' => 'string', 'format' => 'date'],
+                'ends_on' => ['type' => 'string', 'format' => 'date'],
+                'branch_name' => ['type' => 'string', 'maxLength' => 150],
+                'summary' => ['type' => 'string', 'maxLength' => 400],
+                'current_active' => ['type' => 'boolean'],
+                'target_active' => ['type' => 'boolean'],
+            ],
+        ];
+    }
+
+    private function financialBudgetStatusPreviewSchema(): array
+    {
+        return [
+            'type' => 'object',
+            'additionalProperties' => false,
+            'required' => ['operation', 'workspace_name', 'budget_name', 'category_name', 'target_amount', 'currency', 'branch_name', 'starts_on', 'ends_on', 'current_active', 'target_active', 'summary'],
+            'properties' => [
+                'operation' => ['type' => 'string', 'maxLength' => 100],
+                'workspace_name' => ['type' => 'string', 'maxLength' => 180],
+                'budget_name' => ['type' => 'string', 'maxLength' => 120],
+                'category_name' => ['type' => 'string', 'maxLength' => 150],
+                'target_amount' => ['type' => 'string', 'maxLength' => 64],
+                'currency' => ['type' => 'string', 'maxLength' => 3],
+                'branch_name' => ['type' => 'string', 'maxLength' => 150],
+                'starts_on' => ['type' => 'string', 'format' => 'date'],
+                'ends_on' => ['type' => 'string', 'format' => 'date'],
+                'current_active' => ['type' => 'boolean'],
+                'target_active' => ['type' => 'boolean'],
+                'summary' => ['type' => 'string', 'maxLength' => 400],
+            ],
+        ];
+    }
+
+    private function financialBudgetOutputSchema(): array
+    {
+        return [
+            'type' => 'object',
+            'additionalProperties' => false,
+            'required' => ['record_id', 'name', 'currency', 'is_active'],
+            'properties' => [
+                'record_id' => ['type' => 'integer', 'minimum' => 1],
+                'name' => ['type' => 'string', 'maxLength' => 120],
+                'currency' => ['type' => 'string', 'pattern' => '/^[A-Z]{3}$/'],
+                'is_active' => ['type' => 'boolean'],
+            ],
+        ];
+    }
+
     private function previewFinancialAccounts(array $trustedContext): array
     {
         [$actor, $tenant, $workspace] = $this->trustedModels($trustedContext);
