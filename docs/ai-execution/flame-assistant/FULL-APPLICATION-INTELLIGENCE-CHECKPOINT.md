@@ -1458,3 +1458,35 @@ Each action uses strict input schemas, requires expected revision and reason, pr
 - Final focused/full SQLite and MySQL tests, PHP/TypeScript quality checks, browser/action lifecycle and security checks.
 
 **Status:** three additional private settings destinations are implemented and documented. Full application intelligence remains incomplete. Keep PR #166 Draft/unmerged; leave `development` and `main` untouched.
+
+
+## Continued implementation — Hospitality folio status intelligence — 2026-12-18
+
+### Git state
+- Work branch: `feature/flame-full-application-intelligence` (owner-authorized exception for this mission only).
+- Feature HEAD before this checkpoint commit: `e6fe5980417200e6d39b355307779675b44a8e33`.
+- PR #166 remains open, Draft, unmerged, and targets `development`.
+- No writes, merges or rebases were made to `development` or `main`.
+
+### Implementation
+- Added Hospitality-only `folio_summary` to `vertical.records.read`.
+- The new section groups the bounded stay sample by folio status and returns counts only. It does not expose guest identity, folio IDs, line items, balances, taxes, payments, ledger references or amounts.
+- The existing active profile, Tenant/Workspace and branch resolution checks are reused. The response retains source-sample truncation metadata.
+- Added a feature regression test for the section contract and absence of sensitive field names.
+
+### Files changed
+- `app/Ai/Actions/Providers/VerticalOperationsReadToolProvider.php`
+- `tests/Feature/Ai/Actions/VerticalOperationsReadToolTest.php`
+- `docs/flame/OPERATION_COVERAGE_MATRIX.md`
+- This checkpoint.
+
+### Validation
+- No tests or build commands were run in this implementation tranche; final verification remains deferred.
+- The new test currently covers section availability, bounded output and sensitive-field exclusion with an empty fixture. A populated-folio aggregation fixture is still desirable before marking this capability verified.
+
+### Remaining
+- Full page-by-page operation audit and remaining safe reads/writes across finance, POS/cash, tax, personal finance, vertical operations, manufacturing, projects, payroll, Growth/admin and integrations.
+- Persistent dependent workflow orchestration with durable step state, approval pauses, per-step authorization, idempotency, audit, retries and recovery.
+- Final focused/full SQLite and MySQL tests, PHP/TypeScript quality checks, browser/action lifecycle and security checks.
+
+**Status:** Hospitality folio status aggregation is implemented but not yet test-verified. Full application intelligence remains incomplete. Keep PR #166 Draft/unmerged; leave `development` and `main` untouched.
