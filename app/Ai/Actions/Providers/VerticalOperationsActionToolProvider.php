@@ -441,7 +441,7 @@ final class VerticalOperationsActionToolProvider implements ExecutableAiToolProv
         };
 
         if ($definition === null || ! in_array((string) ($arguments['next_status'] ?? ''), $definition['states'], true)) {
-            throw ValidationException::withMessages(['subject_type' => 'نوع رکورد یا وضعیت انتخاب‌شده برای افزودنی منو معتبر نیست.']);
+            throw ValidationException::withMessages(['subject_type' => 'نوع رکورد یا وضعیت انتخاب‌شده برای پیکربندی منو معتبر نیست.']);
         }
 
         $record = DB::table($definition['table'])
@@ -460,6 +460,7 @@ final class VerticalOperationsActionToolProvider implements ExecutableAiToolProv
 
         return mb_substr((string) $record->name, 0, 120, 'UTF-8');
     }
+
     private function diningTablePreviewSubject(Tenant $tenant, Workspace $workspace, int $branchId, array $arguments, bool $updating): string
     {
         $tableId = (int) ($arguments['table_id'] ?? 0);
