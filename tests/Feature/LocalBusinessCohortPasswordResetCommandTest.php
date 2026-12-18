@@ -89,6 +89,31 @@ class LocalBusinessCohortPasswordResetCommandTest extends TestCase
         $this->assertSame('other-old-token', $other->remember_token);
     }
 
+    public function test_it_rejects_an_email_outside_the_local_cohort(): void
+    {
+        $password = bin2hex(random_bytes(24));
+        $user = User::factory()->create([
+            'email' => 'unrelated.user@lenya.test',
+            'password' => 'unchanged-password',
+            'remember_token' => 'unchanged-token',
+        ]);
+
+        $commandOutput = new BufferedOutput;
+        $exitCode = Artisan::call('lenya:reset-business-cohort-passwords', [
+            '--email' => $user->email,
+            '--password' => $password,
+        ], $commandOutput);
+
+        $output = $commandOutput->fetch();
+        $this->assertSame(1, $exitCode);
+        $this->assertStringContainsString('Only an exact local cohort email', $output);
+        $this->assertStringNotContainsString($password, $output);
+
+        $user->refresh();
+        $this->assertTrue(Hash::check('unchanged-password', $user->password));
+        $this->assertSame('unchanged-token', $user->remember_token);
+    }
+
     public function test_it_reports_a_missing_single_account_without_modifying_other_users(): void
     {
         $password = bin2hex(random_bytes(24));
