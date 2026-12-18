@@ -353,3 +353,8 @@ The owner-scoped `personal.finance.calendar.read` tool covers the Calendar page'
 ## Page audit progress — 2026-12-18
 
 The page inventory now includes route/controller/operation audits for 50 of 131 modules: Personal Finance (8), Hospitality (11), Restaurant (8), Gaming (9), and Core/Auth/Settings/Invitations/Plans/Growth (25). The remaining 81 page modules are not yet reconciled. These audits intentionally mark credentials, security, PII-heavy lead data, billing/settlement, public publishing, subscription changes and external effects as human-only; page visibility is not tool permission.
+
+
+## Page audit progress — 2026-12-18
+
+The page inventory now includes route/controller/operation audits for 61 of 131 modules: Personal Finance (8), Hospitality (11), Restaurant (8), Gaming (9), and Core/Auth/Settings/Invitations/Plans/Growth (25). The remaining 70 page modules are not yet reconciled. These audits intentionally mark credentials, security, PII-heavy lead data, billing/settlement, public publishing, subscription changes and external effects as human-only; page visibility is not tool permission.
