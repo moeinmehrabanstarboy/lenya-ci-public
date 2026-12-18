@@ -4,10 +4,10 @@
  * then introduce the new page with short, restrained motion.
  */
 .lenya-app-content > .lenya-route-progress {
-    position: fixed;
+    position: absolute;
     inset-block-start: 0;
     inset-inline: 0;
-    z-index: 9999;
+    z-index: 20;
     display: block;
     height: 2px;
     overflow: hidden;

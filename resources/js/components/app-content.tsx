@@ -41,7 +41,9 @@ export function AppContent({
 
             if (
                 destination.origin !== window.location.origin ||
-                destination.pathname === currentPath
+                destination.pathname === currentPath ||
+                component.startsWith('ai/') ||
+                /^\/ai(?:\/|$)/.test(destination.pathname)
             ) {
                 return;
             }
@@ -70,7 +72,7 @@ export function AppContent({
             removeFinishListener();
             removeNavigateListener();
         };
-    }, [currentPath]);
+    }, [component, currentPath]);
 
     useEffect(() => {
         const previous = previousPage.current;

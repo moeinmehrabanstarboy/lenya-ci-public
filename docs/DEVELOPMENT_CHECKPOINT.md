@@ -340,3 +340,14 @@
 - Contract assertions updated. Local Node, TypeScript, Vite build, and browser validation have not been run in this GitHub-only environment. Exact-head GitHub Actions validation is pending.
 - Main remains `0339f608ea3055254128e7008210a1311838a14d`; all changes are restricted to `development`. No merge, rebase, or cherry-pick.
 - Next: verify exact-head CI and visually review slow/fast route changes, browser back/forward, RTL, dark/light themes, keyboard focus, and reduced-motion settings.
+
+
+### SPA transition refinement — 2026-12-18
+
+- Follow-up base HEAD: `709dcd02b1e4f99e213cf02dd1ff272094d2bee2`; main rechecked at `0339f608ea3055254128e7008210a1311838a14d` and unchanged.
+- Scoped the route progress indicator to the content root (absolute positioning) so it cannot be trapped beneath the sticky application header's stacking context.
+- Excluded both current Flame pages and destination `/ai` paths from global navigation progress as well as page-entry animation. Added the current component to the listener effect dependencies to avoid stale route context.
+- Restored regression assertions for the existing branch setup navigation dialog.
+- Validation at this point: implementation source and contracts updated; exact-head CI for the prior commit had formatter success and security audit success, but test and MySQL workflows were still running. Browser workflows were still in progress against the pre-format implementation commit. This follow-up must receive fresh exact-head checks.
+- Updated files: `resources/js/components/app-content.tsx`, `resources/css/route-transition.css`, `tests/Frontend/SPA/navigation-contract.test.mjs`, and this checkpoint.
+- Main untouched; no merge.
