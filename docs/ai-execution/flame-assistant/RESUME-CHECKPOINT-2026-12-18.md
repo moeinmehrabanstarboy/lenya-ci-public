@@ -249,3 +249,12 @@ The interim 61/131 audit note above is superseded by the completed inventory map
 - Exact-head CI on e75240d: tests 50211149508 pending; MySQL 50211149244 in progress; browser 50211149254 in progress; security 50211149249 pending. Tests are not yet final and must not be reported as passing.
 - Latest touched files: VerticalOperationsActionToolProvider.php, VerticalOperationsReadToolProvider.php, PromptComposer.php, VerticalOperationsActionToolProviderTest.php, ACTION_CATALOG.md, OPERATION_COVERAGE_MATRIX.md, PAGE_CAPABILITY_INVENTORY.md and checkpoints.
 - Continue page-by-page operation reconciliation and safe domain-specific integrations. Final full test matrix is reserved for the end. Local WAMP smoke test is still outstanding. Do not merge PR.
+
+## Latest exact feature handoff — 2026-12-18
+
+- Feature HEAD `2779335788d80dac2fed941260c8e7190e8f300d`; development `4bb10a64bf0262c091bcb477b8d28c4e64fc623c`; main `0339f608ea3055254128e7008210a1311838a14d` unchanged.
+- PR #166 remains open Draft/unmerged. Compare: 613 ahead / 436 behind, diverged; merge base is main. Do not merge/rebase/cherry-pick.
+- Catalog: 111 tool keys / 70 writes; vertical action provider: 27 writes; page inventory: 131 route pages + one shared Payroll module.
+- Restaurant modifier create and reversible status transitions added; read-only selectors and PromptComposer guidance added. Feature tests added but not yet run.
+- Exact-head CI: tests `50211390400` pending; MySQL `50211390481` pending; browser validation `50211390458` queued. Older runs cancelled due newer commits; no final verification.
+- Continue page/domain audit. Final full test matrix remains deferred until all development is complete. Keep PR Draft.
