@@ -4083,6 +4083,7 @@ final class ActionsToolProvider implements ExecutableAiToolProvider
     private function executeFinancialCategoryStatus(array $arguments, array $trustedContext): array
     {
         [$actor, , $workspace] = $this->trustedModels($trustedContext);
+        $this->assertCurrentWorkspace($workspace);
         $category = FinancialCategory::query()
             ->where('tenant_id', $trustedContext['tenant']->getKey())
             ->where('workspace_id', $workspace->getKey())
@@ -4173,7 +4174,6 @@ final class ActionsToolProvider implements ExecutableAiToolProvider
 
         $total = (clone $query)->count();
         $categories = $query
-            ->limit(101)
             ->limit(101)
             ->get()
             ->take(100)
