@@ -410,7 +410,7 @@ final class PlatformMissionsAdminController extends Controller
 
         $downloadName = Str::limit(
             str_replace(
-                ["\r", "\n", '"', "\\"],
+                [chr(13), chr(10), '"', chr(92)],
                 '_',
                 (string) ($submission->evidence_original_name ?: 'mission-evidence'),
             ),
