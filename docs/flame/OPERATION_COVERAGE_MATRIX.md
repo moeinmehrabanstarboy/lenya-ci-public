@@ -278,3 +278,8 @@ The page map now contains 75 Workspace destinations and 11 private-account desti
 
 
 The 86-destination navigation map now includes the Loyalty dashboard page when the Workspace profile supports Operations and the user has `operations.view`. Individual Loyalty member details remain excluded from assistant data access.
+
+
+## Restaurant reservation AI serializer regression — 2026-12-18
+
+A duplicate `['restaurant', 'reservations']` match arm in `VerticalOperationsReadToolProvider::recordsForSection` made the intended database-row serializer unreachable. The earlier arm expected camelCase properties that `RestaurantService::reservationsData` does not return, so reservation detail could omit table/time/party/status fields while still passing the previous privacy-only assertions. The unreachable arm has been removed; the active serializer now emits the service's snake_case `area_name`, `table_number`, `party_size`, `starts_at`, `ends_at`, `status` and `source` fields. The existing Restaurant/Gaming reservation-and-waitlist regression test now asserts expected party sizes and non-empty reservation start times in addition to guest identity/contact exclusion. Exact-head test execution is pending; do not mark the fix verified until CI passes.
