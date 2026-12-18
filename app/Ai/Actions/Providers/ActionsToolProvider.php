@@ -4,6 +4,7 @@ namespace App\Ai\Actions\Providers;
 
 use App\Ai\Actions\Contracts\ExecutableAiToolProvider;
 use App\Ai\Actions\ToolPermissionGuard;
+use App\Ai\Core\Runtime\RuntimeUnavailableException;
 use App\Models\Branch;
 use App\Models\Tenant;
 use App\Models\User;
