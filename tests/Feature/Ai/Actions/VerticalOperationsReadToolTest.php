@@ -9,6 +9,7 @@ use App\Models\Plan;
 use App\Models\Tenant;
 use App\Models\User;
 use App\Models\Workspace;
+use App\Services\Gaming\GamingCenterService;
 use App\Services\Hospitality\HospitalityService;
 use App\Services\Restaurant\RestaurantService;
 use App\Services\Tenancy\ProvisionPersonalTenant;
@@ -19,6 +20,7 @@ use App\Support\Workspaces\CurrentWorkspace;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\ValidationException;
 use Tests\TestCase;
 
 final class VerticalOperationsReadToolTest extends TestCase
@@ -351,7 +353,6 @@ final class VerticalOperationsReadToolTest extends TestCase
         $this->assertSame([], $calendar['blocked_dates']);
         $this->assertTrue($calendar['calendar_is_snapshot']);
 
-
         if ($result['rates_include_amounts']) {
             $this->assertSame('125.0000', $result['room_types'][0]['rates'][0]['nightly_rate']);
         } else {
@@ -384,7 +385,7 @@ final class VerticalOperationsReadToolTest extends TestCase
                 'room_type_id' => $roomTypeId,
             ], $context);
             $this->fail('A stay longer than 31 nights must be rejected before the domain query.');
-        } catch (\Illuminate\Validation\ValidationException) {
+        } catch (ValidationException) {
             $this->assertTrue(true);
         }
 
@@ -395,7 +396,7 @@ final class VerticalOperationsReadToolTest extends TestCase
                 'guest_count' => 2,
             ], $context);
             $this->fail('A calendar window longer than 70 days must be rejected.');
-        } catch (\Illuminate\Validation\ValidationException) {
+        } catch (ValidationException) {
             $this->assertTrue(true);
         }
     }
@@ -529,11 +530,10 @@ final class VerticalOperationsReadToolTest extends TestCase
         ], $context);
     }
 
-
     public function test_gaming_station_availability_read_returns_only_compatible_free_stations(): void
     {
         [$owner, , $workspace, $branch, $context] = $this->createBusinessContext('gaming_center');
-        $gaming = app(\App\Services\Gaming\GamingCenterService::class);
+        $gaming = app(GamingCenterService::class);
         $workspaceId = (int) $workspace->getKey();
         $branchId = (int) $branch->getKey();
 
@@ -632,7 +632,7 @@ final class VerticalOperationsReadToolTest extends TestCase
                 'party_size' => 3,
             ], $context);
             $this->fail('A Gaming station availability window longer than 24 hours must be rejected.');
-        } catch (\Illuminate\Validation\ValidationException) {
+        } catch (ValidationException) {
             $this->assertTrue(true);
         }
     }
@@ -795,7 +795,7 @@ final class VerticalOperationsReadToolTest extends TestCase
                 'party_size' => 3,
             ], $context);
             $this->fail('A table availability window longer than 24 hours must be rejected.');
-        } catch (\Illuminate\Validation\ValidationException) {
+        } catch (ValidationException) {
             $this->assertTrue(true);
         }
     }
@@ -938,7 +938,6 @@ final class VerticalOperationsReadToolTest extends TestCase
         }
     }
 
-
     public function test_reservation_and_waitlist_reads_filter_guest_identity_for_restaurant_and_gaming(): void
     {
         $cases = [
@@ -973,7 +972,7 @@ final class VerticalOperationsReadToolTest extends TestCase
                 'waitlist_section' => 'waitlist',
                 'reservation_section' => 'reservations',
                 'create' => function (User $owner, Workspace $workspace, Branch $branch): array {
-                    $service = app(\App\Services\Gaming\GamingCenterService::class);
+                    $service = app(GamingCenterService::class);
                     $waitlistId = $service->createWaitlistEntry((int) $workspace->getKey(), (int) $branch->getKey(), $owner, [
                         'guest_name' => 'Player Identity Must Stay Private',
                         'contact' => 'private-gaming-contact',
