@@ -1,6 +1,6 @@
 # Flame AI — Application Operation Coverage Matrix
 
-**Updated:** 2026-12-17  
+**Updated:** 2026-12-18  
 **Work branch:** feature/flame-full-application-intelligence  
 **Purpose:** Track every application domain and prevent navigation coverage from being mistaken for operational capability.
 
@@ -18,7 +18,7 @@ Never create an unrestricted route dispatcher, SQL executor, shell executor, or 
 ## Existing application inventory baseline
 
 - Existing route inventory records **29 route files**, **545 direct route declarations**, and **131 React pages**. These are source-level counts, not a promise that every route or page has an AI action.
-- The AI navigation allowlist currently registers **86 destinations** (75 Workspace and 11 private-account destinations) (Workspace and private-account destinations combined).
+- The AI navigation allowlist currently registers **89 destinations** (75 Workspace and 14 private-account destinations).
 - Before the Shared Operations expansion, the action catalog contained 24 model-facing source-level tool keys and 3 executable writes.
 - The Shared Operations setup tranche adds five executable writes; the subsequent draft-document tranche adds two more; inventory adjustment/transfer/stocktake adds three; purchase return adds one; and three revision-checked vertical transitions add three. The current catalog is 89 distinct source-level keys and 57 executable writes; exact-head validation remains pending.
 
@@ -313,3 +313,8 @@ A duplicate `['restaurant', 'reservations']` match arm in `VerticalOperationsRea
 ## Bounded independent write-preview orchestration — 2026-12-18
 
 The assistant may prepare up to three independent write previews in one turn. Each action remains pending and requires its own explicit approval; preview creation never executes the operation. Action idempotency is scoped by conversation, request, tool key and canonical argument fingerprint. Dependent actions must wait for the preceding action to be approved/executed, then the assistant can continue from the resulting state in a later turn. Pending previews are persisted and replayed together; if generation is interrupted, already-created previews are preserved and surfaced. This is not yet a durable dependency graph or a fully autonomous workflow engine.
+
+
+## Private account settings navigation — 2026-12-18
+
+The private-account navigation allowlist now includes the authenticated user's profile (`profile.edit`), appearance (`appearance.edit`) and security (`security.edit`) pages. These are navigation-only destinations through the existing five-minute signed personal-account gateway; no profile mutation, password change, session revocation, passkey operation or credential access is exposed to the model. The security page retains its password-confirmation middleware. The route catalog now records 89 explicit destinations: 75 Workspace and 14 private-account targets. Regression assertions were added to `NavigationTargetRegistryTest`; execution is deferred to final verification.
