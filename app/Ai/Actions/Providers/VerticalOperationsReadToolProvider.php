@@ -140,22 +140,22 @@ final class VerticalOperationsReadToolProvider implements AiToolProvider
 
             if ($workspaceRole !== null && $this->permissions->allows((string) $workspaceRole, 'reports.view', (int) $workspace->getKey())) {
                 $definitions[] = [
-                'key' => 'gaming.reports.read',
-                'description' => 'Read a bounded aggregate gaming report for a date range of at most 93 days. Requires reports.view; financial totals are returned only when finance.view is also authorized. No player identities or individual session results are returned.',
-                'operation' => 'read',
-                'requires_approval' => false,
-                'parameters' => [
-                    'type' => 'object',
-                    'additionalProperties' => false,
-                    'required' => ['from', 'to'],
-                    'properties' => [
-                        'from' => ['type' => 'string', 'format' => 'date'],
-                        'to' => ['type' => 'string', 'format' => 'date'],
-                        'branch_name' => ['type' => 'string', 'minLength' => 1, 'maxLength' => 150],
-                        'branch_city' => ['type' => 'string', 'maxLength' => 100],
-                        'branch_province' => ['type' => 'string', 'maxLength' => 100],
+                    'key' => 'gaming.reports.read',
+                    'description' => 'Read a bounded aggregate gaming report for a date range of at most 93 days. Requires reports.view; financial totals are returned only when finance.view is also authorized. No player identities or individual session results are returned.',
+                    'operation' => 'read',
+                    'requires_approval' => false,
+                    'parameters' => [
+                        'type' => 'object',
+                        'additionalProperties' => false,
+                        'required' => ['from', 'to'],
+                        'properties' => [
+                            'from' => ['type' => 'string', 'format' => 'date'],
+                            'to' => ['type' => 'string', 'format' => 'date'],
+                            'branch_name' => ['type' => 'string', 'minLength' => 1, 'maxLength' => 150],
+                            'branch_city' => ['type' => 'string', 'maxLength' => 100],
+                            'branch_province' => ['type' => 'string', 'maxLength' => 100],
+                        ],
                     ],
-                ],
                 ];
             }
         }
