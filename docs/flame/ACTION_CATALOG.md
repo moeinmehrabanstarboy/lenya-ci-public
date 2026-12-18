@@ -7,7 +7,7 @@
 
 ## Model-facing catalog and context limits
 
-- The model-facing catalog is permission/profile filtered by the current conversation and now allows up to 192 tool definitions / 192,000 bytes by default, above the current 155-key source inventory. The registry logs a notice with included/omitted counts if a configured limit is exceeded. Hosts with explicit AI_MAX_TOOL_DEFINITIONS or AI_MAX_TOOL_DEFINITIONS_BYTES values must raise them to at least these values so registered tools are not silently omitted.
+- The model-facing catalog is permission/profile filtered by the current conversation and now allows up to 192 tool definitions / 192,000 bytes by default, above the current 158-key source inventory. The registry logs a notice with included/omitted counts if a configured limit is exceeded. Hosts with explicit AI_MAX_TOOL_DEFINITIONS or AI_MAX_TOOL_DEFINITIONS_BYTES values must raise them to at least these values so registered tools are not silently omitted.
 - The sequential orchestration budget is five distinct read-only calls per turn. The model is instructed to issue one tool call per model response and wait for its result before selecting another.
 - The bounded write-planning budget is up to three independent action previews per turn (`AI_MAX_WRITE_PREVIEWS`). Every preview remains pending and requires its own explicit approval; dependent steps must wait for the preceding action to be approved/executed. A preview is never execution.
 - Current registered tool definitions are the source of truth for the capabilities the model may invoke. No unrestricted route, SQL, shell or arbitrary URL executor is added.
@@ -24,8 +24,8 @@ This catalog records the tool definitions found in the current provider source f
 - `ManufacturingActionToolProvider`: **12** approved configuration, draft and production-order workflow writes.
 - `LoyaltyActionToolProvider`: **4** approved tier/reward/draft-campaign writes.
 - `PayrollActionToolProvider`: **2** definitions (1 read, 1 approved write).
-- Read/context providers add 3 profile-scoped vertical module summaries, 1 generic vertical-record read, 7 private personal-finance reads, 5 bounded Workspace financial reads (posted ledger details, bank reconciliation aggregates, privacy-minimized payables/receivables summaries, and cost-center directory), 1 scoped Data Exchange status read, 1 Webhook delivery summary read, 1 SMS delivery summary read, 1 API-token lifecycle summary read, 1 scoped branch report read (VerticalOperationsReadToolProvider), 1 Store aggregate report read (VerticalOperationsReadToolProvider), 1 Loyalty aggregate read, 1 bounded Gaming reports read, 1 Gaming station availability read, 1 Hospitality availability read, 1 Hospitality calendar availability read, 1 Restaurant table availability read, 1 Hospitality reports read, 1 Restaurant reports read, 1 form-draft tool and 1 navigation tool.
-- Total distinct source-level model-facing keys after the Manufacturing dashboard-summary tranche: **157**; 94 are approval-gated business write definitions. The configured default catalog cap is 192 definitions / 192,000 bytes; actual per-user lists remain permission/profile filtered. `forms.draft.create` is a temporary data-collection draft, not an executable business write. The conversation-level list is filtered dynamically and the model tool list has a configurable maximum.
+- Read/context providers add 3 profile-scoped vertical module summaries, 1 generic vertical-record read, 7 private personal-finance reads, 5 bounded Workspace financial reads (posted ledger details, bank reconciliation aggregates, privacy-minimized payables/receivables summaries, and cost-center directory), 1 scoped Data Exchange status read, 1 Webhook delivery summary read, 1 SMS delivery summary read, 1 API-token lifecycle summary read, 1 scoped branch report read (VerticalOperationsReadToolProvider), 1 Store aggregate report read (VerticalOperationsReadToolProvider), 1 Loyalty aggregate read, 1 bounded Gaming reports read, 1 Gaming station availability read, 1 Hospitality availability read, 1 Hospitality calendar availability read, 1 Restaurant table availability read, 1 Hospitality reports read, 1 Restaurant reports read, 1 private platform-admin Growth dashboard read (GrowthPlatformAdminToolProvider), 1 form-draft tool and 1 navigation tool.
+- Total distinct source-level model-facing keys after the private Growth platform-admin dashboard tranche: **158**; 94 are approval-gated business write definitions. The configured default catalog cap is 192 definitions / 192,000 bytes; actual per-user lists remain permission/profile filtered. `forms.draft.create` is a temporary data-collection draft, not an executable business write. The conversation-level list is filtered dynamically and the model tool list has a configurable maximum.
 - `ToolRegistry` is the validated lifecycle registry for executable tools. `AiExtensionRegistry` supplies the broader model-facing catalog, including read-only, navigation and form-draft providers. They serve different parts of the runtime and should not be treated as interchangeable.
 
 ## Workspace ActionProvider definitions
@@ -685,3 +685,14 @@ The read-only tool `integrations.sms.delivery.summary.read` calls `SmsService::a
 - Planned/actual conversion cost totals are included only when the domain service supplies `conversionCostSummary`, which is present only with `finance.view`. Costing policy is reported as unselected or moving weighted average.
 - Production-order rows, employee/operator names, time logs, BOM component lines, inventory movements, financial-account identifiers, WIP ledger rows and other internal selectors are excluded. For order-specific questions, use the existing bounded `manufacturing.orders.read` and `manufacturing.order.details.read` tools.
 - Regression tests cover scoped access, aggregate output bounds, financial summary gating, and privacy exclusions.
+
+
+## Private Growth platform-admin dashboard summary
+
+| Tool key | Operation | Availability | Data boundary |
+|---|---|---|---|
+| `growth.dashboard.summary.read` | Read-only aggregate | User ID must be present in `growth.platform_admin_ids`; private conversations only | At most 93 days; aggregate visits/leads/conversions, daily trends, industry/campaign/channel summaries and net revenue/CAC by currency in minor units. No lead rows or contact/visitor identifiers. |
+
+- The tool is implemented by `GrowthPlatformAdminToolProvider` and delegates metrics to the existing `GrowthDashboardMetrics` service.
+- It is intentionally not exposed in Workspace conversations, even when the user has a platform-admin ID. Tenant/workspace membership cannot grant this platform-wide scope.
+- Revenue/CAC values remain separated by currency and are explicitly labeled as minor units. The tool cannot assign leads, create campaigns, record spend, convert leads, publish content or manage media.
