@@ -183,7 +183,7 @@ final class PlatformArticleAdminController extends Controller
         return array_slice(
             array_values(array_unique(array_filter(array_map(
                 fn (string $tag): string => trim($tag),
-                explode(',', $tags),
+                preg_split('/[,،٬]/u', $tags) ?: [],
             )))),
             0,
             8,
