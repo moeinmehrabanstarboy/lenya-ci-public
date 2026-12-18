@@ -318,3 +318,8 @@ The assistant may prepare up to three independent write previews in one turn. Ea
 ## Private account settings navigation — 2026-12-18
 
 The private-account navigation allowlist now includes the authenticated user's profile (`profile.edit`), appearance (`appearance.edit`) and security (`security.edit`) pages. These are navigation-only destinations through the existing five-minute signed personal-account gateway; no profile mutation, password change, session revocation, passkey operation or credential access is exposed to the model. The security page retains its password-confirmation middleware. The route catalog now records 89 explicit destinations: 75 Workspace and 14 private-account targets. Regression assertions were added to `NavigationTargetRegistryTest`; execution is deferred to final verification.
+
+
+## Hospitality folio status summary — 2026-12-18
+
+The `vertical.records.read` tool now accepts the Hospitality-only `folio_summary` section. It groups the bounded stay sample by folio status and returns counts only. Guest identity, folio IDs, line items, balances, taxes, payments, ledger references and monetary values are excluded. The summary inherits the active Hospitality profile, tenant/workspace and branch checks; source truncation remains explicitly reported. A regression test verifies the section contract and absence of sensitive field names; final execution remains pending.
