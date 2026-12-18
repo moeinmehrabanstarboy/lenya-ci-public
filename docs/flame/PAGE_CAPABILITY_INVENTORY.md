@@ -224,3 +224,8 @@ The assistant now receives an authorized destination map for the active private 
 ## Recently mapped destinations — 2026-12-18
 
 New page-map entries cover Store orders, customers, suppliers, reports and purchase payments; Operations catalog, parties, cash register and POS; Payroll components, time entries, corrections and contract revisions; and Hospitality, Restaurant and Gaming reports. The map contains 74 Workspace destinations and 11 private-account destinations after profile/permission/branch filtering. This is navigation discovery only and does not change the page-operation audit status.
+
+
+## Party directory operation mapping — 2026-12-18
+
+The shared Operations parties page now has a model-facing read path backed by the existing party directory service. It supports bounded pages and safe search/status/type filters. Only party selector/revision plus business name, code, classification and status are exposed; personal contact fields remain excluded. Tenant/workspace/branch/profile/role checks stay in the domain service. Page navigation inventory still does not imply full party write or financial operation coverage.
