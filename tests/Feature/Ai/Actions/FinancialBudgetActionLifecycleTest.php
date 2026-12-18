@@ -96,6 +96,38 @@ final class FinancialBudgetActionLifecycleTest extends TestCase
         ]);
     }
 
+
+    public function test_financial_category_creation_requires_approval_and_is_visible_in_directory(): void
+    {
+        [$owner, $tenant, $workspace, $context] = $this->createBusinessContext();
+        $actions = app(ActionLifecycleService::class);
+
+        $preview = $actions->createPreview(
+            'finance.category.create',
+            ['type' => 'expense', 'name' => 'هزینه خدمات ابری'],
+            'finance-category-create-action-0001',
+            $context,
+        );
+        $this->assertSame('pending_approval', $preview->status);
+        $actions->approve($preview->public_id, $preview->snapshot_hash, $context);
+        $created = $actions->execute($preview->public_id, $preview->snapshot_hash, $context);
+
+        $this->assertSame('completed', $created->status);
+        $this->assertSame('هزینه خدمات ابری', $created->result['name']);
+        $this->assertDatabaseHas('financial_categories', [
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $workspace->getKey(),
+            'name' => 'هزینه خدمات ابری',
+            'type' => 'expense',
+            'is_active' => true,
+        ]);
+
+        $directory = app(ToolRegistry::class)->preview('finance.categories.read', [], $context);
+        $createdCategory = collect($directory['categories'])->firstWhere('category_id', $created->result['record_id']);
+        $this->assertNotNull($createdCategory);
+        $this->assertSame('expense', $createdCategory['type']);
+    }
+
     public function test_overlapping_active_budget_is_rejected_before_preview_approval(): void
     {
         [$owner, , $workspace, $context] = $this->createBusinessContext();
