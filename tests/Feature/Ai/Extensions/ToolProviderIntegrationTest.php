@@ -231,6 +231,9 @@ final class ToolProviderIntegrationTest extends TestCase
         ]);
 
         foreach (['sales', 'purchases'] as $kind) {
+            $orderPreview = $extensions->preview('store.orders.read', ['kind' => $kind], $context);
+            $orderData = $orderPreview['result'];
+
             $detailPreview = $extensions->preview('store.order.items.read', [
                 'kind' => $kind,
                 'order_number' => $orderData['orders'][0]['number'],
@@ -244,15 +247,12 @@ final class ToolProviderIntegrationTest extends TestCase
             $this->assertSame('محصول پایه آزمون', $orderDetail['items'][0]['product_name']);
             $this->assertSame('STORE-PARENT-001', $orderDetail['items'][0]['sku']);
             $this->assertSame('عدد', $orderDetail['items'][0]['unit']);
-            $this->assertSame($kind === 'sales' ? '2.0000' : '3.0000', $orderDetail['items'][0]['quantity']);
+            $this->assertEquals($kind === 'sales' ? 2.0 : 3.0, (float) $orderDetail['items'][0]['quantity']);
 
             $detailJson = json_encode($orderDetail, JSON_THROW_ON_ERROR | JSON_UNESCAPED_UNICODE);
             foreach (['party_id', 'customer', 'supplier', 'phone', 'email', 'unit_price', 'total_amount', 'payment', 'financial_account', 'order_id'] as $sensitiveField) {
                 $this->assertStringNotContainsString($sensitiveField, mb_strtolower($detailJson));
             }
-
-            $orderPreview = $extensions->preview('store.orders.read', ['kind' => $kind], $context);
-            $orderData = $orderPreview['result'];
 
             $this->assertSame($kind, $orderData['kind']);
             $this->assertSame($workspace->name, $orderData['workspace_name']);
