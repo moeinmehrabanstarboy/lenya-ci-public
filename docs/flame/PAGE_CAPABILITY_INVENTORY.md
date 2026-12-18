@@ -291,7 +291,7 @@ This tranche reconciles 17 vertical page modules with routes/restaurant.php and 
 | verticals/restaurant/index.tsx | RestaurantController::show and /data | Bounded module overview is available. Finance totals and guest identity remain excluded. |
 | verticals/restaurant/live/index.tsx | RestaurantController::show / index live payload | Overview only; no direct AI mutation. |
 | verticals/restaurant/menu/index.tsx | RestaurantController::menuPage; menu state, entity update and category/item/modifier create routes | Menu and related categories/modifier groups/modifiers are read. Revision-checked menu-item update is approval-gated. Category/modifier creation and menu-state transitions remain UI-only. |
-| verticals/restaurant/floor/index.tsx | RestaurantController::floorPage; dining areas/tables create/update/status routes | Areas and tables are read. Dining-area/table create, table update and status transition remain UI-only pending dedicated action contracts. |
+| verticals/restaurant/floor/index.tsx | RestaurantController::floorPage; dining areas/tables create/update/status routes | Areas/tables are read; dining area/table create and approval-gated table update plus available/out_of_service transition are available. Update/status use expected revisions and reject occupied/reserved tables or open orders. Delete and seating/order workflows remain human-only. |
 | verticals/restaurant/billing/index.tsx | RestaurantController::billingPage; bill batch, settlement and bill payment routes | Human-only. Billing, settlement and payment have financial side effects and are not exposed as generic AI writes. |
 | verticals/restaurant/orders/index.tsx | RestaurantController::ordersPage; order create/status, kitchen queue/status, bills and settlement routes | Bounded order read is available. Order creation/status transition, kitchen status, bill creation, settlement and payment remain human-operated. |
 | verticals/restaurant/reports/index.tsx | RestaurantController report/data route | Aggregate overview only where available; detailed financial reporting is not exposed by the vertical read tool. |
@@ -495,3 +495,8 @@ The page now supports `finance.categories.read`, `finance.budget.create` and `fi
 ## Financial category operation coverage — 2026-12-18
 
 The Transactions page now has `finance.categories.read` for active income/expense categories and `finance.category.create` for approval-gated category creation. CreateFinancialCategory rechecks workspace-wide finance authorization, duplicate names, chart-of-accounts synchronization and audit. Category edits, deactivation and deletion are not exposed.
+
+
+## Restaurant floor page write coverage — 2026-12-18
+
+`restaurant.dining_table.update` and `restaurant.dining_table.transition` now provide approved table configuration and maintenance status operations. Both are branch/profile scoped and use expected revisions plus action idempotency. RestaurantService blocks edits when reservations or open orders exist and only allows available ↔ out_of_service status changes. No hard-delete or occupancy/order state bypass is exposed. Regression test added; execution pending.
