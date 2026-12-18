@@ -3,7 +3,7 @@
 **Updated:** 2026-12-18 01:45 UTC  
 **Repository:** `moeinmehrabanstarboy/lenya-ci-public`  
 **Work branch:** `feature/flame-full-application-intelligence`  
-**Exact feature HEAD:** `91062b8d282d307cc884876a9c4fba9ecb53d71d`  
+**Exact feature HEAD at prior checkpoint:** `5c136aaee2c4ceb810f40774e824cc47bae3dba8`  
 **PR:** #166 — open, Draft, unmerged; target `development`.
 
 ## Branch safety and synchronization
@@ -79,3 +79,19 @@ Five read-only tools now cover the personal-finance Accounts, Transactions, Budg
 3. Add page-specific read and write providers only through existing domain services. Expose archive/deactivate/soft-delete only where domain semantics support it; keep irreversible hard deletion, ledger posting/reversal, payments, tax submissions, credential/security changes and external side effects human-controlled unless dedicated high-risk policies exist.
 4. Implement dependent durable workflow parent/step persistence after the page-operation audit defines its action contracts.
 5. Run the complete SQLite/MySQL/static/browser/security verification only after the requested coverage work is complete.
+
+
+## Continued implementation — personal finance calendar read
+
+- Commit `52262c856d29acee0509630b6737672926edfab3` adds `personal.finance.calendar.read` to `PersonalFinancePageReadToolProvider`.
+- The tool resolves only the authenticated actor's personal Tenant/Workspace inside a trusted private conversation and restores the previous Tenant context through the existing guard.
+- It reads the current Solar Hijri month and returns at most 100 transaction events, 100 active savings-goal deadlines and 100 active budget-boundary events (300 combined). It omits database IDs, account selectors and payment references; no mutation or ledger posting is possible.
+- `ACTION_CATALOG.md`, `OPERATION_COVERAGE_MATRIX.md` and `PAGE_CAPABILITY_INVENTORY.md` record the new read coverage. Calendar is read-covered only; it is not CRUD-complete.
+- Tests remain intentionally deferred until implementation closeout, as requested. This new provider path is not yet verified by a test run.
+
+## Current exact branch synchronization
+
+- Feature HEAD before these documentation updates: `52262c856d29acee0509630b6737672926edfab3`.
+- Previously observed `development`: `5a5f39fe09a21e52eff15ad834e8271422e527cb`; `main`: `0339f608ea3055254128e7008210a1311838a14d`.
+- Previous compare: 462 ahead / 419 behind, diverged at `0339f608ea3055254128e7008210a1311838a14d`. Recheck before next code tranche.
+- PR #166 remains Draft/unmerged. Neither `development` nor `main` was modified.
