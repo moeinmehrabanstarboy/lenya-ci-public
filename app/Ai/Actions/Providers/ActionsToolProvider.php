@@ -503,6 +503,81 @@ final class ActionsToolProvider implements ExecutableAiToolProvider
                 ],
             ],
             [
+                'key' => 'projects.project.details.read',
+                'version' => '1.0.0',
+                'description' => 'Read one authorized project overview by project_id from projects.list.read. Returns only basic project metadata, physical progress, schedule and bounded WBS stage status. Financial values, partner contacts, contracts, documents, valuations and payments are excluded.',
+                'operation' => 'read',
+                'permissions' => ['projects.view'],
+                'scope' => 'workspace',
+                'sensitivity' => 'business_operational',
+                'requires_approval' => false,
+                'timeout_ms' => 20_000,
+                'rate_limit_per_minute' => 8,
+                'idempotency' => 'not_required',
+                'input_schema' => [
+                    'type' => 'object',
+                    'additionalProperties' => false,
+                    'required' => ['project_id'],
+                    'properties' => [
+                        'project_id' => ['type' => 'integer', 'minimum' => 1],
+                    ],
+                ],
+                'output_schema' => [
+                    'type' => 'object',
+                    'additionalProperties' => false,
+                    'required' => ['project', 'progress', 'schedule', 'stages'],
+                    'properties' => [
+                        'project' => [
+                            'type' => 'object',
+                            'additionalProperties' => false,
+                            'required' => ['code', 'title', 'status', 'location', 'starts_on', 'ends_on'],
+                            'properties' => [
+                                'code' => ['type' => 'string', 'maxLength' => 64],
+                                'title' => ['type' => 'string', 'maxLength' => 180],
+                                'status' => ['type' => 'string', 'maxLength' => 32],
+                                'location' => ['type' => 'string', 'maxLength' => 180],
+                                'starts_on' => ['type' => 'string', 'maxLength' => 10],
+                                'ends_on' => ['type' => 'string', 'maxLength' => 10],
+                            ],
+                        ],
+                        'progress' => [
+                            'type' => 'object',
+                            'additionalProperties' => false,
+                            'required' => ['physical', 'period_end'],
+                            'properties' => [
+                                'physical' => ['type' => 'string', 'maxLength' => 40],
+                                'period_end' => ['type' => 'string', 'maxLength' => 10],
+                            ],
+                        ],
+                        'schedule' => [
+                            'type' => 'object',
+                            'additionalProperties' => false,
+                            'required' => ['is_delayed', 'planned_end'],
+                            'properties' => [
+                                'is_delayed' => ['type' => 'boolean'],
+                                'planned_end' => ['type' => 'string', 'maxLength' => 10],
+                            ],
+                        ],
+                        'stages' => [
+                            'type' => 'array',
+                            'maxItems' => 50,
+                            'items' => [
+                                'type' => 'object',
+                                'additionalProperties' => false,
+                                'required' => ['title', 'status', 'planned_start_on', 'planned_finish_on', 'weight_percent'],
+                                'properties' => [
+                                    'title' => ['type' => 'string', 'maxLength' => 180],
+                                    'status' => ['type' => 'string', 'maxLength' => 32],
+                                    'planned_start_on' => ['type' => 'string', 'maxLength' => 10],
+                                    'planned_finish_on' => ['type' => 'string', 'maxLength' => 10],
+                                    'weight_percent' => ['type' => 'string', 'maxLength' => 40],
+                                ],
+                            ],
+                        ],
+                    ],
+                ],
+            ],
+            [
                 'key' => 'projects.period.report.read',
                 'version' => '1.0.0',
                 'description' => 'Read the authorized project accounting period report for a bounded date range. Requires both projects.view and finance.view. Each project row retains its currency. The existing domain service requires project currency to match its Organization base currency; this tool does not calculate a combined monetary total across projects.',
@@ -1351,6 +1426,7 @@ final class ActionsToolProvider implements ExecutableAiToolProvider
             'workspace.audit.read' => $this->previewWorkspaceAudit($trustedContext),
             'vertical.report.read' => $this->previewVerticalReport($arguments, $trustedContext),
             'projects.list.read' => $this->previewProjectList($trustedContext),
+            'projects.project.details.read' => $this->previewProjectDetails($arguments, $trustedContext),
             'projects.period.report.read' => $this->previewProjectPeriodReport($arguments, $trustedContext),
             'projects.project.create' => $this->previewProjectCreation($arguments, $trustedContext),
             'manufacturing.orders.read' => $this->previewManufacturingOrders($trustedContext),
@@ -1752,6 +1828,71 @@ final class ActionsToolProvider implements ExecutableAiToolProvider
                 'endsOn' => (string) $budget['endsOn'],
                 'isActive' => (bool) $budget['isActive'],
             ], $visible),
+        ];
+    }
+
+    /**
+     * @param  array<string, mixed>  $arguments
+     * @param  array<string, mixed>  $trustedContext
+     * @return array<string, mixed>
+     */
+    private function previewProjectDetails(array $arguments, array $trustedContext): array
+    {
+        [$actor, , $workspace] = $this->trustedModels($trustedContext);
+        $this->assertCurrentWorkspace($workspace);
+
+        $projectId = (int) ($arguments['project_id'] ?? 0);
+
+        if ($projectId < 1) {
+            throw ValidationException::withMessages([
+                'project_id' => 'یک پروژه معتبر را از فهرست پروژه‌های مجاز انتخاب کنید.',
+            ]);
+        }
+
+        // The domain service rechecks membership, project visibility and branch scope.
+        // Never pass its full dashboard payload through to the model.
+        $details = $this->projects->dashboard(
+            (int) $workspace->getKey(),
+            $projectId,
+            $actor,
+        );
+        $project = $details['project'] ?? null;
+
+        if (! is_object($project)) {
+            throw (new ModelNotFoundException)->setModel(Workspace::class, [$workspace->getKey()]);
+        }
+
+        $progress = is_array($details['progress'] ?? null) ? $details['progress'] : [];
+        $schedule = is_array($details['schedule'] ?? null) ? $details['schedule'] : [];
+
+        return [
+            'project' => [
+                'code' => mb_substr((string) ($project->code ?? ''), 0, 64, 'UTF-8'),
+                'title' => mb_substr((string) ($project->title ?? ''), 0, 180, 'UTF-8'),
+                'status' => mb_substr((string) ($project->status ?? ''), 0, 32, 'UTF-8'),
+                'location' => mb_substr((string) ($project->location ?? ''), 0, 180, 'UTF-8'),
+                'starts_on' => mb_substr((string) ($project->starts_on ?? ''), 0, 10, 'UTF-8'),
+                'ends_on' => mb_substr((string) ($project->ends_on ?? ''), 0, 10, 'UTF-8'),
+            ],
+            'progress' => [
+                'physical' => $this->fixedDecimal($progress['physical'] ?? '0'),
+                'period_end' => mb_substr((string) ($progress['period_end'] ?? ''), 0, 10, 'UTF-8'),
+            ],
+            'schedule' => [
+                'is_delayed' => (bool) ($schedule['is_delayed'] ?? false),
+                'planned_end' => mb_substr((string) ($schedule['planned_end'] ?? ''), 0, 10, 'UTF-8'),
+            ],
+            'stages' => collect($details['stages'] ?? [])
+                ->take(50)
+                ->map(fn (object $stage): array => [
+                    'title' => mb_substr((string) ($stage->title ?? ''), 0, 180, 'UTF-8'),
+                    'status' => mb_substr((string) ($stage->status ?? ''), 0, 32, 'UTF-8'),
+                    'planned_start_on' => mb_substr((string) ($stage->planned_start_on ?? ''), 0, 10, 'UTF-8'),
+                    'planned_finish_on' => mb_substr((string) ($stage->planned_finish_on ?? ''), 0, 10, 'UTF-8'),
+                    'weight_percent' => $this->fixedDecimal($stage->weight_percent ?? '0'),
+                ])
+                ->values()
+                ->all(),
         ];
     }
 

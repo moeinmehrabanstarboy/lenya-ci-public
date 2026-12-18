@@ -237,3 +237,14 @@
 - Hardened `lenya:seed-review-users`: shared local password is no longer echoed to console output; the feature test asserts it is absent from both first and idempotent subsequent runs.
 - Added a development-only Oxfmt workflow. It formats only changed frontend files on `development`, verifies the formatter output, commits that output back to `development` with a normal fast-forward push, then dispatches tests, MySQL and security validation on the formatted head. It cannot write to `main` or any other branch.
 - Pending exact-head CI after this change: PHP/static, Oxfmt, TypeScript, all Frontend contracts, frontend build, MySQL, browser/API, live inference and security.
+
+
+## Project details read capability — 2026-12-18
+
+- Exact starting HEAD: `8c84ef4d52dd4014c8fd0b9101ec61a7d2cfb2f6`. At that HEAD, full SQLite/PHPUnit, purchase receipt, SQLite workflow, migration rollback/reapply, static/Oxfmt, TypeScript, OpenAPI, Frontend contracts, frontend build, loyalty regression, full MySQL 8.4 Laravel suite, MySQL migrations rollback/reapply, and security audit all completed successfully.
+- Added read-only tool `projects.project.details.read` in `ActionsToolProvider`. It accepts a positive `project_id`, requires `projects.view`, and calls the existing `ProjectAccountingService::dashboard` so workspace membership, project visibility and branch scope are rechecked by the domain layer.
+- The model receives an explicit allowlisted DTO only: project code/title/status/location/date range; physical progress and period end; delayed flag/planned end; up to 50 WBS stages with bounded title/status/date/weight fields. Full dashboard payload is never passed through. Financial values/accounts, partner details, contracts, documents, valuation/payment data, ledger entries, and logs are omitted.
+- Added feature coverage to the existing project read suite for the authorized DTO shape, privacy exclusions, and denial for a user without tenant membership.
+- Pending exact-head CI for this project-details addition: SQLite full suite, static/Pint, MySQL 8.4 and migration rollback/reapply, Frontend/API/browser and Security.
+- `main` remains `0339f608ea3055254128e7008210a1311838a14d`; feature branch remains `aca7881bdc28be27468d42f97ec5ce34a8b91011`; PR #166 remains Draft/open/unmerged. No merge, rebase or cherry-pick.
+- Next: verify the exact-head CI results, fix only evidence-backed failures, then continue with the next project accounting read capability.
