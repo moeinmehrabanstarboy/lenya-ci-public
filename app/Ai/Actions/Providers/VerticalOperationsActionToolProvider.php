@@ -40,6 +40,8 @@ final class VerticalOperationsActionToolProvider implements ExecutableAiToolProv
         'restaurant.modifier.create' => ['module' => 'restaurant', 'permission' => 'restaurant.manage', 'service' => 'restaurant', 'title' => 'ایجاد افزودنی منو'],
         'restaurant.menu_modifier.transition' => ['module' => 'restaurant', 'permission' => 'restaurant.manage', 'service' => 'restaurant', 'title' => 'تغییر وضعیت گروه یا افزودنی منو'],
         'gaming.tariff.create' => ['module' => 'gaming', 'permission' => 'gaming.manage', 'service' => 'gaming', 'title' => 'ایجاد تعرفه بازی'],
+        'gaming.tariff.update' => ['module' => 'gaming', 'permission' => 'gaming.manage', 'service' => 'gaming', 'title' => 'ویرایش تعرفه شعبه'],
+        'gaming.tariff.status.set' => ['module' => 'gaming', 'permission' => 'gaming.manage', 'service' => 'gaming', 'title' => 'فعال یا غیرفعال‌کردن تعرفه شعبه'],
         'gaming.time_package.create' => ['module' => 'gaming', 'permission' => 'gaming.manage', 'service' => 'gaming', 'title' => 'ایجاد بسته زمانی'],
         'gaming.catalog_service.create' => ['module' => 'gaming', 'permission' => 'gaming.manage', 'service' => 'gaming', 'title' => 'ایجاد خدمت جانبی'],
         'restaurant.reservation.create' => ['module' => 'restaurant', 'permission' => 'restaurant.manage', 'service' => 'restaurant', 'title' => 'ایجاد رزرو رستوران'],
@@ -143,6 +145,8 @@ final class VerticalOperationsActionToolProvider implements ExecutableAiToolProv
             'restaurant.modifier_group.create', 'restaurant.modifier.create' => (string) $arguments['name'],
             'restaurant.menu_modifier.transition' => $this->menuModifierPreviewSubject($tenant, $workspace, $arguments),
             'gaming.tariff.create' => (string) $arguments['name'],
+            'gaming.tariff.update' => $this->gamingTariffPreviewSubject($tenant, $workspace, $branchId, $arguments),
+            'gaming.tariff.status.set' => $this->gamingTariffPreviewSubject($tenant, $workspace, $branchId, $arguments),
             'gaming.time_package.create' => (string) $arguments['name'],
             'gaming.catalog_service.create' => (string) $arguments['name'],
             'restaurant.reservation.create' => 'رزرو برای '.(int) $arguments['party_size'].' نفر در '.(string) $arguments['starts_at'],
@@ -286,6 +290,16 @@ final class VerticalOperationsActionToolProvider implements ExecutableAiToolProv
                 return (int) $arguments['item_id'];
             })(),
             'gaming.tariff.create' => $this->gaming->createTariff($workspaceId, $branchId, $actor, [...$arguments, 'idempotency_key' => $key]),
+            'gaming.tariff.update' => (function () use ($workspaceId, $branchId, $actor, $arguments, $key): int {
+                $this->gaming->updateTariff($workspaceId, $branchId, (int) $arguments['tariff_id'], $actor, (int) $arguments['expected_revision'], [...$arguments, 'idempotency_key' => $key]);
+
+                return (int) $arguments['tariff_id'];
+            })(),
+            'gaming.tariff.status.set' => (function () use ($workspaceId, $branchId, $actor, $arguments, $key): int {
+                $this->gaming->setTariffStatus($workspaceId, $branchId, (int) $arguments['tariff_id'], $actor, (int) $arguments['expected_revision'], (string) $arguments['next_status'] === 'active', $key);
+
+                return (int) $arguments['tariff_id'];
+            })(),
             'gaming.time_package.create' => $this->gaming->createTimePackage($workspaceId, $branchId, $actor, [...$arguments, 'idempotency_key' => $key]),
             'gaming.catalog_service.create' => $this->gaming->createCatalogService($workspaceId, $branchId, $actor, [...$arguments, 'idempotency_key' => $key]),
             'restaurant.reservation.create' => $this->restaurant->createReservation($workspaceId, $branchId, $actor, [...$arguments, 'idempotency_key' => $key]),
@@ -324,7 +338,8 @@ final class VerticalOperationsActionToolProvider implements ExecutableAiToolProv
             'restaurant.menu_item.update' => (string) $arguments['name'],
             'restaurant.modifier_group.create', 'restaurant.modifier.create' => (string) $arguments['name'],
             'restaurant.menu_modifier.transition' => $arguments['subject_type'] === 'modifier_group' ? 'گروه افزودنی' : 'افزودنی منو',
-            'gaming.tariff.create' => (string) $arguments['name'],
+            'gaming.tariff.create', 'gaming.tariff.update' => (string) $arguments['name'],
+            'gaming.tariff.status.set' => $this->gamingTariffName($tenant, $workspace, $branchId, (int) $recordId),
             'gaming.time_package.create' => (string) $arguments['name'],
             'gaming.catalog_service.create' => (string) $arguments['name'],
             'restaurant.reservation.create' => 'رزرو رستوران شماره '.(int) $recordId,
@@ -347,6 +362,35 @@ final class VerticalOperationsActionToolProvider implements ExecutableAiToolProv
 
 
 
+    private function gamingTariffPreviewSubject(Tenant $tenant, Workspace $workspace, int $branchId, array $arguments): string
+    {
+        $tariff = DB::table('gaming_tariffs')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('branch_id', $branchId)
+            ->where('id', (int) ($arguments['tariff_id'] ?? 0))
+            ->first();
+
+        if (! $tariff) {
+            throw ValidationException::withMessages(['tariff_id' => 'تعرفه انتخاب‌شده متعلق به این شعبه نیست. تعرفه‌های سراسری فقط از مسیر مدیریتی Workspace قابل تغییر هستند.']);
+        }
+
+        if ((int) $tariff->revision !== (int) ($arguments['expected_revision'] ?? 0)) {
+            throw ValidationException::withMessages(['expected_revision' => 'نسخه تعرفه تغییر کرده است؛ فهرست را تازه‌سازی کنید.']);
+        }
+
+        return mb_substr((string) $tariff->name, 0, 120, 'UTF-8');
+    }
+
+    private function gamingTariffName(Tenant $tenant, Workspace $workspace, int $branchId, int $tariffId): string
+    {
+        return mb_substr((string) DB::table('gaming_tariffs')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('branch_id', $branchId)
+            ->where('id', $tariffId)
+            ->value('name'), 0, 120, 'UTF-8');
+    }
     private function gamingStationPreviewSubject(Tenant $tenant, Workspace $workspace, int $branchId, array $arguments, bool $updating): string
     {
         $stationId = (int) ($arguments['station_id'] ?? 0);
@@ -548,6 +592,27 @@ final class VerticalOperationsActionToolProvider implements ExecutableAiToolProv
                     'billing_unit_minutes' => ['type' => 'integer', 'minimum' => 1, 'maximum' => 1440],
                     'minimum_units' => ['type' => 'integer', 'minimum' => 1, 'maximum' => 1000],
                     'currency' => ['type' => 'string', 'pattern' => '^[A-Z]{3}$'],
+                ],
+            ],
+            'gaming.tariff.update' => [
+                'required' => ['tariff_id', 'expected_revision', 'name', 'device_type', 'rate_amount', 'billing_unit_minutes', 'minimum_units', 'currency'],
+                'properties' => [
+                    'tariff_id' => ['type' => 'integer', 'minimum' => 1],
+                    'expected_revision' => ['type' => 'integer', 'minimum' => 1],
+                    'name' => ['type' => 'string', 'minLength' => 1, 'maxLength' => 120],
+                    'device_type' => ['type' => 'string', 'pattern' => '^[a-z][a-z0-9_-]{1,39}$'],
+                    'rate_amount' => ['type' => 'string', 'pattern' => '^(?:0|[1-9][0-9]{0,15})(?:\\.[0-9]{1,4})?$'],
+                    'billing_unit_minutes' => ['type' => 'integer', 'minimum' => 1, 'maximum' => 1440],
+                    'minimum_units' => ['type' => 'integer', 'minimum' => 1, 'maximum' => 1000],
+                    'currency' => ['type' => 'string', 'pattern' => '^[A-Z]{3}$'],
+                ],
+            ],
+            'gaming.tariff.status.set' => [
+                'required' => ['tariff_id', 'expected_revision', 'next_status'],
+                'properties' => [
+                    'tariff_id' => ['type' => 'integer', 'minimum' => 1],
+                    'expected_revision' => ['type' => 'integer', 'minimum' => 1],
+                    'next_status' => ['type' => 'string', 'enum' => ['active', 'inactive']],
                 ],
             ],
             'gaming.time_package.create' => [
