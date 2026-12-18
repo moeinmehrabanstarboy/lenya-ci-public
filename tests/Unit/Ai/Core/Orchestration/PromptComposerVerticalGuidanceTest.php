@@ -56,5 +56,12 @@ final class PromptComposerVerticalGuidanceTest extends TestCase
         self::assertStringContainsString('The window is limited to 24 hours and party size to 50', $system);
         self::assertStringContainsString('active session, assigned waitlist entry or overlapping confirmed/arrived/in_session reservation', $system);
         self::assertStringContainsString('station_id and selector_id are model-only', $system);
+        self::assertStringContainsString('hospitality.reports.read', $system);
+        self::assertStringContainsString('inclusive from/to dates no longer than 93 days', $system);
+        self::assertStringContainsString('room operational-status counts, reservation-status counts, actual check-in/check-out counts and housekeeping-status counts', $system);
+        self::assertStringContainsString('Never infer occupancy percentages, revenue, folio/deposit values', $system);
+        self::assertStringContainsString('restaurant.reports.read', $system);
+        self::assertStringContainsString('order status/channel counts, reservation-status counts, waitlist-status counts and current table-status counts', $system);
+        self::assertStringContainsString('Never infer sales revenue, item popularity, order contents', $system);
     }
 }
