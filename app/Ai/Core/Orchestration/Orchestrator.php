@@ -237,7 +237,7 @@ class Orchestrator
 
                 if (! is_string($encodedResult)
                     || strlen($encodedResult) > max(256, (int) config('ai.max_tool_preview_bytes', 20000))) {
-                    throw new RuntimeUnavailableException('tool_result_too_large');
+                    throw new RuntimeUnavailableException('tool_preview_too_large');
                 }
 
                 $messages[] = [
