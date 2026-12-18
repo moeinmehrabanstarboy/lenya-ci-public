@@ -65,6 +65,19 @@ class ProjectListReadToolTest extends TestCase
         $this->assertSame('کارفرمای تست ابزار پروژه', $project['client_name']);
         $this->assertArrayNotHasKey('budget_amount', $project);
         $this->assertArrayNotHasKey('currency', $project);
+
+        $details = app(ToolRegistry::class)->preview('projects.project.details.read', [
+            'project_id' => $projectId,
+        ], $context);
+
+        $this->assertSame('PRJ-01', $details['project']['code']);
+        $this->assertSame('پروژه آزمایشی خواندن دستیار', $details['project']['title']);
+        $this->assertSame('0.0000', $details['progress']['physical']);
+        $this->assertFalse($details['schedule']['is_delayed']);
+        $this->assertSame([], $details['stages']);
+        $this->assertArrayNotHasKey('financial', $details);
+        $this->assertArrayNotHasKey('contracts', $details);
+        $this->assertArrayNotHasKey('documents', $details);
     }
 
     public function test_user_without_tenant_membership_cannot_use_project_list_tool(): void
@@ -80,6 +93,23 @@ class ProjectListReadToolTest extends TestCase
 
         $this->expectException(AuthorizationException::class);
         app(ToolRegistry::class)->preview('projects.list.read', [], $context);
+    }
+
+    public function test_user_without_tenant_membership_cannot_read_project_details(): void
+    {
+        [$tenant, $workspace] = $this->createBusinessContext();
+        $member = User::factory()->create();
+        $context = [
+            'user' => $member,
+            'tenant' => $tenant,
+            'workspace' => $workspace,
+            'request_id' => 'project-detail-reader-denied',
+        ];
+
+        $this->expectException(AuthorizationException::class);
+        app(ToolRegistry::class)->preview('projects.project.details.read', [
+            'project_id' => 1,
+        ], $context);
     }
 
     private function createBusinessContext(): array
