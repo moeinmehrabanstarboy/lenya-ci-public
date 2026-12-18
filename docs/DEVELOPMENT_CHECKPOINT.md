@@ -150,3 +150,15 @@
 - Adjusted the inbox contract assertion to match the controller's actual tenant-safe join alias `recipient.user_id`.
 - Updated contract test commit: `0aad9b1757844549aca156ed68363cd42e8499b1`.
 - This is a source-level correction only; no local test result is claimed.
+
+
+## Announcement blank-page root cause — 2026-12-17
+
+- Verified development HEAD before changes: `be814f8f9654555beff6e98c1fbcca921deab261`; main observed as `0339f608ea3055254128e7008210a1311838a14d`.
+- Root cause in both `/announcements` and `/admin/growth/announcements`: `resources/js/app.tsx` already applies the persistent global layout `[AppLayout, AssistantShell]` to all standard pages, while both announcement page components wrapped their own content in another `AppLayout`. This duplicated the shell and could leave these pages blank/broken.
+- Removed the redundant page-level `AppLayout` wrappers from both announcement pages; they now use the single global layout and retain their page content and props.
+- Added a frontend contract test ensuring both announcement pages do not reintroduce a nested `AppLayout`.
+- Implementation commits: `a6b924f990f73e3fb2bfec6a2ee7fc6d9790e507`, `86e97a99bdcbc2a0befdcf7eb4aef360eb4b375d`; contract test commit: `b8d4c11ad92ad51f004ff08e744455f254f86c9f`.
+- Tests/build/browser validation have not run in this GitHub-only environment. CI must be checked before claiming the fix passed.
+- No workspace data, database records, migrations, or AI/Flame code were changed. Main untouched; no merge.
+- Next: inspect the final development head and CI, then ask for local browser confirmation only if needed.
