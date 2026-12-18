@@ -176,10 +176,10 @@ class PersonalFinanceDashboardTest extends TestCase
                 ->where('accounts.0.id', $personalAccount->getKey())
                 ->where('accounts.0.balance', fn ($value): bool => (float) $value === 70.0)
                 ->where('accounts.0.isShared', true)
-                ->where('accounts.0.sourceWorkspaces', fn ($names): bool => count($names) === 3
-                    && in_array('فضای شخصی', $names, true)
-                    && in_array($businesses[0][0]->name, $names, true)
-                    && in_array($businesses[1][0]->name, $names, true))
+                ->where('accounts.0.sourceWorkspaces', fn ($names): bool => collect($names)->count() === 3
+                    && collect($names)->contains('فضای شخصی')
+                    && collect($names)->contains($businesses[0][0]->name)
+                    && collect($names)->contains($businesses[1][0]->name))
                 ->has('recentTransactions', 2)
                 ->where('recentTransactions.0.workspaceName', $businesses[1][0]->name)
                 ->where('recentTransactions.1.workspaceName', $businesses[0][0]->name)
