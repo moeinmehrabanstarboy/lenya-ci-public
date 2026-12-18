@@ -20,7 +20,7 @@ Never create an unrestricted route dispatcher, SQL executor, shell executor, or 
 - Existing route inventory records **29 route files**, **545 direct route declarations**, and **131 React pages**. These are source-level counts, not a promise that every route or page has an AI action.
 - The AI navigation allowlist currently registers **86 destinations** (75 Workspace and 11 private-account destinations) (Workspace and private-account destinations combined).
 - Before the Shared Operations expansion, the action catalog contained 24 model-facing source-level tool keys and 3 executable writes.
-- The Shared Operations setup tranche adds five executable writes; the subsequent draft-document tranche adds two more; inventory adjustment/transfer/stocktake adds three; purchase return adds one; and three revision-checked vertical transitions add three. The current catalog is 85 distinct source-level keys and 57 executable writes; exact-head validation remains pending.
+- The Shared Operations setup tranche adds five executable writes; the subsequent draft-document tranche adds two more; inventory adjustment/transfer/stocktake adds three; purchase return adds one; and three revision-checked vertical transitions add three. The current catalog is 86 distinct source-level keys and 57 executable writes; exact-head validation remains pending.
 
 ## Domain matrix
 
@@ -288,3 +288,8 @@ A duplicate `['restaurant', 'reservations']` match arm in `VerticalOperationsRea
 ## Manufacturing production-order detail read — 2026-12-18
 
 `manufacturing.order.details.read` accepts the exact `order_id` returned by `manufacturing.orders.read`. It calls `ManufacturingService::orderDetails`, which independently checks active Tenant/Workspace membership, `manufacturing.view` and branch visibility. The AI DTO is allowlisted and bounded to 50 material rows and 50 operation rows. It includes order number, product, planned/produced quantities, status/schedule, material quantities and operation progress only. It excludes operator names, employee identities, event history/IDs, financial costs, financial account references, ledger links, WIP amounts and other raw service payload fields. This is a read capability only; material reservation, consumption, output and cost operations retain their existing preview/approval lifecycle.
+
+
+## Cash shift status read — 2026-12-18
+
+`operations.cash.shifts.read` uses `SharedOperationsService::pageData` with its existing Tenant/Workspace membership and branch-visibility filtering. It requires `finance.view`, returns at most 20 shift status/timing rows, and deliberately omits opening/closing cash amounts, financial-account identifiers, operator identities and transaction details. It is an operational monitoring read, not a cash movement, shift opening or shift closing capability.
