@@ -1,0 +1,47 @@
+import { Head, router, useForm } from '@inertiajs/react';
+import { BellRing, Megaphone, Send, Users } from 'lucide-react';
+import { type FormEvent } from 'react';
+
+import { Button } from '@/components/ui/button';
+import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import AppLayout from '@/layouts/app-layout';
+
+type Announcement = { id: number; title: string; body: string; created_at: string; recipients_count: number; creator: { id: number; name: string } | null };
+type Props = {
+    announcements: { data: Announcement[]; links: { url: string | null; label: string; active: boolean }[]; total: number };
+    stats: { announcements: number; users: number };
+};
+
+export default function AdminAnnouncementsIndex({ announcements, stats }: Props) {
+    const form = useForm({ title: '', body: '' });
+    function submit(event: FormEvent) {
+        event.preventDefault();
+        form.post('/admin/growth/announcements', { preserveScroll: true, onSuccess: () => form.reset() });
+    }
+
+    return (
+        <AppLayout breadcrumbs={[{ title: 'مدیریت اعلانات', href: '/admin/growth/announcements' }]}>
+            <Head title="مدیریت اعلانات" />
+            <div className="mx-auto max-w-6xl space-y-6" dir="rtl">
+                <section className="rounded-[1.7rem] border bg-card p-6 shadow-sm sm:p-8">
+                    <div className="flex items-center gap-3"><span className="flex size-12 items-center justify-center rounded-2xl bg-primary/10 text-primary"><Megaphone className="size-6" /></span><div><p className="text-xs font-bold text-primary">PLATFORM COMMUNICATION</p><h1 className="mt-1 text-2xl font-black">مدیریت اعلانات</h1><p className="mt-1 text-sm text-muted-foreground">ارسال اطلاعیه متنی به صندوق اعلانات همه کاربران.</p></div></div>
+                    <div className="mt-6 grid gap-3 sm:grid-cols-2">
+                        <Card><CardContent className="flex items-center gap-3 p-4"><Users className="size-5 text-primary" /><div><p className="text-xs text-muted-foreground">دریافت‌کنندگان هر اعلان</p><p className="text-xl font-black">{stats.users.toLocaleString('fa-IR')}</p></div></CardContent></Card>
+                        <Card><CardContent className="flex items-center gap-3 p-4"><BellRing className="size-5 text-primary" /><div><p className="text-xs text-muted-foreground">اعلان‌های ارسال‌شده</p><p className="text-xl font-black">{stats.announcements.toLocaleString('fa-IR')}</p></div></CardContent></Card>
+                    </div>
+                </section>
+                <Card><CardHeader><CardTitle>ارسال اعلان جدید</CardTitle></CardHeader><CardContent>
+                    <form onSubmit={submit} className="space-y-4">
+                        <div><label htmlFor="announcement-title" className="mb-2 block text-sm font-bold">عنوان اعلان</label><input id="announcement-title" value={form.data.title} onChange={(event) => form.setData('title', event.target.value)} maxLength={180} required className="h-12 w-full rounded-xl border bg-background px-4 text-sm outline-none focus:border-primary focus:ring-2 focus:ring-primary/15" placeholder="مثلاً: به‌روزرسانی جدید لنیا" />{form.errors.title && <p className="mt-1 text-xs text-destructive">{form.errors.title}</p>}</div>
+                        <div><label htmlFor="announcement-body" className="mb-2 block text-sm font-bold">متن اعلان</label><textarea id="announcement-body" value={form.data.body} onChange={(event) => form.setData('body', event.target.value)} maxLength={5000} required rows={5} className="w-full resize-y rounded-xl border bg-background p-4 text-sm leading-7 outline-none focus:border-primary focus:ring-2 focus:ring-primary/15" placeholder="متن اطلاعیه را بنویس..." /><div className="mt-1 flex justify-between text-xs text-muted-foreground"><span>{form.errors.body ?? ''}</span><span>{form.data.body.length.toLocaleString('fa-IR')} / ۵۰۰۰</span></div></div>
+                        <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl bg-muted/60 p-3 text-xs text-muted-foreground"><span>این اعلان برای همه حساب‌های کاربری ارسال می‌شود و در صندوق هر نفر باقی می‌ماند.</span><Button type="submit" disabled={form.processing || form.data.title.trim().length < 3 || form.data.body.trim().length < 5} className="gap-2"><Send className="size-4" />{form.processing ? 'در حال ارسال...' : 'ارسال به همه کاربران'}</Button></div>
+                    </form>
+                </CardContent></Card>
+                <section className="space-y-3"><div className="flex items-center justify-between"><h2 className="text-lg font-black">سوابق ارسال</h2><span className="text-xs text-muted-foreground">{announcements.total.toLocaleString('fa-IR')} مورد</span></div>
+                    {announcements.data.map((item) => <article key={item.id} className="rounded-2xl border bg-card p-4 sm:p-5"><div className="flex flex-wrap items-start justify-between gap-3"><div className="min-w-0"><h3 className="font-extrabold">{item.title}</h3><p className="mt-2 whitespace-pre-wrap text-sm leading-7 text-muted-foreground">{item.body}</p></div><span className="shrink-0 rounded-full bg-primary/10 px-3 py-1 text-xs font-bold text-primary">{item.recipients_count.toLocaleString('fa-IR')} دریافت‌کننده</span></div><div className="mt-3 flex flex-wrap gap-3 border-t pt-3 text-xs text-muted-foreground"><time dateTime={item.created_at}>{new Date(item.created_at).toLocaleString('fa-IR')}</time><span>ارسال‌کننده: {item.creator?.name ?? 'مدیر'}</span></div></article>)}
+                    {announcements.links.length > 3 && <nav className="flex justify-center gap-2"><Button variant="outline" size="sm" disabled={!announcements.links[0]?.url} onClick={() => announcements.links[0]?.url && router.visit(announcements.links[0].url)}>قبلی</Button><Button variant="outline" size="sm" disabled={!announcements.links.at(-1)?.url} onClick={() => announcements.links.at(-1)?.url && router.visit(announcements.links.at(-1)!.url!)}>بعدی</Button></nav>}
+                </section>
+            </div>
+        </AppLayout>
+    );
+}

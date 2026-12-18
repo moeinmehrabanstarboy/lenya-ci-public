@@ -88,3 +88,12 @@
 - Recipients are inserted in bounded batches (500) to avoid loading all users at once.
 - Frontend surfaces and automated validation are the next step; no test result claimed yet.
 - AI/Flame and main remain untouched; no merge.
+
+
+## Announcement inbox UI — 2026-12-18
+
+- Added a header bell dropdown with unread badge, recent items, mark-all-read action, and a 30-second Inertia refresh to surface new announcements without a full page reload.
+- Added the announcements inbox to the sidebar with an unread count; platform admins also see a shortcut to the protected publishing screen.
+- Added user inbox and platform-admin composer/history pages with distinct unread/read cards, empty states, timestamps, and pagination.
+- Added frontend contract coverage to the package frontend-contract test script.
+- UI implementation commit follows backend foundation `fa16653107d47661e8e2f0d24cb2e81ac15eaf1c`; test/build/browser execution still pending.

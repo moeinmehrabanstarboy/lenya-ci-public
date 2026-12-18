@@ -39,6 +39,7 @@ import { useEffect, useMemo, useState, type MouseEvent } from 'react';
 import '../../css/app-navigation.css';
 
 import AppLogo from '@/components/app-logo';
+import { NotificationCenter } from '@/components/notification-center';
 import { Breadcrumbs } from '@/components/breadcrumbs';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -727,6 +728,8 @@ export function AppTopNavigation({
                             <Command className="size-3" /> K
                         </kbd>
                     </Button>
+
+                    <NotificationCenter />
 
                     {currentTenant && (
                         <DropdownMenu>

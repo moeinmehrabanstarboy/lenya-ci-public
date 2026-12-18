@@ -1,5 +1,6 @@
 import { Link, usePage } from '@inertiajs/react';
 import {
+    Bell,
     Building2,
     ChevronDown,
     Command,
@@ -34,7 +35,7 @@ export function AppWorkspaceNavigation({
     onOpenCommandCenter,
 }: Props) {
     const { currentUrl } = useCurrentUrl();
-    const { tenancy } = usePage<{ tenancy: Tenancy }>().props;
+    const { tenancy, announcements, growth } = usePage<{ tenancy: Tenancy; announcements: { unreadCount: number }; growth: { isPlatformAdmin: boolean } }>().props;
     const [branchGuideOpen, setBranchGuideOpen] = useState(false);
     const [openGroupId, setOpenGroupId] = useState<string | null>('core');
 
@@ -150,6 +151,31 @@ export function AppWorkspaceNavigation({
                 className="lenya-workspace-sidebar-nav"
                 aria-label="بخش‌های فضای کاری"
             >
+                <Link
+                    href="/announcements"
+                    aria-current={isActive('/announcements') ? 'page' : undefined}
+                    className={'lenya-workspace-nav-item lenya-workspace-announcement-link' + (isActive('/announcements') ? ' is-active' : '')}
+                    title={collapsed ? 'اعلانات' : undefined}
+                >
+                    <Bell aria-hidden="true" className="lenya-workspace-nav-item-icon" />
+                    {!collapsed && <span className="lenya-workspace-nav-item-label">اعلانات</span>}
+                    {announcements.unreadCount > 0 && (
+                        <span className="lenya-workspace-announcement-count" aria-label={announcements.unreadCount + ' اعلان خوانده‌نشده'}>
+                            {announcements.unreadCount > 99 ? '۹۹+' : announcements.unreadCount.toLocaleString('fa-IR')}
+                        </span>
+                    )}
+                </Link>
+                {growth.isPlatformAdmin && (
+                    <Link
+                        href="/admin/growth/announcements"
+                        aria-current={isActive('/admin/growth/announcements') ? 'page' : undefined}
+                        className={'lenya-workspace-nav-item lenya-workspace-admin-announcements' + (isActive('/admin/growth/announcements') ? ' is-active' : '')}
+                        title={collapsed ? 'مدیریت اعلانات' : undefined}
+                    >
+                        <Bell aria-hidden="true" className="lenya-workspace-nav-item-icon" />
+                        {!collapsed && <span className="lenya-workspace-nav-item-label">مدیریت اعلانات</span>}
+                    </Link>
+                )}
                 {groups.map((group) => {
                     const activeGroup = group.id === activeGroupId;
                     const GroupIcon = group.items[0]?.icon;

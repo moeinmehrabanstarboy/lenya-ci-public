@@ -660,3 +660,16 @@
         animation: none;
     }
 }
+
+
+.lenya-workspace-announcement-link { margin: .15rem .65rem .55rem; width: calc(100% - 1.3rem); min-height: 2.85rem; border-color: color-mix(in srgb, var(--lenya-color-interactive) 14%, var(--lenya-color-border)); background: color-mix(in srgb, var(--lenya-color-interactive-soft) 55%, transparent); }
+.lenya-workspace-announcement-count { display: inline-flex; min-width: 1.2rem; height: 1.2rem; align-items: center; justify-content: center; border-radius: 999px; padding-inline: .3rem; background: var(--lenya-color-danger, #dc3d4b); color: white; font-size: .58rem; font-weight: 900; }
+.lenya-workspace-admin-announcements { margin: 0 .65rem .55rem; width: calc(100% - 1.3rem); }
+.lenya-workspace-shell.is-sidebar-collapsed .lenya-workspace-announcement-link,
+.lenya-workspace-shell.is-sidebar-collapsed .lenya-workspace-admin-announcements { width: calc(100% - .9rem); margin-inline: .45rem; justify-content: center; }
+.lenya-announcement-card { border: 1px solid var(--lenya-color-border); border-radius: 1.25rem; padding: 1.1rem; background: var(--lenya-color-surface); transition: border-color 160ms ease, background-color 160ms ease, box-shadow 160ms ease; }
+.lenya-announcement-card.is-unread { border-color: color-mix(in srgb, var(--lenya-color-interactive) 30%, var(--lenya-color-border)); background: color-mix(in srgb, var(--lenya-color-interactive-soft) 55%, var(--lenya-color-surface)); box-shadow: inset -3px 0 0 var(--lenya-color-interactive), 0 5px 18px color-mix(in srgb, var(--lenya-color-interactive) 7%, transparent); }
+.lenya-announcement-card.is-read { background: var(--lenya-color-surface); opacity: .82; }
+.lenya-announcement-card-icon { display: grid; width: 2.6rem; height: 2.6rem; flex: 0 0 auto; place-items: center; border-radius: .9rem; background: var(--lenya-color-surface-secondary); color: var(--lenya-color-content-secondary); }
+.lenya-announcement-card.is-unread .lenya-announcement-card-icon { background: var(--lenya-color-interactive); color: white; }
+@media (prefers-reduced-motion: reduce) { .lenya-notification-badge, .lenya-announcement-card { animation: none; transition: none; } }

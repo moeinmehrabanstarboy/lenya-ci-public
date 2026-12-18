@@ -1,0 +1,58 @@
+import { Head, router } from '@inertiajs/react';
+import { Bell, CheckCheck, CircleCheck, Inbox } from 'lucide-react';
+
+import { Button } from '@/components/ui/button';
+import AppLayout from '@/layouts/app-layout';
+
+type Announcement = { id: number; title: string; body: string; created_at: string; read_at: string | null };
+type Props = {
+    announcements: { data: Announcement[]; links: { url: string | null; label: string; active: boolean }[]; total: number };
+    unreadCount: number;
+};
+
+export default function AnnouncementsIndex({ announcements, unreadCount }: Props) {
+    return (
+        <AppLayout breadcrumbs={[{ title: 'اعلانات', href: '/announcements' }]}>
+            <Head title="اعلانات" />
+            <div className="mx-auto max-w-5xl space-y-6" dir="rtl">
+                <section className="relative overflow-hidden rounded-[1.7rem] border bg-card p-6 shadow-sm sm:p-8">
+                    <div className="absolute -left-12 -top-16 size-48 rounded-full bg-primary/10 blur-3xl" />
+                    <div className="relative flex flex-wrap items-center justify-between gap-4">
+                        <div className="flex items-center gap-4">
+                            <span className="flex size-14 items-center justify-center rounded-2xl bg-primary/10 text-primary"><Bell className="size-7" /></span>
+                            <div><p className="text-xs font-bold tracking-wide text-primary">LENYA • UPDATES</p><h1 className="mt-1 text-2xl font-black">مرکز اعلانات</h1><p className="mt-1 text-sm text-muted-foreground">خبرها و اطلاعیه‌های رسمی لنیا در یک جا.</p></div>
+                        </div>
+                        {unreadCount > 0 && <Button variant="outline" className="gap-2" onClick={() => router.patch('/announcements/read-all', {}, { preserveScroll: true })}><CheckCheck className="size-4" />خواندن همه</Button>}
+                    </div>
+                    <div className="relative mt-6 flex flex-wrap gap-2 text-xs">
+                        <span className="rounded-full bg-primary/10 px-3 py-1.5 font-bold text-primary">{unreadCount.toLocaleString('fa-IR')} خوانده‌نشده</span>
+                        <span className="rounded-full bg-muted px-3 py-1.5 font-semibold text-muted-foreground">{announcements.total.toLocaleString('fa-IR')} اعلان</span>
+                    </div>
+                </section>
+                {announcements.data.length > 0 ? (
+                    <div className="space-y-3">
+                        {announcements.data.map((item) => {
+                            const unread = !item.read_at;
+                            return (
+                                <article key={item.id} className={'lenya-announcement-card' + (unread ? ' is-unread' : ' is-read')}>
+                                    <div className="flex items-start gap-3">
+                                        <span className="lenya-announcement-card-icon">{unread ? <Bell className="size-5" /> : <CircleCheck className="size-5" />}</span>
+                                        <div className="min-w-0 flex-1">
+                                            <div className="flex flex-wrap items-center gap-2"><h2 className="font-extrabold">{item.title}</h2>{unread ? <span className="rounded-full bg-primary/10 px-2 py-0.5 text-[0.65rem] font-extrabold text-primary">جدید</span> : <span className="text-[0.65rem] font-semibold text-muted-foreground">خوانده‌شده</span>}</div>
+                                            <p className="mt-2 whitespace-pre-wrap text-sm leading-7 text-muted-foreground">{item.body}</p>
+                                            <time className="mt-3 block text-xs text-muted-foreground" dateTime={item.created_at}>{new Date(item.created_at).toLocaleString('fa-IR')}</time>
+                                        </div>
+                                        {unread && <Button variant="ghost" size="sm" className="shrink-0 gap-1.5" onClick={() => router.patch('/announcements/' + item.id + '/read', {}, { preserveScroll: true })}><CheckCheck className="size-4" /><span className="hidden sm:inline">خواندم</span></Button>}
+                                    </div>
+                                </article>
+                            );
+                        })}
+                    </div>
+                ) : (
+                    <div className="rounded-3xl border border-dashed bg-card px-6 py-16 text-center"><Inbox className="mx-auto size-10 text-muted-foreground/40" /><h2 className="mt-4 font-extrabold">صندوق اعلانات خالی است</h2><p className="mt-1 text-sm text-muted-foreground">هر زمان اطلاعیه‌ای برایت ارسال شود، اینجا می‌بینی.</p></div>
+                )}
+                {announcements.links.length > 3 && <nav className="flex justify-center gap-2" aria-label="صفحه‌بندی اعلانات">{announcements.links.filter((link) => link.label.includes('Previous') || link.label.includes('Next') || link.label.includes('قبلی') || link.label.includes('بعدی')).map((link) => <Button key={link.label} variant="outline" size="sm" disabled={!link.url} onClick={() => link.url && router.visit(link.url, { preserveScroll: true })}>{link.label.replace(/&laquo;|&raquo;/g, '').replace(/<[^>]*>/g, '').trim()}</Button>)}</nav>}
+            </div>
+        </AppLayout>
+    );
+}
