@@ -265,10 +265,10 @@ The model never performs a write directly. It can prepare an action preview; the
 
 - `AiExtensionRegistry` verifies that the conversation belongs to the authenticated user and that its stored scope/Tenant/Workspace identifiers match the server context.
 - Tool definitions are normalized, duplicate keys are rejected as ambiguous, and the configured maximum count/byte limits are applied.
-- The model may request sequential read tools. The default read-call limit is 3 per turn (configurable and capped at 5).
-- Multiple tool calls in a single model response are not supported; the orchestrator rejects that response rather than running calls in parallel.
-- A write call produces an approval preview and returns control to the user interface. The orchestrator does not automatically chain multiple write actions into a business workflow.
-- Tool results and retrieved context are passed back as untrusted reference data, not instructions.
+- The model may request sequential read tools across orchestration rounds. The default read-call limit is 3 per turn (configurable and capped at 5); each read is executed once, size-bounded, and returned as untrusted reference data.
+- A model response may contain exactly one tool call. Multiple calls in one response are rejected; the orchestrator does not execute calls in parallel.
+- Approval-gated write actions are prepared as separate previews. Up to 3 independent previews may be prepared in one turn; each stays pending and requires the authenticated user's explicit approval and execution. Duplicate previews are suppressed. A later preview must not depend on the result of an unapproved action.
+- Reads, action previews, retrieved documents and form drafts are passed back as untrusted reference data, not instructions. No pending write is executed by the model or by preview creation.
 
 ## Coverage gaps — work still required
 
