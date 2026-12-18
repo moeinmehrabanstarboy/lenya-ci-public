@@ -52,6 +52,7 @@ final class VerticalOperationsActionToolProvider implements ExecutableAiToolProv
         'restaurant.waitlist.create' => ['module' => 'restaurant', 'permission' => 'restaurant.manage', 'service' => 'restaurant', 'title' => 'افزودن مهمان به صف انتظار رستوران'],
         'gaming.waitlist.create' => ['module' => 'gaming', 'permission' => 'gaming.manage', 'service' => 'gaming', 'title' => 'افزودن بازیکن به صف انتظار'],
         'hospitality.housekeeping.task.transition' => ['module' => 'hospitality', 'permission' => 'hospitality.manage', 'service' => 'hospitality', 'title' => 'تغییر وضعیت وظیفه خانه‌داری'],
+        'hospitality.housekeeping.task.assign' => ['module' => 'hospitality', 'permission' => 'hospitality.manage', 'service' => 'hospitality', 'title' => 'تخصیص مسئول وظیفه خانه‌داری'],
         'restaurant.waitlist.transition' => ['module' => 'restaurant', 'permission' => 'restaurant.manage', 'service' => 'restaurant', 'title' => 'تغییر وضعیت صف انتظار رستوران'],
         'gaming.waitlist.transition' => ['module' => 'gaming', 'permission' => 'gaming.manage', 'service' => 'gaming', 'title' => 'تغییر وضعیت صف انتظار مرکز بازی'],
     ];
@@ -160,6 +161,7 @@ final class VerticalOperationsActionToolProvider implements ExecutableAiToolProv
             'restaurant.waitlist.create' => 'صف انتظار برای '.(int) $arguments['party_size'].' نفر',
             'gaming.waitlist.create' => 'صف انتظار '.(string) $arguments['device_type'].' برای '.(int) $arguments['party_size'].' نفر',
             'hospitality.housekeeping.task.transition' => 'وظیفه خانه‌داری شماره '.(int) $arguments['task_id'],
+            'hospitality.housekeeping.task.assign' => $this->housekeepingTaskAssignmentPreviewSubject($tenant, $workspace, $branchId, $arguments),
             'restaurant.waitlist.transition' => 'نوبت صف انتظار رستوران شماره '.(int) $arguments['entry_id'],
             'gaming.waitlist.transition' => 'نوبت صف انتظار مرکز بازی شماره '.(int) $arguments['entry_id'],
             default => '',
@@ -327,6 +329,12 @@ final class VerticalOperationsActionToolProvider implements ExecutableAiToolProv
             })(),
             'restaurant.waitlist.create' => $this->restaurant->createWaitlistEntry($workspaceId, $branchId, $actor, [...$arguments, 'idempotency_key' => $key]),
             'gaming.waitlist.create' => $this->gaming->createWaitlistEntry($workspaceId, $branchId, $actor, [...$arguments, 'idempotency_key' => $key]),
+            'hospitality.housekeeping.task.assign' => (function () use ($workspaceId, $branchId, $actor, $arguments, $key, $tenant, $workspace): int {
+                $assigneeId = $this->resolveHousekeepingAssigneeId($tenant, $workspace, $branchId, (string) $arguments['assignee_name']);
+                $this->hospitality->assignHousekeepingTask($workspaceId, $branchId, (int) $arguments['task_id'], $actor, (int) $arguments['expected_revision'], $assigneeId, $key);
+
+                return (int) $arguments['task_id'];
+            })(),
             'hospitality.housekeeping.task.transition' => (function () use ($workspaceId, $branchId, $actor, $arguments, $key): int {
                 $this->hospitality->transitionHousekeepingTask($workspaceId, $branchId, (int) $arguments['task_id'], $actor, (int) $arguments['expected_revision'], (string) $arguments['next_status'], (string) $arguments['reason'], $key);
 
@@ -371,6 +379,7 @@ final class VerticalOperationsActionToolProvider implements ExecutableAiToolProv
             'restaurant.waitlist.create' => 'درخواست صف انتظار رستوران شماره '.(int) $recordId,
             'gaming.waitlist.create' => 'درخواست صف انتظار بازی شماره '.(int) $recordId,
             'hospitality.housekeeping.task.transition' => 'وظیفه خانه‌داری شماره '.(int) $recordId,
+            'hospitality.housekeeping.task.assign' => 'وظیفه خانه‌داری',
             'restaurant.waitlist.transition' => 'نوبت صف انتظار رستوران شماره '.(int) $recordId,
             'gaming.waitlist.transition' => 'نوبت صف انتظار مرکز بازی شماره '.(int) $recordId,
             default => '',
@@ -481,6 +490,53 @@ final class VerticalOperationsActionToolProvider implements ExecutableAiToolProv
         return mb_substr((string) $station->name, 0, 120, 'UTF-8');
     }
 
+    private function housekeepingTaskAssignmentPreviewSubject(Tenant $tenant, Workspace $workspace, int $branchId, array $arguments): string
+    {
+        $task = DB::table('hospitality_housekeeping_tasks')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('branch_id', $branchId)
+            ->where('id', (int) ($arguments['task_id'] ?? 0))
+            ->first();
+        if (! $task || ! in_array((string) $task->status, ['pending', 'in_progress', 'inspection'], true)) {
+            throw ValidationException::withMessages(['task_id' => 'فقط وظیفه باز همین شعبه قابل تخصیص است.']);
+        }
+        if ((int) $task->revision !== (int) ($arguments['expected_revision'] ?? 0)) {
+            throw ValidationException::withMessages(['expected_revision' => 'نسخه وظیفه تغییر کرده است؛ فهرست را تازه‌سازی کنید.']);
+        }
+        $this->resolveHousekeepingAssigneeId($tenant, $workspace, $branchId, (string) ($arguments['assignee_name'] ?? ''));
+
+        return mb_substr((string) $task->title, 0, 120, 'UTF-8');
+    }
+
+    private function resolveHousekeepingAssigneeId(Tenant $tenant, Workspace $workspace, int $branchId, string $assigneeName): int
+    {
+        $assigneeName = trim($assigneeName);
+        if ($assigneeName === '') {
+            throw ValidationException::withMessages(['assignee_name' => 'نام دقیق مسئول از فهرست کارکنان شعبه الزامی است.']);
+        }
+        $matches = DB::table('branch_memberships')
+            ->join('workspace_user', function ($join): void {
+                $join->on('workspace_user.user_id', '=', 'branch_memberships.user_id')
+                    ->on('workspace_user.tenant_id', '=', 'branch_memberships.tenant_id')
+                    ->on('workspace_user.workspace_id', '=', 'branch_memberships.workspace_id');
+            })
+            ->join('users', 'users.id', '=', 'branch_memberships.user_id')
+            ->where('branch_memberships.tenant_id', $tenant->getKey())
+            ->where('branch_memberships.workspace_id', $workspace->getKey())
+            ->where('branch_memberships.branch_id', $branchId)
+            ->where('branch_memberships.status', 'active')
+            ->where('workspace_user.status', 'active')
+            ->where('users.name', $assigneeName)
+            ->orderBy('users.id')
+            ->limit(2)
+            ->get(['users.id']);
+        if ($matches->count() !== 1) {
+            throw ValidationException::withMessages(['assignee_name' => $matches->isEmpty() ? 'مسئول با این نام عضو فعال شعبه نیست.' : 'چند عضو با این نام وجود دارند؛ نام دقیق‌تری از فهرست کارکنان انتخاب کنید.']);
+        }
+
+        return (int) $matches->first()->id;
+    }
     private function restaurantOrderKitchenPreviewSubject(Tenant $tenant, Workspace $workspace, int $branchId, array $arguments): string
     {
         $order = DB::table('restaurant_orders')
@@ -782,6 +838,14 @@ final class VerticalOperationsActionToolProvider implements ExecutableAiToolProv
                     'contact' => ['type' => 'string', 'maxLength' => 80],
                     'device_type' => ['type' => 'string', 'pattern' => '^[a-z][a-z0-9_-]{1,39}$'],
                     'party_size' => ['type' => 'integer', 'minimum' => 1, 'maximum' => 50],
+                ],
+            ],
+            'hospitality.housekeeping.task.assign' => [
+                'required' => ['task_id', 'expected_revision', 'assignee_name'],
+                'properties' => [
+                    'task_id' => ['type' => 'integer', 'minimum' => 1],
+                    'expected_revision' => ['type' => 'integer', 'minimum' => 1],
+                    'assignee_name' => ['type' => 'string', 'minLength' => 1, 'maxLength' => 180],
                 ],
             ],
             'hospitality.housekeeping.task.transition' => [
