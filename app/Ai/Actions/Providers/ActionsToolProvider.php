@@ -1581,6 +1581,223 @@ final class ActionsToolProvider implements ExecutableAiToolProvider
                 ],
             ],
             [
+                'key' => 'store.variant.create',
+                'version' => '1.0.0',
+                'title' => 'ایجاد تنوع کالا',
+                'description' => 'Create a child variant under an active parent product in the active Store workspace. Read store.variants.read first to resolve the parent; the server generates the SKU. Requires explicit approval.',
+                'risk' => 'medium',
+                'operation' => 'write',
+                'permissions' => ['operations.manage'],
+                'scope' => 'workspace',
+                'sensitivity' => 'inventory',
+                'requires_approval' => true,
+                'timeout_ms' => 12_000,
+                'rate_limit_per_minute' => 6,
+                'idempotency' => 'required',
+                'input_schema' => [
+                    'type' => 'object',
+                    'additionalProperties' => false,
+                    'required' => ['parent_product_id', 'name'],
+                    'properties' => [
+                        'parent_product_id' => ['type' => 'integer', 'minimum' => 1],
+                        'name' => ['type' => 'string', 'minLength' => 1, 'maxLength' => 120],
+                        'barcode' => ['type' => 'string', 'maxLength' => 100],
+                        'attributes' => ['type' => 'object', 'additionalProperties' => true],
+                    ],
+                ],
+                'preview_schema' => [
+                    'type' => 'object',
+                    'additionalProperties' => false,
+                    'required' => ['summary', 'workspace_name', 'parent_product', 'variant'],
+                    'properties' => [
+                        'summary' => ['type' => 'string', 'maxLength' => 300],
+                        'workspace_name' => ['type' => 'string', 'maxLength' => 180],
+                        'parent_product' => [
+                            'type' => 'object',
+                            'additionalProperties' => false,
+                            'required' => ['name', 'sku'],
+                            'properties' => [
+                                'name' => ['type' => 'string', 'maxLength' => 180],
+                                'sku' => ['type' => 'string', 'maxLength' => 80],
+                            ],
+                        ],
+                        'variant' => [
+                            'type' => 'object',
+                            'additionalProperties' => false,
+                            'required' => ['name', 'sku', 'barcode', 'attributes', 'status'],
+                            'properties' => [
+                                'name' => ['type' => 'string', 'maxLength' => 120],
+                                'sku' => ['type' => 'string', 'maxLength' => 80],
+                                'barcode' => ['type' => 'string', 'maxLength' => 100],
+                                'attributes' => ['type' => 'object', 'additionalProperties' => true],
+                                'status' => ['type' => 'string', 'enum' => ['active']],
+                            ],
+                        ],
+                    ],
+                ],
+                'output_schema' => [
+                    'type' => 'object',
+                    'additionalProperties' => false,
+                    'required' => ['variant_id', 'parent_product_id', 'name', 'sku', 'barcode', 'attributes', 'status', 'revision'],
+                    'properties' => [
+                        'variant_id' => ['type' => 'integer', 'minimum' => 1],
+                        'parent_product_id' => ['type' => 'integer', 'minimum' => 1],
+                        'name' => ['type' => 'string', 'maxLength' => 180],
+                        'sku' => ['type' => 'string', 'maxLength' => 80],
+                        'barcode' => ['type' => 'string', 'maxLength' => 100],
+                        'attributes' => ['type' => 'object', 'additionalProperties' => true],
+                        'status' => ['type' => 'string', 'enum' => ['active', 'inactive']],
+                        'revision' => ['type' => 'integer', 'minimum' => 1],
+                    ],
+                ],
+            ],
+            [
+                'key' => 'store.variant.update',
+                'version' => '1.0.0',
+                'title' => 'ویرایش مشخصات تنوع کالا',
+                'description' => 'Update a child variant label, barcode and attributes. Read store.variants.read first and supply its current revision. SKU is immutable; the domain service rejects label changes after operational history exists. Requires explicit approval.',
+                'risk' => 'medium',
+                'operation' => 'write',
+                'permissions' => ['operations.manage'],
+                'scope' => 'workspace',
+                'sensitivity' => 'inventory',
+                'requires_approval' => true,
+                'timeout_ms' => 12_000,
+                'rate_limit_per_minute' => 6,
+                'idempotency' => 'required',
+                'input_schema' => [
+                    'type' => 'object',
+                    'additionalProperties' => false,
+                    'required' => ['variant_id', 'expected_revision', 'name', 'barcode', 'attributes'],
+                    'properties' => [
+                        'variant_id' => ['type' => 'integer', 'minimum' => 1],
+                        'expected_revision' => ['type' => 'integer', 'minimum' => 1],
+                        'name' => ['type' => 'string', 'minLength' => 1, 'maxLength' => 120],
+                        'barcode' => ['type' => 'string', 'maxLength' => 100],
+                        'attributes' => ['type' => 'object', 'additionalProperties' => true],
+                    ],
+                ],
+                'preview_schema' => [
+                    'type' => 'object',
+                    'additionalProperties' => false,
+                    'required' => ['summary', 'workspace_name', 'parent_product', 'variant_id', 'expected_revision', 'before', 'after'],
+                    'properties' => [
+                        'summary' => ['type' => 'string', 'maxLength' => 400],
+                        'workspace_name' => ['type' => 'string', 'maxLength' => 180],
+                        'parent_product' => [
+                            'type' => 'object',
+                            'additionalProperties' => false,
+                            'required' => ['name', 'sku'],
+                            'properties' => [
+                                'name' => ['type' => 'string', 'maxLength' => 180],
+                                'sku' => ['type' => 'string', 'maxLength' => 80],
+                            ],
+                        ],
+                        'variant_id' => ['type' => 'integer', 'minimum' => 1],
+                        'expected_revision' => ['type' => 'integer', 'minimum' => 1],
+                        'before' => [
+                            'type' => 'object',
+                            'additionalProperties' => false,
+                            'required' => ['name', 'barcode', 'attributes'],
+                            'properties' => [
+                                'name' => ['type' => 'string', 'maxLength' => 180],
+                                'barcode' => ['type' => 'string', 'maxLength' => 100],
+                                'attributes' => ['type' => 'object', 'additionalProperties' => true],
+                            ],
+                        ],
+                        'after' => [
+                            'type' => 'object',
+                            'additionalProperties' => false,
+                            'required' => ['name', 'barcode', 'attributes'],
+                            'properties' => [
+                                'name' => ['type' => 'string', 'maxLength' => 180],
+                                'barcode' => ['type' => 'string', 'maxLength' => 100],
+                                'attributes' => ['type' => 'object', 'additionalProperties' => true],
+                            ],
+                        ],
+                    ],
+                ],
+                'output_schema' => [
+                    'type' => 'object',
+                    'additionalProperties' => false,
+                    'required' => ['variant_id', 'parent_product_id', 'name', 'sku', 'barcode', 'attributes', 'status', 'revision'],
+                    'properties' => [
+                        'variant_id' => ['type' => 'integer', 'minimum' => 1],
+                        'parent_product_id' => ['type' => 'integer', 'minimum' => 1],
+                        'name' => ['type' => 'string', 'maxLength' => 180],
+                        'sku' => ['type' => 'string', 'maxLength' => 80],
+                        'barcode' => ['type' => 'string', 'maxLength' => 100],
+                        'attributes' => ['type' => 'object', 'additionalProperties' => true],
+                        'status' => ['type' => 'string', 'enum' => ['active', 'inactive']],
+                        'revision' => ['type' => 'integer', 'minimum' => 1],
+                    ],
+                ],
+            ],
+            [
+                'key' => 'store.variant.status.set',
+                'version' => '1.0.0',
+                'title' => 'تغییر وضعیت تنوع کالا',
+                'description' => 'Set a child variant active or inactive. Read store.variants.read first and supply its current revision. This is reversible and does not delete product or inventory history; requires explicit approval.',
+                'risk' => 'medium',
+                'operation' => 'write',
+                'permissions' => ['operations.manage'],
+                'scope' => 'workspace',
+                'sensitivity' => 'inventory',
+                'requires_approval' => true,
+                'timeout_ms' => 12_000,
+                'rate_limit_per_minute' => 6,
+                'idempotency' => 'required',
+                'input_schema' => [
+                    'type' => 'object',
+                    'additionalProperties' => false,
+                    'required' => ['variant_id', 'expected_revision', 'status'],
+                    'properties' => [
+                        'variant_id' => ['type' => 'integer', 'minimum' => 1],
+                        'expected_revision' => ['type' => 'integer', 'minimum' => 1],
+                        'status' => ['type' => 'string', 'enum' => ['active', 'inactive']],
+                    ],
+                ],
+                'preview_schema' => [
+                    'type' => 'object',
+                    'additionalProperties' => false,
+                    'required' => ['summary', 'workspace_name', 'parent_product', 'variant_id', 'name', 'sku', 'from_status', 'to_status', 'expected_revision'],
+                    'properties' => [
+                        'summary' => ['type' => 'string', 'maxLength' => 300],
+                        'workspace_name' => ['type' => 'string', 'maxLength' => 180],
+                        'parent_product' => [
+                            'type' => 'object',
+                            'additionalProperties' => false,
+                            'required' => ['name', 'sku'],
+                            'properties' => [
+                                'name' => ['type' => 'string', 'maxLength' => 180],
+                                'sku' => ['type' => 'string', 'maxLength' => 80],
+                            ],
+                        ],
+                        'variant_id' => ['type' => 'integer', 'minimum' => 1],
+                        'name' => ['type' => 'string', 'maxLength' => 180],
+                        'sku' => ['type' => 'string', 'maxLength' => 80],
+                        'from_status' => ['type' => 'string', 'enum' => ['active', 'inactive']],
+                        'to_status' => ['type' => 'string', 'enum' => ['active', 'inactive']],
+                        'expected_revision' => ['type' => 'integer', 'minimum' => 1],
+                    ],
+                ],
+                'output_schema' => [
+                    'type' => 'object',
+                    'additionalProperties' => false,
+                    'required' => ['variant_id', 'parent_product_id', 'name', 'sku', 'barcode', 'attributes', 'status', 'revision'],
+                    'properties' => [
+                        'variant_id' => ['type' => 'integer', 'minimum' => 1],
+                        'parent_product_id' => ['type' => 'integer', 'minimum' => 1],
+                        'name' => ['type' => 'string', 'maxLength' => 180],
+                        'sku' => ['type' => 'string', 'maxLength' => 80],
+                        'barcode' => ['type' => 'string', 'maxLength' => 100],
+                        'attributes' => ['type' => 'object', 'additionalProperties' => true],
+                        'status' => ['type' => 'string', 'enum' => ['active', 'inactive']],
+                        'revision' => ['type' => 'integer', 'minimum' => 1],
+                    ],
+                ],
+            ],
+            [
                 'key' => 'store.reference_data.read',
                 'version' => '1.0.0',
                 'description' => 'Read the active branches, authorized warehouses, active product categories and measurement units for the current Store workspace. The response is bounded and excludes customer, order, stock, price and financial records.',
@@ -2343,6 +2560,9 @@ final class ActionsToolProvider implements ExecutableAiToolProvider
             'workspace.branch.create' => $this->previewBranchCreation($arguments, $trustedContext),
             'store.catalog.products.read' => $this->previewStoreCatalogProducts($arguments, $trustedContext),
             'store.variants.read' => $this->previewStoreVariants($arguments, $trustedContext),
+            'store.variant.create' => $this->previewStoreVariantCreation($arguments, $trustedContext),
+            'store.variant.update' => $this->previewStoreVariantUpdate($arguments, $trustedContext),
+            'store.variant.status.set' => $this->previewStoreVariantStatus($arguments, $trustedContext),
             'store.reference_data.read' => $this->previewStoreReferenceData($trustedContext),
             'store.orders.read' => $this->previewStoreOrders($arguments, $trustedContext),
             'store.order.items.read' => $this->previewStoreOrderItems($arguments, $trustedContext),
@@ -2363,6 +2583,14 @@ final class ActionsToolProvider implements ExecutableAiToolProvider
 
     public function execute(string $toolKey, array $arguments, array $trustedContext): array
     {
+
+        if (in_array($toolKey, ['store.variant.create', 'store.variant.update', 'store.variant.status.set'], true)) {
+            return match ($toolKey) {
+                'store.variant.create' => $this->executeStoreVariantCreation($arguments, $trustedContext),
+                'store.variant.update' => $this->executeStoreVariantUpdate($arguments, $trustedContext),
+                'store.variant.status.set' => $this->executeStoreVariantStatus($arguments, $trustedContext),
+            };
+        }
 
         if (in_array($toolKey, ['finance.account.create', 'finance.account.update', 'finance.account.status.set', 'finance.category.create', 'finance.budget.create', 'finance.budget.status.set'], true)) {
             return match ($toolKey) {
@@ -3536,6 +3764,245 @@ final class ActionsToolProvider implements ExecutableAiToolProvider
         );
     }
 
+    /**
+     * @param array<string, mixed> $arguments
+     * @param array<string, mixed> $trustedContext
+     * @return array<string, mixed>
+     */
+    private function previewStoreVariantCreation(array $arguments, array $trustedContext): array
+    {
+        [$actor, , $workspace] = $this->trustedModels($trustedContext);
+        $this->assertCurrentWorkspace($workspace);
+        $this->profileAccess->assertSupportsModule($workspace, 'store');
+
+        $parentProductId = (int) ($arguments['parent_product_id'] ?? 0);
+        if ($parentProductId < 1) {
+            throw ValidationException::withMessages([
+                'parent_product_id' => 'کالای پایه معتبر نیست.',
+            ]);
+        }
+
+        $name = trim((string) ($arguments['name'] ?? ''));
+        if ($name === '') {
+            throw ValidationException::withMessages([
+                'name' => 'نام تنوع کالا الزامی است.',
+            ]);
+        }
+
+        $detail = $this->storeCatalogExtension->productDetail(
+            (int) $workspace->getKey(),
+            $parentProductId,
+            $actor,
+        );
+        $product = is_array($detail['product'] ?? null) ? $detail['product'] : [];
+        $parent = is_array($detail['parent'] ?? null) ? $detail['parent'] : [];
+
+        if (($product['parentProductId'] ?? null) !== null || ($product['status'] ?? null) !== 'active') {
+            throw ValidationException::withMessages([
+                'parent_product_id' => 'برای ساخت تنوع باید یک کالای پایه فعال انتخاب شود.',
+            ]);
+        }
+
+        $attributes = $this->validatedStoreVariantAttributes($arguments['attributes'] ?? []);
+        $barcode = trim((string) ($arguments['barcode'] ?? ''));
+
+        return [
+            'summary' => 'ایجاد تنوع «'.$name.'» برای کالای «'.(string) ($parent['name'] ?? '').'» پس از تأیید.',
+            'workspace_name' => mb_substr((string) $workspace->name, 0, 180, 'UTF-8'),
+            'parent_product' => [
+                'name' => mb_substr((string) ($parent['name'] ?? ''), 0, 180, 'UTF-8'),
+                'sku' => mb_substr((string) ($parent['sku'] ?? ''), 0, 80, 'UTF-8'),
+            ],
+            'variant' => [
+                'name' => mb_substr($name, 0, 120, 'UTF-8'),
+                'sku' => 'پس از تأیید توسط سامانه تولید می‌شود',
+                'barcode' => mb_substr($barcode, 0, 100, 'UTF-8'),
+                'attributes' => $attributes,
+                'status' => 'active',
+            ],
+        ];
+    }
+
+    /**
+     * @param array<string, mixed> $arguments
+     * @param array<string, mixed> $trustedContext
+     * @return array<string, mixed>
+     */
+    private function previewStoreVariantUpdate(array $arguments, array $trustedContext): array
+    {
+        [$actor, , $workspace] = $this->trustedModels($trustedContext);
+        $this->assertCurrentWorkspace($workspace);
+        $this->profileAccess->assertSupportsModule($workspace, 'store');
+
+        $variantId = (int) ($arguments['variant_id'] ?? 0);
+        $expectedRevision = (int) ($arguments['expected_revision'] ?? 0);
+        if ($variantId < 1 || $expectedRevision < 1) {
+            throw ValidationException::withMessages([
+                'variant_id' => 'شناسه و نسخه تنوع کالا معتبر نیست.',
+            ]);
+        }
+
+        $detail = $this->storeCatalogExtension->productDetail(
+            (int) $workspace->getKey(),
+            $variantId,
+            $actor,
+        );
+        $variant = is_array($detail['product'] ?? null) ? $detail['product'] : [];
+        $parent = is_array($detail['parent'] ?? null) ? $detail['parent'] : [];
+
+        if (($variant['parentProductId'] ?? null) === null) {
+            throw ValidationException::withMessages([
+                'variant_id' => 'این شناسه متعلق به کالای پایه است، نه یک تنوع.',
+            ]);
+        }
+
+        if ((int) ($variant['revision'] ?? 0) !== $expectedRevision) {
+            abort(409, 'تنوع کالا پس از آخرین خواندن تغییر کرده است؛ فهرست را دوباره بخوانید.');
+        }
+
+        $name = trim((string) ($arguments['name'] ?? ''));
+        if ($name === '') {
+            throw ValidationException::withMessages([
+                'name' => 'نام تنوع کالا الزامی است.',
+            ]);
+        }
+
+        $attributes = $this->validatedStoreVariantAttributes($arguments['attributes'] ?? []);
+        $barcode = trim((string) ($arguments['barcode'] ?? ''));
+        $beforeAttributes = $this->safeStoreVariantAttributes($variant['attributes'] ?? []);
+
+        return [
+            'summary' => 'ویرایش مشخصات تنوع «'.(string) ($variant['name'] ?? '').'» پس از تأیید.',
+            'workspace_name' => mb_substr((string) $workspace->name, 0, 180, 'UTF-8'),
+            'parent_product' => [
+                'name' => mb_substr((string) ($parent['name'] ?? ''), 0, 180, 'UTF-8'),
+                'sku' => mb_substr((string) ($parent['sku'] ?? ''), 0, 80, 'UTF-8'),
+            ],
+            'variant_id' => $variantId,
+            'expected_revision' => $expectedRevision,
+            'before' => [
+                'name' => mb_substr((string) ($variant['name'] ?? ''), 0, 180, 'UTF-8'),
+                'barcode' => mb_substr((string) ($variant['barcode'] ?? ''), 0, 100, 'UTF-8'),
+                'attributes' => $beforeAttributes,
+            ],
+            'after' => [
+                'name' => mb_substr((string) ($parent['name'] ?? ''), 0, 180, 'UTF-8').' — '.mb_substr($name, 0, 120, 'UTF-8'),
+                'barcode' => mb_substr($barcode, 0, 100, 'UTF-8'),
+                'attributes' => $attributes,
+            ],
+        ];
+    }
+
+    /**
+     * @param array<string, mixed> $arguments
+     * @param array<string, mixed> $trustedContext
+     * @return array<string, mixed>
+     */
+    private function previewStoreVariantStatus(array $arguments, array $trustedContext): array
+    {
+        [$actor, , $workspace] = $this->trustedModels($trustedContext);
+        $this->assertCurrentWorkspace($workspace);
+        $this->profileAccess->assertSupportsModule($workspace, 'store');
+
+        $variantId = (int) ($arguments['variant_id'] ?? 0);
+        $expectedRevision = (int) ($arguments['expected_revision'] ?? 0);
+        $nextStatus = $arguments['status'] ?? null;
+        if ($variantId < 1 || $expectedRevision < 1 || ! is_string($nextStatus)
+            || ! in_array($nextStatus, ['active', 'inactive'], true)) {
+            throw ValidationException::withMessages([
+                'variant' => 'شناسه، نسخه یا وضعیت تنوع کالا معتبر نیست.',
+            ]);
+        }
+
+        $detail = $this->storeCatalogExtension->productDetail(
+            (int) $workspace->getKey(),
+            $variantId,
+            $actor,
+        );
+        $variant = is_array($detail['product'] ?? null) ? $detail['product'] : [];
+        $parent = is_array($detail['parent'] ?? null) ? $detail['parent'] : [];
+
+        if (($variant['parentProductId'] ?? null) === null) {
+            throw ValidationException::withMessages([
+                'variant_id' => 'تغییر وضعیت فقط برای تنوع کالا مجاز است.',
+            ]);
+        }
+
+        if ((int) ($variant['revision'] ?? 0) !== $expectedRevision) {
+            abort(409, 'تنوع کالا پس از آخرین خواندن تغییر کرده است؛ فهرست را دوباره بخوانید.');
+        }
+
+        $currentStatus = (string) ($variant['status'] ?? '');
+        if ($currentStatus === $nextStatus) {
+            throw ValidationException::withMessages([
+                'status' => 'تنوع کالا هم‌اکنون همین وضعیت را دارد.',
+            ]);
+        }
+
+        return [
+            'summary' => 'تغییر وضعیت تنوع «'.(string) ($variant['name'] ?? '').'» از '.$currentStatus.' به '.$nextStatus.' پس از تأیید.',
+            'workspace_name' => mb_substr((string) $workspace->name, 0, 180, 'UTF-8'),
+            'parent_product' => [
+                'name' => mb_substr((string) ($parent['name'] ?? ''), 0, 180, 'UTF-8'),
+                'sku' => mb_substr((string) ($parent['sku'] ?? ''), 0, 80, 'UTF-8'),
+            ],
+            'variant_id' => $variantId,
+            'name' => mb_substr((string) ($variant['name'] ?? ''), 0, 180, 'UTF-8'),
+            'sku' => mb_substr((string) ($variant['sku'] ?? ''), 0, 80, 'UTF-8'),
+            'from_status' => $currentStatus,
+            'to_status' => $nextStatus,
+            'expected_revision' => $expectedRevision,
+        ];
+    }
+
+    /**
+     * @param mixed $attributes
+     * @return array<string, string>
+     */
+    private function validatedStoreVariantAttributes(mixed $attributes): array
+    {
+        if (! is_array($attributes) || (count($attributes) > 0 && array_is_list($attributes)) || count($attributes) > 20) {
+            throw ValidationException::withMessages([
+                'attributes' => 'ویژگی‌ها باید یک شیء با حداکثر ۲۰ ویژگی باشند.',
+            ]);
+        }
+
+        $validated = [];
+        foreach ($attributes as $key => $value) {
+            if (! is_string($key) || trim($key) === '' || mb_strlen($key, 'UTF-8') > 60
+                || ! is_string($value) || mb_strlen($value, 'UTF-8') > 100) {
+                throw ValidationException::withMessages([
+                    'attributes' => 'نام و مقدار هر ویژگی باید متنی و در محدوده مجاز باشد.',
+                ]);
+            }
+
+            $validated[trim($key)] = $value;
+        }
+
+        return $validated;
+    }
+
+    /**
+     * @param mixed $attributes
+     * @return array<string, string>
+     */
+    private function safeStoreVariantAttributes(mixed $attributes): array
+    {
+        if (! is_array($attributes) || (count($attributes) > 0 && array_is_list($attributes))) {
+            return [];
+        }
+
+        $safe = [];
+        foreach (array_slice($attributes, 0, 20, true) as $key => $value) {
+            if (is_string($key) && trim($key) !== '' && is_scalar($value)
+                && mb_strlen($key, 'UTF-8') <= 60 && mb_strlen((string) $value, 'UTF-8') <= 100) {
+                $safe[trim($key)] = (string) $value;
+            }
+        }
+
+        return $safe;
+    }
+
     private function previewStoreVariants(array $arguments, array $trustedContext): array
     {
         [$actor, , $workspace] = $this->trustedModels($trustedContext);
@@ -4554,6 +5021,136 @@ final class ActionsToolProvider implements ExecutableAiToolProvider
      * @param  array<string, mixed>  $trustedContext
      * @return array<string, mixed>
      */
+    /**
+     * @param array<string, mixed> $arguments
+     * @param array<string, mixed> $trustedContext
+     * @return array<string, mixed>
+     */
+    private function executeStoreVariantCreation(array $arguments, array $trustedContext): array
+    {
+        [$actor, , $workspace] = $this->trustedModels($trustedContext);
+        $this->assertCurrentWorkspace($workspace);
+        $this->profileAccess->assertSupportsModule($workspace, 'store');
+
+        $variantId = $this->storeCatalogExtension->createVariant(
+            (int) $workspace->getKey(),
+            (int) $arguments['parent_product_id'],
+            $actor,
+            [
+                'name' => trim((string) $arguments['name']),
+                'barcode' => trim((string) ($arguments['barcode'] ?? '')),
+                'attributes' => $this->validatedStoreVariantAttributes($arguments['attributes'] ?? []),
+                'idempotency_key' => $this->actionIdempotencyKey($trustedContext),
+            ],
+        );
+
+        return $this->storeVariantResult((int) $workspace->getKey(), $variantId, (int) $arguments['parent_product_id'], $actor);
+    }
+
+    /**
+     * @param array<string, mixed> $arguments
+     * @param array<string, mixed> $trustedContext
+     * @return array<string, mixed>
+     */
+    private function executeStoreVariantUpdate(array $arguments, array $trustedContext): array
+    {
+        [$actor, , $workspace] = $this->trustedModels($trustedContext);
+        $this->assertCurrentWorkspace($workspace);
+        $this->profileAccess->assertSupportsModule($workspace, 'store');
+
+        $variantId = (int) $arguments['variant_id'];
+        $detail = $this->storeCatalogExtension->productDetail(
+            (int) $workspace->getKey(),
+            $variantId,
+            $actor,
+        );
+        $variant = is_array($detail['product'] ?? null) ? $detail['product'] : [];
+        $parentProductId = (int) ($variant['parentProductId'] ?? 0);
+        if ($parentProductId < 1) {
+            throw ValidationException::withMessages([
+                'variant_id' => 'ویرایش فقط برای تنوع کالا مجاز است.',
+            ]);
+        }
+
+        $this->storeCatalogExtension->updateVariant(
+            (int) $workspace->getKey(),
+            $variantId,
+            $actor,
+            (int) $arguments['expected_revision'],
+            [
+                'name' => trim((string) $arguments['name']),
+                'barcode' => trim((string) $arguments['barcode']),
+                'attributes' => $this->validatedStoreVariantAttributes($arguments['attributes']),
+                'idempotency_key' => $this->actionIdempotencyKey($trustedContext),
+            ],
+        );
+
+        return $this->storeVariantResult((int) $workspace->getKey(), $variantId, $parentProductId, $actor);
+    }
+
+    /**
+     * @param array<string, mixed> $arguments
+     * @param array<string, mixed> $trustedContext
+     * @return array<string, mixed>
+     */
+    private function executeStoreVariantStatus(array $arguments, array $trustedContext): array
+    {
+        [$actor, , $workspace] = $this->trustedModels($trustedContext);
+        $this->assertCurrentWorkspace($workspace);
+        $this->profileAccess->assertSupportsModule($workspace, 'store');
+
+        $variantId = (int) $arguments['variant_id'];
+        $detail = $this->storeCatalogExtension->productDetail(
+            (int) $workspace->getKey(),
+            $variantId,
+            $actor,
+        );
+        $variant = is_array($detail['product'] ?? null) ? $detail['product'] : [];
+        $parentProductId = (int) ($variant['parentProductId'] ?? 0);
+        if ($parentProductId < 1) {
+            throw ValidationException::withMessages([
+                'variant_id' => 'تغییر وضعیت فقط برای تنوع کالا مجاز است.',
+            ]);
+        }
+
+        $this->storeCatalogExtension->setVariantStatus(
+            (int) $workspace->getKey(),
+            $variantId,
+            $actor,
+            (int) $arguments['expected_revision'],
+            (string) $arguments['status'],
+            $this->actionIdempotencyKey($trustedContext),
+        );
+
+        return $this->storeVariantResult((int) $workspace->getKey(), $variantId, $parentProductId, $actor);
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    private function storeVariantResult(int $workspaceId, int $variantId, int $parentProductId, User $actor): array
+    {
+        $detail = $this->storeCatalogExtension->productDetail($workspaceId, $variantId, $actor);
+        $variant = is_array($detail['product'] ?? null) ? $detail['product'] : [];
+
+        if ($variant === [] || (int) ($variant['parentProductId'] ?? 0) !== $parentProductId) {
+            throw new AuthorizationException('The variant is outside the authorized parent product.');
+        }
+
+        return [
+            'variant_id' => (int) $variant['id'],
+            'parent_product_id' => $parentProductId,
+            'name' => mb_substr((string) ($variant['name'] ?? ''), 0, 180, 'UTF-8'),
+            'sku' => mb_substr((string) ($variant['sku'] ?? ''), 0, 80, 'UTF-8'),
+            'barcode' => mb_substr((string) ($variant['barcode'] ?? ''), 0, 100, 'UTF-8'),
+            'attributes' => $this->safeStoreVariantAttributes($variant['attributes'] ?? []),
+            'status' => in_array(($variant['status'] ?? null), ['active', 'inactive'], true)
+                ? (string) $variant['status']
+                : 'inactive',
+            'revision' => max(1, (int) ($variant['revision'] ?? 1)),
+        ];
+    }
+
     private function executeProjectCreation(array $arguments, array $trustedContext): array
     {
         [$actor, , $workspace] = $this->trustedModels($trustedContext);
