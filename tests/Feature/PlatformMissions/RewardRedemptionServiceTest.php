@@ -144,7 +144,7 @@ class RewardRedemptionServiceTest extends TestCase
 
     public function test_reward_can_grant_any_active_plan_with_valid_entitlements(): void
     {
-        [$user, , $baseReward] = $this->fixture();
+        [$user] = $this->fixture();
 
         $targetPlan = Plan::query()->create([
             'code' => 'professional-'.str()->lower(str()->random(6)),
