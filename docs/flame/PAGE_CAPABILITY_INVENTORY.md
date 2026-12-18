@@ -278,3 +278,39 @@ The following audit reconciles all eight Personal Finance page modules against t
 ### Personal-finance write boundary
 
 The UI routes above are evidence of domain operations, not permission to expose them directly. Until the owner-scoped lifecycle is implemented, Flame must not invoke account/budget/goal/recurring mutations, ledger posting/reversal, or export. Existing UI authorization, personal Tenant ownership, entitlement checks, idempotency and audit behavior remain authoritative. There is no AI hard-delete capability for these pages.
+
+
+## Restaurant and Gaming route-operation audit — 2026-12-18
+
+This tranche reconciles 17 vertical page modules with routes/restaurant.php and routes/gaming.php. Reads and writes below refer to current model-facing tools, not merely UI routes.
+
+### Restaurant (8 pages)
+
+| Page module | Route/controller evidence | Flame operation coverage and boundary |
+|---|---|---|
+| verticals/restaurant/index.tsx | RestaurantController::show and /data | Bounded module overview is available. Finance totals and guest identity remain excluded. |
+| verticals/restaurant/live/index.tsx | RestaurantController::show / index live payload | Overview only; no direct AI mutation. |
+| verticals/restaurant/menu/index.tsx | RestaurantController::menuPage; menu state, entity update and category/item/modifier create routes | Menu and related categories/modifier groups/modifiers are read. Revision-checked menu-item update is approval-gated. Category/modifier creation and menu-state transitions remain UI-only. |
+| verticals/restaurant/floor/index.tsx | RestaurantController::floorPage; dining areas/tables create/update/status routes | Areas and tables are read. Dining-area/table create, table update and status transition remain UI-only pending dedicated action contracts. |
+| verticals/restaurant/billing/index.tsx | RestaurantController::billingPage; bill batch, settlement and bill payment routes | Human-only. Billing, settlement and payment have financial side effects and are not exposed as generic AI writes. |
+| verticals/restaurant/orders/index.tsx | RestaurantController::ordersPage; order create/status, kitchen queue/status, bills and settlement routes | Bounded order read is available. Order creation/status transition, kitchen status, bill creation, settlement and payment remain human-operated. |
+| verticals/restaurant/reports/index.tsx | RestaurantController report/data route | Aggregate overview only where available; detailed financial reporting is not exposed by the vertical read tool. |
+| verticals/restaurant/reservations/index.tsx | reservationsData/store/confirm/status and waitlistData/store/status routes | Privacy-filtered reservations and waitlist reads are available. Waitlist ready/cancelled transition is approval-gated. Reservation create/confirm/status and waitlist creation remain UI-only. |
+
+### Gaming (9 pages)
+
+| Page module | Route/controller evidence | Flame operation coverage and boundary |
+|---|---|---|
+| verticals/gaming/index.tsx | GamingCenterController::show and /data | Bounded module overview is available; player identity and individual payment data are excluded. |
+| verticals/gaming/live/index.tsx | GamingCenterController live overview payload | Overview only; no direct AI mutation. |
+| verticals/gaming/reports/index.tsx | GamingCenterController::reportsData | Detailed report reads are not yet a dedicated AI capability; financial/session-result details remain restricted. |
+| verticals/gaming/reservations/index.tsx | reservationsData/store/confirm/status routes | Privacy-filtered reservation read is available. Creation, confirmation and status transition remain UI-only. |
+| verticals/gaming/waitlist/index.tsx | waitlistData/store/status routes | Privacy-filtered waitlist read and approval-gated ready/cancelled transition are available. Creation and station assignment remain UI-only. |
+| verticals/gaming/sessions/index.tsx | sessionsPage; start/end/settlement/payment/result-correction routes | Bounded session status read is available. Start/end, settlement, bill payment, service additions and result corrections remain human-operated. |
+| verticals/gaming/stations/index.tsx | stationsPage; station create/update/status and session-start routes | Station read is available. Station configuration and session start remain UI-only. |
+| verticals/gaming/tariffs/index.tsx | tariffsPage; tariff/time-package create/update/status routes | Catalog/tariff summary read is available. Tariff and time-package create/update/status remain UI-only. |
+| verticals/gaming/services/index.tsx | Gaming catalog service create and session-service attach routes | Service names appear only in the bounded catalog summary; service creation and attaching services to sessions remain UI-only. |
+
+### Explicitly excluded vertical operations
+
+Restaurant billing and all settlement/payment routes; Gaming session settlement/payment/result correction; and external or financial side effects remain human-only. Existing approval-gated vertical writes are limited to the exact operation keys documented in ACTION_CATALOG.md; page visibility never grants additional write authority.
