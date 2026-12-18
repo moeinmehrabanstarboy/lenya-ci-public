@@ -229,3 +229,8 @@ New page-map entries cover Store orders, customers, suppliers, reports and purch
 ## Party directory operation mapping — 2026-12-18
 
 The shared Operations parties page now has a model-facing read path backed by the existing party directory service. It supports bounded pages and safe search/status/type filters. Only party selector/revision plus business name, code, classification and status are exposed; personal contact fields remain excluded. Tenant/workspace/branch/profile/role checks stay in the domain service. Page navigation inventory still does not imply full party write or financial operation coverage.
+
+
+## Store order item intelligence — 2026-12-18
+
+Flame can now retrieve the safe line items for an exact, previously listed sales/purchase order. The bounded output exposes only product identity (name/SKU/unit) and quantity/returned quantity under the same tenant/workspace/branch scope. Prices, totals, party data, payments and financial accounts remain excluded. This is a read capability; posting, receipt, refund and settlement are not enabled by it.
