@@ -80,7 +80,7 @@ final class VerticalOperationsActionToolProvider implements ExecutableAiToolProv
                 'key' => $key,
                 'version' => '1.0.0',
                 'title' => $tool['title'],
-                'description' => (str_ends_with($key, '.transition') ? 'Transition an existing scoped operational record through the existing ' : (str_ends_with($key, '.update') ? 'Update an existing scoped operational record through the existing ' : 'Create a scoped operational record through the existing ')).$tool['module'].' domain service. Requires explicit preview and approval; branch and workspace authorization are rechecked at execution.
+                'description' => (str_ends_with($key, '.transition') ? 'Transition an existing scoped operational record through the existing ' : (str_ends_with($key, '.update') ? 'Update an existing scoped operational record through the existing ' : 'Create a scoped operational record through the existing ')).$tool['module'].' domain service. Requires explicit preview and approval; branch and workspace authorization are rechecked at execution.',
                 'risk' => 'medium',
                 'operation' => 'write',
                 'permissions' => [$tool['permission']],
