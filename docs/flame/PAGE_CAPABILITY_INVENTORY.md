@@ -531,3 +531,8 @@ Branch-owned gaming tariffs support create, revision-checked update and reversib
 ## Restaurant menu category and item status coverage — 2026-12-18
 
 The Restaurant menu page now has approval-gated reversible state transitions for menu categories and menu items, in addition to modifier groups and modifiers. Category records and menu item records provide model-only selector/revision values. Menu item activation remains subject to an active category in the domain service. No delete or irreversible operation is exposed.
+
+
+## Restaurant menu modifier attachment coverage — 2026-12-18
+
+The Restaurant menu page supports attaching an active modifier group to a menu item through an approval-gated operation. Both item and group selectors come from bounded read sections; the domain service checks ownership, active state, duplicate attachment and audit. Detach/delete remain unavailable.
