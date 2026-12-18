@@ -41,8 +41,9 @@ final class MissionSubmissionService
             if ($lockedMission->evidence_required && ! filled($evidenceText) && $evidence === null) {
                 throw ValidationException::withMessages(['evidence' => 'برای این مأموریت ارسال مدرک یا توضیح الزامی است.']);
             }
-            if ($evidence !== null && ! $consent) {
-                throw ValidationException::withMessages(['evidence_consent' => 'برای نگهداری امن مدرک باید با سیاست نگهداری موافقت کنید.']);
+            $hasEvidence = $evidence !== null || filled($evidenceText);
+            if ($hasEvidence && ! $consent) {
+                throw ValidationException::withMessages(['evidence_consent' => 'برای نگهداری امن توضیح یا فایل ارسالی باید با سیاست نگهداری موافقت کنید.']);
             }
 
             $periodKey = $this->periodKey($lockedMission);
@@ -109,8 +110,8 @@ final class MissionSubmissionService
                 'evidence_original_name' => $evidence['original_name'] ?? null,
                 'evidence_mime_type' => $evidence['mime_type'] ?? null,
                 'evidence_size_bytes' => $evidence['size_bytes'] ?? null,
-                'evidence_consent_at' => $evidence !== null ? now() : null,
-                'evidence_consent_version' => $evidence !== null ? config('platform_missions.evidence_consent_version') : null,
+                'evidence_consent_at' => $hasEvidence ? now() : null,
+                'evidence_consent_version' => $hasEvidence ? config('platform_missions.evidence_consent_version') : null,
                 // Retention starts after a decision; pending evidence must remain reviewable.
                 'evidence_retention_until' => null,
                 'evidence_purged_at' => null,
@@ -126,7 +127,7 @@ final class MissionSubmissionService
                 'event_key' => 'mission.submitted',
                 'subject_type' => PlatformMission::class,
                 'subject_id' => $lockedMission->getKey(),
-                'metadata' => ['progress_id' => $progress->getKey(), 'has_evidence_file' => $evidence !== null],
+                'metadata' => ['progress_id' => $progress->getKey(), 'has_evidence' => $hasEvidence, 'has_evidence_file' => $evidence !== null],
                 'occurred_at' => now(),
             ]);
 
