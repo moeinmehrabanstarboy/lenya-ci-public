@@ -14,7 +14,7 @@ use App\Models\Workspace;
 use App\Services\Audit\ListWorkspaceAuditEvents;
 use App\Services\Financial\BuildFinancialReport;
 use App\Services\Financial\FinancialDocumentService;
-use App\Services\Financial\FinancialAccountAuthorization;
+
 use App\Services\Financial\CreateFinancialAccount;
 use App\Services\Financial\CreateFinancialBudget;
 use App\Services\Financial\CreateFinancialCategory;
@@ -34,6 +34,7 @@ use App\Services\Workspaces\BranchOperationTransferService;
 use App\Services\Workspaces\CreateBranch;
 use App\Services\Workspaces\ManageBranchMembers;
 use App\Services\Workspaces\UpdateBranch;
+use App\Support\Financial\FinancialAccountAuthorization;
 use App\Support\Operations\Decimal;
 use App\Support\Tenancy\CurrentTenant;
 use App\Support\Workspaces\CurrentWorkspace;
