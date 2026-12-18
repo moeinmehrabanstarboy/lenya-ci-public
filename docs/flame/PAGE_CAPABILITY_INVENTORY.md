@@ -2,7 +2,7 @@
 
 **Repository:** `moeinmehrabanstarboy/lenya-ci-public`  
 **Branch:** `feature/flame-full-application-intelligence`  
-**Inventory revision:** `35200c041c8c1eddf275c7d5ba50aaca95a7eb83`  
+**Inventory revision:** `0464a19d4f9b4705fe80e9a9cb075af7ba129ec2`  
 **Date:** 2026-12-18
 
 ## Purpose and counting
@@ -405,7 +405,7 @@ This audit reconciles the 51 Workspace page modules against routes/web.php and t
 | workspaces/bank-reconciliation/index.tsx | advanced finance / bank reconciliation controller routes | Aggregate `finance.bank.reconciliation.summary.read` exposes unmatched/matched/ignored counts and absolute amount totals by currency for up to 93 days under `finance.view` and server-enforced bank-account/branch scope. Individual statement rows and references are excluded. | CSV import, bank-to-ledger/cheque match, allocation, ignore/restore, posting and reconciliation mutations remain human-operated. |
 | workspaces/branches/index.tsx | ShowWorkspaceBranchesController, StoreBranchController, UpdateBranchController, DeleteBranchController | Branch directory read, approved branch create and restricted name/city/province update are available. Branch delete remains UI-only and requires separate dependency/transfer review. |
 | workspaces/branches/members/index.tsx | BranchMembersController | Branch staff directory read is available with identity/contact minimization. Membership add/update/default/remove/transfer remain human-operated. |
-| workspaces/branches/reports/index.tsx | OrganizationBranchReportController | No separate branch-report tool; existing financial/operational aggregate reads do not imply unrestricted branch reports. |
+| workspaces/branches/reports/index.tsx | OrganizationBranchReportController and BuildOrganizationBranchReport | Read-only `workspace.branch.reports.read` returns up to 50 authorized branch aggregates over a maximum 93-day range. Workspace report viewers, organization managers and branch managers use the same domain scope; branch managers see assigned branches only. Operational counts are available, financial totals require `finance.view`, and contact/address data, staff/customer identities, transaction rows and internal IDs are excluded. Branch setup, updates and transfers remain human-operated. |
 | workspaces/branches/transfers/index.tsx | BranchOperationTransferController | Bounded transfer status read is available for owners/admins/managers with operations.view; it omits references, reasons, notes, internal IDs and item-level details. Request/approve/reject/ship/receive/complete/cancel remain human-only and require the dedicated dual-control workflow. |
 | workspaces/budgets/index.tsx | WorkspaceBudgetController index/store/status | Expense-category selector read, bounded budget read, approval-gated create and activate/deactivate status actions are available under finance.view/finance.manage. Domain overlap and branch checks are repeated on execution; hard-delete and arbitrary amount edits are not exposed. |
 | workspaces/cheques/index.tsx, workspaces/cheques/aging.tsx | WorkspaceChequeController index/aging/export/store/transition/settle/allocations/reversal/holder | Only aggregate cheque counts and due-date buckets are exposed. Individual cheque numbers, parties, bank/account details and amounts are excluded; issuance, transition, settlement, allocation, holder transfer and reversal remain human-only. |
@@ -711,3 +711,8 @@ The Hospitality Reports page now has the read-only `hospitality.reports.read` ca
 ## Restaurant report page — 2026-12-18
 
 The Restaurant Reports page now has the read-only `restaurant.reports.read` capability. It requires `reports.view`, an active Restaurant profile and an accessible branch, and accepts an inclusive date range of up to 93 days. It returns counts by order status/channel, reservation status, waitlist status and current table status only. Guest identities/contact, private notes, item/order details, bills, settlements and payment data remain excluded. No order, reservation, waitlist or table mutation is performed by this report.
+
+
+## Workspace Branch Reports page — 2026-12-18
+
+The Branch Reports page now exposes `workspace.branch.reports.read` as a read-only aggregate capability. It delegates to the existing organization branch report service, preserving active Tenant/Workspace membership, report permissions, organization-manager scope and branch-manager assigned-branch scope. It defaults to 30 days, caps the requested interval at 93 days and returns at most 50 branch summaries. Financial summaries are omitted unless the service confirms `finance.view`. Branch contact/address details, staff and customer identities, raw transaction rows and internal selectors are excluded. This does not expose branch creation, editing, deletion or branch-transfer transitions.
