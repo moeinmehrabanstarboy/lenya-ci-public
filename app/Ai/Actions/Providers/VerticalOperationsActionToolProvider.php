@@ -47,6 +47,8 @@ final class VerticalOperationsActionToolProvider implements ExecutableAiToolProv
         'gaming.time_package.create' => ['module' => 'gaming', 'permission' => 'gaming.manage', 'service' => 'gaming', 'title' => 'ایجاد بسته زمانی'],
         'gaming.catalog_service.create' => ['module' => 'gaming', 'permission' => 'gaming.manage', 'service' => 'gaming', 'title' => 'ایجاد خدمت جانبی'],
         'restaurant.reservation.create' => ['module' => 'restaurant', 'permission' => 'restaurant.manage', 'service' => 'restaurant', 'title' => 'ایجاد رزرو رستوران'],
+        'restaurant.reservation.confirm' => ['module' => 'restaurant', 'permission' => 'restaurant.manage', 'service' => 'restaurant', 'title' => 'تأیید رزرو و تخصیص میز'],
+        'restaurant.reservation.arrive' => ['module' => 'restaurant', 'permission' => 'restaurant.manage', 'service' => 'restaurant', 'title' => 'ثبت حضور رزرو'],
         'gaming.reservation.create' => ['module' => 'gaming', 'permission' => 'gaming.manage', 'service' => 'gaming', 'title' => 'ایجاد رزرو مرکز بازی'],
         'gaming.reservation.confirm' => ['module' => 'gaming', 'permission' => 'gaming.manage', 'service' => 'gaming', 'title' => 'تأیید رزرو و تخصیص ایستگاه'],
         'gaming.reservation.arrive' => ['module' => 'gaming', 'permission' => 'gaming.manage', 'service' => 'gaming', 'title' => 'ثبت حضور رزرو'],
@@ -96,7 +98,15 @@ final class VerticalOperationsActionToolProvider implements ExecutableAiToolProv
                 'key' => $key,
                 'version' => '1.0.0',
                 'title' => $tool['title'],
-                'description' => (str_ends_with($key, '.transition') ? 'Transition an existing scoped operational record through the existing ' : (str_ends_with($key, '.update') ? 'Update an existing scoped operational record through the existing ' : 'Create a scoped operational record through the existing ')).$tool['module'].' domain service. Requires explicit preview and approval; branch and workspace authorization are rechecked at execution.',
+                'description' => (str_ends_with($key, '.transition')
+                    || str_ends_with($key, '.update')
+                    || str_ends_with($key, '.status.set')
+                    || str_ends_with($key, '.confirm')
+                    || str_ends_with($key, '.arrive')
+                    || str_ends_with($key, '.assign')
+                    || str_ends_with($key, '.attach')
+                    ? 'Update an existing scoped operational record through the existing '
+                    : 'Create a scoped operational record through the existing ').$tool['module'].' domain service. Requires explicit preview and approval; branch and workspace authorization are rechecked at execution.',
                 'risk' => 'medium',
                 'operation' => 'write',
                 'permissions' => [$tool['permission']],
@@ -161,6 +171,8 @@ final class VerticalOperationsActionToolProvider implements ExecutableAiToolProv
             'gaming.time_package.create' => (string) $arguments['name'],
             'gaming.catalog_service.create' => (string) $arguments['name'],
             'restaurant.reservation.create' => 'رزرو برای '.(int) $arguments['party_size'].' نفر در '.(string) $arguments['starts_at'],
+            'restaurant.reservation.confirm' => $this->restaurantReservationConfirmPreviewSubject($tenant, $workspace, $branchId, $arguments),
+            'restaurant.reservation.arrive' => $this->restaurantReservationArrivePreviewSubject($tenant, $workspace, $branchId, $arguments),
             'gaming.reservation.create' => 'رزرو '.(string) $arguments['device_type'].' برای '.(int) $arguments['party_size'].' نفر در '.(string) $arguments['starts_at'],
             'restaurant.waitlist.create' => 'صف انتظار برای '.(int) $arguments['party_size'].' نفر',
             'gaming.waitlist.create' => 'صف انتظار '.(string) $arguments['device_type'].' برای '.(int) $arguments['party_size'].' نفر',
@@ -325,6 +337,33 @@ final class VerticalOperationsActionToolProvider implements ExecutableAiToolProv
             'gaming.time_package.create' => $this->gaming->createTimePackage($workspaceId, $branchId, $actor, [...$arguments, 'idempotency_key' => $key]),
             'gaming.catalog_service.create' => $this->gaming->createCatalogService($workspaceId, $branchId, $actor, [...$arguments, 'idempotency_key' => $key]),
             'restaurant.reservation.create' => $this->restaurant->createReservation($workspaceId, $branchId, $actor, [...$arguments, 'idempotency_key' => $key]),
+            'restaurant.reservation.confirm' => (function () use ($workspaceId, $branchId, $actor, $arguments, $key): int {
+                $this->restaurant->confirmReservation(
+                    $workspaceId,
+                    $branchId,
+                    (int) $arguments['reservation_id'],
+                    $actor,
+                    (int) $arguments['expected_revision'],
+                    (int) $arguments['table_id'],
+                    $key,
+                );
+
+                return (int) $arguments['reservation_id'];
+            })(),
+            'restaurant.reservation.arrive' => (function () use ($workspaceId, $branchId, $actor, $arguments, $key): int {
+                $this->restaurant->transitionReservation(
+                    $workspaceId,
+                    $branchId,
+                    (int) $arguments['reservation_id'],
+                    $actor,
+                    (int) $arguments['expected_revision'],
+                    'arrived',
+                    null,
+                    $key,
+                );
+
+                return (int) $arguments['reservation_id'];
+            })(),
             'gaming.reservation.create' => $this->gaming->createReservation($workspaceId, $branchId, $actor, [...$arguments, 'idempotency_key' => $key]),
             'gaming.waitlist.transition' => (function () use ($workspaceId, $branchId, $actor, $arguments, $key): int {
                 $this->gaming->transitionWaitlistEntry($workspaceId, $branchId, (int) $arguments['entry_id'], $actor, (int) $arguments['expected_revision'], (string) $arguments['next_status'], isset($arguments['station_id']) ? (int) $arguments['station_id'] : null, null, $key);
@@ -388,6 +427,8 @@ final class VerticalOperationsActionToolProvider implements ExecutableAiToolProv
             'gaming.time_package.create' => (string) $arguments['name'],
             'gaming.catalog_service.create' => (string) $arguments['name'],
             'restaurant.reservation.create' => 'رزرو رستوران شماره '.(int) $recordId,
+            'restaurant.reservation.confirm' => 'رزرو رستوران شماره '.(int) $recordId,
+            'restaurant.reservation.arrive' => 'رزرو رستوران شماره '.(int) $recordId,
             'gaming.reservation.create' => 'رزرو مرکز بازی شماره '.(int) $recordId,
             'gaming.reservation.confirm' => 'رزرو مرکز بازی',
             'gaming.reservation.arrive' => 'رزرو مرکز بازی',
@@ -714,6 +755,99 @@ final class VerticalOperationsActionToolProvider implements ExecutableAiToolProv
         return 'میز شماره '.mb_substr((string) $table->table_number, 0, 40, 'UTF-8');
     }
 
+    private function restaurantReservationConfirmPreviewSubject(Tenant $tenant, Workspace $workspace, int $branchId, array $arguments): string
+    {
+        $reservation = DB::table('restaurant_reservations')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('branch_id', $branchId)
+            ->where('id', (int) ($arguments['reservation_id'] ?? 0))
+            ->first();
+
+        if (! $reservation || $reservation->status !== 'pending') {
+            throw ValidationException::withMessages([
+                'reservation_id' => 'فقط رزرو در انتظار همین شعبه قابل تأیید است.',
+            ]);
+        }
+
+        if ((int) $reservation->revision !== (int) ($arguments['expected_revision'] ?? 0)) {
+            throw ValidationException::withMessages([
+                'expected_revision' => 'نسخه رزرو تغییر کرده است؛ فهرست را تازه‌سازی کنید.',
+            ]);
+        }
+
+        $tableId = (int) ($arguments['table_id'] ?? 0);
+        $table = DB::table('restaurant_dining_tables')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('branch_id', $branchId)
+            ->where('id', $tableId)
+            ->first();
+
+        if (! $table || $table->status !== 'available'
+            || (int) $table->capacity < (int) $reservation->party_size
+            || ($reservation->area_id !== null && (int) $table->area_id !== (int) $reservation->area_id)) {
+            throw ValidationException::withMessages([
+                'table_id' => 'میز آزاد با ظرفیت و سالن سازگار با رزرو انتخاب نشده است.',
+            ]);
+        }
+
+        $overlap = DB::table('restaurant_reservations')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('branch_id', $branchId)
+            ->where('table_id', $tableId)
+            ->whereIn('status', ['confirmed', 'arrived', 'seated'])
+            ->where('starts_at', '<', $reservation->ends_at)
+            ->where('ends_at', '>', $reservation->starts_at)
+            ->exists();
+
+        $activeOrder = DB::table('restaurant_orders')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('branch_id', $branchId)
+            ->where('table_id', $tableId)
+            ->whereIn('status', ['submitted', 'confirmed', 'preparing', 'ready'])
+            ->exists();
+
+        if ($overlap || $activeOrder) {
+            throw ValidationException::withMessages([
+                'table_id' => 'میز در بازه رزرو با رزرو یا سفارش فعال دیگری تداخل دارد.',
+            ]);
+        }
+
+        return 'رزرو رستوران شماره '.(int) $reservation->id.' · میز '.mb_substr((string) $table->table_number, 0, 40, 'UTF-8');
+    }
+
+    private function restaurantReservationArrivePreviewSubject(Tenant $tenant, Workspace $workspace, int $branchId, array $arguments): string
+    {
+        $reservation = DB::table('restaurant_reservations')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('branch_id', $branchId)
+            ->where('id', (int) ($arguments['reservation_id'] ?? 0))
+            ->first();
+
+        if (! $reservation || $reservation->status !== 'confirmed'
+            || (int) $reservation->revision !== (int) ($arguments['expected_revision'] ?? 0)) {
+            throw ValidationException::withMessages([
+                'reservation_id' => 'فقط رزرو تأییدشده با نسخه فعلی قابل ثبت حضور است.',
+            ]);
+        }
+
+        $startsAt = \\Carbon\\CarbonImmutable::parse((string) $reservation->starts_at, 'UTC');
+        $endsAt = \\Carbon\\CarbonImmutable::parse((string) $reservation->ends_at, 'UTC');
+        $nowUtc = now()->utc();
+
+        if ($startsAt->greaterThan($nowUtc) || $endsAt->lessThanOrEqualTo($nowUtc)) {
+            throw ValidationException::withMessages([
+                'reservation_id' => 'ثبت حضور فقط در بازه زمانی رزرو مجاز است.',
+            ]);
+        }
+
+        return 'رزرو رستوران شماره '.(int) $reservation->id;
+    }
+
     /** @return array<string, mixed> */
     private function inputSchema(string $key): array
     {
@@ -892,6 +1026,21 @@ final class VerticalOperationsActionToolProvider implements ExecutableAiToolProv
                     'starts_at' => ['type' => 'string', 'format' => 'date-time'],
                     'ends_at' => ['type' => 'string', 'format' => 'date-time'],
                     'source' => ['type' => 'string', 'enum' => ['direct', 'web', 'phone']],
+                ],
+            ],
+            'restaurant.reservation.confirm' => [
+                'required' => ['reservation_id', 'expected_revision', 'table_id'],
+                'properties' => [
+                    'reservation_id' => ['type' => 'integer', 'minimum' => 1],
+                    'expected_revision' => ['type' => 'integer', 'minimum' => 1],
+                    'table_id' => ['type' => 'integer', 'minimum' => 1],
+                ],
+            ],
+            'restaurant.reservation.arrive' => [
+                'required' => ['reservation_id', 'expected_revision'],
+                'properties' => [
+                    'reservation_id' => ['type' => 'integer', 'minimum' => 1],
+                    'expected_revision' => ['type' => 'integer', 'minimum' => 1],
                 ],
             ],
             'gaming.reservation.create' => [
