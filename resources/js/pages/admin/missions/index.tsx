@@ -141,28 +141,48 @@ function EvidenceTypePicker({
 
 function ReviewCard({ item }: { item: Submission }) {
     const form = useForm({ decision: 'approve', reason: '' });
+    const submittedAt = item.submitted_at
+        ? new Intl.DateTimeFormat('fa-IR', {
+              dateStyle: 'medium',
+              timeStyle: 'short',
+          }).format(new Date(item.submitted_at))
+        : null;
+
     return (
-        <div className="rounded-2xl border p-4">
-            <div className="flex flex-wrap items-start justify-between gap-3">
-                <div>
-                    <p className="font-bold">{item.mission.title}</p>
-                    <p className="mt-1 text-xs text-muted-foreground">
+        <details className="group rounded-2xl border bg-card p-4">
+            <summary className="flex cursor-pointer list-none items-center gap-3">
+                <div className="min-w-0 flex-1">
+                    <div className="flex flex-wrap items-center gap-2">
+                        <p className="truncate font-bold">{item.mission.title}</p>
+                        <span className="rounded-full bg-primary/10 px-2.5 py-1 text-xs font-bold text-primary">
+                            +{item.mission.points_reward.toLocaleString('fa-IR')} امتیاز
+                        </span>
+                    </div>
+                    <p className="mt-1 truncate text-xs text-muted-foreground">
                         {item.user.name} · {item.user.email}
+                        {submittedAt ? ' · ارسال ' + submittedAt : ''}
                     </p>
+                </div>
+                <span className="shrink-0 rounded-full bg-muted px-3 py-1.5 text-xs font-semibold text-muted-foreground group-open:bg-primary/10 group-open:text-primary">
+                    مشاهده و بررسی
+                </span>
+            </summary>
+            <div className="mt-4 space-y-4 border-t pt-4">
+                <div className="space-y-2">
                     {item.mission.evidence_required && (
-                        <p className="mt-1 text-xs font-semibold text-muted-foreground">
+                        <p className="text-sm font-semibold">
                             مدرک درخواستی:{' '}
                             {item.mission.requirements?.evidence_title ||
                                 'مدرک انجام مأموریت'}
                         </p>
                     )}
                     {item.evidence_text && (
-                        <p className="mt-2 text-sm whitespace-pre-wrap text-muted-foreground">
+                        <div className="rounded-xl bg-muted/40 p-3 text-sm leading-7 whitespace-pre-wrap">
                             {item.evidence_text}
-                        </p>
+                        </div>
                     )}
                     {item.evidence_original_name && (
-                        <p className="mt-2 text-xs text-muted-foreground">
+                        <p className="text-xs text-muted-foreground">
                             {item.evidence_original_name}
                             {item.evidence_mime_type
                                 ? ' · ' + item.evidence_mime_type
@@ -171,24 +191,21 @@ function ReviewCard({ item }: { item: Submission }) {
                                 ? ' · ' +
                                   Math.max(
                                       1,
-                                      Math.ceil(
-                                          item.evidence_size_bytes / 1024,
-                                      ),
+                                      Math.ceil(item.evidence_size_bytes / 1024),
                                   ).toLocaleString('fa-IR') +
                                   ' کیلوبایت'
                                 : ''}
                         </p>
                     )}
                     {item.mission.requirements?.evidence_hint && (
-                        <p className="mt-1 text-xs text-muted-foreground">
-                            انتظار ادمین:{' '}
-                            {item.mission.requirements.evidence_hint}
+                        <p className="text-xs leading-6 text-muted-foreground">
+                            انتظار ادمین: {item.mission.requirements.evidence_hint}
                         </p>
                     )}
                     {item.evidence_path &&
                         item.evidence_mime_type?.startsWith('image/') && (
                             <a
-                                className="mt-3 block max-w-sm overflow-hidden rounded-xl border"
+                                className="block max-w-sm overflow-hidden rounded-xl border"
                                 href={
                                     '/admin/growth/missions/submissions/' +
                                     item.id +
@@ -204,8 +221,7 @@ function ReviewCard({ item }: { item: Submission }) {
                                         '/evidence?inline=1'
                                     }
                                     alt={
-                                        item.mission.requirements
-                                            ?.evidence_title ||
+                                        item.mission.requirements?.evidence_title ||
                                         'مدرک تصویری مأموریت'
                                     }
                                     className="max-h-64 w-full object-contain"
@@ -216,7 +232,7 @@ function ReviewCard({ item }: { item: Submission }) {
                     {item.evidence_path &&
                         item.evidence_mime_type?.startsWith('video/') && (
                             <video
-                                className="mt-3 max-h-72 w-full max-w-xl rounded-xl border bg-black"
+                                className="max-h-72 w-full max-w-xl rounded-xl border bg-black"
                                 controls
                                 preload="metadata"
                             >
@@ -233,7 +249,7 @@ function ReviewCard({ item }: { item: Submission }) {
                         )}
                     {item.evidence_path && (
                         <Link
-                            className="mt-2 inline-block text-sm text-primary underline"
+                            className="inline-block text-sm font-semibold text-primary underline"
                             href={
                                 '/admin/growth/missions/submissions/' +
                                 item.id +
@@ -247,49 +263,46 @@ function ReviewCard({ item }: { item: Submission }) {
                         </Link>
                     )}
                 </div>
-                <span className="rounded-full bg-amber-500/10 px-3 py-1 text-sm font-bold text-amber-700">
-                    +{item.mission.points_reward}
-                </span>
-            </div>
-            <form
-                className="mt-4 flex flex-col gap-3 sm:flex-row"
-                onSubmit={(event) => {
-                    event.preventDefault();
-                    form.patch(
-                        '/admin/growth/missions/submissions/' +
-                            item.id +
-                            '/review',
-                    );
-                }}
-            >
-                <select
-                    className="h-10 rounded-xl border bg-background px-3 text-sm"
-                    value={form.data.decision}
-                    onChange={(event) =>
-                        form.setData('decision', event.target.value)
-                    }
+                <form
+                    className="flex flex-col gap-3 rounded-xl bg-muted/30 p-3 sm:flex-row"
+                    onSubmit={(event) => {
+                        event.preventDefault();
+                        form.patch(
+                            '/admin/growth/missions/submissions/' +
+                                item.id +
+                                '/review',
+                        );
+                    }}
                 >
-                    <option value="approve">تأیید و واریز امتیاز</option>
-                    <option value="reject">رد درخواست</option>
-                </select>
-                <input
-                    className="h-10 min-w-0 flex-1 rounded-xl border bg-background px-3 text-sm"
-                    placeholder="علت رد (در صورت رد الزامی)"
-                    value={form.data.reason}
-                    onChange={(event) =>
-                        form.setData('reason', event.target.value)
-                    }
-                />
-                <Button size="sm" disabled={form.processing}>
-                    ثبت بررسی
-                </Button>
-            </form>
-            {Object.values(form.errors).map((error) => (
-                <p key={error} className="mt-2 text-xs text-destructive">
-                    {error}
-                </p>
-            ))}
-        </div>
+                    <select
+                        className="h-10 rounded-xl border bg-background px-3 text-sm"
+                        value={form.data.decision}
+                        onChange={(event) =>
+                            form.setData('decision', event.target.value)
+                        }
+                    >
+                        <option value="approve">تأیید و واریز امتیاز</option>
+                        <option value="reject">رد درخواست</option>
+                    </select>
+                    <input
+                        className="h-10 min-w-0 flex-1 rounded-xl border bg-background px-3 text-sm"
+                        placeholder="علت رد (در صورت رد الزامی)"
+                        value={form.data.reason}
+                        onChange={(event) =>
+                            form.setData('reason', event.target.value)
+                        }
+                    />
+                    <Button size="sm" disabled={form.processing}>
+                        ثبت بررسی
+                    </Button>
+                </form>
+                {Object.values(form.errors).map((error) => (
+                    <p key={error} className="text-xs text-destructive">
+                        {error}
+                    </p>
+                ))}
+            </div>
+        </details>
     );
 }
 
