@@ -114,7 +114,10 @@ final class LoyaltyReadToolProviderTest extends TestCase
 
         // Exercise the domain read directly first so any service/schema failure is reported
         // at its source instead of being hidden by the registry's stable runtime wrapper.
-        $loyalty->assistantOverview((int) $workspace->getKey(), $owner);
+        $serviceOverview = $loyalty->assistantOverview((int) $workspace->getKey(), $owner);
+        $this->assertSame([
+            ['tier_name' => 'طلایی', 'members_count' => 1],
+        ], $serviceOverview['analytics']['tier_distribution']);
 
         $preview = $extensions->preview('loyalty.overview.read', [], $context);
         $result = $preview['result'];
