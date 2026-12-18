@@ -2,7 +2,7 @@
 
 **Repository:** `moeinmehrabanstarboy/lenya-ci-public`  
 **Branch:** `feature/flame-full-application-intelligence`  
-**Inventory revision:** `96a65bce94cdf0ee1797e1ac5a71ed9ce09bbe5a`  
+**Inventory revision:** `98ee06cd1007d663e4c8df0c0e3e8be629b67cbd`  
 **Date:** 2026-12-18
 
 ## Purpose and counting
@@ -257,12 +257,12 @@ The Loyalty dashboard route is included in the authorized page map for Operation
 | Recurring | Existing recurring service, bounded rules/occurrences | Existing UI only; AI write lifecycle pending | Cancellation remains distinct from deletion; AI write lifecycle pending |
 | Calendar | Current Solar Hijri month; bounded transaction, savings-goal deadline and budget-boundary events | Read-only; event creation follows the underlying domain record lifecycle | Not applicable; source financial records retain their own lifecycle |
 
-These pages are **Partial**, not complete CRUD coverage. Calendar is read-covered for the current Solar Hijri month only. Automated regression coverage is added in `PersonalFinancePageReadToolTest`; execution is deferred to final verification. No hard-delete tool is introduced. Personal finance AI writes require a dedicated owner-scoped preview/approval/idempotency/audit lifecycle and may not weaken the Workspace permission guard.
+These pages are **Partial**, not complete CRUD coverage. Calendar is read-covered for the current Solar Hijri month only. Automated regression coverage in `PersonalFinancePageReadToolTest` passed in the full SQLite PHPUnit suite on `eafd110551a57b89a548a5e8afd9c6f4d4bc3fe2`; the newer format-fixed run is in progress. No hard-delete tool is introduced. Personal finance AI writes require a dedicated owner-scoped preview/approval/idempotency/audit lifecycle and may not weaken the Workspace permission guard.
 
 
 ## Personal-finance route and operation audit — 2026-12-18
 
-The following audit reconciles all eight Personal Finance page modules against the current routes/web.php and routes/personal-finance-recurring.php declarations and their controllers. This is a domain-level audit; the other 123 page modules still require the same route/controller/service/policy reconciliation.
+The following audit reconciles all eight Personal Finance page modules against the current routes/web.php and routes/personal-finance-recurring.php declarations and their controllers. This is a deeper domain-level audit for Personal Finance. The other 123 modules are mapped to route/controller/operation families in this inventory, but still need equivalent per-page service, policy, privacy and lifecycle reconciliation.
 
 | Page module | Route/controller operations | Domain behavior and current Flame coverage |
 |---|---|---|
@@ -459,22 +459,22 @@ The existing read and write catalog is intentionally narrower than the 51-page r
 
 ## Workspace Financial Accounts read coverage — 2026-12-18
 
-The Workspace Financial Accounts page now has `finance.accounts.read`. The provider returns a maximum of 100 account directory rows, requires finance.view, pins tenant/workspace membership, and filters branch members to active branch assignments (workspace-wide accounts are not visible to branch-only roles). The allowlist excludes institution name, account number, reference hint, balances and ledger links. Automated regression coverage is added in `FinancialAccountDirectoryReadToolTest`; execution is deferred to final verification.
+The Workspace Financial Accounts page now has `finance.accounts.read`. The provider returns a maximum of 100 account directory rows, requires finance.view, pins tenant/workspace membership, and filters branch members to active branch assignments (workspace-wide accounts are not visible to branch-only roles). The allowlist excludes institution name, account number, reference hint, balances and ledger links. `FinancialAccountDirectoryReadToolTest` passed as part of the full SQLite PHPUnit suite on `eafd110551a57b89a548a5e8afd9c6f4d4bc3fe2`.
 
 
 ## Payroll component directory read coverage — 2026-12-18
 
-The shared Payroll components module is now covered by `workspace.payroll.components.read`, which returns a maximum of 100 active components with code, name, earning/deduction type and branch label. The query reuses PayrollAuthorization branch scope; default amount, taxable/insurable flags, formulas and employee details are excluded. Regression assertions are included in PayrollActionToolProviderTest; tests remain deferred to final verification.
+The shared Payroll components module is now covered by `workspace.payroll.components.read`, which returns a maximum of 100 active components with code, name, earning/deduction type and branch label. The query reuses PayrollAuthorization branch scope; default amount, taxable/insurable flags, formulas and employee details are excluded. Regression assertions in `PayrollActionToolProviderTest` passed in the full SQLite PHPUnit suite on `eafd110551a57b89a548a5e8afd9c6f4d4bc3fe2`.
 
 
 ## Shared Payroll component module — 2026-12-18
 
-The shared workspaces/payroll/components.tsx module is the one TSX file excluded from the 131 route-page count. It now has a bounded `workspace.payroll.components.read` capability returning active component code, name, earning/deduction type and branch label only. Default amounts, tax/insurance flags, formulas and employee details are excluded. `PayrollActionToolProviderTest` contains regression assertions; final test execution remains pending.
+The shared workspaces/payroll/components.tsx module is the one TSX file excluded from the 131 route-page count. It now has a bounded `workspace.payroll.components.read` capability returning active component code, name, earning/deduction type and branch label only. Default amounts, tax/insurance flags, formulas and employee details are excluded. `PayrollActionToolProviderTest` passed in the full SQLite PHPUnit suite on `eafd110551a57b89a548a5e8afd9c6f4d4bc3fe2`.
 
 
 ## Workspace Members page read coverage — 2026-12-18
 
-The active Workspace member directory is now available through `workspace.members.directory.read` with members.view. It returns up to 100 members and exposes name, role and active status only; email, phone, invitation tokens and permission internals are excluded. Member management remains human-controlled. `WorkspaceMemberDirectoryReadToolTest` contains regression assertions; final execution remains pending.
+The active Workspace member directory is now available through `workspace.members.directory.read` with members.view. It returns up to 100 members and exposes name, role and active status only; email, phone, invitation tokens and permission internals are excluded. Member management remains human-controlled. `WorkspaceMemberDirectoryReadToolTest` passed in the full SQLite PHPUnit suite on `eafd110551a57b89a548a5e8afd9c6f4d4bc3fe2`.
 
 
 ## Branch Transfers page read coverage — 2026-12-18
