@@ -671,3 +671,15 @@ The focused mission checkpoint is now maintained at \`docs/ai-execution/flame-as
 - Exact-head CI for 040adbcee85b9e369c260a52017f8fd4c521fcee: tests pending, security pending, MySQL 8.4 in progress. No green claim.
 - Feature branch remains 293 ahead / 377 behind development; PR #166 Draft/unmerged. Do not merge/rebase or modify development/main.
 - Remaining: exact CI, verify Ollama context fit, and continue auditing all 131 pages for actual read/write operation coverage; high-risk financial/security/legal/external side effects remain controlled.
+
+
+## Flame full application intelligence — party directory and CI repair (2026-12-18)
+
+- Latest source fix: `f16e4b19ecac6c656c645bc05389b017baab572f`.
+- Added privacy-safe `operations.party.directory.read`, backed by `partyDirectoryData`; paginated at 20 rows; scope/profile/permission/branch checks are performed by the existing domain service.
+- Only opaque party selector/revision, name, code, type and status are returned. Phone/email/address/contact data are excluded; prompt blocks showing internal selectors to the user.
+- ActionsToolProvider: 22 definitions (19 read / 3 write); aggregate catalog 82 keys / 57 writes.
+- Prior SQLite suite on `040adb...` failed (1,275 tests, 65 errors, 27 failures, 13 skipped). Root cause: missing closing bracket in the `workspace.operations_parties` NavigationTargetRegistry row caused a ParseError and cascaded provider failures. Fixed in `f16e4b...`.
+- Previous MySQL full suite was cancelled after migration rollback/reapply step succeeded; security audit succeeded. Latest exact-head CI remains pending/queued and must be rerun.
+- Feature branch 305 ahead / 382 behind development (`62a69a2190423e3609352297ee76c9794338b092`); PR #166 remains Draft/unmerged. Do not merge/rebase; development/main untouched.
+- Continue 131-page operation audit; navigation count is not full read/write coverage. Verify runtime token/context fit.
