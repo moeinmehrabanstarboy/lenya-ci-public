@@ -1062,3 +1062,32 @@ Each action uses strict input schemas, requires expected revision and reason, pr
 4. Continue remaining bounded read and approved-write coverage through existing domain services, with negative cross-tenant/branch/role and stale-revision tests.
 
 **Status:** the model now sees an expanded profile- and permission-filtered page map; operational coverage across all 131 page modules remains incomplete.
+
+
+## Resume update — party directory read and CI root-cause repair (2026-12-18)
+
+### Implemented
+- Added `operations.party.directory.read` to `ActionsToolProvider`, backed by `SharedOperationsService::partyDirectoryData`, with search/type/status filters and bounded 20-record pagination.
+- Definition permissions are profile-specific: `store.view` for retail, `projects.view` for contracting, and `operations.view` for supported operations/inventory profiles. The existing domain service rechecks the same permission, tenant/workspace membership and branch visibility.
+- Model output is a strict allowlist: opaque `party_id` and `revision` selectors plus name, code, type and status. Phone, email, address and contact data are excluded. Prompt guidance says selectors are arguments only and must not be displayed.
+- Integration test creates a supplier containing phone/email, verifies both values are absent from model output, and uses the returned selector for a purchase draft fixture. The party directory now supports explicit page selection up to 1,000 (20 rows per page).
+- `ActionsToolProvider` now has 22 definitions (19 reads / 3 writes); aggregate source catalog is 82 keys / 57 writes.
+
+### SQLite CI root cause and fix
+- Previous exact-head test run for `040adbcee85b9e369c260a52017f8fd4c521fcee` failed: 1,275 tests, 10,215 assertions, 65 errors, 27 failures, 13 skipped.
+- The shared root cause was a PHP parse error in `NavigationTargetRegistry.php`: the `workspace.operations_parties` row was missing its closing array bracket. This prevented registry/provider loading and cascaded into many unrelated AI/tool failures.
+- Corrected the row; exact fix commit: `f16e4b19ecac6c656c645bc05389b017baab572f`.
+- Previous MySQL full-suite run was cancelled, but its latest migration rollback/reapply step completed successfully. Previous security audit had succeeded. New exact-head CI must revalidate all code after this fix and the party-directory tranche.
+
+### Latest branch / CI snapshot
+- Feature branch comparison: 305 ahead / 382 behind `development`; latest development SHA `62a69a2190423e3609352297ee76c9794338b092`.
+- PR #166 remains Draft/open/unmerged with stale base SHA `0339f608ea3055254128e7008210a1311838a14d`. No rebase/merge; no development/main changes.
+- At the time of this checkpoint, the latest fix SHA had `Real Laravel AI browser and approval lifecycle` and `Dependency vulnerability audit` queued. Tests/MySQL conclusions for the latest head are not yet available.
+
+### Remaining
+1. Confirm exact-head SQLite, MySQL 8.4, security, quality and browser/AI lifecycle checks. Diagnose failures from logs; do not infer success from earlier commits.
+2. Continue page-by-page operation audit across all 131 React modules. The 85-target navigation map and current read/write tools are not full application coverage.
+3. Continue Store, accounting, payroll, tax, admin/Growth, integrations and vertical workflows. Keep payments/posting, fiscal credentials/submission, payroll payments, external messaging, destructive actions and secret changes behind explicit controls.
+4. Verify real model-context token consumption against configured Ollama context before increasing tool payload further.
+
+**Status:** safe party directory read added; NavigationTargetRegistry parse error fixed; exact-head CI pending; full application operation coverage remains incomplete.
