@@ -2,11 +2,13 @@
 
 namespace Tests\Feature\Ai\Actions;
 
+use App\Ai\Actions\ActionLifecycleService;
 use App\Ai\Actions\ActionsServiceProvider;
 use App\Ai\Actions\Providers\ProjectAccountingActionToolProvider;
 use App\Ai\Actions\ToolRegistry;
 use App\Models\Plan;
 use App\Models\User;
+use App\Services\Projects\ProjectAccountingService;
 use App\Services\Tenancy\ProvisionPersonalTenant;
 use App\Services\Workspaces\CreateBusinessWorkspace;
 use App\Support\Tenancy\CurrentTenant;
@@ -57,7 +59,9 @@ final class ProjectAccountingActionToolProviderTest extends TestCase
         $this->assertContains('projects.project.create', $registryKeys);
         $this->assertContains('projects.contract.draft.create', $registryKeys);
         foreach ($definitions as $definition) {
-            $expectedPermissions = str_starts_with($definition['key'], 'projects.contract.')
+            $requiresFinanceManage = str_starts_with($definition['key'], 'projects.contract.')
+                || str_starts_with($definition['key'], 'projects.valuation.');
+            $expectedPermissions = $requiresFinanceManage
                 ? ['projects.manage', 'finance.manage']
                 : ['projects.manage'];
             $this->assertSame($expectedPermissions, $definition['permissions']);

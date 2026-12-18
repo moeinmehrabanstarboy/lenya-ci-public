@@ -590,3 +590,8 @@ The Gaming waitlist page now supports approval-gated waiting → ready and ready
 ## Gaming reservation arrival coverage — 2026-12-18
 
 The reservations page supports arrival/check-in for confirmed reservations only during the scheduled reservation window. The operation is branch-scoped, revision-checked, approval-gated and audited. Cancellation/no-show and session lifecycle remain excluded.
+
+
+## Project accounting read coverage extension — 2026-12-18
+
+Flame now has service-scoped readers for bounded project daily logs, progress-report summaries and stage-level progress details, WBS revision history/current stage schedules, finance-gated contract and valuation summaries, and document metadata only. Each read resolves the project through ProjectAccountingService::dashboard, which rechecks active Workspace membership and the project's branch visibility. Financial fields are conditionally returned by the existing service and checked against the registered permission contract. Raw storage paths, file hashes, signatures, contract terms, payment-account names, journal identifiers and actor identities are excluded. This is additional operation coverage, not a claim that every Project Accounting page or action is fully AI-enabled.

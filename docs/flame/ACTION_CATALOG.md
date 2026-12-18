@@ -41,6 +41,13 @@ This catalog records the tool definitions found in the current provider source f
 | `projects.project.details.read` | خواندن | `projects.view` | هر نقش دارای مجوز | business_operational | — | خیر |
 | `finance.cheques.summary.read` | خواندن | `cheques.view` | هر نقش دارای مجوز | financial_operational | — | خیر |
 | `projects.period.report.read` | خواندن | `projects.view, finance.view` | هر نقش دارای مجوز | financial | — | خیر |
+| `projects.daily.logs.read` | خواندن | `projects.view` | هر نقش دارای مجوز | business_operational | — | خیر |
+| `projects.progress.reports.read` | خواندن | `projects.view` | هر نقش دارای مجوز | business_operational | — | خیر |
+| `projects.wbs.read` | خواندن | `projects.view` | هر نقش دارای مجوز | business_operational | — | خیر |
+| `projects.progress.report.details.read` | خواندن | `projects.view` | هر نقش دارای مجوز | business_operational | — | خیر |
+| `projects.contracts.read` | خواندن | `projects.view, finance.view` | هر نقش دارای مجوز | financial | — | خیر |
+| `projects.valuations.read` | خواندن | `projects.view, finance.view` | هر نقش دارای مجوز | financial | — | خیر |
+| `projects.documents.read` | خواندن | `projects.view` | هر نقش دارای مجوز | business_operational | — | خیر |
 | `projects.project.create` | نوشتن | `projects.manage` | هر نقش دارای مجوز | business_write | medium | بله |
 | `manufacturing.orders.read` | خواندن | `manufacturing.view` | هر نقش دارای مجوز | business_operational | — | خیر |
 | `manufacturing.order.details.read` | خواندن | `manufacturing.view` | هر نقش دارای مجوز | business_operational | — | خیر |
@@ -70,6 +77,11 @@ This catalog records the tool definitions found in the current provider source f
 - **`vertical.report.read`:** Read a permission-scoped operational report for the active workspace: store, restaurant, gaming or hospitality.
 - **`projects.list.read`:** Read the first page of projects visible to the active workspace member without exposing project financial values.
 - **`projects.period.report.read`:** Read the authorized project accounting period report for a bounded date range. Requires both projects.view and finance.view. Each project row retains its currency. The existing domain service requires project currency to match its Organization base currency; this tool does not calculate a combined monetary total across projects.
+- **`projects.daily.logs.read`, `projects.progress.reports.read`:** Read bounded project work logs and progress-report lifecycle summaries through the existing branch-aware ProjectAccountingService. Creator, submitter and approver identities are excluded; financial progress is only returned by the service when finance.view is available.
+- **`projects.wbs.read`:** Read bounded WBS revision history and the current working stage schedule. Stage budgets, approval identities and raw database identifiers are excluded.
+- **`projects.progress.report.details.read`:** Read one project report and its stage-level items by an exact project/report pair. Financial progress is emitted only when the existing scoped service confirms finance.view; actor identities and raw stage/report IDs are omitted.
+- **`projects.contracts.read`, `projects.valuations.read`:** Read bounded contract-revision and valuation summaries. Both require projects.view and finance.view; legal terms, signatures, payment account names, journal IDs and payment notes are excluded.
+- **`projects.documents.read`:** Return document metadata only. File bytes, storage paths, disk names, hashes, signed URLs and uploader identities are never exposed.
 - **`projects.project.create`:** Create a project in the active workspace after an explicit preview and approval, without setting or exposing financial values.
 - **`manufacturing.orders.read`:** Read a bounded list of production orders visible to the active workspace member, using the existing manufacturing service and branch scope.
 - **`workspace.branch.create`:** Prepare and, after explicit approval, create a branch in the active business workspace.

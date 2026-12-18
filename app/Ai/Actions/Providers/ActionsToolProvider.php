@@ -1263,6 +1263,143 @@ final class ActionsToolProvider implements ExecutableAiToolProvider
                 ],
             ],
             [
+                'key' => 'projects.wbs.read',
+                'version' => '1.0.0',
+                'description' => 'Read a bounded project WBS revision history and the current working stage schedule. Budgets, internal record IDs and approver identities are excluded.',
+                'operation' => 'read',
+                'permissions' => ['projects.view'],
+                'scope' => 'workspace',
+                'sensitivity' => 'business_operational',
+                'requires_approval' => false,
+                'timeout_ms' => 20_000,
+                'rate_limit_per_minute' => 8,
+                'idempotency' => 'not_required',
+                'input_schema' => [
+                    'type' => 'object',
+                    'additionalProperties' => false,
+                    'required' => ['project_id'],
+                    'properties' => [
+                        'project_id' => ['type' => 'integer', 'minimum' => 1],
+                        'limit' => ['type' => 'integer', 'minimum' => 1, 'maximum' => 50],
+                    ],
+                ],
+                'output_schema' => [
+                    'type' => 'object',
+                    'additionalProperties' => false,
+                    'required' => ['workspace_name', 'project_title', 'revision_total', 'revisions_truncated', 'revisions', 'stage_total', 'stages_truncated', 'stages'],
+                    'properties' => [
+                        'workspace_name' => ['type' => 'string', 'maxLength' => 180],
+                        'project_title' => ['type' => 'string', 'maxLength' => 180],
+                        'revision_total' => ['type' => 'integer', 'minimum' => 0],
+                        'revisions_truncated' => ['type' => 'boolean'],
+                        'revisions' => [
+                            'type' => 'array',
+                            'maxItems' => 50,
+                            'items' => [
+                                'type' => 'object',
+                                'additionalProperties' => false,
+                                'required' => ['revision_number', 'status', 'change_reason', 'created_at'],
+                                'properties' => [
+                                    'revision_number' => ['type' => 'integer', 'minimum' => 1],
+                                    'status' => ['type' => 'string', 'maxLength' => 24],
+                                    'change_reason' => ['type' => 'string', 'maxLength' => 2000],
+                                    'created_at' => ['type' => 'string', 'maxLength' => 40],
+                                    'approved_at' => ['type' => 'string', 'maxLength' => 40],
+                                ],
+                            ],
+                        ],
+                        'stage_total' => ['type' => 'integer', 'minimum' => 0],
+                        'stages_truncated' => ['type' => 'boolean'],
+                        'stages' => [
+                            'type' => 'array',
+                            'maxItems' => 50,
+                            'items' => [
+                                'type' => 'object',
+                                'additionalProperties' => false,
+                                'required' => ['code', 'title', 'status', 'weight_percent'],
+                                'properties' => [
+                                    'code' => ['type' => 'string', 'maxLength' => 64],
+                                    'title' => ['type' => 'string', 'maxLength' => 180],
+                                    'status' => ['type' => 'string', 'maxLength' => 24],
+                                    'weight_percent' => ['type' => 'string', 'maxLength' => 40],
+                                    'parent_stage_code' => ['type' => 'string', 'maxLength' => 64],
+                                    'planned_start_on' => ['type' => 'string', 'maxLength' => 10],
+                                    'planned_finish_on' => ['type' => 'string', 'maxLength' => 10],
+                                ],
+                            ],
+                        ],
+                    ],
+                ],
+            ],
+            [
+                'key' => 'projects.progress.report.details.read',
+                'version' => '1.0.0',
+                'description' => 'Read one authorized project progress report and its bounded stage-level progress items. Financial progress appears only when the actor has finance.view; submitter and approver identities are never returned.',
+                'operation' => 'read',
+                'permissions' => ['projects.view'],
+                'scope' => 'workspace',
+                'sensitivity' => 'business_operational',
+                'requires_approval' => false,
+                'timeout_ms' => 20_000,
+                'rate_limit_per_minute' => 8,
+                'idempotency' => 'not_required',
+                'input_schema' => [
+                    'type' => 'object',
+                    'additionalProperties' => false,
+                    'required' => ['project_id', 'report_id'],
+                    'properties' => [
+                        'project_id' => ['type' => 'integer', 'minimum' => 1],
+                        'report_id' => ['type' => 'integer', 'minimum' => 1],
+                    ],
+                ],
+                'output_schema' => [
+                    'type' => 'object',
+                    'additionalProperties' => false,
+                    'required' => ['workspace_name', 'project_title', 'report', 'item_total', 'items_truncated', 'items'],
+                    'properties' => [
+                        'workspace_name' => ['type' => 'string', 'maxLength' => 180],
+                        'project_title' => ['type' => 'string', 'maxLength' => 180],
+                        'report' => [
+                            'type' => 'object',
+                            'additionalProperties' => false,
+                            'required' => ['report_number', 'period_start', 'period_end', 'status', 'summary', 'physical_progress_percent'],
+                            'properties' => [
+                                'report_number' => ['type' => 'string', 'maxLength' => 64],
+                                'period_start' => ['type' => 'string', 'maxLength' => 10],
+                                'period_end' => ['type' => 'string', 'maxLength' => 10],
+                                'status' => ['type' => 'string', 'maxLength' => 24],
+                                'summary' => ['type' => 'string', 'maxLength' => 1200],
+                                'physical_progress_percent' => ['type' => 'string', 'maxLength' => 40],
+                                'financial_progress_percent' => ['type' => 'string', 'maxLength' => 40],
+                                'correction_of_report_number' => ['type' => 'string', 'maxLength' => 64],
+                                'submitted_at' => ['type' => 'string', 'maxLength' => 40],
+                                'approved_at' => ['type' => 'string', 'maxLength' => 40],
+                                'rejected_at' => ['type' => 'string', 'maxLength' => 40],
+                                'rejection_reason' => ['type' => 'string', 'maxLength' => 1000],
+                            ],
+                        ],
+                        'item_total' => ['type' => 'integer', 'minimum' => 0],
+                        'items_truncated' => ['type' => 'boolean'],
+                        'items' => [
+                            'type' => 'array',
+                            'maxItems' => 100,
+                            'items' => [
+                                'type' => 'object',
+                                'additionalProperties' => false,
+                                'required' => ['stage_code', 'stage_title', 'physical_progress_percent', 'notes'],
+                                'properties' => [
+                                    'stage_code' => ['type' => 'string', 'maxLength' => 64],
+                                    'stage_title' => ['type' => 'string', 'maxLength' => 180],
+                                    'physical_progress_percent' => ['type' => 'string', 'maxLength' => 40],
+                                    'financial_progress_percent' => ['type' => 'string', 'maxLength' => 40],
+                                    'notes' => ['type' => 'string', 'maxLength' => 500],
+                                ],
+                            ],
+                        ],
+                    ],
+                ],
+            ],
+            [
                 'key' => 'projects.project.create',
                 'version' => '1.0.0',
                 'title' => 'ایجاد پروژه جدید',
@@ -2861,6 +2998,8 @@ final class ActionsToolProvider implements ExecutableAiToolProvider
             'projects.contracts.read' => $this->previewProjectContracts($arguments, $trustedContext),
             'projects.valuations.read' => $this->previewProjectValuations($arguments, $trustedContext),
             'projects.documents.read' => $this->previewProjectDocuments($arguments, $trustedContext),
+            'projects.wbs.read' => $this->previewProjectWbs($arguments, $trustedContext),
+            'projects.progress.report.details.read' => $this->previewProjectProgressReportDetails($arguments, $trustedContext),
             'projects.project.create' => $this->previewProjectCreation($arguments, $trustedContext),
             'manufacturing.orders.read' => $this->previewManufacturingOrders($trustedContext),
             'manufacturing.order.details.read' => $this->previewManufacturingOrderDetails($arguments, $trustedContext),
@@ -5888,6 +6027,138 @@ final class ActionsToolProvider implements ExecutableAiToolProvider
             'total' => $rows->count(),
             'truncated' => $rows->count() > count($items),
             'documents' => $items,
+        ];
+    }
+
+    /** @param array<string, mixed> $arguments
+     * @param array<string, mixed> $trustedContext
+     * @return array<string, mixed>
+     */
+    private function previewProjectWbs(array $arguments, array $trustedContext): array
+    {
+        ['workspace' => $workspace, 'details' => $details, 'project' => $project] = $this->projectReadContext($arguments, $trustedContext);
+        $limit = $this->projectReadLimit($arguments);
+        $revisions = collect($details['wbsRevisions'] ?? []);
+        $revisionItems = $revisions->take($limit)->map(static function (object $revision): array {
+            $item = [
+                'revision_number' => max(1, (int) ($revision->revision_number ?? 1)),
+                'status' => mb_substr((string) ($revision->status ?? ''), 0, 24, 'UTF-8'),
+                'change_reason' => mb_substr((string) ($revision->change_reason ?? ''), 0, 2000, 'UTF-8'),
+                'created_at' => mb_substr((string) ($revision->created_at ?? ''), 0, 40, 'UTF-8'),
+            ];
+
+            if (($revision->approved_at ?? null) !== null) {
+                $item['approved_at'] = mb_substr((string) $revision->approved_at, 0, 40, 'UTF-8');
+            }
+
+            return $item;
+        })->values()->all();
+
+        $stageRows = collect($details['wbsStages'] ?? []);
+        $stagesById = $stageRows->keyBy(static fn (object $stage): int => (int) $stage->id);
+        $stageItems = $stageRows->take($limit)->map(function (object $stage) use ($stagesById): array {
+            $item = [
+                'code' => mb_substr((string) ($stage->code ?? ''), 0, 64, 'UTF-8'),
+                'title' => mb_substr((string) ($stage->title ?? ''), 0, 180, 'UTF-8'),
+                'status' => mb_substr((string) ($stage->status ?? ''), 0, 24, 'UTF-8'),
+                'weight_percent' => $this->fixedDecimal($stage->weight_percent ?? '0'),
+            ];
+
+            $parentId = (int) ($stage->parent_stage_id ?? 0);
+            $parent = $parentId > 0 ? $stagesById->get($parentId) : null;
+            if ($parent !== null) {
+                $item['parent_stage_code'] = mb_substr((string) ($parent->code ?? ''), 0, 64, 'UTF-8');
+            }
+
+            foreach (['planned_start_on', 'planned_finish_on'] as $dateField) {
+                if (($stage->{$dateField} ?? null) !== null) {
+                    $item[$dateField] = mb_substr((string) $stage->{$dateField}, 0, 10, 'UTF-8');
+                }
+            }
+
+            return $item;
+        })->values()->all();
+
+        return [
+            'workspace_name' => mb_substr((string) $workspace->name, 0, 180, 'UTF-8'),
+            'project_title' => mb_substr((string) ($project->title ?? ''), 0, 180, 'UTF-8'),
+            'revision_total' => $revisions->count(),
+            'revisions_truncated' => $revisions->count() > count($revisionItems),
+            'revisions' => $revisionItems,
+            'stage_total' => $stageRows->count(),
+            'stages_truncated' => $stageRows->count() > count($stageItems),
+            'stages' => $stageItems,
+        ];
+    }
+
+    /** @param array<string, mixed> $arguments
+     * @param array<string, mixed> $trustedContext
+     * @return array<string, mixed>
+     */
+    private function previewProjectProgressReportDetails(array $arguments, array $trustedContext): array
+    {
+        ['workspace' => $workspace, 'details' => $details, 'project' => $project] = $this->projectReadContext($arguments, $trustedContext);
+        $reportId = (int) ($arguments['report_id'] ?? 0);
+        if ($reportId < 1) {
+            throw ValidationException::withMessages([
+                'report_id' => 'شناسه گزارش پیشرفت معتبر لازم است.',
+            ]);
+        }
+
+        $report = collect($details['progressReports'] ?? [])->first(
+            static fn (object $candidate): bool => (int) ($candidate->id ?? 0) === $reportId,
+        );
+        if ($report === null) {
+            throw (new ModelNotFoundException)->setModel('Project progress report', [$reportId]);
+        }
+
+        $reportData = [
+            'report_number' => mb_substr((string) ($report->report_number ?? ''), 0, 64, 'UTF-8'),
+            'period_start' => mb_substr((string) ($report->period_start ?? ''), 0, 10, 'UTF-8'),
+            'period_end' => mb_substr((string) ($report->period_end ?? ''), 0, 10, 'UTF-8'),
+            'status' => mb_substr((string) ($report->status ?? ''), 0, 24, 'UTF-8'),
+            'summary' => mb_substr((string) ($report->summary ?? ''), 0, 1200, 'UTF-8'),
+            'physical_progress_percent' => $this->fixedDecimal($report->weighted_physical_progress ?? '0'),
+        ];
+
+        if (($report->weighted_financial_progress ?? null) !== null) {
+            $reportData['financial_progress_percent'] = $this->fixedDecimal($report->weighted_financial_progress);
+        }
+        if (($report->correction_of_report_number ?? null) !== null) {
+            $reportData['correction_of_report_number'] = mb_substr((string) $report->correction_of_report_number, 0, 64, 'UTF-8');
+        }
+        foreach (['submitted_at', 'approved_at', 'rejected_at'] as $dateField) {
+            if (($report->{$dateField} ?? null) !== null) {
+                $reportData[$dateField] = mb_substr((string) $report->{$dateField}, 0, 40, 'UTF-8');
+            }
+        }
+        if (($report->rejection_reason ?? null) !== null && $report->rejection_reason !== '') {
+            $reportData['rejection_reason'] = mb_substr((string) $report->rejection_reason, 0, 1000, 'UTF-8');
+        }
+
+        $reportItems = collect($report->items ?? []);
+        $items = $reportItems->take(100)->map(function (object $item): array {
+            $result = [
+                'stage_code' => mb_substr((string) ($item->stage_code ?? ''), 0, 64, 'UTF-8'),
+                'stage_title' => mb_substr((string) ($item->stage_title ?? ''), 0, 180, 'UTF-8'),
+                'physical_progress_percent' => $this->fixedDecimal($item->physical_progress_percent ?? '0'),
+                'notes' => mb_substr((string) ($item->notes ?? ''), 0, 500, 'UTF-8'),
+            ];
+
+            if (($item->financial_progress_percent ?? null) !== null) {
+                $result['financial_progress_percent'] = $this->fixedDecimal($item->financial_progress_percent);
+            }
+
+            return $result;
+        })->values()->all();
+
+        return [
+            'workspace_name' => mb_substr((string) $workspace->name, 0, 180, 'UTF-8'),
+            'project_title' => mb_substr((string) ($project->title ?? ''), 0, 180, 'UTF-8'),
+            'report' => $reportData,
+            'item_total' => $reportItems->count(),
+            'items_truncated' => $reportItems->count() > count($items),
+            'items' => $items,
         ];
     }
 
