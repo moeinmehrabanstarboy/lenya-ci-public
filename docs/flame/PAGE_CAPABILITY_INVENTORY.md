@@ -522,3 +522,7 @@ Modifier-group activation and modifier availability are now reversible, approval
 ## Gaming tariff page lifecycle — 2026-12-18
 
 The Gaming catalog page now supports branch-owned tariff create, revision-checked update and reversible active/inactive status changes through approval-gated actions. Managers can read inactive tariffs with selector/revision to safely reactivate them; global Workspace tariffs are not mutable through the AI tools. The lifecycle test covers update, deactivation and inactive read-back. Tariff delete remains unavailable.
+
+## Gaming tariff lifecycle — 2026-12-18
+
+Branch-owned gaming tariffs support create, revision-checked update and reversible activation/deactivation. The gaming catalog exposes model-only tariff selectors, revision and branch ID. Authorized managers can read inactive tariffs for reactivation; non-managers only see active catalog entries. Global Workspace tariffs are excluded from AI mutations. Full test execution remains deferred.
