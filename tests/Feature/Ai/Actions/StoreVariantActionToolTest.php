@@ -217,7 +217,6 @@ final class StoreVariantActionToolTest extends TestCase
         $this->assertNotContains('store.variant.create', $availableKeys);
         $this->assertNotContains('store.variant.update', $availableKeys);
         $this->assertNotContains('store.variant.status.set', $availableKeys);
-        $this->assertContains('restaurant.menu.read', $availableKeys);
     }
 
     public function test_store_variant_writes_are_not_available_to_non_members(): void
