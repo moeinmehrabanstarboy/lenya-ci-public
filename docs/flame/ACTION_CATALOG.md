@@ -19,13 +19,13 @@ This catalog records the tool definitions found in the current provider source f
 
 - `ActionsToolProvider`: **38** definitions (29 read, 9 write).
 - `SharedOperationsActionToolProvider`: **22** approved write definitions.
-- `VerticalOperationsActionToolProvider`: **31** approved workflow write definitions.
+- `VerticalOperationsActionToolProvider`: **32** approved workflow write definitions.
 - `ProjectAccountingActionToolProvider`: **3** approved draft/create writes (the fourth project create action is registered in ActionsToolProvider).
 - `ManufacturingActionToolProvider`: **4** approved draft/configuration writes.
 - `LoyaltyActionToolProvider`: **4** approved tier/reward/draft-campaign writes.
 - `PayrollActionToolProvider`: **2** definitions (1 read, 1 approved write).
 - Read/context providers add 3 profile-scoped vertical module summaries, 1 generic vertical-record read, 7 private personal-finance reads, 1 Loyalty aggregate read, 1 bounded Gaming reports read, 1 form-draft tool and 1 navigation tool.
-- Total distinct source-level keys after the financial-account, budget, category, dining-table and gaming-station lifecycle tranches: **119**; 74 are executable writes. The conversation-level list is filtered dynamically and the model tool list has a configurable maximum.
+- Total distinct source-level keys after the financial-account, budget, category, dining-table and gaming-station lifecycle tranches: **120**; 75 are executable writes. The conversation-level list is filtered dynamically and the model tool list has a configurable maximum.
 - `ToolRegistry` is the validated lifecycle registry for executable tools. `AiExtensionRegistry` supplies the broader model-facing catalog, including read-only, navigation and form-draft providers. They serve different parts of the runtime and should not be treated as interchangeable.
 
 ## Workspace ActionProvider definitions
@@ -161,6 +161,7 @@ All require `manufacturing.manage`, industrial profile support, preview, approva
 | `gaming.catalog_service.create` | `GamingCenterService::createCatalogService` | `gaming.manage` | Configuration permission, currency and idempotency |
 | `restaurant.reservation.create` | `RestaurantService::createReservation` | `restaurant.manage` | Creates pending reservation; guest PII excluded from preview/result |
 | `gaming.reservation.create` | `GamingCenterService::createReservation` | `gaming.manage` | Creates pending reservation; device, capacity and future-time rules enforced; guest PII excluded from preview/result |
+| `gaming.reservation.confirm` | `GamingCenterService::confirmReservation` | `gaming.manage` | Pending reservation only; compatible available station selector; overlap/session/waitlist checks; explicit approval and idempotency |
 | `restaurant.waitlist.create` | `RestaurantService::createWaitlistEntry` | `restaurant.manage` | Creates waiting entry; branch/area constraints enforced; guest PII excluded from preview/result |
 | `gaming.waitlist.create` | `GamingCenterService::createWaitlistEntry` | `gaming.manage` | Creates waiting entry; device/capacity constraints enforced; guest PII excluded from preview/result |
 
@@ -457,3 +458,8 @@ The earlier modifier-only action is generalized as `restaurant.menu_state.transi
 ## Gaming aggregate reports read — 2026-12-18
 
 `gaming.reports.read` exposes completed-session count, total/average duration and match-result count for a required date range capped at 93 days. The tool is only registered when the current user has `reports.view` in the active Workspace role; `GamingCenterService::reportData` rechecks that permission. Financial totals are included only when the service independently confirms `finance.view`. No player identities or individual result rows are returned. Optional branch filters use the same server-side accessible-branch resolver. The feature test covers aggregate shape and date-range bounds; final execution remains pending.
+
+
+## Gaming reservation confirmation — 2026-12-18
+
+`gaming.reservation.confirm` lets an authorized Gaming manager confirm a pending reservation and assign a compatible available station. The model must read the reservation and station selectors from the same accessible branch. Preview checks reservation status/revision, station ownership/availability, device type, capacity and any preferred-station constraint; `GamingCenterService::confirmReservation` rechecks active sessions, overlapping reservations and assigned waitlist entries under locks, then records an audit event. Explicit approval and idempotency are required. Guest identity/contact data is never included in the read contract or preview. Cancellation, no-show, arrival and session start/end remain separately controlled.
