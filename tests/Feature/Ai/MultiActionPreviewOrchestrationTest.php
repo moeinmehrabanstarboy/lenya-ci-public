@@ -82,7 +82,10 @@ final class MultiActionPreviewOrchestrationTest extends TestCase
         };
         $this->app->instance(LocalModelRuntime::class, $runtime);
 
-        $this->actingAs($owner);
+        $this->actingAs($owner)->withSession([
+            'current_tenant_id' => $tenant->getKey(),
+            'current_workspace_id' => $workspace->getKey(),
+        ]);
         $conversation = AiConversation::query()->create([
             'user_id' => $owner->getKey(),
             'scope' => 'workspace',
