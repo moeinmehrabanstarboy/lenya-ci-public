@@ -67,10 +67,13 @@ final class ActionLifecycleService implements AiActionLifecycleProvider
             throw new AuthorizationException('A trusted workspace conversation is required for write actions.');
         }
 
+        $argumentsFingerprint = hash('sha256', $this->canonicalJson($arguments));
         $idempotencyKey = hash('sha256', implode(':', [
             'lenya-ai-chat-action',
             $conversationId,
             $requestId,
+            $toolKey,
+            $argumentsFingerprint,
         ]));
 
         $action = $this->createPreview($toolKey, $arguments, $idempotencyKey, $trustedContext);
