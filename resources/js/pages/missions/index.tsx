@@ -322,10 +322,13 @@ function MissionCard({ mission }: { mission: Mission }) {
                                 زمان بررسی طبق سیاست نگهداری حذف خواهد شد.
                             </p>
                         )}
-                        {form.data.evidence_file && (
-                            <label className="flex items-start gap-2 text-xs text-muted-foreground">
+                        {(mission.evidence_required ||
+                            form.data.evidence_file !== null ||
+                            form.data.evidence_text.trim().length > 0) && (
+                            <label className="flex items-start gap-2 text-xs leading-6 text-muted-foreground">
                                 <input
                                     type="checkbox"
+                                    required
                                     checked={form.data.evidence_consent}
                                     onChange={(event) =>
                                         form.setData(
@@ -334,7 +337,8 @@ function MissionCard({ mission }: { mission: Mission }) {
                                         )
                                     }
                                 />
-                                با نگهداری امن مدرک برای مدت اعلام‌شده موافقم.
+                                با نگهداری امن توضیح یا فایل ارسالی برای بررسی این
+                                مأموریت و حذف آن طبق دوره اعلام‌شده موافقم.
                             </label>
                         )}
                         {Object.entries(form.errors).map(([key, error]) => (
