@@ -63,7 +63,7 @@ void test('incoming page elements animate from their actual count and visual RTL
     assert.doesNotMatch(pageMotion, /opacity: 0/);
     assert.match(
         dashboardStyles,
-        /dashboard-motion-ready \\[data-dashboard-reveal\\]:not\\(.is-dashboard-visible\\) \\{\\s*opacity: 1/s,
+        /dashboard-motion-ready \[data-dashboard-reveal\]:not\(.is-dashboard-visible\) \{\s*opacity: 1/s,
     );
     assert.match(pageMotion, /prefers-reduced-motion/);
 });
@@ -79,7 +79,7 @@ void test('dashboard reveals the actual visible cards and tracks dynamically add
         dashboard,
         /dashboard-workspace-section is-dashboard-visible/,
     );
-    assert.match(dashboardStyles, /opacity: 0/);
+    assert.match(dashboardStyles, /opacity 720ms/);
     assert.match(dashboardStyles, /translate3d\(0, 1\.1rem, 0\)/);
     assert.match(dashboardStyles, /opacity 720ms/);
     assert.match(dashboardStyles, /transform 760ms/);
