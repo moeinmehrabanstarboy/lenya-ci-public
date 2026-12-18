@@ -307,7 +307,7 @@ This tranche reconciles 17 vertical page modules with routes/restaurant.php and 
 | verticals/gaming/reservations/index.tsx | reservationsData/store/confirm/status routes | Privacy-filtered reservation read is available. Creation, confirmation and status transition remain UI-only. |
 | verticals/gaming/waitlist/index.tsx | waitlistData/store/status routes | Privacy-filtered waitlist read and approval-gated ready/cancelled transition are available. Creation and station assignment remain UI-only. |
 | verticals/gaming/sessions/index.tsx | sessionsPage; start/end/settlement/payment/result-correction routes | Bounded session status read is available. Start/end, settlement, bill payment, service additions and result corrections remain human-operated. |
-| verticals/gaming/stations/index.tsx | stationsPage; station create/update/status and session-start routes | Station read is available. Station configuration and session start remain UI-only. |
+| verticals/gaming/stations/index.tsx | stationsPage; station create/update/status and session-start routes | Station read plus approval-gated station create/update and available/needs_review/out_of_service maintenance transitions are available. Update/status require expected revision and reject active sessions/reservations/assigned waitlist. Session start remains human-only. |
 | verticals/gaming/tariffs/index.tsx | tariffsPage; tariff/time-package create/update/status routes | Catalog/tariff summary read is available. Tariff and time-package create/update/status remain UI-only. |
 | verticals/gaming/services/index.tsx | Gaming catalog service create and session-service attach routes | Service names appear only in the bounded catalog summary; service creation and attaching services to sessions remain UI-only. |
 
@@ -500,3 +500,8 @@ The Transactions page now has `finance.categories.read` for active income/expens
 ## Restaurant floor page write coverage — 2026-12-18
 
 `restaurant.dining_table.update` and `restaurant.dining_table.transition` now provide approved table configuration and maintenance status operations. Both are branch/profile scoped and use expected revisions plus action idempotency. RestaurantService blocks edits when reservations or open orders exist and only allows available ↔ out_of_service status changes. No hard-delete or occupancy/order state bypass is exposed. Regression test added; execution pending.
+
+
+## Gaming Stations page write coverage — 2026-12-18
+
+`gaming.station.update` and `gaming.station.transition` now complement station creation. They are branch/profile scoped, approval-gated and revision checked. The domain service blocks edits/status changes when sessions, reservations or assigned waitlist entries exist. Only maintenance-state transitions are exposed; session lifecycle and payment remain human-controlled. Test added; execution pending.
