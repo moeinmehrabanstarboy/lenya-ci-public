@@ -4939,3 +4939,14 @@ All validation below ran against feature HEAD `41df52134434a293a272a589d7be479c1
 - Previous MySQL run was cancelled after rollback/reapply migrations succeeded; previous security audit succeeded. Latest exact-head checks after this syntax fix and party directory are still pending/queued; no green claim.
 - Latest compare: 305 ahead / 382 behind development (`62a69a2190423e3609352297ee76c9794338b092`). PR #166 remains Draft/open/unmerged, stale base `0339f608ea3055254128e7008210a1311838a14d`. No merge/rebase or changes to development/main.
 - Outstanding: verify full CI, continue 131-page operation coverage, test the party directory on branch-restricted roles, and measure tool/context payload against local model window.
+
+
+## Flame assistant — Store order-line intelligence and test fixtures (2026-12-18)
+
+- Active branch: `feature/flame-full-application-intelligence`; current code/test candidate: `9b668d7259e15c336a110fd55034337632e87518`.
+- Added `store.order.items.read` for exact authorized sales/purchase order numbers. Output is capped at 100 items and includes product name/SKU/unit and ordered/returned quantities; no party identity/contact, unit prices, totals, payments, financial accounts or internal IDs.
+- Tool prompt sequence: `store.orders.read` then `store.order.items.read` using exact visible order number/kind. `ActionsToolProvider` has 23 definitions (20 reads / 3 writes); aggregate catalog 83 keys / 57 writes.
+- Fixed two test-only issues found after the previous SQLite run: bind mocked trusted conversation before resolving `AiExtensionRegistry`; explicitly set `commercial.retail` in the navigation chat fixture. No permission checks were loosened.
+- Latest CI for `9b668d...`: tests pending; MySQL 8.4 in progress; dependency audit success. Browser validation on prior prompt SHA is in progress. Earlier browser/API/approval lifecycle on `f16e4b...` passed but predates the new detail tool.
+- Latest compare: 325 ahead / 387 behind development (`0d380039c9049e5cabeafcb65cf4c86e3da3a961`). PR #166 remains Draft/open/unmerged with stale base SHA `0339f608ea3055254128e7008210a1311838a14d`. No rebase/merge; no development/main changes.
+- Outstanding: exact-head tests/MySQL/browser validation, measure actual model context payload vs Ollama context window, and continue 131-page operation audit. High-impact payments/posting/refunds/settlement, fiscal credentials/submission, payroll payment, secret rotation, external messaging and destructive actions remain approval-gated or human-controlled.
