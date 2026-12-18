@@ -668,7 +668,7 @@ final class VerticalOperationsActionToolProviderTest extends TestCase
         $context['conversation_tenant_id'] = (int) $tenant->getKey();
         $context['conversation_workspace_id'] = (int) $workspace->getKey();
 
-        $readProvider = app(\\App\\Ai\\Actions\\Providers\\VerticalOperationsReadToolProvider::class);
+        $readProvider = app(\App\Ai\Actions\Providers\VerticalOperationsReadToolProvider::class);
         $areaRead = $readProvider->preview('vertical.records.read', [
             'module' => 'restaurant', 'section' => 'areas', 'limit' => 20,
         ], $context);
@@ -768,7 +768,7 @@ final class VerticalOperationsActionToolProviderTest extends TestCase
         $context['conversation_tenant_id'] = (int) $tenant->getKey();
         $context['conversation_workspace_id'] = (int) $workspace->getKey();
 
-        $stationRead = app(\\App\\Ai\\Actions\\Providers\\VerticalOperationsReadToolProvider::class)->preview(
+        $stationRead = app(\App\Ai\Actions\Providers\VerticalOperationsReadToolProvider::class)->preview(
             'vertical.records.read',
             ['module' => 'gaming', 'section' => 'stations', 'limit' => 20],
             $context,
