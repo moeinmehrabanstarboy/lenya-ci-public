@@ -52,7 +52,6 @@ final class VerticalOperationsActionToolProvider implements ExecutableAiToolProv
         'gaming.reservation.create' => ['module' => 'gaming', 'permission' => 'gaming.manage', 'service' => 'gaming', 'title' => 'ایجاد رزرو مرکز بازی'],
         'gaming.reservation.confirm' => ['module' => 'gaming', 'permission' => 'gaming.manage', 'service' => 'gaming', 'title' => 'تأیید رزرو و تخصیص ایستگاه'],
         'gaming.reservation.arrive' => ['module' => 'gaming', 'permission' => 'gaming.manage', 'service' => 'gaming', 'title' => 'ثبت حضور رزرو'],
-        'gaming.waitlist.transition' => ['module' => 'gaming', 'permission' => 'gaming.manage', 'service' => 'gaming', 'title' => 'آماده‌سازی و تخصیص نوبت صف انتظار'],
         'restaurant.waitlist.create' => ['module' => 'restaurant', 'permission' => 'restaurant.manage', 'service' => 'restaurant', 'title' => 'افزودن مهمان به صف انتظار رستوران'],
         'gaming.waitlist.create' => ['module' => 'gaming', 'permission' => 'gaming.manage', 'service' => 'gaming', 'title' => 'افزودن بازیکن به صف انتظار'],
         'hospitality.housekeeping.task.transition' => ['module' => 'hospitality', 'permission' => 'hospitality.manage', 'service' => 'hospitality', 'title' => 'تغییر وضعیت وظیفه خانه‌داری'],
