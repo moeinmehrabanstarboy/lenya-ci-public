@@ -6,6 +6,8 @@ use App\Ai\Actions\Contracts\ExecutableAiToolProvider;
 use App\Ai\Actions\ToolPermissionGuard;
 use App\Models\Branch;
 use App\Models\FinancialAccount;
+use App\Models\FinancialBudget;
+use App\Models\FinancialCategory;
 use App\Models\Tenant;
 use App\Models\User;
 use App\Models\Workspace;
@@ -13,8 +15,10 @@ use App\Services\Audit\ListWorkspaceAuditEvents;
 use App\Services\Financial\BuildFinancialReport;
 use App\Services\Financial\FinancialDocumentService;
 use App\Services\Financial\CreateFinancialAccount;
+use App\Services\Financial\CreateFinancialBudget;
 use App\Services\Financial\UpdateFinancialAccount;
 use App\Services\Financial\SetFinancialAccountStatus;
+use App\Services\Financial\SetFinancialBudgetStatus;
 use App\Services\Financial\ChequeManagementService;
 use App\Services\Financial\ListWorkspaceBudgets;
 use App\Services\Manufacturing\ManufacturingService;
@@ -46,8 +50,10 @@ final class ActionsToolProvider implements ExecutableAiToolProvider
     public function __construct(
         private readonly BuildFinancialReport $financialReports,
         private readonly CreateFinancialAccount $createFinancialAccount,
+        private readonly CreateFinancialBudget $createFinancialBudget,
         private readonly UpdateFinancialAccount $updateFinancialAccount,
         private readonly SetFinancialAccountStatus $setFinancialAccountStatus,
+        private readonly SetFinancialBudgetStatus $setFinancialBudgetStatus,
         private readonly FinancialAccountAuthorization $financialAccountAuthorization,
         private readonly ListWorkspaceBudgets $workspaceBudgets,
         private readonly FinancialDocumentService $financialDocuments,
@@ -309,6 +315,106 @@ final class ActionsToolProvider implements ExecutableAiToolProvider
                 ],
                 'preview_schema' => $this->financialAccountStatusPreviewSchema(),
                 'output_schema' => $this->financialAccountOutputSchema(),
+            ],
+
+            [
+                'key' => 'finance.categories.read',
+                'version' => '1.0.0',
+                'description' => 'Read the active expense-category directory for the authorized workspace. Return only category selector, name and system status; do not expose financial totals or account data.',
+                'operation' => 'read',
+                'permissions' => ['finance.view'],
+                'scope' => 'workspace',
+                'sensitivity' => 'financial',
+                'requires_approval' => false,
+                'timeout_ms' => 10_000,
+                'rate_limit_per_minute' => 10,
+                'idempotency' => 'not_required',
+                'input_schema' => [
+                    'type' => 'object',
+                    'additionalProperties' => false,
+                    'required' => [],
+                    'properties' => [],
+                ],
+                'output_schema' => [
+                    'type' => 'object',
+                    'additionalProperties' => false,
+                    'required' => ['total', 'truncated', 'categories'],
+                    'properties' => [
+                        'total' => ['type' => 'integer', 'minimum' => 0],
+                        'truncated' => ['type' => 'boolean'],
+                        'categories' => [
+                            'type' => 'array',
+                            'maxItems' => 100,
+                            'items' => [
+                                'type' => 'object',
+                                'additionalProperties' => false,
+                                'required' => ['category_id', 'name', 'is_system'],
+                                'properties' => [
+                                    'category_id' => ['type' => 'integer', 'minimum' => 1],
+                                    'name' => ['type' => 'string', 'maxLength' => 150],
+                                    'is_system' => ['type' => 'boolean'],
+                                ],
+                            ],
+                        ],
+                    ],
+                ],
+            ],
+            [
+                'key' => 'finance.budget.create',
+                'version' => '1.0.0',
+                'title' => 'ایجاد بودجه هزینه',
+                'description' => 'Create an expense budget after explicit approval. Category, currency, date range and optional branch are revalidated by CreateFinancialBudget; overlapping active budgets are rejected.',
+                'risk' => 'medium',
+                'operation' => 'write',
+                'permissions' => ['finance.manage'],
+                'scope' => 'workspace',
+                'sensitivity' => 'financial',
+                'requires_approval' => true,
+                'timeout_ms' => 15_000,
+                'rate_limit_per_minute' => 5,
+                'idempotency' => 'required',
+                'input_schema' => [
+                    'type' => 'object',
+                    'additionalProperties' => false,
+                    'required' => ['name', 'category_id', 'target_amount', 'currency', 'starts_on', 'ends_on'],
+                    'properties' => [
+                        'name' => ['type' => 'string', 'minLength' => 1, 'maxLength' => 120],
+                        'category_id' => ['type' => 'integer', 'minimum' => 1],
+                        'target_amount' => ['type' => 'string', 'pattern' => '/^(?:0|[1-9][0-9]{0,15})(?:\\.[0-9]{1,4})?$/'],
+                        'currency' => ['type' => 'string', 'pattern' => '/^[A-Z]{3}$/'],
+                        'starts_on' => ['type' => 'string', 'format' => 'date'],
+                        'ends_on' => ['type' => 'string', 'format' => 'date'],
+                        'branch_id' => ['type' => 'integer', 'minimum' => 1],
+                    ],
+                ],
+                'preview_schema' => $this->financialBudgetPreviewSchema(),
+                'output_schema' => $this->financialBudgetOutputSchema(),
+            ],
+            [
+                'key' => 'finance.budget.status.set',
+                'version' => '1.0.0',
+                'title' => 'تغییر وضعیت بودجه',
+                'description' => 'Activate or deactivate an authorized financial budget after explicit approval. The domain service rejects activation when an overlapping active budget exists for the same category, currency and branch.',
+                'risk' => 'medium',
+                'operation' => 'write',
+                'permissions' => ['finance.manage'],
+                'scope' => 'workspace',
+                'sensitivity' => 'financial',
+                'requires_approval' => true,
+                'timeout_ms' => 15_000,
+                'rate_limit_per_minute' => 5,
+                'idempotency' => 'required',
+                'input_schema' => [
+                    'type' => 'object',
+                    'additionalProperties' => false,
+                    'required' => ['budget_id', 'is_active'],
+                    'properties' => [
+                        'budget_id' => ['type' => 'integer', 'minimum' => 1],
+                        'is_active' => ['type' => 'boolean'],
+                    ],
+                ],
+                'preview_schema' => $this->financialBudgetStatusPreviewSchema(),
+                'output_schema' => $this->financialBudgetOutputSchema(),
             ],
             [
                 'key' => 'finance.analytics.read',
@@ -2166,6 +2272,9 @@ final class ActionsToolProvider implements ExecutableAiToolProvider
             'finance.account.create' => $this->previewFinancialAccountCreation($arguments, $trustedContext),
             'finance.account.update' => $this->previewFinancialAccountUpdate($arguments, $trustedContext),
             'finance.account.status.set' => $this->previewFinancialAccountStatus($arguments, $trustedContext),
+            'finance.categories.read' => $this->previewFinancialCategories($trustedContext),
+            'finance.budget.create' => $this->previewFinancialBudgetCreation($arguments, $trustedContext),
+            'finance.budget.status.set' => $this->previewFinancialBudgetStatus($arguments, $trustedContext),
             'workspace.members.directory.read' => $this->previewWorkspaceMemberDirectory($trustedContext),
             'finance.analytics.read' => $this->previewFinancialAnalytics($arguments, $trustedContext),
             'finance.budgets.read' => $this->previewWorkspaceBudgets($trustedContext),
@@ -2201,11 +2310,13 @@ final class ActionsToolProvider implements ExecutableAiToolProvider
     public function execute(string $toolKey, array $arguments, array $trustedContext): array
     {
 
-        if (in_array($toolKey, ['finance.account.create', 'finance.account.update', 'finance.account.status.set'], true)) {
+        if (in_array($toolKey, ['finance.account.create', 'finance.account.update', 'finance.account.status.set', 'finance.budget.create', 'finance.budget.status.set'], true)) {
             return match ($toolKey) {
                 'finance.account.create' => $this->executeFinancialAccountCreation($arguments, $trustedContext),
                 'finance.account.update' => $this->executeFinancialAccountUpdate($arguments, $trustedContext),
                 'finance.account.status.set' => $this->executeFinancialAccountStatus($arguments, $trustedContext),
+                'finance.budget.create' => $this->executeFinancialBudgetCreation($arguments, $trustedContext),
+                'finance.budget.status.set' => $this->executeFinancialBudgetStatus($arguments, $trustedContext),
             };
         }
 
