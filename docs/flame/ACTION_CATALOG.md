@@ -20,7 +20,7 @@ This catalog records the tool definitions found in the current provider source f
 - `ActionsToolProvider`: **28** definitions (25 read, 3 write).
 - `SharedOperationsActionToolProvider`: **22** approved write definitions: seven create/draft actions, five scoped updates, five active/inactive status transitions, one product-specific unit conversion action, three inventory actions and one inventory-only purchase-return action.
 - `VerticalOperationsActionToolProvider`: **20** approved workflow actions, including waitlist and housekeeping state transitions. Conditional read/form/navigation providers add: 3 vertical read tools, 1 private personal-finance read tool, 1 form-draft tool and 1 navigation tool.
-- Total distinct source-level keys across these providers: **89**; 57 are executable writes. The conversation-level list is filtered dynamically and the model tool list has a configurable maximum.
+- Total distinct source-level keys across these providers before the personal-page read tranche: **89**; 57 are executable writes. The conversation-level list is filtered dynamically and the model tool list has a configurable maximum.
 - `ToolRegistry` is the validated lifecycle registry for executable tools. `AiExtensionRegistry` supplies the broader model-facing catalog, including read-only, navigation and form-draft providers. They serve different parts of the runtime and should not be treated as interchangeable.
 
 ## Workspace ActionProvider definitions
@@ -351,3 +351,8 @@ All three actions use non-mutating previews, explicit approval, server-derived a
 `ActionsToolProvider` retains 28 definitions (25 read / 3 write); `LoyaltyReadToolProvider` adds one aggregate read to the model-facing provider set. Total source-level catalog is now 90 keys / 58 writes.
 
 - The authorized page map now also includes `workspace.loyalty`, guarded by `operations.view` and the Operations profile module. The member-detail page remains navigation-only; the aggregate read does not expose members.
+
+
+## Personal-finance page read expansion — 2026-12-18
+
+The private-conversation provider now exposes five additional owner-only read tools: `personal.finance.accounts.read`, `personal.finance.transactions.read`, `personal.finance.budgets.read`, `personal.finance.goals.read`, and `personal.finance.recurring.read`. All require an authenticated private conversation, resolve the personal Tenant from the actor rather than model input, pin the personal Workspace ownership fields, temporarily set and restore the request Tenant context, and re-check personal-account authorization. Outputs are bounded. Transaction reads expose no account identifiers, counterparties, payment references or ledger links; recurring rules explicitly remain reminder-only. No personal-finance write capability is added by this tranche because the existing action lifecycle is Workspace-scoped and must not be bypassed.
