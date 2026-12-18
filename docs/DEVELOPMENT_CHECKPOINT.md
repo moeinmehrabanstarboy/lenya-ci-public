@@ -558,3 +558,19 @@
   - No local WAMP run or manual visual confirmation has been performed from this environment.
 - Latest observed code/test HEAD: `15c5a944f79bb5ac668f3d0fc06d422d553fd11f` on `development`. `main` remains `0339f608ea3055254128e7008210a1311838a14d`.
 - Next: collect the final SQLite/MySQL results, inspect any failures, and then user can pull development for the real visual comparison on WAMP. This is frontend-only; no database migration is required.
+
+
+### Final CI result update for DOM-driven loading motion — 2026-12-18
+
+- Final code/test head at validation: `15c5a944f79bb5ac668f3d0fc06d422d553fd11f` on development.
+- Confirmed successful checks on this exact head:
+  - Changed-frontend Oxfmt: success, run `50361609975`.
+  - Dependency security audit: success, run `50361610112`.
+- Dashboard, pricing and accessibility Playwright QA passed on code-equivalent production source `8fdb847100773abdabebd661684f9a1fcae19801`, run `50361547519`. The descendant `15c5a944` changes only a frontend contract-test regex, not production behavior.
+- Settings browser QA run `50361547440` failed one unrelated existing contrast assertion: `#717172` foreground on `#f5f5f5` background was 4.47:1 versus the 4.5:1 threshold. No settings code was changed by this task.
+- Full SQLite PHPUnit run `50361610017`: 1,305 tests, 11,430 assertions, 1 failure, 13 skipped. The sole failure is `Tests\\Feature\\Ai\\Actions\\ProjectAccountingActionToolProviderTest::test_wbs_revision_creation_requires_explicit_approval_and_replays_idempotently`, line 272: expected `draft_created`, actual `created`.
+- MySQL 8.4 run `50361610026`: migrations succeeded; 1,303 tests passed, 1 skipped, 1 failure, 10,860 assertions. The same sole failure is the existing AI project-accounting WBS result expectation (`draft_created` expected, `created` returned). No AI/Flame or project-accounting code was touched by the loading-motion change.
+- The previous dashboard browser run before the transform-only contrast fix failed due text contrast during opacity animation; the opacity fades were removed from both page-element and dashboard reveal motion, and the dashboard browser run above then passed.
+- Final local WAMP rendering has not been run from this environment.
+- Latest production code/test head: `15c5a944f79bb5ac668f3d0fc06d422d553fd11f`. Main remains `0339f608ea3055254128e7008210a1311838a14d`. The checkpoint-only update below is the only subsequent commit.
+- Next: user can pull development for visual review. No database migration is needed. The known AI accounting test mismatch and the separate 4.47:1 Settings contrast finding remain recorded rather than being hidden or attributed to this animation task.
