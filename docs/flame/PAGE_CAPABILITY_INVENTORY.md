@@ -213,12 +213,12 @@ For each page, the implementation audit must capture all of the following before
 - `Human-only`: operation is intentionally not exposed to AI because of financial, legal, security, privacy or external side effects.
 - `Not audited`: the page has not yet been individually reconciled against its controller and domain service.
 
-At this revision, this file is an inventory baseline. **No claim is made that all 131 pages are fully AI-enabled or audited.** Continue page-by-page reconciliation, updating this document and `OPERATION_COVERAGE_MATRIX.md` after each tested tranche.
+The route/controller/operation inventory now maps all **131 of 131 page modules** across the 11 page families below. This is a complete page-level inventory pass, not a claim that every page is fully AI-enabled or that every domain operation has passed service-level verification. The 131 pages still carry Partial, Human-only or Not audited capability statuses where appropriate. Remaining work is to verify each proposed AI operation against its domain service, permission, scope, privacy, lifecycle and regression tests.
 
 
 ## Application map supplied to Flame — 2026-12-18
 
-The assistant now receives an authorized destination map for the active private account or Workspace. It contains only route keys and user-facing labels selected by the navigation registry, plus non-sensitive Workspace context. It is not a substitute for reading page data or performing actions; those still require registered tools, permissions and the normal approval lifecycle. The 131-page inventory is still a page-by-page audit baseline, not a fully completed integration claim. The currently registered navigation map contains 89 authorized destinations (75 Workspace and 14 private-account targets); this count does not mean all 131 pages or their operations are integrated.
+The assistant now receives an authorized destination map for the active private account or Workspace. It contains only route keys and user-facing labels selected by the navigation registry, plus non-sensitive Workspace context. It is not a substitute for reading page data or performing actions; those still require registered tools, permissions and the normal approval lifecycle. All 131 page modules are now route/controller/operation-mapped in this inventory, but many operations remain partial, human-only or awaiting service-level verification. The currently registered navigation map contains 89 authorized destinations (75 Workspace and 14 private-account targets); this count does not mean all 131 pages or their operations are integrated.
 
 
 ## Recently mapped destinations — 2026-12-18
@@ -448,3 +448,10 @@ This audit reconciles the 51 Workspace page modules against routes/web.php and t
 ### Workspace operation boundary
 
 The existing read and write catalog is intentionally narrower than the 51-page route inventory. The following remain human-operated: financial posting/settlement and cheque issuance; tax/fiscal submission and credentials; employee-specific payroll data and approvals; bulk imports/exports; API/webhook secrets; SMS sends; workspace/member/organization administration; cross-branch transfers; POS/cash movements; and public/external side effects. No generic controller or route dispatcher is introduced.
+
+
+## Inventory reconciliation completion — 2026-12-18
+
+- Route/controller and operation-family mapping now covers all 131 page modules: Core (3), Authentication (7), User settings (3), Invitations (1), Plans (1), Admin/Growth (10), Hospitality (11), Restaurant (8), Gaming (9), Personal Finance (8), Store (19) and Workspace (51).
+- This closes the page enumeration and route-family mapping pass only. It does not mark every operation Verified. Missing reads, approved writes, test evidence, field-level privacy, tenant/branch scope and replay/approval checks remain tracked as Partial, Human-only or Not audited.
+- The 131-page audit was completed in commits `6b17b3a`, `0be9680`, `6dcb9bd`, `f5efcd2`, `ddb3551` and `cfa4306`; later edits added the final Store/Workspace detail and personal calendar currency field.
