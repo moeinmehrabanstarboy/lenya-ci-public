@@ -4169,7 +4169,7 @@ class GamingCenterService
         try {
             $start = CarbonImmutable::parse($startsAt, $timezone)->utc();
             $end = CarbonImmutable::parse($endsAt, $timezone)->utc();
-        } catch (\\Throwable) {
+        } catch (\Throwable) {
             throw ValidationException::withMessages([
                 'starts_at' => 'زمان شروع و پایان باید تاریخ‌وساعت معتبر باشند.',
             ]);
