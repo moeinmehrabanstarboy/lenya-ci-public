@@ -74,6 +74,7 @@ class NavigationTargetRegistryTest extends TestCase
 
         $targetKeys = array_column($result['targets'], 'key');
         $this->assertContains('workspace.store', $targetKeys);
+        $this->assertContains('workspace.loyalty', $targetKeys);
         $this->assertContains('workspace.store_orders', $targetKeys);
         $this->assertContains('workspace.store_customers', $targetKeys);
         $this->assertContains('workspace.store_suppliers', $targetKeys);
