@@ -54,7 +54,9 @@ final class ProjectAccountingActionToolProviderTest extends TestCase
         $projectPreview = app(ToolRegistry::class)->preview('projects.project.create', [
             'title' => 'پروژه آزمایشی',
         ], $context);
-        $this->assertSame('projects.project.create', $projectPreview['operation']);
+        $this->assertSame($workspace->name, $projectPreview['workspace_name']);
+        $this->assertSame('پروژه آزمایشی', $projectPreview['project']['title']);
+        $this->assertNotSame('', $projectPreview['summary']);
 
         $logPreview = app(ToolRegistry::class)->preview('projects.daily_log.create', [
             'project_id' => 1,
