@@ -55,8 +55,8 @@ final class RewardRedemptionService
                 ->whereKey($lockedReward->target_plan_id)
                 ->lockForUpdate()
                 ->first();
-            if (! $plan || $plan->code !== 'business' || ! $plan->is_active || $plan->entitlements->isEmpty()) {
-                throw ValidationException::withMessages(['reward' => 'پاداش باید به پلن فعال کسب‌وکار متصل باشد.']);
+            if (! $plan || ! $plan->is_active || $plan->entitlements->isEmpty()) {
+                throw ValidationException::withMessages(['reward' => 'پلن هدف این پاداش دیگر فعال نیست یا قابلیت معتبری ندارد.']);
             }
 
             $tenant = $lockedUser->personalTenant()->first();
