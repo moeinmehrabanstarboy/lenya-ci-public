@@ -97,11 +97,11 @@ final class WorkspaceCostCenterToolProviderTest extends TestCase
             $context,
         );
         $this->assertSame('pending_approval', $createPreview->status);
-        $this->assertSame(1, CostCenter::query()
+        $this->assertSame(0, CostCenter::query()
             ->where('tenant_id', $tenant->getKey())
             ->where('workspace_id', $workspace->getKey())
             ->where('name', 'مرکز هزینه تازه')
-            ->count());
+            ->count(), 'Preview must not persist a cost center before approval.');
 
         $actions->approve($createPreview->public_id, $createPreview->snapshot_hash, $context);
         $created = $actions->execute($createPreview->public_id, $createPreview->snapshot_hash, $context);
