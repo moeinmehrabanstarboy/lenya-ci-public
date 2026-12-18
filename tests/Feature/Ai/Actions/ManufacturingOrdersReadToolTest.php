@@ -83,6 +83,35 @@ class ManufacturingOrdersReadToolTest extends TestCase
         }
     }
 
+    public function test_manufacturing_dashboard_summary_omits_conversion_costs_for_members_without_finance_view(): void
+    {
+        [$tenant, $workspace, $context] = $this->createBusinessContext();
+        $member = User::factory()->create();
+        $tenant->users()->attach($member->getKey(), ['role' => 'member']);
+        $workspace->users()->attach($member->getKey(), [
+            'tenant_id' => $tenant->getKey(),
+            'role' => 'member',
+            'status' => 'active',
+        ]);
+        $memberContext = [...$context, 'user' => $member];
+
+        $keys = array_column(app(ToolRegistry::class)->availableTo($memberContext), 'key');
+        $this->assertContains('manufacturing.dashboard.summary.read', $keys);
+
+        $result = app(ToolRegistry::class)->preview(
+            'manufacturing.dashboard.summary.read',
+            [],
+            $memberContext,
+        );
+
+        $this->assertArrayNotHasKey('conversion_cost_summary', $result);
+        $this->assertArrayHasKey('schedule', $result);
+        $this->assertArrayHasKey('capacity_forecast', $result);
+        $this->assertContains($result['costing_policy'], ['unselected', 'moving_weighted_average']);
+        $this->assertArrayNotHasKey('tenant_id', $result);
+        $this->assertArrayNotHasKey('workspace_id', $result);
+    }
+
     public function test_manufacturing_dashboard_summary_is_not_available_without_manufacturing_view(): void
     {
         [, $workspace, $context] = $this->createBusinessContext();
