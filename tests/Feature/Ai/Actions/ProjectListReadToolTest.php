@@ -254,6 +254,10 @@ class ProjectListReadToolTest extends TestCase
             'report_id' => $reportId,
         ], $context);
         $this->assertSame('AI-PROGRESS-001', $reportDetails['report']['report_number']);
+        $this->assertSame('25.0000', $reportDetails['report']['physical_progress_percent']);
+        $this->assertSame('20.0000', $reportDetails['report']['financial_progress_percent']);
+        $this->assertSame(1, $reportDetails['item_total']);
+        $this->assertFalse($reportDetails['items_truncated']);
         $this->assertSame('WBS-01', $reportDetails['items'][0]['stage_code']);
         $this->assertSame('اجرای مرحله مطابق برنامه', $reportDetails['items'][0]['notes']);
         $this->assertArrayNotHasKey('stage_id', $reportDetails['items'][0]);
