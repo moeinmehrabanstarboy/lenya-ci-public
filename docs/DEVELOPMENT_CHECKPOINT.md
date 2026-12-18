@@ -716,3 +716,14 @@
 - The modal now wraps reverse keyboard traversal as well as forward traversal when focus starts on the dialog surface, so Shift+Tab cannot escape to elements behind the overlay.
 - The Persian calendar contract test asserts this reverse-focus boundary alongside the modal/date-field contract.
 - Frontend formatter succeeded on the preceding code head; full test, MySQL and security workflows were still pending/in progress at the last poll. This refinement requires fresh exact-head CI validation.
+
+
+### Exact-head cheque calendar validation snapshot — 2026-12-18
+
+- Calendar implementation and regression-test commit: `a01976cd8c5a3d3a1776797b48eafa2f5e09872a`.
+- Exact-head frontend formatting workflow `50399681612`: **passed**.
+- Exact-head full test workflow `50399681471`: **pending** at this checkpoint update; no test-suite pass is claimed.
+- Exact-head Operations MySQL workflow `50399681487` and security audit `50399681518`: **in progress** at the last poll; no final conclusions are claimed.
+- The frontend contract test covers modal portal/backdrop, both cheque date fields, correct prop ownership on the date field (not time field), and reverse focus trapping.
+- No local WAMP browser session is accessible here. Visual interaction on `http://127.0.0.1:8000/workspaces/64/cheques` must still be confirmed in the user's local browser after pulling the branch and rebuilding assets.
+- Development remains the only target branch. Main remains `0339f608ea3055254128e7008210a1311838a14d`; no merge or promotion was performed.
