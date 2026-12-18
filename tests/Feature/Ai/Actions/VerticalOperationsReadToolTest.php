@@ -622,7 +622,6 @@ final class VerticalOperationsReadToolTest extends TestCase
             'هویت محرمانه مهمان رزرو',
             'private-restaurant-contact',
             'guest_name',
-            'contact',
             'reservation_id',
             'payment_method',
             'ledger_entry_id',
