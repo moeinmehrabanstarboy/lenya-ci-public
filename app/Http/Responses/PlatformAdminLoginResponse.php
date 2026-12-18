@@ -18,10 +18,14 @@ final class PlatformAdminLoginResponse implements LoginResponse
                 true,
             );
 
-        $defaultRedirect = $isPlatformAdmin
-            ? route('admin.dashboard')
-            : Fortify::redirects('login');
+        if ($isPlatformAdmin) {
+            // Platform admins must always enter the global control panel.
+            // Discard stale intended URLs such as /dashboard or /dashbord.
+            $request->session()->forget('url.intended');
 
-        return redirect()->intended($defaultRedirect);
+            return redirect()->route('admin.dashboard');
+        }
+
+        return redirect()->intended(Fortify::redirects('login'));
     }
 }
