@@ -8,6 +8,7 @@ use App\Models\Subscription;
 use App\Models\Tenant;
 use App\Models\User;
 use App\Models\Workspace;
+use App\Support\Workspaces\WorkspaceProfileCatalog;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\DB;
@@ -72,10 +73,15 @@ class LocalBusinessCohortCommandTest extends TestCase
             $this->assertCount(1, $workspaces);
             $workspace = $workspaces->first();
             $this->assertSame($profileId, $workspace->workspace_profile);
+            $profile = WorkspaceProfileCatalog::find($profileId);
+            $this->assertNotNull($profile);
 
             $this->assertDatabaseHas('organizations', [
                 'tenant_id' => $ownerTenant->getKey(),
                 'workspace_id' => $workspace->getKey(),
+                'business_type' => $profile['business_type'] ?? null,
+                'industry_type' => $profile['industry_type'] ?? null,
+                'contracting_type' => $profile['contracting_type'] ?? null,
             ]);
 
             $branch = Branch::withoutGlobalScopes()
@@ -86,6 +92,14 @@ class LocalBusinessCohortCommandTest extends TestCase
                 ->firstOrFail();
 
             foreach ([$member, $employee] as $staff) {
+                $staffTenant = Tenant::query()
+                    ->where('personal_owner_id', $staff->getKey())
+                    ->firstOrFail();
+                $staffSubscription = Subscription::withoutGlobalScopes()
+                    ->where('tenant_id', $staffTenant->getKey())
+                    ->firstOrFail();
+                $this->assertSame('personal', Plan::query()->findOrFail($staffSubscription->plan_id)->code);
+
                 $this->assertDatabaseHas('tenant_user', [
                     'tenant_id' => $ownerTenant->getKey(),
                     'user_id' => $staff->getKey(),
