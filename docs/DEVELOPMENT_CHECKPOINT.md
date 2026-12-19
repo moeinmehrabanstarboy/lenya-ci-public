@@ -5979,12 +5979,25 @@ All validation below ran against feature HEAD `41df52134434a293a272a589d7be479c1
 
 ## Flame continuation — revision-checked recurring reminder updates — 2026-12-19
 
-- Working branch: \`feature/flame-full-application-intelligence\`.
-- Application/test head: \`d01461b4cb20c2a12c02420afca2f2209aa18f0b\`; this includes the new \`personal.finance.recurring.update\` action, feature regression test, prompt guidance and a follow-up syntax correction to its catalog array. The documentation commits after this SHA are docs-only.
+- Working branch: `feature/flame-full-application-intelligence`.
+- Application/test head: `d01461b4cb20c2a12c02420afca2f2209aa18f0b`; this includes the new `personal.finance.recurring.update` action, feature regression test, prompt guidance and a follow-up syntax correction to its catalog array. The documentation commits after this SHA are docs-only.
 - Added a sixth owner-only Personal Finance action: update only title, amount, cadence or description for an active/paused income/expense reminder. The owner must supply the exact rule selector and revision from the private read. Preview re-reads the rule; the domain service rechecks revision inside its transaction. The current account, category, currency, start/end dates and timezone are preserved. Transfers and terminal rules are rejected. It never posts a ledger entry or moves money.
-- Added feature coverage to \`tests/Feature/Ai/Actions/PersonalFinanceActionToolProviderTest.php\` for preview-before-write, explicit approval, revision increment, metadata changes and unchanged ledger count. Added prompt guidance and contract assertions.
+- Added feature coverage to `tests/Feature/Ai/Actions/PersonalFinanceActionToolProviderTest.php` for preview-before-write, explicit approval, revision increment, metadata changes and unchanged ledger count. Added prompt guidance and contract assertions.
 - Source inventory is now **209 unique keys across 28 providers**: **90 read-only**, **117 approval-gated business-write definitions**, one temporary form-draft helper and one navigation helper. Runtime model catalog remains limited to 192 definitions / 192,000 bytes with trusted-context/permission filtering.
-- CI for exact application/test head \`d01461b4cb20c2a12c02420afca2f2209aa18f0b\`: Tests \`50491928338\` IN PROGRESS; MySQL 8.4 \`50491928309\` IN PROGRESS; AI browser validation \`50491928408\` IN PROGRESS; Security Audit \`50491928346\` SUCCESS. No test pass is claimed yet for the new update action until the exact-head runs finish.
-- Last checked protected refs: \`development\` \`35c9c07de12f441c5ed5af15a55e9e89e87c7479\`; \`main\` \`0339f608ea3055254128e7008210a1311838a14d\`. Both remain unchanged.
-- PR #166 remains OPEN / Draft / unmerged, targets \`development\`, and GitHub reports \`mergeable=false\`; no merge, rebase or retarget was performed.
+- CI for exact application/test head `d01461b4cb20c2a12c02420afca2f2209aa18f0b`: Tests `50491928338` IN PROGRESS; MySQL 8.4 `50491928309` IN PROGRESS; AI browser validation `50491928408` IN PROGRESS; Security Audit `50491928346` SUCCESS. No test pass is claimed yet for the new update action until the exact-head runs finish.
+- Last checked protected refs: `development` `35c9c07de12f441c5ed5af15a55e9e89e87c7479`; `main` `0339f608ea3055254128e7008210a1311838a14d`. Both remain unchanged.
+- PR #166 remains OPEN / Draft / unmerged, targets `development`, and GitHub reports `mergeable=false`; no merge, rebase or retarget was performed.
 - Next: inspect exact-head SQLite/MySQL/browser/security outcomes, fix any evidenced failures, and then continue to the remaining safe page/domain coverage. Local WAMP acceptance remains owner-side/pending. Keep payments, transfer/settlement, destructive status changes and credential/security actions out of AI execution.
+
+
+## Flame continuation — revision-checked recurring reminder updates — 2026-12-19
+
+- Working branch: `feature/flame-full-application-intelligence`.
+- Application/test head: `d01461b4cb20c2a12c02420afca2f2209aa18f0b`; current documentation head before this update: `bfbf2d9c69d0a1e2b8db10456723af6391e31e97`. The documentation commits after the application/test SHA are docs-only.
+- Added a sixth owner-only Personal Finance action: update only title, amount, cadence or description for an active/paused income/expense reminder. It requires the exact rule selector and revision from private read; preview re-reads the rule and the domain service checks revision again in its transaction. Account, category, currency, start/end dates and timezone are preserved. Transfers and terminal rules are rejected. No ledger entries or money movement.
+- Added feature coverage to `tests/Feature/Ai/Actions/PersonalFinanceActionToolProviderTest.php` for preview-before-write, explicit approval, revision increment, metadata changes and unchanged ledger count. Added prompt guidance and contract assertions.
+- Source inventory is now **209 unique keys across 28 providers**: **90 read-only**, **117 approval-gated business-write definitions**, one temporary form-draft helper and one navigation helper. Runtime model catalog remains limited to 192 definitions / 192,000 bytes with trusted-context/permission filtering.
+- CI for exact application/test head `d01461b4cb20c2a12c02420afca2f2209aa18f0b`: Tests `50491928338` IN PROGRESS; MySQL 8.4 `50491928309` IN PROGRESS; AI browser validation `50491928408` IN PROGRESS; Security Audit `50491928346` SUCCESS. Browser workflow reached its real Assistant 4 browser/accessibility test step after Laravel/Vite setup; browser-to-Laravel API and action/form lifecycle stages are pending. No test pass is claimed yet for the update action until exact-head runs finish.
+- Last checked protected refs: `development` `35c9c07de12f441c5ed5af15a55e9e89e87c7479`; `main` `0339f608ea3055254128e7008210a1311838a14d`. Both remain unchanged.
+- PR #166 remains OPEN / Draft / unmerged, targets `development`, and GitHub reports `mergeable=false`; no merge, rebase or retarget was performed.
+- Next: inspect exact-head SQLite/MySQL/browser/security outcomes, fix any evidenced failures, and then continue to remaining safe page/domain coverage. Local WAMP acceptance remains owner-side/pending. Keep payments, transfer/settlement, destructive status changes and credential/security actions out of AI execution.
