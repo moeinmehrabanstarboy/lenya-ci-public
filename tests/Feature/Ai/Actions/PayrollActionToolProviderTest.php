@@ -15,6 +15,7 @@ use App\Models\WorkspaceRole;
 use App\Models\Plan;
 use App\Models\User;
 use App\Services\Tenancy\ProvisionPersonalTenant;
+use App\Support\Operations\Decimal;
 use App\Services\Workspaces\CreateBranch;
 use App\Services\Workspaces\CreateBusinessWorkspace;
 use App\Support\Tenancy\CurrentTenant;
@@ -251,7 +252,7 @@ final class PayrollActionToolProviderTest extends TestCase
         $this->assertSame('کارمند نمونه', $details['employee']['name']);
         $this->assertSame('CTR-READ-001', $details['contracts'][0]['contract_number']);
         $this->assertSame('حسابدار', $details['contracts'][0]['job_title']);
-        $this->assertSame('85000000.0000', $details['compensation']['contracts'][0]['base_salary']);
+        $this->assertSame(0, Decimal::compare($details['compensation']['contracts'][0]['base_salary'], '85000000.0000'));
         $this->assertSame('+989121234567', $details['personal']['mobile_phone']);
         $this->assertSame('employee@example.test', $details['personal']['work_email']);
         $this->assertTrue($details['personal']['has_national_id']);
