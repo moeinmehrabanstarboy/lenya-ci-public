@@ -85,7 +85,7 @@ final class IndustryPackInstallationTest extends TestCase
             ->get(route('dashboard'))
             ->assertOk()
             ->assertInertia(fn (Assert $page) => $page
-                ->where('tenancy.workspaces', function (array $workspaces) use ($workspace): bool {
+                ->where('tenancy.workspaces', function ($workspaces) use ($workspace): bool {
                     $summary = collect($workspaces)->firstWhere('id', $workspace->getKey());
 
                     return is_array($summary)
@@ -179,6 +179,8 @@ final class IndustryPackInstallationTest extends TestCase
             ->withSession(['current_tenant_id' => $tenant->getKey()])
             ->get(route('workspaces.manufacturing.index', $workspace))
             ->assertForbidden();
+
+        app(CurrentTenant::class)->set($tenant);
 
         try {
             $profileAccess->assertFamily($workspace, 'industrial');
