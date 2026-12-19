@@ -41,9 +41,9 @@ final class WorkspaceMemoryActionToolProvider implements ExecutableAiToolProvide
         }
 
         try {
-            $this->workspaceManagerScope($trustedContext);
-
-            return $definitions;
+            return $this->workspaceManagerScope($trustedContext) === null
+                ? []
+                : $definitions;
         } catch (AuthorizationException|ModelNotFoundException) {
             return [];
         }
