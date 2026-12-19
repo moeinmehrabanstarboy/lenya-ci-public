@@ -78,13 +78,14 @@ void test('floating panel reuses the established AI chat and its three interacti
     assert.match(panel, /'live-voice'/);
 });
 
-void test('flame status is sourced from real runtime, text and voice activity', () => {
-    assert.match(
-        chat,
-        /runtimeStatus === 'error' \|\| runtimeStatus === 'unavailable'/,
-    );
+void test('Flame status comes from real runtime, message, tool and voice activity', () => {
+    assert.match(chat, /runtimeStatus === 'error' \|\|[\s\S]*runtimeStatus === 'unavailable'/);
+    assert.match(chat, /Boolean\(chat\.error\)/);
+    assert.match(chat, /latestAssistantMessage\?\.status === 'error'/);
+    assert.match(chat, /if \(outputAudioSpeaking\) return 'speaking'/);
+    assert.match(chat, /if \(hasRunningTool\) return 'working'/);
+    assert.match(chat, /if \(replySucceeded\) return 'success'/);
     assert.match(chat, /chat\.sending/);
-    assert.match(chat, /onAssistantStatusChange=\{setComposerStatus\}/);
     assert.match(composer, /liveVoice\.status === 'recording'/);
     assert.match(composer, /liveVoice\.status === 'speaking'/);
     assert.match(composer, /voice\.status === 'transcribing'/);
