@@ -450,6 +450,12 @@ export function buildShortcutGroups(
                     Building2,
                 ),
                 shortcut(
+                    'حافظه مالیاتی',
+                    'مشاهده حافظه و وضعیت ثبت صورتحساب‌ها',
+                    workspaceBase + '/tax-invoices/fiscal-memories',
+                    FileText,
+                ),
+                shortcut(
                     'پرداختنی‌ها',
                     'تعهدات، بدهی‌ها و پرداخت به طرف حساب‌ها',
                     workspaceBase + '/financial-payables',
@@ -501,6 +507,80 @@ export function buildShortcutGroups(
         }
 
         const businessType = workspace.organization?.business_type;
+
+        if (workspace.canReadLoyalty) {
+            groups.push({
+                id: 'loyalty',
+                title: 'باشگاه مشتریان',
+                description: 'وفادارسازی مشتریان، امتیازها و پاداش‌ها',
+                items: [
+                    shortcut(
+                        'مرکز باشگاه مشتریان',
+                        'مدیریت برنامه وفاداری، اعضا، سطوح و کمپین‌ها',
+                        workspaceBase + '/loyalty',
+                        Users,
+                    ),
+                ],
+            });
+        }
+
+        if (workspace.canReadPayroll) {
+            const payrollItems = [
+                shortcut(
+                    'مرکز حقوق و دستمزد',
+                    'پرسنل، قراردادها و چرخه حقوق',
+                    workspaceBase + '/payroll',
+                    Wallet,
+                ),
+                shortcut(
+                    'اجزای حقوق',
+                    'اقلام پایه، مزایا و کسورات حقوق',
+                    workspaceBase + '/payroll/components',
+                    ClipboardList,
+                ),
+                shortcut(
+                    'کارکرد پرسنل',
+                    'ورود و مرور کارکرد و حضور پرسنل',
+                    workspaceBase + '/payroll/time-entries',
+                    CalendarDays,
+                ),
+            ];
+
+            if (workspace.canViewPayrollCompensation) {
+                payrollItems.push(
+                    shortcut(
+                        'گزارش حقوق',
+                        'گزارش محاسبات و مبالغ حقوق',
+                        workspaceBase + '/payroll/reports',
+                        BarChart3,
+                    ),
+                    shortcut(
+                        'اصلاحات حقوق',
+                        'بازبینی اصلاحات و تعدیلات حقوق',
+                        workspaceBase + '/payroll/corrections',
+                        Activity,
+                    ),
+                );
+            }
+
+            if (workspace.canManagePayroll && workspace.canViewPayrollCompensation) {
+                payrollItems.push(
+                    shortcut(
+                        'بازنگری قراردادها',
+                        'سوابق و تغییرات قراردادهای پرسنل',
+                        workspaceBase + '/payroll/contract-revisions',
+                        FileText,
+                    ),
+                );
+            }
+
+            groups.push({
+                id: 'payroll',
+                title: 'حقوق و دستمزد',
+                description: 'پرونده پرسنل، قرارداد، کارکرد و پرداخت',
+                items: payrollItems,
+            });
+        }
 
         if (
             workspace.canReadRestaurant &&

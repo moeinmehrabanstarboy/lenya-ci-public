@@ -317,6 +317,18 @@ void test('workspace shortcut catalog includes branch-scoped pages only for the 
     }
     assert.ok(appTopNavigation.includes("'/announcements'"));
     assert.ok(appTopNavigation.includes("'/missions'"));
+    for (const path of [
+        '/payroll',
+        '/payroll/components',
+        '/payroll/time-entries',
+        '/payroll/reports',
+        '/payroll/corrections',
+        '/payroll/contract-revisions',
+        '/loyalty',
+        '/tax-invoices/fiscal-memories',
+    ]) {
+        assert.ok(appTopNavigation.includes(path), `Missing shortcut path: ${path}`);
+    }
 });
 
 void test('workspace sidebar lists only membership-approved workspaces and switches them through the guarded route', () => {

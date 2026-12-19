@@ -380,6 +380,25 @@ class HandleInertiaRequests extends Middleware
                     ),
                 );
 
+                $hasPayrollBranchScope = $hasAnyBranchMembership
+                    || in_array($workspace['role'], ['owner', 'admin'], true);
+                $canReadPayroll = $isBusiness
+                    && ! $isArchived
+                    && $hasPayrollBranchScope
+                    && $permissions->allows($workspace['role'], 'payroll.view', (int) $workspace['id']);
+                $canViewPayrollCompensation = $canReadPayroll
+                    && $permissions->allows($workspace['role'], 'payroll.compensation.view', (int) $workspace['id']);
+                $canManagePayroll = $canReadPayroll
+                    && ! $isReadOnly
+                    && $permissions->allows($workspace['role'], 'payroll.manage', (int) $workspace['id']);
+                $canReadLoyalty = $isBusiness
+                    && ! $isArchived
+                    && $permissions->allows($workspace['role'], 'operations.view', (int) $workspace['id'])
+                    && (
+                        ! $hasAnyBranchMembership
+                        || in_array($workspace['role'], ['owner', 'admin', 'manager'], true)
+                    );
+
                 $workspace['workspaceProfileFamily'] = $profileFamily;
                 $workspace['isArchived'] = $isArchived;
                 $workspace['canRestore'] = $isArchived
@@ -416,6 +435,10 @@ class HandleInertiaRequests extends Middleware
                 $workspace['canWriteManufacturing'] = $isBusiness && ! $isArchived && $canWriteManufacturing && ! $isReadOnly;
                 $workspace['canReadProjects'] = $isBusiness && ! $isArchived && $canReadProjects;
                 $workspace['canWriteProjects'] = $isBusiness && ! $isArchived && $canWriteProjects && ! $isReadOnly;
+                $workspace['canReadPayroll'] = $canReadPayroll;
+                $workspace['canViewPayrollCompensation'] = $canViewPayrollCompensation;
+                $workspace['canManagePayroll'] = $canManagePayroll;
+                $workspace['canReadLoyalty'] = $canReadLoyalty;
                 $workspace['canReadRestaurant'] = ! $isArchived
                     && $moduleIsLicensed('restaurant')
                     && in_array('restaurant', $profileModules, true)
