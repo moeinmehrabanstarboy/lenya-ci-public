@@ -168,6 +168,129 @@ final class ChequeSummaryReadToolTest extends TestCase
         $this->assertArrayNotHasKey('sampled_amount_totals_by_currency', $readerResult);
     }
 
+    public function test_cheque_aging_summary_reuses_branch_scoped_service_and_gates_all_amount_fields(): void
+    {
+        [$owner, $tenant, $workspace, $ownerContext] = $this->createBusinessContext();
+        $branch = app(CreateBranch::class)->execute($workspace, $owner, [
+            'name' => 'شعبه گزارش سررسید',
+            'code' => 'CHQ-AGE',
+            'is_main' => false,
+        ]);
+        $usdAccount = app(CreateFinancialAccount::class)->execute($workspace, $owner, [
+            'name' => 'حساب دلاری گزارش چک',
+            'type' => 'bank',
+            'currency' => 'USD',
+            'branch_id' => $branch->getKey(),
+        ]);
+        $eurAccount = app(CreateFinancialAccount::class)->execute($workspace, $owner, [
+            'name' => 'حساب یورویی گزارش چک',
+            'type' => 'bank',
+            'currency' => 'EUR',
+            'branch_id' => $branch->getKey(),
+        ]);
+
+        $base = [
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $workspace->getKey(),
+            'branch_id' => $branch->getKey(),
+            'cheque_book_id' => null,
+            'payable_id' => null,
+            'receivable_id' => null,
+            'direction' => 'incoming',
+            'bank_name' => 'PRIVATE_AGING_BANK',
+            'party_name' => 'PRIVATE_AGING_PARTY',
+            'exchange_rate' => null,
+            'issue_date' => null,
+            'reference' => 'PRIVATE_AGING_REFERENCE',
+            'note' => 'PRIVATE_AGING_NOTE',
+            'created_by' => $owner->getKey(),
+            'created_at' => now(),
+            'updated_at' => now(),
+        ];
+
+        foreach ([
+            ['cheque_number' => 'PRIVATE-AGING-USD-1', 'financial_account_id' => $usdAccount->getKey(), 'amount' => '100.0000', 'currency' => 'USD', 'due_date' => now()->addDays(3)->toDateString(), 'status' => 'registered', 'idempotency_key' => 'cheque-aging-usd-0001'],
+            ['cheque_number' => 'PRIVATE-AGING-USD-2', 'financial_account_id' => $usdAccount->getKey(), 'amount' => '50.0000', 'currency' => 'USD', 'due_date' => now()->addDays(4)->toDateString(), 'status' => 'deposited', 'idempotency_key' => 'cheque-aging-usd-0002'],
+            ['cheque_number' => 'PRIVATE-AGING-EUR-1', 'financial_account_id' => $eurAccount->getKey(), 'amount' => '75.5000', 'currency' => 'EUR', 'due_date' => now()->addDays(20)->toDateString(), 'status' => 'issued', 'idempotency_key' => 'cheque-aging-eur-0001'],
+            ['cheque_number' => 'PRIVATE-AGING-CLEARED', 'financial_account_id' => $usdAccount->getKey(), 'amount' => '999.0000', 'currency' => 'USD', 'due_date' => now()->addDays(1)->toDateString(), 'status' => 'cleared', 'idempotency_key' => 'cheque-aging-cleared-0001'],
+        ] as $row) {
+            DB::table('financial_cheques')->insert([
+                ...$base,
+                ...$row,
+                'payload_hash' => hash('sha256', $row['idempotency_key']),
+            ]);
+        }
+
+        $keys = array_column(app(ToolRegistry::class)->availableTo($ownerContext), 'key');
+        $this->assertContains('finance.cheques.aging.summary.read', $keys);
+        $ownerResult = app(ToolRegistry::class)->preview(
+            'finance.cheques.aging.summary.read',
+            [],
+            $ownerContext,
+        );
+
+        $this->assertSame($workspace->name, $ownerResult['workspace_name']);
+        $this->assertTrue($ownerResult['financial_details_available']);
+        $this->assertFalse($ownerResult['bucket_rows_truncated']);
+        $this->assertCount(3, $ownerResult['buckets']);
+        $this->assertSame(2, $ownerResult['weighted_maturities_total']);
+        $usdWeighted = collect($ownerResult['weighted_maturities'])->firstWhere('currency', 'USD');
+        $eurWeighted = collect($ownerResult['weighted_maturities'])->firstWhere('currency', 'EUR');
+        $this->assertNotNull($usdWeighted);
+        $this->assertNotNull($eurWeighted);
+        $this->assertSame(2, $usdWeighted['count']);
+        $this->assertSame('150.0000', $usdWeighted['amount_total']);
+        $this->assertSame(3, $usdWeighted['weighted_day_offset']);
+        $this->assertSame(1, $eurWeighted['count']);
+        $this->assertSame('75.5000', $eurWeighted['amount_total']);
+        $this->assertSame(20, $eurWeighted['weighted_day_offset']);
+
+        $ownerJson = json_encode($ownerResult, JSON_THROW_ON_ERROR | JSON_UNESCAPED_UNICODE);
+        foreach (['PRIVATE_AGING_BANK', 'PRIVATE_AGING_PARTY', 'PRIVATE_AGING_REFERENCE', 'PRIVATE_AGING_NOTE', 'PRIVATE-AGING-USD-1'] as $privateValue) {
+            $this->assertStringNotContainsString($privateValue, $ownerJson);
+        }
+
+        $reader = User::factory()->create();
+        $tenant->users()->attach($reader->getKey(), ['role' => 'member']);
+        WorkspaceRole::query()->create([
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $workspace->getKey(),
+            'role_key' => 'cheque-aging-reader',
+            'name' => 'مشاهده‌گر سررسید چک',
+            'permissions' => ['cheques.view'],
+            'created_by' => $owner->getKey(),
+        ]);
+        $workspace->users()->attach($reader->getKey(), [
+            'tenant_id' => $tenant->getKey(),
+            'role' => 'cheque-aging-reader',
+            'status' => 'active',
+        ]);
+        DB::table('branch_memberships')->insert([
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $workspace->getKey(),
+            'branch_id' => $branch->getKey(),
+            'user_id' => $reader->getKey(),
+            'role' => 'employee',
+            'status' => 'active',
+            'is_default' => true,
+            'created_at' => now(),
+            'updated_at' => now(),
+        ]);
+        $readerContext = [...$ownerContext, 'user' => $reader];
+        $readerResult = app(ToolRegistry::class)->preview(
+            'finance.cheques.aging.summary.read',
+            [],
+            $readerContext,
+        );
+
+        $this->assertFalse($readerResult['financial_details_available']);
+        $this->assertSame([], $readerResult['weighted_maturities']);
+        foreach ($readerResult['buckets'] as $bucket) {
+            $this->assertArrayNotHasKey('amount_total', $bucket);
+        }
+        $this->assertFalse($readerResult['bucket_rows_truncated']);
+    }
+
     public function test_member_without_cheque_view_permission_cannot_read_cheque_summary(): void
     {
         [, $tenant, $workspace, $context] = $this->createBusinessContext();

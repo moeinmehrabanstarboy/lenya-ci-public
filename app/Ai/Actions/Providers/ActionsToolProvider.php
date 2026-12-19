@@ -2284,6 +2284,82 @@ final class ActionsToolProvider implements ExecutableAiToolProvider
                 ],
             ],
             [
+                'key' => 'finance.cheques.aging.summary.read',
+                'version' => '1.0.0',
+                'description' => 'Read the complete, branch-scoped cheque ageing report through ChequeManagementService::agingData. Requires cheques.view and inherits its payroll-cheque visibility rules. Returns bounded counts by direction/currency/status/due bucket; bucket amount totals and weighted maturity amounts/dates are included only after a separate finance.view and assigned-branch check. No cheque rows, identities, account details, notes or references are returned.',
+                'operation' => 'read',
+                'permissions' => ['cheques.view'],
+                'scope' => 'workspace',
+                'sensitivity' => 'financial_operational',
+                'requires_approval' => false,
+                'timeout_ms' => 20_000,
+                'rate_limit_per_minute' => 6,
+                'idempotency' => 'not_required',
+                'input_schema' => [
+                    'type' => 'object',
+                    'additionalProperties' => false,
+                    'required' => [],
+                    'properties' => [],
+                ],
+                'output_schema' => [
+                    'type' => 'object',
+                    'additionalProperties' => false,
+                    'required' => [
+                        'workspace_name', 'as_of_date', 'timezone', 'day_count_basis',
+                        'rounding_policy', 'excluded_statuses', 'financial_details_available',
+                        'bucket_rows_total', 'bucket_rows_truncated', 'buckets',
+                        'weighted_maturities_total', 'weighted_maturities_truncated', 'weighted_maturities',
+                    ],
+                    'properties' => [
+                        'workspace_name' => ['type' => 'string', 'maxLength' => 180],
+                        'as_of_date' => ['type' => 'string', 'maxLength' => 10],
+                        'timezone' => ['type' => 'string', 'maxLength' => 80],
+                        'day_count_basis' => ['type' => 'string', 'enum' => ['calendar_days']],
+                        'rounding_policy' => ['type' => 'string', 'maxLength' => 48],
+                        'excluded_statuses' => ['type' => 'array', 'maxItems' => 10, 'items' => ['type' => 'string', 'maxLength' => 24]],
+                        'financial_details_available' => ['type' => 'boolean'],
+                        'bucket_rows_total' => ['type' => 'integer', 'minimum' => 0],
+                        'bucket_rows_truncated' => ['type' => 'boolean'],
+                        'buckets' => [
+                            'type' => 'array',
+                            'maxItems' => 100,
+                            'items' => [
+                                'type' => 'object',
+                                'additionalProperties' => false,
+                                'required' => ['direction', 'currency', 'status', 'bucket', 'count'],
+                                'properties' => [
+                                    'direction' => ['type' => 'string', 'maxLength' => 24],
+                                    'currency' => ['type' => 'string', 'pattern' => '/^[A-Z]{3}$/'],
+                                    'status' => ['type' => 'string', 'maxLength' => 24],
+                                    'bucket' => ['type' => 'string', 'enum' => ['overdue', 'due_today', 'due_7_days', 'due_30_days', 'later']],
+                                    'count' => ['type' => 'integer', 'minimum' => 0],
+                                    'amount_total' => ['type' => 'string', 'maxLength' => 40],
+                                ],
+                            ],
+                        ],
+                        'weighted_maturities_total' => ['type' => 'integer', 'minimum' => 0],
+                        'weighted_maturities_truncated' => ['type' => 'boolean'],
+                        'weighted_maturities' => [
+                            'type' => 'array',
+                            'maxItems' => 50,
+                            'items' => [
+                                'type' => 'object',
+                                'additionalProperties' => false,
+                                'required' => ['direction', 'currency', 'count', 'amount_total', 'weighted_day_offset', 'weighted_date'],
+                                'properties' => [
+                                    'direction' => ['type' => 'string', 'maxLength' => 24],
+                                    'currency' => ['type' => 'string', 'pattern' => '/^[A-Z]{3}$/'],
+                                    'count' => ['type' => 'integer', 'minimum' => 1],
+                                    'amount_total' => ['type' => 'string', 'maxLength' => 40],
+                                    'weighted_day_offset' => ['type' => 'integer'],
+                                    'weighted_date' => ['type' => 'string', 'maxLength' => 10],
+                                ],
+                            ],
+                        ],
+                    ],
+                ],
+            ],
+            [
                 'key' => 'workspace.branch.create',
                 'version' => '1.0.0',
                 'title' => 'ایجاد شعبه جدید',
@@ -3638,6 +3714,7 @@ final class ActionsToolProvider implements ExecutableAiToolProvider
             'workspace.tax.submissions.read' => $this->previewWorkspaceTaxSubmissions($trustedContext),
             'workspace.payroll.runs.read' => $this->previewWorkspacePayrollRuns($trustedContext),
             'finance.cheques.summary.read' => $this->previewFinanceChequeSummary($trustedContext),
+            'finance.cheques.aging.summary.read' => $this->previewFinanceChequeAgingSummary($trustedContext),
             'workspace.payroll.time.entries.summary.read' => $this->previewWorkspacePayrollTimeEntries($trustedContext),
             'workspace.branches.read' => $this->previewWorkspaceBranches($trustedContext),
             'workspace.branch.transfers.read' => $this->previewBranchTransfers($arguments, $trustedContext),
@@ -5766,6 +5843,76 @@ final class ActionsToolProvider implements ExecutableAiToolProvider
     /** @param array<string, mixed> $trustedContext
      * @return array<string, mixed>
      */
+    private function previewFinanceChequeAgingSummary(array $trustedContext): array
+    {
+        [$actor, $tenant, $workspace] = $this->trustedModels($trustedContext);
+        $this->assertCurrentWorkspace($workspace);
+
+        // ChequeManagementService is authoritative for cheques.view, payroll-cheque
+        // visibility and the active branch scope. Its agingData method returns
+        // aggregates only; no cheque-row DTO is passed to the assistant.
+        $data = $this->chequeManagement->agingData((int) $workspace->getKey(), $actor);
+        $financialDetailsAvailable = false;
+
+        try {
+            $this->financialAccountAuthorization->assertCanView($workspace, $tenant, $actor);
+            // Re-resolve the financial branch scope independently. The cheque
+            // service applies the same active branch-membership scope to its sums.
+            $this->financialAccountAuthorization->branchScope($workspace, $tenant, $actor);
+            $financialDetailsAvailable = true;
+        } catch (AuthorizationException) {
+            // cheques.view grants operational counts only; financial sums stay absent.
+        }
+
+        $allBuckets = collect($data['buckets'] ?? []);
+        $bucketRows = $allBuckets->take(100)->map(static function (array $bucket) use ($financialDetailsAvailable): array {
+            $row = [
+                'direction' => mb_substr((string) ($bucket['direction'] ?? ''), 0, 24, 'UTF-8'),
+                'currency' => strtoupper(mb_substr((string) ($bucket['currency'] ?? ''), 0, 3, 'UTF-8')),
+                'status' => mb_substr((string) ($bucket['status'] ?? ''), 0, 24, 'UTF-8'),
+                'bucket' => (string) ($bucket['bucket'] ?? 'later'),
+                'count' => max(0, (int) ($bucket['count'] ?? 0)),
+            ];
+
+            if ($financialDetailsAvailable) {
+                $row['amount_total'] = (string) ($bucket['amount'] ?? '0.0000');
+            }
+
+            return $row;
+        })->values()->all();
+
+        $allWeightedMaturities = collect($data['weightedMaturities'] ?? []);
+        $weightedMaturities = $financialDetailsAvailable
+            ? $allWeightedMaturities->take(50)->map(static fn (array $row): array => [
+                'direction' => mb_substr((string) ($row['direction'] ?? ''), 0, 24, 'UTF-8'),
+                'currency' => strtoupper(mb_substr((string) ($row['currency'] ?? ''), 0, 3, 'UTF-8')),
+                'count' => max(1, (int) ($row['count'] ?? 1)),
+                'amount_total' => (string) ($row['amount'] ?? '0.0000'),
+                'weighted_day_offset' => (int) ($row['weightedDayOffset'] ?? 0),
+                'weighted_date' => mb_substr((string) ($row['weightedDate'] ?? ''), 0, 10, 'UTF-8'),
+            ])->values()->all()
+            : [];
+
+        return [
+            'workspace_name' => mb_substr((string) $workspace->name, 0, 180, 'UTF-8'),
+            'as_of_date' => mb_substr((string) ($data['asOf'] ?? ''), 0, 10, 'UTF-8'),
+            'timezone' => mb_substr((string) data_get($data, 'workspace.timezone', ''), 0, 80, 'UTF-8'),
+            'day_count_basis' => (string) ($data['dayCountBasis'] ?? 'calendar_days'),
+            'rounding_policy' => mb_substr((string) ($data['roundingPolicy'] ?? ''), 0, 48, 'UTF-8'),
+            'excluded_statuses' => array_values(array_map(
+                static fn (mixed $status): string => mb_substr((string) $status, 0, 24, 'UTF-8'),
+                is_array($data['excludedStatuses'] ?? null) ? $data['excludedStatuses'] : [],
+            )),
+            'financial_details_available' => $financialDetailsAvailable,
+            'bucket_rows_total' => $allBuckets->count(),
+            'bucket_rows_truncated' => $allBuckets->count() > count($bucketRows),
+            'buckets' => $bucketRows,
+            'weighted_maturities_total' => $financialDetailsAvailable ? $allWeightedMaturities->count() : 0,
+            'weighted_maturities_truncated' => $financialDetailsAvailable && $allWeightedMaturities->count() > count($weightedMaturities),
+            'weighted_maturities' => $weightedMaturities,
+        ];
+    }
+
     private function previewFinanceChequeSummary(array $trustedContext): array
     {
         [$actor, $tenant, $workspace] = $this->trustedModels($trustedContext);
