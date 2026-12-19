@@ -30,3 +30,11 @@
 - Copy-button behavior in supported browsers and an automated broken-link scan.
 - Exact-head TypeScript, formatter, frontend contracts, production build and MySQL 8.4 results.
 - Owner-side local WAMP smoke test; no local environment validation is claimed from this remote GitHub session.
+
+
+## Additional task-level procedures verified
+
+- Store catalog/inventory: goods vs. services, unit categories and purpose-based conversions, variants, price lists, warehouse/branch scope, inbound/outbound adjustments, opening valuation, warehouse transfers, up-to-100-item stocktakes and order stock reservations/releases.
+- Store purchasing/sales: draft purchase/sale, partial purchase receipts, returns bounded by quantity already received/sold, posting/POS payment, cash-shift open/movements/close and final-state checks.
+- Personal Finance: personal-owner entitlement, separate account types/currencies, immutable ledger reversal, income/expense/transfer entries, budgets, account-linked saving goals, recurring weekly/biweekly/monthly/yearly rules with timezone preview/pause/resume/cancel and reviewed/skipped occurrences, calendar and CSV report.
+- Workspace loyalty: point accrual from posted sales, point value/expiry lots, membership and tier thresholds, active rewards/redemption against draft sales, audience-filtered campaigns and scheduled point expiry.

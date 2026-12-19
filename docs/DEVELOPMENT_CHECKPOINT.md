@@ -1585,3 +1585,18 @@
   - Browser run `50489743253` on older commit `bee4fca` passed, but does not validate the current docs/test changes.
 - No local WAMP build, owner-side browser smoke test or local PHP/Node test is claimed from this remote GitHub session.
 - Next: verify current new HEAD and its browser/SQLite/MySQL/security workflows; inspect the full SQLite static quality output and fix only concrete failures; continue adapter-field and remaining role/entitlement verification; refresh this checkpoint with final outcomes. Preserve branch independence.
+
+
+
+## Lenya Docs — Store, Personal Finance and Loyalty workflow deepening — 2026-12-19
+
+- Follow-up parent: `bbf7227e48753901b3e56d44d3c6f5e9b3188b98`.
+- Source checks: `SharedOperationsController`, `SharedOperationsService`, `StoreCatalogExtensionController`, `routes/operations.php`, `routes/store-catalog.php`, `LoyaltyController`, `LoyaltyService`, `routes/loyalty.php`, Personal Finance controllers/models/services and `entitlement.personal-finance` routes.
+- Expanded `store-catalog-and-inventory.md`: product/service distinction (service cannot track inventory); units and purpose-based conversion; variants; price lists; warehouse/branch scoping; inbound/outbound and opening valuation rules; warehouse transfers; stocktakes (up to 100 items); sales-order stock reservation/release.
+- Expanded `store-purchasing-and-sales.md`: purchase draft/receipt/partial receive and received-quantity return limits; sales draft/final posting/POS payment; returns limited to posted sales and unreturned quantity; cash shift, cash movements and close reconciliation.
+- Expanded `personal-finance.md`: personal-owner entitlement boundary; account kinds and currencies; income/expense/transfer; immutable ledger and reversal workflow; categories, budgets, account-linked saving goals, recurring weekly/biweekly/monthly/yearly schedules with timezone preview and pause/resume/cancel; occurrence review/skip; calendar and CSV reports. The personal dashboard explicitly aggregates owned business spaces where authorized, while keeping currencies separate.
+- Expanded `loyalty-and-growth.md`: workspace-scoped loyalty program; points-per-base-amount, point value and expiry; tiers by points/lifetime spend; party enrollment and status; reward validity/usage/discount controls; points awarded from posted sales and redeemed only on eligible draft sales; audience-filtered draft campaigns, queued awards/cancellation and daily expiry.
+- No application code was changed in this follow-up; only public product-help articles and docs coverage/checkpoint files are updated.
+- Last verified branch HEAD before this follow-up: `bbf7227e48753901b3e56d44d3c6f5e9b3188b98`; development and main were previously observed at `35c9c07de12f441c5ed5af15a55e9e89e87c7479` and `0339f608ea3055254128e7008210a1311838a14d`. Feature branch remains 33 ahead / 89 behind development; no synchronization/integration attempted.
+- Local WAMP/build and manual role/vertical visual verification have not been performed from this remote session.
+- Next: verify current-head browser QA and collect outstanding SQLite/MySQL/security results; then continue remaining role-by-route matrix and approved screenshot/visual QA without merging.
