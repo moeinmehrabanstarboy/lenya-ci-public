@@ -337,9 +337,14 @@ void test('workspace shortcut catalog includes branch-scoped pages only for the 
 void test('global AI and workspace-wide integration pages are correctly grouped and permission-filtered', () => {
     assert.ok(appTopNavigation.includes("'/ai'"));
     assert.match(appTopNavigation, /دستیار هوشمند/);
-    assert.match(appTopNavigation, /if \(workspace\.canUseWorkspaceWideOperations\)/);
+    assert.match(
+        appTopNavigation,
+        /if \(workspace\.canUseWorkspaceWideOperations\)/,
+    );
     for (const path of ['/api-tokens', '/webhooks', '/data-exchange', '/sms']) {
-        assert.ok(appTopNavigation.includes('workspaceBase + ' + "'" + path + "'"));
+        assert.ok(
+            appTopNavigation.includes('workspaceBase + ' + "'" + path + "'"),
+        );
     }
     assert.ok(appTopNavigation.includes("id: 'integrations'"));
     assert.match(appTopNavigation, /title: 'یکپارچه‌سازی‌ها'/);
