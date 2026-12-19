@@ -10,7 +10,9 @@ const settings = read('resources/js/pages/settings/avatar.tsx');
 const settingsCss = read('resources/css/settings-avatar.css');
 const controller = read('app/Http/Controllers/Settings/ProfileController.php');
 const serverCatalog = read('app/Ai/Flame/FlameAvatarCatalog.php');
-const request = read('app/Http/Requests/Settings/FlameAvatarPreferenceRequest.php');
+const request = read(
+    'app/Http/Requests/Settings/FlameAvatarPreferenceRequest.php',
+);
 const migration = read(
     'database/migrations/2026_12_19_021000_add_flame_avatar_figure_to_users.php',
 );
@@ -51,7 +53,9 @@ void test('settings preview and every assistant surface use the same selected ch
 });
 
 void test('opening the chat adds a stronger tinted glass backdrop matched to the panel', () => {
-    const chatCss = read('resources/js/components/ai/assistant-floating-panel.css');
+    const chatCss = read(
+        'resources/js/components/ai/assistant-floating-panel.css',
+    );
     assert.match(chatCss, /backdrop-filter: blur\(28px\) saturate\(148%\)/);
     assert.match(chatCss, /radial-gradient\(ellipse at 88% 76%/);
     assert.match(chatCss, /width: min\(100%, 760px\)/);

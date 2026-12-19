@@ -128,9 +128,10 @@ void test('the bootstrap contract advertises the transient Flame expression stre
     assert.match(bootstrap, /'flame\.expression'/);
 });
 
-
 void test('floating assistant opens as a compact top dock over a softened page with a borderless composer', () => {
-    const styles = read('resources/js/components/ai/assistant-floating-panel.css');
+    const styles = read(
+        'resources/js/components/ai/assistant-floating-panel.css',
+    );
 
     assert.match(styles, /align-items:\s*flex-start/);
     assert.match(styles, /backdrop-filter:\s*blur\(11px\)/);
@@ -141,10 +142,12 @@ void test('floating assistant opens as a compact top dock over a softened page w
     assert.match(styles, /prefers-reduced-motion:\s*reduce/);
 });
 
-
 void test('Visi no longer tracks the pointer and receives gentle autonomous idle gestures', () => {
     assert.match(adapter, /followPointer:\s*false/);
-    assert.match(controller, /idleGestures = \['glance', 'look-away', 'tilt', 'eye-lead', 'soft-nod'\]/);
+    assert.match(
+        controller,
+        /idleGestures = \['glance', 'look-away', 'tilt', 'eye-lead', 'soft-nod'\]/,
+    );
     assert.match(controller, /scheduleIdleMotion\(\)/);
     assert.match(controller, /clearTimeout\(this\.idleMotionTimer\)/);
     assert.match(controller, /visi\.accent\(gesture\)/);
@@ -168,6 +171,9 @@ void test('assistant text is mapped to a distinct safe visual reaction when no e
         assert.ok(state.includes(`gesture: '${gesture}'`));
     }
     assert.match(chat, /latestAssistantMessage\?\.status === 'complete'/);
-    assert.match(chat, /inferFlameExpressionFromText\(latestAssistantMessage\.content/);
+    assert.match(
+        chat,
+        /inferFlameExpressionFromText\(latestAssistantMessage\.content/,
+    );
     assert.match(chat, /latestAssistantMessage\?\.flameExpression \?\?/);
 });
