@@ -416,11 +416,26 @@ class GrowthPlanCatalogAdminTest extends TestCase
                 'stripe_monthly_price_id' => null,
                 'stripe_yearly_price_id' => null,
                 'tax_inclusive' => false,
+                'is_active' => true,
+                'is_published' => true,
+            ])
+            ->assertRedirect(route('admin.growth.plans.index'))
+            ->assertSessionHasErrors('monthly_price_amount');
+
+        $this->actingAs($admin)
+            ->from(route('admin.growth.plans.index'))
+            ->patch(route('admin.growth.plans.commercial.update', $plan), [
+                'monthly_price_amount' => 1_500_000,
+                'yearly_price_amount' => 15_000_000,
+                'price_currency' => 'IRR',
+                'stripe_monthly_price_id' => null,
+                'stripe_yearly_price_id' => null,
+                'tax_inclusive' => false,
                 'is_active' => false,
                 'is_published' => true,
             ])
             ->assertRedirect(route('admin.growth.plans.index'))
-            ->assertSessionHasErrors(['monthly_price_amount', 'is_published']);
+            ->assertSessionHasErrors('is_published');
 
         $this->assertNull($plan->fresh()->price_amount);
     }
