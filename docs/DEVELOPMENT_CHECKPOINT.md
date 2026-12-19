@@ -1766,3 +1766,12 @@
 - Formatter-only corrections have been prepared for the five files. Also corrected a source-contract assertion that still expected a ternary even though the implementation intentionally uses explicit state checks, and moved the type-only status import to the shared Flame status module.
 - New correction commit still needs exact-head CI. No local WAMP/browser/WebGL/microphone validation is claimed.
 - Next: validate the new branch SHA, record exact CI results, and resume the remaining visual and runtime acceptance checklist. Keep the work branch only; no PR, merge, rebase or development/main update.
+
+## Flame Living Avatar — exact Oxfmt correction and parent validation — 2026-12-19
+
+- Feature branch remained independent. Parent for the formatting slice was `23edd7372b22e34673a51fdda986925a826c45bb`; branch is now formatted on `b67b0f3be7fa6b7312d2a58d7934323034b42049`. `development=5025b7206f11cd52b054680de421aea2e1bd0200`; `main=0339f608ea3055254128e7008210a1311838a14d`.
+- Exact parent CI for `23edd73`: SQLite PHPUnit, purchase receipt tests, workflow regression and migration rollback/reapply passed; MySQL 8.4 run `50524322324` passed; dependency security audit `50524322260` passed. Static quality failed only on Oxfmt for four files. Lint had no warnings/errors; frontend contracts and frontend build were skipped, so these checks are not reported as passing.
+- The exact repository formatter was run by temporary feature-only GitHub Actions workflow `flame-visi-branch-formatter` (run `50525040136`): npm ci, pinned `vp fmt` and `vp fmt --check` succeeded. The formatter committed only four formatted Flame files as `b67b0f3be7fa6b7312d2a58d7934323034b42049` on the assigned feature branch.
+- The one-use formatter workflow was removed in the cleanup commit; it did not alter development or main. The new cleaned feature SHA needs its own full push CI before any frontend contracts, TypeScript or build checks are claimed passed.
+- Local Windows/WAMP, browser/WebGL, microphone permission and visual acceptance remain outstanding.
+- Next: check exact-head validation from the cleanup commit; address only evidence-backed failures, then resume Visi expression integration through the existing server-authorized read-only tool provider pipeline. No PR or merge is authorized; development and main stay untouched.
