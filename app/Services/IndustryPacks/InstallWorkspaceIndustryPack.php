@@ -7,6 +7,7 @@ use App\Models\IndustryPackInstallationEvent;
 use App\Models\User;
 use App\Models\Workspace;
 use App\Support\IndustryPacks\IndustryPackManifest;
+use App\Support\IndustryPacks\IndustryPackSettingsSchemaRegistry;
 use App\Support\IndustryPacks\IndustryPackRegistry;
 use App\Support\Tenancy\CurrentTenant;
 use App\Support\Workspaces\WorkspaceAuthorization;
@@ -111,7 +112,9 @@ final class InstallWorkspaceIndustryPack
                     'status' => 'active',
                     'revision' => 1,
                     'enabled_modules' => $enabledModules,
-                    'settings' => [],
+                    'settings' => $manifest->toArray()['settings_schema'] !== null
+                        ? IndustryPackSettingsSchemaRegistry::defaults($manifest->toArray()['settings_schema'])
+                        : [],
                     'installed_at' => now(),
                     'installed_by' => $actor->getKey(),
                     'last_changed_by' => $actor->getKey(),
@@ -329,6 +332,102 @@ final class InstallWorkspaceIndustryPack
         ));
     }
 
+
+    /**
+     * Validate and persist settings through the manifest's server-owned schema.
+     *
+     * @param  array<string,mixed>  $settings
+     */
+    public function configureSettings(
+        Workspace $workspace,
+        User $actor,
+        array $settings,
+    ): IndustryPackInstallation {
+        $tenant = $this->currentTenant->require();
+
+        if ((int) $workspace->tenant_id !== (int) $tenant->getKey()) {
+            throw new AuthorizationException('Workspace does not belong to the active tenant.');
+        }
+
+        return DB::transaction(function () use ($workspace, $actor, $tenant, $settings): IndustryPackInstallation {
+            $lockedWorkspace = Workspace::query()
+                ->where('tenant_id', $tenant->getKey())
+                ->whereKey($workspace->getKey())
+                ->lockForUpdate()
+                ->firstOrFail();
+
+            $this->authorization->assertCanManage(
+                $lockedWorkspace,
+                $tenant,
+                $actor,
+                true,
+            );
+
+            $profile = $this->profileAccess->profile($lockedWorkspace);
+            $manifest = $this->registry->forProfile((string) $profile['id']);
+
+            if (! $manifest->isPlatformCompatible()) {
+                throw ValidationException::withMessages([
+                    'settings' => 'بسته صنفی با نسخه فعلی پلتفرم سازگار نیست.',
+                ]);
+            }
+
+            $schemaId = $manifest->toArray()['settings_schema'];
+
+            if (! is_string($schemaId)) {
+                throw ValidationException::withMessages([
+                    'settings' => 'برای این بسته Schema تنظیمات ثبت نشده است.',
+                ]);
+            }
+
+            $installation = IndustryPackInstallation::query()
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $lockedWorkspace->getKey())
+                ->where('pack_id', $manifest->id())
+                ->where('status', 'active')
+                ->lockForUpdate()
+                ->first();
+
+            if (! $installation) {
+                throw ValidationException::withMessages([
+                    'settings' => 'برای تغییر تنظیمات ابتدا بسته صنفی را فعال کنید.',
+                ]);
+            }
+
+            try {
+                $normalized = IndustryPackSettingsSchemaRegistry::normalize($schemaId, $settings);
+            } catch (\InvalidArgumentException $exception) {
+                throw ValidationException::withMessages([
+                    'settings' => $exception->getMessage(),
+                ]);
+            }
+
+            $currentSettings = $installation->settings
+                ?? IndustryPackSettingsSchemaRegistry::defaults($schemaId);
+
+            if ($currentSettings === $normalized) {
+                return $installation;
+            }
+
+            $fromVersion = $installation->pack_version;
+            $installation->forceFill([
+                'settings' => $normalized,
+                'revision' => (int) $installation->revision + 1,
+                'last_changed_by' => $actor->getKey(),
+            ])->save();
+
+            $this->recordEvent(
+                $installation,
+                $manifest,
+                'settings_updated',
+                $fromVersion,
+                $actor,
+            );
+
+            return $installation->refresh();
+        });
+    }
+
     /**
      * Disable future pack entry points without deleting the installation or its data.
      */
@@ -424,6 +523,7 @@ final class InstallWorkspaceIndustryPack
                 'required_modules' => $manifest->requiredModules(),
                 'enabled_modules' => $installation->enabled_modules
                     ?? [...$manifest->requiredModules(), ...$manifest->optionalModules()],
+                'settings' => $installation->settings ?? [],
                 'capabilities' => $manifest->toArray()['capabilities'],
                 'platform_version' => (string) config('industry-packs.platform_version', '1.0.0'),
                 'minimum_platform_version' => $manifest->toArray()['min_platform_version'],

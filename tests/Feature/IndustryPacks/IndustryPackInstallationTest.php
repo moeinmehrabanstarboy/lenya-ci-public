@@ -261,6 +261,69 @@ final class IndustryPackInstallationTest extends TestCase
         );
     }
 
+
+    public function test_owner_can_update_pack_settings_through_the_server_owned_schema(): void
+    {
+        [$owner] = $this->createOwnerTenant();
+
+        $workspace = app(CreateBusinessWorkspace::class)->execute(
+            $owner,
+            [
+                'name' => 'فروشگاه با تنظیمات گزارش',
+                'workspace_profile' => 'commercial.retail',
+            ],
+            [
+                'name' => 'سازمان فروشگاه با تنظیمات گزارش',
+                'business_type' => 'retail',
+            ],
+        );
+
+        $installer = app(InstallWorkspaceIndustryPack::class);
+        $installation = $workspace->industryPackInstallations()->firstOrFail();
+
+        $this->assertSame('month', $installation->settings['default_period']);
+        $this->assertFalse($installation->settings['compare_previous_period']);
+
+        $updated = $installer->configureSettings($workspace, $owner, [
+            'default_period' => 'quarter',
+            'compare_previous_period' => true,
+        ]);
+
+        $this->assertSame('quarter', $updated->settings['default_period']);
+        $this->assertTrue($updated->settings['compare_previous_period']);
+        $this->assertSame(2, (int) $updated->revision);
+        $this->assertDatabaseHas('industry_pack_installation_events', [
+            'installation_id' => $updated->getKey(),
+            'event_type' => 'settings_updated',
+            'revision' => 2,
+        ]);
+    }
+
+    public function test_pack_settings_reject_unregistered_values_and_unknown_keys(): void
+    {
+        [$owner] = $this->createOwnerTenant();
+
+        $workspace = app(CreateBusinessWorkspace::class)->execute(
+            $owner,
+            [
+                'name' => 'فروشگاه با تنظیمات محدود',
+                'workspace_profile' => 'commercial.retail',
+            ],
+            [
+                'name' => 'سازمان فروشگاه با تنظیمات محدود',
+                'business_type' => 'retail',
+            ],
+        );
+
+        $this->expectException(ValidationException::class);
+
+        app(InstallWorkspaceIndustryPack::class)->configureSettings(
+            $workspace,
+            $owner,
+            ['default_period' => 'year', 'admin_override' => true],
+        );
+    }
+
     public function test_install_is_idempotent_and_disable_preserves_the_installation_history(): void
     {
         [$owner, $tenant] = $this->createOwnerTenant();

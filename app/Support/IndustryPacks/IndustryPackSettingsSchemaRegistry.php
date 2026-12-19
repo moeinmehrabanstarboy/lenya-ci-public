@@ -58,6 +58,51 @@ final class IndustryPackSettingsSchemaRegistry
     }
 
     /**
+     * Return a normalized settings object with all schema defaults.
+     *
+     * @param  array<string,mixed>  $settings
+     * @return array<string,bool|string>
+     */
+    public static function normalize(string $schemaId, array $settings): array
+    {
+        $schema = self::find($schemaId);
+        $fields = $schema['fields'];
+        $unknownKeys = array_diff(array_keys($settings), array_keys($fields));
+
+        if ($unknownKeys !== []) {
+            throw new InvalidArgumentException('Settings contain keys that are not declared in the selected schema.');
+        }
+
+        $normalized = [];
+
+        foreach ($fields as $key => $field) {
+            $value = $settings[$key] ?? $field['default'];
+
+            if ($field['type'] === 'boolean') {
+                if (! is_bool($value)) {
+                    throw new InvalidArgumentException("Setting [{$key}] must be a boolean.");
+                }
+            } elseif ($field['type'] === 'enum') {
+                if (! is_string($value) || ! in_array($value, $field['values'], true)) {
+                    throw new InvalidArgumentException("Setting [{$key}] must use a registered option.");
+                }
+            }
+
+            $normalized[$key] = $value;
+        }
+
+        return $normalized;
+    }
+
+    /**
+     * @return array<string,bool|string>
+     */
+    public static function defaults(string $schemaId): array
+    {
+        return self::normalize($schemaId, []);
+    }
+
+    /**
      * @return list<string>
      */
     public static function ids(): array

@@ -102,6 +102,41 @@ final class IndustryPackRegistryTest extends TestCase
         );
     }
 
+
+    #[Test]
+    public function settings_schema_applies_defaults_and_rejects_unknown_or_invalid_values(): void
+    {
+        $defaults = IndustryPackSettingsSchemaRegistry::defaults('workspace.reporting_preferences');
+
+        $this->assertSame('month', $defaults['default_period']);
+        $this->assertFalse($defaults['compare_previous_period']);
+
+        $this->assertSame(
+            ['default_period' => 'quarter', 'compare_previous_period' => true],
+            IndustryPackSettingsSchemaRegistry::normalize(
+                'workspace.reporting_preferences',
+                ['default_period' => 'quarter', 'compare_previous_period' => true],
+            ),
+        );
+
+        try {
+            IndustryPackSettingsSchemaRegistry::normalize(
+                'workspace.reporting_preferences',
+                ['default_period' => 'year'],
+            );
+            $this->fail('An enum value outside the schema must be rejected.');
+        } catch (InvalidArgumentException) {
+            $this->assertTrue(true);
+        }
+
+        $this->expectException(InvalidArgumentException::class);
+
+        IndustryPackSettingsSchemaRegistry::normalize(
+            'workspace.reporting_preferences',
+            ['unknown_setting' => true],
+        );
+    }
+
     #[Test]
     public function registry_keeps_incompatible_packs_loadable_but_marks_them_unavailable(): void
     {
