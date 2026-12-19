@@ -4,6 +4,7 @@ namespace Tests\Feature\Ai\Actions;
 
 use App\Ai\Actions\ActionLifecycleService;
 use App\Ai\Actions\ActionsContextFactory;
+use App\Ai\Actions\Models\AiActionRun;
 use App\Ai\Actions\ActionsServiceProvider;
 use App\Ai\Actions\Providers\WorkspaceKnowledgeSourceManagementToolProvider;
 use App\Ai\Actions\ToolRegistry;
@@ -148,12 +149,22 @@ final class WorkspaceKnowledgeSourceManagementToolTest extends TestCase
 
         $this->assertSame('pending_approval', $pending['status']);
         $this->assertSame(0, AiKnowledgeSource::query()->count());
-        $previewJson = json_encode($pending['preview'], JSON_THROW_ON_ERROR);
+        $pendingJson = json_encode($pending, JSON_THROW_ON_ERROR);
+        $this->assertStringNotContainsString($content, $pendingJson);
+
+        $actionRun = AiActionRun::query()->where('public_id', $pending['id'])->firstOrFail();
+        $preview = $actionRun->preview;
+        $this->assertIsArray($preview);
+        $previewJson = json_encode($preview, JSON_THROW_ON_ERROR);
         $this->assertStringNotContainsString($content, $previewJson);
         $this->assertStringContainsString('Warehouse receiving policy', $previewJson);
-        $this->assertSame((string) $workspace->name, $pending['preview']['workspace_name']);
-        $this->assertSame(mb_strlen($content, 'UTF-8'), $pending['preview']['character_count']);
-        $this->assertSame(strlen($content), $pending['preview']['byte_count']);
+        $this->assertSame((string) $workspace->name, $preview['workspace_name']);
+        $this->assertSame(mb_strlen($content, 'UTF-8'), $preview['character_count']);
+        $this->assertSame(strlen($content), $preview['byte_count']);
+
+        $rawArguments = (string) $actionRun->getRawOriginal('arguments');
+        $this->assertStringNotContainsString($content, $rawArguments);
+        $this->assertSame($content, $actionRun->arguments['content']);
 
         $approval = $this->ownerActionContext($owner, $tenant, $workspace, $pending['id']);
         $actions->approve($pending['id'], $pending['snapshot_hash'], $approval);
