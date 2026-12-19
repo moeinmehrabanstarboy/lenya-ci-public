@@ -280,7 +280,7 @@ void test('workspace sidebar lists only membership-approved workspaces and switc
     assert.match(workspaceNavigation, /lenya-workspace-access-section/);
     assert.match(
         workspaceNavigation,
-        /aria-current=\{selected \? 'page' : undefined\}/,
+        /aria-current=\{\s*selected \? 'page' : undefined\s*\}/,
     );
     assert.match(workspaceNavigation, /aria-pressed=\{selected\}/);
     assert.match(workspaceNavigation, /router\.post\(/);
