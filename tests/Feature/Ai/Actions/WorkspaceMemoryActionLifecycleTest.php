@@ -331,7 +331,7 @@ final class WorkspaceMemoryActionLifecycleTest extends TestCase
             'workspace_id' => (int) $workspace->getKey(),
             'conversation_tenant_id' => (int) $tenant->getKey(),
             'conversation_workspace_id' => (int) $workspace->getKey(),
-            'conversation_id' => (int) $conversation->getKey(),
+            'conversation_id' => (string) $conversation->getKey(),
             'conversation_scope' => 'workspace',
             'user' => $user,
             'tenant' => $tenant,
