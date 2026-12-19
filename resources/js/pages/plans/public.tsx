@@ -124,8 +124,10 @@ export default function PublicPlans({
 }: Props) {
     const [billingInterval, setBillingInterval] =
         useState<BillingInterval>('month');
-    const startMonthly =
-        plans.find((plan) => plan.code === 'start')?.monthlyPriceAmount ?? null;
+    const startPlan = plans.find((plan) => plan.code === 'start');
+    const startMonthly = startPlan
+        ? getMonthlyEquivalent(startPlan, billingInterval)
+        : null;
     const maxAnnualDiscount = plans.reduce(
         (maximum, plan) =>
             Math.max(
@@ -404,13 +406,15 @@ export default function PublicPlans({
                                         : null;
                                 const workspaceCount =
                                     plan.businessWorkspaceLimit ?? 0;
+                                const selectedMonthlyPrice =
+                                    getMonthlyEquivalent(plan, billingInterval);
                                 const perWorkspaceMonthly =
                                     !isPersonal &&
                                     !isEnterprise &&
-                                    plan.monthlyPriceAmount !== null &&
+                                    selectedMonthlyPrice !== null &&
                                     workspaceCount > 0
                                         ? Math.round(
-                                              plan.monthlyPriceAmount /
+                                              selectedMonthlyPrice /
                                                   workspaceCount,
                                           )
                                         : null;
@@ -468,13 +472,20 @@ export default function PublicPlans({
                                         ? plan.businessWorkspaceLimit -
                                           previousPlan.businessWorkspaceLimit
                                         : null;
+                                const previousTierMonthlyEquivalent =
+                                    previousPlan !== null
+                                        ? getMonthlyEquivalent(
+                                              previousPlan,
+                                              billingInterval,
+                                          )
+                                        : null;
                                 const previousWorkspaceMonthly =
                                     previousPlan !== null &&
-                                    previousPlan.monthlyPriceAmount !== null &&
+                                    previousTierMonthlyEquivalent !== null &&
                                     previousPlan.businessWorkspaceLimit !==
                                         null &&
                                     previousPlan.businessWorkspaceLimit > 0
-                                        ? previousPlan.monthlyPriceAmount /
+                                        ? previousTierMonthlyEquivalent /
                                           previousPlan.businessWorkspaceLimit
                                         : null;
                                 const workspaceAdvantageFromPrevious =
@@ -625,8 +636,10 @@ export default function PublicPlans({
                                                                     فضا
                                                                 </p>
                                                             )}
-                                                        {workspaceAdvantageFromPrevious !==
-                                                            null &&
+                                                        {previousPlan?.code !==
+                                                            'start' &&
+                                                            workspaceAdvantageFromPrevious !==
+                                                                null &&
                                                             workspaceAdvantageFromPrevious >
                                                                 0 && (
                                                                 <p className="mt-1 font-semibold text-emerald-700 dark:text-emerald-300">
