@@ -301,3 +301,10 @@
 - Re-run route inventory and dependency audit on the same resulting head.
 - If any check fails, fix the source, update this checkpoint, and rerun against the new exact head.
 - Do not merge or rebase. Final readiness means all exact-head checks pass and the three shared paths remain conflict-reviewed; branch integration still requires the user's explicit decision.
+
+
+## Exact-head CI trigger note
+
+- The formatter commit was followed by a documentation-only Checkpoint commit. The tests workflow path filter excludes documentation-only pushes, so that SHA did not receive a new test run.
+- Added a comment-only workflow note to \`.github/workflows/tests.yml\` to trigger the full exact-head CI on this final formatter output. No workflow conditions, permissions, commands, secrets, or job behavior were changed.
+- Current pre-trigger code head was \`a3df502b661b01eafd2be7a2f395a80e5273291e\`; latest docs checkpoint head was \`d60b5bef92a750ff2050152e98ac9ec7c027aa01\`. This commit advances only the workflow comment and Checkpoint.
