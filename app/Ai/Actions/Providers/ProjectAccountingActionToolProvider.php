@@ -217,7 +217,7 @@ final class ProjectAccountingActionToolProvider implements ExecutableAiToolProvi
                 'projects.stage.create' => 'stage',
                 default => 'contract',
             },
-            'status' => in_array($toolKey, ['projects.stage.create', 'projects.contract.draft.create'], true) ? 'draft_created' : 'created',
+            'status' => in_array($toolKey, ['projects.wbs.revision.create', 'projects.stage.create', 'projects.contract.draft.create'], true) ? 'draft_created' : 'created',
         ];
     }
 
