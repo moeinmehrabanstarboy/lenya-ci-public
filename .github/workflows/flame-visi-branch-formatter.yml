@@ -5,6 +5,13 @@ on:
         branches:
             - feature/flame-living-avatar-visi
         paths:
+            - 'app/Ai/Core/Gateway/ChatGateway.php'
+            - 'app/Ai/Core/Orchestration/Orchestrator.php'
+            - 'app/Ai/Flame/FlameExpressionToolProvider.php'
+            - 'app/Providers/AiServiceProvider.php'
+            - 'tests/Feature/Ai/CoreChatApiTest.php'
+            - 'tests/Unit/Ai/AiExtensionRegistryTest.php'
+            - 'tests/Unit/Ai/FlameExpressionToolProviderTest.php'
             - 'resources/js/components/ai/assistant-host.tsx'
             - 'resources/js/components/ai/assistant-floating-panel.tsx'
             - 'resources/js/components/ai/assistant-chat.tsx'
@@ -27,7 +34,7 @@ concurrency:
 jobs:
     format:
         runs-on: ubuntu-latest
-        timeout-minutes: 8
+        timeout-minutes: 12
 
         steps:
             - name: Checkout the assigned feature branch
@@ -35,21 +42,40 @@ jobs:
               with:
                   fetch-depth: 0
 
+            - name: Setup PHP
+              uses: shivammathur/setup-php@eb7c497e18156a6bbabfef1d3a82760b9eda3962 # v2
+              with:
+                  php-version: '8.4'
+                  tools: composer:v2
+                  coverage: none
+
             - name: Setup Node
               uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
               with:
                   node-version: '22'
                   cache: npm
 
+            - name: Install locked PHP dependencies
+              run: composer install --no-interaction --prefer-dist
+
             - name: Install locked frontend dependencies
               run: npm ci
 
-            - name: Apply the repository's pinned Oxfmt
+            - name: Apply the repository's pinned Pint and Oxfmt
               shell: bash
               run: |
                   set -euo pipefail
 
-                  files=(
+                  php_files=(
+                      app/Ai/Core/Gateway/ChatGateway.php
+                      app/Ai/Core/Orchestration/Orchestrator.php
+                      app/Ai/Flame/FlameExpressionToolProvider.php
+                      app/Providers/AiServiceProvider.php
+                      tests/Feature/Ai/CoreChatApiTest.php
+                      tests/Unit/Ai/AiExtensionRegistryTest.php
+                      tests/Unit/Ai/FlameExpressionToolProviderTest.php
+                  )
+                  frontend_files=(
                       resources/js/components/ai/assistant-host.tsx
                       resources/js/components/ai/assistant-floating-panel.tsx
                       resources/js/components/ai/assistant-chat.tsx
@@ -62,16 +88,18 @@ jobs:
                       tests/Frontend/AI/flame-assistant-contract.test.mjs
                   )
 
-                  ./node_modules/.bin/vp fmt "${files[@]}"
-                  ./node_modules/.bin/vp fmt --check "${files[@]}"
+                  ./vendor/bin/pint --parallel "${php_files[@]}"
+                  ./vendor/bin/pint --parallel --test "${php_files[@]}"
+                  ./node_modules/.bin/vp fmt "${frontend_files[@]}"
+                  ./node_modules/.bin/vp fmt --check "${frontend_files[@]}"
 
-                  if git diff --quiet -- "${files[@]}"; then
-                      echo "The assigned Flame Visi files already match Oxfmt."
+                  if git diff --quiet -- "${php_files[@]}" "${frontend_files[@]}"; then
+                      echo "The assigned Flame Visi files already match Pint and Oxfmt."
                       exit 0
                   fi
 
                   git config user.name "github-actions[bot]"
                   git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-                  git add -- "${files[@]}"
-                  git commit -m "style(ai): apply pinned Oxfmt to Flame Visi integration"
+                  git add -- "${php_files[@]}" "${frontend_files[@]}"
+                  git commit -m "style(ai): apply pinned Pint and Oxfmt to Flame Visi"
                   git push origin HEAD:refs/heads/feature/flame-living-avatar-visi
