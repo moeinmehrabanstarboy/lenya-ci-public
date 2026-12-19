@@ -3,6 +3,7 @@
 namespace App\Support\Workspaces;
 
 use App\Models\Workspace;
+use App\Support\IndustryPacks\IndustryPackRegistry;
 use App\Services\Subscriptions\EntitlementService;
 use App\Support\Tenancy\CurrentTenant;
 use Illuminate\Auth\Access\AuthorizationException;
@@ -14,6 +15,7 @@ final class WorkspaceProfileAccess
     public function __construct(
         private readonly CurrentTenant $currentTenant,
         private readonly EntitlementService $entitlements,
+        private readonly IndustryPackRegistry $industryPacks,
     ) {}
 
     /**
@@ -49,8 +51,9 @@ final class WorkspaceProfileAccess
     public function assertFamily(Workspace $workspace, string $family): void
     {
         $profile = $this->profile($workspace);
+        $manifest = $this->industryPacks->forProfile((string) $profile['id']);
 
-        if (($profile['family'] ?? null) !== $family) {
+        if ($manifest->family() !== $family) {
             throw new AuthorizationException(
                 'The selected workspace profile does not support this activity family.'
             );
@@ -109,7 +112,13 @@ final class WorkspaceProfileAccess
     {
         $profile = $this->profile($workspace);
 
-        if (! in_array($module, $profile['modules'] ?? [], true)) {
+        $manifest = $this->industryPacks->forProfile((string) $profile['id']);
+        $manifestModules = [
+            ...$manifest->requiredModules(),
+            ...($manifest->toArray()['optional_modules'] ?? []),
+        ];
+
+        if (! in_array($module, $manifestModules, true)) {
             throw new AuthorizationException(
                 'The selected workspace profile does not support this module.'
             );
