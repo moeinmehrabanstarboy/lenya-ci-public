@@ -5548,7 +5548,7 @@ final class ActionsToolProvider implements ExecutableAiToolProvider
                     ])
                     ->keyBy('id');
             }
-        } catch (\\Illuminate\\Auth\\Access\\AuthorizationException) {
+        } catch (AuthorizationException) {
             // payroll.view remains enough for operational run status, not amounts.
         }
 
