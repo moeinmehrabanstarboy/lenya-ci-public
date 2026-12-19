@@ -90,7 +90,6 @@ const eventLabel: Record<string, string> = {
     disabled: 'غیرفعال شد',
     configured: 'ماژول‌های اختیاری تغییر کرد',
     settings_updated: 'تنظیمات بسته تغییر کرد',
-    settings_updated: 'تنظیمات بسته تغییر کرد',
 };
 
 export default function WorkspaceIndustryPackIndex({
