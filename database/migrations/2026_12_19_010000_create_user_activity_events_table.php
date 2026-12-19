@@ -1,11 +1,25 @@
 <?php
 
+use Carbon\CarbonImmutable;
+use DateTimeZone;
 use Illuminate\Database\Migrations\Migration;
 use Illuminate\Database\Schema\Blueprint;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
 
 return new class extends Migration
 {
+    /**
+     * @var list<string>
+     */
+    private const NON_ACTIVITY_EVENT_KEYS = [
+        'tenant.switched',
+        'workspace.invitation.delivery_failed',
+        'workspace.ownership_transfer.expired',
+        'subscription.expired',
+        'projects.document.integrity_failed',
+    ];
+
     public function up(): void
     {
         Schema::table('users', function (Blueprint $table): void {
@@ -30,6 +44,8 @@ return new class extends Migration
             $table->index(['user_id', 'activity_date', 'id'], 'user_activity_user_day_idx');
             $table->index(['user_id', 'event_key', 'activity_date'], 'user_activity_user_type_day_idx');
         });
+
+        $this->backfillHistoricalEvents();
     }
 
     public function down(): void
@@ -39,5 +55,83 @@ return new class extends Migration
         Schema::table('users', function (Blueprint $table): void {
             $table->dropColumn('activity_timezone');
         });
+    }
+
+    private function backfillHistoricalEvents(): void
+    {
+        $defaultTimezone = $this->resolveTimezone(
+            (string) config('app.timezone', 'UTC'),
+            'UTC',
+        );
+
+        DB::table('audit_events as audit')
+            ->join('users as actor', 'actor.id', '=', 'audit.actor_user_id')
+            ->whereNotNull('audit.actor_user_id')
+            ->whereNotIn('audit.event_key', self::NON_ACTIVITY_EVENT_KEYS)
+            ->select([
+                'audit.id as source_audit_event_id',
+                'audit.actor_user_id as user_id',
+                'audit.event_key',
+                'audit.subject_type',
+                'audit.subject_id',
+                'audit.occurred_at',
+                'actor.activity_timezone',
+            ])
+            ->orderBy('audit.id')
+            ->chunkById(500, function ($events) use ($defaultTimezone): void {
+                $rows = [];
+
+                foreach ($events as $event) {
+                    $timezone = $this->resolveTimezone(
+                        $event->activity_timezone,
+                        $defaultTimezone,
+                    );
+                    $instant = CarbonImmutable::parse(
+                        (string) $event->occurred_at,
+                        $defaultTimezone,
+                    )->utc();
+
+                    $dedupeKey = hash('sha256', implode('|', [
+                        (string) $event->user_id,
+                        (string) $event->event_key,
+                        (string) $event->subject_type,
+                        (string) $event->subject_id,
+                        $instant->format('Y-m-d H:i:s'),
+                    ]));
+
+                    $rows[] = [
+                        'user_id' => (int) $event->user_id,
+                        'source_audit_event_id' => (int) $event->source_audit_event_id,
+                        'event_key' => (string) $event->event_key,
+                        'timezone' => $timezone,
+                        'activity_date' => $instant->setTimezone($timezone)->toDateString(),
+                        'occurred_at' => $instant->format('Y-m-d H:i:s'),
+                        'dedupe_key' => $dedupeKey,
+                        'created_at' => $instant->format('Y-m-d H:i:s'),
+                        'updated_at' => $instant->format('Y-m-d H:i:s'),
+                    ];
+                }
+
+                if ($rows !== []) {
+                    DB::table('user_activity_events')->insertOrIgnore($rows);
+                }
+            }, 'audit.id', 'source_audit_event_id');
+    }
+
+    private function resolveTimezone(?string $timezone, string $fallback): string
+    {
+        foreach ([$timezone, $fallback, 'UTC'] as $candidate) {
+            if (! is_string($candidate) || $candidate === '') {
+                continue;
+            }
+
+            try {
+                return (new DateTimeZone($candidate))->getName();
+            } catch (\Exception) {
+                // Use the next safe IANA timezone candidate.
+            }
+        }
+
+        return 'UTC';
     }
 };

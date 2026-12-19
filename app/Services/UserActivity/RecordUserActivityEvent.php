@@ -22,7 +22,6 @@ final class RecordUserActivityEvent
         'workspace.invitation.delivery_failed',
         'workspace.ownership_transfer.expired',
         'subscription.expired',
-        'subscription.canceled',
         'projects.document.integrity_failed',
     ];
 
