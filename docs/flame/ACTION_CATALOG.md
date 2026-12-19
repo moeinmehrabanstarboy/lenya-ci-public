@@ -7,7 +7,7 @@
 
 ## Model-facing catalog and context limits
 
-- The model-facing catalog is permission/profile filtered by the current conversation and now allows up to 192 tool definitions / 192,000 bytes by default, above the current 169-key source inventory. The registry logs a notice with included/omitted counts if a configured limit is exceeded. Hosts with explicit AI_MAX_TOOL_DEFINITIONS or AI_MAX_TOOL_DEFINITIONS_BYTES values must raise them to at least these values so registered tools are not silently omitted.
+- The model-facing catalog is permission/profile filtered by the current conversation and now allows up to 192 tool definitions / 192,000 bytes by default, while the provider source inventory contains 202 unique keys; the registry logs included/omitted counts because a conversation may not receive every key. The registry logs included/omitted counts when the definition or byte limit is reached. Do not raise limits without measuring model context and latency.
 - The sequential orchestration budget is five distinct read-only calls per turn. The model is instructed to issue one tool call per model response and wait for its result before selecting another.
 - The bounded write-planning budget is up to three independent action previews per turn (`AI_MAX_WRITE_PREVIEWS`). Every preview remains pending and requires its own explicit approval; dependent steps must wait for the preceding action to be approved/executed. A preview is never execution.
 - Current registered tool definitions are the source of truth for the capabilities the model may invoke. No unrestricted route, SQL, shell or arbitrary URL executor is added.
@@ -18,7 +18,7 @@
 This catalog records the tool definitions found in the current provider source files. A tool is made available per conversation only after its provider evaluates the trusted conversation context, Workspace membership, role, profile and permissions. The static key count is not the same as the number of tools visible to every user.
 
 - `ActionsToolProvider`: **56** definitions (43 read, 13 approval-gated writes).
-- `VerticalOperationsActionToolProvider`: **39** approval-gated profile-scoped workflow writes.
+- `VerticalOperationsActionToolProvider`: **40** approval-gated profile-scoped workflow writes.
 - `SharedOperationsActionToolProvider`: **22** approval-gated Workspace operations writes.
 - `ProjectAccountingActionToolProvider`: **14** approval-gated project/accounting writes.
 - `ManufacturingActionToolProvider`: **12** approval-gated manufacturing writes.
@@ -28,9 +28,9 @@ This catalog records the tool definitions found in the current provider source f
 - `WorkspaceSubscriptionReadToolProvider`: **2** owner-only read definitions.
 - `WorkspaceCostCenterToolProvider`: **3** definitions (1 read, 2 approval-gated writes).
 - `WorkflowSequenceToolProvider`: **1** approval-gated sequence-planning write.
-- Other read-only providers: VerticalOperationsReadToolProvider **14** (3 module summaries and 11 availability/report/record reads); PersonalFinancePageReadToolProvider **6**; PersonalFinanceReadToolProvider **1**; WorkspaceLedgerReadToolProvider **2**; WorkspaceFinancialDocumentsReadToolProvider **2**; WorkspaceInvitationSummaryReadToolProvider **1**; WorkspaceOwnershipTransferSummaryReadToolProvider **1**; WorkspaceDataExchangeStatusReadToolProvider **1**; WorkspaceWebhookStatusReadToolProvider **1**; WorkspaceSmsStatusReadToolProvider **1**; WorkspaceApiTokenStatusReadToolProvider **1**; LoyaltyReadToolProvider **1**; GrowthPlatformAdminToolProvider **1**.
+- Other read-only providers: VerticalOperationsReadToolProvider **15** (3 module summaries and 12 availability/report/record/setting reads); PersonalFinancePageReadToolProvider **6**; PersonalFinanceReadToolProvider **1**; WorkspaceLedgerReadToolProvider **2**; WorkspaceFinancialDocumentsReadToolProvider **2**; WorkspaceInvitationSummaryReadToolProvider **1**; WorkspaceOwnershipTransferSummaryReadToolProvider **1**; WorkspaceDataExchangeStatusReadToolProvider **1**; WorkspaceWebhookStatusReadToolProvider **1**; WorkspaceSmsStatusReadToolProvider **1**; WorkspaceApiTokenStatusReadToolProvider **1**; LoyaltyReadToolProvider **1**; GrowthPlatformAdminToolProvider **1**.
 - Core non-business helpers: FormsToolProvider **1** temporary form-draft tool and NavigationToolProvider **1** authorized page-navigation tool.
-- **Current source inventory: 200 unique keys across 26 tagged providers — 88 read-only tools, 110 approval-gated business-write definitions, 1 temporary form-draft tool and 1 authorized navigation tool.** This is a source-level count, not the number visible in one conversation. Every provider still filters by authenticated context, Tenant/Workspace membership, role, profile, branch and permission. The default `AiExtensionRegistry` catalog limit remains 192 definitions / 192,000 bytes; it logs included/omitted counts if a particular conversation exceeds either bound. Keep this distinction explicit; do not claim that all 200 keys are simultaneously available to one user.
+- **Current source inventory: 202 unique keys across 26 tagged providers — 89 read-only tools, 111 approval-gated business-write definitions, 1 temporary form-draft tool and 1 authorized navigation tool.** This is a source-level count, not the number visible in one conversation. Every provider still filters by authenticated context, Tenant/Workspace membership, role, profile, branch and permission. The default `AiExtensionRegistry` catalog limit remains 192 definitions / 192,000 bytes; it logs included/omitted counts if a particular conversation exceeds either bound. Keep this distinction explicit; do not claim that all 202 keys are simultaneously available to one user.
 - `ToolRegistry` is the validated lifecycle registry for executable tools. `AiExtensionRegistry` supplies the broader model-facing catalog, including read-only, navigation and form-draft providers. They serve different parts of the runtime and should not be treated as interchangeable.
 
 ## Workspace ActionProvider definitions
@@ -912,3 +912,12 @@ The existing `hospitality.reports.read` now returns currency-separated gross rec
 - The query is scoped by Tenant and Workspace and exposes only status counts plus the Workspace display name. Sender/recipient names, email addresses, user IDs, transfer IDs and individual transfer data are excluded.
 - This is strictly read-only. Requesting, accepting, declining and cancelling an ownership transfer remain user-controlled and retain password confirmation and recipient verification.
 - Regression tests cover state aggregation, pending expiry, Tenant/Workspace isolation, owner-only visibility and field minimization.
+
+## Restaurant ingredient-inventory warehouse configuration
+
+| Tool key | Domain method | Permission | Approval | Boundary |
+|---|---|---|---|---|
+| `restaurant.inventory.settings.read` | `RestaurantService::pageData` → `restaurantInventoryPageData` | `restaurant.manage` | No | Reads the exact active branch's default raw-material warehouse name, setting revision and up to 50 active branch warehouse selectors. Internal selectors are model-only; stock quantities, product balances and valuation are not returned. |
+| `restaurant.inventory.warehouse.set` | `RestaurantService::setInventoryWarehouse` | `restaurant.manage` | Required | Sets the active branch's default raw-material warehouse only. Requires an exact branch warehouse selector and setting revision; the service locks the branch/setting/warehouse, verifies the warehouse belongs to that branch, increments revision and records idempotency, configuration event and audit. It does not move stock or alter quantities. |
+
+The change follows the normal Preview → explicit Approval → snapshot revalidation → Execute lifecycle. An outdated setting revision or a warehouse from another branch is rejected. Inventory quantities, valuations, product balances, stock transfers and stock adjustments are not part of this action.
