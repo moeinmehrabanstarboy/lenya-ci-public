@@ -254,3 +254,14 @@ Commit the prepared changes only to feature/flame-living-avatar-visi. Then fetch
 - Updated `tests/Frontend/AI/flame-living-avatar-contract.test.mjs` to accept whitespace/newlines between the same five documented idle gestures. No application behavior changed.
 - Parent exact head `4685eb57767a80d005214855dd2c18fe76a43fcf`: security run `50556131215` SUCCESS; tests run `50556131209` pending; MySQL run `50556131236` active at last poll. The avatar contract files' repository Oxfmt formatting was independently verified by successful formatter run `50555992813`; its one-use workflow was removed before this follow-up.
 - Next: trigger and verify tests, security and MySQL on the corrected exact SHA; confirm all frontend contracts, TypeScript and Vite build. Owner-side Windows/WAMP/WebGL browser review remains outstanding. Keep this feature branch separate; development/main remain untouched and no merge is authorized.
+
+
+## Current validation snapshot after expression-contract fix — 2026-12-19
+
+- Latest application/test implementation: `1a0065e06a1a4402a644dae47e29fa4032c90528`. This changes only the whitespace-tolerant idle-gesture test assertion and checkpoint notes; Visi runtime behavior is unchanged from the reviewed implementation.
+- Previous exact test run `50555729273` (parent `a4120f8`) passed SQLite PHPUnit, receipt integrity, workflow regression, SQLite migration rollback/reapply, static quality and OpenAPI lint. Its frontend suite reported 504/505 passing; the one failure was the overly strict single-line `idleGestures` source regex. The Vite build was skipped because of that test failure. The regex is now whitespace/newline tolerant and must be revalidated.
+- Exact current SHA CI: security audit `50556306931` SUCCESS; tests run `50556306926` pending; MySQL 8.4 run `50556307029` in progress (container initialization at last poll). These states refer to `1a0065e`, not a parent commit.
+- Formatter run `50555992813` SUCCESS. It used the locked repository formatter to format and verify both avatar contract files, then its one-use workflow was removed in cleanup commit `1bba63861a496cf9abe7918ae4f22b18fa76082a`. No temporary formatter workflow remains in the feature branch.
+- Latest observed independent refs: `development=985b348a9cfa3c1fa656ba55b9e748d55708f851`; `main=0339f608ea3055254128e7008210a1311838a14d`. Neither was modified; no merge, rebase or synchronization was performed.
+- Owner-side Windows/WAMP/WebGL browser review remains outstanding. Do not claim user-local installation or browser validation.
+- Next: verify current SHA `1a0065e` frontend contracts, TypeScript, Vite build, security and MySQL. If all pass, record exact IDs and hand off the feature branch for local acceptance. Keep development/main untouched; no PR or merge without explicit owner approval.
