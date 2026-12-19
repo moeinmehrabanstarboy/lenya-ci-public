@@ -13,6 +13,16 @@ use Throwable;
 
 final class TenantStorageQuotaService
 {
+    private const DEFAULT_PLAN_QUOTAS = [
+        'personal' => 200 * 1024 * 1024,
+        'start' => 300 * 1024 * 1024,
+        'growth_3' => 500 * 1024 * 1024,
+        'professional' => 1024 * 1024 * 1024,
+        'enterprise' => null,
+        'business' => 300 * 1024 * 1024,
+        'growth' => 500 * 1024 * 1024,
+    ];
+
     private const SOURCE_TYPES = [
         'ai_knowledge_source',
         'data_import',
@@ -26,11 +36,19 @@ final class TenantStorageQuotaService
             return null;
         }
 
-        $bytes = DB::table('plan_storage_quotas')
+        $quota = DB::table('plan_storage_quotas')
             ->where('plan_id', $plan->getKey())
-            ->value('quota_bytes');
+            ->first(['quota_bytes']);
 
-        return $bytes === null ? null : max(0, (int) $bytes);
+        if ($quota !== null) {
+            return $quota->quota_bytes === null ? null : max(0, (int) $quota->quota_bytes);
+        }
+
+        // Plans can be provisioned by seeders after the quota migration has run.
+        // Keep canonical tiers usable even when an older/custom seeder omitted the row.
+        return array_key_exists($plan->code, self::DEFAULT_PLAN_QUOTAS)
+            ? self::DEFAULT_PLAN_QUOTAS[$plan->code]
+            : null;
     }
 
     public function quotaBytesForTenant(int $tenantId, ?Plan $plan): ?int
