@@ -227,6 +227,153 @@ final class WorkspaceKnowledgeSourceManagementToolTest extends TestCase
         }
     }
 
+    public function test_manager_can_replace_existing_text_source_only_after_exact_revision_approval(): void
+    {
+        [$owner, $tenant, $workspace, $context] = $this->createWorkspaceContext();
+        $oldContent = 'Old receiving instruction: keep the original purchase order with the delivery.';
+        $newContent = 'New receiving instruction: match every delivered item to the approved purchase order before storage.';
+
+        $manager = app(KnowledgeSourceManager::class);
+        $source = $manager->ingest(
+            $owner,
+            UploadedFile::fake()->createWithContent('receiving-policy.txt', $oldContent),
+            'Receiving policy',
+            true,
+        );
+        $sourceId = (int) $source->getKey();
+        $oldStoragePath = (string) $source->storage_path;
+        $oldChecksum = (string) $source->checksum;
+        $oldChunkIds = AiKnowledgeChunk::query()->where('source_id', $sourceId)->pluck('id')->all();
+        $this->assertNotEmpty($oldChunkIds);
+
+        $revisionSource = $manager->findForManagement($owner, $sourceId);
+        $arguments = [
+            'source_id' => $sourceId,
+            'expected_updated_at' => $revisionSource->updated_at->toISOString(),
+            'expected_revision' => $manager->managementRevision($revisionSource),
+            'content' => $newContent,
+            'confirm_replace' => true,
+        ];
+
+        $registry = app(ToolRegistry::class);
+        $keys = array_column($registry->availableTo($context), 'key');
+        $this->assertContains('workspace.knowledge.source.replace_text', $keys);
+
+        $actions = app(ActionLifecycleService::class);
+        $pending = $actions->createForChat('workspace.knowledge.source.replace_text', $arguments, $context);
+        $this->assertSame('pending_approval', $pending['status']);
+        $this->assertStringContainsString('Receiving policy', $pending['summary']);
+        $this->assertStringNotContainsString($newContent, json_encode($pending, JSON_THROW_ON_ERROR));
+
+        $actionRun = AiActionRun::query()->where('public_id', $pending['id'])->firstOrFail();
+        $preview = $actionRun->preview;
+        $this->assertIsArray($preview);
+        $previewJson = json_encode($preview, JSON_THROW_ON_ERROR);
+        $this->assertStringContainsString('Receiving policy', $previewJson);
+        $this->assertStringNotContainsString($newContent, $previewJson);
+        $this->assertSame($sourceId, $preview['source_id']);
+        $this->assertSame(mb_strlen($newContent, 'UTF-8'), $preview['character_count']);
+        $this->assertSame(strlen($newContent), $preview['byte_count']);
+        $this->assertStringNotContainsString($newContent, (string) $actionRun->getRawOriginal('arguments'));
+        $this->assertSame($newContent, $actionRun->arguments['content']);
+
+        // A pending preview cannot alter the current searchable version.
+        $this->assertSame($oldChecksum, $source->fresh()->checksum);
+        Storage::disk('local')->assertExists($oldStoragePath);
+        $this->assertSame($oldChunkIds, AiKnowledgeChunk::query()->where('source_id', $sourceId)->pluck('id')->all());
+
+        $approval = $this->ownerActionContext($owner, $tenant, $workspace, $pending['id']);
+        $actions->approve($pending['id'], $pending['snapshot_hash'], $approval);
+        $completed = $actions->execute($pending['id'], $pending['snapshot_hash'], $approval);
+
+        $this->assertSame('completed', $completed->status);
+        $this->assertSame('updated', $completed->result['status']);
+        $this->assertSame($sourceId, $completed->result['source_id']);
+        $this->assertSame('Receiving policy', $completed->result['source_title']);
+        $this->assertFalse($completed->result['cleanup_pending']);
+
+        $replaced = $source->fresh();
+        $this->assertSame($sourceId, (int) $replaced->getKey());
+        $this->assertSame('Receiving policy', $replaced->title);
+        $this->assertSame('ready', $replaced->status);
+        $this->assertNotSame($oldChecksum, $replaced->checksum);
+        $this->assertSame(hash('sha256', $newContent), $replaced->checksum);
+        $this->assertNotSame($oldStoragePath, $replaced->storage_path);
+        Storage::disk('local')->assertMissing($oldStoragePath);
+
+        $newCiphertext = Storage::disk('local')->get((string) $replaced->storage_path);
+        $this->assertIsString($newCiphertext);
+        $this->assertStringNotContainsString($newContent, $newCiphertext);
+        $this->assertSame($newContent, Crypt::decryptString($newCiphertext));
+
+        $chunks = AiKnowledgeChunk::query()->where('source_id', $sourceId)->orderBy('chunk_index')->get();
+        $this->assertGreaterThan(0, $chunks->count());
+        $chunkText = $chunks->pluck('content')->implode("\n");
+        $this->assertStringContainsString($newContent, $chunkText);
+        $this->assertStringNotContainsString($oldContent, $chunkText);
+        $this->assertStringNotContainsString($newContent, (string) $chunks->firstOrFail()->getRawOriginal('content'));
+        $this->assertSame($newContent, $chunks->first()->content);
+        $this->assertDatabaseCount('ai_knowledge_sources', 1);
+    }
+
+    public function test_text_replacement_requires_explicit_confirmation_current_revision_and_ready_text_source(): void
+    {
+        [$owner, , , $context] = $this->createWorkspaceContext();
+        $manager = app(KnowledgeSourceManager::class);
+        $source = $manager->ingest(
+            $owner,
+            UploadedFile::fake()->createWithContent('replaceable.txt', 'The original approved text.'),
+            'Replaceable policy',
+            true,
+        );
+        $revision = $manager->findForManagement($owner, (int) $source->getKey());
+        $baseArguments = [
+            'source_id' => (int) $source->getKey(),
+            'expected_updated_at' => $revision->updated_at->toISOString(),
+            'expected_revision' => $manager->managementRevision($revision),
+            'content' => 'The proposed replacement text.',
+        ];
+        $provider = app(WorkspaceKnowledgeSourceManagementToolProvider::class);
+
+        try {
+            $provider->preview('workspace.knowledge.source.replace_text', [
+                ...$baseArguments,
+                'confirm_replace' => false,
+            ], $context);
+            $this->fail('Text replacement must require explicit confirmation.');
+        } catch (ValidationException) {
+            $this->assertSame(hash('sha256', 'The original approved text.'), $source->fresh()->checksum);
+        }
+
+        $manager->updateTitleIfRevision(
+            $owner,
+            (int) $source->getKey(),
+            $revision->updated_at->toISOString(),
+            $manager->managementRevision($revision),
+            'Changed title',
+        );
+        try {
+            $provider->preview('workspace.knowledge.source.replace_text', [
+                ...$baseArguments,
+                'confirm_replace' => true,
+            ], $context);
+            $this->fail('A stale source revision must not be approved for replacement.');
+        } catch (ValidationException) {
+            $this->assertSame(hash('sha256', 'The original approved text.'), $source->fresh()->checksum);
+        }
+
+        try {
+            $provider->preview('workspace.knowledge.source.replace_text', [
+                ...$baseArguments,
+                'content' => str_repeat('x', 2_401),
+                'confirm_replace' => true,
+            ], $context);
+            $this->fail('Replacement content above the tool bound must be rejected.');
+        } catch (ValidationException) {
+            $this->assertSame(hash('sha256', 'The original approved text.'), $source->fresh()->checksum);
+        }
+    }
+
     public function test_only_workspace_managers_can_discover_management_catalog_or_source_deletion(): void
     {
         [$owner, $tenant, $workspace, $ownerContext] = $this->createWorkspaceContext();
@@ -254,6 +401,7 @@ final class WorkspaceKnowledgeSourceManagementToolTest extends TestCase
         $memberKeys = array_column(app(ToolRegistry::class)->availableTo($memberContext), 'key');
         $this->assertNotContains('workspace.knowledge.sources.manage.read', $memberKeys);
         $this->assertNotContains('workspace.knowledge.source.create_text', $memberKeys);
+        $this->assertNotContains('workspace.knowledge.source.replace_text', $memberKeys);
         $this->assertNotContains('workspace.knowledge.source.delete', $memberKeys);
 
         try {
