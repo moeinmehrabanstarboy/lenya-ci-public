@@ -334,6 +334,11 @@ void test('workspace shortcut catalog includes branch-scoped pages only for the 
     }
 });
 
+void test('public pricing comparison is reachable from the authenticated core navigation', () => {
+    assert.ok(appTopNavigation.includes("'/pricing'"));
+    assert.match(appTopNavigation, /مقایسه پلن‌ها/);
+});
+
 void test('global account shortcuts remain available with or without an active workspace', () => {
     for (const path of [
         "'/settings/profile'",

@@ -149,6 +149,13 @@ export function buildShortcutGroups(
                     'اشتراک تعرفه پرداخت',
                 ),
                 shortcut(
+                    'مقایسه پلن‌ها',
+                    'مقایسه امکانات، ظرفیت‌ها و قیمت اشتراک‌ها',
+                    '/pricing',
+                    PieChart,
+                    'قیمت تعرفه مقایسه اشتراک',
+                ),
+                shortcut(
                     'اعلانات',
                     'اطلاعیه‌ها و پیام‌های مهم حساب',
                     '/announcements',
