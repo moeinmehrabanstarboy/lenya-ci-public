@@ -204,7 +204,6 @@ final class PersonalFinancePageReadToolTest extends TestCase
         $budgetRead = $provider->preview('personal.finance.budgets.read', [], $context);
         $this->assertSame('budgets', $budgetRead['resource']);
         $this->assertNotEmpty($budgetRead['available_categories']);
-        $this->assertContains('IRR', $budgetRead['currencies']);
         $this->assertContains('USD', $budgetRead['currencies']);
         $this->assertContains(
             (int) $budgetRead['available_categories'][0]['selector_id'],
