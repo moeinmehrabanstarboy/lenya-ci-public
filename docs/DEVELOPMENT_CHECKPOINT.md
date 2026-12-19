@@ -1837,3 +1837,15 @@
 - Exact refs before documentation update: feature `996e781897b473bfad229214d7c6768007a24aed`; development `509d29f64eb01c2ac112a4fc832494fa960ce25f`; main `0339f608ea3055254128e7008210a1311838a14d`. Feature is diverged from development (19 ahead, 15 behind; merge base `5025b7206f11cd52b054680de421aea2e1bd0200`). No merge/rebase/sync/PR; main untouched.
 - Remaining owner-side acceptance: Windows/WAMP setup, real WebGL/device fallback, mic press/release/cancel, actual model-driven expression event over the chosen inference driver, audio playback meter, launcher sleep/wake, light/dark, reduced motion and low-power preference. Keep operational truth in Lenya's lifecycle, independent from model expression.
 - Next: owner local smoke test; address evidence-backed defects on feature/flame-living-avatar-visi only. The branch is CI-validated and ready for local acceptance, not merged.
+
+## Flame floating assistant overlay redesign — 2026-12-19
+
+- Active feature branch: `feature/flame-living-avatar-visi`; base HEAD `1e94e69462e32175a464aa4c43e59b3f5fc1ae80`.
+- The assistant overlay is redesigned as a top-aligned compact dock. The page behind it is dimmed and blurred while the portal assistant remains sharp.
+- Entrance is a soft, slow downward transition. Header, mode picker, chat surface and composer lose decorative separator lines; text input surfaces are simplified.
+- Mobile panel is reduced to a 70dvh / 560px maximum footprint, with tighter header, controls and composer; short-height screens have a dedicated sizing rule.
+- Existing dialog semantics, Escape close, focus trap, scroll lock, safe-area padding and reduced-motion handling are preserved.
+- Files: `resources/js/components/ai/assistant-floating-panel.css`, `tests/Frontend/AI/flame-living-avatar-contract.test.mjs`, `docs/checkpoints/FLAME_LIVING_AVATAR.md`, this checkpoint.
+- Validation is pending exact-head CI and local browser QA; no test/build success is claimed yet.
+- `development` and `main` were not changed; no merge, rebase or PR was performed.
+- Next: run frontend contract, Oxfmt, TypeScript, Vite build and desktop/mobile visual review on this feature branch.

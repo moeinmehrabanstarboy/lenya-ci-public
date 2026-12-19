@@ -125,3 +125,16 @@ void test('the bootstrap contract advertises the transient Flame expression stre
     );
     assert.match(bootstrap, /'flame\.expression'/);
 });
+
+
+void test('floating assistant opens as a compact top dock over a softened page with a borderless composer', () => {
+    const styles = read('resources/js/components/ai/assistant-floating-panel.css');
+
+    assert.match(styles, /align-items:\s*flex-start/);
+    assert.match(styles, /backdrop-filter:\s*blur\(11px\)/);
+    assert.match(styles, /translateY\(-18px\)/);
+    assert.match(styles, /height:\s*min\(70dvh, 560px\)/);
+    assert.match(styles, /@media \(max-width: 640px\)/);
+    assert.match(styles, /#ai-message-composer[\s\S]*?border:\s*0 !important/);
+    assert.match(styles, /prefers-reduced-motion:\s*reduce/);
+});

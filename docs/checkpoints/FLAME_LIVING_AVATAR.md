@@ -184,3 +184,15 @@ Commit the prepared changes only to feature/flame-living-avatar-visi. Then fetch
 - Current exact refs before this documentation update: feature `996e781897b473bfad229214d7c6768007a24aed`; development `509d29f64eb01c2ac112a4fc832494fa960ce25f`; main `0339f608ea3055254128e7008210a1311838a14d`. Feature vs development remains diverged: 19 ahead / 15 behind, merge base `5025b7206f11cd52b054680de421aea2e1bd0200`. Development has moved independently; do not rebase or synchronize without explicit owner approval. Main has not been changed.
 - Feature implementation and CI are ready for owner-side local acceptance. Remaining checks: Windows/WAMP pull and install on the user's machine, verify the Visi WebGL canvas and fallback, microphone press-and-hold start/stop/cancel, voice-message and TTS playback speaking meter, expression changes over an actual model provider, sleep/wake and launcher cleanup, light/dark theme, reduced-motion and low-performance preferences. Keep actual business operation statuses sourced only from Lenya lifecycle.
 - Next: owner pulls this feature branch locally and performs the listed browser/device smoke tests; record any observed defects in this checkpoint and fix them on this same feature branch. Preserve independent development/main refs. No PR, merge, rebase or synchronization has been performed or is authorized.
+
+## Floating assistant overlay redesign — 2026-12-19
+
+- Base HEAD: `1e94e69462e32175a464aa4c43e59b3f5fc1ae80` on `feature/flame-living-avatar-visi`.
+- Repositioned the floating assistant as a top-aligned dock with a calm, dimmed and blurred backdrop; the portal panel and its controls remain crisp and interactive.
+- Added a slower, soft downward entrance transition and retained Escape dismissal, focus trapping, body scroll lock and reduced-motion support.
+- Simplified visual chrome: removed panel/header/composer separators, softened input surfaces, reduced nested card treatment, and made mode selection a compact pill.
+- Reduced mobile footprint to a compact 70dvh / 560px panel with smaller header, controls, composer and spacing; short landscape screens receive a height-specific rule.
+- Added frontend contract assertions for top placement, backdrop blur, mobile sizing, borderless composer and reduced-motion behavior.
+- Changed files: `resources/js/components/ai/assistant-floating-panel.css`, `tests/Frontend/AI/flame-living-avatar-contract.test.mjs`, and both checkpoint documents.
+- Validation at commit preparation: source-level review only. Frontend contracts, Oxfmt, TypeScript, Vite build and real desktop/mobile browser review remain to be run on the committed HEAD; no passing result is claimed.
+- Next: run exact-head CI and visually inspect desktop, narrow mobile and short landscape layouts. Keep this work on the feature branch; do not merge, rebase or synchronize with development/main.
