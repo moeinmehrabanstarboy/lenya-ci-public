@@ -25,7 +25,7 @@ This catalog records the tool definitions found in the current provider source f
 - `LoyaltyActionToolProvider`: **4** approved tier/reward/draft-campaign writes.
 - `PayrollActionToolProvider`: **6** definitions (5 read, 1 approved write).
 - Read/context providers add 3 profile-scoped vertical module summaries, 1 generic vertical-record read, 7 private personal-finance reads, 5 bounded Workspace financial reads (posted ledger details, bank reconciliation aggregates, privacy-minimized payables/receivables summaries, and cost-center directory), 1 scoped Data Exchange status read, 1 Webhook delivery summary read, 1 SMS delivery summary read, 1 API-token lifecycle summary read, 1 scoped branch report read (VerticalOperationsReadToolProvider), 1 Store aggregate report read (VerticalOperationsReadToolProvider), 1 Loyalty aggregate read, 1 bounded Gaming reports read, 1 Gaming station availability read, 1 Hospitality availability read, 1 Hospitality calendar availability read, 1 Restaurant table availability read, 1 Hospitality reports read, 1 Restaurant reports read, 1 private platform-admin Growth dashboard read (GrowthPlatformAdminToolProvider), 1 form-draft tool and 1 navigation tool.
-- Total distinct source-level model-facing keys after the private Growth platform-admin dashboard, Payroll employee, payslip and period-read tranches: **162**; 94 are approval-gated business write definitions. The configured default catalog cap is 192 definitions / 192,000 bytes; actual per-user lists remain permission/profile filtered. `forms.draft.create` is a temporary data-collection draft, not an executable business write. The conversation-level list is filtered dynamically and the model tool list has a configurable maximum.
+- Total distinct source-level model-facing keys after the private Growth platform-admin dashboard, Payroll employee, payslip and period-read tranches: **164**; 94 are approval-gated business write definitions. The configured default catalog cap is 192 definitions / 192,000 bytes; actual per-user lists remain permission/profile filtered. `forms.draft.create` is a temporary data-collection draft, not an executable business write. The conversation-level list is filtered dynamically and the model tool list has a configurable maximum.
 - `ToolRegistry` is the validated lifecycle registry for executable tools. `AiExtensionRegistry` supplies the broader model-facing catalog, including read-only, navigation and form-draft providers. They serve different parts of the runtime and should not be treated as interchangeable.
 
 ## Workspace ActionProvider definitions
@@ -72,8 +72,10 @@ This catalog records the tool definitions found in the current provider source f
 | `operations.cash.shifts.read` | خواندن | `finance.view` | هر نقش دارای مجوز | financial_operational | — | خیر |
 | `workspace.branch.create` | نوشتن | `branches.manage` | هر نقش دارای مجوز | business_write | medium | بله |
 | `store.inventory.read` | خواندن | `store.view` | هر نقش دارای مجوز | inventory | — | خیر |
+| `store.dashboard.summary.read` | خواندن | `store.view` | هر نقش دارای مجوز و محدوده شعب | business_operational | — | خیر |
 | `store.catalog.products.read` | خواندن | `operations.view` | هر نقش دارای مجوز | inventory | — | خیر |
 | `operations.inventory.read` | خواندن | `operations.view` | هر نقش دارای مجوز | inventory | — | خیر |
+| `operations.dashboard.summary.read` | خواندن | `operations.view` | هر نقش دارای مجوز و محدوده شعب | business_operational | — | خیر |
 | `workspace.tax.submissions.read` | خواندن | `tax_invoices.view` | هر نقش دارای مجوز | tax_operations | — | خیر |
 | `workspace.payroll.runs.read` | خواندن | `payroll.view` | هر نقش دارای مجوز | payroll_operational | — | خیر |
 | `workspace.payroll.periods.read` | خواندن | `payroll.view` | هر نقش دارای مجوز | payroll_operational | — | خیر |
@@ -744,3 +746,10 @@ The read-only tool `integrations.sms.delivery.summary.read` calls `SmsService::a
 - Date windows are bounded to 93 calendar days inclusive, matching the existing report-page contract; the service continues to recheck workspace membership, profile, role permission, branch scope and financial visibility.
 - Store financial totals remain gross posted sales and explicitly exclude returns. Other vertical totals are described by their service-provided financial note and remain available only when finance.view/finance.manage is confirmed.
 
+
+
+## Shared Operations dashboard read — 2026-12-19
+
+- `store.dashboard.summary.read` requires `store.view`; `operations.dashboard.summary.read` requires `operations.view`. Both reuse the same `SharedOperationsService::pageData` paths used by `SharedOperationsController::dashboard` and expose only bounded operational KPIs, recent order status/date summaries and recent inventory movement summaries.
+- Visible warehouse, stock, sales, purchase, movement and party counts follow the active user's exact branch access; product/catalog counts are workspace-wide. The output contains no order totals, unit prices, customer/supplier names, payment details, actor identities, warehouse/product IDs or ledger links.
+- Financial visibility is indicated as a boolean only; no amount is returned from this Operations summary. Use separate finance tools for monetary reports when the user has the matching finance permission.

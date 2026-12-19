@@ -5640,3 +5640,15 @@ All validation below ran against feature HEAD `41df52134434a293a272a589d7be479c1
 - Applied only the formatter-required changes to `ActionsToolProvider.php`, `PromptComposer.php`, `VerticalReportReadToolTest.php` and `PromptComposerVerticalGuidanceTest.php`. No business logic was changed in this formatting repair.
 - Next: verify current head, commit the style repair on this feature branch, then inspect exact-head SQLite/MySQL 8.4, Security Audit and browser validation. Continue with the Operations dashboard summary after the vertical dashboard change passes.
 - Branch safety: keep `main` and `development` untouched; PR #166 remains unmerged and must not be merged without explicit permission.
+
+
+## Flame continuation — Shared Operations dashboard summary reads — 2026-12-19
+
+- Prepared on feature head `ea0304278d23b694677e224840ece3706ed140e7` after the vertical dashboard DTO and formatting repairs.
+- Added `store.dashboard.summary.read` (`store.view`) and `operations.dashboard.summary.read` (`operations.view`) to `ActionsToolProvider`. Both map to a single read-only helper and share an output schema.
+- The helper reuses the same `SharedOperationsService::pageData('inventory')` and `pageData('purchasing')` paths as `SharedOperationsController::dashboard`, so visible warehouse/stock/sales/purchase/movement/party metrics retain the existing branch scope. Product catalog counts remain Workspace-wide, as in the underlying controller.
+- Output contains operational metric counts, capability booleans, up to five recent sales and purchases (order number/status/timestamps only), and up to six stock movements (movement type/product label/quantity/unit/warehouse label/timestamp only). It excludes party/customer identities, money/unit prices, payment data, actor details and internal IDs.
+- Added feature tests for dashboard KPI/activity mapping and branch-only access; added PromptComposer guidance/assertions; updated `ACTION_CATALOG.md`, `OPERATION_COVERAGE_MATRIX.md` and `PAGE_CAPABILITY_INVENTORY.md`. Catalog inventory rises to 164 source-level keys.
+- Exact-head baseline validation on `ea030427...` was in progress: Security `50422424343` SUCCESS, browser `50422424287` SUCCESS; SQLite `50422424290` and MySQL 8.4 `50422424374` remained in progress at last poll. This Operations tranche requires a fresh exact-head CI run.
+- Next: run exact-head SQLite, MySQL 8.4 (including migration rollback/reapply), Security Audit and browser validation. Repair failures; then continue Finance, Projects, Manufacturing, Hospitality, Restaurant and Store dashboard gaps.
+- Branch safety: keep `main` and `development` untouched; PR #166 remains OPEN / Draft / unmerged.

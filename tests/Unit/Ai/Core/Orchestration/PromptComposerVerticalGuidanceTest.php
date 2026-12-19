@@ -59,6 +59,9 @@ final class PromptComposerVerticalGuidanceTest extends TestCase
         self::assertStringContainsString('Financial aggregates appear only when finance.view is authorized', $system);
         self::assertStringContainsString('cannot create, edit, transfer or delete branches', $system);
         self::assertStringContainsString('store.reports.read', $system);
+        self::assertStringContainsString('store.dashboard.summary.read or operations.dashboard.summary.read', $system);
+        self::assertStringContainsString('Order and movement counts are limited to branches the current user can access', $system);
+        self::assertStringContainsString('Recent entries exclude party/customer names, order totals, payment details, internal IDs and actor information', $system);
         self::assertStringContainsString('rejects ranges longer than 93 days', $system);
         self::assertStringContainsString('returns are not deducted', $system);
         self::assertStringContainsString('Never describe gross sales as net sales', $system);
