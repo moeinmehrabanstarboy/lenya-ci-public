@@ -346,6 +346,164 @@ final class KnowledgeSourceManager
         return $source->fresh();
     }
 
+    /** @return Collection<int, AiKnowledgeSource> */
+    public function listForManagement(User $user, int $limit = 20): Collection
+    {
+        $workspace = $this->access->assertCanManage($user);
+
+        return AiKnowledgeSource::query()
+            ->where('tenant_id', $workspace->tenant_id)
+            ->where('workspace_id', $workspace->getKey())
+            ->whereNull('deleted_at')
+            ->where('retention_until', '>', now())
+            ->orderByDesc('created_at')
+            ->limit(max(1, min(20, $limit)))
+            ->get([
+                'id', 'tenant_id', 'workspace_id', 'title', 'mime_type', 'file_size',
+                'status', 'processing_attempts', 'processing_started_at',
+                'retention_until', 'processed_at', 'created_at', 'updated_at', 'metadata',
+                'checksum',
+            ]);
+    }
+
+    public function findForManagement(User $user, int $sourceId): AiKnowledgeSource
+    {
+        $workspace = $this->access->assertCanManage($user);
+
+        return AiKnowledgeSource::query()
+            ->where('tenant_id', $workspace->tenant_id)
+            ->where('workspace_id', $workspace->getKey())
+            ->whereNull('deleted_at')
+            ->where('retention_until', '>', now())
+            ->findOrFail($sourceId);
+    }
+
+    public function managementRevision(AiKnowledgeSource $source): string
+    {
+        $payload = implode("\0", [
+            (string) $source->tenant_id,
+            (string) $source->workspace_id,
+            (string) $source->getKey(),
+            (string) $source->title,
+            (string) $source->status,
+            (string) $source->checksum,
+            (string) $source->mime_type,
+            (string) $source->file_size,
+            $source->retention_until?->toISOString() ?? '',
+            $source->processed_at?->toISOString() ?? '',
+            $source->updated_at?->toISOString() ?? '',
+        ]);
+
+        return hash_hmac('sha256', $payload, (string) config('app.key'));
+    }
+
+    /**
+     * Delete an approved source only when its current revision still matches.
+     * The deleting state is committed before file cleanup so an interrupted cleanup
+     * can be safely retried; retrieval already excludes sources outside "ready".
+     *
+     * @return array{source_id: int, title: string, status: string}
+     */
+    public function deleteIfRevision(
+        User $user,
+        int $sourceId,
+        string $expectedUpdatedAt,
+        string $expectedRevision,
+    ): array {
+        $workspace = $this->access->assertCanManage($user);
+        $tenantId = (int) $workspace->tenant_id;
+        $workspaceId = (int) $workspace->getKey();
+        $lock = Cache::lock('ai-knowledge-delete:'.$tenantId.':'.$workspaceId.':'.$sourceId, 180);
+
+        try {
+            $lock->block(10);
+        } catch (LockTimeoutException) {
+            throw ValidationException::withMessages([
+                'source_id' => 'This knowledge source is already being deleted. Check its status before retrying.',
+            ]);
+        }
+
+        try {
+            $deletion = DB::transaction(function () use (
+                $tenantId,
+                $workspaceId,
+                $sourceId,
+                $expectedUpdatedAt,
+                $expectedRevision,
+            ): array {
+                $source = AiKnowledgeSource::query()
+                    ->where('tenant_id', $tenantId)
+                    ->where('workspace_id', $workspaceId)
+                    ->whereNull('deleted_at')
+                    ->where('retention_until', '>', now())
+                    ->lockForUpdate()
+                    ->findOrFail($sourceId);
+
+                $actualUpdatedAt = $source->updated_at?->toISOString() ?? '';
+                if ($actualUpdatedAt === ''
+                    || ! hash_equals($actualUpdatedAt, $expectedUpdatedAt)
+                    || ! hash_equals($this->managementRevision($source), $expectedRevision)) {
+                    throw ValidationException::withMessages([
+                        'expected_revision' => 'The knowledge source changed after it was reviewed. Request a new preview.',
+                    ]);
+                }
+
+                if (! in_array((string) $source->status, ['ready', 'failed', 'deleting'], true)) {
+                    throw ValidationException::withMessages([
+                        'source_id' => 'Only ready, failed or interrupted deletion sources can be deleted. Wait for processing to finish first.',
+                    ]);
+                }
+
+                if ($source->status !== 'deleting') {
+                    $source->forceFill(['status' => 'deleting'])->save();
+                }
+
+                return [
+                    'source_id' => (int) $source->getKey(),
+                    'title' => (string) $source->title,
+                    'storage_path' => (string) $source->storage_path,
+                ];
+            }, 3);
+
+            $disk = Storage::disk('local');
+            if ($deletion['storage_path'] !== ''
+                && $disk->exists($deletion['storage_path'])
+                && ! $disk->delete($deletion['storage_path'])) {
+                throw new RuntimeException('The private knowledge file cleanup is pending. The source remains unavailable while cleanup is retried.');
+            }
+
+            DB::transaction(function () use ($tenantId, $workspaceId, $deletion): void {
+                $source = AiKnowledgeSource::query()
+                    ->where('tenant_id', $tenantId)
+                    ->where('workspace_id', $workspaceId)
+                    ->whereNull('deleted_at')
+                    ->where('status', 'deleting')
+                    ->lockForUpdate()
+                    ->findOrFail($deletion['source_id']);
+
+                AiKnowledgeChunk::query()
+                    ->where('tenant_id', $tenantId)
+                    ->where('workspace_id', $workspaceId)
+                    ->where('source_id', $source->getKey())
+                    ->delete();
+
+                $source->forceFill([
+                    'status' => 'deleted',
+                    'deleted_at' => now(),
+                    'storage_path' => '',
+                ])->save();
+            }, 3);
+
+            return [
+                'source_id' => $deletion['source_id'],
+                'title' => $deletion['title'],
+                'status' => 'deleted',
+            ];
+        } finally {
+            $lock->release();
+        }
+    }
+
     public function delete(User $user, int $sourceId): void
     {
         $workspace = $this->access->assertCanManage($user);
