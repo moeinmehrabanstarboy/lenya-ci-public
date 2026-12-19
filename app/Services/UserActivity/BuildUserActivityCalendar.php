@@ -73,7 +73,11 @@ final class BuildUserActivityCalendar
 
         $activeDays = count($days);
         $totalActivities = array_sum(array_column($days, 'count'));
-        $rangeDays = (int) $from->diffInDays($to) + 1;
+        // Compare date-only values in UTC so a 23-hour or 25-hour local DST day
+        // still represents exactly one calendar day in the selected range.
+        $rangeStart = CarbonImmutable::parse($fromDate, 'UTC');
+        $rangeEnd = CarbonImmutable::parse($toDate, 'UTC');
+        $rangeDays = (int) $rangeStart->diffInDays($rangeEnd) + 1;
 
         return [
             'days' => $days,

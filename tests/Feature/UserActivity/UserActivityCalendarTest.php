@@ -212,6 +212,47 @@ class UserActivityCalendarTest extends TestCase
         }
     }
 
+    public function test_range_percentage_counts_local_calendar_days_across_daylight_saving_transition(): void
+    {
+        [$owner, $tenant, $workspace] = $this->createWorkspace();
+        $this->clearActivity($owner);
+        $owner->forceFill(['activity_timezone' => 'Europe/Berlin'])->save();
+
+        $eventAt = CarbonImmutable::parse('2026-03-28 12:00:00', 'UTC');
+        Carbon::setTestNow($eventAt);
+        CarbonImmutable::setTestNow($eventAt);
+
+        try {
+            app(RecordAuditEvent::class)->execute(
+                $tenant,
+                $workspace,
+                $owner,
+                'workspace.updated',
+                (int) $workspace->getKey(),
+                ['changed_fields' => ['name']],
+            );
+        } finally {
+            Carbon::setTestNow();
+            CarbonImmutable::setTestNow();
+        }
+
+        $reportAt = CarbonImmutable::parse('2026-03-29 12:00:00', 'UTC');
+        Carbon::setTestNow($reportAt);
+        CarbonImmutable::setTestNow($reportAt);
+
+        try {
+            $this->actingAs($owner)
+                ->getJson('/dashboard/activity?from=2026-03-28&to=2026-03-29')
+                ->assertOk()
+                ->assertJsonPath('summary.rangeDays', 2)
+                ->assertJsonPath('summary.activeDays', 1)
+                ->assertJsonPath('summary.activeDayPercentage', 50);
+        } finally {
+            Carbon::setTestNow();
+            CarbonImmutable::setTestNow();
+        }
+    }
+
     public function test_calendar_api_requires_authentication(): void
     {
         $this->getJson('/dashboard/activity')->assertUnauthorized();
