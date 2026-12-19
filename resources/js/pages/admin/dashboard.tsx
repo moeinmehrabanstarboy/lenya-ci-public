@@ -5,6 +5,7 @@ import {
     ArrowUpLeft,
     Bell,
     Building2,
+    BrainCircuit,
     ChartPie,
     Gift,
     GitBranch,
@@ -136,6 +137,16 @@ export default function PlatformAdminDashboard({
                             ابزارهای مدیریتی؛ همه‌چیز از یک نقطه قابل پیگیری است.
                         </p>
                         <div className="admin-console-hero-actions">
+                            <Link
+                                href="/admin/intelligence"
+                                className="admin-console-primary-action"
+                            >
+                                ورود به مرکز هوشمندی
+                                <BrainCircuit
+                                    aria-hidden="true"
+                                    className="size-4"
+                                />
+                            </Link>
                             <Link
                                 href="/admin/growth"
                                 className="admin-console-primary-action"

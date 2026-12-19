@@ -1488,3 +1488,14 @@
 - Application review: user activity calendar component blob is unchanged (acd9000992402a576d1840d8db1cd9ea5f6b49a5); dashboard mission data and activity summary are user-scoped, workspace queries are tenant/membership/permission/entitlement constrained, and the unconfigured timezone path now safely falls back to app timezone/UTC.
 - Remaining verification: obtain SQLite + frontend contracts + TypeScript + Vite build workflow result, then run browser visual review and the user-side WAMP smoke test. Do not claim completion until these pass.
 - Latest branch refs at time of this entry: development 44e43624dd034ae3d1b177ea879fe334cc0083cb; main 0339f608ea3055254128e7008210a1311838a14d. No PR/merge/force push or main change.
+
+## Lenya Intelligence Platform reconciled onto latest Development — 2026-12-19
+
+- Latest Development parent: `8c0b982a2d3e7f80706a70d47ba61d344783d48b`. Intelligence source parent: `8b2e538fa8e062e7f69fefa09f2764d95f49fe01`. Shared ancestor: `7f0957b78b21335c655650c6dc1f6d5098724677`.
+- The reconciliation preserves the newer personal-dashboard profile redesign from Development, including `DashboardController`, dashboard profile CSS, new dashboard tests and the current `resources/js/pages/dashboard.tsx`. It also preserves the UserActivity timezone, activity-event migration, API routes and frontend activity contracts.
+- The latest Development `routes/web.php` is retained. The older feature-branch variant removed `DashboardController` and replaced its route with a bare Inertia render; that stale route change is intentionally not carried forward.
+- The latest Development UserActivity migration is retained. The Intelligence merge adds consent sharing, plan comparison telemetry, Intelligence API/admin/export routes, Customer 360, metrics, privacy/feedback pages, Flame lifecycle telemetry and the aggregate-only audited CSV output.
+- Tenant storage quota service, plan storage UI, storage migrations and their tests remain from Development. Intelligence changes to shared plans, event instrumentation, CSS and frontend contracts are integrated on top.
+- Source validation evidence on the previous combined candidate: 1,391 SQLite PHPUnit tests, receipt integrity, workflow regression and SQLite migration rollback/reapply passed; MySQL 8.4 migrations and full Laravel suite passed; security audit passed. The combined static-quality stage exposed 15 Pint-only formatting issues across shared/new files. Those were corrected using the repository-pinned Pint on the feature candidate; the latest two-parent candidate requires its own CI result.
+- Current integration uses Development as the first parent and the Intelligence feature as the second parent. `main` remains untouched. The feature source is preserved.
+

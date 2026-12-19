@@ -5,6 +5,10 @@ import AppLayoutTemplate from '@/layouts/app/app-sidebar-layout';
 import type { BreadcrumbItem } from '@/types';
 
 const GROWTH_PAGE_BREADCRUMBS: Record<string, BreadcrumbItem[]> = {
+    '/admin/intelligence': [
+        { title: 'مدیریت کل لنیا', href: '/admin' },
+        { title: 'مرکز هوشمندی', href: '/admin/intelligence' },
+    ],
     '/admin/growth': [{ title: 'رشد لنیا', href: '/admin/growth' }],
     '/admin/growth/content': [
         { title: 'رشد لنیا', href: '/admin/growth' },
@@ -56,7 +60,9 @@ export default function AppLayout({
     const resolvedBreadcrumbs =
         breadcrumbs.length > 0
             ? breadcrumbs
-            : (GROWTH_PAGE_BREADCRUMBS[pathname] ?? []);
+            : pathname.startsWith('/admin/intelligence')
+              ? GROWTH_PAGE_BREADCRUMBS['/admin/intelligence']
+              : (GROWTH_PAGE_BREADCRUMBS[pathname] ?? []);
 
     return (
         <>

@@ -8,6 +8,7 @@ use App\Ai\Contracts\AiActionLifecycleProvider;
 use App\Models\Tenant;
 use App\Models\User;
 use App\Models\Workspace;
+use App\Services\PlatformIntelligence\RecordPlatformIntelligenceEvent;
 use App\Support\Tenancy\CurrentTenant;
 use App\Support\Workspaces\CurrentWorkspace;
 use Illuminate\Auth\Access\AuthorizationException;
@@ -286,9 +287,13 @@ final class ActionLifecycleService implements AiActionLifecycleProvider
         [$actor, $tenant, $workspace] = $this->trustedScope($trustedContext);
 
         $executionAttempted = false;
+        $workflowKey = null;
+        $workflowToolKey = null;
+        $workflowStartedAt = null;
+        $workflowCompletedAt = null;
 
         try {
-            return DB::transaction(function () use (
+            $action = DB::transaction(function () use (
                 $publicId,
                 $snapshotHash,
                 $actor,
@@ -296,6 +301,10 @@ final class ActionLifecycleService implements AiActionLifecycleProvider
                 $workspace,
                 $trustedContext,
                 &$executionAttempted,
+                &$workflowKey,
+                &$workflowToolKey,
+                &$workflowStartedAt,
+                &$workflowCompletedAt,
             ): AiActionRun {
                 $action = $this->actionQuery($actor, $tenant, $workspace)
                     ->where('public_id', $publicId)
@@ -374,9 +383,15 @@ final class ActionLifecycleService implements AiActionLifecycleProvider
                     return $action;
                 }
 
+                $workflowToolKey = strtolower((string) $action->tool_key);
+                $workflowToolKey = preg_replace('/[^a-z0-9._-]/', '_', $workflowToolKey) ?: 'unknown_tool';
+                $workflowToolKey = substr($workflowToolKey, 0, 100);
+                $workflowKey = 'flame.'.substr($workflowToolKey, 0, 94);
+                $workflowStartedAt = now();
+
                 $action->forceFill([
                     'status' => 'executing',
-                    'execution_started_at' => now(),
+                    'execution_started_at' => $workflowStartedAt,
                     'failure_code' => null,
                 ])->save();
 
@@ -395,10 +410,11 @@ final class ActionLifecycleService implements AiActionLifecycleProvider
                     $executionContext,
                 );
 
+                $workflowCompletedAt = now();
                 $action->forceFill([
                     'status' => 'completed',
                     'result' => $result,
-                    'completed_at' => now(),
+                    'completed_at' => $workflowCompletedAt,
                     'failure_code' => null,
                 ])->save();
 
@@ -408,9 +424,80 @@ final class ActionLifecycleService implements AiActionLifecycleProvider
 
                 return $action;
             }, 3);
+
+            if ($workflowKey !== null
+                && $workflowToolKey !== null
+                && $workflowStartedAt !== null
+                && $workflowCompletedAt !== null) {
+                $recorder = app(RecordPlatformIntelligenceEvent::class);
+                $userId = (int) $actor->getKey();
+                $tenantId = (int) $tenant->getKey();
+                $workspaceId = (int) $workspace->getKey();
+
+                $recorder->record(
+                    eventName: 'workflow.started',
+                    userId: $userId,
+                    tenantId: $tenantId,
+                    workspaceId: $workspaceId,
+                    module: 'flame',
+                    properties: ['workflow_key' => $workflowKey],
+                    occurredAt: $workflowStartedAt,
+                );
+                $recorder->record(
+                    eventName: 'workflow.completed',
+                    userId: $userId,
+                    tenantId: $tenantId,
+                    workspaceId: $workspaceId,
+                    module: 'flame',
+                    properties: [
+                        'workflow_key' => $workflowKey,
+                        'outcome' => 'success',
+                    ],
+                    occurredAt: $workflowCompletedAt,
+                );
+                $recorder->record(
+                    eventName: 'flame.action.completed',
+                    userId: $userId,
+                    tenantId: $tenantId,
+                    workspaceId: $workspaceId,
+                    module: 'flame',
+                    properties: ['tool_key' => $workflowToolKey],
+                    occurredAt: $workflowCompletedAt,
+                );
+            }
+
+            return $action;
         } catch (Throwable $exception) {
             if ($executionAttempted) {
                 $this->recordFailure($publicId, $actor, $tenant, $workspace, $exception);
+
+                if ($workflowKey !== null && $workflowToolKey !== null && $workflowStartedAt !== null) {
+                    $recorder = app(RecordPlatformIntelligenceEvent::class);
+                    $userId = (int) $actor->getKey();
+                    $tenantId = (int) $tenant->getKey();
+                    $workspaceId = (int) $workspace->getKey();
+
+                    $recorder->record(
+                        eventName: 'workflow.started',
+                        userId: $userId,
+                        tenantId: $tenantId,
+                        workspaceId: $workspaceId,
+                        module: 'flame',
+                        properties: ['workflow_key' => $workflowKey],
+                        occurredAt: $workflowStartedAt,
+                    );
+                    $recorder->record(
+                        eventName: 'workflow.failed',
+                        userId: $userId,
+                        tenantId: $tenantId,
+                        workspaceId: $workspaceId,
+                        module: 'flame',
+                        properties: [
+                            'workflow_key' => $workflowKey,
+                            'outcome' => 'failed',
+                        ],
+                    );
+                }
             }
 
             throw $exception;

@@ -7,8 +7,9 @@ use App\Models\Plan;
 use App\Models\SubscriptionEvent;
 use App\Models\Workspace;
 use App\Services\Payments\VandarDirectDebitService;
-use App\Services\Subscriptions\EntitlementService;
+use App\Services\PlatformIntelligence\RecordPlatformIntelligenceEvent;
 use App\Services\Storage\TenantStorageQuotaService;
+use App\Services\Subscriptions\EntitlementService;
 use App\Support\Plans\PlanPresentation;
 use App\Support\Tenancy\CurrentTenant;
 use App\Support\Workspaces\WorkspaceProfileCatalog;
@@ -37,6 +38,16 @@ class ShowPlansController extends Controller
             ? Plan::query()->with('entitlements')->find($currentPlanId)
             : null;
         $user = request()->user();
+        if ($user !== null) {
+            app(RecordPlatformIntelligenceEvent::class)->record(
+                eventName: 'plan.comparison.viewed',
+                userId: (int) $user->getAuthIdentifier(),
+                tenantId: (int) $tenant->getKey(),
+                workspaceId: null,
+                module: 'subscriptions',
+            );
+        }
+
         $canManageSubscription = $user !== null
             && $tenant->users()
                 ->whereKey($user->getKey())

@@ -14,8 +14,8 @@ void test('dashboard mounts a private activity calendar near its account overvie
     assert.match(dashboard, /key=\{tenancy\.currentTenant\?\.id \?\? 'none'\}/);
     assert.match(dashboard, /initialTimezone=\{userActivityTimezone/);
     assert.ok(
-        dashboard.indexOf('<UserActivityCalendar') <
-            dashboard.indexOf('aria-label="خلاصه فضاهای کاری"'),
+        dashboard.lastIndexOf('<UserActivityCalendar') <
+            dashboard.lastIndexOf('<MostActiveWorkspaces'),
     );
     assert.match(component, /fetch\('\/dashboard\/activity\?/);
     assert.match(component, /fetch\('\/dashboard\/activity\/day\?/);

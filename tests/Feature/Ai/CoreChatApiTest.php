@@ -13,10 +13,10 @@ use App\Models\AiConversation;
 use App\Models\AiMessage;
 use App\Models\AiRequest;
 use App\Models\Plan;
-use App\Services\Tenancy\ProvisionPersonalTenant;
 use App\Models\Tenant;
 use App\Models\User;
 use App\Models\Workspace;
+use App\Services\Tenancy\ProvisionPersonalTenant;
 use App\Support\Tenancy\CurrentTenant;
 use App\Support\Workspaces\CurrentWorkspace;
 use Illuminate\Contracts\Cache\Lock;
@@ -1495,5 +1495,4 @@ class CoreChatApiTest extends TestCase
         $this->assertSame(1, AiRequest::query()->count());
         $this->assertSame(1, $runtime->calls);
     }
-
 }

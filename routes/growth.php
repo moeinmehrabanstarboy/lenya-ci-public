@@ -3,7 +3,6 @@
 use App\Http\Controllers\Growth\GrowthCampaignController;
 use App\Http\Controllers\Growth\GrowthContentController;
 use App\Http\Controllers\Growth\GrowthDashboardController;
-use App\Http\Controllers\PlatformAdmin\PlatformAdminDashboardController;
 use App\Http\Controllers\Growth\GrowthDemoController;
 use App\Http\Controllers\Growth\GrowthExperimentAssignmentController;
 use App\Http\Controllers\Growth\GrowthExperimentController;
@@ -16,10 +15,13 @@ use App\Http\Controllers\Growth\GrowthMarketingAgentController;
 use App\Http\Controllers\Growth\GrowthMediaController;
 use App\Http\Controllers\Growth\GrowthPlanCatalogController;
 use App\Http\Controllers\Growth\GrowthTrackingController;
-use App\Http\Controllers\Growth\PlatformArticleAdminController;
-use App\Http\Controllers\Growth\PublicArticleController;
 use App\Http\Controllers\Growth\PlatformAnnouncementController;
+use App\Http\Controllers\Growth\PlatformArticleAdminController;
 use App\Http\Controllers\Growth\PlatformMissionsAdminController;
+use App\Http\Controllers\Growth\PublicArticleController;
+use App\Http\Controllers\PlatformAdmin\PlatformAdminDashboardController;
+use App\Http\Controllers\PlatformAdmin\PlatformIntelligenceController;
+use App\Http\Controllers\PlatformAdmin\PlatformIntelligenceEventController;
 use App\Http\Middleware\EnsureGrowthPlatformAdmin;
 use Illuminate\Support\Facades\Route;
 use Inertia\Inertia;
@@ -55,10 +57,30 @@ Route::post('/growth/events', GrowthTrackingController::class)
     ->middleware('throttle:90,1')
     ->name('growth.events.store');
 
+// Authenticated product telemetry is deliberately separate from public Growth acquisition tracking.
+Route::post('/intelligence/events', PlatformIntelligenceEventController::class)
+    ->middleware(['auth', 'throttle:90,1'])
+    ->name('intelligence.events.store');
+
 // This global overview is platform-scoped, not tied to the active tenant or workspace.
 Route::get('/admin', PlatformAdminDashboardController::class)
     ->middleware(['auth', EnsureGrowthPlatformAdmin::class, 'throttle:growth-admin'])
     ->name('admin.dashboard');
+
+Route::get('/admin/intelligence/{section}/export', [PlatformIntelligenceController::class, 'export'])
+    ->where('section', 'overview|behavior|needs|products|growth|flame|health|opportunities|personalization|feedback|trends|experiments|reports')
+    ->middleware(['auth', EnsureGrowthPlatformAdmin::class, 'throttle:growth-admin'])
+    ->name('admin.intelligence.export');
+
+Route::get('/admin/intelligence/{section?}', PlatformIntelligenceController::class)
+    ->where('section', 'overview|customers|behavior|needs|products|growth|flame|health|opportunities|personalization|feedback|trends|experiments|privacy|reports')
+    ->middleware(['auth', EnsureGrowthPlatformAdmin::class, 'throttle:growth-admin'])
+    ->name('admin.intelligence');
+
+Route::get('/admin/intelligence/customers/{userId}', [PlatformIntelligenceController::class, 'customer'])
+    ->whereNumber('userId')
+    ->middleware(['auth', EnsureGrowthPlatformAdmin::class, 'throttle:growth-admin'])
+    ->name('admin.intelligence.customers.show');
 
 Route::prefix('admin/growth')
     ->name('admin.growth.')
@@ -77,7 +99,6 @@ Route::prefix('admin/growth')
         Route::patch('/articles/{article}/autosave', [PlatformArticleAdminController::class, 'autosaveDraft'])->whereNumber('article')->middleware('throttle:60,1')->name('articles.autosave');
         Route::patch('/articles/{article}/status', [PlatformArticleAdminController::class, 'updateStatus'])->whereNumber('article')->middleware('throttle:20,1')->name('articles.status');
         Route::patch('/articles/{article}', [PlatformArticleAdminController::class, 'update'])->whereNumber('article')->middleware('throttle:10,1')->name('articles.update');
-
 
         Route::post('/announcements', [PlatformAnnouncementController::class, 'store'])->middleware('throttle:5,1')->name('announcements.store');
 
