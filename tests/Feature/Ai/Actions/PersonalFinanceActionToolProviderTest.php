@@ -48,6 +48,13 @@ final class PersonalFinanceActionToolProviderTest extends TestCase
             array_column($definitions, 'key'),
         );
 
+        $modelCatalogKeys = array_column(
+            app(AiExtensionRegistry::class)->toolDefinitions($context),
+            'key',
+        );
+        $this->assertContains('personal.finance.budget.create', $modelCatalogKeys);
+        $this->assertContains('personal.finance.goal.create', $modelCatalogKeys);
+
         $read = app(AiExtensionRegistry::class)->preview(
             'personal.finance.budgets.read',
             [],
@@ -259,6 +266,18 @@ final class PersonalFinanceActionToolProviderTest extends TestCase
             'starts_on' => now()->toDateString(),
             'ends_on' => now()->addDay()->toDateString(),
         ], $context);
+    }
+
+    public function test_private_conversation_cannot_use_workspace_financial_write_tools(): void
+    {
+        [$owner, $tenant, $workspace, $conversation, $context] = $this->createPersonalContext();
+
+        $this->expectException(AuthorizationException::class);
+        app(ActionLifecycleService::class)->createForChat(
+            'finance.account.create',
+            [],
+            $context,
+        );
     }
 
     public function test_action_context_factory_resolves_private_action_from_its_owner_only(): void
