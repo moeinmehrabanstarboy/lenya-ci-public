@@ -1194,7 +1194,7 @@ final class VerticalOperationsActionToolProviderTest extends TestCase
         $workspaceId = (int) $workspace->getKey();
         $branchId = (int) $branch->getKey();
 
-        $warehouseId = app(\App\Services\Operations\SharedOperationsService::class)->storeWarehouse(
+        $warehouseId = app(SharedOperationsService::class)->storeWarehouse(
             $workspaceId,
             $owner,
             [
