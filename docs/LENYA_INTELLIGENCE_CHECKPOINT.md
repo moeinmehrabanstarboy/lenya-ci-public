@@ -390,3 +390,12 @@
 
 - Exact-head run `50450633924` passed the full SQLite PHPUnit suite, receipt integrity, workflow regression and migration rollback/reapply; static quality failed only because Oxfmt marked `resources/css/lenya-intelligence.css` as unformatted. Security audit `50450633927` passed. MySQL 8.4 run `50450633930` had completed database migrations and was still executing the full Laravel suite; no MySQL pass is claimed.
 - Reformatted the complete Intelligence stylesheet to the repository's four-space, one-declaration-per-line Oxfmt style while preserving the number and nesting of CSS blocks. Runtime CSS behavior was not intentionally changed. Frontend contract, build and OpenAPI remain unrun until static quality passes.
+
+
+## Workflow lifecycle instrumentation and telemetry resilience — 2026-12-19
+
+- Added actual `workflow.started`, `workflow.completed`, and `workflow.failed` emission to the approved Flame write-action lifecycle. Workflow keys are deterministic `flame.{tool_key}` values; only the structured key and success/failure outcome are recorded. Action arguments, result payloads, prompts, and exception messages are never copied into analytics.
+- Successful workflow start/completion events and Flame completion are written only after the business transaction commits, and preserve the execution start/completion timestamps. Failed executions are recorded after the action failure state is committed, with start/failure signals only.
+- Analytics persistence now fails closed: a telemetry database/transaction exception returns `false` and logs only the event name and exception class. Event/property validation still rejects unsupported input before persistence; product operations are not failed because an analytics insert is unavailable.
+- Added success/idempotency integration assertions for exactly one workflow start, workflow completion, and Flame completion event; added an isolation test proving exception messages are not logged.
+- Exact-head PHPUnit, Oxfmt/Pint, frontend, build, OpenAPI, MySQL and security validation are pending for this change. Do not treat skipped tests as passed.

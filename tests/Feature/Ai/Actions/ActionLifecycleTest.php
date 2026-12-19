@@ -9,6 +9,7 @@ use App\Ai\Core\Runtime\LocalModelRuntime;
 use App\Ai\Core\Runtime\RuntimeChunk;
 use App\Models\AiConversation;
 use App\Models\Plan;
+use App\Models\PlatformIntelligenceEvent;
 use App\Models\Tenant;
 use App\Models\User;
 use App\Models\Workspace;
@@ -45,6 +46,7 @@ class ActionLifecycleTest extends TestCase
     public function test_write_tool_requires_explicit_approval_and_executes_idempotently(): void
     {
         [$owner, $tenant, $workspace, $context] = $this->createBusinessContext();
+        $owner->forceFill(['intelligence_analytics_consent_at' => now()])->save();
         $actions = app(ActionLifecycleService::class);
         $arguments = [
             'name' => 'شعبه هوشمند',
@@ -101,6 +103,34 @@ class ActionLifecycleTest extends TestCase
             'subject_id' => $completed->result['branch_id'],
         ]);
         $this->assertDatabaseCount('ai_action_events', 4);
+        $this->assertSame(
+            1,
+            PlatformIntelligenceEvent::query()
+                ->where('user_id', $owner->getKey())
+                ->where('event_name', 'workflow.started')
+                ->count(),
+        );
+        $this->assertSame(
+            1,
+            PlatformIntelligenceEvent::query()
+                ->where('user_id', $owner->getKey())
+                ->where('event_name', 'workflow.completed')
+                ->count(),
+        );
+        $this->assertSame(
+            1,
+            PlatformIntelligenceEvent::query()
+                ->where('user_id', $owner->getKey())
+                ->where('event_name', 'flame.action.completed')
+                ->count(),
+        );
+        $workflowEvent = PlatformIntelligenceEvent::query()
+            ->where('user_id', $owner->getKey())
+            ->where('event_name', 'workflow.completed')
+            ->sole();
+        $this->assertSame('flame.workspace.branch.create', $workflowEvent->properties['workflow_key']);
+        $this->assertSame('success', $workflowEvent->properties['outcome']);
+        $this->assertSame('flame.workspace.branch.create', $workflowEvent->properties['workflow_key']);
     }
 
     public function test_chat_write_tool_creates_a_persisted_preview_and_executes_only_after_ui_approval(): void

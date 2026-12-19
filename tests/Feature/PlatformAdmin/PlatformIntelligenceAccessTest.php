@@ -15,7 +15,9 @@ use App\Services\Workspaces\CreateBusinessWorkspace;
 use App\Support\Tenancy\CurrentTenant;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Str;
+use RuntimeException;
 use Inertia\Testing\AssertableInertia as Assert;
 use Tests\TestCase;
 
@@ -176,6 +178,31 @@ final class PlatformIntelligenceAccessTest extends TestCase
             ->assertJsonValidationErrors(['user_id', 'tenant_id', 'workspace_id', 'session_id']);
 
         $this->assertDatabaseCount('platform_intelligence_events', 0);
+    }
+
+
+    public function test_analytics_persistence_failure_does_not_interrupt_product_operation_or_log_exception_details(): void
+    {
+        DB::shouldReceive('transaction')
+            ->once()
+            ->andThrow(new RuntimeException('private payload must never be logged'));
+
+        Log::shouldReceive('warning')
+            ->once()
+            ->with('Platform intelligence event persistence failed.', [
+                'event_name' => 'module.viewed',
+                'exception_class' => RuntimeException::class,
+            ]);
+
+        $recorded = app(RecordPlatformIntelligenceEvent::class)->record(
+            eventName: 'module.viewed',
+            userId: 1,
+            tenantId: null,
+            workspaceId: null,
+            module: 'dashboard',
+        );
+
+        $this->assertFalse($recorded);
     }
 
     public function test_unknown_events_and_free_form_properties_are_rejected(): void

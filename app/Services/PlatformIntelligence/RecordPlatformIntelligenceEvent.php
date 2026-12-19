@@ -3,6 +3,7 @@
 namespace App\Services\PlatformIntelligence;
 
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Str;
 use InvalidArgumentException;
 
@@ -45,6 +46,7 @@ final class RecordPlatformIntelligenceEvent
         string $source = 'server',
         ?string $sessionFingerprint = null,
         ?string $eventUuid = null,
+        ?\DateTimeInterface $occurredAt = null,
     ): bool {
         if (! in_array($eventName, self::EVENT_NAMES, true)) {
             throw new InvalidArgumentException('Unsupported platform intelligence event.');
@@ -142,18 +144,22 @@ final class RecordPlatformIntelligenceEvent
             return false;
         }
 
-        return DB::transaction(function () use (
-            $eventName,
-            $userId,
-            $tenantId,
-            $workspaceId,
-            $module,
-            $safeProperties,
-            $featureKey,
-            $source,
-            $sessionFingerprint,
-            $eventUuid,
-        ): bool {
+        $eventOccurredAt = $occurredAt ?? now();
+
+        try {
+            return DB::transaction(function () use (
+                $eventName,
+                $userId,
+                $tenantId,
+                $workspaceId,
+                $module,
+                $safeProperties,
+                $featureKey,
+                $source,
+                $sessionFingerprint,
+                $eventUuid,
+                $eventOccurredAt,
+            ): bool {
             // Lock in the same order used by consent withdrawal: user first, then events.
             $consent = DB::table('users')
                 ->where('id', $userId)
@@ -163,8 +169,6 @@ final class RecordPlatformIntelligenceEvent
             if ($consent === null || $consent->intelligence_analytics_consent_at === null) {
                 return false;
             }
-
-            $occurredAt = now();
 
             DB::table('platform_intelligence_events')->insertOrIgnore([
                 'event_uuid' => strtolower($eventUuid ?? (string) Str::uuid()),
@@ -180,12 +184,20 @@ final class RecordPlatformIntelligenceEvent
                     ? null
                     : json_encode($safeProperties, JSON_THROW_ON_ERROR | JSON_UNESCAPED_UNICODE),
                 'schema_version' => 1,
-                'occurred_at' => $occurredAt,
-                'created_at' => $occurredAt,
-                'updated_at' => $occurredAt,
+                'occurred_at' => $eventOccurredAt,
+                'created_at' => $eventOccurredAt,
+                'updated_at' => $eventOccurredAt,
             ]);
 
             return true;
-        });
+            });
+        } catch (\Throwable $exception) {
+            Log::warning('Platform intelligence event persistence failed.', [
+                'event_name' => $eventName,
+                'exception_class' => $exception::class,
+            ]);
+
+            return false;
+        }
     }
 }
