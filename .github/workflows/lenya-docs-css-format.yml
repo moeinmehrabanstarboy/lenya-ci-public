@@ -48,3 +48,6 @@ jobs:
           printf '\n__LENYA_DOCS_FORMATTED_CSS_BEGIN__\n'
           cat resources/css/lenya-docs.css
           printf '\n__LENYA_DOCS_FORMATTED_CSS_END__\n'
+          printf '\\n__LENYA_DOCS_FORMATTED_BROWSER_TEST_BEGIN__\\n'
+          cat tests/Browser/Docs/docs.browser.test.mjs
+          printf '\\n__LENYA_DOCS_FORMATTED_BROWSER_TEST_END__\\n'
