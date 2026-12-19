@@ -953,7 +953,7 @@ The change follows the normal Preview → explicit Approval → snapshot revalid
 
 ## Private recurring reminder metadata updates — 2026-12-19
 
-- \`personal.finance.recurring.update\` updates only the title, amount, cadence or description of an active/paused income/expense reminder. Transfer reminders and terminal states are rejected.
+- `personal.finance.recurring.update` updates only the title, amount, cadence or description of an active/paused income/expense reminder. Transfer reminders and terminal states are rejected.
 - The owner must use the exact rule selector and revision from the private recurring read. The action preview re-reads the rule, rejects stale revisions, and the domain service checks the revision again inside the update transaction.
 - The service preserves the existing account, category, currency, start/end dates and timezone; an AI update cannot repoint a reminder to another account or category.
 - The update changes reminder metadata only. It never posts a ledger entry, makes a payment, initiates a transfer, reserves money or changes balances. Execution is owner-approved, snapshot checked and idempotent.
