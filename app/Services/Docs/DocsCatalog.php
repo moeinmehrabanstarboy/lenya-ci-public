@@ -57,7 +57,7 @@ class DocsCatalog
 
     public function find(string $slug): array
     {
-        if (!preg_match('/\A[a-z0-9]+(?:-[a-z0-9]+)*\z/D', $slug)) {
+        if (! preg_match('/\A[a-z0-9]+(?:-[a-z0-9]+)*\z/D', $slug)) {
             throw new NotFoundHttpException;
         }
 
@@ -102,7 +102,7 @@ class DocsCatalog
     private function readMarkdown(string $filename): string
     {
         $path = resource_path('docs/articles/'.$filename);
-        if (!File::isFile($path)) {
+        if (! File::isFile($path)) {
             throw new NotFoundHttpException('محتوای این راهنما در دسترس نیست.');
         }
 
