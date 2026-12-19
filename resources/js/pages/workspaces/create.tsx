@@ -478,7 +478,9 @@ export default function CreateBusinessWorkspace() {
                                         aria-label="پیش‌نمایش بسته صنفی"
                                         className="rounded-xl border bg-card p-4 shadow-sm"
                                     >
-                                        <header className="flex flex-wrap items-start justify-between gap-3">
+                                        <header
+                                            className="flex flex-wrap items-start justify-between gap-3"
+                                        >
                                             <div className="min-w-0 space-y-1">
                                                 <p className="text-xs font-medium text-muted-foreground">
                                                     بسته صنفی نسخه‌دار
@@ -490,11 +492,15 @@ export default function CreateBusinessWorkspace() {
                                                     {selectedPack.name_en} · {selectedPack.id}
                                                 </p>
                                             </div>
-                                            <span className="shrink-0 rounded-full border px-3 py-1 text-xs font-medium">
+                                            <span
+                                                className="shrink-0 rounded-full border px-3 py-1 text-xs font-medium"
+                                            >
                                                 نسخه {selectedPack.version}
                                             </span>
                                         </header>
-                                        <p className="mt-3 text-sm leading-7 text-muted-foreground">
+                                        <p
+                                            className="mt-3 text-sm leading-7 text-muted-foreground"
+                                        >
                                             {selectedPack.description}
                                         </p>
                                         <div className="mt-4 grid gap-3 sm:grid-cols-2">
@@ -503,7 +509,8 @@ export default function CreateBusinessWorkspace() {
                                                     ماژول‌های مورد نیاز
                                                 </p>
                                                 <div className="mt-2 flex flex-wrap gap-2">
-                                                    {selectedPack.required_modules.map((module) => (
+                                                    {selectedPack.required_modules.map(
+                                                        (module) => (
                                                         <span
                                                             key={module}
                                                             className="rounded-md border bg-background px-2 py-1 text-xs"
@@ -518,7 +525,8 @@ export default function CreateBusinessWorkspace() {
                                                     قابلیت‌های اعلام‌شده
                                                 </p>
                                                 <div className="mt-2 flex flex-wrap gap-2">
-                                                    {selectedPack.capabilities.map((capability) => (
+                                                    {selectedPack.capabilities.map(
+                                                        (capability) => (
                                                         <span
                                                             key={capability}
                                                             className="rounded-md border bg-background px-2 py-1 text-xs"
@@ -529,8 +537,12 @@ export default function CreateBusinessWorkspace() {
                                                 </div>
                                             </div>
                                         </div>
-                                        <details className="mt-3 rounded-lg border px-3 py-2">
-                                            <summary className="cursor-pointer text-xs font-semibold">
+                                        <details
+                                            className="mt-3 rounded-lg border px-3 py-2"
+                                        >
+                                            <summary
+                                                className="cursor-pointer text-xs font-semibold"
+                                            >
                                                 جزئیات اتصال به امکانات Lenya
                                             </summary>
                                             <div className="mt-3 grid gap-3 sm:grid-cols-2">
@@ -540,12 +552,18 @@ export default function CreateBusinessWorkspace() {
                                                     ['مجوزها', selectedPack.permissions],
                                                     ['نقش‌ها', selectedPack.roles],
                                                     ['گزارش‌ها', selectedPack.reports],
-                                                ] as [string, string[]][]).map(([label, values]) => (
+                                                ] as [string, string[]][]).map(
+                                                    ([label, values]) => (
                                                     <div key={label}>
-                                                        <p className="text-xs font-semibold">{label}</p>
+                                                        <p className="text-xs font-semibold">
+                                                            {label}
+                                                        </p>
                                                         <div className="mt-1 flex flex-wrap gap-1">
                                                             {values.map((value) => (
-                                                                <span key={value} className="max-w-full break-all rounded border bg-background px-2 py-1 text-[11px] text-muted-foreground">
+                                                                <span
+                                                                    key={value}
+                                                                    className="max-w-full break-all rounded border bg-background px-2 py-1 text-[11px] text-muted-foreground"
+                                                                >
                                                                     {value}
                                                                 </span>
                                                             ))}
@@ -554,7 +572,9 @@ export default function CreateBusinessWorkspace() {
                                                 ))}
                                             </div>
                                         </details>
-                                        <footer className="mt-3 flex flex-wrap items-center justify-between gap-2 text-xs text-muted-foreground">
+                                        <footer
+                                            className="mt-3 flex flex-wrap items-center justify-between gap-2 text-xs text-muted-foreground"
+                                        >
                                             <span>
                                                 حداقل نسخه پلتفرم: {selectedPack.min_platform_version}
                                             </span>
@@ -565,7 +585,10 @@ export default function CreateBusinessWorkspace() {
                                             )}
                                         </footer>
                                         {!selectedPack.platform_compatible && (
-                                            <p role="alert" className="mt-3 rounded-lg border border-destructive/40 bg-destructive/5 px-3 py-2 text-sm text-destructive">
+                                            <p
+                                                role="alert"
+                                                className="mt-3 rounded-lg border border-destructive/40 bg-destructive/5 px-3 py-2 text-sm text-destructive"
+                                            >
                                                 این بسته به نسخه جدیدتری از Lenya نیاز دارد؛ تا ارتقای پلتفرم امکان ساخت این فضای کاری وجود ندارد.
                                             </p>
                                         )}
@@ -952,7 +975,13 @@ export default function CreateBusinessWorkspace() {
                                     />
                                 </Button>
                             ) : (
-                                <Button type="submit" disabled={processing || !selectedPack?.platform_compatible}>
+                                <Button
+                                    type="submit"
+                                    disabled={
+                                        processing ||
+                                        !selectedPack?.platform_compatible
+                                    }
+                                >
                                     {processing
                                         ? 'در حال ثبت اطلاعات...'
                                         : 'ثبت فضای کسب‌وکار'}
