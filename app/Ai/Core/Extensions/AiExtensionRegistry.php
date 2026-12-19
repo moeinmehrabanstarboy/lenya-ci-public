@@ -69,6 +69,8 @@ class AiExtensionRegistry
                 Log::notice('ai.context_provider.failed', [
                     'provider' => $provider::class,
                     'exception' => $exception::class,
+                    'exception_file' => basename($exception->getFile()),
+                    'exception_line' => $exception->getLine(),
                     'request_id' => $trustedContext['request_id'] ?? null,
                 ]);
             }
