@@ -6141,3 +6141,21 @@ All validation below ran against feature HEAD `41df52134434a293a272a589d7be479c1
 - Inventory: 217 source keys / 30 providers (90 read-only, 125 approval-gated writes, one form-draft and one navigation helper); runtime output cap remains 192 definitions / 192,000 bytes.
 - Windows/WAMP owner acceptance and live Qwen/Piper/Faster-Whisper checks are not claimed. `development` and `main` remain untouched; PR #166 stays open/Draft/unmerged. Do not merge or rebase.
 - Next: confirm MySQL final result, then continue closing safe read/action gaps from the 131-page inventory.
+
+## Final verification — 2026-12-19
+
+- Current branch: `feature/flame-full-application-intelligence`.
+- Latest branch HEAD: `0c098aa00392c4853f1165bbdf42e72ecfd25a15` (documentation/checkpoint-only commit).
+- Latest code/test commit: `08cf3d9e19283be46b6920deb3ee7d6616e83874`.
+- GitHub Actions run `50521104192` — **success**: full SQLite PHPUnit suite; purchase receipt integrity; workflow regression; SQLite migration rollback/reapply; Wayfinder generation; static quality/Pint; OpenAPI lint; frontend contract tests; frontend build; loyalty regression.
+- GitHub Actions run `50521104207` — **success**: MySQL 8.4 migrations, complete Laravel suite, and MySQL migration rollback/reapply.
+- GitHub Actions run `50521104231` — **success**: Composer and npm dependency security audits.
+- GitHub Actions run `50521104195` — **success**: browser/API validation.
+- Delivered Personal Finance capabilities: custom category create; budget/goal create and status; revision-checked limited name/target edits; account create/rename/status; recurring reminder create/update/pause/resume and due-occurrence review. All writes remain owner-only, private-conversation scoped, previewed and explicitly approved.
+- Category creation accepts only income/expense and a name; safe defaults and duplicate rejection are server-side. Budget/goal edits are limited to name and target amount; linked/category/date/currency/status fields remain unchanged.
+- No transaction posting/reversal, transfer, deposit, payment, settlement, ledger mutation or balance change has been added. Those and other sensitive external side effects remain outside Flame's autonomous write scope.
+- Source inventory: **217 keys / 30 providers** — 90 read-only, 125 approval-gated writes, one form-draft helper, one navigation helper. Runtime tool-definition cap: 192 / 192,000 bytes.
+- Windows/WAMP user acceptance and live Qwen/Piper/Faster-Whisper with real configured secrets remain unverified; no claim is made for those environments.
+- `development` HEAD remains `5025b7206f11cd52b054680de421aea2e1bd0200`; `main` HEAD remains `0339f608ea3055254128e7008210a1311838a14d`. Neither branch was changed.
+- PR #166 remains OPEN / Draft / unmerged. Branch comparison remains highly divergent from development (ahead 1,375 / behind 1,043); do not merge or rebase without explicit owner authorization.
+- Next: continue closing low-risk gaps in the route/page capability inventory and expand dedicated regression coverage. Full CRUD parity across all 131 inventoried pages is not claimed.
