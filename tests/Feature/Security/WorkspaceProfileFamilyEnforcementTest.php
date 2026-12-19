@@ -2,11 +2,14 @@
 
 namespace Tests\Feature\Security;
 
+use App\Models\Branch;
 use App\Models\Plan;
 use App\Models\User;
 use App\Services\Manufacturing\ManufacturingService;
 use App\Services\Projects\ProjectAccountingService;
+use App\Services\IndustryPacks\InstallWorkspaceIndustryPack;
 use App\Services\Tenancy\ProvisionPersonalTenant;
+use App\Services\Workspaces\CreateBranch;
 use App\Services\Workspaces\CreateBusinessWorkspace;
 use App\Support\Tenancy\CurrentTenant;
 use Illuminate\Auth\Access\AuthorizationException;
@@ -45,6 +48,57 @@ final class WorkspaceProfileFamilyEnforcementTest extends TestCase
         app(CurrentTenant::class)->set($tenant);
 
         return [$owner, $tenant, $workspace];
+    }
+
+
+    public function test_disabling_optional_branches_blocks_workspace_and_branch_scoped_routes(): void
+    {
+        [$owner, $tenant, $workspace] = $this->createProfileWorkspace(
+            'فروشگاه بدون ماژول شعب',
+            'commercial.retail',
+            ['business_type' => 'retail'],
+        );
+
+        $branch = app(CreateBranch::class)->execute($workspace, $owner, [
+            'name' => 'شعبه باقی‌مانده',
+            'code' => 'OPTIONAL-BRANCH',
+            'is_main' => true,
+            'status' => 'active',
+        ]);
+
+        app(InstallWorkspaceIndustryPack::class)->configure($workspace, $owner, []);
+
+        $session = ['current_tenant_id' => $tenant->getKey()];
+
+        $this->actingAs($owner)
+            ->withSession($session)
+            ->get(route('workspaces.branches.index', $workspace))
+            ->assertForbidden();
+
+        $this->actingAs($owner)
+            ->withSession($session)
+            ->get(route('workspaces.branch-reports.index', $workspace))
+            ->assertForbidden();
+
+        $this->actingAs($owner)
+            ->withSession($session)
+            ->get(route('branches.transfers.index', $branch))
+            ->assertForbidden();
+
+        $this->actingAs($owner)
+            ->withSession($session)
+            ->get(route('branches.members.index', $branch))
+            ->assertForbidden();
+
+        $this->actingAs($owner)
+            ->withSession($session)
+            ->put(route('branches.update', $branch), ['name' => 'نام غیرمجاز'])
+            ->assertForbidden();
+
+        $this->assertDatabaseHas('branches', [
+            'id' => $branch->getKey(),
+            'name' => 'شعبه باقی‌مانده',
+        ]);
     }
 
     public function test_manufacturing_service_rejects_commercial_and_contracting_profiles(): void
