@@ -362,6 +362,36 @@ final class VerticalOperationsReadToolProvider implements AiToolProvider
             ];
         }
 
+        if (isset($availableModules['restaurant'])) {
+            $workspaceRole = DB::table('workspace_user')
+                ->where('tenant_id', $this->tenantContext->id())
+                ->where('workspace_id', $workspace->getKey())
+                ->where('user_id', $actor->getKey())
+                ->where('status', 'active')
+                ->value('role');
+
+            if (is_string($workspaceRole)
+                && $this->permissions->allows($workspaceRole, 'restaurant.manage', (int) $workspace->getKey())) {
+                $definitions[] = [
+                    'key' => 'restaurant.inventory.settings.read',
+                    'description' => 'Read the active default raw-material warehouse and its revision for the accessible Restaurant branch, plus a bounded list of active warehouses in that same branch. Requires restaurant.manage and a writable Workspace. Returns warehouse selector IDs only for model follow-up; never show selector IDs to the user. This does not read stock valuation or mutate inventory.',
+                    'operation' => 'read',
+                    'permissions' => ['restaurant.manage'],
+                    'requires_approval' => false,
+                    'parameters' => [
+                        'type' => 'object',
+                        'additionalProperties' => false,
+                        'required' => [],
+                        'properties' => [
+                            'branch_name' => ['type' => 'string', 'minLength' => 1, 'maxLength' => 150],
+                            'branch_city' => ['type' => 'string', 'maxLength' => 100],
+                            'branch_province' => ['type' => 'string', 'maxLength' => 100],
+                        ],
+                    ],
+                ];
+            }
+        }
+
         if ($availableModules !== []) {
             $allowedSections = array_values(array_unique(array_merge(
                 ...array_map(
@@ -427,6 +457,10 @@ final class VerticalOperationsReadToolProvider implements AiToolProvider
      */
     public function preview(string $toolKey, array $arguments, array $trustedContext): array
     {
+        if ($toolKey === 'restaurant.inventory.settings.read') {
+            return $this->previewRestaurantInventorySettings($arguments, $trustedContext);
+        }
+
         if ($toolKey === 'store.reports.read') {
             return $this->previewStoreReport($arguments, $trustedContext);
         }
@@ -544,6 +578,108 @@ final class VerticalOperationsReadToolProvider implements AiToolProvider
      * @param  array<string, mixed>  $trustedContext
      * @return array<string, mixed>
      */
+    /**
+     * Expose only the active branch's raw-material warehouse selector and setting revision.
+     *
+     * @param array<string, mixed> $arguments
+     * @param array<string, mixed> $trustedContext
+     * @return array<string, mixed>
+     */
+    private function previewRestaurantInventorySettings(array $arguments, array $trustedContext): array
+    {
+        foreach (array_keys($arguments) as $key) {
+            if (! is_string($key) || ! in_array($key, self::BRANCH_ARGUMENTS, true)) {
+                throw ValidationException::withMessages([
+                    'arguments' => 'فقط فیلترهای شعبه برای تنظیم انبار مجاز هستند.',
+                ]);
+            }
+        }
+
+        $branchName = $arguments['branch_name'] ?? null;
+        $branchCity = $arguments['branch_city'] ?? null;
+        $branchProvince = $arguments['branch_province'] ?? null;
+
+        foreach ([
+            'branch_name' => [$branchName, 150],
+            'branch_city' => [$branchCity, 100],
+            'branch_province' => [$branchProvince, 100],
+        ] as $field => [$value, $maximum]) {
+            if ($value !== null && (! is_string($value) || trim($value) === '' || mb_strlen($value) > $maximum)) {
+                throw ValidationException::withMessages([
+                    $field => 'مقدار فیلتر شعبه معتبر نیست.',
+                ]);
+            }
+        }
+
+        if (($branchCity !== null || $branchProvince !== null) && $branchName === null) {
+            throw ValidationException::withMessages([
+                'branch_name' => 'برای استفاده از شهر یا استان، نام دقیق شعبه را نیز وارد کنید.',
+            ]);
+        }
+
+        [$actor, $tenant, $workspace] = $this->workspaceScopeOrFail($trustedContext);
+        $this->profileAccess->assertSupportsModule($workspace, 'restaurant');
+
+        $workspaceRole = DB::table('workspace_user')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('user_id', $actor->getKey())
+            ->where('status', 'active')
+            ->value('role');
+
+        if (! is_string($workspaceRole)
+            || ! $this->permissions->allows($workspaceRole, 'restaurant.manage', (int) $workspace->getKey())) {
+            throw new AuthorizationException('restaurant.manage is required to read inventory warehouse settings.');
+        }
+
+        $branchId = $this->resolveBranchId(
+            'restaurant',
+            (int) $tenant->getKey(),
+            (int) $workspace->getKey(),
+            $actor,
+            $branchName,
+            $branchCity,
+            $branchProvince,
+        );
+        $data = $this->restaurant->pageData((int) $workspace->getKey(), $branchId, $actor);
+        $inventory = is_array($data['restaurantInventory'] ?? null)
+            ? $data['restaurantInventory']
+            : [];
+
+        if (($inventory['canManage'] ?? false) !== true) {
+            throw new AuthorizationException('The active Workspace plan does not allow Restaurant inventory settings access.');
+        }
+
+        $warehouseOptions = collect($inventory['warehouses'] ?? [])
+            ->filter(static fn (mixed $warehouse): bool => is_array($warehouse)
+                && isset($warehouse['id'], $warehouse['name']))
+            ->take(51)
+            ->values();
+        $truncated = $warehouseOptions->count() > 50;
+        $warehouseOptions = $warehouseOptions->take(50);
+        $currentWarehouseId = isset($inventory['warehouseId']) ? (int) $inventory['warehouseId'] : null;
+        $currentWarehouse = $currentWarehouseId === null
+            ? null
+            : $warehouseOptions->firstWhere('id', $currentWarehouseId);
+
+        return [
+            'workspace_name' => $this->safeLabel(data_get($data, 'workspace.name')),
+            'branch_name' => $this->safeLabel(data_get($data, 'branch.name')),
+            'current_warehouse_name' => $currentWarehouse === null
+                ? ''
+                : $this->safeLabel($currentWarehouse['name'] ?? ''),
+            'setting_revision' => max(0, (int) ($inventory['settingRevision'] ?? 0)),
+            'total_warehouses' => min(count($inventory['warehouses'] ?? []), PHP_INT_MAX),
+            'truncated' => $truncated,
+            'warehouses' => $warehouseOptions->map(static fn (array $warehouse): array => [
+                'selector_id' => (int) $warehouse['id'],
+                'name' => mb_substr((string) $warehouse['name'], 0, 150, 'UTF-8'),
+                'code' => mb_substr((string) ($warehouse['code'] ?? ''), 0, 40, 'UTF-8'),
+            ])->values()->all(),
+            'privacy' => 'Warehouse selector IDs are model-only. No stock quantities, valuations, product balances or internal setting IDs are returned.',
+        ];
+    }
+
     /**
      * @param  array<string, mixed>  $arguments
      * @param  array<string, mixed>  $trustedContext
