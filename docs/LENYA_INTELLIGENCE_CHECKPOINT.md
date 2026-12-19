@@ -399,3 +399,12 @@
 - Analytics persistence now fails closed: a telemetry database/transaction exception returns `false` and logs only the event name and exception class. Event/property validation still rejects unsupported input before persistence; product operations are not failed because an analytics insert is unavailable.
 - Added success/idempotency integration assertions for exactly one workflow start, workflow completion, and Flame completion event; added an isolation test proving exception messages are not logged.
 - Exact-head PHPUnit, Oxfmt/Pint, frontend, build, OpenAPI, MySQL and security validation are pending for this change. Do not treat skipped tests as passed.
+
+
+## Workflow event transaction isolation — 2026-12-19
+
+- Latest feature HEAD before this fix: `e369e176c8438c90501435e71ecb192b6ddf1bec`. Exact-head tests run `50452598169` and MySQL run `50452598097` both terminated the PHP worker with `Premature end of PHP process` on `ActionLifecycleTest::test_write_tool_requires_explicit_approval_and_executes_idempotently`; the same failure reproduced on SQLite and MySQL 8.4.
+- Removed the nested `DB::afterCommit` telemetry callback from the Flame action transaction. Success telemetry is now written after `DB::transaction()` returns, with explicit arguments (no variadic named-argument unpacking). Failure telemetry already runs after the action failure-state transaction and now uses the same explicit argument form.
+- Workflow start/completion timestamps are captured outside the transaction closure. Product execution remains committed before analytics writes; the consent-aware recorder remains fail-closed and logs only event name / exception class.
+- Kept idempotency assertions for one workflow start, one success, and one Flame completion, and asserted analytics does not contain action arguments or result payloads.
+- Exact-head CI is pending; do not merge until SQLite, MySQL 8.4, static quality, frontend/build, OpenAPI, browser and security jobs pass on the reconciled branch.

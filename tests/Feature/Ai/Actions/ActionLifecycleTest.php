@@ -130,7 +130,8 @@ class ActionLifecycleTest extends TestCase
             ->sole();
         $this->assertSame('flame.workspace.branch.create', $workflowEvent->properties['workflow_key']);
         $this->assertSame('success', $workflowEvent->properties['outcome']);
-        $this->assertSame('flame.workspace.branch.create', $workflowEvent->properties['workflow_key']);
+        $this->assertArrayNotHasKey('arguments', $workflowEvent->properties);
+        $this->assertArrayNotHasKey('result', $workflowEvent->properties);
     }
 
     public function test_chat_write_tool_creates_a_persisted_preview_and_executes_only_after_ui_approval(): void

@@ -290,9 +290,10 @@ final class ActionLifecycleService implements AiActionLifecycleProvider
         $workflowKey = null;
         $workflowToolKey = null;
         $workflowStartedAt = null;
+        $workflowCompletedAt = null;
 
         try {
-            return DB::transaction(function () use (
+            $action = DB::transaction(function () use (
                 $publicId,
                 $snapshotHash,
                 $actor,
@@ -303,6 +304,7 @@ final class ActionLifecycleService implements AiActionLifecycleProvider
                 &$workflowKey,
                 &$workflowToolKey,
                 &$workflowStartedAt,
+                &$workflowCompletedAt,
             ): AiActionRun {
                 $action = $this->actionQuery($actor, $tenant, $workspace)
                     ->where('public_id', $publicId)
@@ -420,70 +422,77 @@ final class ActionLifecycleService implements AiActionLifecycleProvider
                     'snapshot_hash' => $action->snapshot_hash,
                 ]);
 
-                DB::afterCommit(static function () use (
-                    $actor,
-                    $tenant,
-                    $workspace,
-                    $workflowKey,
-                    $workflowToolKey,
-                    $workflowStartedAt,
-                    $workflowCompletedAt,
-                ): void {
-                    $recorder = app(RecordPlatformIntelligenceEvent::class);
-                    $scope = [
-                        'userId' => (int) $actor->getKey(),
-                        'tenantId' => (int) $tenant->getKey(),
-                        'workspaceId' => (int) $workspace->getKey(),
-                        'module' => 'flame',
-                    ];
-
-                    $recorder->record(
-                        eventName: 'workflow.started',
-                        ...$scope,
-                        properties: ['workflow_key' => $workflowKey],
-                        occurredAt: $workflowStartedAt,
-                    );
-                    $recorder->record(
-                        eventName: 'workflow.completed',
-                        ...$scope,
-                        properties: [
-                            'workflow_key' => $workflowKey,
-                            'outcome' => 'success',
-                        ],
-                        occurredAt: $workflowCompletedAt,
-                    );
-                    $recorder->record(
-                        eventName: 'flame.action.completed',
-                        ...$scope,
-                        properties: ['tool_key' => $workflowToolKey],
-                        occurredAt: $workflowCompletedAt,
-                    );
-                });
 
                 return $action;
             }, 3);
+
+            if ($workflowKey !== null
+                && $workflowToolKey !== null
+                && $workflowStartedAt !== null
+                && $workflowCompletedAt !== null) {
+                $recorder = app(RecordPlatformIntelligenceEvent::class);
+                $userId = (int) $actor->getKey();
+                $tenantId = (int) $tenant->getKey();
+                $workspaceId = (int) $workspace->getKey();
+
+                $recorder->record(
+                    eventName: 'workflow.started',
+                    userId: $userId,
+                    tenantId: $tenantId,
+                    workspaceId: $workspaceId,
+                    module: 'flame',
+                    properties: ['workflow_key' => $workflowKey],
+                    occurredAt: $workflowStartedAt,
+                );
+                $recorder->record(
+                    eventName: 'workflow.completed',
+                    userId: $userId,
+                    tenantId: $tenantId,
+                    workspaceId: $workspaceId,
+                    module: 'flame',
+                    properties: [
+                        'workflow_key' => $workflowKey,
+                        'outcome' => 'success',
+                    ],
+                    occurredAt: $workflowCompletedAt,
+                );
+                $recorder->record(
+                    eventName: 'flame.action.completed',
+                    userId: $userId,
+                    tenantId: $tenantId,
+                    workspaceId: $workspaceId,
+                    module: 'flame',
+                    properties: ['tool_key' => $workflowToolKey],
+                    occurredAt: $workflowCompletedAt,
+                );
+            }
+
+            return $action;
         } catch (Throwable $exception) {
             if ($executionAttempted) {
                 $this->recordFailure($publicId, $actor, $tenant, $workspace, $exception);
 
                 if ($workflowKey !== null && $workflowToolKey !== null && $workflowStartedAt !== null) {
                     $recorder = app(RecordPlatformIntelligenceEvent::class);
-                    $scope = [
-                        'userId' => (int) $actor->getKey(),
-                        'tenantId' => (int) $tenant->getKey(),
-                        'workspaceId' => (int) $workspace->getKey(),
-                        'module' => 'flame',
-                    ];
+                    $userId = (int) $actor->getKey();
+                    $tenantId = (int) $tenant->getKey();
+                    $workspaceId = (int) $workspace->getKey();
 
                     $recorder->record(
                         eventName: 'workflow.started',
-                        ...$scope,
+                        userId: $userId,
+                        tenantId: $tenantId,
+                        workspaceId: $workspaceId,
+                        module: 'flame',
                         properties: ['workflow_key' => $workflowKey],
                         occurredAt: $workflowStartedAt,
                     );
                     $recorder->record(
                         eventName: 'workflow.failed',
-                        ...$scope,
+                        userId: $userId,
+                        tenantId: $tenantId,
+                        workspaceId: $workspaceId,
+                        module: 'flame',
                         properties: [
                             'workflow_key' => $workflowKey,
                             'outcome' => 'failed',
