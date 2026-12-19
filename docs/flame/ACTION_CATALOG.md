@@ -879,3 +879,13 @@ The existing `hospitality.reports.read` now returns currency-separated gross rec
 - Category edits can change the name and sort order. Modifier-group edits change only the display name and preserve its existing selection bounds. Modifier edits can change only the display name and price delta while preserving the existing parent group.
 - Each preview checks the exact workspace-scoped record and expected revision. The domain service repeats the revision check under a row lock before writing and records a configuration event plus audit entry.
 - No category/group/modifier delete, detach, parent reassignment, menu item price-list export or order/billing/payment operation is added.
+
+
+## Tenant-owner subscription and plan reads
+
+- `subscription.current.summary.read` returns the Tenant owner's active subscription state: plan code/name/level, status and period dates, scheduled cancellation flag, personal-finance entitlement, and current business-Workspace quota usage/remaining.
+- `subscription.plans.catalog.read` returns at most 20 active plans that are published or are the current plan. It includes user-facing plan name/tagline/description, level, monthly/yearly amount in the stored currency, tax-inclusion flag, business-Workspace quota and personal-finance availability.
+- Both tools are read-only and restricted to a trusted active business Workspace conversation by a Tenant owner with `subscription.manage`. A Workspace-only owner who is not the Tenant owner cannot discover them.
+- Provider authorization is rechecked through `WorkspaceAuthorization` and the authoritative `EntitlementService::snapshotForTenant`. Only allowlisted plan/entitlement fields are emitted; Tenant/Workspace/Subscription/Plan IDs, payment history, invoice data, payment-provider identifiers, checkout URLs, gateway secrets and writable Workspace IDs are excluded.
+- Plan switching, downgrade/upgrade, cancellation/resume, checkout, refunds, direct debit and payment-provider callbacks remain outside Flame and continue through their existing human-confirmed flows.
+- Regression tests cover Tenant-owner visibility, active subscription values, plan catalogue bounds and field minimization, and denial for a Workspace-only owner without Tenant ownership.
