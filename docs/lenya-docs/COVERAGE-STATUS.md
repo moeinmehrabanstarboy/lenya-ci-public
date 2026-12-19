@@ -20,7 +20,7 @@
 - Gaming stations, tariffs, time packages, reservations, waitlists, sessions, added services, bills, settlement and result correction.
 - Payroll personnel, contracts, rule-set drafts, time-entry approval, periods, calculation runs, payroll approval, ledger posting and slips.
 - Taxpayer profiles, internal review, Sandbox states, fiscal-memory/credential approval, internal snapshots, plus cheque settlement and reminders. Live external invoice submission is not presented as enabled by the current UI.
-- Workspace-scoped API tokens and scopes, one-time token display, webhook allowlists and secrets, delivery states/retries, and staged data import/export.
+- Workspace-scoped API tokens and scopes, one-time token display, webhook allowlists and secrets, delivery states/retries, and staged data import/export. Import/Export limits are explicitly verified: 10 MiB uploads, 50k rows, 100 columns, XLSX single-sheet/50 MiB expanded input, 40 selected export columns, 50k export rows, 20-sheet/100 MiB workspace XLSX bundle, 24-hour export availability and 90-day Import retention.
 
 ## Verification still required
 

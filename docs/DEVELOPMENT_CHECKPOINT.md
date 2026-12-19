@@ -1559,3 +1559,29 @@
 - Docs browser/accessibility run `50487920746` targets exact latest docs commit `a5aa53a` and was in progress during dependency setup. An earlier Docs browser suite `50484919063` succeeded on the prior content candidate `01dcfa7fdf82b5ca4818046eaa8cf7d9b9b0e867`; the newer run must finish before the newest Markdown content is declared browser-verified.
 - No local WAMP build, local browser test or owner-side smoke test is claimed from this remote GitHub session.
 - Next: collect final results from runs `50487598554`, `50487598438` and `50487920746`; fix only concrete failures; update this checkpoint with completed results; continue remaining role/entitlement matrix, CRM evidence gap, manufacturing/project accounting guides and broken-link scan. Preserve feature-branch independence.
+
+
+
+## Lenya Docs — exact data-exchange limits and role-backed import/export guidance — 2026-12-19
+
+- Mission branch: `feature/lenya-docs-platform`.
+- Starting HEAD for this continuation: `02ac7af00a05aafa56584f961eaa564f34c4777d` (`docs: detail built-in workspace module permissions`).
+- Verified refs: `development=35c9c07de12f441c5ed5af15a55e9e89e87c7479`; `main=0339f608ea3055254128e7008210a1311838a14d`.
+- GitHub comparison remains diverged: feature is 32 commits ahead and 89 behind development; merge base `44e43624dd034ae3d1b177ea879fe334cc0083cb`. No rebase or synchronization was attempted.
+- No changes were made to `development` or `main`; no PR or merge was created.
+- Source-backed Data Exchange facts verified from DataExchangeController, DataImportService, DataExportService, Import/Export adapter registries, SpreadsheetReader, SpreadsheetWriter, console scheduler and DataExchange/SpreadsheetReader tests:
+  - Import adapters: parties, products and loyalty members; operations.manage write authority applies.
+  - Import formats CSV, TXT (parsed as CSV) and XLSX; upload cap 10 MiB; 50,000 rows and 100 columns; valid UTF-8 CSV; XLSX must contain exactly one worksheet, expanded input archive cap 50 MiB, formula cells/macros/external links rejected.
+  - Mapping requires at least one destination and supports up to 20 fields; duplicate policy is skip/update/reject. Dry Run is required; confirmation is allowed only after validated status and at least one valid row.
+  - Import source files and row details are pruned on the scheduled 90-day retention policy. The temporary error-report file is deleted after sending the download response.
+  - Export formats CSV/XLSX; export adapters enforce source-specific permissions and branch scope. Standard exports allow up to 40 selected columns; CSV and each XLSX worksheet are limited to 50,000 data rows. Workspace bundle is XLSX-only, capped at 20 sheets and 100 MiB expanded output.
+  - Export download expiry is 24 hours; download rechecks active Workspace membership, module permission and branch scope; response is private/no-store. CSV/Spreadsheet writer neutralizes formula-like text prefixes.
+- Updated `resources/docs/articles/data-import-export.md` to explain the exact limits, supported adapter categories, role requirements, dry-run/confirm, retention, private downloads and common errors.
+- Updated `docs/lenya-docs/FEATURE-COVERAGE.md`, `COVERAGE-STATUS.md` and `REMAINING-WORK.md` to align the inventory with verified source.
+- CI state at checkpoint update (do not infer green from earlier commits):
+  - Security audit run `50490720233` on commit `79879b520d08a278ecf477438915936ed9a9a610` completed successfully.
+  - SQLite/quality run `50490720214` on commit `79879b5` was in progress after starting full PHPUnit suite; MySQL 8.4 run `50490720287` on `79879b5` was in progress in complete Laravel suite.
+  - Docs browser run `50490790929` for current starting head `02ac7af` was pending. Earlier browser run `50490635880` on `b1c0eda` was still in progress at last poll; its parent run on `b29e6e1` failed from a malformed browser test RegExp string, subsequently corrected in commit `79879b5` by using `page.waitForFunction` to compare the location hash.
+  - Browser run `50489743253` on older commit `bee4fca` passed, but does not validate the current docs/test changes.
+- No local WAMP build, owner-side browser smoke test or local PHP/Node test is claimed from this remote GitHub session.
+- Next: verify current new HEAD and its browser/SQLite/MySQL/security workflows; inspect the full SQLite static quality output and fix only concrete failures; continue adapter-field and remaining role/entitlement verification; refresh this checkpoint with final outcomes. Preserve branch independence.

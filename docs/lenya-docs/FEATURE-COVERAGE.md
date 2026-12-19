@@ -27,7 +27,7 @@ This inventory is based on route, controller, model and frontend-page inspection
 | User missions and rewards | /missions, mission submission and reward redemption routes, missions page | missions-and-rewards | Requires an authenticated account; some missions require evidence and explicit consent; platform mission authoring remains admin-only |
 | Announcements | announcement inbox and platform-admin publisher routes/controllers | announcements | User inbox is authenticated; publishing is admin-only |
 | API, tokens and webhooks | API, token, webhook and SMS route families; OpenAPI file; workspace token/webhook pages | api-and-data-exchange | Tokens are workspace-scoped and limited by selected scopes; complete token/secret shown only once; webhook destinations must pass server host allowlisting and HTTPS restrictions; provider setup remains separate |
-| Data import/export | routes/data-exchange.php and import-review/data-exchange pages | data-import-export | Import requires mapping, review and explicit confirmation; downloads are permission-limited |
+| Data import/export | routes/data-exchange.php; DataImportService/DataExportService; adapter registries; SpreadsheetReader/Writer; scheduled prune/recovery commands | data-import-export | Import: parties/products/loyalty members, 10 MiB upload, 50k rows, 100 columns, XLSX single-sheet/50 MiB expanded cap, operations.manage, dry-run then explicit confirm; Export: CSV/XLSX, per-adapter permissions, 40 selected columns, 50k rows, bundle XLSX up to 20 sheets/100 MiB, 24-hour private download with membership/branch re-check; imports are retained 90 days |
 
 ## Partially documented or requiring additional verification
 
