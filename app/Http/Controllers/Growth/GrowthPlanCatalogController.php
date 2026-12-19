@@ -224,16 +224,35 @@ final class GrowthPlanCatalogController extends Controller
 
             abort_unless(in_array($lockedPlan->code, self::MANAGED_PLAN_CODES, true), 404);
 
-            $this->assertPlanBillingTermsCanChange($lockedPlan);
             $before = $this->currentCommercialConfiguration($lockedPlan);
+            $monthlyPrice = isset($validated['monthly_price_amount'])
+                ? (int) $validated['monthly_price_amount']
+                : null;
+            $yearlyPrice = isset($validated['yearly_price_amount'])
+                ? (int) $validated['yearly_price_amount']
+                : null;
+            $monthlyStripePriceId = $validated['stripe_monthly_price_id'] ?? null;
+            $yearlyStripePriceId = $validated['stripe_yearly_price_id'] ?? null;
+            $taxInclusive = (bool) $validated['tax_inclusive'];
+
+            $billingTermsChanged = $lockedPlan->price_amount !== $monthlyPrice
+                || $lockedPlan->yearly_price_amount !== $yearlyPrice
+                || strtoupper((string) ($lockedPlan->price_currency ?: 'IRR')) !== $validated['price_currency']
+                || $lockedPlan->stripe_price_id !== $monthlyStripePriceId
+                || $lockedPlan->stripe_yearly_price_id !== $yearlyStripePriceId
+                || (bool) $lockedPlan->tax_inclusive !== $taxInclusive;
+
+            if ($billingTermsChanged) {
+                $this->assertPlanBillingTermsCanChange($lockedPlan);
+            }
 
             $lockedPlan->forceFill([
-                'price_amount' => $validated['monthly_price_amount'] ?? null,
-                'yearly_price_amount' => $validated['yearly_price_amount'] ?? null,
+                'price_amount' => $monthlyPrice,
+                'yearly_price_amount' => $yearlyPrice,
                 'price_currency' => $validated['price_currency'],
-                'stripe_price_id' => $validated['stripe_monthly_price_id'] ?? null,
-                'stripe_yearly_price_id' => $validated['stripe_yearly_price_id'] ?? null,
-                'tax_inclusive' => (bool) $validated['tax_inclusive'],
+                'stripe_price_id' => $monthlyStripePriceId,
+                'stripe_yearly_price_id' => $yearlyStripePriceId,
+                'tax_inclusive' => $taxInclusive,
                 'is_active' => (bool) $validated['is_active'],
                 'is_published' => (bool) $validated['is_published'],
             ])->save();
