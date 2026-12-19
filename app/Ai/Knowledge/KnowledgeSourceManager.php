@@ -405,6 +405,83 @@ final class KnowledgeSourceManager
     }
 
     /**
+     * Update only the human-readable source title after validating its current lifecycle revision.
+     *
+     * @return array{source_id: int, title: string, status: string}
+     */
+    public function updateTitleIfRevision(
+        User $user,
+        int $sourceId,
+        string $expectedUpdatedAt,
+        string $expectedRevision,
+        string $title,
+    ): array {
+        $title = trim($title);
+        if ($title === '' || mb_strlen($title, 'UTF-8') > 180) {
+            throw ValidationException::withMessages([
+                'title' => 'The source title must contain between 1 and 180 characters.',
+            ]);
+        }
+
+        $workspace = $this->access->assertCanManage($user);
+        $tenantId = (int) $workspace->tenant_id;
+        $workspaceId = (int) $workspace->getKey();
+        $lock = Cache::lock('ai-knowledge-lifecycle:'.$tenantId.':'.$workspaceId.':'.$sourceId, 180);
+
+        try {
+            $lock->block(10);
+        } catch (LockTimeoutException) {
+            throw ValidationException::withMessages([
+                'source_id' => 'This knowledge source is undergoing another lifecycle change. Check its status before retrying.',
+            ]);
+        }
+
+        try {
+            return DB::transaction(function () use (
+                $tenantId,
+                $workspaceId,
+                $sourceId,
+                $expectedUpdatedAt,
+                $expectedRevision,
+                $title,
+            ): array {
+                $source = AiKnowledgeSource::query()
+                    ->where('tenant_id', $tenantId)
+                    ->where('workspace_id', $workspaceId)
+                    ->whereNull('deleted_at')
+                    ->where('retention_until', '>', now())
+                    ->lockForUpdate()
+                    ->findOrFail($sourceId);
+
+                $actualUpdatedAt = $source->updated_at?->toISOString() ?? '';
+                if ($actualUpdatedAt === ''
+                    || ! hash_equals($actualUpdatedAt, $expectedUpdatedAt)
+                    || ! hash_equals($this->managementRevision($source), $expectedRevision)) {
+                    throw ValidationException::withMessages([
+                        'expected_revision' => 'The knowledge source changed after it was reviewed. Request a new preview.',
+                    ]);
+                }
+
+                if (! in_array((string) $source->status, ['ready', 'failed'], true)) {
+                    throw ValidationException::withMessages([
+                        'source_id' => 'Only ready or failed sources can have their title updated.',
+                    ]);
+                }
+
+                $source->forceFill(['title' => $title])->save();
+
+                return [
+                    'source_id' => (int) $source->getKey(),
+                    'title' => (string) $source->title,
+                    'status' => (string) $source->status,
+                ];
+            }, 3);
+        } finally {
+            $lock->release();
+        }
+    }
+
+    /**
      * Queue a fresh local processing attempt for one failed document without changing its encrypted source file.
      *
      * @return array{source_id: int, title: string, status: string}
@@ -418,7 +495,7 @@ final class KnowledgeSourceManager
         $workspace = $this->access->assertCanManage($user);
         $tenantId = (int) $workspace->tenant_id;
         $workspaceId = (int) $workspace->getKey();
-        $lock = Cache::lock('ai-knowledge-reprocess:'.$tenantId.':'.$workspaceId.':'.$sourceId, 180);
+        $lock = Cache::lock('ai-knowledge-lifecycle:'.$tenantId.':'.$workspaceId.':'.$sourceId, 180);
 
         try {
             $lock->block(10);
@@ -538,7 +615,7 @@ final class KnowledgeSourceManager
         $workspace = $this->access->assertCanManage($user);
         $tenantId = (int) $workspace->tenant_id;
         $workspaceId = (int) $workspace->getKey();
-        $lock = Cache::lock('ai-knowledge-delete:'.$tenantId.':'.$workspaceId.':'.$sourceId, 180);
+        $lock = Cache::lock('ai-knowledge-lifecycle:'.$tenantId.':'.$workspaceId.':'.$sourceId, 180);
 
         try {
             $lock->block(10);
