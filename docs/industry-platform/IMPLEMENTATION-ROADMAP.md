@@ -75,9 +75,10 @@ Each vertical needs a written domain model, workflow state machine, roles, finan
 - [ ] Re-run SQLite and MySQL 8.4, frontend contracts, static quality/format, OpenAPI lint and production build on the latest mission HEAD after the optional-module, schema, adoption and role-matrix changes.
 - [x] Add and run authorization, tenant-isolation and Workspace media-isolation tests for the implemented pack/branding operations.
 - [x] Define the dedicated fixed-asset register, lifecycle, branch security and acceptance boundary in `FIXED-ASSET-DOMAIN-SPEC.md`.
-- [ ] Implement Version 1: register, identity, acquisition facts, custody/location, branch transfer, maintenance/idle/disposal status and immutable event history.
+- [x] Implement the fixed-asset V1 code path: register, identity, acquisition facts, custody/location, branch-scoped transfer, maintenance/idle/disposal state and append-only event history; exact-head SQLite/MySQL validation remains pending.
 - [ ] Obtain and approve depreciation, capitalization, tax-book and disposal-journal policy before implementing any calculation or automatic posting.
-- [ ] Define and implement departmental procurement requisitions, approval, supplier evaluation, budget reservations and receiving workflows by extending existing purchase orders.
+- [x] Define the departmental procurement domain, approval, supplier evaluation, budget commitment and purchase-order handoff in `PROCUREMENT-DOMAIN-SPEC.md`.
+- [ ] Implement the procurement V1 data model, policy-controlled approvals, supplier quotations/evaluation, budget commitments and transactional handoff to existing purchase orders.
 - [ ] Expand abuse/race testing across all future vertical operations and large media uploads.
 - [ ] Confirm real-browser RTL, responsive, keyboard and accessibility checks; GitHub frontend build/contract tests do not replace visual browser acceptance.
 - [ ] Update both checkpoint files after every meaningful stage.
