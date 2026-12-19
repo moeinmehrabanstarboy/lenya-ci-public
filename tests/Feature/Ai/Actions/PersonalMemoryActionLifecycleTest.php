@@ -6,6 +6,7 @@ use App\Ai\Actions\ActionLifecycleService;
 use App\Ai\Actions\ActionsContextFactory;
 use App\Ai\Actions\ActionsServiceProvider;
 use App\Ai\Actions\Models\AiActionRun;
+use App\Ai\Actions\Providers\PersonalMemoryActionToolProvider;
 use App\Ai\Core\Extensions\AiExtensionRegistry;
 use App\Ai\Memory\MemoryService;
 use App\Ai\Memory\Models\AiPrivateMemory;
@@ -44,10 +45,12 @@ final class PersonalMemoryActionLifecycleTest extends TestCase
         $this->assertContains('personal.memory.create', $keys);
         $this->assertContains('personal.memory.update', $keys);
         $this->assertContains('personal.memory.delete', $keys);
-        $this->assertNotContains('personal.memory.create', array_column(
-            app(AiExtensionRegistry::class)->toolDefinitions($this->workspaceContext($owner, $tenant, $workspace)),
-            'key',
-        ));
+        $this->assertSame(
+            [],
+            app(PersonalMemoryActionToolProvider::class)->definitions(
+                $this->workspaceContext($owner, $tenant, $workspace),
+            ),
+        );
 
         $actions = app(ActionLifecycleService::class);
         $secretLikeContent = 'Remember that the project review is scheduled for Friday.';
