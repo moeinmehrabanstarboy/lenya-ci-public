@@ -1298,3 +1298,18 @@
 - Current exact code commit: `9ea365f660788a12c88aed9d8cb03bed92667a8d`. Current test/security/MySQL workflows at inspection: tests `50426114452` pending; security audit `50426114530` pending; operations-MySQL `50426114439` queued. No test result is claimed yet.
 - Next: collect CI for the exact corrected commit, then have the user pull `origin/development` and retry `php artisan lenya:seed-business-cohort --reset`. Because the local error named only this deterministic legacy review identity, it should now pass unless another unrelated membership exists; in that case, the fail-closed diagnostics must be reviewed rather than bypassed.
 - The assistant did not modify the user's local database. No accounts or workspaces were manually deleted, no membership links were manually removed, and no existing business records were altered. Keep all work on `development`; leave `main` untouched; do not merge.
+
+## Legacy review identity memberships in unrelated tenants — 2026-12-19
+
+- Starting `development` code HEAD: `390b5f961cbe0c193d969fc2143fad8ed2f203e6`. Protected `main` remains `0339f608ea3055254128e7008210a1311838a14d`.
+- User's latest local reset output confirmed `review.branch@lenya.test` also had a tenant membership in Tenant 10, which is not owned/created by a known review account. The reset still correctly rolled back without changing any account or workspace.
+- Updated `resetExistingReviewCohort()`:
+  - Exact allowlisted legacy review accounts have their own Tenant/Workspace/Branch membership links deactivated globally, including a stale tenant membership in an unrelated tenant. The identities are then disabled/renamed as before. This affects only the deterministic old `review.*@lenya.test` user IDs; it does not archive or mutate another Tenant or its Workspace rows.
+  - Only Tenants created by or personally owned by those review users are archived.
+  - Existing fail-closed checks still prevent archiving a review-owned Tenant/Workspace if a different, non-cohort user has an **active** Tenant/Workspace/Branch membership there. Inactive historical membership rows no longer block an archive, because they do not grant active access and remain preserved.
+- Added regression test `test_reset_deactivates_known_review_identity_in_an_unrelated_tenant_without_archiving_that_tenant`: a legacy branch review identity is attached to a separate non-cohort owner's personal Tenant; reset retires the review identity, makes only its Tenant membership inactive, leaves the external owner membership active, and leaves the external Workspace unarchived.
+- Existing regression `test_reset_refuses_to_archive_a_review_tenant_that_has_an_unmanaged_member` continues to verify an unrelated active member in a managed review Tenant forces a complete rollback.
+- Changed files: `app/Console/Commands/CreateLocalBusinessCohort.php`, `tests/Feature/LocalBusinessCohortCommandTest.php`. Implementation commit: `390b5f961cbe0c193d969fc2143fad8ed2f203e6`.
+- Exact commit workflows at initial inspection: tests `50426607581`, MySQL operations `50426607542`, security audit `50426607649` were pending. No passing CI result is claimed yet; the user must pull the next commit before the local retry.
+- Next: collect exact-commit CI results, then the user fast-forwards `development` and retries `php artisan lenya:seed-business-cohort --reset`. Expected behavior is that Tenant 10 remains intact while only the legacy review account's membership is retired. If another active non-cohort member is found inside one of the ten review-owned workspaces, the command still aborts and preserves everything.
+- The assistant did not access or modify the user's WAMP database. Keep work on `development`; leave `main` untouched; no merge.
