@@ -104,6 +104,7 @@ final class PersonalMemoryActionLifecycleTest extends TestCase
         $update = $actions->createForChat('personal.memory.update', [
             'memory_id' => $memoryId,
             'expected_updated_at' => $memory['updated_at'],
+                'expected_revision' => $memory['revision'],
             'expected_revision' => $memory['revision'],
             'title' => 'Project review schedule',
             'content' => 'The project review is scheduled for Monday.',
@@ -125,6 +126,7 @@ final class PersonalMemoryActionLifecycleTest extends TestCase
         $delete = $actions->createForChat('personal.memory.delete', [
             'memory_id' => $memoryId,
             'expected_updated_at' => $current['updated_at'],
+            'expected_revision' => $current['revision'],
             'expected_revision' => $current['revision'],
             'confirm_delete' => true,
         ], [...$context, 'request_id' => (string) Str::uuid()]);
@@ -155,6 +157,7 @@ final class PersonalMemoryActionLifecycleTest extends TestCase
             $actions->createForChat('personal.memory.update', [
                 'memory_id' => (int) $memory['id'],
                 'expected_updated_at' => $memory['updated_at'],
+                'expected_revision' => $memory['revision'],
                 'content' => 'Unconsented update.',
                 'consent' => false,
             ], $context);
@@ -167,6 +170,7 @@ final class PersonalMemoryActionLifecycleTest extends TestCase
             $actions->createForChat('personal.memory.delete', [
                 'memory_id' => (int) $memory['id'],
                 'expected_updated_at' => $memory['updated_at'],
+                'expected_revision' => $memory['revision'],
                 'confirm_delete' => false,
             ], [...$context, 'request_id' => (string) Str::uuid()]);
             $this->fail('Memory deletion must require an explicit confirmation flag.');
@@ -183,6 +187,7 @@ final class PersonalMemoryActionLifecycleTest extends TestCase
             $actions->createForChat('personal.memory.update', [
                 'memory_id' => (int) $memory['id'],
                 'expected_updated_at' => $memory['updated_at'],
+                'expected_revision' => $memory['revision'],
                 'content' => 'Stale content.',
                 'consent' => true,
             ], [...$context, 'request_id' => (string) Str::uuid()]);
@@ -195,6 +200,7 @@ final class PersonalMemoryActionLifecycleTest extends TestCase
         $pending = $actions->createForChat('personal.memory.delete', [
             'memory_id' => (int) $memory['id'],
             'expected_updated_at' => $current['updated_at'],
+            'expected_revision' => $current['revision'],
             'confirm_delete' => true,
         ], [...$context, 'request_id' => (string) Str::uuid()]);
         $approval = $this->ownerActionContext($owner, $pending['id']);
