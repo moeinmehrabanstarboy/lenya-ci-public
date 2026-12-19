@@ -3,11 +3,13 @@
 namespace App\Ai\Actions\Providers;
 
 use App\Ai\Actions\Contracts\ExecutableAiToolProvider;
+use App\Models\Organization;
 use App\Models\Tenant;
 use App\Models\User;
 use App\Models\Workspace;
 use App\Services\Workspaces\ReadWorkspaceOrganizationSummary;
 use App\Services\Workspaces\UpdateBusinessWorkspace;
+use App\Services\Workspaces\UpdateOrganization;
 use App\Support\Tenancy\CurrentTenant;
 use App\Support\Workspaces\CurrentWorkspace;
 use App\Support\Workspaces\WorkspaceAuthorization;
@@ -22,10 +24,13 @@ final class WorkspaceSettingsReadToolProvider implements ExecutableAiToolProvide
 
     private const ORGANIZATION_KEY = 'workspace.organization.summary.read';
 
+    private const ORGANIZATION_UPDATE_KEY = 'workspace.organization.name.update';
+
     public function __construct(
         private readonly WorkspaceAuthorization $authorization,
         private readonly UpdateBusinessWorkspace $updateWorkspace,
         private readonly ReadWorkspaceOrganizationSummary $organizationSummary,
+        private readonly UpdateOrganization $updateOrganization,
         private readonly CurrentTenant $currentTenant,
         private readonly CurrentWorkspace $currentWorkspace,
     ) {}
@@ -107,6 +112,49 @@ final class WorkspaceSettingsReadToolProvider implements ExecutableAiToolProvide
                 ],
             ],
             [
+                'key' => self::ORGANIZATION_UPDATE_KEY,
+                'version' => '1.0.0',
+                'title' => 'تغییر نام نمایشی سازمان',
+                'description' => 'Propose a change to the organization display name only. The existing UpdateOrganization service locks and rechecks the exact Workspace and Tenant, applies business authorization and write entitlement, and records an audit event. Explicit preview and approval are required, and the preview is revalidated before execution. Legal name, registration/tax identifiers, contact details, currency, status and other organization settings cannot be changed through this action.',
+                'operation' => 'write',
+                'permissions' => ['workspace.manage'],
+                'scope' => 'workspace',
+                'sensitivity' => 'business_operational',
+                'risk' => 'medium',
+                'requires_approval' => true,
+                'timeout_ms' => 15_000,
+                'rate_limit_per_minute' => 3,
+                'idempotency' => 'required',
+                'input_schema' => [
+                    'type' => 'object',
+                    'additionalProperties' => false,
+                    'required' => ['new_name'],
+                    'properties' => [
+                        'new_name' => ['type' => 'string', 'minLength' => 1, 'maxLength' => 150],
+                    ],
+                ],
+                'preview_schema' => [
+                    'type' => 'object',
+                    'additionalProperties' => false,
+                    'required' => ['operation', 'workspace_name', 'current_name', 'proposed_name', 'summary'],
+                    'properties' => [
+                        'operation' => ['type' => 'string', 'enum' => ['organization_name_update']],
+                        'workspace_name' => ['type' => 'string', 'maxLength' => 180],
+                        'current_name' => ['type' => 'string', 'maxLength' => 180],
+                        'proposed_name' => ['type' => 'string', 'maxLength' => 150],
+                        'summary' => ['type' => 'string', 'maxLength' => 400],
+                    ],
+                ],
+                'output_schema' => [
+                    'type' => 'object',
+                    'additionalProperties' => false,
+                    'required' => ['organization_name'],
+                    'properties' => [
+                        'organization_name' => ['type' => 'string', 'maxLength' => 180],
+                    ],
+                ],
+            ],
+            [
                 'key' => self::UPDATE_KEY,
                 'version' => '1.0.0',
                 'title' => 'تغییر نام فضای کاری',
@@ -159,12 +207,34 @@ final class WorkspaceSettingsReadToolProvider implements ExecutableAiToolProvide
      */
     public function preview(string $toolKey, array $arguments, array $trustedContext): array
     {
-        if (! in_array($toolKey, [self::READ_KEY, self::UPDATE_KEY, self::ORGANIZATION_KEY], true)) {
+        if (! in_array($toolKey, [self::READ_KEY, self::UPDATE_KEY, self::ORGANIZATION_KEY, self::ORGANIZATION_UPDATE_KEY], true)) {
             throw new AuthorizationException('The requested Workspace settings tool is unavailable.');
         }
 
         [$actor, $tenant, $workspace] = $this->workspaceScopeOrFail($trustedContext);
         $this->authorization->assertCanManage($workspace, $tenant, $actor);
+
+        if ($toolKey === self::ORGANIZATION_UPDATE_KEY) {
+            $organization = Organization::query()
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->firstOrFail();
+            $newName = trim((string) ($arguments['new_name'] ?? ''));
+
+            if ($newName === '') {
+                throw ValidationException::withMessages([
+                    'new_name' => 'نام نمایشی جدید سازمان را وارد کنید.',
+                ]);
+            }
+
+            return [
+                'operation' => 'organization_name_update',
+                'workspace_name' => (string) $workspace->name,
+                'current_name' => (string) $organization->name,
+                'proposed_name' => $newName,
+                'summary' => 'نام نمایشی سازمان از «'.(string) $organization->name.'» به «'.$newName.'» تغییر می‌کند.',
+            ];
+        }
 
         if ($toolKey === self::ORGANIZATION_KEY) {
             $summary = $this->organizationSummary->execute($workspace, $actor);
@@ -217,11 +287,25 @@ final class WorkspaceSettingsReadToolProvider implements ExecutableAiToolProvide
      */
     public function execute(string $toolKey, array $arguments, array $trustedContext): array
     {
-        if ($toolKey !== self::UPDATE_KEY) {
+        if (! in_array($toolKey, [self::UPDATE_KEY, self::ORGANIZATION_UPDATE_KEY], true)) {
             throw new AuthorizationException('Workspace settings read tools cannot execute write operations.');
         }
 
-        [$actor, , $workspace] = $this->workspaceScopeOrFail($trustedContext);
+        [$actor, $tenant, $workspace] = $this->workspaceScopeOrFail($trustedContext);
+
+        if ($toolKey === self::ORGANIZATION_UPDATE_KEY) {
+            $organization = Organization::query()
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->firstOrFail();
+            $updatedOrganization = $this->updateOrganization->execute(
+                $organization,
+                $actor,
+                ['name' => trim((string) ($arguments['new_name'] ?? ''))],
+            );
+
+            return ['organization_name' => (string) $updatedOrganization->name];
+        }
         $updated = $this->updateWorkspace->execute(
             $workspace,
             $actor,
