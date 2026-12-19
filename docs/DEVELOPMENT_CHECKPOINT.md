@@ -5601,3 +5601,14 @@ All validation below ran against feature HEAD `41df52134434a293a272a589d7be479c1
 - Local PHP/PHPUnit was not run in this GitHub editing session. Do not claim verification until exact-head SQLite, MySQL 8.4, migration rollback/reapply, static/frontend, browser/accessibility and security jobs finish.
 - Next: inspect the new exact-head tests and MySQL run, correct any new failure on this feature branch, then continue with the Payroll issued-slip aggregate report through a reusable Decimal-safe service rather than introducing SQL floating-point sums. After that continue remaining Finance, Projects, Store, Growth/Admin and page-specific gaps.
 - Branch safety: keep `main` and `development` untouched; do not merge PR #166 or reconcile its divergence automatically.
+
+
+## Flame continuation — Correct payroll period fixture expectation — 2026-12-19
+
+- On feature head `e7d2d53470a436e73b50012ae82f683600606823`, MySQL 8.4 ran 1,379 tests; 1,377 passed, 1 skipped and one failed assertion. The failure was in `PayrollTimeEntrySummaryReadToolTest`: its fixture creates the PayrollPeriod with `status=draft`, but the new period-directory assertion expected `approved`. The reader correctly returned the stored draft status.
+- Fixed only the incorrect test expectation to `draft`; no runtime code change was required for this failure.
+- MySQL migrations and migration rollback/reapply both completed successfully on that run. Full MySQL suite remains failed solely by this assertion; this is not recorded as a green suite.
+- SQLite run `50417581394` on the same head was still in progress at the time of this note; its final result must be inspected separately.
+- Test fix commit: `40cdbb07414014de147cc7ae48a4af3f9c82b1d3`. Current code, tests and docs remain on `feature/flame-full-application-intelligence`; no changes to `main` or `development`.
+- Next: append this actual-status expectation fix to this checkpoint, inspect the new exact-head SQLite/MySQL 8.4/security runs, and only then attach the prepared Payroll finalized-report tranche. The finalized-report work exists as a detached commit `40106a5390e69aba28702a0f09c56d4191bf8a52` parented to the previous feature head; it has not moved the branch ref.
+- Branch safety: keep `main` and `development` untouched; do not merge PR #166.
