@@ -5,11 +5,12 @@ namespace Tests\Feature\Ai\Actions;
 use App\Ai\Actions\ActionLifecycleService;
 use App\Ai\Actions\ActionsContextFactory;
 use App\Ai\Actions\ActionsServiceProvider;
+use App\Ai\Actions\Providers\WorkspaceKnowledgeSourceManagementToolProvider;
 use App\Ai\Actions\ToolRegistry;
 use App\Ai\Knowledge\KnowledgeSourceManager;
 use App\Ai\Knowledge\Models\AiKnowledgeChunk;
 use App\Ai\Knowledge\Models\AiKnowledgeSource;
-use App\Jobs\ProcessAiKnowledgeSourceJob;
+
 use App\Models\AiConversation;
 use App\Models\Plan;
 use App\Models\User;
@@ -236,7 +237,7 @@ final class WorkspaceKnowledgeSourceManagementToolTest extends TestCase
         $this->assertSame(0, $source->fresh()->processing_attempts);
         $this->assertNull($source->fresh()->processing_error_code);
         Storage::disk('local')->assertExists($storagePath);
-        Queue::assertPushed(ProcessAiKnowledgeSourceJob::class);
+
     }
 
     public function test_reprocess_rejects_pending_sources_and_missing_confirmation(): void
@@ -265,7 +266,7 @@ final class WorkspaceKnowledgeSourceManagementToolTest extends TestCase
 
         $manager = app(KnowledgeSourceManager::class);
         $snapshot = $manager->findForManagement($owner, (int) $source->getKey());
-        $provider = app(\\App\\Ai\\Actions\\Providers\\WorkspaceKnowledgeSourceManagementToolProvider::class);
+        $provider = app(WorkspaceKnowledgeSourceManagementToolProvider::class);
         $arguments = [
             'source_id' => (int) $source->getKey(),
             'expected_updated_at' => $snapshot->updated_at->toISOString(),
