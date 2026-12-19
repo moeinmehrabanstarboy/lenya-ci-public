@@ -474,6 +474,8 @@ final class PersonalMemoryActionToolProvider implements ExecutableAiToolProvider
             || ($trustedContext['workspace_id'] ?? null) !== null
             || ($trustedContext['conversation_tenant_id'] ?? null) !== null
             || ($trustedContext['conversation_workspace_id'] ?? null) !== null
+            || $this->currentTenant->id() !== null
+            || $this->currentWorkspace->id() !== null
             || ! $actor instanceof User
             || ! is_int($conversationId)
             || $conversationId < 1) {
