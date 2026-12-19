@@ -69,6 +69,7 @@ Route::prefix('admin/growth')
         Route::get('/announcements', [PlatformAnnouncementController::class, 'index'])->name('announcements.index');
         Route::get('/articles', [PlatformArticleAdminController::class, 'index'])->name('articles.index');
         Route::post('/articles/media', [PlatformArticleAdminController::class, 'uploadMedia'])->middleware('throttle:20,1')->name('articles.media.store');
+        Route::get('/articles/{article}/preview', [PlatformArticleAdminController::class, 'preview'])->whereNumber('article')->middleware('throttle:60,1')->name('articles.preview');
         Route::get('/articles/{article}/cover', [PlatformArticleAdminController::class, 'cover'])->whereNumber('article')->middleware('throttle:120,1')->name('articles.cover');
         Route::get('/articles/{article}/revisions', [PlatformArticleAdminController::class, 'revisions'])->whereNumber('article')->name('articles.revisions');
         Route::post('/articles/{article}/revisions/{revision}/restore', [PlatformArticleAdminController::class, 'restoreRevision'])->whereNumber('article')->whereNumber('revision')->middleware('throttle:10,1')->name('articles.revisions.restore');

@@ -23,25 +23,38 @@ type Article = {
     bodyHtml: string;
 };
 
-export default function ArticleShow({ article }: { article: Article }) {
+export default function ArticleShow({
+    article,
+    isPreview = false,
+}: {
+    article: Article;
+    isPreview?: boolean;
+}) {
     const [coverFailed, setCoverFailed] = useState(false);
 
     return (
         <>
             <Head title={article.seo_title || article.title}>
                 <meta name="description" content={article.seo_description || article.excerpt} />
+                {isPreview && <meta name="robots" content="noindex,nofollow" />}
                 <meta property="og:type" content="article" />
                 <meta property="og:title" content={article.social_title || article.seo_title || article.title} />
                 <meta property="og:description" content={article.social_description || article.seo_description || article.excerpt} />
                 <meta property="og:image" content={article.cover_image_absolute_url || '' } />
                 <meta property="og:image:alt" content={article.cover_image_alt} />
                 <meta name="twitter:card" content={article.cover_image_url ? 'summary_large_image' : 'summary'} />
-                {article.canonical_url && <link rel="canonical" href={article.canonical_url} />}
+                {!isPreview && article.canonical_url && <link rel="canonical" href={article.canonical_url} />}
             </Head>
             <main
                 dir="rtl"
                 className="mx-auto max-w-4xl px-4 py-8 sm:px-6 lg:py-14"
             >
+                {isPreview && (
+                    <div role="status" className="mb-6 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-amber-500/30 bg-amber-500/10 px-4 py-3 text-sm">
+                        <span className="font-semibold">پیش‌نمایش خصوصی؛ این نسخه هنوز در مجله عمومی منتشر نشده است.</span>
+                        <Link href="/admin/growth/articles" className="font-bold text-primary">بازگشت به مدیریت مقاله‌ها</Link>
+                    </div>
+                )}
                 <nav className="mb-7 flex items-center gap-2 text-sm text-muted-foreground">
                     <Link
                         href="/articles"

@@ -224,6 +224,24 @@ void test('editorial studio supports image paste/drop, media reuse, editorial re
     assert.ok(publicShow.includes('تصویر این مقاله در دسترس نیست.'));
 });
 
+void test('admin full-page article preview uses private media and disables indexing', () => {
+    const routes = read('routes/growth.php');
+    const controller = read('app/Http/Controllers/Growth/PlatformArticleAdminController.php');
+    const editor = read('resources/js/pages/admin/growth/articles/index.tsx');
+    const show = read('resources/js/pages/articles/show.tsx');
+    const tests = read('tests/Feature/Growth/PlatformArticlesTest.php');
+
+    assert.ok(routes.includes("PlatformArticleAdminController::class, 'preview'"));
+    assert.ok(controller.includes("'/admin/growth/media/'.$article->cover_media_asset_id.'/preview'"));
+    assert.ok(controller.includes("'isPreview' => true"));
+    assert.ok(editor.includes("'/preview'"));
+    assert.ok(editor.includes('پیش‌نمایش کامل'));
+    assert.ok(show.includes('noindex,nofollow'));
+    assert.ok(show.includes('پیش‌نمایش خصوصی'));
+    assert.ok(show.includes('!isPreview && article.canonical_url'));
+    assert.ok(tests.includes('test_admin_can_preview_a_private_draft'));
+});
+
 void test('draft autosave is debounced, visible and restricted to existing drafts', () => {
     const editor = read('resources/js/pages/admin/growth/articles/index.tsx');
     const controller = read(

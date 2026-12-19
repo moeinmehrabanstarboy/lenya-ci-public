@@ -177,6 +177,68 @@ final class PlatformArticlesTest extends TestCase
         $this->delete('/admin/growth/media/'.$assetId)->assertConflict();
     }
 
+    public function test_admin_can_preview_a_private_draft_and_non_admins_cannot_open_that_preview(): void
+    {
+        Storage::fake('local');
+        $admin = $this->admin();
+
+        $image = UploadedFile::fake()->image('draft-preview.png', 1200, 675);
+        $path = 'growth/media/draft-preview.png';
+        Storage::disk('local')->put($path, file_get_contents($image->getRealPath()));
+
+        $asset = GrowthMediaAsset::query()->create([
+            'disk' => 'local',
+            'path' => $path,
+            'original_name' => 'draft-preview.png',
+            'mime_type' => 'image/png',
+            'size_bytes' => (int) Storage::disk('local')->size($path),
+            'sha256' => hash_file('sha256', $image->getRealPath()),
+            'alt_text' => 'تصویر پیش‌نمایش خصوصی',
+            'caption' => 'زیرنویس پیش‌نمایش',
+            'retention_until' => now()->addYear(),
+            'created_by' => $admin->getKey(),
+        ]);
+
+        $imageUrl = '/growth/media/'.$asset->id.'/published-preview';
+        $article = PlatformArticle::query()->create([
+            'title' => 'مقاله پیش‌نمایش خصوصی',
+            'slug' => 'private-draft-preview',
+            'excerpt' => 'خلاصه مقاله برای بررسی پیش‌نمایش خصوصی در مدیریت لنیا.',
+            'body' => "# نسخه پیش‌نمایش\n\n![تصویر خصوصی](".$imageUrl.' "توضیح تصویر")',
+            'category' => 'آزمایشی',
+            'tags' => [],
+            'cover_media_asset_id' => $asset->id,
+            'cover_alt_text' => 'تصویر پیش‌نمایش خصوصی',
+            'cover_caption' => 'زیرنویس پیش‌نمایش',
+            'is_featured' => false,
+            'status' => 'draft',
+            'published_at' => null,
+            'author_id' => $admin->getKey(),
+        ]);
+
+        $previewResponse = $this->actingAs($admin)
+            ->get('/admin/growth/articles/'.$article->id.'/preview')
+            ->assertOk();
+
+        $page = $previewResponse->viewData('page');
+        $this->assertTrue(data_get($page, 'props.isPreview'));
+        $this->assertSame(
+            '/admin/growth/media/'.$asset->id.'/preview',
+            data_get($page, 'props.article.cover_image_url'),
+        );
+        $this->assertStringContainsString(
+            '/admin/growth/media/'.$asset->id.'/preview',
+            (string) data_get($page, 'props.article.bodyHtml'),
+        );
+        $this->get($imageUrl)->assertNotFound();
+
+        auth()->logout();
+        $nonAdmin = User::factory()->create();
+        $this->actingAs($nonAdmin)
+            ->get('/admin/growth/articles/'.$article->id.'/preview')
+            ->assertForbidden();
+    }
+
     public function test_draft_autosave_updates_content_without_creating_revisions_and_rejects_published_articles(): void
     {
         $admin = $this->admin();

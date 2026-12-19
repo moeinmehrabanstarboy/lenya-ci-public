@@ -279,6 +279,43 @@ final class PlatformArticleAdminController extends Controller
         return $response;
     }
 
+    public function preview(Request $request, PlatformArticle $article): Response
+    {
+        $article->loadMissing(['author:id,name', 'coverMedia']);
+
+        $coverImageUrl = $article->cover_media_asset_id
+            ? '/admin/growth/media/'.$article->cover_media_asset_id.'/preview'
+            : ($article->cover_image_path
+                ? '/admin/growth/articles/'.$article->getKey().'/cover'
+                : null);
+
+        $bodyHtml = Str::markdown($article->body, [
+            'html_input' => 'strip',
+            'allow_unsafe_links' => false,
+        ]);
+
+        $bodyHtml = preg_replace(
+            '~src="/growth/media/(\d+)/published-preview"~',
+            'src="/admin/growth/media/$1/preview"',
+            $bodyHtml,
+        ) ?? $bodyHtml;
+
+        return Inertia::render('articles/show', [
+            'article' => [
+                ...$article->toArray(),
+                'cover_image_url' => $coverImageUrl,
+                'cover_image_absolute_url' => $coverImageUrl
+                    ? $request->getSchemeAndHttpHost().$coverImageUrl
+                    : null,
+                'published_at' => $article->published_at?->toIso8601String()
+                    ?? $article->updated_at?->toIso8601String()
+                    ?? now()->toIso8601String(),
+                'bodyHtml' => $bodyHtml,
+            ],
+            'isPreview' => true,
+        ]);
+    }
+
     public function revisions(PlatformArticle $article): JsonResponse
     {
         return response()->json([

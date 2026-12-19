@@ -1768,6 +1768,18 @@ export default function AdminArticlesIndex({
                                                 انصراف از ویرایش
                                             </Button>
                                         )}
+                                        {editingId && (
+                                            <Button asChild type="button" variant="outline">
+                                                <Link
+                                                    href={'/admin/growth/articles/' + editingId + '/preview'}
+                                                    target="_blank"
+                                                    rel="noopener noreferrer"
+                                                >
+                                                    <Eye className="ml-2 size-4" />
+                                                    پیش‌نمایش کامل
+                                                </Link>
+                                            </Button>
+                                        )}
                                         <Button
                                             type="submit"
                                             disabled={
