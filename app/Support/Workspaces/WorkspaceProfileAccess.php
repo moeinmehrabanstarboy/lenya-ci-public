@@ -128,6 +128,7 @@ final class WorkspaceProfileAccess
             );
         }
     }
+
     /**
      * A disabled or unknown installation state blocks new module access.
      * Missing rows remain compatible with workspaces created before the pack
@@ -137,6 +138,12 @@ final class WorkspaceProfileAccess
      */
     private function assertIndustryPackIsActive(Workspace $workspace, array $profile): void
     {
+        if ($this->currentTenant->id() !== (int) $workspace->tenant_id) {
+            throw new AuthorizationException(
+                'The active Tenant does not match the industry pack Workspace.'
+            );
+        }
+
         if (! Schema::hasTable('industry_pack_installations')) {
             return;
         }
@@ -153,5 +160,4 @@ final class WorkspaceProfileAccess
             );
         }
     }
-
 }
