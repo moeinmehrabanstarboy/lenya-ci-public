@@ -1,0 +1,260 @@
+<?php
+
+namespace Tests\Feature\Ai\Actions;
+
+use App\Ai\Actions\ActionLifecycleService;
+use App\Ai\Actions\ActionsContextFactory;
+use App\Ai\Actions\ActionsServiceProvider;
+use App\Ai\Actions\ToolRegistry;
+use App\Ai\Knowledge\KnowledgeSourceManager;
+use App\Ai\Knowledge\Models\AiKnowledgeChunk;
+use App\Ai\Knowledge\Models\AiKnowledgeSource;
+use App\Models\AiConversation;
+use App\Models\Plan;
+use App\Models\User;
+use App\Services\Tenancy\ProvisionPersonalTenant;
+use App\Services\Workspaces\CreateBusinessWorkspace;
+use App\Support\Tenancy\CurrentTenant;
+use App\Support\Workspaces\CurrentWorkspace;
+use Illuminate\Auth\Access\AuthorizationException;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Http\Request;
+use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Str;
+use Illuminate\Validation\ValidationException;
+use Tests\TestCase;
+
+final class WorkspaceKnowledgeSourceManagementToolTest extends TestCase
+{
+    use RefreshDatabase;
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+        app()->instance(CurrentTenant::class, new CurrentTenant);
+        app()->instance(CurrentWorkspace::class, new CurrentWorkspace);
+        app()->register(ActionsServiceProvider::class);
+        Storage::fake('local');
+    }
+
+    public function test_workspace_manager_can_delete_a_knowledge_source_only_after_approval(): void
+    {
+        [$owner, $tenant, $workspace, $context] = $this->createWorkspaceContext();
+        $source = app(KnowledgeSourceManager::class)->ingest(
+            $owner,
+            UploadedFile::fake()->createWithContent(
+                'private-internal-filename.txt',
+                'The warehouse must retain a signed delivery note for every accepted shipment.',
+            ),
+            'Delivery note policy',
+            true,
+        );
+
+        $registry = app(ToolRegistry::class);
+        $keys = array_column($registry->availableTo($context), 'key');
+        $this->assertContains('workspace.knowledge.sources.manage.read', $keys);
+        $this->assertContains('workspace.knowledge.source.delete', $keys);
+
+        $catalog = $registry->preview(
+            'workspace.knowledge.sources.manage.read',
+            ['status' => 'ready', 'limit' => 10],
+            $context,
+        );
+        $this->assertSame((string) $workspace->name, $catalog['workspace_name']);
+        $this->assertSame(1, $catalog['returned']);
+        $this->assertSame((int) $source->getKey(), $catalog['sources'][0]['source_id']);
+        $this->assertSame('Delivery note policy', $catalog['sources'][0]['title']);
+        $this->assertMatchesRegularExpression('/^[a-f0-9]{64}$/', $catalog['sources'][0]['revision']);
+
+        $encodedCatalog = json_encode($catalog, JSON_THROW_ON_ERROR);
+        foreach ([
+            'private-internal-filename.txt',
+            'checksum',
+            'storage_path',
+            (string) $source->checksum,
+        ] as $forbidden) {
+            $this->assertStringNotContainsString($forbidden, $encodedCatalog);
+        }
+
+        $storagePath = (string) $source->storage_path;
+        Storage::disk('local')->assertExists($storagePath);
+        $chunkCount = AiKnowledgeChunk::query()->where('source_id', $source->getKey())->count();
+        $this->assertGreaterThan(0, $chunkCount);
+
+        $deleteArguments = [
+            'source_id' => (int) $source->getKey(),
+            'expected_updated_at' => $catalog['sources'][0]['updated_at'],
+            'expected_revision' => $catalog['sources'][0]['revision'],
+            'confirm_delete' => true,
+        ];
+        $actions = app(ActionLifecycleService::class);
+        $pending = $actions->createForChat(
+            'workspace.knowledge.source.delete',
+            $deleteArguments,
+            $context,
+        );
+
+        $this->assertSame('pending_approval', $pending['status']);
+        $this->assertSame('ready', $source->fresh()->status);
+        Storage::disk('local')->assertExists($storagePath);
+        $this->assertSame($chunkCount, AiKnowledgeChunk::query()->where('source_id', $source->getKey())->count());
+
+        $approval = $this->ownerActionContext($owner, $tenant, $workspace, $pending['id']);
+        try {
+            $actions->execute($pending['id'], $pending['snapshot_hash'], $approval);
+            $this->fail('A knowledge source must not be deleted before approval.');
+        } catch (ValidationException) {
+            $this->assertSame('ready', $source->fresh()->status);
+            Storage::disk('local')->assertExists($storagePath);
+        }
+
+        $actions->approve($pending['id'], $pending['snapshot_hash'], $approval);
+        $completed = $actions->execute($pending['id'], $pending['snapshot_hash'], $approval);
+
+        $this->assertSame('completed', $completed->status);
+        $this->assertSame('deleted', $completed->result['status']);
+        $this->assertSame('Delivery note policy', $completed->result['source_title']);
+        $this->assertDatabaseHas('ai_knowledge_sources', [
+            'id' => $source->getKey(),
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $workspace->getKey(),
+            'status' => 'deleted',
+        ]);
+        $this->assertDatabaseMissing('ai_knowledge_chunks', ['source_id' => $source->getKey()]);
+        Storage::disk('local')->assertMissing($storagePath);
+        $this->assertSame('', $source->fresh()->storage_path);
+    }
+
+    public function test_only_workspace_managers_can_discover_management_catalog_or_source_deletion(): void
+    {
+        [$owner, $tenant, $workspace, $ownerContext] = $this->createWorkspaceContext();
+        app(KnowledgeSourceManager::class)->ingest(
+            $owner,
+            UploadedFile::fake()->createWithContent('private.txt', 'Manager-only document.'),
+            'Manager-only source',
+            true,
+        );
+
+        $member = User::factory()->create();
+        $tenant->users()->attach($member->getKey(), ['role' => 'member']);
+        $workspace->users()->attach($member->getKey(), [
+            'tenant_id' => $tenant->getKey(),
+            'role' => 'member',
+            'status' => 'active',
+        ]);
+        app(CurrentTenant::class)->set($tenant);
+        app(CurrentWorkspace::class)->set($workspace);
+
+        $memberContext = $this->trustedContext($member, $tenant, $workspace);
+        $provider = app(\App\Ai\Actions\Providers\WorkspaceKnowledgeSourceManagementToolProvider::class);
+        $this->assertSame([], $provider->definitions($memberContext));
+
+        $memberKeys = array_column(app(ToolRegistry::class)->availableTo($memberContext), 'key');
+        $this->assertNotContains('workspace.knowledge.sources.manage.read', $memberKeys);
+        $this->assertNotContains('workspace.knowledge.source.delete', $memberKeys);
+
+        try {
+            $provider->preview('workspace.knowledge.sources.manage.read', [], $memberContext);
+            $this->fail('A regular Workspace member must not see the management catalog.');
+        } catch (AuthorizationException) {
+            $this->assertTrue(true);
+        }
+
+        $privateContext = $ownerContext;
+        $privateContext['conversation_scope'] = 'private';
+        $this->assertSame([], $provider->definitions($privateContext));
+    }
+
+    public function test_delete_preview_is_invalidated_by_a_changed_source_revision(): void
+    {
+        [$owner, $tenant, $workspace, $context] = $this->createWorkspaceContext();
+        $source = app(KnowledgeSourceManager::class)->ingest(
+            $owner,
+            UploadedFile::fake()->createWithContent('revision.txt', 'Initial source text.'),
+            'Revision-controlled source',
+            true,
+        );
+        $snapshot = app(KnowledgeSourceManager::class)->findForManagement($owner, (int) $source->getKey());
+        $arguments = [
+            'source_id' => (int) $source->getKey(),
+            'expected_updated_at' => $snapshot->updated_at->toISOString(),
+            'expected_revision' => app(KnowledgeSourceManager::class)->managementRevision($snapshot),
+            'confirm_delete' => true,
+        ];
+
+        $actions = app(ActionLifecycleService::class);
+        $pending = $actions->createForChat('workspace.knowledge.source.delete', $arguments, $context);
+        $approval = $this->ownerActionContext($owner, $tenant, $workspace, $pending['id']);
+        $actions->approve($pending['id'], $pending['snapshot_hash'], $approval);
+
+        $source->forceFill(['title' => 'Changed after preview'])->save();
+
+        try {
+            $actions->execute($pending['id'], $pending['snapshot_hash'], $approval);
+            $this->fail('A source changed after preview must not be deleted with a stale approval.');
+        } catch (ValidationException) {
+            $this->assertSame('Changed after preview', $source->fresh()->title);
+            $this->assertSame('ready', $source->fresh()->status);
+            $this->assertNotNull($source->fresh()->storage_path);
+            $this->assertGreaterThan(0, AiKnowledgeChunk::query()->where('source_id', $source->getKey())->count());
+        }
+    }
+
+    private function createWorkspaceContext(): array
+    {
+        $owner = User::factory()->create(['name' => 'Knowledge source manager']);
+        $tenant = app(ProvisionPersonalTenant::class)->execute($owner);
+        app(CurrentTenant::class)->set($tenant);
+        $growthPlanId = Plan::query()->where('code', 'growth')->value('id');
+        $tenant->subscription()->firstOrFail()->update(['plan_id' => $growthPlanId]);
+
+        $workspace = app(CreateBusinessWorkspace::class)->execute(
+            $owner,
+            ['name' => 'Knowledge source management workspace', 'workspace_profile' => 'commercial.retail'],
+            ['name' => 'Knowledge source management organization', 'business_type' => 'retail'],
+        );
+        app(CurrentWorkspace::class)->set($workspace);
+
+        return [$owner, $tenant, $workspace, $this->trustedContext($owner, $tenant, $workspace)];
+    }
+
+    private function trustedContext(User $user, $tenant, $workspace): array
+    {
+        $conversation = AiConversation::query()->create([
+            'user_id' => $user->getKey(),
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $workspace->getKey(),
+            'scope' => 'workspace',
+            'title' => 'Knowledge source management test',
+        ]);
+
+        return [
+            'request_id' => (string) Str::uuid(),
+            'user_id' => (int) $user->getKey(),
+            'tenant_id' => (int) $tenant->getKey(),
+            'workspace_id' => (int) $workspace->getKey(),
+            'conversation_tenant_id' => (int) $tenant->getKey(),
+            'conversation_workspace_id' => (int) $workspace->getKey(),
+            'conversation_id' => (int) $conversation->getKey(),
+            'conversation_scope' => 'workspace',
+            'user' => $user,
+            'tenant' => $tenant,
+            'workspace' => $workspace,
+            'user_message' => 'Manage the Workspace knowledge sources.',
+        ];
+    }
+
+    private function ownerActionContext(User $owner, $tenant, $workspace, string $publicId): array
+    {
+        app(CurrentTenant::class)->set($tenant);
+        app(CurrentWorkspace::class)->set($workspace);
+
+        $request = Request::create('/api/ai/v1/actions/'.$publicId);
+        $request->setUserResolver(fn (): User => $owner);
+        $request->attributes->set('ai_request_id', (string) Str::uuid());
+
+        return app(ActionsContextFactory::class)->fromRequest($request, $publicId);
+    }
+}
