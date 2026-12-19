@@ -23,7 +23,6 @@ import {
     Sparkles,
     Star,
     Table2,
-    Tag,
     Type,
     Upload,
     WandSparkles,
