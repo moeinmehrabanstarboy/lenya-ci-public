@@ -243,6 +243,11 @@ class LocalBusinessCohortCommandTest extends TestCase
             ->where('workspace_id', $oldWorkspace->getKey())
             ->where('is_main', true)
             ->firstOrFail();
+
+        // The seed command uses multiple Tenant contexts; restore the fixture's
+        // Tenant explicitly before calling a service that reads CurrentTenant.
+        app(\App\Support\Tenancy\CurrentTenant::class)->set($oldTenant);
+
         app(ManageBranchMembers::class)->add(
             $oldBranch,
             $oldOwner,
