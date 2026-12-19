@@ -1749,3 +1749,13 @@
 - Container did not have Android SDK/Gradle; native APK compile has not been claimed locally. The first actual Android build must be verified via the GitHub Actions run on the application commit.
 - APK will be debug-signed for direct install/testing, not release-signed for Play Store. Do not configure or publish a public release without explicit approval.
 - Next: verify GitHub Actions run for app commit `38ea5d57a163a1e658b042556416a5ab20a3f1b0`; resolve any actual workflow/build failures; retrieve artifact, check ZIP/APK type and SHA-256, then provide the real installable APK. Keep `main` unchanged.
+
+
+## ColorTown Android CI retry — 2026-12-19
+
+- First workflow run `50528052138` failed before build: the pinned Android SDK setup action attempted to install the retired SDK package named `tools` (SDK Manager reported “Failed to find package 'tools'”).
+- Corrected `.github/workflows/colortown-android.yml` to install only the supported `platform-tools` package through the action; Android platform 35 and build tools 35.0.0 are installed in the next explicit sdkmanager step.
+- Retry workflow run: `50528116038`, associated with commit `63ba75e6acee87ad0cd7c0a5d8cbb595b7acd44d`.
+- At checkpoint update time: checkout, Java 17, Android SDK setup, Android 35 package installation, Gradle 8.9 setup, and `tests/colortown/smoke.test.mjs` all succeeded. The `assembleDebug` step is still running; no APK artifact is claimed until the job reports success and its output is downloaded and verified.
+- Current Development parent before this checkpoint update: `63ba75e6acee87ad0cd7c0a5d8cbb595b7acd44d`. Main remains `0339f608ea3055254128e7008210a1311838a14d`.
+- Next: inspect run `50528116038`; diagnose any actual Gradle/compiler failure; on success retrieve `ColorTown-debug-apk`, inspect package and checksum, then hand over the APK.
