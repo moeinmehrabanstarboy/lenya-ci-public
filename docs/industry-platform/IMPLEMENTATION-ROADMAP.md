@@ -5,6 +5,7 @@
 - [x] Inspect current Git refs and establish a dedicated branch from the latest Development commit.
 - [x] Audit the Workspace profile catalogue, resolver, creation flow, entitlement checks and representative vertical routes.
 - [x] Create the first Holoo source catalogue and initial feature/gap matrix.
+- [x] Refresh the official Holoostore, Holoo APEX, Spad and Help navigation snapshots; distinguish product/category result counts from verified occupational product counts.
 - [ ] Exhaust all catalogue pages, all relevant product pages and Spad manuals.
 - [ ] Complete the full route/role/permission and financial-posting coverage matrix.
 
@@ -18,15 +19,17 @@
 - [x] Enforce manifest module/family declarations together with existing tenant, permission and plan-entitlement controls.
 - [x] Hide inactive pack modules from workspace navigation while retaining the management/recovery path.
 - [x] Add a server-owned route, navigation, report, role and permission contribution catalogue, validated against Laravel route names and the Workspace permission catalogue.
-- [ ] Complete the per-role permission matrix and settings-schema registry; the current manifest declares role IDs and module permission allowlists but does not yet expose validated per-role settings schemas.
-- [ ] Add populated, reviewed optional-module choices and compatible-version ranges; current manifests use the current profile modules and exact dependency versions.
+- [x] Add a strict server-owned settings-schema registry, normalization and Workspace-scoped settings persistence.
+- [x] Expose a role-specific permission matrix derived from the existing WorkspacePermission policy and constrain it to the pack's own contribution allowlist.
+- [x] Add branches as a reviewed optional module for profiles that already declare it and support exact/bounded SemVer dependency contracts.
+- [ ] Expand optional-module choices by vertical after product-level source verification; current populated optional choice is limited to branches.
 
 ## Phase 3 — Workspace onboarding
 
 - [x] Preserve the current six-step business Workspace creation flow and design tokens.
 - [x] Preview the selected pack's version, required modules, declared capabilities and minimum platform version.
 - [x] Keep pack installation transactional with Workspace creation.
-- [ ] Add reviewed optional-feature selection and final plan/dependency confirmation.
+- [ ] Add reviewed optional-feature selection and final plan/dependency confirmation to the Workspace creation wizard; the current optional-module manager is available after Workspace creation.
 - [ ] Expand family/category choices only from verified occupational requirements.
 
 ## Phase 4 — Workspace branding
@@ -39,7 +42,7 @@
 
 ## Phase 5 — Domain packs
 
-Prioritize reuse before new domains:
+Prioritize reuse before new domains. Extend the scope with the newly re-verified APEX menu labels (confectionery/supermarket, building/property, fashion/personal services, vehicle retail/services, digital/electronics and precious metals/currency) only after product pages and manuals confirm distinct workflows:
 
 1. Retail/trading and distribution gaps.
 2. Manufacturing and contracting feature gaps.
@@ -64,9 +67,8 @@ Each vertical needs a written domain model, workflow state machine, roles, finan
 
 ## Phase 7 — Quality and delivery
 
-- [x] Confirm full PHPUnit feature/unit suite and database migration tests on the verified source HEAD.
-- [x] Confirm SQLite and MySQL 8.4 suites and migration rollback/reapply.
-- [x] Confirm frontend contract tests, static quality/format, OpenAPI lint and production build.
+- [x] Confirm full PHPUnit feature/unit suite, SQLite and MySQL 8.4, migration rollback/reapply, frontend contracts, static quality/format, OpenAPI lint and production build on the earlier verified source HEAD f7d7e88825767a3468ae5ce5999e275e09f3712f.
+- [ ] Re-run SQLite and MySQL 8.4, frontend contracts, static quality/format, OpenAPI lint and production build on the latest mission HEAD after the optional-module, schema, adoption and role-matrix changes.
 - [x] Add and run authorization, tenant-isolation and Workspace media-isolation tests for the implemented pack/branding operations.
 - [ ] Expand abuse/race testing across all future vertical operations and large media uploads.
 - [ ] Confirm real-browser RTL, responsive, keyboard and accessibility checks; GitHub frontend build/contract tests do not replace visual browser acceptance.

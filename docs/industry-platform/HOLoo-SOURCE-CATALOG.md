@@ -93,6 +93,19 @@ Official pages list examples such as:
 
 These are separately listed services/products. Do not represent a connector as natively supported by Lenya until the provider, API, authentication, synchronization, failure handling and contract have been tested.
 
+## Official navigation and catalogue refresh — 2026-12-19
+
+A live refresh of the vendor's official pages confirms the following scope and limits:
+
+- The Holoostore accounting-software category currently reports **60 results**. Its visible first-page occupational cards include company/trading/production software and dedicated cards for auto service, sports facilities, medical practice, beauty clinics, cafe, bread/grains, rental goods, scrap/recycling and insurance agency. The displayed result count is not a count of verified occupational products.
+- The Holoostore all-products page currently reports **92 results** across product families and connected solutions. It must not be interpreted as 92 occupational software packs; the all-products page also contains integration/service and business-solution listings.
+- The official Holoo APEX menu exposes further category labels: food (cafe/restaurant, confectionery/nuts/dried fruit, supermarket); building/property (iron, stone, tile/ceramic, glass, paint/tools, sanitary/building materials, real estate); fashion/personal services (clothing, bags/shoes, glasses, textile wholesale, salon management, cosmetics); vehicle services (spare parts, tires, car wash, batteries); digital/electronics (computer/mobile/office machinery, home appliances, electronics, after-sales, watches); and precious metals/currency (exchange, gold/jewelry). These are menu labels, not proof that every label has a currently orderable standalone product or a known workflow.
+- The current Spad site separates systems for accounting, treasury/receipts/payments, payroll, quantity inventory, quantity+value inventory, trade, fixed assets, organizational procurement (quantity and quantity+value), production (quantity and quantity+value), and the taxpayer system. This expands the earlier seven-product shorthand and requires a system-by-system boundary/feature comparison.
+- The official Help portal currently separates SPAD, APEX and Android panel guides. The portal landing page does not itself constitute a complete manual crawl; detailed guides remain to be extracted.
+- Official entry points: [Holoostore accounting category](https://holoostore.com/product-category/نرم-افزار-حسابداری-هلو), [all Holoostore products](https://holoostore.com/?catalog=1), [Holoo APEX menu](https://holoo.co.ir/), [Spad systems](https://spad.ir/), and [Holoo Help](https://help.holoo.co.ir/).
+
+**Evidence rule:** keep these menu/category names at "research required" until the relevant product page, software level, option set and official manual are inspected. Do not copy kit eligibility from one product to another.
+
 ## Research backlog
 
 1. Crawl all pages of the 60-result catalogue and save a dated product list with canonical product URLs.

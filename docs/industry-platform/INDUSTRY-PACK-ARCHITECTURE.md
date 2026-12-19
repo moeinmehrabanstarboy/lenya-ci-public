@@ -64,6 +64,10 @@ Manifests must reject unknown keys, invalid identifiers, duplicate IDs, unsuppor
 - Existing route IDs and permission checks remain authoritative until explicitly migrated and covered by tests.
 - Avoid switching every vertical at once. Migrate one profile family at a time behind tests and feature flags.
 
+## Built-in role permission matrix
+
+Each data-only manifest exposes a role_permissions map for the built-in Workspace roles. The map is derived from the same existing WorkspacePermission policy that authorizes requests, then intersected with the selected pack's server-owned permission contribution set. This prevents a pack manifest from granting a role a permission that is not already supported by Lenya or by that pack. The matrix is descriptive contribution metadata; backend authorization remains enforced by WorkspacePermission, Workspace profile/module access, active Tenant membership and subscription entitlements. Custom Workspace roles remain Workspace-scoped and use the existing validated role-permission catalogue.
+
 ## Installation lifecycle
 
 `draft → validated → install_pending → active → upgrade_pending → active`

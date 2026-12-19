@@ -21,7 +21,22 @@ This is the initial gap matrix. “Existing” means source files/routes/tests w
 | Insurance agency | Official Insurance Agency product WP-PRODUCT-25344 | No policy lifecycle domain found | New implementation required / research required | Verify insurer, policy, commission, due dates, renewals and reconciliation. |
 | Spad suite | Seven separate listed products: accounting, quantity inventory, quantity+value inventory, treasury, trade, payroll, assets | Overlapping finance, inventory, operations, payroll and assets foundations | Existing foundations, incomplete mapping | Compare product-by-product; do not treat Spad as a simple module copy. |
 | Brand management | Not a Holoo-specific capability claim; required by Lenya mission | Workspace-scoped brand aggregate, versioned private logo assets, audit, quota, authenticated read/write endpoints and themed shell integration now exist | Baseline implemented; browser acceptance pending | Verify browser themes, responsive logo variants, upload abuse cases and cross-workspace isolation on the final CI head. |
-| Industry Pack Engine | Not a Holoo product feature; target architecture for Lenya | Data-only schema and registry for all 14 current profiles; versioned Workspace install/event lifecycle; enable/disable/upgrade/reactivation; backend manifest/tenant/entitlement gates; disabled/incompatible navigation hiding; onboarding preview; server-owned routes/navigation/reports/roles/permission contributions validated by Laravel and Workspace catalogues | Platform baseline implemented and exact-head SQLite/MySQL/security CI passed; optional modules and per-vertical domain packs incomplete | Add optional feature choices, compatible version ranges, validated settings schemas and requirements-to-code/ledger coverage for each occupation. |
+| Industry Pack Engine | Not a Holoo product feature; target architecture for Lenya | Data-only manifests for all 14 current profiles; versioned Workspace install/event lifecycle; enable/disable/upgrade/reactivation; backend tenant/entitlement gates; server-owned route/navigation/report/role/permission contributions; bounded settings schema; optional branch module; role-specific permission matrix | Platform baseline; exact-head CI must be revalidated after the latest changes. No third-party executable plug-in loading. Occupational domain packs remain incomplete. | Add reviewed optional modules per industry, onboarding selection, per-vertical workflows and ledger coverage. |
+
+## Additional official APEX menu categories — research backlog
+
+The current official APEX menu exposes the following additional labels. They are added to the research scope, not marked as implemented verticals:
+
+| Official menu group | Visible menu labels | Lenya starting point | Status |
+|---|---|---|---|
+| Food retail | Confectionery/nuts/dried fruit; supermarket | Store, inventory and restaurant primitives | Existing foundations; product-level workflows and profile mapping incomplete |
+| Building/property | Iron, stone, tile/ceramic, glass, paint/tools, sanitary/building materials, real estate | Store, inventory, operations and project accounting | Research required; separate product/workflow evidence needed |
+| Fashion/personal services | Clothing, bags/shoes, glasses, textile wholesale, salon management, cosmetics | Store and shared party/catalogue services | Research required; size/variant, service, appointment or commission requirements must be verified |
+| Vehicle retail/services | Spare parts, tires, car wash, batteries | Store plus proposed auto-service domain | Research required; do not assume repair-order coverage from a retail listing |
+| Digital/electronics | Computer/mobile/office machinery, home appliances, electronics, after-sales, watches | Store, serial/asset and warranty-adjacent primitives | Research required; warranty/repair claims need official product evidence |
+| Precious metals/currency | Exchange; gold and jewelry | Finance, inventory and multi-currency primitives | Research required; domain rules, valuation and applicable legal controls must be specified before implementation |
+
+The vendor menu is a discovery map only. A menu category does not prove a distinct current product, complete workflow specification, or API.
 
 ## Cross-cutting capability comparison
 
@@ -30,8 +45,8 @@ This is the initial gap matrix. “Existing” means source files/routes/tests w
 | Workspace selection | Existing step-based creation UI and profile selection | Existing, incomplete for expanded catalogue |
 | Workspace-scoped activation | Current persisted profile is Workspace-scoped | Existing primitive; pack installation/versioning required |
 | Plan/module entitlements | Existing module allow-list and entitlement check | Existing; pack capability entitlements required |
-| Versioning / upgrade | No industry-pack version/install record found | New implementation required |
-| Dependency validation | Profile module list is fixed; no pack dependency resolver | New implementation required |
-| Safe deactivation | Historical data preservation policy not implemented for generic packs | New implementation required |
-| Workspace branding | No dedicated branding service/model detected | New implementation required |
+| Versioning / upgrade | No industry-pack version/install record found | Workspace-scoped versioned installation, manifest hash and lifecycle revisions/events implemented |
+| Dependency validation | Profile module list is fixed; no pack dependency resolver | Exact and bounded SemVer dependency contracts, missing-dependency and cycle validation implemented; no cross-pack dependency is currently declared |
+| Safe deactivation | Historical data preservation policy not implemented for generic packs | Disable/reactivation state and immutable events implemented without deleting Workspace history; domain-specific archival rules remain pending |
+| Workspace branding | No dedicated branding service/model detected | Workspace-scoped brand, versioned private logo assets, audit/quota and themed shell integration implemented; browser acceptance pending |
 | API / connectors | Existing data exchange and API/webhook foundations need review | Existing foundations; each provider integration separate |

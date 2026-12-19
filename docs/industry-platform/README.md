@@ -51,6 +51,10 @@ These categories must not be collapsed into one universal feature list. A featur
 
 This is the initial audit baseline, not a declaration that every Holoo product or every page in its catalogue has been exhausted. The store's general listing reports 60 results, but only a subset of product cards and product-specific option sets were available in the first audited page. Items without a verified official product page or a readable specification remain marked for further research.
 
+## Official source refresh — 2026-12-19
+
+The latest official navigation refresh is recorded in the source catalogue. The accounting category's 60 results and the all-products catalogue's 92 results are different catalogue scopes; neither is a verified count of occupational packs. The Holoo APEX menu exposes more discovery categories than the initial Store product list, and Spad now lists procurement and production subsystems alongside its core financial systems. All newly discovered category labels remain "research required" until product-level options and official manuals are reviewed.
+
 ## Decision rule
 
 Implement a business capability only when:
