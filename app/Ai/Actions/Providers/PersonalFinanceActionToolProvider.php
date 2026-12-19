@@ -14,6 +14,8 @@ use App\Models\Workspace;
 use App\Services\Financial\CreateFinancialBudget;
 use App\Services\Financial\CreatePersonalSavingGoal;
 use App\Services\Financial\PersonalFinanceRecurringService;
+use App\Services\Financial\SetFinancialBudgetStatus;
+use App\Services\Financial\SetPersonalSavingGoalStatus;
 use App\Support\Financial\FinancialAccountAuthorization;
 use App\Support\Tenancy\CurrentTenant;
 use App\Support\Workspaces\CurrentWorkspace;
@@ -30,6 +32,10 @@ final class PersonalFinanceActionToolProvider implements ExecutableAiToolProvide
 
     private const GOAL_CREATE = 'personal.finance.goal.create';
 
+    private const BUDGET_STATUS_UPDATE = 'personal.finance.budget.status.update';
+
+    private const GOAL_STATUS_UPDATE = 'personal.finance.goal.status.update';
+
     private const RECURRING_CREATE = 'personal.finance.recurring.create';
 
     private const RECURRING_STATUS_UPDATE = 'personal.finance.recurring.status.update';
@@ -41,6 +47,8 @@ final class PersonalFinanceActionToolProvider implements ExecutableAiToolProvide
         private readonly ConversationAccess $conversations,
         private readonly CreateFinancialBudget $createBudget,
         private readonly CreatePersonalSavingGoal $createGoal,
+        private readonly SetFinancialBudgetStatus $setBudgetStatus,
+        private readonly SetPersonalSavingGoalStatus $setGoalStatus,
         private readonly PersonalFinanceRecurringService $recurring,
         private readonly FinancialAccountAuthorization $authorization,
         private readonly CurrentTenant $currentTenant,
@@ -82,6 +90,8 @@ final class PersonalFinanceActionToolProvider implements ExecutableAiToolProvide
         return match ($toolKey) {
             self::BUDGET_CREATE => $this->previewBudgetCreate($tenant, $workspace, $arguments),
             self::GOAL_CREATE => $this->previewGoalCreate($tenant, $workspace, $arguments),
+            self::BUDGET_STATUS_UPDATE => $this->previewBudgetStatus($tenant, $workspace, $arguments),
+            self::GOAL_STATUS_UPDATE => $this->previewGoalStatus($tenant, $workspace, $arguments),
             self::RECURRING_CREATE => $this->previewRecurringCreate($tenant, $workspace, $arguments),
             self::RECURRING_STATUS_UPDATE => $this->previewRecurringStatus($actor, $arguments),
             self::RECURRING_OCCURRENCE_REVIEW => $this->previewRecurringOccurrence($actor, $arguments),
@@ -101,6 +111,8 @@ final class PersonalFinanceActionToolProvider implements ExecutableAiToolProvide
         return match ($toolKey) {
             self::BUDGET_CREATE => $this->executeBudgetCreate($actor, $tenant, $workspace, $arguments),
             self::GOAL_CREATE => $this->executeGoalCreate($actor, $tenant, $workspace, $arguments),
+            self::BUDGET_STATUS_UPDATE => $this->executeBudgetStatus($actor, $tenant, $workspace, $arguments),
+            self::GOAL_STATUS_UPDATE => $this->executeGoalStatus($actor, $tenant, $workspace, $arguments),
             self::RECURRING_CREATE => $this->executeRecurringCreate($actor, $arguments, $trustedContext),
             self::RECURRING_STATUS_UPDATE => $this->executeRecurringStatus($actor, $arguments, $trustedContext),
             self::RECURRING_OCCURRENCE_REVIEW => $this->executeRecurringOccurrence($actor, $arguments, $trustedContext),
@@ -199,6 +211,58 @@ final class PersonalFinanceActionToolProvider implements ExecutableAiToolProvide
                         'target_amount' => ['type' => 'string', 'maxLength' => 24],
                         'currency' => ['type' => 'string', 'pattern' => '^[A-Z]{3}$'],
                         'target_date' => ['type' => 'string', 'format' => 'date'],
+                    ],
+                ],
+            ],
+            [
+                ...$common,
+                'key' => self::BUDGET_STATUS_UPDATE,
+                'title' => 'تغییر وضعیت بودجه شخصی',
+                'description' => 'Activate or deactivate one budget in the authenticated owner’s private Personal Finance workspace. The exact current active state is required to reject stale requests. This changes planning metadata only; it does not create transactions, post ledger entries or move money. Requires an owner-only preview and explicit approval.',
+                'input_schema' => [
+                    'type' => 'object',
+                    'additionalProperties' => false,
+                    'required' => ['budget_selector_id', 'expected_is_active', 'is_active'],
+                    'properties' => [
+                        'budget_selector_id' => ['type' => 'integer', 'minimum' => 1],
+                        'expected_is_active' => ['type' => 'boolean'],
+                        'is_active' => ['type' => 'boolean'],
+                    ],
+                ],
+                'output_schema' => [
+                    'type' => 'object',
+                    'additionalProperties' => false,
+                    'required' => ['status', 'name', 'is_active'],
+                    'properties' => [
+                        'status' => ['type' => 'string', 'enum' => ['active', 'inactive']],
+                        'name' => ['type' => 'string', 'maxLength' => 120],
+                        'is_active' => ['type' => 'boolean'],
+                    ],
+                ],
+            ],
+            [
+                ...$common,
+                'key' => self::GOAL_STATUS_UPDATE,
+                'title' => 'تغییر وضعیت هدف پس‌انداز شخصی',
+                'description' => 'Activate or deactivate one savings goal in the authenticated owner’s private Personal Finance workspace. The service locks the goal and checks its expected current state before changing it. This changes planning metadata only; it does not move funds, create deposits, post ledger entries or alter account balances. Requires an owner-only preview and explicit approval.',
+                'input_schema' => [
+                    'type' => 'object',
+                    'additionalProperties' => false,
+                    'required' => ['goal_selector_id', 'expected_is_active', 'is_active'],
+                    'properties' => [
+                        'goal_selector_id' => ['type' => 'integer', 'minimum' => 1],
+                        'expected_is_active' => ['type' => 'boolean'],
+                        'is_active' => ['type' => 'boolean'],
+                    ],
+                ],
+                'output_schema' => [
+                    'type' => 'object',
+                    'additionalProperties' => false,
+                    'required' => ['status', 'name', 'is_active'],
+                    'properties' => [
+                        'status' => ['type' => 'string', 'enum' => ['active', 'inactive']],
+                        'name' => ['type' => 'string', 'maxLength' => 120],
+                        'is_active' => ['type' => 'boolean'],
                     ],
                 ],
             ],
@@ -597,6 +661,150 @@ final class PersonalFinanceActionToolProvider implements ExecutableAiToolProvide
     /** @param array<string, mixed> $arguments
      * @return array<string, mixed>
      */
+    /** @param array<string, mixed> $arguments
+     * @return array<string, mixed>
+     */
+    private function previewBudgetStatus(Tenant $tenant, Workspace $workspace, array $arguments): array
+    {
+        $budgetId = $arguments['budget_selector_id'] ?? null;
+        $expectedIsActive = $arguments['expected_is_active'] ?? null;
+        $isActive = $arguments['is_active'] ?? null;
+
+        if (! is_int($budgetId) || $budgetId < 1
+            || ! is_bool($expectedIsActive) || ! is_bool($isActive)
+            || $expectedIsActive === $isActive) {
+            throw ValidationException::withMessages([
+                'budget' => 'بودجه و وضعیت فعلی/مقصد معتبر و متفاوت لازم است.',
+            ]);
+        }
+
+        $budget = FinancialBudget::query()
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->whereNull('branch_id')
+            ->whereKey($budgetId)
+            ->first();
+
+        if (! $budget) {
+            throw ValidationException::withMessages([
+                'budget_selector_id' => 'بودجه متعلق به فضای مالی شخصی پیدا نشد.',
+            ]);
+        }
+
+        if ((bool) $budget->is_active !== $expectedIsActive) {
+            throw ValidationException::withMessages([
+                'expected_is_active' => 'وضعیت بودجه تغییر کرده است؛ فهرست را دوباره بخوانید.',
+            ]);
+        }
+
+        $target = $isActive ? 'فعال' : 'غیرفعال';
+
+        return [
+            'operation' => self::BUDGET_STATUS_UPDATE,
+            'workspace_name' => mb_substr((string) $workspace->name, 0, 180, 'UTF-8'),
+            'subject_name' => mb_substr((string) $budget->name, 0, 180, 'UTF-8'),
+            'summary' => 'وضعیت بودجه «'.$budget->name.'» به '.$target.' تغییر می‌کند. این تغییر فقط در برنامه بودجه است و هیچ تراکنش یا جابه‌جایی وجهی انجام نمی‌دهد.',
+        ];
+    }
+
+    /** @param array<string, mixed> $arguments
+     * @return array<string, mixed>
+     */
+    private function previewGoalStatus(Tenant $tenant, Workspace $workspace, array $arguments): array
+    {
+        $goalId = $arguments['goal_selector_id'] ?? null;
+        $expectedIsActive = $arguments['expected_is_active'] ?? null;
+        $isActive = $arguments['is_active'] ?? null;
+
+        if (! is_int($goalId) || $goalId < 1
+            || ! is_bool($expectedIsActive) || ! is_bool($isActive)
+            || $expectedIsActive === $isActive) {
+            throw ValidationException::withMessages([
+                'goal' => 'هدف پس‌انداز و وضعیت فعلی/مقصد معتبر و متفاوت لازم است.',
+            ]);
+        }
+
+        $goal = PersonalSavingGoal::query()
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->whereKey($goalId)
+            ->first();
+
+        if (! $goal) {
+            throw ValidationException::withMessages([
+                'goal_selector_id' => 'هدف پس‌انداز متعلق به فضای مالی شخصی پیدا نشد.',
+            ]);
+        }
+
+        if ((bool) $goal->is_active !== $expectedIsActive) {
+            throw ValidationException::withMessages([
+                'expected_is_active' => 'وضعیت هدف پس‌انداز تغییر کرده است؛ فهرست را دوباره بخوانید.',
+            ]);
+        }
+
+        $target = $isActive ? 'فعال' : 'غیرفعال';
+
+        return [
+            'operation' => self::GOAL_STATUS_UPDATE,
+            'workspace_name' => mb_substr((string) $workspace->name, 0, 180, 'UTF-8'),
+            'subject_name' => mb_substr((string) $goal->name, 0, 180, 'UTF-8'),
+            'summary' => 'وضعیت هدف پس‌انداز «'.$goal->name.'» به '.$target.' تغییر می‌کند. هیچ پولی جابه‌جا نمی‌شود و مانده حساب تغییر نمی‌کند.',
+        ];
+    }
+
+    /** @param array<string, mixed> $arguments
+     * @return array<string, mixed>
+     */
+    private function executeBudgetStatus(User $actor, Tenant $tenant, Workspace $workspace, array $arguments): array
+    {
+        $budget = FinancialBudget::query()
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->whereNull('branch_id')
+            ->whereKey((int) $arguments['budget_selector_id'])
+            ->firstOrFail();
+
+        $updated = $this->setBudgetStatus->execute(
+            $workspace,
+            $budget,
+            $actor,
+            (bool) $arguments['is_active'],
+            (bool) $arguments['expected_is_active'],
+        );
+
+        return [
+            'status' => $updated->is_active ? 'active' : 'inactive',
+            'name' => mb_substr((string) $updated->name, 0, 120, 'UTF-8'),
+            'is_active' => (bool) $updated->is_active,
+        ];
+    }
+
+    /** @param array<string, mixed> $arguments
+     * @return array<string, mixed>
+     */
+    private function executeGoalStatus(User $actor, Tenant $tenant, Workspace $workspace, array $arguments): array
+    {
+        $goal = PersonalSavingGoal::query()
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->whereKey((int) $arguments['goal_selector_id'])
+            ->firstOrFail();
+
+        $updated = $this->setGoalStatus->execute(
+            $workspace,
+            $goal,
+            $actor,
+            (bool) $arguments['is_active'],
+            (bool) $arguments['expected_is_active'],
+        );
+
+        return [
+            'status' => $updated->is_active ? 'active' : 'inactive',
+            'name' => mb_substr((string) $updated->name, 0, 120, 'UTF-8'),
+            'is_active' => (bool) $updated->is_active,
+        ];
+    }
+
     private function previewRecurringCreate(Tenant $tenant, Workspace $workspace, array $arguments): array
     {
         $title = $this->requiredName($arguments['title'] ?? null, 'title');
