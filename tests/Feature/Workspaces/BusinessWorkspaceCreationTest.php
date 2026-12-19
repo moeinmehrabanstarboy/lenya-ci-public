@@ -7,14 +7,13 @@ use App\Models\Tenant;
 use App\Models\User;
 use App\Services\Tenancy\ProvisionPersonalTenant;
 use App\Support\Workspaces\WorkspaceProfileCatalog;
-use Inertia\Testing\AssertableInertia as Assert;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Inertia\Testing\AssertableInertia as Assert;
 use Tests\TestCase;
 
 class BusinessWorkspaceCreationTest extends TestCase
 {
     use RefreshDatabase;
-
 
     public function test_workspace_creation_screen_exposes_versioned_industry_pack_previews(): void
     {
