@@ -3,6 +3,7 @@
 namespace Tests\Feature\Ai\Actions;
 
 use App\Ai\Actions\ActionsServiceProvider;
+use App\Ai\Core\Extensions\AiExtensionRegistry;
 use App\Ai\Actions\ToolRegistry;
 use App\Ai\Knowledge\KnowledgeSourceManager;
 use App\Models\AiConversation;
