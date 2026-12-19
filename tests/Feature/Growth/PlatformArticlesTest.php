@@ -157,8 +157,11 @@ final class PlatformArticlesTest extends TestCase
         $article->refresh();
         $this->assertSame('/growth/media/'.$assetId.'/published-preview', $article->cover_image_url);
 
-        $publicArticlePage = $this->get('/articles/private-cover-article')->assertOk();
-        $publicArticlePage->assertSee('/growth/media/'.$assetId.'/published-preview', false);
+        $publicArticlePage = $this->get('/articles/private-cover-article')->assertOk()->viewData('page');
+        $this->assertSame(
+            '/growth/media/'.$assetId.'/published-preview',
+            data_get($publicArticlePage, 'props.article.cover_image_url'),
+        );
 
         $publishedImage = $this->get('/growth/media/'.$assetId.'/published-preview')
             ->assertOk()
@@ -217,8 +220,11 @@ final class PlatformArticlesTest extends TestCase
             'published_at' => now(),
         ])->save();
 
-        $publicArticlePage = $this->get('/articles/article-with-inline-image')->assertOk();
-        $publicArticlePage->assertSee($imageUrl, false);
+        $publicArticlePage = $this->get('/articles/article-with-inline-image')->assertOk()->viewData('page');
+        $this->assertStringContainsString(
+            $imageUrl,
+            (string) data_get($publicArticlePage, 'props.article.bodyHtml'),
+        );
 
         $publishedImage = $this->get($imageUrl)
             ->assertOk()
