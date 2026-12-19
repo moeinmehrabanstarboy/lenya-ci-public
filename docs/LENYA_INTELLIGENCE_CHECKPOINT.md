@@ -225,3 +225,10 @@
 - Restored \`routes/growth.php\` and \`resources/js/pages/plans/index.tsx\` to the self-consistent feature versions. This keeps the Intelligence routes and feature cancellation-copy correction while leaving the Development-only storage-quota routes/UI/controller/migrations together on \`development\`.
 - The merge-base comparison remains diverged (feature 28 ahead / 14 behind on the last comparison). Shared-file content was reviewed to ensure the separate Growth plan and Intelligence route additions can be combined without dropping either side. No merge or rebase was performed.
 - Exact-head CI for the route inventory fix is pending.
+
+
+## Health result contract correction
+
+- The exact-head SQLite suite found one failing assertion in the new health integration scenario: the metrics service returned the per-user list as \`customers\`, while the controller/UI/test contract is \`health_customers\`.
+- Renamed the response key to the agreed \`health_customers\` contract; the test remains unchanged. Clarified the UI measurement note that the ranking is capped at 100 accounts.
+- The previous exact run completed 1,388 tests with 1 failure (this key mismatch) and 13 skipped. MySQL 8.4 had migrations successful and its full suite was still running when the SQLite failure was inspected. New exact-head CI is required to validate the correction.
