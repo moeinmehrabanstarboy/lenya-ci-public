@@ -2,8 +2,8 @@
 
 **Repository:** `moeinmehrabanstarboy/lenya-ci-public`  
 **Branch:** `feature/flame-full-application-intelligence`  
-**Inventory revision:** `0464a19d4f9b4705fe80e9a9cb075af7ba129ec2`  
-**Date:** 2026-12-18
+**Inventory revision:** `89b7aadac969d8f0afec9f3ff3fa734800cab732`  
+**Date:** 2026-12-19
 
 ## Purpose and counting
 
@@ -252,12 +252,12 @@ The Loyalty dashboard route is included in the authorized page map for Operation
 |---|---|---|---|
 | Accounts | Owner-scoped account directory, bounded | Existing UI only; AI write lifecycle pending | Not exposed; accounts with ledger history must not be hard-deleted |
 | Transactions | Last 30 owner-scoped posted ledger entries | Existing transaction recording UI only; AI write lifecycle pending | Never; posted entries are immutable and use reversal semantics |
-| Budgets | Existing budget service with bounded result | Existing UI only; AI write lifecycle pending | Not exposed |
-| Goals | Existing savings-goal service with bounded result | Existing UI only; AI write lifecycle pending | Not exposed |
+| Budgets | Owner-scoped budget/actual read plus active expense-category selectors and available currencies | `personal.finance.budget.create` creates planning metadata only through the private owner-only preview/approval lifecycle; status transitions remain UI-only | Not exposed |
+| Goals | Owner-scoped goal/progress read plus unused active branchless account selectors | `personal.finance.goal.create` creates a planning record only through the private owner-only preview/approval lifecycle; status transitions remain UI-only | Not exposed |
 | Recurring | Existing recurring service, bounded rules/occurrences | Existing UI only; AI write lifecycle pending | Cancellation remains distinct from deletion; AI write lifecycle pending |
 | Calendar | Current Solar Hijri month; bounded transaction, savings-goal deadline and budget-boundary events | Read-only; event creation follows the underlying domain record lifecycle | Not applicable; source financial records retain their own lifecycle |
 
-These pages are **Partial**, not complete CRUD coverage. Calendar is read-covered for the current Solar Hijri month only. Automated regression coverage in `PersonalFinancePageReadToolTest` passed in the full SQLite PHPUnit suite on `eafd110551a57b89a548a5e8afd9c6f4d4bc3fe2`; the newer format-fixed run is in progress. No hard-delete tool is introduced. Personal finance AI writes require a dedicated owner-scoped preview/approval/idempotency/audit lifecycle and may not weaken the Workspace permission guard.
+These pages are **Partial**, not complete CRUD coverage. Calendar is read-covered for the current Solar Hijri month only. Automated regression coverage in `PersonalFinancePageReadToolTest` passed in the full SQLite PHPUnit suite on `eafd110551a57b89a548a5e8afd9c6f4d4bc3fe2`; the newer format-fixed run is in progress. No hard-delete tool is introduced. `personal.finance.budget.create` and `personal.finance.goal.create` now use an owner-only private-conversation preview/approval/idempotency/audit lifecycle with server-resolved personal Tenant/Workspace ownership and repeated entitlement checks. These are planning-only records, not transactions or money movement. Account create/update/status, budget/goal status changes, recurring create/update/status, occurrence review, CSV export, transaction posting/reversal and payments remain human-operated. No hard-delete tool is introduced and Workspace access rules are not weakened.
 
 
 ## Personal-finance route and operation audit — 2026-12-18
@@ -269,8 +269,8 @@ The following audit reconciles all eight Personal Finance page modules against t
 | verticals/personal-finance/index.tsx | personal-finance.index → ShowPersonalFinanceDashboardController::__invoke | Dashboard reads posted-ledger aggregates, account balances, recent transactions and budgets. Flame provides bounded owner-only summary and per-account balances through the dedicated accounts read, plus transactions/budget reads; it does not expose a broad dashboard payload. |
 | verticals/personal-finance/accounts/index.tsx | personal-finance.accounts.index/store/update/status → PersonalFinanceAccountController | Owner-only account directory and posted balance per account are available through `personal.finance.accounts.read`; balances remain separated by currency, while institution/reference fields are excluded. Account create/update/status mutations remain UI-only until the personal-scope preview/approval lifecycle exists. No account delete route exists; accounts with ledger history must not be hard-deleted. |
 | verticals/personal-finance/transactions/index.tsx | personal-finance.transactions.index/store/reverse and personal-finance.categories.store → PersonalFinanceTransactionController | Bounded posted-entry read is available, including the linked account's display name (no internal account selector or bank/reference data). New transaction posting and reversal remain human-operated; active income/expense category read and approval-gated category creation are available. Posted ledger entries are immutable and corrections use domain reversal semantics. |
-| verticals/personal-finance/budgets/index.tsx | personal-finance.budgets.index/store/status → PersonalFinanceBudgetController | Owner-scoped budget/actual read is available. Create and active/inactive status transitions remain UI-only pending dedicated personal action lifecycle. |
-| verticals/personal-finance/goals/index.tsx | personal-finance.goals.index/store/status → PersonalFinanceSavingGoalController | Owner-scoped goal/progress read is available. Create and status transitions remain UI-only pending dedicated personal action lifecycle. |
+| verticals/personal-finance/budgets/index.tsx | personal-finance.budgets.index/store/status → PersonalFinanceBudgetController | Owner-scoped budget/actual read is available. `personal.finance.budget.create` is available only in the owner's private conversation after fresh preview/approval; budget status transitions remain UI-only. |
+| verticals/personal-finance/goals/index.tsx | personal-finance.goals.index/store/status → PersonalFinanceSavingGoalController | Owner-scoped goal/progress read is available. `personal.finance.goal.create` is available only in the owner's private conversation after fresh preview/approval; goal status transitions remain UI-only. |
 | verticals/personal-finance/recurring/index.tsx | personal-finance.recurring.index/store/update/preview/status/occurrences.store → PersonalFinanceRecurringController | Bounded reminder/rule/occurrence reads are available. Create/update/status and occurrence review remain UI-only. Recurring remains reminder-only; no automatic payment or ledger posting is exposed. |
 | verticals/personal-finance/calendar/index.tsx | personal-finance.calendar.index → PersonalFinanceCalendarController::__invoke | Current Solar Hijri month read is available with bounded transaction, goal-deadline and budget-boundary events. Calendar has no direct write route. |
 | verticals/personal-finance/reports/index.tsx | personal-finance.reports.index/export → PersonalFinanceReportController::__invoke/export | Bounded aggregate report and monthly-trend read is available through personal.finance.summary.read. CSV export remains a user-initiated download and is not executed by Flame. |
