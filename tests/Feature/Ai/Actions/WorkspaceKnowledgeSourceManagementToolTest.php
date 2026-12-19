@@ -9,6 +9,7 @@ use App\Ai\Actions\ToolRegistry;
 use App\Ai\Knowledge\KnowledgeSourceManager;
 use App\Ai\Knowledge\Models\AiKnowledgeChunk;
 use App\Ai\Knowledge\Models\AiKnowledgeSource;
+use App\Jobs\ProcessAiKnowledgeSourceJob;
 use App\Models\AiConversation;
 use App\Models\Plan;
 use App\Models\User;
@@ -20,7 +21,8 @@ use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\Request;
 use Illuminate\Http\UploadedFile;
-use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Crypt;
+use Illuminate\Support\Facades\Queue;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
@@ -165,6 +167,126 @@ final class WorkspaceKnowledgeSourceManagementToolTest extends TestCase
         $privateContext = $ownerContext;
         $privateContext['conversation_scope'] = 'private';
         $this->assertSame([], $provider->definitions($privateContext));
+    }
+
+    public function test_manager_can_reprocess_a_failed_document_only_after_revision_checked_approval(): void
+    {
+        [$owner, $tenant, $workspace, $context] = $this->createWorkspaceContext();
+        Queue::fake();
+
+        $raw = "%PDF-1.4\n% local retry fixture";
+        $storagePath = 'ai-knowledge/'.$tenant->getKey().'/'.$workspace->getKey().'/retry-fixture.pdf.enc';
+        Storage::disk('local')->put($storagePath, Crypt::encryptString($raw));
+
+        $source = AiKnowledgeSource::query()->create([
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $workspace->getKey(),
+            'created_by' => $owner->getKey(),
+            'title' => 'Failed local PDF',
+            'original_filename' => 'retry-fixture.pdf',
+            'mime_type' => 'application/pdf',
+            'file_size' => strlen($raw),
+            'checksum' => hash('sha256', $raw),
+            'storage_path' => $storagePath,
+            'status' => 'failed',
+            'retention_until' => now()->addDays(90),
+            'metadata' => [
+                'chunk_count' => 0,
+                'page_count' => null,
+                'extraction_method' => 'failed',
+                'processor' => 'local-document-worker',
+            ],
+        ]);
+        $source->forceFill([
+            'processing_attempts' => 3,
+            'processing_started_at' => null,
+            'processing_error_code' => 'processing_failed',
+        ])->save();
+
+        $manager = app(KnowledgeSourceManager::class);
+        $revisionSource = $manager->findForManagement($owner, (int) $source->getKey());
+        $arguments = [
+            'source_id' => (int) $source->getKey(),
+            'expected_updated_at' => $revisionSource->updated_at->toISOString(),
+            'expected_revision' => $manager->managementRevision($revisionSource),
+            'confirm_reprocess' => true,
+        ];
+
+        $keys = array_column(app(ToolRegistry::class)->availableTo($context), 'key');
+        $this->assertContains('workspace.knowledge.source.reprocess', $keys);
+
+        $actions = app(ActionLifecycleService::class);
+        $pending = $actions->createForChat(
+            'workspace.knowledge.source.reprocess',
+            $arguments,
+            $context,
+        );
+        $this->assertSame('pending_approval', $pending['status']);
+        $this->assertSame('failed', $source->fresh()->status);
+        Storage::disk('local')->assertExists($storagePath);
+
+        $approval = $this->ownerActionContext($owner, $tenant, $workspace, $pending['id']);
+        $actions->approve($pending['id'], $pending['snapshot_hash'], $approval);
+        $completed = $actions->execute($pending['id'], $pending['snapshot_hash'], $approval);
+
+        $this->assertSame('completed', $completed->status);
+        $this->assertSame('queued', $completed->result['status']);
+        $this->assertSame((int) $source->getKey(), $completed->result['source_id']);
+        $this->assertSame('pending', $source->fresh()->status);
+        $this->assertSame(0, $source->fresh()->processing_attempts);
+        $this->assertNull($source->fresh()->processing_error_code);
+        Storage::disk('local')->assertExists($storagePath);
+        Queue::assertPushed(ProcessAiKnowledgeSourceJob::class);
+    }
+
+    public function test_reprocess_rejects_pending_sources_and_missing_confirmation(): void
+    {
+        [$owner, $tenant, $workspace, $context] = $this->createWorkspaceContext();
+
+        $raw = "%PDF-1.4\n% local pending fixture";
+        $storagePath = 'ai-knowledge/'.$tenant->getKey().'/'.$workspace->getKey().'/pending-fixture.pdf.enc';
+        Storage::disk('local')->put($storagePath, Crypt::encryptString($raw));
+
+        $source = AiKnowledgeSource::query()->create([
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $workspace->getKey(),
+            'created_by' => $owner->getKey(),
+            'title' => 'Pending local PDF',
+            'original_filename' => 'pending-fixture.pdf',
+            'mime_type' => 'application/pdf',
+            'file_size' => strlen($raw),
+            'checksum' => hash('sha256', $raw),
+            'storage_path' => $storagePath,
+            'status' => 'pending',
+            'retention_until' => now()->addDays(90),
+            'metadata' => ['chunk_count' => 0],
+        ]);
+        $source->forceFill(['processing_attempts' => 0])->save();
+
+        $manager = app(KnowledgeSourceManager::class);
+        $snapshot = $manager->findForManagement($owner, (int) $source->getKey());
+        $provider = app(\\App\\Ai\\Actions\\Providers\\WorkspaceKnowledgeSourceManagementToolProvider::class);
+        $arguments = [
+            'source_id' => (int) $source->getKey(),
+            'expected_updated_at' => $snapshot->updated_at->toISOString(),
+            'expected_revision' => $manager->managementRevision($snapshot),
+            'confirm_reprocess' => true,
+        ];
+
+        try {
+            $provider->preview('workspace.knowledge.source.reprocess', $arguments, $context);
+            $this->fail('A pending document must not be reprocessed.');
+        } catch (ValidationException) {
+            $this->assertSame('pending', $source->fresh()->status);
+        }
+
+        $arguments['confirm_reprocess'] = false;
+        try {
+            $provider->preview('workspace.knowledge.source.reprocess', $arguments, $context);
+            $this->fail('Reprocessing requires an explicit confirmation flag.');
+        } catch (ValidationException) {
+            $this->assertSame('pending', $source->fresh()->status);
+        }
     }
 
     public function test_delete_preview_is_invalidated_by_a_changed_source_revision(): void
