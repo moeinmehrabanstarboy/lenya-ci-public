@@ -2258,3 +2258,15 @@ Each action uses strict input schemas, requires expected revision and reason, pr
 - New source keys: 2 approval-gated actions. Source inventory moves from 214 to 216 unique keys across 30 providers (90 read-only, 124 approval-gated writes, one form-draft and one navigation helper); runtime context/permission filtering and the configured 192-definition / 192,000-byte limit remain unchanged.
 - Recovery before test/doc commit: tree restored from feature commit b6be8321dd7fb6aedf2f37fe2032d3922f740909 in commit ddee21390cc6febcab4b11661ca732650d751b1b. development and main were not touched.
 - Exact-head tests, Pint/static quality, OpenAPI/contract, MySQL and browser/API validation are pending; no test pass is claimed until these complete.
+
+
+## Flame CI and Personal Finance update follow-up — 2026-12-19
+
+- Feature head with implementation/tests/docs: f544ae08137240b0d60294bd7f3479a3c1c0dd66.
+- Security audit run 50517777776 completed successfully: Composer and npm dependency audits passed.
+- MySQL 8.4 run 50517777676 has completed migrations and is running the complete Laravel suite; migration rollback/reapply remains queued.
+- Full tests run 50517777671 is queued/pending with no jobs exposed yet; an earlier run on recovery commit ddee21390cc6febcab4b11661ca732650d751b1b is still running static quality after the full SQLite suite, purchase receipt integrity, workflow regression and SQLite migration rollback/reapply all passed. Those earlier results do not replace exact-head validation for f544ae0.
+- ai-browser-validation passed on recovery commit ddee213; the f544ae0 push has not yet produced a corresponding browser run. Exact-head browser/API validation remains a release gate.
+- No local Windows/WAMP validation or owner-side microphone acceptance has been run. Live Qwen/Piper/Faster-Whisper workflows are secret-gated/skipped in the general CI and are not claimed as passed.
+- Current source inventory after the two new planning operations is 216 keys / 30 providers: 90 read-only, 124 approval-gated business writes, one form-draft and one navigation helper. Runtime definitions remain permission/context filtered and capped at 192 / 192,000 bytes.
+- Development and main remain untouched; PR #166 remains OPEN / Draft / unmerged.

@@ -6070,3 +6070,16 @@ All validation below ran against feature HEAD `41df52134434a293a272a589d7be479c1
 - Tests: pending exact-head execution; no green status claimed. WAMP owner acceptance and live authenticated Qwen/Piper/Whisper checks remain pending.
 - Safety: no transfer, deposit, payment, transaction/ledger mutation, settlement or balance operation was added. main and development remain untouched; PR #166 stays open/draft/unmerged.
 - Next: run feature tests and exact-head CI; fix only evidence-backed failures, then re-run affected checks.
+
+
+## Flame exact-head CI and personal finance planning metadata — 2026-12-19
+
+- Branch: feature/flame-full-application-intelligence; latest application/test head: f544ae08137240b0d60294bd7f3479a3c1c0dd66.
+- Added two owner-only approval-gated metadata operations: personal.finance.budget.update and personal.finance.goal.update; selector/revision read-back, row-lock stale checks, audit events, prompt guidance and owner approval tests are included.
+- Exact-head security audit 50517777776: SUCCESS (Composer and npm audit steps passed).
+- Exact-head MySQL run 50517777676: schema migrations passed; full Laravel suite running; rollback/reapply pending.
+- Exact-head full tests run 50517777671: pending / no jobs yet. Earlier recovery-head ddee213 SQLite full suite, receipt integrity, workflow regression and SQLite migration rollback/reapply passed; static checks were still running. These earlier results are not exact-head certification.
+- Browser/API workflow passed on ddee213; exact f544ae0 browser/API run has not yet been observed.
+- No Windows/WAMP owner acceptance, live Qwen, or Persian Piper/Faster-Whisper checks are claimed.
+- Protected branches are untouched; PR #166 remains Draft/open/unmerged. Do not merge or rebase.
+- Next: inspect exact-head test/MySQL/browser results; fix only evidence-backed failures, then update this checkpoint with final outcomes.
