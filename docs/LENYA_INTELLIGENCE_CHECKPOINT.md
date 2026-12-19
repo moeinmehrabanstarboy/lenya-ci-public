@@ -372,3 +372,10 @@
 - Customer 360’s expected tracked-event total now includes the consented personal-subscription activation event.
 - Provider-confirmed activation/upgrade callbacks now skip malformed or missing plan codes rather than throwing from an after-commit telemetry callback.
 - Browser event contract tests and exact-head CI are pending.
+
+
+## Customer 360 recent activity assertion — 2026-12-19
+
+- Exact-head test run `50450261780` executed all 1,390 PHPUnit tests / 12,392 assertions and reported one failure: Customer 360 `recent_activity` had six records after the newly added consented personal-subscription activation event, while the test still expected five. The tracked-event summary expectation was already correctly updated to six.
+- Updated only the recent-activity collection size expectation from five to six; retained the check that the latest business-branch feature-use event is shown first. No test or assertion was removed.
+- Exact-head rerun after this fix is pending. Security audit `50450261825` completed successfully; MySQL operations run `50450261795` was still in progress at the last check. Do not treat either the uncompleted MySQL run or any skipped test stage as passed.
