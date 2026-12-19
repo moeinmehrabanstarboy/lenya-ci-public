@@ -40,6 +40,7 @@ These categories must not be collapsed into one universal feature list. A featur
 - [Holoo source catalogue](HOLoo-SOURCE-CATALOG.md)
 - [Spad capability map](SPAD-CAPABILITY-MAP.md)
 - [Fixed Asset domain specification](FIXED-ASSET-DOMAIN-SPEC.md)
+- [Organizational procurement domain specification](PROCUREMENT-DOMAIN-SPEC.md)
 - [Feature inventory](FEATURE-INVENTORY.md)
 - [Lenya current coverage](LENYA-CURRENT-COVERAGE.md)
 - [Feature gap matrix](FEATURE-GAP-MATRIX.md)
@@ -64,6 +65,10 @@ The detailed Spad-to-Lenya comparison is recorded in [SPAD-CAPABILITY-MAP.md](SP
 ## Fixed Asset delivery boundary
 
 The first dedicated new domain is specified in [FIXED-ASSET-DOMAIN-SPEC.md](FIXED-ASSET-DOMAIN-SPEC.md). Version 1 focuses on the register, custody/location, branch-aware transfers, lifecycle and immutable audit. Depreciation and automatic journal posting remain gated behind a reviewed accounting policy; the system will not invent formulas or duplicate existing purchase postings.
+
+## Organizational procurement delivery boundary
+
+The gap between direct purchase orders and organization-level procurement is documented in [PROCUREMENT-DOMAIN-SPEC.md](PROCUREMENT-DOMAIN-SPEC.md). The specification covers department-originated requisitions, approval policy, stock checks, supplier quotation/evaluation, budget commitments and a controlled handoff to existing purchase orders. It does not claim that those workflows are implemented yet.
 
 ## Decision rule
 
