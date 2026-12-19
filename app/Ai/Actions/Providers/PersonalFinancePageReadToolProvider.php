@@ -6,6 +6,7 @@ use App\Ai\Contracts\AiToolProvider;
 use App\Models\FinancialAccount;
 use App\Models\FinancialBudget;
 use App\Models\LedgerEntry;
+use App\Models\LedgerLine;
 use App\Models\PersonalSavingGoal;
 use App\Models\Tenant;
 use App\Models\User;
@@ -14,6 +15,7 @@ use App\Services\Financial\ListPersonalSavingGoals;
 use App\Services\Financial\ListWorkspaceBudgets;
 use App\Services\Financial\PersonalFinanceRecurringService;
 use App\Support\Calendar\PersianCalendar;
+use App\Support\Financial\DecimalAmount;
 use App\Support\Financial\FinancialAccountAuthorization;
 use App\Support\Tenancy\CurrentTenant;
 use Carbon\CarbonImmutable;
@@ -46,7 +48,7 @@ final class PersonalFinancePageReadToolProvider implements AiToolProvider
 
         $definitions = [];
         foreach ([
-            ['personal.finance.accounts.read', 'Read the authenticated owner’s personal financial account directory. Return names, types, currencies and active state only; do not expose balances, institution names or reference hints.'],
+            ['personal.finance.accounts.read', 'Read the authenticated owner’s personal financial account directory. Return names, types, currencies, active state and posted ledger balance per account; keep every balance associated with its currency and never combine currencies. Do not expose institution names or reference hints.'],
             ['personal.finance.transactions.read', 'Read a bounded list of the authenticated owner’s posted personal ledger transactions. Return amount, currency, type, date and description only. Never edit or reverse a ledger entry through this read tool.'],
             ['personal.finance.budgets.read', 'Read the authenticated owner’s personal budgets and actuals, keeping currencies separate.'],
             ['personal.finance.goals.read', 'Read the authenticated owner’s personal savings goals and progress.'],
@@ -89,19 +91,7 @@ final class PersonalFinancePageReadToolProvider implements AiToolProvider
                     'personal.finance.accounts.read' => [
                         'module' => 'personal_finance',
                         'resource' => 'accounts',
-                        'items' => FinancialAccount::query()
-                            ->where('tenant_id', $tenant->getKey())
-                            ->where('workspace_id', $workspace->getKey())
-                            ->orderBy('name')
-                            ->limit(100)
-                            ->get(['name', 'type', 'currency', 'is_active'])
-                            ->map(fn (FinancialAccount $account): array => [
-                                'selector_id' => (int) $account->getKey(),
-                                'name' => (string) $account->name,
-                                'type' => (string) $account->type,
-                                'currency' => (string) $account->currency,
-                                'is_active' => (bool) $account->is_active,
-                            ])->all(),
+                        'items' => $this->personalAccountsRead($tenant, $workspace),
                     ],
                     'personal.finance.transactions.read' => [
                         'module' => 'personal_finance',
@@ -138,6 +128,37 @@ final class PersonalFinancePageReadToolProvider implements AiToolProvider
                 };
             },
         );
+    }
+
+    /** @return list<array<string, mixed>> */
+    private function personalAccountsRead(Tenant $tenant, Workspace $workspace): array
+    {
+        $balances = LedgerLine::query()
+            ->select('financial_account_id')
+            ->selectRaw("SUM(CASE WHEN side = 'debit' THEN amount ELSE -amount END) AS balance")
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->whereNotNull('financial_account_id')
+            ->groupBy('financial_account_id')
+            ->pluck('balance', 'financial_account_id');
+
+        return FinancialAccount::query()
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->orderBy('name')
+            ->limit(100)
+            ->get(['id', 'name', 'type', 'currency', 'is_active'])
+            ->map(static fn (FinancialAccount $account): array => [
+                'selector_id' => (int) $account->getKey(),
+                'name' => (string) $account->name,
+                'type' => (string) $account->type,
+                'currency' => (string) $account->currency,
+                'is_active' => (bool) $account->is_active,
+                'has_transactions' => $balances->has($account->getKey()),
+                'balance' => DecimalAmount::format($balances->get($account->getKey())),
+            ])
+            ->values()
+            ->all();
     }
 
     /** @return array<string, mixed> */
