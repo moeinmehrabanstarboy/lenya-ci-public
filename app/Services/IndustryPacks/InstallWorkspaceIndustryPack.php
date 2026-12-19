@@ -1,0 +1,241 @@
+<?php
+
+namespace App\Services\IndustryPacks;
+
+use App\Models\IndustryPackInstallation;
+use App\Models\IndustryPackInstallationEvent;
+use App\Models\User;
+use App\Models\Workspace;
+use App\Support\IndustryPacks\IndustryPackManifest;
+use App\Support\IndustryPacks\IndustryPackRegistry;
+use App\Support\Tenancy\CurrentTenant;
+use App\Support\Workspaces\WorkspaceAuthorization;
+use App\Support\Workspaces\WorkspaceProfileAccess;
+use Illuminate\Auth\Access\AuthorizationException;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\ValidationException;
+
+final class InstallWorkspaceIndustryPack
+{
+    public function __construct(
+        private readonly CurrentTenant $currentTenant,
+        private readonly WorkspaceAuthorization $authorization,
+        private readonly WorkspaceProfileAccess $profileAccess,
+        private readonly IndustryPackRegistry $registry,
+    ) {}
+
+    /**
+     * Install or safely upgrade the manifest mapped to the Workspace's persisted profile.
+     */
+    public function execute(Workspace $workspace, User $actor): IndustryPackInstallation
+    {
+        $tenant = $this->currentTenant->require();
+
+        if ((int) $workspace->tenant_id !== (int) $tenant->getKey()) {
+            throw new AuthorizationException('Workspace does not belong to the active tenant.');
+        }
+
+        return DB::transaction(function () use ($workspace, $actor, $tenant): IndustryPackInstallation {
+            $lockedWorkspace = Workspace::query()
+                ->where('tenant_id', $tenant->getKey())
+                ->whereKey($workspace->getKey())
+                ->lockForUpdate()
+                ->firstOrFail();
+
+            $this->authorization->assertCanManage(
+                $lockedWorkspace,
+                $tenant,
+                $actor,
+                true,
+            );
+
+            $profile = $this->profileAccess->profile($lockedWorkspace);
+            $manifest = $this->registry->forProfile((string) $profile['id']);
+
+            foreach ($manifest->requiredModules() as $module) {
+                $this->profileAccess->assertSupportsModule($lockedWorkspace, $module);
+            }
+
+            $otherActivePack = IndustryPackInstallation::query()
+                ->where('workspace_id', $lockedWorkspace->getKey())
+                ->where('status', 'active')
+                ->where('pack_id', '!=', $manifest->id())
+                ->lockForUpdate()
+                ->first();
+
+            if ($otherActivePack) {
+                throw ValidationException::withMessages([
+                    'workspace_profile' => 'برای این فضای کاری یک بسته صنفی فعال دیگر ثبت شده است.',
+                ]);
+            }
+
+            $installation = IndustryPackInstallation::query()
+                ->where('workspace_id', $lockedWorkspace->getKey())
+                ->where('pack_id', $manifest->id())
+                ->lockForUpdate()
+                ->first();
+
+            if (! $installation) {
+                $installation = IndustryPackInstallation::query()->create([
+                    'tenant_id' => $tenant->getKey(),
+                    'workspace_id' => $lockedWorkspace->getKey(),
+                    'pack_id' => $manifest->id(),
+                    'pack_version' => $manifest->version(),
+                    'profile_id' => $manifest->profileId(),
+                    'manifest_hash' => $manifest->hash(),
+                    'status' => 'active',
+                    'revision' => 1,
+                    'settings' => [],
+                    'installed_at' => now(),
+                    'installed_by' => $actor->getKey(),
+                    'last_changed_by' => $actor->getKey(),
+                ]);
+
+                $this->recordEvent(
+                    $installation,
+                    $manifest,
+                    'installed',
+                    null,
+                    $actor,
+                );
+
+                return $installation->refresh();
+            }
+
+            if ($installation->status === 'active'
+                && $installation->pack_version === $manifest->version()
+                && hash_equals($installation->manifest_hash, $manifest->hash())) {
+                return $installation;
+            }
+
+            $fromVersion = $installation->pack_version;
+            $wasDisabled = $installation->status === 'disabled';
+            $eventType = $wasDisabled && $fromVersion === $manifest->version()
+                ? 'enabled'
+                : 'upgraded';
+            $nextRevision = (int) $installation->revision + 1;
+
+            $installation->forceFill([
+                'pack_version' => $manifest->version(),
+                'profile_id' => $manifest->profileId(),
+                'manifest_hash' => $manifest->hash(),
+                'status' => 'active',
+                'revision' => $nextRevision,
+                'upgraded_at' => $fromVersion !== $manifest->version() ? now() : $installation->upgraded_at,
+                'disabled_at' => null,
+                'last_changed_by' => $actor->getKey(),
+            ])->save();
+
+            $this->recordEvent(
+                $installation,
+                $manifest,
+                $eventType,
+                $fromVersion,
+                $actor,
+            );
+
+            return $installation->refresh();
+        });
+    }
+
+    /**
+     * Disable future pack entry points without deleting the installation or its data.
+     */
+    public function disable(Workspace $workspace, User $actor): IndustryPackInstallation
+    {
+        $tenant = $this->currentTenant->require();
+
+        if ((int) $workspace->tenant_id !== (int) $tenant->getKey()) {
+            throw new AuthorizationException('Workspace does not belong to the active tenant.');
+        }
+
+        return DB::transaction(function () use ($workspace, $actor, $tenant): IndustryPackInstallation {
+            $lockedWorkspace = Workspace::query()
+                ->where('tenant_id', $tenant->getKey())
+                ->whereKey($workspace->getKey())
+                ->lockForUpdate()
+                ->firstOrFail();
+
+            $this->authorization->assertCanManage(
+                $lockedWorkspace,
+                $tenant,
+                $actor,
+                true,
+            );
+
+            $installation = IndustryPackInstallation::query()
+                ->where('workspace_id', $lockedWorkspace->getKey())
+                ->where('status', 'active')
+                ->lockForUpdate()
+                ->first();
+
+            if (! $installation) {
+                $disabledInstallation = IndustryPackInstallation::query()
+                    ->where('workspace_id', $lockedWorkspace->getKey())
+                    ->where('status', 'disabled')
+                    ->first();
+
+                if ($disabledInstallation) {
+                    return $disabledInstallation;
+                }
+
+                abort(404, 'No active industry pack installation exists.');
+            }
+
+            $manifest = $this->registry->forProfile($installation->profile_id);
+
+            $installation->forceFill([
+                'status' => 'disabled',
+                'disabled_at' => now(),
+                'revision' => (int) $installation->revision + 1,
+                'last_changed_by' => $actor->getKey(),
+            ])->save();
+
+            $this->recordEvent(
+                $installation,
+                $manifest,
+                'disabled',
+                $installation->pack_version,
+                $actor,
+            );
+
+            return $installation->refresh();
+        });
+    }
+
+    private function recordEvent(
+        IndustryPackInstallation $installation,
+        IndustryPackManifest $manifest,
+        string $eventType,
+        ?string $fromVersion,
+        User $actor,
+    ): void {
+        $revision = (int) $installation->revision;
+        $idempotencyKey = hash('sha256', implode('|', [
+            $installation->tenant_id,
+            $installation->workspace_id,
+            $installation->getKey(),
+            $revision,
+            $eventType,
+        ]));
+
+        IndustryPackInstallationEvent::query()->create([
+            'tenant_id' => $installation->tenant_id,
+            'workspace_id' => $installation->workspace_id,
+            'installation_id' => $installation->getKey(),
+            'revision' => $revision,
+            'event_type' => $eventType,
+            'from_version' => $fromVersion,
+            'to_version' => $manifest->version(),
+            'manifest_hash' => $manifest->hash(),
+            'payload' => [
+                'profile_id' => $manifest->profileId(),
+                'required_modules' => $manifest->requiredModules(),
+                'capabilities' => $manifest->toArray()['capabilities'],
+            ],
+            'idempotency_key' => $idempotencyKey,
+            'actor_id' => $actor->getKey(),
+            'created_at' => now(),
+        ]);
+    }
+}

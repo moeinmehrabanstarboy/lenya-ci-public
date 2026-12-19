@@ -5,6 +5,7 @@ namespace App\Services\Workspaces;
 use App\Models\Organization;
 use App\Models\User;
 use App\Models\Workspace;
+use App\Services\IndustryPacks\InstallWorkspaceIndustryPack;
 use App\Services\PlatformIntelligence\RecordPlatformIntelligenceEvent;
 use App\Services\Subscriptions\EntitlementService;
 use App\Support\Tenancy\CurrentTenant;
@@ -20,6 +21,7 @@ class CreateBusinessWorkspace
     public function __construct(
         private readonly CurrentTenant $currentTenant,
         private readonly EntitlementService $entitlements,
+        private readonly InstallWorkspaceIndustryPack $industryPackInstaller,
     ) {}
 
     public function execute(
@@ -138,6 +140,10 @@ class CreateBusinessWorkspace
                 'role' => 'owner',
                 'status' => 'active',
             ]);
+
+            // Install the server-owned, versioned pack inside the same transaction
+            // as Workspace creation so partially provisioned workspaces cannot escape.
+            $this->industryPackInstaller->execute($workspace, $owner);
 
             $intelligence = app(RecordPlatformIntelligenceEvent::class);
             $intelligence->record(

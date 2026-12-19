@@ -1,0 +1,146 @@
+<?php
+
+namespace Tests\Feature\IndustryPacks;
+
+use App\Models\IndustryPackInstallation;
+use App\Models\Plan;
+use App\Models\User;
+use App\Services\IndustryPacks\InstallWorkspaceIndustryPack;
+use App\Services\Tenancy\ProvisionPersonalTenant;
+use App\Services\Workspaces\CreateBusinessWorkspace;
+use App\Support\Tenancy\CurrentTenant;
+use Illuminate\Auth\Access\AuthorizationException;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Tests\TestCase;
+
+final class IndustryPackInstallationTest extends TestCase
+{
+    use RefreshDatabase;
+
+    public function test_business_workspace_creation_installs_its_registered_pack_and_audit_event(): void
+    {
+        [$owner, $tenant] = $this->createOwnerTenant();
+
+        $workspace = app(CreateBusinessWorkspace::class)->execute(
+            $owner,
+            [
+                'name' => 'فروشگاه آزمایشی',
+                'workspace_profile' => 'commercial.retail',
+            ],
+            [
+                'name' => 'سازمان فروشگاه آزمایشی',
+                'business_type' => 'retail',
+            ],
+        );
+
+        $this->assertDatabaseHas('industry_pack_installations', [
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $workspace->getKey(),
+            'pack_id' => 'commercial.retail',
+            'pack_version' => '1.0.0',
+            'profile_id' => 'commercial.retail',
+            'status' => 'active',
+            'revision' => 1,
+            'installed_by' => $owner->getKey(),
+        ]);
+
+        $this->assertDatabaseHas('industry_pack_installation_events', [
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $workspace->getKey(),
+            'event_type' => 'installed',
+            'to_version' => '1.0.0',
+            'actor_id' => $owner->getKey(),
+        ]);
+    }
+
+    public function test_install_is_idempotent_and_disable_preserves_the_installation_history(): void
+    {
+        [$owner, $tenant] = $this->createOwnerTenant();
+
+        $workspace = app(CreateBusinessWorkspace::class)->execute(
+            $owner,
+            [
+                'name' => 'کارگاه نمونه',
+                'workspace_profile' => 'industrial.workshop',
+            ],
+            [
+                'name' => 'سازمان کارگاه نمونه',
+                'industry_type' => 'workshop',
+            ],
+        );
+
+        $installer = app(InstallWorkspaceIndustryPack::class);
+        $first = $installer->execute($workspace, $owner);
+        $second = $installer->execute($workspace, $owner);
+
+        $this->assertSame($first->getKey(), $second->getKey());
+        $this->assertSame(1, (int) $second->revision);
+        $this->assertSame(1, $second->events()->count());
+
+        $disabled = $installer->disable($workspace, $owner);
+        $this->assertSame('disabled', $disabled->status);
+        $this->assertDatabaseHas('industry_pack_installations', [
+            'id' => $first->getKey(),
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $workspace->getKey(),
+            'status' => 'disabled',
+            'revision' => 2,
+        ]);
+
+        $enabled = $installer->execute($workspace, $owner);
+        $this->assertSame('active', $enabled->status);
+        $this->assertSame(3, (int) $enabled->revision);
+        $this->assertSame(3, $enabled->events()->count());
+
+        $this->assertDatabaseCount('industry_pack_installations', 1);
+    }
+
+    public function test_a_workspace_from_another_tenant_cannot_install_or_change_a_pack(): void
+    {
+        [$ownerA] = $this->createOwnerTenant();
+        $workspaceA = app(CreateBusinessWorkspace::class)->execute(
+            $ownerA,
+            [
+                'name' => 'فروشگاه مالک اول',
+                'workspace_profile' => 'commercial.retail',
+            ],
+            [
+                'name' => 'سازمان مالک اول',
+                'business_type' => 'retail',
+            ],
+        );
+
+        [$ownerB, $tenantB] = $this->createOwnerTenant();
+        app(CurrentTenant::class)->set($tenantB);
+
+        try {
+            app(InstallWorkspaceIndustryPack::class)->execute($workspaceA, $ownerB);
+            $this->fail('A different tenant must not install a pack on this Workspace.');
+        } catch (AuthorizationException) {
+            $this->assertDatabaseHas('industry_pack_installations', [
+                'workspace_id' => $workspaceA->getKey(),
+                'pack_id' => 'commercial.retail',
+                'tenant_id' => $workspaceA->tenant_id,
+            ]);
+        } finally {
+            app(CurrentTenant::class)->set(null);
+        }
+    }
+
+    /**
+     * @return array{0: User, 1: \App\Models\Tenant}
+     */
+    private function createOwnerTenant(): array
+    {
+        $owner = User::factory()->create();
+        $tenant = app(ProvisionPersonalTenant::class)->execute($owner);
+        app(CurrentTenant::class)->set($tenant);
+
+        $growthPlan = Plan::query()->where('code', 'growth')->firstOrFail();
+        $tenant->subscription()->firstOrFail()->update([
+            'plan_id' => $growthPlan->getKey(),
+        ]);
+
+        return [$owner, $tenant];
+    }
+}
