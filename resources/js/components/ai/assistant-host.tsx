@@ -53,6 +53,7 @@ function AssistantLauncher() {
         useState<FlameAssistantStatus>('sleeping');
     const [assistantExpression, setAssistantExpression] =
         useState<AiFlameExpression | null>(null);
+    const [audioLevel, setAudioLevel] = useState(0);
     const triggerRef = useRef<HTMLButtonElement>(null);
     const launcherRef = useRef<HTMLDivElement>(null);
     const dragRef = useRef<LauncherDragState | null>(null);
@@ -400,6 +401,7 @@ function AssistantLauncher() {
         setAwake(false);
         setAssistantStatus('sleeping');
         setAssistantExpression(null);
+        setAudioLevel(0);
     }, []);
 
     const toggleAssistant = useCallback(() => {
@@ -475,6 +477,7 @@ function AssistantLauncher() {
             experienceMode={experienceMode}
             onModeChange={setExperienceMode}
             onStatusChange={handleStatusChange}
+            onAudioLevel={setAudioLevel}
             onAssistantExpressionChange={setAssistantExpression}
             launcher={launcher}
         />
