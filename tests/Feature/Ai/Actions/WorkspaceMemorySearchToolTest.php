@@ -4,7 +4,6 @@ namespace Tests\Feature\Ai\Actions;
 
 use App\Ai\Actions\ActionsServiceProvider;
 use App\Ai\Actions\Providers\WorkspaceMemorySearchToolProvider;
-use App\Ai\Knowledge\AiWorkspaceAccess;
 use App\Ai\Memory\MemoryService;
 use App\Ai\Memory\Models\AiWorkspaceMemory;
 use App\Models\AiConversation;
@@ -158,7 +157,7 @@ final class WorkspaceMemorySearchToolTest extends TestCase
 
     public function test_search_rejects_unknown_arguments_and_invalid_limits(): void
     {
-        [$manager, , , $context] = $this->createWorkspaceContext();
+        [, , , $context] = $this->createWorkspaceContext();
         $provider = app(WorkspaceMemorySearchToolProvider::class);
 
         try {
