@@ -12,6 +12,7 @@ use App\Models\Plan;
 use App\Models\User;
 use App\Services\Gaming\GamingCenterService;
 use App\Services\Hospitality\HospitalityService;
+use App\Services\Operations\SharedOperationsService;
 use App\Services\Restaurant\RestaurantService;
 use App\Services\Tenancy\ProvisionPersonalTenant;
 use App\Services\Workspaces\CreateBranch;
