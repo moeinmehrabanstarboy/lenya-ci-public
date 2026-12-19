@@ -10,6 +10,7 @@ use App\Models\PayrollRun;
 use App\Models\WorkspaceRole;
 use App\Models\User;
 use App\Services\Tenancy\ProvisionPersonalTenant;
+use App\Services\Workspaces\CreateBranch;
 use App\Services\Workspaces\CreateBusinessWorkspace;
 use App\Support\Tenancy\CurrentTenant;
 use App\Support\Workspaces\CurrentWorkspace;
@@ -58,12 +59,10 @@ final class PayrollTimeEntrySummaryReadToolTest extends TestCase
     {
         [$owner, $tenant, $workspace, $ownerContext] = $this->createBusinessContext();
 
-        $branch = DB::table('branches')
-            ->where('tenant_id', $tenant->getKey())
-            ->where('workspace_id', $workspace->getKey())
-            ->where('is_main', true)
-            ->first(['id']);
-        $this->assertNotNull($branch);
+        $branch = app(CreateBranch::class)->execute($workspace, $owner, [
+            'name' => 'شعبه گزارش حقوق آزمایشی',
+            'status' => 'active',
+        ]);
 
         $organization = DB::table('organizations')
             ->where('tenant_id', $tenant->getKey())
@@ -90,8 +89,8 @@ final class PayrollTimeEntrySummaryReadToolTest extends TestCase
             'period_id' => $period->getKey(),
             'tax_rule_set_id' => null,
             'insurance_rule_set_id' => null,
-            'branch_id' => $branch->id,
-            'run_scope_key' => 'branch:'.$branch->id.':'.$currency,
+            'branch_id' => $branch->getKey(),
+            'run_scope_key' => 'branch:'.$branch->getKey().':'.$currency,
             'revision' => 1,
             'status' => 'approved',
             'currency' => $currency,
@@ -150,7 +149,7 @@ final class PayrollTimeEntrySummaryReadToolTest extends TestCase
         DB::table('branch_memberships')->insert([
             'tenant_id' => $tenant->getKey(),
             'workspace_id' => $workspace->getKey(),
-            'branch_id' => $branch->id,
+            'branch_id' => $branch->getKey(),
             'user_id' => $reader->getKey(),
             'role' => 'employee',
             'status' => 'active',
