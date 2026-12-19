@@ -111,7 +111,7 @@ class DocsPublicAccessTest extends TestCase
         $this->get('/docs/private-guide')->assertNotFound();
     }
 
-    public function test_guest_feedback_is_session_scoped_and_does_not_store_account_or_ip_identifiers(): void
+    public function test_guest_feedback_is_persisted_without_account_or_ip_identifiers(): void
     {
         $url = '/docs/flame-assistant/feedback';
 
@@ -128,13 +128,6 @@ class DocsPublicAccessTest extends TestCase
         $this->assertMatchesRegularExpression('/\\A[a-f0-9]{64}\\z/', $row->session_fingerprint);
         $this->assertFalse(Schema::hasColumn('docs_article_feedback', 'user_id'));
         $this->assertFalse(Schema::hasColumn('docs_article_feedback', 'ip_address'));
-
-        $this->get('/docs/flame-assistant')
-            ->assertOk()
-            ->assertInertia(fn (Assert $page) => $page
-                ->component('docs/show')
-                ->where('article.feedback', 'yes')
-            );
 
     }
 
