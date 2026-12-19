@@ -5,6 +5,7 @@ namespace Tests\Unit\IndustryPacks;
 use App\Support\IndustryPacks\IndustryPackManifest;
 use App\Support\IndustryPacks\IndustryPackRegistry;
 use App\Support\Workspaces\WorkspaceProfileCatalog;
+use App\Support\Workspaces\WorkspacePermissionCatalog;
 use InvalidArgumentException;
 use PHPUnit\Framework\Attributes\Test;
 use Illuminate\Support\Facades\Route;
@@ -72,6 +73,22 @@ final class IndustryPackRegistryTest extends TestCase
         IndustryPackManifest::fromArray($manifest);
     }
 
+
+
+    #[Test]
+    public function manifest_permissions_are_all_assignable_by_the_workspace_role_catalogue(): void
+    {
+        $assignable = app(WorkspacePermissionCatalog::class)->assignableKeys();
+        $manifests = app(IndustryPackRegistry::class)->all();
+
+        foreach ($manifests as $manifest) {
+            $this->assertSame(
+                [],
+                array_values(array_diff($manifest->toArray()['permissions'], $assignable)),
+                "Manifest [{$manifest->id()}] must only reference assignable permissions.",
+            );
+        }
+    }
 
     #[Test]
     public function every_manifest_route_contribution_resolves_to_an_existing_named_route(): void

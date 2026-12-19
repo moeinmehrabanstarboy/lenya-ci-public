@@ -98,6 +98,45 @@ final class IndustryPackInstallationTest extends TestCase
     }
 
 
+
+    public function test_dashboard_hides_modules_when_installed_pack_requires_a_newer_platform(): void
+    {
+        [$owner, $tenant] = $this->createOwnerTenant();
+
+        $workspace = app(CreateBusinessWorkspace::class)->execute(
+            $owner,
+            [
+                'name' => 'فضای نیازمند ارتقای پلتفرم',
+                'workspace_profile' => 'commercial.retail',
+            ],
+            [
+                'name' => 'سازمان نیازمند ارتقای پلتفرم',
+                'business_type' => 'retail',
+            ],
+        );
+
+        config(['industry-packs.platform_version' => '0.9.0']);
+
+        $this->actingAs($owner)
+            ->withSession([
+                'current_tenant_id' => $tenant->getKey(),
+                'current_workspace_id' => $workspace->getKey(),
+            ])
+            ->get(route('dashboard'))
+            ->assertOk()
+            ->assertInertia(fn (Assert $page) => $page
+                ->where('tenancy.workspaces', function ($workspaces) use ($workspace): bool {
+                    $summary = collect($workspaces)->firstWhere('id', $workspace->getKey());
+
+                    return is_array($summary)
+                        && $summary['canReadOperations'] === false
+                        && $summary['canAccessStore'] === false
+                        && $summary['canViewFinancialAccounts'] === false
+                        && $summary['canManageWorkspaceSettings'] === true;
+                })
+            );
+    }
+
     public function test_incompatible_pack_is_visible_but_cannot_be_used_or_reactivated(): void
     {
         [$owner, $tenant] = $this->createOwnerTenant();

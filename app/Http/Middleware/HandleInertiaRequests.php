@@ -4,6 +4,7 @@ namespace App\Http\Middleware;
 
 use App\Models\WorkspaceOwnershipTransfer;
 use App\Services\Subscriptions\EntitlementService;
+use App\Support\IndustryPacks\IndustryPackRegistry;
 use App\Support\Tenancy\CurrentTenant;
 use App\Support\Workspaces\CurrentWorkspace;
 use App\Support\Workspaces\WorkspacePermission;
@@ -278,6 +279,7 @@ class HandleInertiaRequests extends Middleware
         // Keep Workspace entry points aligned with the authoritative pack
         // installation state. Missing rows remain compatible with older
         // workspaces; disabled or broken installations fail closed in the UI.
+        $industryPackManifests = app(IndustryPackRegistry::class)->all();
         $industryPackStatuses = $tenant && $workspaceIds !== [] && Schema::hasTable('industry_pack_installations')
             ? DB::table('industry_pack_installations')
                 ->where('tenant_id', $tenant->getKey())
@@ -324,6 +326,7 @@ class HandleInertiaRequests extends Middleware
                 $branchMembershipRolesByWorkspace,
                 $moduleIsLicensed,
                 $industryPackStatuses,
+                $industryPackManifests,
             ): array {
                 $isBusiness = $workspace['type'] === 'business';
                 $isArchived = $workspace['archivedAt'] !== null;
@@ -334,9 +337,15 @@ class HandleInertiaRequests extends Middleware
                 $packStatusKey = is_string($profileId)
                     ? $workspace['id'].':'.$profileId
                     : null;
+                $packManifest = is_string($profileId)
+                    ? ($industryPackManifests[$profileId] ?? null)
+                    : null;
+                $industryPackCompatible = ! $isBusiness
+                    || ($packManifest?->isPlatformCompatible() ?? false);
                 $industryPackActive = ! $isBusiness
-                    || $packStatusKey === null
-                    || ($industryPackStatuses[$packStatusKey] ?? 'active') === 'active';
+                    || ($industryPackCompatible
+                        && $packStatusKey !== null
+                        && ($industryPackStatuses[$packStatusKey] ?? 'active') === 'active');
                 $isReadOnly = $isBusiness
                     && (
                         $isArchived

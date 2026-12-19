@@ -2,6 +2,7 @@
 
 namespace App\Support\IndustryPacks;
 
+use App\Support\Workspaces\WorkspacePermissionCatalog;
 use InvalidArgumentException;
 
 /**
@@ -229,6 +230,15 @@ final class IndustryPackContributionCatalog
     public static function assertMatches(array $modules, array $manifest): void
     {
         $expected = self::forModules($modules);
+        $assignablePermissions = app(WorkspacePermissionCatalog::class)->assignableKeys();
+
+        if (array_diff($expected['permissions'], $assignablePermissions) !== []) {
+            throw new InvalidArgumentException('Industry pack permissions contain keys that are not assignable in Lenya.');
+        }
+
+        if (array_diff($expected['reports'], $expected['routes']) !== []) {
+            throw new InvalidArgumentException('Industry pack report references must resolve through its registered route set.');
+        }
 
         foreach (['routes', 'navigation', 'permissions', 'roles', 'reports'] as $field) {
             $actual = $manifest[$field] ?? null;
