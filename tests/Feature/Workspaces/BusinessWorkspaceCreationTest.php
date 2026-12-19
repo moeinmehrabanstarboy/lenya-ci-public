@@ -2,6 +2,7 @@
 
 namespace Tests\Feature\Workspaces;
 
+use App\Models\IndustryPackInstallation;
 use App\Models\Plan;
 use App\Models\Tenant;
 use App\Models\User;
@@ -83,6 +84,87 @@ class BusinessWorkspaceCreationTest extends TestCase
             'role' => 'owner',
             'status' => 'active',
         ]);
+    }
+
+    public function test_workspace_creation_persists_the_owner_selected_optional_modules(): void
+    {
+        [$owner, $tenant] = $this->createOwnerTenant();
+
+        $this->actingAs($owner)
+            ->withSession(['current_tenant_id' => $tenant->getKey()])
+            ->post(route('workspaces.business.store'), [
+                'name' => 'فروشگاه بدون ماژول شعب',
+                'workspace_profile' => 'commercial.retail',
+                'optional_modules' => [],
+                'organization' => [
+                    'name' => 'سازمان فروشگاه بدون شعب',
+                    'business_type' => 'retail',
+                ],
+            ])
+            ->assertRedirect(route('dashboard'))
+            ->assertSessionHas('status', 'workspace-created')
+            ->assertSessionHasNoErrors();
+
+        $workspaceId = session('created_workspace_id');
+        $installation = IndustryPackInstallation::query()
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspaceId)
+            ->firstOrFail();
+
+        $this->assertNotContains('branches', $installation->enabled_modules);
+        $this->assertContains('store', $installation->enabled_modules);
+        $this->assertSame(1, (int) $installation->revision);
+    }
+
+    public function test_workspace_creation_rejects_optional_modules_outside_the_selected_manifest(): void
+    {
+        [$owner, $tenant] = $this->createOwnerTenant();
+
+        $this->actingAs($owner)
+            ->withSession(['current_tenant_id' => $tenant->getKey()])
+            ->from(route('workspaces.business.create'))
+            ->post(route('workspaces.business.store'), [
+                'name' => 'فروشگاه با انتخاب نامعتبر',
+                'workspace_profile' => 'commercial.retail',
+                'optional_modules' => ['manufacturing'],
+                'organization' => [
+                    'name' => 'سازمان انتخاب نامعتبر',
+                    'business_type' => 'retail',
+                ],
+            ])
+            ->assertRedirect(route('workspaces.business.create'))
+            ->assertSessionHasErrors('optional_modules.0');
+
+        $this->assertDatabaseMissing('workspaces', [
+            'tenant_id' => $tenant->getKey(),
+            'name' => 'فروشگاه با انتخاب نامعتبر',
+        ]);
+    }
+
+    public function test_legacy_workspace_creation_without_an_optional_selection_keeps_default_modules_enabled(): void
+    {
+        [$owner, $tenant] = $this->createOwnerTenant();
+
+        $this->actingAs($owner)
+            ->withSession(['current_tenant_id' => $tenant->getKey()])
+            ->post(route('workspaces.business.store'), [
+                'name' => 'فروشگاه سازگار با فرم قدیمی',
+                'workspace_profile' => 'commercial.retail',
+                'organization' => [
+                    'name' => 'سازمان فرم قدیمی',
+                    'business_type' => 'retail',
+                ],
+            ])
+            ->assertRedirect(route('dashboard'))
+            ->assertSessionHasNoErrors();
+
+        $workspaceId = session('created_workspace_id');
+        $installation = IndustryPackInstallation::query()
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspaceId)
+            ->firstOrFail();
+
+        $this->assertContains('branches', $installation->enabled_modules);
     }
 
     public function test_workspace_creation_normalizes_legacy_gaming_type_aliases(): void

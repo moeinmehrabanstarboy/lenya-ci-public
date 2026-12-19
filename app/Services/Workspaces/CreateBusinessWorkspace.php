@@ -143,7 +143,13 @@ class CreateBusinessWorkspace
 
             // Install the server-owned, versioned pack inside the same transaction
             // as Workspace creation so partially provisioned workspaces cannot escape.
-            $this->industryPackInstaller->execute($workspace, $owner);
+            $this->industryPackInstaller->execute(
+                $workspace,
+                $owner,
+                isset($workspaceData['optional_modules'])
+                    ? $workspaceData['optional_modules']
+                    : null,
+            );
 
             $intelligence = app(RecordPlatformIntelligenceEvent::class);
             $intelligence->record(

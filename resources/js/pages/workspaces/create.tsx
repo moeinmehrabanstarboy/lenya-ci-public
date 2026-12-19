@@ -20,6 +20,7 @@ import type {
 type BusinessForm = {
     name: string;
     workspace_profile: string;
+    optional_modules: string[];
     organization: {
         name: string;
         legal_name: string;
@@ -160,6 +161,7 @@ export default function CreateBusinessWorkspace() {
     const { data, setData, post, processing, errors } = useForm<BusinessForm>({
         name: '',
         workspace_profile: '',
+        optional_modules: [],
         organization: { ...emptyOrganization },
     });
     const selectedProfile =
@@ -228,9 +230,12 @@ export default function CreateBusinessWorkspace() {
         const profile = workspaceProfiles.find((item) => item.id === profileId);
         if (!profile) return;
 
+        const pack = industryPacks.find((item) => item.profile_id === profile.id);
+
         setData({
             ...data,
             workspace_profile: profile.id,
+            optional_modules: pack?.optional_modules ?? [],
             organization: {
                 ...data.organization,
                 business_type: profile.business_type ?? '',
@@ -509,8 +514,7 @@ export default function CreateBusinessWorkspace() {
                                                     ماژول‌های مورد نیاز
                                                 </p>
                                                 <div className="mt-2 flex flex-wrap gap-2">
-                                                    {selectedPack.required_modules.map(
-                                                        (module) => (
+                                                    {selectedPack.required_modules.map((module) => (
                                                         <span
                                                             key={module}
                                                             className="rounded-md border bg-background px-2 py-1 text-xs"
@@ -520,13 +524,55 @@ export default function CreateBusinessWorkspace() {
                                                     ))}
                                                 </div>
                                             </div>
-                                            <div className="rounded-lg bg-muted/40 p-3">
+                                            <fieldset className="rounded-lg bg-muted/40 p-3">
+                                                <legend className="text-xs font-semibold">
+                                                    ماژول‌های اختیاری
+                                                </legend>
+                                                {selectedPack.optional_modules.length > 0 ? (
+                                                    <div className="mt-2 space-y-3">
+                                                        {selectedPack.optional_modules.map((module) => (
+                                                            <label
+                                                                key={module}
+                                                                className="flex items-start gap-2 text-sm"
+                                                            >
+                                                                <input
+                                                                    type="checkbox"
+                                                                    checked={data.optional_modules.includes(module)}
+                                                                    onChange={(event) => {
+                                                                        setData(
+                                                                            'optional_modules',
+                                                                            event.target.checked
+                                                                                ? [...data.optional_modules, module]
+                                                                                : data.optional_modules.filter((item) => item !== module),
+                                                                        );
+                                                                    }}
+                                                                    className="mt-1 size-4 rounded border-input"
+                                                                />
+                                                                <span className="min-w-0">
+                                                                    <span className="block font-medium">
+                                                                        {moduleLabels.get(module) ?? module}
+                                                                    </span>
+                                                                    <span className="mt-1 block text-xs text-muted-foreground">
+                                                                        {module === 'branches'
+                                                                            ? 'مدیریت چند شعبه و دسترسی‌های وابسته به شعب.'
+                                                                            : 'در صورت نیاز در این فضای کاری فعال شود.'}
+                                                                    </span>
+                                                                </span>
+                                                            </label>
+                                                        ))}
+                                                    </div>
+                                                ) : (
+                                                    <p className="mt-2 text-xs text-muted-foreground">
+                                                        برای این بسته ماژول اختیاری ثبت نشده است.
+                                                    </p>
+                                                )}
+                                            </fieldset>
+                                            <div className="rounded-lg bg-muted/40 p-3 sm:col-span-2">
                                                 <p className="text-xs font-semibold">
                                                     قابلیت‌های اعلام‌شده
                                                 </p>
                                                 <div className="mt-2 flex flex-wrap gap-2">
-                                                    {selectedPack.capabilities.map(
-                                                        (capability) => (
+                                                    {selectedPack.capabilities.map((capability) => (
                                                         <span
                                                             key={capability}
                                                             className="rounded-md border bg-background px-2 py-1 text-xs"
@@ -882,6 +928,12 @@ export default function CreateBusinessWorkspace() {
                                         [
                                             'نوع فعالیت',
                                             selectedProfile?.name ?? '',
+                                        ],
+                                        [
+                                            'ماژول‌های اختیاری',
+                                            data.optional_modules.length > 0
+                                                ? data.optional_modules.map((module) => moduleLabels.get(module) ?? module).join('، ')
+                                                : 'هیچ‌کدام',
                                         ],
                                         [
                                             'شماره ثبت',
