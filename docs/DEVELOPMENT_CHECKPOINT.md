@@ -1899,3 +1899,11 @@
 - Branch refs before this checkpoint follow-up: feature `1bba63861a496cf9abe7918ae4f22b18fa76082a`; development last observed `da090896ae49c07d472dd3ad81214db5a6338152`; main last observed `0339f608ea3055254128e7008210a1311838a14d`. Neither development nor main has been modified. No rebase, synchronization, PR or merge was performed.
 - Owner-side Windows/WAMP/WebGL browser review remains outstanding. The assistant has not tested the user's local environment.
 - Next: poll the new exact-head tests/security/MySQL results, fix only evidence-backed failures on this feature branch, then record final CI outcomes here and in `docs/DEVELOPMENT_CHECKPOINT.md`. Keep main and development untouched; no merge without explicit owner approval.
+
+
+## Frontend contract failure correction — 2026-12-19
+
+- Exact test run `50555729273` on parent implementation SHA `a4120f848f3f0e836fdf3160efd05da4db4e1037` completed all SQLite PHPUnit, receipt integrity, workflow regression and migration rollback/reapply steps successfully. Pint/lint, Oxfmt changed-file checks and OpenAPI lint succeeded. The 505-test frontend contract suite had 504 passes and one failure: a source-contract regex expected the `idleGestures` array to be single-line, but the repository formatter correctly wrapped it across lines. This is a brittle test assertion, not an application runtime failure. Vite build was skipped because the frontend test command exited nonzero.
+- Updated `tests/Frontend/AI/flame-living-avatar-contract.test.mjs` to accept whitespace/newlines between the same five documented idle gestures. No application behavior changed.
+- Parent exact head `4685eb57767a80d005214855dd2c18fe76a43fcf`: security run `50556131215` SUCCESS; tests run `50556131209` pending; MySQL run `50556131236` active at last poll. The avatar contract files' repository Oxfmt formatting was independently verified by successful formatter run `50555992813`; its one-use workflow was removed before this follow-up.
+- Next: trigger and verify tests, security and MySQL on the corrected exact SHA; confirm all frontend contracts, TypeScript and Vite build. Owner-side Windows/WAMP/WebGL browser review remains outstanding. Keep this feature branch separate; development/main remain untouched and no merge is authorized.

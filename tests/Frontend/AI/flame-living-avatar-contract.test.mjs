@@ -146,7 +146,7 @@ void test('Visi no longer tracks the pointer and receives gentle autonomous idle
     assert.match(adapter, /followPointer:\s*false/);
     assert.match(
         controller,
-        /idleGestures = \['glance', 'look-away', 'tilt', 'eye-lead', 'soft-nod'\]/,
+        /idleGestures = \[\s*'glance',\s*'look-away',\s*'tilt',\s*'eye-lead',\s*'soft-nod'\s*\]/,
     );
     assert.match(controller, /scheduleIdleMotion\(\)/);
     assert.match(controller, /clearTimeout\(this\.idleMotionTimer\)/);
