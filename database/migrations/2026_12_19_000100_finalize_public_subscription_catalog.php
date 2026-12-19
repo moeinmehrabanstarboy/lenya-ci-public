@@ -63,6 +63,15 @@ return new class extends Migration
                 ->exists();
 
             if ($hasActiveSubscription || $hasUnresolvedPayment) {
+                // Keep the existing contract untouched and stop offering this
+                // legacy price to new customers until a versioned plan is ready.
+                DB::table('plans')
+                    ->where('id', $plan->id)
+                    ->update([
+                        'is_published' => false,
+                        'updated_at' => $now,
+                    ]);
+
                 continue;
             }
 
