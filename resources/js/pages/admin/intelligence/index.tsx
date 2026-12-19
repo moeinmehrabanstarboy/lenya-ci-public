@@ -17,6 +17,8 @@ import {
     Users,
     Workflow,
     Layers3,
+    MessageSquareText,
+    Star,
 } from 'lucide-react';
 import type { ReactNode } from 'react';
 import { Input } from '@/components/ui/input';
@@ -53,6 +55,10 @@ type LeadPipelineMetric = { stage: string; status: string; total: number };
 type ToolUsageMetric = { tool_key: string; total: number };
 type HealthCustomer = { name: string; email_hint: string | null; score: number; status: 'healthy' | 'watch' | 'at_risk'; last_active_at: string | null; tracked_events_30d: number; feature_uses_30d: number; active_subscriptions: number; active_workspaces: number };
 type OpportunityMetric = { workspace_id: number; workspace_name: string; profile_name: string; eligible_members: number; unused_licensed_modules: string[]; unused_module_count: number };
+type FeedbackCategoryMetric = { category: string; total: number; average_rating: number };
+type FeedbackModuleMetric = { module: string; total: number; average_rating: number };
+type FeedbackItem = { rating: number; category: string; module: string | null; feature_key: string | null; submitted_at: string };
+type ReportedNeedMetric = { module: string | null; feature_key: string | null; reports: number; users: number };
 type ExperimentVariantMetric = { key: string; name: string; allocation_basis_points: number; assigned: number; conversions: number; conversion_rate: number | null; confidence_interval_95: { lower: number; upper: number } | null; sample_size_status: string; minimum_sample_target: number };
 type ExperimentMetric = { id: number; name: string; goal_event: string; status: string; traffic_allocation: number; created_at: string; variants: ExperimentVariantMetric[]; assigned_total: number; conversion_total: number };
 type ActivityItem = { event_name: string; module: string | null; occurred_at: string };
@@ -99,6 +105,9 @@ type IntelligenceData = {
         at_risk?: number;
         observed_modules?: number;
         repeated_feature_signals?: number;
+        total_feedback?: number;
+        unique_users?: number;
+        average_rating?: number;
         eligible_workspaces?: number;
         workspaces_with_unused_licensed_modules?: number;
         unused_module_slots?: number;
@@ -128,6 +137,10 @@ type IntelligenceData = {
     opportunities?: OpportunityMetric[];
     module_interests?: ModuleMetric[];
     feature_interests?: FeatureUsageMetric[];
+    categories?: FeedbackCategoryMetric[];
+    feedback_modules?: FeedbackModuleMetric[];
+    recent_feedback?: FeedbackItem[];
+    reported_needs?: ReportedNeedMetric[];
     activity_status?: string;
     retention_days?: number;
     stored_fields?: string[];
@@ -586,6 +599,14 @@ export default function LenyaIntelligenceCenter({
                                         )}
                                     </article>
                                 </div>
+                                <article className="intelligence-panel">
+                                    <div className="intelligence-panel-heading"><div><span className="intelligence-kicker">EXPLICIT FEATURE REQUESTS</span><h3>درخواست‌های صریح قابلیت</h3></div></div>
+                                    {(data.reported_needs ?? []).length === 0 ? (
+                                        <div className="intelligence-empty-inline">درخواست صریحی برای قابلیت جدید در این بازه ثبت نشده است.</div>
+                                    ) : (
+                                        <div className="intelligence-status-list">{data.reported_needs?.map((item, index) => <div key={(item.module ?? 'general') + (item.feature_key ?? index)}><span>{item.module ?? 'عمومی'} · {item.feature_key ?? 'قابلیت مشخص‌نشده'} · {formatNumber(item.users)} کاربر</span><strong>{formatNumber(item.reports)}</strong></div>)}</div>
+                                    )}
+                                </article>
                                 <p className="intelligence-inline-note">{data.measurement_note}</p>
                             </>
                         ) : section === 'opportunities' ? (
@@ -695,6 +716,41 @@ export default function LenyaIntelligenceCenter({
                                         )}
                                     </article>
                                 </div>
+                                <p className="intelligence-inline-note">{data.measurement_note}</p>
+                            </>
+                        ) : section === 'feedback' ? (
+                            <>
+                                <div className="intelligence-metrics-grid">
+                                    <Metric title="بازخوردهای ثبت‌شده" value={data.summary?.total_feedback} note="ارسال‌های آگاهانه کاربران" icon={<MessageSquareText />} tone="blue" />
+                                    <Metric title="کاربران بازخورددهنده" value={data.summary?.unique_users} note="حساب‌های یکتای ارسال‌کننده" icon={<Users />} tone="mint" />
+                                    <Metric title="میانگین رضایت" value={data.summary?.average_rating} note="از ۵ امتیاز" icon={<Star />} tone="violet" />
+                                </div>
+                                <div className="intelligence-panel-grid">
+                                    <article className="intelligence-panel">
+                                        <div className="intelligence-panel-heading"><div><span className="intelligence-kicker">FEEDBACK CATEGORIES</span><h3>موضوع‌های پرتکرار</h3></div></div>
+                                        {(data.categories ?? []).length === 0 ? (
+                                            <div className="intelligence-empty-inline">بازخوردی در این بازه ثبت نشده است.</div>
+                                        ) : (
+                                            <div className="intelligence-status-list">{data.categories?.map((item) => <div key={item.category}><span>{item.category} · میانگین {item.average_rating.toLocaleString('fa-IR')}</span><strong>{formatNumber(item.total)}</strong></div>)}</div>
+                                        )}
+                                    </article>
+                                    <article className="intelligence-panel">
+                                        <div className="intelligence-panel-heading"><div><span className="intelligence-kicker">MODULE FEEDBACK</span><h3>بازخورد بر اساس ماژول</h3></div></div>
+                                        {(data.feedback_modules ?? []).length === 0 ? (
+                                            <div className="intelligence-empty-inline">ماژول مشخصی در بازخوردها انتخاب نشده است.</div>
+                                        ) : (
+                                            <div className="intelligence-status-list">{data.feedback_modules?.map((item) => <div key={item.module}><span>{labels[item.module] ?? item.module} · میانگین {item.average_rating.toLocaleString('fa-IR')}</span><strong>{formatNumber(item.total)}</strong></div>)}</div>
+                                        )}
+                                    </article>
+                                </div>
+                                <article className="intelligence-panel">
+                                    <div className="intelligence-panel-heading"><div><span className="intelligence-kicker">RECENT STRUCTURED FEEDBACK</span><h3>آخرین بازخوردها</h3></div></div>
+                                    {(data.recent_feedback ?? []).length === 0 ? (
+                                        <div className="intelligence-empty-inline">هنوز بازخوردی ثبت نشده است.</div>
+                                    ) : (
+                                        <div className="intelligence-status-list">{data.recent_feedback?.map((item, index) => <div key={item.submitted_at + item.category + index}><span><strong>{item.category}</strong><small className="block text-xs text-muted-foreground">{item.module ? labels[item.module] ?? item.module : 'بدون ماژول'} · {item.feature_key ?? 'قابلیت مشخص‌نشده'} · {formatDate(item.submitted_at)}</small></span><strong>{formatNumber(item.rating)} / ۵</strong></div>)}</div>
+                                    )}
+                                </article>
                                 <p className="intelligence-inline-note">{data.measurement_note}</p>
                             </>
                         ) : section === 'privacy' ? (

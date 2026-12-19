@@ -61,3 +61,8 @@ Analytics collection is off by default. Users may opt in or withdraw from Settin
 ## Health, needs and opportunity signals
 
 All person-level behavior analysis is filtered by current analytics consent. Customer health is an explainable operational engagement index (recent activity, feature-use evidence, active subscription and active workspace); it is not a churn prediction or assessment of personal traits. Needs discovery identifies repeated usage patterns across multiple consenting users and does not present them as explicit requests. Opportunity reporting only identifies modules that are both compatible with a Workspace profile and licensed by its plan but have no recorded view in the selected window. Aggregate personalization insight does not trigger automatic changes to a user's account or interface.
+
+
+## Voluntary product feedback
+
+Product feedback is a separate, user-initiated record and does not depend on behavioral analytics consent. The form accepts only a 1–5 rating, an allowlisted category, an optional module and a small set of known feature keys. Free-form text, contact details and payment data are rejected. Admin reporting aggregates these direct selections; explicit missing-feature requests are distinguished from needs inferred from repeated usage patterns. Feedback reports omit submitter identifiers and display only structured values.

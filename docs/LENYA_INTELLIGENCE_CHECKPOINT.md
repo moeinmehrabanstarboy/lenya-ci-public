@@ -207,3 +207,13 @@
 - Personalization reports aggregate module and feature interests only. It does not automatically alter content, pricing or account experiences.
 - Added an integration test proving historical events from a non-consenting account are excluded from health and personalization reports.
 - Exact-head CI is pending for these methods.
+
+
+## Structured user feedback — implementation milestone
+
+- Added an optional in-app feedback form with a rating, fixed category, optional module and an allowlisted feature key. The form accepts no free text, contact details or payment information.
+- Feedback is stored separately from behavioral telemetry because it is a direct user submission, not inferred tracking; it remains available even when product analytics consent is off.
+- The admin-only Intelligence feedback section aggregates scores/categories/modules and displays only a limited set of structured submissions, without user names or identifiers.
+- Explicit \`missing_feature\` selections feed the reported-needs panel; observed module/feature usage remains a separate signal.
+- Added tests for direct submission without analytics consent, admin-only aggregate review and rejection of free-text/sensitive fields.
+- Exact-head CI is pending for this source and UI.

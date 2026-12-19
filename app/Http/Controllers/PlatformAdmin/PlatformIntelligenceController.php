@@ -75,10 +75,7 @@ final class PlatformIntelligenceController extends Controller
             'flame' => $metrics->flame($from, $to),
             'opportunities' => $metrics->opportunities($from, $to),
             'personalization' => $metrics->personalization($from, $to),
-            'feedback' => [
-                'status' => 'insufficient_data',
-                'message' => 'منبع نظرسنجی و بازخورد ساختاریافته هنوز به این موتور متصل نشده است.',
-            ],
+            'feedback' => $metrics->feedback($from, $to),
             'experiments' => $metrics->experiments($from, $to),
             'privacy' => [
                 'status' => 'available',

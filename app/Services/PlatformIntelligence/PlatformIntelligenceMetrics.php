@@ -260,7 +260,24 @@ final class PlatformIntelligenceMetrics
             static fn (array $module): bool => $module['users'] >= 2,
         ));
 
-        $hasSignals = $modules !== [] || $features !== [];
+        $reportedNeeds = DB::table('platform_product_feedback')
+            ->whereBetween('submitted_at', [$from, $to])
+            ->where('category', 'missing_feature')
+            ->select('module', 'feature_key')
+            ->selectRaw('COUNT(*) as reports, COUNT(DISTINCT user_id) as users')
+            ->groupBy('module', 'feature_key')
+            ->orderByDesc('reports')
+            ->orderBy('module')
+            ->limit(20)
+            ->get()
+            ->map(fn (object $row): array => [
+                'module' => $row->module,
+                'feature_key' => $row->feature_key,
+                'reports' => (int) $row->reports,
+                'users' => (int) $row->users,
+            ])->all();
+
+        $hasSignals = $modules !== [] || $features !== [] || $reportedNeeds !== [];
 
         return [
             'status' => $hasSignals ? 'available' : 'insufficient_data',
@@ -270,8 +287,8 @@ final class PlatformIntelligenceMetrics
             ],
             'observed_modules' => $interestModules,
             'repeated_features' => $repeatedFeatures,
-            'reported_needs' => [],
-            'measurement_note' => 'این بخش الگوهای تکرارشونده استفاده را به‌عنوان سیگنال احتمالی نیاز نشان می‌دهد، نه درخواست صریح مشتری. تا زمان وجود منبع بازخورد/درخواست ساختاریافته، نیاز اعلام‌شده گزارش نمی‌شود. فقط داده کاربران دارای رضایت تحلیل می‌شود.',
+            'reported_needs' => $reportedNeeds,
+            'measurement_note' => 'الگوهای تکرارشونده استفاده فقط سیگنال احتمالی نیاز هستند؛ درخواست قابلیت در ستون جداگانه فقط پس از انتخاب صریح کاربر در فرم بازخورد گزارش می‌شود. داده رفتاری فقط از حساب‌های دارای رضایت تحلیل می‌آید.',
         ];
     }
 
@@ -516,6 +533,73 @@ final class PlatformIntelligenceMetrics
             'conversion_types' => $conversionTypes,
             'lead_pipeline' => $leadPipeline,
             'measurement_note' => 'بازدیدها، سرنخ‌ها، تبدیل‌ها، پرداخت‌ها و تاریخچه اشتراک از منابع واقعی و جداگانه خوانده می‌شوند. مراحل قیف به‌صورت شمارش مستقل گزارش می‌شوند؛ تا زمان اتصال شناسه انتساب مشترک، نرخ تبدیل کل قیف محاسبه نمی‌شود.',
+        ];
+    }
+
+    public function feedback(CarbonImmutable $from, CarbonImmutable $to): array
+    {
+        $base = DB::table('platform_product_feedback')
+            ->whereBetween('submitted_at', [$from, $to]);
+
+        $summary = (clone $base)
+            ->selectRaw('COUNT(*) as total_feedback')
+            ->selectRaw('COUNT(DISTINCT user_id) as unique_users')
+            ->selectRaw('AVG(rating) as average_rating')
+            ->first();
+
+        $categories = (clone $base)
+            ->select('category')
+            ->selectRaw('COUNT(*) as total, AVG(rating) as average_rating')
+            ->groupBy('category')
+            ->orderByDesc('total')
+            ->orderBy('category')
+            ->get()
+            ->map(fn (object $row): array => [
+                'category' => (string) $row->category,
+                'total' => (int) $row->total,
+                'average_rating' => round((float) $row->average_rating, 2),
+            ])->all();
+
+        $modules = (clone $base)
+            ->whereNotNull('module')
+            ->select('module')
+            ->selectRaw('COUNT(*) as total, AVG(rating) as average_rating')
+            ->groupBy('module')
+            ->orderByDesc('total')
+            ->limit(15)
+            ->get()
+            ->map(fn (object $row): array => [
+                'module' => (string) $row->module,
+                'total' => (int) $row->total,
+                'average_rating' => round((float) $row->average_rating, 2),
+            ])->all();
+
+        $recent = (clone $base)
+            ->orderByDesc('submitted_at')
+            ->orderByDesc('id')
+            ->limit(30)
+            ->get(['rating', 'category', 'module', 'feature_key', 'submitted_at'])
+            ->map(fn (object $row): array => [
+                'rating' => (int) $row->rating,
+                'category' => (string) $row->category,
+                'module' => $row->module,
+                'feature_key' => $row->feature_key,
+                'submitted_at' => (string) $row->submitted_at,
+            ])->all();
+
+        $total = (int) ($summary->total_feedback ?? 0);
+
+        return [
+            'status' => $total > 0 ? 'available' : 'insufficient_data',
+            'summary' => [
+                'total_feedback' => $total,
+                'unique_users' => (int) ($summary->unique_users ?? 0),
+                'average_rating' => $total > 0 ? round((float) $summary->average_rating, 2) : null,
+            ],
+            'categories' => $categories,
+            'modules' => $modules,
+            'recent_feedback' => $recent,
+            'measurement_note' => 'بازخوردها فقط پس از ارسال آگاهانه کاربر ثبت می‌شوند. فرم محتوای آزاد یا اطلاعات تماس نمی‌گیرد؛ گزارش فقط انتخاب‌های ساختاریافته را نمایش می‌دهد و نام یا شناسه ارسال‌کننده را افشا نمی‌کند.',
         ];
     }
 
