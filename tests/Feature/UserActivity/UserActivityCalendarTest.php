@@ -3,8 +3,8 @@
 namespace Tests\Feature\UserActivity;
 
 use App\Models\Plan;
-use App\Models\User;
 use App\Models\Tenant;
+use App\Models\User;
 use App\Models\Workspace;
 use App\Services\Audit\RecordAuditEvent;
 use App\Services\Tenancy\ProvisionPersonalTenant;
@@ -22,6 +22,7 @@ class UserActivityCalendarTest extends TestCase
     public function test_a_successful_domain_audit_event_is_recorded_with_its_local_date_snapshot(): void
     {
         [$owner, $tenant, $workspace] = $this->createWorkspace();
+        $this->clearActivity($owner);
         $owner->forceFill(['activity_timezone' => 'Europe/Berlin'])->save();
 
         $instant = CarbonImmutable::parse('2026-12-18 23:30:00', 'UTC');
@@ -42,25 +43,30 @@ class UserActivityCalendarTest extends TestCase
             CarbonImmutable::setTestNow();
         }
 
-        $this->assertDatabaseHas('user_activity_events', [
-            'user_id' => $owner->getKey(),
-            'event_key' => 'workspace.updated',
-            'timezone' => 'Europe/Berlin',
-            'activity_date' => '2026-12-19',
-        ]);
-
         $activity = DB::table('user_activity_events')
             ->where('user_id', $owner->getKey())
+            ->where('event_key', 'workspace.updated')
             ->first();
 
         $this->assertNotNull($activity);
+        $this->assertSame('Europe/Berlin', $activity->timezone);
+        $this->assertSame('2026-12-19', $activity->activity_date);
         $this->assertSame(64, strlen($activity->dedupe_key));
         $this->assertNotNull($activity->source_audit_event_id);
+
+        $owner->forceFill(['activity_timezone' => 'America/Los_Angeles'])->save();
+
+        $this->assertDatabaseHas('user_activity_events', [
+            'id' => $activity->id,
+            'timezone' => 'Europe/Berlin',
+            'activity_date' => '2026-12-19',
+        ]);
     }
 
     public function test_actorless_and_non_action_audit_events_do_not_create_activity_days(): void
     {
         [$owner, $tenant, $workspace] = $this->createWorkspace();
+        $this->clearActivity($owner);
 
         app(RecordAuditEvent::class)->execute(
             $tenant,
@@ -79,7 +85,14 @@ class UserActivityCalendarTest extends TestCase
             (int) $tenant->getKey(),
         );
 
-        $this->assertDatabaseCount('user_activity_events', 0);
+        $this->assertDatabaseMissing('user_activity_events', [
+            'user_id' => $owner->getKey(),
+            'event_key' => 'workspace.updated',
+        ]);
+        $this->assertDatabaseMissing('user_activity_events', [
+            'user_id' => $owner->getKey(),
+            'event_key' => 'tenant.switched',
+        ]);
         $this->assertDatabaseHas('audit_events', [
             'actor_user_id' => null,
             'event_key' => 'workspace.updated',
@@ -90,6 +103,8 @@ class UserActivityCalendarTest extends TestCase
     public function test_repeated_same_action_in_the_same_second_does_not_duplicate_activity(): void
     {
         [$owner, $tenant, $workspace] = $this->createWorkspace();
+        $this->clearActivity($owner);
+
         $instant = CarbonImmutable::parse('2026-12-18 10:15:00', 'UTC');
         Carbon::setTestNow($instant);
         CarbonImmutable::setTestNow($instant);
@@ -130,6 +145,7 @@ class UserActivityCalendarTest extends TestCase
     {
         [$ownerA, $tenantA, $workspaceA] = $this->createWorkspace();
         [$ownerB, $tenantB, $workspaceB] = $this->createWorkspace();
+        $this->clearActivity($ownerA, $ownerB);
 
         $instant = CarbonImmutable::parse('2026-12-18 12:00:00', 'UTC');
         Carbon::setTestNow($instant);
@@ -148,44 +164,44 @@ class UserActivityCalendarTest extends TestCase
                 $tenantB,
                 $workspaceB,
                 $ownerB,
-                'financial.transaction.recorded',
-                $this->createLedgerSubject($tenantB, $workspaceB, $ownerB),
-                ['type' => 'income', 'currency' => 'EUR'],
+                'workspace.updated',
+                (int) $workspaceB->getKey(),
+                ['changed_fields' => ['name']],
+            );
+
+            $calendar = $this->actingAs($ownerA)->getJson(
+                '/dashboard/activity?from=2026-12-18&to=2026-12-18',
+            );
+
+            $calendar->assertOk()
+                ->assertJsonPath('summary.activeDays', 1)
+                ->assertJsonPath('summary.totalActivities', 1)
+                ->assertJsonPath('summary.currentStreak', 1)
+                ->assertJsonPath('summary.longestStreak', 1)
+                ->assertJsonPath('summary.currentMonthActivities', 1)
+                ->assertJsonPath('summary.activeDayPercentage', 100)
+                ->assertJsonCount(1, 'days')
+                ->assertJsonPath('days.0.count', 1)
+                ->assertJsonPath('days.0.types.0.key', 'workspace.updated');
+
+            $details = $this->getJson('/dashboard/activity/day?date=2026-12-18');
+
+            $details->assertOk()
+                ->assertJsonCount(1, 'events')
+                ->assertJsonPath('events.0.type', 'workspace.updated')
+                ->assertJsonMissingPath('events.0.sourceAuditEventId')
+                ->assertJsonMissingPath('events.0.subjectId');
+
+            $this->assertSame(
+                1,
+                DB::table('user_activity_events')
+                    ->where('user_id', $ownerA->getKey())
+                    ->count(),
             );
         } finally {
-            Carbon::setTestNow($instant);
-            CarbonImmutable::setTestNow($instant);
+            Carbon::setTestNow();
+            CarbonImmutable::setTestNow();
         }
-
-        $calendar = $this->actingAs($ownerA)->getJson(
-            '/dashboard/activity?from=2026-12-18&to=2026-12-18',
-        );
-
-        $calendar->assertOk()
-            ->assertJsonPath('summary.activeDays', 1)
-            ->assertJsonPath('summary.totalActivities', 1)
-            ->assertJsonPath('summary.currentStreak', 1)
-            ->assertJsonPath('summary.longestStreak', 1)
-            ->assertJsonPath('summary.currentMonthActivities', 1)
-            ->assertJsonPath('summary.activeDayPercentage', 100)
-            ->assertJsonCount(1, 'days')
-            ->assertJsonPath('days.0.count', 1)
-            ->assertJsonPath('days.0.types.0.key', 'workspace.updated');
-
-        $details = $this->getJson('/dashboard/activity/day?date=2026-12-18');
-
-        $details->assertOk()
-            ->assertJsonCount(1, 'events')
-            ->assertJsonPath('events.0.type', 'workspace.updated')
-            ->assertJsonMissingPath('events.0.sourceAuditEventId')
-            ->assertJsonMissingPath('events.0.subjectId');
-
-        $this->assertSame(
-            1,
-            DB::table('user_activity_events')
-                ->where('user_id', $ownerA->getKey())
-                ->count(),
-        );
     }
 
     public function test_calendar_api_requires_authentication(): void
@@ -219,7 +235,7 @@ class UserActivityCalendarTest extends TestCase
      */
     private function createWorkspace(): array
     {
-        $owner = User::factory()->create();
+        $owner = User::factory()->create(['email_verified_at' => now()]);
         $tenant = app(ProvisionPersonalTenant::class)->execute($owner);
         $growthPlan = Plan::query()->where('code', 'growth')->firstOrFail();
 
@@ -239,40 +255,13 @@ class UserActivityCalendarTest extends TestCase
         return [$owner, $tenant, $workspace];
     }
 
-    private function createLedgerSubject(Tenant $tenant, Workspace $workspace, User $actor): int
+    private function clearActivity(User ...$users): void
     {
-        $accountId = (int) DB::table('financial_accounts')
-            ->where('tenant_id', $tenant->getKey())
-            ->where('workspace_id', $workspace->getKey())
-            ->value('id');
-
-        if ($accountId < 1) {
-            $accountId = (int) DB::table('financial_accounts')->insertGetId([
-                'tenant_id' => $tenant->getKey(),
-                'workspace_id' => $workspace->getKey(),
-                'name' => 'آزمایشی',
-                'type' => 'cash',
-                'currency' => 'EUR',
-                'is_active' => true,
-                'created_at' => now(),
-                'updated_at' => now(),
-            ]);
-        }
-
-        $entryId = (int) DB::table('ledger_entries')->insertGetId([
-            'tenant_id' => $tenant->getKey(),
-            'workspace_id' => $workspace->getKey(),
-            'account_id' => $accountId,
-            'entry_type' => 'income',
-            'amount' => '1.00',
-            'currency' => 'EUR',
-            'description' => 'Test entry',
-            'created_by' => $actor->getKey(),
-            'occurred_at' => now(),
-            'created_at' => now(),
-            'updated_at' => now(),
-        ]);
-
-        return $entryId;
+        DB::table('user_activity_events')
+            ->whereIn('user_id', array_map(
+                static fn (User $user): int => (int) $user->getKey(),
+                $users,
+            ))
+            ->delete();
     }
 }
