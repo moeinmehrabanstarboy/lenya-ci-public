@@ -1296,3 +1296,13 @@ The focused mission checkpoint is now maintained at \`docs/ai-execution/flame-as
 - Protected refs unchanged: development `da090896ae49c07d472dd3ad81214db5a6338152`; main `0339f608ea3055254128e7008210a1311838a14d`. PR #166 open/draft/unmerged. Divergence: 1,510 ahead / 1,060 behind development. Do not merge or rebase.
 - Local WAMP and live voice/model acceptance remain pending.
 - Next: validate exact-head Actions results; fix failures, then continue closing audited capability gaps.
+
+
+## Flame text-ingestion regression handoff — 2026-12-19
+
+- Current implementation/test commit: `8edd0fb0cd2cd551de88f656dc99d3e9e0c136e9` on `feature/flame-full-application-intelligence`. The regression verifies the pending chat response is content-free, persisted action arguments are encrypted at rest, and the stored preview contains only Workspace/title/size metadata.
+- Input bound is 2,400 characters / 9,600 bytes because the shared tool-schema validator caps strings at 4,096 characters and serialized arguments at 16 KiB. Do not raise this tool limit without changing/reviewing the validator limits.
+- Exact-head CI is pending: tests `50550527770`, MySQL 8.4 `50550527710`, security audit `50550527704`; no browser/API run was present in the last exact-head query. Older `e6adad39...` workflow results do not validate this latest commit.
+- Inventory: 233 keys / 37 providers (96 reads, 135 approval-gated writes, 1 draft helper, 1 navigation helper). The 131-page inventory is not full CRUD parity.
+- development `da090896ae49c07d472dd3ad81214db5a6338152` and main `0339f608ea3055254128e7008210a1311838a14d` remain untouched; PR #166 open/draft/unmerged; branch divergence 1,510 ahead / 1,060 behind. No merge or rebase.
+- WAMP and live voice/model acceptance remain pending. Next: verify this exact commit's CI and resolve failures, then continue remaining audited gaps.

@@ -6210,3 +6210,15 @@ All validation below ran against feature HEAD `41df52134434a293a272a589d7be479c1
 - PR #166 remains **OPEN / Draft / unmerged**. No integration was performed.
 - Windows/WAMP local acceptance and live Qwen/Piper/Faster-Whisper runtime acceptance remain unverified. Keep the existing `C:\\wamp64\\www\\lenya` development checkout untouched; use the isolated Flame checkout/database in `LOCAL-ACCEPTANCE.md`.
 - Next: inspect every job result for this exact code commit; fix any failures on this feature branch, rerun exact-head CI, then continue the remaining knowledge lifecycle and page-capability gaps. Do not claim completion for all 131 pages.
+
+
+## Flame knowledge-ingestion test hardening — 2026-12-19
+
+- Latest code/test commit: `8edd0fb0cd2cd551de88f656dc99d3e9e0c136e9` on `feature/flame-full-application-intelligence`. It follows the implementation commit `e6adad39aeaa49fd3469d79ed0be95e01c13b3d5` and adds regression assertions for the encrypted `AiActionRun` argument cast and the fact that the pending chat response / preview do not expose source content.
+- Important test-contract correction: `ActionLifecycleService::createForChat()` returns a sanitized summary/action descriptor rather than the raw preview object. The test now obtains the persisted `AiActionRun`, verifies its encrypted raw `arguments` column does not contain the plaintext, checks the decrypted cast, and asserts the separately encrypted preview contains title/target/size metadata only.
+- Ingestion size remains capped at 2,400 characters / 9,600 bytes. This is intentionally below the shared `ToolSchemaValidator` limits (4,096 characters per string and 16,384 serialized JSON bytes); increasing the tool limit alone would cause the generic validator to reject some valid payloads. Control-heavy/oversized inputs are also constrained by the validator and the domain's text-file checks.
+- Exact-head GitHub Actions for `8edd0fb0cd2cd551de88f656dc99d3e9e0c136e9`, last observed 2026-12-19: tests `50550527770` **pending**; MySQL 8.4 `50550527710` **pending**; security audit `50550527704` **queued**. No exact-head browser/API workflow was present in the last query. The earlier `e6adad39...` runs are not exact-head validation for this final code/test commit and must not be used to mark it green.
+- Provider inventory remains **233 keys / 37 providers** (96 reads, 135 approval-gated writes, one form-draft, one navigation helper). This is source-level coverage, not full CRUD parity across all 131 page modules.
+- Protected refs are unchanged: `development` `da090896ae49c07d472dd3ad81214db5a6338152`; `main` `0339f608ea3055254128e7008210a1311838a14d`. Branch comparison remains diverged at 1,510 ahead / 1,060 behind development. PR #166 is OPEN / Draft / unmerged. Do not merge or rebase.
+- Windows/WAMP local acceptance and live Qwen/Piper/Faster-Whisper acceptance remain unverified.
+- Next: inspect the exact-head test, MySQL and security runs; address any failure on this feature branch and record the actual results before proceeding to content replacement or additional page capabilities.
