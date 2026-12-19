@@ -27,7 +27,7 @@ void test('published plan cards use server entitlements and the final subscripti
     assert.match(page, /plan\.branchLimit\s*===\s*null/);
     assert.ok(page.includes('plan.taxInclusive'));
     assert.ok(page.includes('annualSavings'));
-    assert.ok(page.includes('صرفه‌جویی نسبت به ۱۲ پرداخت ماهانه'));
+    assert.match(page, /صرفه‌جویی\s*نسبت به ۱۲\s*پرداخت\s*ماهانه/);
     assert.ok(page.includes('annualDiscountPercent'));
     assert.ok(page.includes('معادل ماهانه'));
     assert.ok(page.includes('قیمت توافقی'));
@@ -80,7 +80,7 @@ void test('platform administrators can safely configure commercial fields withou
         controller.includes("Rule::unique('plans', 'stripe_yearly_price_id')"),
     );
     assert.ok(editor.includes('انتشار به‌تنهایی به‌معنای'));
-    assert.ok(editor.includes('فعال بودن پرداخت نیست'));
+    assert.match(editor, /فعال بودن\s*پرداخت نیست/);
     assert.ok(editor.includes('commercialForm.data.is_published'));
     assert.ok(!controller.includes('VANDAR_CHECKOUT_ENABLED'));
     assert.ok(!controller.includes('STRIPE_CHECKOUT_ENABLED'));

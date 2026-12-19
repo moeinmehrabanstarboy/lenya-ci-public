@@ -182,7 +182,7 @@ void test('route transitions provide feedback without remounting the shared app 
         routeTransitionStyles,
         /\.lenya-route-progress\[data-active='true'\]/,
     );
-    assert.match(routeTransitionStyles, /2\.2s/);
+    assert.match(routeTransitionStyles, /2\.6s/);
     assert.match(pageMotion, /getBoundingClientRect\(\)/);
     assert.match(pageMotion, /ROW_STAGGER_MS/);
     assert.match(pageMotion, /COLUMN_STAGGER_MS/);

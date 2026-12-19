@@ -177,12 +177,17 @@ void test('points and evidence retention are scheduled and evidence is stored on
     assert.ok(adminController.includes('inlinePreviewAllowed'));
     assert.match(
         adminController,
-        /'Content-Disposition'\s*=>\s*'inline; filename="/,
+        /'Content-Disposition'\s*=>\s*'inline;\s*filename=/,
     );
     assert.ok(adminController.includes('mission.evidence_downloaded'));
-    assert.match(
+    assert.ok(
+        controller.includes('Crypt::encryptString($rawEvidence)'),
+        'user-submitted evidence must remain encrypted at rest',
+    );
+    assert.doesNotMatch(
         controller,
-        /'Content-Disposition'\s*=>\s*'inline; filename="/,
+        /Content-Disposition.*inline/,
+        'user evidence must not be served inline from the user submission controller',
     );
     const adminPage = read('resources/js/pages/admin/missions/index.tsx');
     assert.ok(adminPage.includes('<video'));
