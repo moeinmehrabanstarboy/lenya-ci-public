@@ -16,6 +16,7 @@ use App\Ai\Actions\Providers\VerticalOperationsReadToolProvider;
 use App\Ai\Actions\Providers\WorkspaceLedgerReadToolProvider;
 use App\Ai\Actions\Providers\WorkspaceFinancialDocumentsReadToolProvider;
 use App\Ai\Actions\Providers\WorkspaceInvitationSummaryReadToolProvider;
+use App\Ai\Actions\Providers\WorkspaceOwnershipTransferSummaryReadToolProvider;
 use App\Ai\Actions\Providers\WorkspaceCostCenterToolProvider;
 use App\Ai\Actions\Providers\WorkspaceDataExchangeStatusReadToolProvider;
 use App\Ai\Actions\Providers\WorkspaceWebhookStatusReadToolProvider;
@@ -62,6 +63,7 @@ final class ActionsServiceProvider extends ServiceProvider
         $this->app->singleton(WorkspaceLedgerReadToolProvider::class);
         $this->app->singleton(WorkspaceFinancialDocumentsReadToolProvider::class);
         $this->app->singleton(WorkspaceInvitationSummaryReadToolProvider::class);
+        $this->app->singleton(WorkspaceOwnershipTransferSummaryReadToolProvider::class);
         $this->app->singleton(WorkspaceCostCenterToolProvider::class);
         $this->app->singleton(WorkspaceDataExchangeStatusReadToolProvider::class);
         $this->app->singleton(WorkspaceWebhookStatusReadToolProvider::class);
@@ -93,6 +95,7 @@ final class ActionsServiceProvider extends ServiceProvider
                 WorkspaceLedgerReadToolProvider::class,
                 WorkspaceFinancialDocumentsReadToolProvider::class,
                 WorkspaceInvitationSummaryReadToolProvider::class,
+                WorkspaceOwnershipTransferSummaryReadToolProvider::class,
                 WorkspaceCostCenterToolProvider::class,
                 WorkspaceDataExchangeStatusReadToolProvider::class,
                 WorkspaceWebhookStatusReadToolProvider::class,
