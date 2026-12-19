@@ -54,6 +54,12 @@ class UserActivityCalendarTest extends TestCase
         $this->assertSame(64, strlen($activity->dedupe_key));
         $this->assertNotNull($activity->source_audit_event_id);
 
+        $this->actingAs($owner)
+            ->getJson('/dashboard/activity/day?date=2026-12-19')
+            ->assertOk()
+            ->assertJsonPath('events.0.timezone', 'Europe/Berlin')
+            ->assertJsonPath('events.0.occurredAt', '2026-12-19T00:30:00+01:00');
+
         $owner->forceFill(['activity_timezone' => 'America/Los_Angeles'])->save();
 
         $this->assertDatabaseHas('user_activity_events', [

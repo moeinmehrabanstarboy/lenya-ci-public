@@ -28,6 +28,9 @@ await test('activity graph renders five levels, Persian calendar labels and acce
     }
     assert.match(component, /fa-IR-u-ca-persian/);
     assert.match(component, /activityIntensityLabel/);
+    assert.match(component, /function calendarLevel\(count: number\)/);
+    assert.match(component, /timeZone: event\.timezone/);
+    assert.match(controller, /'timezone' => \$eventTimezone/);
     assert.match(controller, /limit\(100\)/);
     assert.match(controller, /private, no-store/);
     assert.match(component, /en-u-ca-persian/);

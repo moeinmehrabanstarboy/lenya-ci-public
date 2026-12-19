@@ -86,13 +86,18 @@ final class UserActivityController extends Controller
             ->orderBy('occurred_at')
             ->orderBy('id')
             ->limit(100)
-            ->get(['event_key', 'occurred_at'])
-            ->map(static fn (object $event): array => [
-                'type' => (string) $event->event_key,
-                'occurredAt' => CarbonImmutable::parse($event->occurred_at, 'UTC')
-                    ->setTimezone($timezone)
-                    ->toIso8601String(),
-            ])
+            ->get(['event_key', 'occurred_at', 'timezone'])
+            ->map(function (object $event) use ($timezone): array {
+                $eventTimezone = $this->timezone($event->timezone ?: $timezone);
+
+                return [
+                    'type' => (string) $event->event_key,
+                    'timezone' => $eventTimezone,
+                    'occurredAt' => CarbonImmutable::parse($event->occurred_at, 'UTC')
+                        ->setTimezone($eventTimezone)
+                        ->toIso8601String(),
+                ];
+            })
             ->values();
 
         return response()->json([

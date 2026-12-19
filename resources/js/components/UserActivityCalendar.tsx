@@ -45,7 +45,7 @@ type CalendarResponse = {
 type DayDetails = {
     date: string;
     timezone: string;
-    events: Array<{ type: string; occurredAt: string }>;
+    events: Array<{ type: string; occurredAt: string; timezone: string }>;
 };
 
 type CalendarRange = 30 | 90 | 365;
@@ -144,9 +144,12 @@ function persianDateLabel(date: string, timezone: string, options?: Intl.DateTim
     }).format(new Date(year, month - 1, day, 12, 0, 0));
 }
 
-function calendarLevel(count: number, max: number): number {
-    if (count < 1 || max < 1) return 0;
-    return Math.max(1, Math.min(4, Math.ceil((count / max) * 4)));
+function calendarLevel(count: number): number {
+    if (count < 1) return 0;
+    if (count < 3) return 1;
+    if (count < 6) return 2;
+    if (count < 10) return 3;
+    return 4;
 }
 
 function activityIntensityLabel(level: number): string {
@@ -156,7 +159,6 @@ function activityIntensityLabel(level: number): string {
 function buildWeeks(from: string, to: string, byDate: Map<string, ActivityDay>) {
     const start = shiftIsoDate(from, -weekdayRow(from));
     const end = shiftIsoDate(to, 6 - weekdayRow(to));
-    const max = Math.max(0, ...Array.from(byDate.values()).map((day) => day.count));
     const weeks: Array<Array<{ date: string; inRange: boolean; count: number; level: number; types: ActivityTypeCount[] }>> = [];
 
     for (let weekStart = start; weekStart <= end; weekStart = shiftIsoDate(weekStart, 7)) {
@@ -169,7 +171,7 @@ function buildWeeks(from: string, to: string, byDate: Map<string, ActivityDay>) 
                 date,
                 inRange,
                 count,
-                level: calendarLevel(count, max),
+                level: calendarLevel(count),
                 types: day?.types ?? [],
             };
         });
@@ -493,7 +495,7 @@ export default function UserActivityCalendar({ initialTimezone }: { initialTimez
                                     <span className="uac-event-dot" aria-hidden="true" />
                                     <span>{eventLabel(event.type)}</span>
                                     <time dateTime={event.occurredAt}>
-                                        {new Intl.DateTimeFormat('fa-IR', { hour: '2-digit', minute: '2-digit', timeZone: timezone }).format(new Date(event.occurredAt))}
+                                        {new Intl.DateTimeFormat('fa-IR', { hour: '2-digit', minute: '2-digit', timeZone: event.timezone }).format(new Date(event.occurredAt))}
                                     </time>
                                 </li>
                             ))}
