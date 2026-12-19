@@ -13,7 +13,8 @@
         "format:check:changed": "node scripts/check-changed-frontend-format.mjs",
         "test:browser:assistant4": "node --test tests/Browser/Assistant4/assistant4.browser.test.mjs",
         "test:browser:settings": "node --test tests/Browser/Settings/settings.browser.test.mjs",
-        "test:browser:pwa": "node --test tests/Browser/PWA/pwa.browser.test.mjs"
+        "test:browser:pwa": "node --test tests/Browser/PWA/pwa.browser.test.mjs",
+        "test:browser:docs": "node --test tests/Browser/Docs/docs.browser.test.mjs"
     },
     "dependencies": {
         "@inertiajs/react": "^3.0.0",
