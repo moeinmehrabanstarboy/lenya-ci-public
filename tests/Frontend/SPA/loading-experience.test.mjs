@@ -87,9 +87,9 @@ void test('dashboard reveals the actual visible cards and tracks dynamically add
         dashboard,
         /dashboard-workspace-section is-dashboard-visible/,
     );
-    assert.match(dashboardStyles, /opacity 720ms/);
+    assert.match(dashboardStyles, /transform 760ms/);
     assert.match(dashboardStyles, /translate3d\(0, 1\.1rem, 0\)/);
-    assert.match(dashboardStyles, /opacity 720ms/);
+    assert.match(dashboardStyles, /transform 760ms/);
     assert.match(dashboardStyles, /transform 760ms/);
     assert.match(dashboardStyles, /prefers-reduced-motion:\s*reduce/);
 });

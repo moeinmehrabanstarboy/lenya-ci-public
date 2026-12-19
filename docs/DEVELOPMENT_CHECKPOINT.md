@@ -1346,3 +1346,13 @@
 - The dashboard tools remain read-only and preserve the existing SharedOperationsService branch/Workspace boundaries; no financial amount or customer/party data is exposed.
 - Next: validate PHP syntax and full CI after the correction, then continue remaining dashboard/domain capability gaps.
 - `main` remains unchanged; only `development` is updated. No merge or PR operation was performed.
+
+## Frontend CI contract and local-test readiness — 2026-12-19
+
+- Starting HEAD: `ce4b241416b58bb110e7b0b8ac2d6d03b2b85158`; main observed at `0339f608ea3055254128e7008210a1311838a14d` and remains outside this work.
+- CI baseline on `ce4b241416b58bb110e7b0b8ac2d6d03b2b85158`: security audit, AI document intelligence, AI browser validation, and MySQL operations passed. Frontend contract suite reported 461/478 passing (17 failures), so the production bundle step was skipped.
+- Corrected stale frontend contracts to match the actual current component/data structures, including Inertia announcement props, plan entitlement rendering, media guard formatting, Persian date picker guards, platform-admin navigation data, mission evidence authorization, and SPA listener/ARIA markup.
+- Corrected real UI behavior: filtered Dashboard sections remount visible; the dashboard reveal remains transform-only with stable opacity; article and mission/reward datetime fields use the shared Persian date control; disabled calendar triggers do not advertise a dialog.
+- Personal-plan wording now consistently exposes the approved initial 30 Flame requests.
+- These edits have not yet been revalidated by CI. Next: verify this commit's frontend tests/build, fix any remaining exact-HEAD failures, then implement the still-missing per-Tenant plan storage allowance (distinct from the existing 200 MiB server-wide quota). Do not report the project version ready until CI and the WAMP smoke test are complete.
+

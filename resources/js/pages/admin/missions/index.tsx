@@ -11,6 +11,7 @@ import {
 } from 'lucide-react';
 
 import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 
 type Mission = {
@@ -574,11 +575,11 @@ function MissionRow({ item }: { item: Mission }) {
                         <div className="mt-3 grid gap-3 sm:grid-cols-2">
                             <label className="space-y-1 text-sm">
                                 <span>شروع انتشار</span>
-                                <input type="datetime-local" className="h-10 w-full rounded-lg border bg-background px-3" value={form.data.starts_at} onChange={(e) => form.setData('starts_at', e.target.value)} />
+                                <Input type="datetime-local" className="h-10 w-full rounded-lg border bg-background px-3" value={form.data.starts_at} onChange={(e) => form.setData('starts_at', e.target.value)} />
                             </label>
                             <label className="space-y-1 text-sm">
                                 <span>پایان انتشار</span>
-                                <input type="datetime-local" className="h-10 w-full rounded-lg border bg-background px-3" value={form.data.ends_at} onChange={(e) => form.setData('ends_at', e.target.value)} />
+                                <Input type="datetime-local" className="h-10 w-full rounded-lg border bg-background px-3" value={form.data.ends_at} onChange={(e) => form.setData('ends_at', e.target.value)} />
                             </label>
                         </div>
                     </details>
@@ -760,11 +761,11 @@ function RewardRow({ item, plans }: { item: Reward; plans: Plan[] }) {
                             </label>
                             <label className="space-y-1 text-sm">
                                 <span>شروع ارائه</span>
-                                <input type="datetime-local" className="h-10 w-full rounded-lg border bg-background px-3" value={form.data.starts_at} onChange={(e) => form.setData('starts_at', e.target.value)} />
+                                <Input type="datetime-local" className="h-10 w-full rounded-lg border bg-background px-3" value={form.data.starts_at} onChange={(e) => form.setData('starts_at', e.target.value)} />
                             </label>
                             <label className="space-y-1 text-sm">
                                 <span>پایان ارائه</span>
-                                <input type="datetime-local" className="h-10 w-full rounded-lg border bg-background px-3" value={form.data.ends_at} onChange={(e) => form.setData('ends_at', e.target.value)} />
+                                <Input type="datetime-local" className="h-10 w-full rounded-lg border bg-background px-3" value={form.data.ends_at} onChange={(e) => form.setData('ends_at', e.target.value)} />
                             </label>
                         </div>
                     </details>
@@ -1276,11 +1277,11 @@ export default function MissionsAdminIndex({
                                         </label>
                                         <label className="space-y-1 text-sm">
                                             <span>شروع انتشار</span>
-                                            <input type="datetime-local" className="h-10 w-full rounded-xl border bg-background px-3" value={mission.data.starts_at} onChange={(e) => mission.setData('starts_at', e.target.value)} />
+                                            <Input type="datetime-local" className="h-10 w-full rounded-xl border bg-background px-3" value={mission.data.starts_at} onChange={(e) => mission.setData('starts_at', e.target.value)} />
                                         </label>
                                         <label className="space-y-1 text-sm">
                                             <span>پایان انتشار</span>
-                                            <input type="datetime-local" className="h-10 w-full rounded-xl border bg-background px-3" value={mission.data.ends_at} onChange={(e) => mission.setData('ends_at', e.target.value)} />
+                                            <Input type="datetime-local" className="h-10 w-full rounded-xl border bg-background px-3" value={mission.data.ends_at} onChange={(e) => mission.setData('ends_at', e.target.value)} />
                                         </label>
                                     </div>
                                 </details>
@@ -1296,11 +1297,11 @@ export default function MissionsAdminIndex({
                                         </label>
                                         <label className="space-y-1 text-sm">
                                             <span>شروع ارائه</span>
-                                            <input type="datetime-local" className="h-10 w-full rounded-xl border bg-background px-3" value={reward.data.starts_at} onChange={(e) => reward.setData('starts_at', e.target.value)} />
+                                            <Input type="datetime-local" className="h-10 w-full rounded-xl border bg-background px-3" value={reward.data.starts_at} onChange={(e) => reward.setData('starts_at', e.target.value)} />
                                         </label>
                                         <label className="space-y-1 text-sm">
                                             <span>پایان ارائه</span>
-                                            <input type="datetime-local" className="h-10 w-full rounded-xl border bg-background px-3" value={reward.data.ends_at} onChange={(e) => reward.setData('ends_at', e.target.value)} />
+                                            <Input type="datetime-local" className="h-10 w-full rounded-xl border bg-background px-3" value={reward.data.ends_at} onChange={(e) => reward.setData('ends_at', e.target.value)} />
                                         </label>
                                     </div>
                                 </details>

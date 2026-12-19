@@ -155,7 +155,11 @@ void test('points and evidence retention are scheduled and evidence is stored on
         ).includes('Crypt::decryptString'),
     );
     assert.ok(purge.includes("Storage::disk('local')->delete"));
-    assert.ok(controller.includes('inlinePreviewAllowed'));
+    const adminController = read('app/Http/Controllers/Growth/PlatformMissionsAdminController.php');
+    assert.ok(adminController.includes('public function downloadEvidence'));
+    assert.ok(adminController.includes('inlinePreviewAllowed'));
+    assert.ok(adminController.includes("'Content-Disposition' => 'inline; filename='"));
+    assert.ok(adminController.includes('mission.evidence_downloaded'));
     assert.ok(controller.includes("'Content-Disposition' => 'inline; filename='"));
     const adminPage = read('resources/js/pages/admin/missions/index.tsx');
     assert.ok(adminPage.includes('<video'));
@@ -170,7 +174,7 @@ void test('admin review queue is searchable and independently paginated without 
     assert.ok(controller.includes("->paginate(10, ['*'], 'submission_page')"));
     assert.ok(controller.includes("input('submission_search'"));
     assert.ok(controller.includes("whereHas('user'"));
-    assert.ok(controller.includes("whereHas('mission'"));
+    assert.ok(controller.includes("orWhereHas('mission'"));
     assert.ok(!controller.includes('->limit(30)'));
     assert.ok(page.includes('submissions.data.map'));
     assert.ok(page.includes('submissions.links.map'));

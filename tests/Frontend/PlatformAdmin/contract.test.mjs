@@ -34,7 +34,7 @@ void test('the platform dashboard and entry point use the platform-admin access 
     );
     assert.ok(routes.includes('EnsureGrowthPlatformAdmin::class'));
     assert.ok(navigation.includes('growth.isPlatformAdmin'));
-    assert.ok(navigation.includes('href="/admin"'));
+    assert.ok(navigation.includes("href: '/admin'"));
     assert.ok(dashboard.includes('href="/admin/growth"'));
     assert.ok(controller.includes("DB::table('workspaces as workspace')"));
     assert.ok(command.includes("['local', 'testing']"));

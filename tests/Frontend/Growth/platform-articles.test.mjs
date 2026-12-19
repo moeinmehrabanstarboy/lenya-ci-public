@@ -120,9 +120,8 @@ void test('private article images are public only while referenced by published 
     assert.ok(media.includes('function isPublishedReference'));
     assert.ok(media.includes('function isReferencedByAnyArticle'));
     assert.ok(
-        media.includes(
-            'abort_if($isPublishedReference || $isArticleReference, 409',
-        ),
+        /abort_if\(\s*\$isPublishedReference\s*\|\|\s*\$isArticleReference,\s*409/s.test(media),
+
     );
     assert.ok(pruner.includes('use App\\Models\\PlatformArticle;'));
     assert.ok(pruner.includes("->where('cover_media_asset_id', $asset->id)"));
@@ -142,6 +141,7 @@ void test('editorial studio offers rich writing, media, SEO, scheduling and revi
     const layout = read('resources/js/layouts/public-article-layout.tsx');
     const bootstrap = read('resources/js/app.tsx');
 
+    const normalizedEditor = editor.replace(/\s+/g, ' ');
     for (const phrase of [
         'عنوان مقاله',
         'خلاصه مقاله',
@@ -158,7 +158,7 @@ void test('editorial studio offers rich writing, media, SEO, scheduling and revi
         'تاریخچه نسخه‌ها',
         'بازیابی',
     ]) {
-        assert.ok(editor.includes(phrase), phrase);
+        assert.ok(normalizedEditor.includes(phrase), phrase);
     }
     for (const toolbar of [
         'insertMarkdown',

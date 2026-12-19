@@ -143,7 +143,7 @@ void test('route transitions provide feedback without remounting the shared app 
     assert.match(appContent, /router\.on\('start'/);
     assert.match(appContent, /visitMeta\.prefetch === true/);
     assert.match(appContent, /router\.on\('finish'/);
-    assert.match(appContent, /router\.on\('navigate'/);
+    assert.match(appContent, /router\.on\(\s*'navigate'/);
     assert.match(appContent, /pendingVisit\.current/);
     assert.match(appContent, /destination\.pathname === currentPath/);
     assert.match(appContent, /component\.startsWith\('ai\/'\)/);
@@ -235,7 +235,7 @@ void test('workspace navigation is a contextual, keyboard-accessible information
     assert.doesNotMatch(workspaceNavigation, /ناوبری هوشمند/);
     assert.match(
         workspaceNavigation,
-        /aria-current=\{activeGroup \? 'location' : undefined\}/,
+        /aria-current=\{\s*activeGroup \? 'location' : undefined\s*\}/,
     );
     assert.match(workspaceNavigation, /data-active=\{activeGroup\}/);
     assert.match(workspaceNavigation, /currentUrl\.startsWith\(sectionPath\)/);
@@ -387,7 +387,7 @@ void test('workspace sidebar lists only membership-approved workspaces and switc
 void test('workspace status and command triggers keep valid accessible names in expanded and collapsed modes', () => {
     assert.match(
         workspaceNavigation,
-        /lenya-workspace-context-state" role="img" aria-label="فضای کاری انتخاب‌شده"/,
+        /lenya-workspace-context-state"\s+role="img"\s+aria-label="فضای کاری انتخاب‌شده"/,
     );
     assert.match(
         workspaceNavigation,

@@ -32,6 +32,7 @@ import {
 import { useEffect, useRef, useState, type FormEvent } from 'react';
 
 import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 
 type ArticleStatus = 'draft' | 'published' | 'scheduled';
@@ -1734,7 +1735,7 @@ export default function AdminArticlesIndex({
                                     {form.data.status === 'scheduled' && (
                                         <label className="grid gap-1 text-sm font-semibold sm:col-span-2">
                                             تاریخ و ساعت انتشار
-                                            <input
+                                            <Input
                                                 type="datetime-local"
                                                 value={form.data.scheduled_at}
                                                 onChange={(event) =>

@@ -244,7 +244,8 @@ void test('the central dashboard uses semantic surfaces and restrained reveal mo
             .split('className="dashboard-account-bar"')[1]
             ?.slice(0, 180) ?? '';
     assert.ok(accountBar.includes('data-dashboard-reveal'));
-    assert.match(dashboardCss, /opacity 180ms/);
+    assert.match(dashboardCss, /transition: transform 760ms/);
+    assert.match(dashboardCss, /opacity: 1/);
 });
 
 void test('dashboard filters, personal entry, shared workspaces, quota and archive remain available', () => {

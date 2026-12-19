@@ -543,7 +543,11 @@ await test('workspace member access changes require confirmation and expose muta
 await test('plans page distinguishes enabled entitlements and handles an empty plan catalog', () => {
     const source = compact('resources/js/pages/plans/index.tsx');
     assert.match(source, /plan\.personalFinanceEnabled \?/);
-    assert.match(source, /plan\.businessWorkspaceMode === 'none' \?/);
+    assert.match(source, /function businessWorkspaceText\(plan: Plan\): string/);
+    assert.match(source, /switch \(plan\.businessWorkspaceMode\)/);
+    for (const mode of ['none', 'limited', 'multi']) {
+        assert.ok(source.includes("case '" + mode + "'"));
+    }
     assert.match(source, /CircleX/);
     assert.match(source, /plans\.length > 0/);
     assert.match(source, /فعلاً پلنی برای نمایش در دسترس نیست/);
