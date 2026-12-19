@@ -207,3 +207,5 @@ Commit the prepared changes only to feature/flame-living-avatar-visi. Then fetch
 - Expanded frontend contract tests. Exact-head tests, TypeScript, Oxfmt, Vite build and browser/WebGL review are pending; no test result is claimed until run on this commit.
 - Files changed: flame-avatar-adapter.ts, flame-avatar-controller.ts, flame-avatar-state.ts, assistant-chat.tsx, flame-living-avatar-contract.test.mjs, this checkpoint and docs/DEVELOPMENT_CHECKPOINT.md.
 - Next: validate exact commit CI and inspect real Visi motion; adjust only against observed issues. Keep work on this feature branch; do not merge/rebase/sync development or modify main.
+
+- Follow-up refinement: text-derived reactions now fire only when an assistant text message reaches `complete`, preventing expression resets on every streamed token. Explicit model expression events still take precedence and may update immediately.

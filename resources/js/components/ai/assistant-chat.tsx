@@ -335,13 +335,16 @@ export default function AssistantChat({
         .find((message) => message.role === 'assistant');
 
     useEffect(() => {
-        onAssistantExpressionChange?.(
+        const responseExpression =
             latestAssistantMessage?.flameExpression ??
-                inferFlameExpressionFromText(latestAssistantMessage?.content ?? ''),
-        );
+            (latestAssistantMessage?.status === 'complete'
+                ? inferFlameExpressionFromText(latestAssistantMessage.content)
+                : null);
+        onAssistantExpressionChange?.(responseExpression);
     }, [
         latestAssistantMessage?.flameExpression,
         latestAssistantMessage?.content,
+        latestAssistantMessage?.status,
         latestAssistantMessage?.id,
         onAssistantExpressionChange,
     ]);
