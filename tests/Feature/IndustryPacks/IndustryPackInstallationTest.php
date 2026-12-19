@@ -84,10 +84,15 @@ final class IndustryPackInstallationTest extends TestCase
             ->get(route('dashboard'))
             ->assertOk()
             ->assertInertia(fn (Assert $page) => $page
-                ->where('tenancy.workspaces.0.canReadOperations', false)
-                ->where('tenancy.workspaces.0.canAccessStore', false)
-                ->where('tenancy.workspaces.0.canViewFinancialAccounts', false)
-                ->where('tenancy.workspaces.0.canManageWorkspaceSettings', true)
+                ->where('tenancy.workspaces', function (array $workspaces) use ($workspace): bool {
+                    $summary = collect($workspaces)->firstWhere('id', $workspace->getKey());
+
+                    return is_array($summary)
+                        && $summary['canReadOperations'] === false
+                        && $summary['canAccessStore'] === false
+                        && $summary['canViewFinancialAccounts'] === false
+                        && $summary['canManageWorkspaceSettings'] === true;
+                })
             );
     }
 
