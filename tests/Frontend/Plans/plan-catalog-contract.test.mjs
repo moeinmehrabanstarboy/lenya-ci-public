@@ -127,7 +127,10 @@ void test('the public pricing journey exposes all five tiers before registration
     assert.ok(publicPage.includes('هزینه میانگین ماهانه هر فضای کاری'));
     assert.ok(publicPage.includes('بدون سقف پلنی برای اسناد، رسیدها، چک‌ها و تراکنش‌ها'));
     assert.ok(publicPage.includes('برای سازمان‌ها و گروه‌های حسابداری'));
-    assert.ok(publicPage.includes('دوره بازنشانی ۳۰ درخواست Flame'));
+    assert.ok(publicPage.includes('سهمیه اولیه حساب است و به‌صورت دوره‌ای بازنشانی نمی‌شود'));
+    assert.ok(read('app/Services/Ai/PersonalFlameQuota.php').includes('PERSONAL_REQUEST_LIMIT = 30'));
+    assert.ok(read('app/Ai/Core/Gateway/ChatGateway.php').includes('personal_flame_quota_exceeded'));
+    assert.ok(read('database/migrations/2026_12_19_000200_create_ai_usage_counters_table.php').includes('ai_usage_counters'));
     assert.ok(!publicPage.includes('۱۰ GB'));
     assert.ok(!publicPage.includes('۲۵ GB'));
     assert.ok(!publicPage.includes('۵۰ GB'));
