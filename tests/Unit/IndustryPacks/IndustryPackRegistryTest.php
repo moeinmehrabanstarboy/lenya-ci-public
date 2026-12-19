@@ -7,6 +7,7 @@ use App\Support\IndustryPacks\IndustryPackRegistry;
 use App\Support\Workspaces\WorkspaceProfileCatalog;
 use InvalidArgumentException;
 use PHPUnit\Framework\Attributes\Test;
+use Illuminate\Support\Facades\Route;
 use Tests\TestCase;
 
 final class IndustryPackRegistryTest extends TestCase
@@ -65,6 +66,38 @@ final class IndustryPackRegistryTest extends TestCase
             ['id' => 'commercial.retail', 'version' => '1.0.0'],
             ['id' => 'commercial.retail', 'version' => '1.0.0'],
         ];
+
+        $this->expectException(InvalidArgumentException::class);
+
+        IndustryPackManifest::fromArray($manifest);
+    }
+
+
+    #[Test]
+    public function every_manifest_route_contribution_resolves_to_an_existing_named_route(): void
+    {
+        $routeNames = collect(app(IndustryPackRegistry::class)->all())
+            ->flatMap(static fn ($manifest): array => $manifest->toArray()['routes'])
+            ->unique()
+            ->values();
+
+        $this->assertNotEmpty($routeNames);
+
+        foreach ($routeNames as $routeName) {
+            $this->assertTrue(
+                Route::has($routeName),
+                "Industry Pack contribution [{$routeName}] must resolve to a registered Laravel route.",
+            );
+        }
+    }
+
+    #[Test]
+    public function manifest_rejects_route_contributions_outside_the_server_owned_catalogue(): void
+    {
+        $manifest = app(IndustryPackRegistry::class)
+            ->forProfile('commercial.retail')
+            ->toArray();
+        $manifest['routes'][] = 'admin.secrets.dump';
 
         $this->expectException(InvalidArgumentException::class);
 
