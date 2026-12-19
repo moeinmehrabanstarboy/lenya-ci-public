@@ -889,3 +889,12 @@ The existing `hospitality.reports.read` now returns currency-separated gross rec
 - Provider authorization is rechecked through `WorkspaceAuthorization` and the authoritative `EntitlementService::snapshotForTenant`. Only allowlisted plan/entitlement fields are emitted; Tenant/Workspace/Subscription/Plan IDs, payment history, invoice data, payment-provider identifiers, checkout URLs, gateway secrets and writable Workspace IDs are excluded.
 - Plan switching, downgrade/upgrade, cancellation/resume, checkout, refunds, direct debit and payment-provider callbacks remain outside Flame and continue through their existing human-confirmed flows.
 - Regression tests cover Tenant-owner visibility, active subscription values, plan catalogue bounds and field minimization, and denial for a Workspace-only owner without Tenant ownership.
+
+
+## Workspace invitation status summary
+
+- `workspace.invitations.summary.read` returns the total number of invitations and aggregate counts for pending, accepted, revoked, declined and expired invitations in the exact active business Workspace.
+- Requires `members.view` and reuses `WorkspaceAuthorization::assertCanManage` against the authenticated actor, active Tenant and active Workspace. Custom roles that have been granted `members.view` may use it; users without the permission cannot discover it.
+- The summary is computed from an allowlisted aggregate query. Invitee email addresses, inviter/recipient identities, invitation IDs, token hashes, acceptance URLs and delivery details are never returned.
+- This is strictly read-only. Creating, resending, accepting, declining and revoking invitations remain in their existing human-controlled flows.
+- Regression tests cover the five lifecycle counts, field minimization, ordinary-member denial and mismatched active Workspace context.
