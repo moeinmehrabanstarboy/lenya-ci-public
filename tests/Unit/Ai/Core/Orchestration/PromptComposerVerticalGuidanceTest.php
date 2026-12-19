@@ -13,6 +13,10 @@ final class PromptComposerVerticalGuidanceTest extends TestCase
         $system = $messages[0]['content'];
 
         self::assertSame('system', $messages[0]['role']);
+        self::assertStringContainsString('workspace.knowledge.source.create_text', $system);
+        self::assertStringContainsString('authorized Workspace manager explicitly asks you to save text they supplied', $system);
+        self::assertStringContainsString('wait for the separate explicit approval before execution', $system);
+        self::assertStringContainsString('does not upload binary files or replace existing document content', $system);
         self::assertStringContainsString('vertical.records.read', $system);
         self::assertStringContainsString('exact module and section combination', $system);
         self::assertStringContainsString('bounded sample', $system);

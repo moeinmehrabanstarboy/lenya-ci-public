@@ -129,6 +129,89 @@ final class WorkspaceKnowledgeSourceManagementToolTest extends TestCase
         $this->assertSame('', $source->fresh()->storage_path);
     }
 
+    public function test_manager_can_add_supplied_plain_text_to_knowledge_only_after_approval(): void
+    {
+        [$owner, $tenant, $workspace, $context] = $this->createWorkspaceContext();
+        $content = "Warehouse receiving policy: verify each delivery note against the approved purchase order before shelving goods.";
+
+        $registry = app(ToolRegistry::class);
+        $keys = array_column($registry->availableTo($context), 'key');
+        $this->assertContains('workspace.knowledge.source.create_text', $keys);
+
+        $arguments = [
+            'title' => 'Warehouse receiving policy',
+            'content' => $content,
+            'confirm_ingest' => true,
+        ];
+        $actions = app(ActionLifecycleService::class);
+        $pending = $actions->createForChat('workspace.knowledge.source.create_text', $arguments, $context);
+
+        $this->assertSame('pending_approval', $pending['status']);
+        $this->assertSame(0, AiKnowledgeSource::query()->count());
+        $previewJson = json_encode($pending['preview'], JSON_THROW_ON_ERROR);
+        $this->assertStringNotContainsString($content, $previewJson);
+        $this->assertStringContainsString('Warehouse receiving policy', $previewJson);
+        $this->assertSame((string) $workspace->name, $pending['preview']['workspace_name']);
+        $this->assertSame(mb_strlen($content, 'UTF-8'), $pending['preview']['character_count']);
+        $this->assertSame(strlen($content), $pending['preview']['byte_count']);
+
+        $approval = $this->ownerActionContext($owner, $tenant, $workspace, $pending['id']);
+        $actions->approve($pending['id'], $pending['snapshot_hash'], $approval);
+        $completed = $actions->execute($pending['id'], $pending['snapshot_hash'], $approval);
+
+        $this->assertSame('completed', $completed->status);
+        $this->assertSame('ready', $completed->result['status']);
+        $this->assertSame('workspace', $completed->result['scope']);
+        $this->assertSame('Warehouse receiving policy', $completed->result['source_title']);
+        $this->assertSame('text/plain', $completed->result['mime_type']);
+
+        $source = AiKnowledgeSource::query()->findOrFail($completed->result['source_id']);
+        $storagePath = (string) $source->storage_path;
+        Storage::disk('local')->assertExists($storagePath);
+        $encryptedSource = Storage::disk('local')->get($storagePath);
+        $this->assertIsString($encryptedSource);
+        $this->assertStringNotContainsString($content, $encryptedSource);
+        $this->assertSame($content, Crypt::decryptString($encryptedSource));
+
+        $chunks = AiKnowledgeChunk::query()->where('source_id', $source->getKey())->get();
+        $this->assertGreaterThan(0, $chunks->count());
+        $this->assertStringContainsString($content, $chunks->pluck('content')->implode("\n"));
+        $this->assertDatabaseHas('ai_knowledge_sources', [
+            'id' => $source->getKey(),
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $workspace->getKey(),
+            'status' => 'ready',
+        ]);
+    }
+
+    public function test_plain_text_knowledge_ingest_rejects_missing_confirmation_and_oversized_content(): void
+    {
+        [, , , $context] = $this->createWorkspaceContext();
+        $provider = app(WorkspaceKnowledgeSourceManagementToolProvider::class);
+
+        try {
+            $provider->preview('workspace.knowledge.source.create_text', [
+                'title' => 'Unconfirmed',
+                'content' => 'This text must not be stored.',
+                'confirm_ingest' => false,
+            ], $context);
+            $this->fail('Text ingestion must require explicit confirmation.');
+        } catch (ValidationException) {
+            $this->assertSame(0, AiKnowledgeSource::query()->count());
+        }
+
+        try {
+            $provider->preview('workspace.knowledge.source.create_text', [
+                'title' => 'Oversized',
+                'content' => str_repeat('x', 2_401),
+                'confirm_ingest' => true,
+            ], $context);
+            $this->fail('Text ingestion must reject content beyond the documented character bound.');
+        } catch (ValidationException) {
+            $this->assertSame(0, AiKnowledgeSource::query()->count());
+        }
+    }
+
     public function test_only_workspace_managers_can_discover_management_catalog_or_source_deletion(): void
     {
         [$owner, $tenant, $workspace, $ownerContext] = $this->createWorkspaceContext();
@@ -155,6 +238,7 @@ final class WorkspaceKnowledgeSourceManagementToolTest extends TestCase
 
         $memberKeys = array_column(app(ToolRegistry::class)->availableTo($memberContext), 'key');
         $this->assertNotContains('workspace.knowledge.sources.manage.read', $memberKeys);
+        $this->assertNotContains('workspace.knowledge.source.create_text', $memberKeys);
         $this->assertNotContains('workspace.knowledge.source.delete', $memberKeys);
 
         try {
