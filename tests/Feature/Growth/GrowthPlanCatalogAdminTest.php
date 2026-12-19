@@ -495,4 +495,69 @@ class GrowthPlanCatalogAdminTest extends TestCase
         ]);
     }
 
+
+    public function test_price_changes_are_blocked_by_unresolved_payments_in_controller_model_and_database(): void
+    {
+        $owner = User::factory()->create();
+        $tenant = app(ProvisionPersonalTenant::class)->execute($owner);
+        $plan = Plan::query()->where('code', 'start')->firstOrFail();
+        $admin = User::factory()->create();
+        config(['growth.platform_admin_ids' => [$admin->getKey()]]);
+
+        $payment = [
+            'tenant_id' => $tenant->getKey(),
+            'subscription_id' => null,
+            'plan_id' => $plan->getKey(),
+            'provider' => 'vandar',
+            'provider_checkout_id' => 'fakap-price-lock-'.now()->format('YmdHis'),
+            'provider_payment_id' => null,
+            'provider_subscription_id' => null,
+            'billing_period_key' => 'fakap-price-lock-period-'.now()->format('YmdHis'),
+            'billing_attempt' => 1,
+            'status' => 'gateway_unknown',
+            'amount' => 120000,
+            'currency' => 'IRR',
+            'billing_interval' => 'month',
+            'tax_amount' => 0,
+            'created_at' => now(),
+            'updated_at' => now(),
+        ];
+
+        DB::table('payments')->insert(
+            array_intersect_key($payment, array_flip(Schema::getColumnListing('payments'))),
+        );
+
+        $this->actingAs($admin)
+            ->from(route('admin.growth.plans.index'))
+            ->patch(route('admin.growth.plans.commercial.update', $plan), [
+                'monthly_price_amount' => 1_500_000,
+                'yearly_price_amount' => 15_000_000,
+                'price_currency' => 'IRR',
+                'stripe_monthly_price_id' => null,
+                'stripe_yearly_price_id' => null,
+                'tax_inclusive' => false,
+                'is_active' => true,
+                'is_published' => true,
+            ])
+            ->assertRedirect(route('admin.growth.plans.index'))
+            ->assertSessionHasErrors('commercial');
+
+        try {
+            $plan->forceFill(['price_amount' => 2_000_000])->save();
+            $this->fail('The Eloquent model must reject billing changes while a payment is unresolved.');
+        } catch (\Illuminate\Validation\ValidationException) {
+            $this->assertNull($plan->fresh()->price_amount);
+        }
+
+        try {
+            DB::table('plans')
+                ->where('id', $plan->getKey())
+                ->update(['price_amount' => 2_000_000]);
+
+            $this->fail('The database trigger must reject billing changes while a payment is unresolved.');
+        } catch (\Illuminate\Database\QueryException) {
+            $this->assertNull($plan->fresh()->price_amount);
+        }
+    }
+
 }
