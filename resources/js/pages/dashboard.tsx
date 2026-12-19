@@ -978,7 +978,9 @@ export default function Dashboard() {
                                         title="فضای شخصی"
                                         description="ورودی ثابت و رایگان امور شخصی شما؛ مستقل از پلن و Tenant انتخاب‌شده."
                                         workspaces={filteredPersonal}
-                                        revealImmediately={hasActiveWorkspaceFilters}
+                                        revealImmediately={
+                                            hasActiveWorkspaceFilters
+                                        }
                                     />
                                 )}
                                 {visibleGroups.commercial && (
@@ -987,7 +989,9 @@ export default function Dashboard() {
                                         title="فضاهای تجاری"
                                         description="فروشگاه، رستوران، کافه، گیم‌نت، هتل و اقامتگاه."
                                         workspaces={familyWorkspaces.commercial}
-                                        revealImmediately={hasActiveWorkspaceFilters}
+                                        revealImmediately={
+                                            hasActiveWorkspaceFilters
+                                        }
                                     />
                                 )}
                                 {visibleGroups.industrial && (
@@ -996,7 +1000,9 @@ export default function Dashboard() {
                                         title="فضاهای صنعتی"
                                         description="کارخانه، کارگاه تولیدی، واحد تولید و مونتاژ."
                                         workspaces={familyWorkspaces.industrial}
-                                        revealImmediately={hasActiveWorkspaceFilters}
+                                        revealImmediately={
+                                            hasActiveWorkspaceFilters
+                                        }
                                     />
                                 )}
                                 {visibleGroups.contracting && (
@@ -1007,7 +1013,9 @@ export default function Dashboard() {
                                         workspaces={
                                             familyWorkspaces.contracting
                                         }
-                                        revealImmediately={hasActiveWorkspaceFilters}
+                                        revealImmediately={
+                                            hasActiveWorkspaceFilters
+                                        }
                                     />
                                 )}
                                 {visibleGroups.shared && (
@@ -1016,7 +1024,9 @@ export default function Dashboard() {
                                         title="فضاهای مشارکتی"
                                         description="فضاهایی که در آن‌ها عضو هستید اما مالک Workspace نیستید؛ نقش و مالک در هر کارت مشخص است."
                                         workspaces={filteredSharedBusiness}
-                                        revealImmediately={hasActiveWorkspaceFilters}
+                                        revealImmediately={
+                                            hasActiveWorkspaceFilters
+                                        }
                                     />
                                 )}
                             </div>
