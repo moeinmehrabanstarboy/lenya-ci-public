@@ -26,8 +26,7 @@ class SetPersonalSavingGoalStatus
         User $actor,
         bool $isActive,
         ?bool $expectedIsActive = null,
-    ): PersonalSavingGoal
-    {
+    ): PersonalSavingGoal {
         $tenant = $this->currentTenant->require();
 
         return DB::transaction(function () use ($tenant, $workspace, $goal, $actor, $isActive, $expectedIsActive): PersonalSavingGoal {
