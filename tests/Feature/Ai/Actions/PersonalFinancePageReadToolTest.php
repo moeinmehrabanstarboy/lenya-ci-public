@@ -126,7 +126,7 @@ final class PersonalFinancePageReadToolTest extends TestCase
         $definition = collect($provider->definitions($context))
             ->firstWhere('key', 'personal.finance.accounts.read');
         $this->assertNotNull($definition);
-        $this->assertStringContainsString('posted ledger balance per account', $definition['description']);
+        $this->assertStringContainsString('posted ledger balance and an opaque expected_revision concurrency token per account', $definition['description']);
 
         $result = $provider->preview('personal.finance.accounts.read', [], $context);
         $this->assertSame('personal_finance', $result['module']);
