@@ -175,14 +175,14 @@ void test('points and evidence retention are scheduled and evidence is stored on
     );
     assert.ok(adminController.includes('public function downloadEvidence'));
     assert.ok(adminController.includes('inlinePreviewAllowed'));
-    assert.ok(
-        adminController.includes(
-            "'Content-Disposition' => 'inline; filename='",
-        ),
+    assert.match(
+        adminController,
+        /'Content-Disposition'\s*=>\s*'inline; filename="/,
     );
     assert.ok(adminController.includes('mission.evidence_downloaded'));
-    assert.ok(
-        controller.includes("'Content-Disposition' => 'inline; filename='"),
+    assert.match(
+        controller,
+        /'Content-Disposition'\s*=>\s*'inline; filename="/,
     );
     const adminPage = read('resources/js/pages/admin/missions/index.tsx');
     assert.ok(adminPage.includes('<video'));

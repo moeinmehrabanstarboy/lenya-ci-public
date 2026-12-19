@@ -157,8 +157,9 @@ void test('route transitions provide feedback without remounting the shared app 
     assert.match(appContent, /previous\.component\.startsWith\('ai\/'\)/);
     assert.match(appContent, /setPageEntering\(true\)/);
     assert.match(appContent, /PAGE_ENTER_DURATION_MS = 2100/);
-    assert.ok(
-        appContent.includes('setPageEntering(false), PAGE_ENTER_DURATION_MS'),
+    assert.match(
+        appContent,
+        /setPageEntering\(false\)[\s\S]{0,80}PAGE_ENTER_DURATION_MS/,
     );
     assert.match(appContent, /animatePageElements\(mainContent\)/);
     assert.match(appContent, /requestAnimationFrame/);

@@ -84,7 +84,7 @@ void test('customer plan comparison exposes licensed modules, quotas and tax pre
     assert.ok(page.includes('قیمت توافقی'));
     assert.ok(page.includes('۳۰ درخواست Flame'));
     assert.ok(page.includes('پشتیبانی برخط'));
-    assert.ok(page.includes('تمام نقش‌ها و سطح‌های دسترسی فعال'));
+    assert.match(page, /تمام نقش‌ها و\s*سطح‌های دسترسی\s*فعال/);
     assert.ok(controller.includes("->orWhere('code', 'enterprise')"));
 });
 

@@ -994,10 +994,20 @@ await test('dashboard workspace family filters keep the personal entry pinned an
     const dashboard = compact(pages.dashboard);
     const styles = compact('resources/css/dashboard-experience.css');
 
+    assert.doesNotMatch(
+        dashboard,
+        /className="dashboard-workspace-section[^"]*is-dashboard-visible/,
+        'workspace groups must not bypass the viewport reveal state',
+    );
     assert.match(
         dashboard,
-        /className="dashboard-workspace-section[^"]*is-dashboard-visible[^"]*"/,
-        'filtered workspace sections must be visible immediately when remounted',
+        /new MutationObserver\(scheduleObserveNewItems\)/,
+        'newly mounted groups after filtering must be observed and revealed dynamically',
+    );
+    assert.match(
+        dashboard,
+        /observer\.observe\(item\.element\)/,
+        'new workspace sections must enter the intersection observer',
     );
     assert.match(
         dashboard,
