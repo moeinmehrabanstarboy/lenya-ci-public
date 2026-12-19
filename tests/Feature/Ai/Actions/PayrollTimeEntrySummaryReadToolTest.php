@@ -11,6 +11,7 @@ use App\Models\WorkspaceRole;
 use App\Models\User;
 use App\Services\Tenancy\ProvisionPersonalTenant;
 use App\Services\Workspaces\CreateBranch;
+use App\Support\Operations\Decimal;
 use App\Services\Workspaces\CreateBusinessWorkspace;
 use App\Support\Tenancy\CurrentTenant;
 use App\Support\Workspaces\CurrentWorkspace;
@@ -128,8 +129,8 @@ final class PayrollTimeEntrySummaryReadToolTest extends TestCase
 
         $this->assertSame(1, $ownerResult['total']);
         $this->assertSame($currency, $ownerResult['recent_runs'][0]['currency']);
-        $this->assertSame('99887766.0000', $ownerResult['recent_runs'][0]['financial_totals']['gross_total']);
-        $this->assertSame('99118988.0000', $ownerResult['recent_runs'][0]['financial_totals']['net_total']);
+        $this->assertSame(0, Decimal::compare($ownerResult['recent_runs'][0]['financial_totals']['gross_total'], '99887766.0000'));
+        $this->assertSame(0, Decimal::compare($ownerResult['recent_runs'][0]['financial_totals']['net_total'], '99118988.0000'));
 
         $reader = User::factory()->create();
         $tenant->users()->attach($reader->getKey(), ['role' => 'member']);
