@@ -14,6 +14,8 @@ use App\Models\PersonalSavingGoal;
 use App\Models\User;
 use App\Services\Financial\CreateFinancialAccount;
 use App\Services\Financial\CreateFinancialCategory;
+use App\Services\Financial\CreateFinancialBudget;
+use App\Services\Financial\CreatePersonalSavingGoal;
 use App\Services\Tenancy\ProvisionPersonalTenant;
 use App\Support\Tenancy\CurrentTenant;
 use App\Support\Workspaces\CurrentWorkspace;
@@ -190,6 +192,101 @@ final class PersonalFinanceActionLifecycleTest extends TestCase
     /**
      * @return array{0: User, 1: \App\Models\Tenant, 2: \App\Models\Workspace, 3: AiConversation, 4: array<string, mixed>}
      */
+    public function test_private_owner_can_activate_and_deactivate_budgets_and_saving_goals_only_after_approval(): void
+    {
+        [$owner, $tenant, $workspace, , $context] = $this->createPrivateOwnerContext();
+
+        app(CurrentTenant::class)->set($tenant);
+        app(CurrentWorkspace::class)->set($workspace);
+
+        $category = app(CreateFinancialCategory::class)->execute(
+            $workspace,
+            $owner,
+            'expense',
+            'هزینه وضعیت بودجه',
+        );
+        $budget = app(CreateFinancialBudget::class)->execute($workspace, $owner, [
+            'name' => 'بودجه قابل تغییر وضعیت',
+            'category_id' => (int) $category->getKey(),
+            'target_amount' => '350.0000',
+            'currency' => 'EUR',
+            'starts_on' => '2026-01-01',
+            'ends_on' => '2026-12-31',
+        ]);
+        $account = app(CreateFinancialAccount::class)->execute($workspace, $owner, [
+            'name' => 'حساب هدف وضعیت',
+            'type' => 'bank',
+            'currency' => 'EUR',
+        ]);
+        $goal = app(CreatePersonalSavingGoal::class)->execute($workspace, $owner, [
+            'name' => 'هدف قابل تغییر وضعیت',
+            'financial_account_id' => (int) $account->getKey(),
+            'target_amount' => '800.0000',
+        ]);
+
+        app(CurrentWorkspace::class)->set(null);
+        app(CurrentTenant::class)->set(null);
+
+        $definitions = app(AiExtensionRegistry::class)->toolDefinitions($context);
+        $keys = array_column($definitions, 'key');
+        $this->assertContains('personal.finance.budget.status.update', $keys);
+        $this->assertContains('personal.finance.goal.status.update', $keys);
+
+        $ledgerBefore = LedgerEntry::query()
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->count();
+        $actions = app(ActionLifecycleService::class);
+
+        $budgetPreview = $actions->createForChat('personal.finance.budget.status.update', [
+            'budget_selector_id' => (int) $budget->getKey(),
+            'expected_is_active' => true,
+            'is_active' => false,
+        ], $context);
+        $this->assertSame('pending_approval', $budgetPreview['status']);
+        $this->assertTrue($budget->fresh()->is_active);
+
+        $budgetApproval = $this->ownerActionContext($owner, $budgetPreview['id']);
+        $actions->approve($budgetPreview['id'], $budgetPreview['snapshot_hash'], $budgetApproval);
+        $budgetDone = $actions->execute($budgetPreview['id'], $budgetPreview['snapshot_hash'], $budgetApproval);
+        $this->assertSame('completed', $budgetDone->status);
+        $this->assertSame('inactive', $budgetDone->result['status']);
+        $this->assertFalse($budget->fresh()->is_active);
+
+        $context['request_id'] = (string) Str::uuid();
+        $goalPreview = $actions->createForChat('personal.finance.goal.status.update', [
+            'goal_selector_id' => (int) $goal->getKey(),
+            'expected_is_active' => true,
+            'is_active' => false,
+        ], $context);
+        $this->assertSame('pending_approval', $goalPreview['status']);
+        $this->assertTrue($goal->fresh()->is_active);
+
+        $goalApproval = $this->ownerActionContext($owner, $goalPreview['id']);
+        $actions->approve($goalPreview['id'], $goalPreview['snapshot_hash'], $goalApproval);
+        $goalDone = $actions->execute($goalPreview['id'], $goalPreview['snapshot_hash'], $goalApproval);
+        $this->assertSame('completed', $goalDone->status);
+        $this->assertSame('inactive', $goalDone->result['status']);
+        $this->assertFalse($goal->fresh()->is_active);
+
+        $this->assertSame($ledgerBefore, LedgerEntry::query()
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->count());
+        $this->assertDatabaseHas('audit_events', [
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $workspace->getKey(),
+            'event_key' => 'financial.budget.status_changed',
+            'subject_id' => $budget->getKey(),
+        ]);
+        $this->assertDatabaseHas('audit_events', [
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $workspace->getKey(),
+            'event_key' => 'financial.saving_goal.status_changed',
+            'subject_id' => $goal->getKey(),
+        ]);
+    }
+
     private function createPrivateOwnerContext(): array
     {
         $owner = User::factory()->create();
