@@ -38,12 +38,10 @@ async function openDocs(
         appearance,
     );
     await page.goto(baseUrl + path, { waitUntil: 'domcontentloaded' });
-    await page
-        .locator('.lenya-docs')
-        .waitFor({
-            state: 'visible',
-            timeout: 30000,
-        });
+    await page.locator('.lenya-docs').waitFor({
+        state: 'visible',
+        timeout: 30000,
+    });
     return page;
 }
 
