@@ -104,6 +104,11 @@ final readonly class IndustryPackManifest implements JsonSerializable
             throw new InvalidArgumentException('Industry pack modules exceed or conflict with the selected Workspace profile.');
         }
 
+        IndustryPackContributionCatalog::assertMatches(
+            [...$data['required_modules'], ...$data['optional_modules']],
+            $data,
+        );
+
         if (! is_array($data['dependencies']) || ! array_is_list($data['dependencies'])) {
             throw new InvalidArgumentException('Industry pack dependencies must be a list.');
         }

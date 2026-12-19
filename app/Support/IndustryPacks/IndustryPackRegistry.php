@@ -28,6 +28,7 @@ final class IndustryPackRegistry
         foreach (WorkspaceProfileCatalog::all() as $profileId => $profile) {
             $modules = array_values($profile['modules'] ?? []);
             $primaryModule = (string) ($profile['primary_module'] ?? '');
+            $contributions = IndustryPackContributionCatalog::forModules($modules);
 
             $manifest = IndustryPackManifest::fromArray([
                 'id' => $profileId,
@@ -44,12 +45,12 @@ final class IndustryPackRegistry
                     static fn (string $module): string => 'module.'.$module,
                     $modules,
                 ),
-                'routes' => [],
-                'navigation' => [],
+                'routes' => $contributions['routes'],
+                'navigation' => $contributions['navigation'],
                 'dashboard' => $primaryModule !== '' ? 'module.'.$primaryModule : null,
-                'permissions' => [],
-                'roles' => [],
-                'reports' => [],
+                'permissions' => $contributions['permissions'],
+                'roles' => $contributions['roles'],
+                'reports' => $contributions['reports'],
                 'settings_schema' => null,
                 'onboarding_guide' => 'workspace.setup',
                 'min_platform_version' => $minimumPlatformVersion,
