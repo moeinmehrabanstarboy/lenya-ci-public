@@ -197,12 +197,16 @@ final class IndustryPackContributionCatalog
             }
 
             foreach ($definition as $key => $values) {
-                array_push($contributions[$key], ...$values);
+                foreach ($values as $value) {
+                    $contributions[$key][] = $value;
+                }
             }
         }
 
         foreach (self::BUSINESS_WIDE as $key => $values) {
-            array_push($contributions[$key], ...$values);
+            foreach ($values as $value) {
+                $contributions[$key][] = $value;
+            }
         }
 
         foreach ($contributions as $key => $values) {
