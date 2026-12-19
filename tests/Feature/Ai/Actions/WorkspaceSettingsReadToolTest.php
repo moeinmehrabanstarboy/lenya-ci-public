@@ -6,6 +6,7 @@ use App\Ai\Actions\ActionLifecycleService;
 use App\Ai\Actions\ActionsServiceProvider;
 use App\Ai\Actions\ToolRegistry;
 use App\Models\AiConversation;
+use App\Models\Organization;
 use App\Models\Plan;
 use App\Models\User;
 use App\Models\Workspace;
@@ -183,6 +184,85 @@ final class WorkspaceSettingsReadToolTest extends TestCase
         $this->assertSame('نام تغییرکرده همزمان', $workspace->fresh()->name);
     }
 
+    public function test_organization_name_update_requires_explicit_approval_and_records_audit(): void
+    {
+        [$owner, $tenant, $workspace] = $this->createWorkspace();
+        $context = $this->trustedContext($owner, $tenant, $workspace);
+        $organization = $workspace->organization()->firstOrFail();
+        $lifecycle = app(ActionLifecycleService::class);
+
+        $action = $lifecycle->createPreview(
+            'workspace.organization.name.update',
+            ['new_name' => 'نام نمایشی تازه سازمان'],
+            'workspace-organization-name-update-0001',
+            $context,
+        );
+
+        $this->assertSame('pending_approval', $action->status);
+        $this->assertSame((string) $organization->name, $action->preview['current_name']);
+        $this->assertSame('نام نمایشی تازه سازمان', $action->preview['proposed_name']);
+
+        $approved = $lifecycle->approve(
+            (string) $action->public_id,
+            (string) $action->snapshot_hash,
+            $context,
+        );
+        $this->assertSame('approved', $approved->status);
+
+        $completed = $lifecycle->execute(
+            (string) $action->public_id,
+            (string) $action->snapshot_hash,
+            $context,
+        );
+
+        $this->assertSame('completed', $completed->status);
+        $this->assertSame(
+            'نام نمایشی تازه سازمان',
+            $organization->fresh()->name,
+        );
+        $this->assertDatabaseHas('audit_events', [
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $workspace->getKey(),
+            'event_key' => 'workspace.organization.updated',
+            'subject_id' => $organization->getKey(),
+        ]);
+    }
+
+    public function test_organization_name_update_requires_fresh_approval_after_concurrent_change(): void
+    {
+        [$owner, $tenant, $workspace] = $this->createWorkspace();
+        $context = $this->trustedContext($owner, $tenant, $workspace);
+        $organization = $workspace->organization()->firstOrFail();
+        $lifecycle = app(ActionLifecycleService::class);
+
+        $action = $lifecycle->createPreview(
+            'workspace.organization.name.update',
+            ['new_name' => 'نام پیشنهادی'],
+            'workspace-organization-name-update-0002',
+            $context,
+        );
+        $lifecycle->approve(
+            (string) $action->public_id,
+            (string) $action->snapshot_hash,
+            $context,
+        );
+
+        Organization::query()
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->update(['name' => 'نام تغییرکرده همزمان']);
+
+        $result = $lifecycle->execute(
+            (string) $action->public_id,
+            (string) $action->snapshot_hash,
+            $context,
+        );
+
+        $this->assertSame('pending_approval', $result->status);
+        $this->assertNull($result->approved_snapshot_hash);
+        $this->assertSame('نام تغییرکرده همزمان', $organization->fresh()->name);
+    }
+
     public function test_regular_workspace_member_cannot_discover_or_read_settings(): void
     {
         [$owner, $tenant, $workspace] = $this->createWorkspace();
@@ -200,6 +280,8 @@ final class WorkspaceSettingsReadToolTest extends TestCase
 
         $this->assertNotContains('workspace.settings.summary.read', $keys);
         $this->assertNotContains('workspace.settings.name.update', $keys);
+        $this->assertNotContains('workspace.organization.summary.read', $keys);
+        $this->assertNotContains('workspace.organization.name.update', $keys);
 
         try {
             $registry->preview('workspace.settings.summary.read', [], $context);
