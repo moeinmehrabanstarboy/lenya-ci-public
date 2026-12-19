@@ -6,11 +6,31 @@ use App\Http\Controllers\Workspaces\WorkspaceTaxFiscalMemoryController;
 use App\Http\Controllers\Workspaces\WorkspaceTaxInvoiceController;
 use App\Http\Controllers\Workspaces\WorkspaceTaxInvoiceLifecycleController;
 use App\Http\Controllers\Workspaces\WorkspaceTaxRegistrationController;
+use App\Http\Controllers\Workspaces\WorkspaceFixedAssetController;
 use Illuminate\Support\Facades\Route;
 
 Route::middleware($dashboardMiddleware)
     ->prefix('/workspaces/{workspace}')
     ->group(function (): void {
+        Route::get('/fixed-assets', [WorkspaceFixedAssetController::class, 'index'])
+            ->middleware('workspace.module:finance')
+            ->name('workspaces.fixed-assets.index');
+        Route::post('/fixed-assets', [WorkspaceFixedAssetController::class, 'store'])
+            ->middleware(['workspace.module:finance', 'throttle:20,1'])
+            ->name('workspaces.fixed-assets.store');
+        Route::patch('/fixed-assets/{asset}', [WorkspaceFixedAssetController::class, 'update'])
+            ->whereNumber('asset')
+            ->middleware(['workspace.module:finance', 'throttle:20,1'])
+            ->name('workspaces.fixed-assets.update');
+        Route::post('/fixed-assets/{asset}/transfer', [WorkspaceFixedAssetController::class, 'transfer'])
+            ->whereNumber('asset')
+            ->middleware(['workspace.module:finance', 'throttle:10,1'])
+            ->name('workspaces.fixed-assets.transfer');
+        Route::post('/fixed-assets/{asset}/transition', [WorkspaceFixedAssetController::class, 'transition'])
+            ->whereNumber('asset')
+            ->middleware(['workspace.module:finance', 'throttle:10,1'])
+            ->name('workspaces.fixed-assets.transition');
+
         Route::get('/cheques', [WorkspaceChequeController::class, 'index'])
             ->name('workspaces.cheques.index');
         Route::get('/cheques/{cheque}/print', [WorkspaceChequeController::class, 'print'])

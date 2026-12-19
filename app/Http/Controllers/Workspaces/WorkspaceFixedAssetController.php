@@ -1,0 +1,246 @@
+<?php
+
+namespace App\Http\Controllers\Workspaces;
+
+use App\Http\Controllers\Controller;
+use App\Models\Branch;
+use App\Models\FixedAsset;
+use App\Models\FixedAssetEvent;
+use App\Models\Workspace;
+use App\Services\FixedAssets\WorkspaceFixedAssetService;
+use App\Support\Financial\FinancialAccountAuthorization;
+use App\Support\Tenancy\CurrentTenant;
+use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
+use Inertia\Inertia;
+use Inertia\Response;
+
+final class WorkspaceFixedAssetController extends Controller
+{
+    public function index(
+        Request $request,
+        Workspace $workspace,
+        CurrentTenant $currentTenant,
+        FinancialAccountAuthorization $authorization,
+    ): Response {
+        $tenant = $currentTenant->require();
+        abort_unless(! $workspace->isArchived(), 404);
+        $authorization->assertCanView($workspace, $tenant, $request->user());
+        $branchScope = $authorization->branchScope($workspace, $tenant, $request->user());
+        $search = trim((string) $request->query('search', ''));
+
+        $assetsQuery = FixedAsset::query()
+            ->with(['branch:id,name', 'custodian:id,name'])
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->when($branchScope !== null, function ($query) use ($branchScope): void {
+                if ($branchScope === []) {
+                    $query->whereRaw('1 = 0');
+
+                    return;
+                }
+                $query->whereIn('branch_id', $branchScope);
+            })
+            ->when($search !== '', function ($query) use ($search): void {
+                $query->where(function ($nested) use ($search): void {
+                    $nested->where('asset_code', 'like', '%'.$search.'%')
+                        ->orWhere('name', 'like', '%'.$search.'%')
+                        ->orWhere('serial_number', 'like', '%'.$search.'%');
+                });
+            });
+
+        $assets = $assetsQuery->orderByDesc('updated_at')->limit(200)->get()
+            ->map(fn (FixedAsset $asset): array => [
+                'id' => $asset->getKey(),
+                'assetCode' => $asset->asset_code,
+                'name' => $asset->name,
+                'category' => $asset->category,
+                'manufacturer' => $asset->manufacturer,
+                'model' => $asset->model,
+                'serialNumber' => $asset->serial_number,
+                'acquiredOn' => $asset->acquired_on->toDateString(),
+                'acquisitionCost' => $asset->acquisition_cost,
+                'currency' => $asset->currency,
+                'branchId' => $asset->branch_id,
+                'branchName' => $asset->branch?->name,
+                'location' => $asset->location,
+                'custodianUserId' => $asset->custodian_user_id,
+                'custodianName' => $asset->custodian?->name,
+                'status' => $asset->status,
+                'disposedAt' => $asset->disposed_at?->toDateString(),
+                'disposedReason' => $asset->disposed_reason,
+                'revision' => $asset->revision,
+            ])->values();
+
+        $scopeQuery = FixedAsset::query()
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->when($branchScope !== null, function ($query) use ($branchScope): void {
+                if ($branchScope === []) {
+                    $query->whereRaw('1 = 0');
+
+                    return;
+                }
+                $query->whereIn('branch_id', $branchScope);
+            });
+        $statusCounts = (clone $scopeQuery)
+            ->select('status')
+            ->selectRaw('COUNT(*) AS total')
+            ->groupBy('status')
+            ->pluck('total', 'status');
+
+        $branches = Branch::query()
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('status', 'active')
+            ->when($branchScope !== null, fn ($query) => $query->whereIn('id', $branchScope))
+            ->orderBy('name')
+            ->get(['id', 'name']);
+
+        $custodians = DB::table('tenant_user as tenant_members')
+            ->join('workspace_user as workspace_members', function ($join): void {
+                $join->on('workspace_members.tenant_id', '=', 'tenant_members.tenant_id')
+                    ->on('workspace_members.user_id', '=', 'tenant_members.user_id');
+            })
+            ->join('users', 'users.id', '=', 'tenant_members.user_id')
+            ->where('tenant_members.tenant_id', $tenant->getKey())
+            ->where('tenant_members.status', 'active')
+            ->where('workspace_members.workspace_id', $workspace->getKey())
+            ->where('workspace_members.status', 'active')
+            ->whereNull('users.disabled_at')
+            ->orderBy('users.name')
+            ->get(['users.id', 'users.name'])
+            ->unique('id')
+            ->values();
+
+        $recentEvents = FixedAssetEvent::query()
+            ->with(['asset:id,asset_code,name', 'actor:id,name'])
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->when($branchScope !== null, function ($query) use ($branchScope): void {
+                if ($branchScope === []) {
+                    $query->whereRaw('1 = 0');
+
+                    return;
+                }
+                $query->whereHas('asset', fn ($assetQuery) => $assetQuery->whereIn('branch_id', $branchScope));
+            })
+            ->orderByDesc('created_at')
+            ->limit(25)
+            ->get()
+            ->map(fn (FixedAssetEvent $event): array => [
+                'id' => $event->getKey(),
+                'assetCode' => $event->asset?->asset_code,
+                'assetName' => $event->asset?->name,
+                'type' => $event->event_type,
+                'fromStatus' => $event->from_status,
+                'toStatus' => $event->to_status,
+                'reason' => $event->payload['reason'] ?? null,
+                'actor' => $event->actor?->name,
+                'createdAt' => $event->created_at?->toIso8601String(),
+            ]);
+
+        $canManage = $authorization->canManage($workspace, $tenant, $request->user());
+
+        return Inertia::render('workspaces/fixed-assets/index', [
+            'workspace' => [
+                'id' => $workspace->getKey(),
+                'name' => $workspace->name,
+                'defaultCurrency' => $workspace->organization?->currency ?? 'USD',
+            ],
+            'assets' => $assets,
+            'statusCounts' => [
+                'active' => (int) ($statusCounts['active'] ?? 0),
+                'idle' => (int) ($statusCounts['idle'] ?? 0),
+                'maintenance' => (int) ($statusCounts['maintenance'] ?? 0),
+                'disposed' => (int) ($statusCounts['disposed'] ?? 0),
+            ],
+            'branches' => $branches,
+            'custodians' => $custodians,
+            'recentEvents' => $recentEvents,
+            'search' => $search,
+            'canManage' => $canManage,
+            'canManageWorkspaceWide' => $branchScope === null && $canManage,
+        ]);
+    }
+
+    public function store(Request $request, Workspace $workspace, WorkspaceFixedAssetService $assets): RedirectResponse
+    {
+        $validated = $request->validate([
+            'asset_code' => ['required', 'string', 'max:64', 'regex:/^[A-Za-z0-9][A-Za-z0-9._\/-]*$/'],
+            'name' => ['required', 'string', 'max:160'],
+            'category' => ['required', 'string', 'max:100'],
+            'manufacturer' => ['nullable', 'string', 'max:120'],
+            'model' => ['nullable', 'string', 'max:120'],
+            'serial_number' => ['nullable', 'string', 'max:120'],
+            'acquired_on' => ['required', 'date_format:Y-m-d'],
+            'acquisition_cost' => ['required', 'numeric', 'gte:0', 'decimal:0,4'],
+            'currency' => ['required', 'string', 'size:3', 'regex:/^[A-Z]{3}$/'],
+            'branch_id' => ['nullable', 'integer', 'min:1'],
+            'location' => ['nullable', 'string', 'max:160'],
+            'custodian_user_id' => ['nullable', 'integer', 'min:1'],
+            'notes' => ['nullable', 'string', 'max:2000'],
+        ]);
+
+        $asset = $assets->create($workspace, $request->user(), $validated);
+
+        return back()->with('status', 'fixed-asset-created')->with('created_fixed_asset_id', $asset->getKey());
+    }
+
+    public function update(
+        Request $request,
+        Workspace $workspace,
+        FixedAsset $asset,
+        WorkspaceFixedAssetService $assets,
+    ): RedirectResponse {
+        $validated = $request->validate([
+            'name' => ['sometimes', 'required', 'string', 'max:160'],
+            'category' => ['sometimes', 'required', 'string', 'max:100'],
+            'manufacturer' => ['sometimes', 'nullable', 'string', 'max:120'],
+            'model' => ['sometimes', 'nullable', 'string', 'max:120'],
+            'serial_number' => ['sometimes', 'nullable', 'string', 'max:120'],
+            'location' => ['sometimes', 'nullable', 'string', 'max:160'],
+            'notes' => ['sometimes', 'nullable', 'string', 'max:2000'],
+        ]);
+
+        $assets->update($workspace, $asset, $request->user(), $validated);
+
+        return back()->with('status', 'fixed-asset-updated');
+    }
+
+    public function transfer(
+        Request $request,
+        Workspace $workspace,
+        FixedAsset $asset,
+        WorkspaceFixedAssetService $assets,
+    ): RedirectResponse {
+        $validated = $request->validate([
+            'branch_id' => ['present', 'nullable', 'integer', 'min:1'],
+            'location' => ['nullable', 'string', 'max:160'],
+            'custodian_user_id' => ['nullable', 'integer', 'min:1'],
+            'reason' => ['required', 'string', 'max:500'],
+        ]);
+
+        $assets->transfer($workspace, $asset, $request->user(), $validated);
+
+        return back()->with('status', 'fixed-asset-transferred');
+    }
+
+    public function transition(
+        Request $request,
+        Workspace $workspace,
+        FixedAsset $asset,
+        WorkspaceFixedAssetService $assets,
+    ): RedirectResponse {
+        $validated = $request->validate([
+            'to_status' => ['required', 'string', 'in:active,idle,maintenance,disposed'],
+            'reason' => ['required', 'string', 'max:500'],
+            'disposed_at' => ['required_if:to_status,disposed', 'nullable', 'date_format:Y-m-d'],
+        ]);
+
+        $assets->transition($workspace, $asset, $request->user(), $validated);
+
+        return back()->with('status', 'fixed-asset-status-updated');
+    }
+}
