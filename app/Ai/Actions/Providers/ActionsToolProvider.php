@@ -216,6 +216,7 @@ final class ActionsToolProvider implements ExecutableAiToolProvider
                     'type' => 'object',
                     'additionalProperties' => false,
                     'required' => [
+                        'workspace_name',
                         'total',
                         'pending',
                         'accepted',
@@ -225,6 +226,7 @@ final class ActionsToolProvider implements ExecutableAiToolProvider
                         'pending_expiring_24h',
                     ],
                     'properties' => [
+                        'workspace_name' => ['type' => 'string', 'maxLength' => 180],
                         'total' => ['type' => 'integer', 'minimum' => 0],
                         'pending' => ['type' => 'integer', 'minimum' => 0],
                         'accepted' => ['type' => 'integer', 'minimum' => 0],
@@ -4254,6 +4256,7 @@ final class ActionsToolProvider implements ExecutableAiToolProvider
             ->count();
 
         return [
+            'workspace_name' => mb_substr((string) $workspace->name, 0, 180, 'UTF-8'),
             'total' => (int) (clone $base)->count(),
             'pending' => (int) $pendingCount,
             'accepted' => (int) (clone $base)->whereNotNull('accepted_at')->count(),
