@@ -101,8 +101,10 @@ final class PromptComposerVerticalGuidanceTest extends TestCase
         self::assertStringContainsString('at most 100 records', $system);
         self::assertStringContainsString('private entry notes and reviewer notes', $system);
         self::assertStringContainsString('finance.cheques.aging.summary.read', $system);
+        self::assertStringContainsString('requires finance.view and cheques.view', $system);
         self::assertStringContainsString('weighted maturity amounts/dates are present only when a separate finance.view check succeeds', $system);
         self::assertStringContainsString('finance.cheques.reminders.summary.read', $system);
+        self::assertStringContainsString('requires finance.view and cheques.view', $system);
         self::assertStringContainsString('reminder counts by status/due window and sampled unread inbox counts', $system);
         self::assertStringContainsString('workspace.payroll.periods.read', $system);
         self::assertStringContainsString('workspace.payroll.finalized.report.read', $system);

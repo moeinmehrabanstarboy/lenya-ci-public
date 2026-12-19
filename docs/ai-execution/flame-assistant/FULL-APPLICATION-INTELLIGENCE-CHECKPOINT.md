@@ -2075,3 +2075,13 @@ Each action uses strict input schemas, requires expected revision and reason, pr
 - Files changed in the code commit: `app/Ai/Actions/Providers/ActionsToolProvider.php`, `app/Ai/Core/Orchestration/PromptComposer.php`, `tests/Feature/Ai/Actions/ChequeSummaryReadToolTest.php`, `tests/Unit/Ai/Core/Orchestration/PromptComposerVerticalGuidanceTest.php`. Docs: Action Catalog, Operation Coverage Matrix, Page Capability Inventory and these Checkpoints.
 - Exact-head CI is required to accept the cheque aging/reminder tranches. The previous cheque aging implementation commit was `885870e369b20f2f965427681f99cd5f84015b7c`; current exact-head jobs should be polled after this checkpoint update. No local WAMP/phpunit result is claimed.
 - PR #166 remains OPEN / Draft / unmerged. `development` and `main` were not changed. Do not merge or rebase. Next: verify current-head SQLite/MySQL/browser/security and continue remaining page/domain gaps.
+
+ 
+## Flame cheque permission / PromptComposer CI correction — 2026-12-19
+
+- Exact-head failure on cheque-aging source commit 885870e369b20f2f965427681f99cd5f84015b7c: PromptComposer array missed commas after both cheque-aging and cheque-reminder guidance strings, causing a ParseError at the next finance-category line and cascading 500s. The browser's Assistant 4 accessibility subtest passed; browser-to-Laravel API validation failed because PromptComposer did not parse.
+- The cheque service requires finance.view plus cheques.view: ChequeManagementService::scope calls FinancialAccountAuthorization::assertCanView(..., 'cheques.view'), which checks finance.view first. WorkspacePermissionCatalog::normalize also auto-adds/requires finance.view whenever cheques.view is granted. The previous cheque tests seeded invalid custom role fixtures by inserting cheques.view alone directly into workspace_roles.
+- All three model-facing cheque read definitions now declare both finance.view and cheques.view, matching the domain service. Test fixtures now use the valid permission pair and verify branch-scoped sample amounts, full ageing amounts and reminder counts.
+- Fixed both missing PromptComposer commas and added prompt contract assertions for the paired cheque permissions.
+- Exact-head tests on 885870e recorded 1,390 tests / 12,924 assertions / 6 errors / 21 failures / 13 skipped, mostly from the ParseError plus invalid cheque permission fixtures. Full tests and browser/API validation must rerun on this correction; no new green status is claimed here.
+- The development SHA last verified before this correction was 2a1cd998d9b73cb9dd65a94399a58e061b574783; main was 0339f608ea334db1a9d4c89b1adb380a08eaf424. Neither branch is changed. PR #166 remains Draft/open/unmerged.

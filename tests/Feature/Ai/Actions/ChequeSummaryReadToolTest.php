@@ -137,7 +137,7 @@ final class ChequeSummaryReadToolTest extends TestCase
             'workspace_id' => $workspace->getKey(),
             'role_key' => 'cheque-status-reader',
             'name' => 'مشاهده‌گر وضعیت چک',
-            'permissions' => ['cheques.view'],
+            'permissions' => ['finance.view', 'cheques.view'],
             'created_by' => $owner->getKey(),
         ]);
         $workspace->users()->attach($reader->getKey(), [
@@ -166,7 +166,18 @@ final class ChequeSummaryReadToolTest extends TestCase
             $readerContext,
         );
         $this->assertSame(3, $readerResult['total_records']);
-        $this->assertArrayNotHasKey('sampled_amount_totals_by_currency', $readerResult);
+        $this->assertSame([
+            [
+                'currency' => 'EUR',
+                'sampled_count' => 1,
+                'sampled_amount_total' => '75.5000',
+            ],
+            [
+                'currency' => 'USD',
+                'sampled_count' => 2,
+                'sampled_amount_total' => '150.2500',
+            ],
+        ], $readerResult['sampled_amount_totals_by_currency']);
     }
 
     public function test_cheque_aging_summary_reuses_branch_scoped_service_and_gates_all_amount_fields(): void
@@ -258,7 +269,7 @@ final class ChequeSummaryReadToolTest extends TestCase
             'workspace_id' => $workspace->getKey(),
             'role_key' => 'cheque-aging-reader',
             'name' => 'مشاهده‌گر سررسید چک',
-            'permissions' => ['cheques.view'],
+            'permissions' => ['finance.view', 'cheques.view'],
             'created_by' => $owner->getKey(),
         ]);
         $workspace->users()->attach($reader->getKey(), [
@@ -284,10 +295,11 @@ final class ChequeSummaryReadToolTest extends TestCase
             $readerContext,
         );
 
-        $this->assertFalse($readerResult['financial_details_available']);
-        $this->assertSame([], $readerResult['weighted_maturities']);
+        $this->assertTrue($readerResult['financial_details_available']);
+        $this->assertNotEmpty($readerResult['weighted_maturities']);
+        $this->assertSame(['EUR', 'USD'], collect($readerResult['weighted_maturities'])->pluck('currency')->sort()->values()->all());
         foreach ($readerResult['buckets'] as $bucket) {
-            $this->assertArrayNotHasKey('amount_total', $bucket);
+            $this->assertArrayHasKey('amount_total', $bucket);
         }
         $this->assertFalse($readerResult['bucket_rows_truncated']);
     }
@@ -379,7 +391,7 @@ final class ChequeSummaryReadToolTest extends TestCase
             'workspace_id' => $workspace->getKey(),
             'role_key' => 'cheque-reminder-reader',
             'name' => 'مشاهده‌گر یادآوری شعبه',
-            'permissions' => ['cheques.view'],
+            'permissions' => ['finance.view', 'cheques.view'],
             'created_by' => $owner->getKey(),
         ]);
         $workspace->users()->attach($reader->getKey(), [
