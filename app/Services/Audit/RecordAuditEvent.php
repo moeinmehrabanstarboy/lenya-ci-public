@@ -1490,6 +1490,15 @@ class RecordAuditEvent
         }
 
         if (in_array($eventKey, [
+            'financial.budget.updated',
+            'financial.saving_goal.updated',
+        ], true)) {
+            return [
+                'changed_fields' => $this->financialPlanningChangedFields($metadata['changed_fields'] ?? null),
+            ];
+        }
+
+        if (in_array($eventKey, [
             'financial.account.status_changed',
             'financial.category.status_changed',
             'financial.cost_center.status_changed',
@@ -2945,6 +2954,26 @@ class RecordAuditEvent
         foreach ($fields as $field) {
             if (! is_string($field) || ! in_array($field, $allowed, true)) {
                 throw new InvalidArgumentException('Invalid financial account changed-fields metadata.');
+            }
+        }
+
+        return array_values(array_unique($fields));
+    }
+
+    /**
+     * @return list<string>
+     */
+    private function financialPlanningChangedFields(mixed $fields): array
+    {
+        $allowed = ['name', 'target_amount'];
+
+        if (! is_array($fields) || count($fields) < 1 || count($fields) > count($allowed)) {
+            throw new InvalidArgumentException('Invalid personal financial planning changed-fields metadata.');
+        }
+
+        foreach ($fields as $field) {
+            if (! is_string($field) || ! in_array($field, $allowed, true)) {
+                throw new InvalidArgumentException('Invalid personal financial planning changed-fields metadata.');
             }
         }
 

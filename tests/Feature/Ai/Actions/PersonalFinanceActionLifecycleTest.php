@@ -24,6 +24,7 @@ use App\Support\Workspaces\CurrentWorkspace;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
 use Tests\TestCase;
@@ -291,6 +292,18 @@ final class PersonalFinanceActionLifecycleTest extends TestCase
             'event_key' => 'financial.saving_goal.updated',
             'subject_id' => $goal->getKey(),
         ]);
+
+        $budgetAudit = DB::table('audit_events')
+            ->where('event_key', 'financial.budget.updated')
+            ->where('subject_id', $budget->getKey())
+            ->first(['metadata']);
+        $goalAudit = DB::table('audit_events')
+            ->where('event_key', 'financial.saving_goal.updated')
+            ->where('subject_id', $goal->getKey())
+            ->first(['metadata']);
+
+        $this->assertSame(['changed_fields' => ['name', 'target_amount']], json_decode($budgetAudit->metadata, true, 512, JSON_THROW_ON_ERROR));
+        $this->assertSame(['changed_fields' => ['name', 'target_amount']], json_decode($goalAudit->metadata, true, 512, JSON_THROW_ON_ERROR));
     }
 
     public function test_private_personal_finance_action_cannot_be_approved_by_another_user(): void
