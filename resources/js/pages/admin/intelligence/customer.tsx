@@ -10,7 +10,6 @@ import {
     LockKeyhole,
     ShieldCheck,
     Store,
-    Users,
 } from 'lucide-react';
 
 import '../../../../css/lenya-intelligence.css';
@@ -31,7 +30,7 @@ type Workspace = {
     id: number;
     tenant_name: string;
     name: string;
-    type: 'personal' | 'business' | string;
+    type: 'personal' | 'business';
     tenant_role: string;
     workspace_role: string;
     profile_name: string | null;

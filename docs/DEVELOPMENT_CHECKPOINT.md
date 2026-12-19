@@ -1408,3 +1408,9 @@
 - Corrected the final Pint-only import ordering and blank-line differences in tests/Feature/PlatformAdmin/PlatformIntelligenceAccessTest.php. Assertions and behavior were not changed.
 - Exact-head CI is re-running after this change. Check docs/LENYA_INTELLIGENCE_CHECKPOINT.md for current SQLite, MySQL, OpenAPI, frontend contract and build results.
 - No merge/rebase; development and main remain untouched.
+
+
+## Customer 360 TypeScript static-quality follow-up
+
+- Removed an unused icon import and a redundant string union in the Customer 360 page after the exact-head CI reported three static TypeScript warnings (0 errors).
+- This is a type/import-only correction; new exact-head CI will validate OpenAPI, frontend contracts and production build.

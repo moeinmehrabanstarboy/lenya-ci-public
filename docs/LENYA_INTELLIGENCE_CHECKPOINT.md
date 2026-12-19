@@ -255,3 +255,12 @@
 - Applied only those formatting/import updates. Test behavior and assertions remain unchanged.
 - Latest exact-head SQLite evidence before this style-only correction: 1,388 tests passed, 12,376 assertions, 13 skipped; purchase receipt integrity and workflow regression suites passed; SQLite migrations rolled back and reapplied; Route Inventory recorded 635 paths with zero unresolved targets; dependency audit passed.
 - The MySQL 8.4 run for the same head had completed migrations and was running the full Laravel suite; its final exact result is checked separately. Latest frontend contract tests and production build had been skipped because Pint stopped the quality chain early.
+
+
+## Frontend static quality warning correction
+
+- The latest exact-head run passed PHP formatting; static quality then reported 0 errors and 3 TypeScript warnings in the Customer 360 page:
+  - one unused Lucide \`Users\` import;
+  - two redundant union constituents because \`'personal' | 'business' | string\` collapses to \`string\`.
+- Removed the unused import and tightened the Workspace type to the actual two supported domain values. No runtime behavior changed.
+- On the same prior head, SQLite PHPUnit, receipt integrity, workflow regression and migration rollback/reapply passed; dependency audit passed. MySQL 8.4 had migrations complete and the full suite in progress. Frontend OpenAPI, contract and production build had not run because static quality stopped the chain.
