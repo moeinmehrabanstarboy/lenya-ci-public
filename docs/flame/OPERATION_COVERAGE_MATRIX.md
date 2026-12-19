@@ -732,3 +732,8 @@ The new `finance.cheques.reminders.summary.read` is a privacy-minimized read of 
 ## Hospitality report financial totals and refunds — 2026-12-19
 
 `hospitality.reports.read` remains `reports.view`-gated for operational counts. It now reuses the established vertical report builder to provide gross deposits and folio payments, immutable deposit refunds and net cash flow by currency only when the builder authorizes `finance.view` or `finance.manage`. The refund query is explicitly Tenant/Workspace/branch/date scoped; arithmetic uses `Decimal`. No recognized revenue/profit claim is made. Users without finance access receive no amounts. No row-level guest, room, reservation, folio, payment, account or ledger data is returned.
+
+
+## Workspace settings page — manager-scoped read — 2026-12-19
+
+The `workspaces/settings/edit.tsx` page now has the read-only `workspace.settings.summary.read` tool. It reuses `WorkspaceAuthorization::assertCanManage` and requires the exact active business Workspace/Tenant context plus `workspace.manage`. It returns only the Workspace display name, slug, type and whether the current user is the owner. Organization legal/tax identifiers, contacts, addresses, billing data and internal IDs are excluded. Rename, archive and restore remain human-operated; this reader cannot execute writes. Owner access, ordinary-member denial, context mismatch and output minimization are covered by a feature test.
