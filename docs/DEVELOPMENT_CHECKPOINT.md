@@ -6020,3 +6020,20 @@ All validation below ran against feature HEAD `41df52134434a293a272a589d7be479c1
 - Owner-side WAMP acceptance remains pending. Keep payments, settlements, tax/legal submission, security credentials, account deletion and externally consequential actions under their established manual/explicit-confirmation boundaries.
 
 **Next:** run the new feature test and exact-head CI; fix only evidence-backed failures, then continue with the next safe capability.
+
+
+## Flame continuation — isolated personal account action provider — 2026-12-19
+
+- Recovered the oversized PersonalFinanceActionToolProvider.php after exact-head CI exposed a PHP parse error introduced while adding the three account actions. The provider was restored to the previously validated clean revision 20732672f333473e7195c513b4b9e191b0f8d548 (commit 9a6c539...). The new account operations were moved into a dedicated provider, avoiding another large-file rewrite.
+- New provider: app/Ai/Actions/Providers/PersonalFinanceAccountActionToolProvider.php, registered in ActionsServiceProvider.php.
+- New keys: personal.finance.account.create, personal.finance.account.update, personal.finance.account.status.update. Each is private owner-only, requires finance.manage and the active Personal Finance entitlement, and follows preview -> explicit approval -> execution -> audit/idempotency. Create accepts name/type/currency only; update changes display name only; status toggles active/inactive only. Rename/status require the model-only expected_revision from the account read and recheck it in the domain service lock.
+- personal.finance.accounts.read now returns expected_revision to the model alongside its opaque selector. Institution name, reference hint, bank account number and credentials are not exposed; private bank metadata is only loaded internally to compute the fingerprint and preserve existing values during a rename.
+- The actions do not create or reverse ledger transactions, change balances, initiate payments, transfer funds or perform settlement. Account deletion remains unavailable.
+- Regression tests added: account creation/rename/deactivation only after owner approval, revision token availability, privacy minimization, audit events and unchanged ledger count; PromptComposer contract asserts the new account guidance.
+- Documentation inventory is updated to **214 unique source keys across 29 providers**, with **90 read-only** and **122 approval-gated business-write definitions**, plus one form-draft and one navigation helper. Runtime remains filtered by trusted context and the configured 192-definition / 192,000-byte model catalog cap.
+- Files in this tranche: PersonalFinanceAccountActionToolProvider.php, ActionsServiceProvider.php, PersonalFinancePageReadToolProvider.php, PromptComposer.php, PersonalFinanceActionLifecycleTest.php, PersonalFinancePageReadToolTest.php, PromptComposerVerticalGuidanceTest.php, and the three Flame inventories.
+- CI on the preceding personal-finance-status code revision exposed a parse error in the first account-provider insertion. That oversized provider was restored and split. The new independent provider and tests still require a fresh exact-head SQLite/MySQL/static/browser/API/security run; no final green result is claimed.
+- development and main remain protected and untouched. PR #166 stays OPEN / Draft / unmerged. Branch divergence prevents safe integration; no merge or rebase is attempted.
+- Local WAMP acceptance remains pending. Keep payments, settlements, tax/legal submissions, credentials/security changes, account deletion and externally consequential operations outside generic AI execution.
+
+**Next:** run the dedicated Personal Finance lifecycle/read/prompt tests and exact-head CI; fix only failures confirmed by logs, then continue with the next safe operation family.
