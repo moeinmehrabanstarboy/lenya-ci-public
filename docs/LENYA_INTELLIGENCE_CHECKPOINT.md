@@ -102,3 +102,13 @@
 - The previous exact-head frontend contract run found that the Intelligence date filters used native HTML date inputs. Replaced them with the shared Lenya \`Input\` control, which routes date values through the Persian calendar component.
 - Corrected PHP import ordering in the lifecycle recorder integration before the next static-quality pass.
 - The previous frontend contract run reported eight failures: one was the new Intelligence date field; the other seven were existing contract mismatches in announcements, plan/subscription copy, mission retention and SPA loading/navigation. They remain open until validated and corrected; no test was disabled or weakened.
+
+
+## Frontend contract and UX fixes — 2026-12-19
+
+- Reworked the announcement component-contract assertions to tolerate multiline React parameter formatting while still verifying that the inbox prop is named \`inbox\` and the admin history prop is named \`announcementHistory\`. No payload or permission assertion was relaxed.
+- Updated the cancellation confirmation disclosure so the access-through-period statement is one continuous, readable Persian phrase.
+- Corrected the mission evidence inline-preview contract to assert the actual safely quoted filename header (\`inline; filename=\"…\"\`), rather than requiring an unquoted filename. The controller's secure response headers and private storage behavior remain unchanged.
+- Removed the forced-visible class from Dashboard Workspace groups so the existing IntersectionObserver controls when those groups enter view; previously the class bypassed the reveal state and contradicted the documented animation contract.
+- Named the current path/component values explicitly inside the route-start guard. Same-path and Flame exclusions are unchanged; this makes the navigation contract reflect the actual skip behavior.
+- These source and contract changes require a fresh exact-head frontend / PHP / MySQL CI run. No new pass is claimed yet.

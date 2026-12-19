@@ -1367,3 +1367,12 @@
 - A protected Intelligence Center UI and data-backed initial overview, customer/membership, behavior, module-usage, subscription-status and privacy views are being added on the feature branch.
 - Full feature scope is not complete. Needs, Flame analytics, customer-health scoring, growth opportunity scoring, personalization, feedback taxonomy and full subscription funnel still require real structured sources.
 - No tests or CI are claimed as passing until the exact feature-head workflow is reviewed. Continue only on the feature branch and do not merge.
+
+
+## Lenya Intelligence Platform follow-up — 2026-12-19
+
+- Mission branch: \`feature/lenya-intelligence-platform\`; base remains \`development\` at \`a14407a2d27e10a62b0741a39b0893875205ca70\`.
+- Current mission implementation includes a separate authenticated product telemetry stream, the restricted Intelligence Center, trusted registration/Workspace lifecycle signals, aggregate Flame analytics and subscription/payment source summaries.
+- The mission checkpoint at \`docs/LENYA_INTELLIGENCE_CHECKPOINT.md\` tracks current files, data gaps and validation evidence.
+- The latest validation follow-up fixed the Intelligence Persian date control, the Dashboard forced-visible reveal state, and several strict frontend contract mismatches without disabling tests.
+- Continue only on the feature branch. Leave \`development\` and \`main\` unchanged; no merge.

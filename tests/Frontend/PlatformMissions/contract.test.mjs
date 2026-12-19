@@ -175,9 +175,7 @@ void test('points and evidence retention are scheduled and evidence is stored on
     assert.ok(adminController.includes('public function downloadEvidence'));
     assert.ok(adminController.includes('inlinePreviewAllowed'));
     assert.ok(
-        adminController.includes(
-            "'Content-Disposition' => 'inline; filename='",
-        ),
+        /'Content-Disposition' => 'inline; filename="/.test(adminController),
     );
     assert.ok(adminController.includes('mission.evidence_downloaded'));
     assert.ok(

@@ -101,7 +101,7 @@ function WorkspaceGroup({
 }) {
     return (
         <section
-            className="dashboard-workspace-section is-dashboard-visible space-y-4"
+            className="dashboard-workspace-section space-y-4"
             data-dashboard-reveal
             aria-labelledby={kind + '-workspaces-title'}
         >
