@@ -5723,3 +5723,15 @@ All validation below ran against feature HEAD `41df52134434a293a272a589d7be479c1
 - Source/test candidate `7714a290cf10220e79ce101736d1638a447c8ff7` failed full SQLite PHPUnit because the newly inserted Payroll time-entry guidance line in `PromptComposer.php` lacked its trailing array comma. The resulting ParseError was at line 64 and caused dependent AI API assertions to fail; this was a syntax-only defect, not a permission/data regression.
 - Corrected the missing separator in the follow-up commit. The new time-entry reader regression must be verified on the exact corrected head; no SQLite/MySQL/browser green result is claimed until those jobs complete.
 - Continue to keep PR #166 Draft/unmerged and leave `development` and `main` untouched.
+
+
+## Flame full-application intelligence — Personal account balance read — 2026-12-19
+
+- Work branch: `feature/flame-full-application-intelligence`; implementation commit: `175c5137f8631476e7ed8ad38f12dc76bbd8f40c`; inventory/checkpoint branch head before this update: `9ae884954ce2e1e6e233953272a4f95e771bd221`.
+- Extended the existing `personal.finance.accounts.read` in `PersonalFinancePageReadToolProvider`. It now reads posted ledger balance per account plus `has_transactions`, reusing the debit-positive/credit-negative LedgerLine convention already used by the personal account UI.
+- The query is explicitly constrained to the authenticated owner’s personal Tenant/Workspace and the tool remains available only in the owner’s private conversation. Every account retains its own currency; no cross-currency sum is emitted. Institution names, bank reference hints, credentials and payment details remain excluded.
+- Regression added to `PersonalFinancePageReadToolTest`: USD income/expense netting, separate EUR balance, untouched zero-balance account, and no leakage of institution/reference fields. PromptComposer guidance updated to keep these reads private and currency-separated.
+- Updated `ACTION_CATALOG.md`, `OPERATION_COVERAGE_MATRIX.md` and `PAGE_CAPABILITY_INVENTORY.md`. This extends an existing key and does not change the model tool count or add write capability.
+- Files changed in the implementation commit: `app/Ai/Actions/Providers/PersonalFinancePageReadToolProvider.php`, `app/Ai/Core/Orchestration/PromptComposer.php`, `tests/Feature/Ai/Actions/PersonalFinancePageReadToolTest.php`. Inventory docs updated in the following docs commit.
+- Verification required: check the exact implementation-commit CI for SQLite PHPUnit, MySQL 8.4, browser/API/action validation and security before marking this tranche complete. No local WAMP/phpunit result is claimed.
+- PR #166 stays OPEN / Draft / unmerged. `development` and `main` remain untouched; do not merge or rebase. Next: continue auditing mapped page/domain capabilities and complete the remaining safe reads, then run consolidated full validation.
