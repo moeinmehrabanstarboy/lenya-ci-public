@@ -996,8 +996,13 @@ await test('dashboard workspace family filters keep the personal entry pinned an
 
     assert.match(
         dashboard,
-        /className="dashboard-workspace-section[^"]*is-dashboard-visible[^"]*"/,
+        /revealImmediately \? 'is-dashboard-visible' : ''/,
         'filtered workspace sections must be visible immediately when remounted',
+    );
+    assert.match(
+        dashboard,
+        /revealImmediately=\{hasActiveWorkspaceFilters\}/,
+        'only groups refreshed by active workspace filters should skip the initial reveal',
     );
     assert.match(
         dashboard,
