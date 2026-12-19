@@ -2,7 +2,7 @@
 
 **Repository:** `moeinmehrabanstarboy/lenya-ci-public`  
 **Working branch:** `feature/flame-full-application-intelligence`  
-**Source revision audited:** `083eb4d965ef45128721e0a258c1b55f204fce1e` (current branch HEAD adds documentation-only checkpoints)  
+**Application source revision audited:** `083eb4d965ef45128721e0a258c1b55f204fce1e` (all commits after this SHA are documentation-only; no application source changed)  
 **Audit date:** 2026-12-19
 
 ## Model-facing catalog and context limits
