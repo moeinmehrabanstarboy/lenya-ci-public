@@ -1,3 +1,4 @@
+import type { FigureName } from 'visi-react';
 import type { FlameAssistantStatus } from './flame-avatar-state';
 import type { FlameAvatarAdapter } from './flame-avatar-adapter';
 
@@ -117,6 +118,14 @@ export class FlameAvatarController {
             }
         } catch {
             // Rendering feedback must never interrupt the assistant workflow.
+        }
+    }
+
+    setFigure(figure: FigureName): void {
+        try {
+            this.adapter.setFigure(figure);
+        } catch {
+            // A character change must not interrupt an active assistant task.
         }
     }
 
