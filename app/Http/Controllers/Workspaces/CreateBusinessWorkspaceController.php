@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Workspaces;
 
 use App\Http\Controllers\Controller;
+use App\Support\IndustryPacks\IndustryPackRegistry;
 use App\Support\Tenancy\CurrentTenant;
 use App\Support\Workspaces\OrganizationBusinessType;
 use App\Support\Workspaces\WorkspaceProfileCatalog;
@@ -12,7 +13,11 @@ use Inertia\Response;
 
 class CreateBusinessWorkspaceController extends Controller
 {
-    public function __invoke(Request $request, CurrentTenant $currentTenant): Response
+    public function __invoke(
+        Request $request,
+        CurrentTenant $currentTenant,
+        IndustryPackRegistry $industryPacks,
+    ): Response
     {
         $tenant = $currentTenant->get();
 
@@ -29,6 +34,11 @@ class CreateBusinessWorkspaceController extends Controller
             'workspaceProfiles' => array_values(WorkspaceProfileCatalog::all()),
             'workspaceFamilies' => WorkspaceProfileCatalog::families(),
             'businessTypeOptions' => OrganizationBusinessType::options(),
+            'industryPacks' => array_values(array_map(
+                static fn ($manifest): array => $manifest->toArray(),
+                $industryPacks->all(),
+            )),
+            'moduleOptions' => WorkspaceProfileCatalog::moduleOptions(),
         ]);
     }
 }

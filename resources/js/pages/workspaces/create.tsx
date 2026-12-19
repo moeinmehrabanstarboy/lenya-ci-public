@@ -41,10 +41,33 @@ type BusinessForm = {
     };
 };
 
+type IndustryPackOption = {
+    id: string;
+    profile_id: string;
+    version: string;
+    name: string;
+    name_en: string;
+    family: string;
+    description: string;
+    required_modules: string[];
+    optional_modules: string[];
+    capabilities: string[];
+    dashboard: string | null;
+    min_platform_version: string;
+    status: 'active' | 'compatibility';
+};
+
+type ModuleOption = {
+    key: string;
+    label: string;
+};
+
 type CreatePageProps = {
     tenancy: Tenancy;
     workspaceProfiles: WorkspaceProfileOption[];
     workspaceFamilies: WorkspaceFamilyOption[];
+    industryPacks: IndustryPackOption[];
+    moduleOptions: ModuleOption[];
 };
 
 const steps = [
@@ -118,8 +141,13 @@ function Field({
 }
 
 export default function CreateBusinessWorkspace() {
-    const { tenancy, workspaceProfiles, workspaceFamilies } =
-        usePage<CreatePageProps>().props;
+    const {
+        tenancy,
+        workspaceProfiles,
+        workspaceFamilies,
+        industryPacks,
+        moduleOptions,
+    } = usePage<CreatePageProps>().props;
     const subscription = tenancy.subscription;
     const quota = subscription?.businessWorkspace;
     const canCreate = quota?.canCreate ?? false;
@@ -133,6 +161,13 @@ export default function CreateBusinessWorkspace() {
             (profile) => profile.id === data.workspace_profile,
         ) ?? null;
     const selectedFamily = selectedProfile?.family ?? 'commercial';
+    const selectedPack =
+        industryPacks.find(
+            (pack) => pack.profile_id === selectedProfile?.id,
+        ) ?? null;
+    const moduleLabels = new Map(
+        moduleOptions.map((module) => [module.key, module.label]),
+    );
     const familyProfiles = workspaceProfiles.filter(
         (profile) =>
             profile.family === selectedFamily &&
@@ -431,6 +466,74 @@ export default function CreateBusinessWorkspace() {
                                     <p className="workspace-onboarding-profile-note rounded-lg border border-dashed px-3 py-3 text-sm leading-7 text-muted-foreground">
                                         {selectedProfile.description}
                                     </p>
+                                )}
+                                {selectedPack && (
+                                    <section
+                                        aria-label="پیش‌نمایش بسته صنفی"
+                                        className="rounded-xl border bg-card p-4 shadow-sm"
+                                    >
+                                        <header className="flex flex-wrap items-start justify-between gap-3">
+                                            <div className="min-w-0 space-y-1">
+                                                <p className="text-xs font-medium text-muted-foreground">
+                                                    بسته صنفی نسخه‌دار
+                                                </p>
+                                                <h2 className="text-base font-semibold">
+                                                    {selectedPack.name}
+                                                </h2>
+                                                <p className="text-xs text-muted-foreground">
+                                                    {selectedPack.name_en} · {selectedPack.id}
+                                                </p>
+                                            </div>
+                                            <span className="shrink-0 rounded-full border px-3 py-1 text-xs font-medium">
+                                                نسخه {selectedPack.version}
+                                            </span>
+                                        </header>
+                                        <p className="mt-3 text-sm leading-7 text-muted-foreground">
+                                            {selectedPack.description}
+                                        </p>
+                                        <div className="mt-4 grid gap-3 sm:grid-cols-2">
+                                            <div className="rounded-lg bg-muted/40 p-3">
+                                                <p className="text-xs font-semibold">
+                                                    ماژول‌های مورد نیاز
+                                                </p>
+                                                <div className="mt-2 flex flex-wrap gap-2">
+                                                    {selectedPack.required_modules.map((module) => (
+                                                        <span
+                                                            key={module}
+                                                            className="rounded-md border bg-background px-2 py-1 text-xs"
+                                                        >
+                                                            {moduleLabels.get(module) ?? module}
+                                                        </span>
+                                                    ))}
+                                                </div>
+                                            </div>
+                                            <div className="rounded-lg bg-muted/40 p-3">
+                                                <p className="text-xs font-semibold">
+                                                    قابلیت‌های اعلام‌شده
+                                                </p>
+                                                <div className="mt-2 flex flex-wrap gap-2">
+                                                    {selectedPack.capabilities.map((capability) => (
+                                                        <span
+                                                            key={capability}
+                                                            className="rounded-md border bg-background px-2 py-1 text-xs"
+                                                        >
+                                                            {capability}
+                                                        </span>
+                                                    ))}
+                                                </div>
+                                            </div>
+                                        </div>
+                                        <footer className="mt-3 flex flex-wrap items-center justify-between gap-2 text-xs text-muted-foreground">
+                                            <span>
+                                                حداقل نسخه پلتفرم: {selectedPack.min_platform_version}
+                                            </span>
+                                            {selectedPack.status === 'compatibility' && (
+                                                <span className="rounded-md border px-2 py-1">
+                                                    بسته سازگاری برای فضای کاری قدیمی
+                                                </span>
+                                            )}
+                                        </footer>
+                                    </section>
                                 )}
                             </OrganizationSection>
                         )}

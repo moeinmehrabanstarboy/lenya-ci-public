@@ -6,12 +6,35 @@ use App\Models\Plan;
 use App\Models\Tenant;
 use App\Models\User;
 use App\Services\Tenancy\ProvisionPersonalTenant;
+use App\Support\Workspaces\WorkspaceProfileCatalog;
+use Inertia\Testing\AssertableInertia as Assert;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 
 class BusinessWorkspaceCreationTest extends TestCase
 {
     use RefreshDatabase;
+
+
+    public function test_workspace_creation_screen_exposes_versioned_industry_pack_previews(): void
+    {
+        [$owner, $tenant] = $this->createOwnerTenant();
+
+        $this->actingAs($owner)
+            ->withSession(['current_tenant_id' => $tenant->getKey()])
+            ->get(route('workspaces.business.create'))
+            ->assertOk()
+            ->assertInertia(fn (Assert $page) => $page
+                ->component('workspaces/create')
+                ->has('workspaceProfiles', count(WorkspaceProfileCatalog::all()))
+                ->has('industryPacks', count(WorkspaceProfileCatalog::all()))
+                ->where('industryPacks.0.profile_id', 'commercial.retail')
+                ->where('industryPacks.0.version', config('industry-packs.pack_version'))
+                ->where('industryPacks.0.required_modules', WorkspaceProfileCatalog::find('commercial.retail')['modules'])
+                ->where('moduleOptions.0.key', 'operations')
+                ->where('moduleOptions.0.label', 'عملیات مشترک')
+            );
+    }
 
     public function test_tenant_owner_can_create_a_business_workspace_through_the_http_flow(): void
     {
