@@ -548,9 +548,9 @@ The Restaurant order/kitchen page now exposes bounded order selectors, current s
 The Gaming reports page now has a dedicated bounded aggregate read for completed sessions, duration and match-result counts over at most 93 days. The tool is filtered by reports.view and financial totals are independently gated by finance.view. No individual player or result rows are exposed.
 
 
-## Tool catalog count reconciliation — 2026-12-18
+## Tool catalog count reconciliation — 2026-12-19
 
-The provider-source inventory was reconciled across the registered providers: 127 distinct model-facing keys, including 36 unique profile-scoped vertical write tools, 41 core Workspace tools, 22 shared-operations writes, project/manufacturing/loyalty/payroll tools, vertical summaries and records, seven private personal-finance reads, Gaming and Loyalty aggregates, form drafts and navigation. There are 82 approval-gated business writes; `forms.draft.create` is a temporary draft tool, not an executable business write. This is a source count, not a claim that every tool is available to every user.
+The current source inventory contains **200 unique keys across 26 tagged providers**: **89 read tools, 110 approval-gated business-write definitions and 1 temporary form-draft tool**. Counts were regenerated from the registered provider definitions and cross-checked against `ActionsServiceProvider`. They are static source-level counts, not a claim that every key is visible in one conversation. `AiExtensionRegistry::toolDefinitions` filters each provider using trusted context and applies the configured 192-definition / 192,000-byte bounds; it records omitted-definition telemetry when a conversation exceeds either bound. The 131-page inventory remains a route/controller/operation-family map and does not imply full CRUD coverage or service-level verification for every page.
 
 
 ## Hospitality read-to-action selectors — 2026-12-18
