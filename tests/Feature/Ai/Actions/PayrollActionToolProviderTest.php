@@ -281,13 +281,10 @@ final class PayrollActionToolProviderTest extends TestCase
     public function test_employee_reads_are_limited_to_the_payroll_reader_branch_scope(): void
     {
         [$owner, $tenant, $workspace, $context] = $this->createBusinessContext();
-        $primaryBranch = DB::table('branches')
-            ->where('tenant_id', $tenant->getKey())
-            ->where('workspace_id', $workspace->getKey())
-            ->where('is_main', true)
-            ->first(['id']);
-        $this->assertNotNull($primaryBranch);
-
+        $primaryBranch = app(CreateBranch::class)->execute($workspace, $owner, [
+            'name' => 'شعبه مجاز تست حقوق',
+            'status' => 'active',
+        ]);
         $secondaryBranch = app(CreateBranch::class)->execute($workspace, $owner, [
             'name' => 'شعبه دوم تست حقوق',
             'status' => 'active',
