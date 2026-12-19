@@ -57,7 +57,6 @@ class PublicPlansPageTest extends TestCase
             );
     }
 
-
     public function test_public_catalog_resolves_legacy_default_copy_for_a_plan_with_active_subscribers(): void
     {
         $legacyTagline = 'شروعی ساده برای نظم مالی';
@@ -105,5 +104,4 @@ class PublicPlansPageTest extends TestCase
                 ->where('plans.1.description', 'توضیح سفارشی برای پلن شروع')
             );
     }
-
 }

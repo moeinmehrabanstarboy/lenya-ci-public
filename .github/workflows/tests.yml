@@ -5,6 +5,7 @@ name: tests
 # Re-run quality checks after the final gaming and restaurant test corrections.
 # Re-run quality checks after the final UX contract formatting.
 # Keep the validation branch in the push CI matrix.
+# Revalidate the exact Customer 360 formatter output and Intelligence merge candidate.
 
 on:
   push:

@@ -594,6 +594,8 @@ class HandleInertiaRequests extends Middleware
             'userActivityTimezone' => $user && Schema::hasColumn('users', 'activity_timezone')
                 ? ($user->activity_timezone ?: config('app.timezone', 'UTC'))
                 : config('app.timezone', 'UTC'),
+            'intelligenceAnalyticsEnabled' => $user !== null
+                && $user->intelligence_analytics_consent_at !== null,
             'growth' => [
                 'isPlatformAdmin' => $isGrowthPlatformAdmin,
             ],

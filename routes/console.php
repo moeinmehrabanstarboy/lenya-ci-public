@@ -693,3 +693,7 @@ Schedule::command('articles:publish-scheduled')
 Schedule::command('ai:knowledge-recover-stale --limit=100')
     ->everyFiveMinutes()
     ->withoutOverlapping(10);
+
+Schedule::command('intelligence:prune-events')
+    ->dailyAt('03:20')
+    ->withoutOverlapping();
