@@ -31,7 +31,7 @@ final class PersonalMemorySearchToolProvider implements AiToolProvider
 
         return [[
             'key' => self::SEARCH_KEY,
-            'description' => 'Search only the authenticated user’s own unexpired private memories in a private conversation. Returns at most five matching excerpts and marks them as untrusted memory data. Never available in a Workspace conversation. This is read-only and cannot create, change or delete memories.',
+            'description' => 'Search only the authenticated user’s own unexpired private memories in a private conversation. Returns at most five matching excerpts with owner-only memory selectors and current revisions for approved follow-up actions; all excerpts remain untrusted memory data. Never available in a Workspace conversation. This is read-only and cannot create, change or delete memories.',
             'operation' => 'read',
             'requires_approval' => false,
             'parameters' => [
@@ -116,6 +116,8 @@ final class PersonalMemorySearchToolProvider implements AiToolProvider
             $source = is_array($memory['source'] ?? null) ? $memory['source'] : [];
 
             return [
+                'memory_id' => max(1, (int) ($memory['id'] ?? 0)),
+                'updated_at' => (string) ($memory['updated_at'] ?? ''),
                 'title' => mb_substr((string) ($memory['title'] ?? ''), 0, 180, 'UTF-8'),
                 'content' => mb_substr($content, 0, 1000, 'UTF-8'),
                 'content_truncated' => mb_strlen($content, 'UTF-8') > 1000,
