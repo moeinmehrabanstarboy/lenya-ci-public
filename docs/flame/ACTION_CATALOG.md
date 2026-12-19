@@ -843,3 +843,12 @@ The existing `hospitality.reports.read` now returns currency-separated gross rec
 - It returns only the Workspace display name, slug, type and an owner-only `can_archive` boolean, matching the existing settings page's access boundary.
 - It does not return organization identity/legal/tax details, contacts, addresses, billing data or internal IDs. It cannot rename, archive or restore a Workspace.
 - The provider revalidates trusted Workspace conversation scope and active Tenant/Workspace context before every preview. Feature regressions cover owner access, ordinary-member denial, cross-Workspace context mismatch and output minimization.
+
+
+## Workspace settings read and approved rename
+
+- `workspace.settings.summary.read` returns the active Workspace name, slug, type and owner-only archive capability to users who pass `workspace.manage` and the existing active Tenant/Workspace authorization.
+- `workspace.settings.name.update` allows a user with `workspace.manage` to propose a Workspace display-name change. The tool is medium risk and requires explicit ActionLifecycleService preview, approval, idempotency and execution.
+- Preview includes the current name/slug and proposed name. ActionLifecycleService re-runs the preview immediately before execution; if the Workspace changed since approval, the action returns to `pending_approval` with a fresh snapshot rather than applying stale consent.
+- Execution delegates to `UpdateBusinessWorkspace`, which locks the Workspace, rechecks authorization and write entitlement, regenerates the slug, rejects duplicates and records the existing audit event. No organization legal/tax/contact details, archive/restore or hard-delete capability is exposed.
+- Feature coverage includes owner approval and successful rename, stale-preview reset after an external concurrent change, ordinary-member denial, cross-Workspace context denial and minimized read output.
