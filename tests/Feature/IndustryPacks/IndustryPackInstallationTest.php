@@ -8,8 +8,8 @@ use App\Models\User;
 use App\Services\IndustryPacks\InstallWorkspaceIndustryPack;
 use App\Services\Tenancy\ProvisionPersonalTenant;
 use App\Services\Workspaces\CreateBusinessWorkspace;
-use App\Support\Workspaces\WorkspaceProfileAccess;
 use App\Support\Tenancy\CurrentTenant;
+use App\Support\Workspaces\WorkspaceProfileAccess;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
@@ -59,7 +59,6 @@ final class IndustryPackInstallationTest extends TestCase
         ]);
     }
 
-
     public function test_dashboard_hides_disabled_pack_modules_but_keeps_workspace_management_available(): void
     {
         [$owner, $tenant] = $this->createOwnerTenant();
@@ -97,8 +96,6 @@ final class IndustryPackInstallationTest extends TestCase
                 })
             );
     }
-
-
 
     public function test_dashboard_hides_modules_when_installed_pack_requires_a_newer_platform(): void
     {
@@ -176,7 +173,6 @@ final class IndustryPackInstallationTest extends TestCase
             ]);
         }
     }
-
 
     public function test_owner_can_disable_optional_branches_without_disabling_required_store_access(): void
     {
@@ -261,7 +257,6 @@ final class IndustryPackInstallationTest extends TestCase
             ['manufacturing'],
         );
     }
-
 
     public function test_owner_can_update_pack_settings_through_the_server_owned_schema(): void
     {
@@ -424,7 +419,6 @@ final class IndustryPackInstallationTest extends TestCase
             app(CurrentTenant::class)->set(null);
         }
     }
-
 
     public function test_installation_audit_events_are_immutable(): void
     {
