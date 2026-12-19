@@ -308,3 +308,18 @@
 - The formatter commit was followed by a documentation-only Checkpoint commit. The tests workflow path filter excludes documentation-only pushes, so that SHA did not receive a new test run.
 - Added a comment-only workflow note to \`.github/workflows/tests.yml\` to trigger the full exact-head CI on this final formatter output. No workflow conditions, permissions, commands, secrets, or job behavior were changed.
 - Current pre-trigger code head was \`a3df502b661b01eafd2be7a2f395a80e5273291e\`; latest docs checkpoint head was \`d60b5bef92a750ff2050152e98ac9ec7c027aa01\`. This commit advances only the workflow comment and Checkpoint.
+
+
+## Exact-head Frontend contract repair — 2026-12-19
+
+- Starting feature HEAD: `fd367db3ef9c393f6981c501c6515b2386520d67`.
+- Exact-head GitHub Actions run `50444599460`: SQLite PHPUnit, receipt integrity, workflow regression, migration rollback/reapply, static quality, and OpenAPI validation completed successfully. Frontend contract tests reported 472 passed / 6 failed, so Vite build was skipped.
+- All six failures were isolated to stale brittle source-text expectations; the underlying implementation was reviewed before changing assertions:
+  - announcement prop type legitimately spans multiple lines after formatting;
+  - dashboard workspace sections use the shared IntersectionObserver reveal contract, with an explicit opacity-visible fallback, rather than a permanently forced-visible class;
+  - both plan contracts need whitespace-tolerant comparisons for the existing explicit null-limit disclosure (the UI correctly says an unset quota is not unlimited);
+  - private mission evidence responses use a correctly quoted inline filename;
+  - route progress uses the implemented 2.6-second sweep timing.
+- Updated only the six affected frontend contract files. The dashboard assertion now verifies both the reveal marker and the visible fallback; evidence-header assertions retain the quoted filename requirement; plan checks still verify both member and branch null-limit behavior. No tests were removed, skipped, or disabled, and no application behavior was changed in this repair.
+- Exact-head rerun and Vite build are pending; no passing result is claimed for the repaired frontend suite.
+- Branch safety: this work remains on `feature/lenya-intelligence-platform`. `development` remains at `01e9e6c3c090559078574ef179ae4d97ea23cae8`; `main` remains at `0339f608ea3055254128e7008210a1311838a14d`. No merge, rebase, or publication was performed.

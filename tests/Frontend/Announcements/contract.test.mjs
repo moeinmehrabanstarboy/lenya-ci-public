@@ -114,7 +114,7 @@ void test('announcement page payloads do not shadow the global notification prop
 
     assert.match(adminController, /'announcementHistory' => \$tablesReady/);
     assert.doesNotMatch(adminController, /^\s{12}'announcements'\s*=>/m);
-    assert.match(adminPage, /announcementHistory: \{ data:/);
+    assert.match(adminPage, /announcementHistory:\s*\{\s*data:/);
     assert.match(
         adminPage,
         /function AdminAnnouncementsIndex\(\{\s*announcementHistory,/,

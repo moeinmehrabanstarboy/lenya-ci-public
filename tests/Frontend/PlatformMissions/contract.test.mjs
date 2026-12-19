@@ -179,7 +179,7 @@ void test('points and evidence retention are scheduled and evidence is stored on
     );
     assert.ok(adminController.includes('mission.evidence_downloaded'));
     assert.ok(
-        controller.includes("'Content-Disposition' => 'inline; filename='"),
+        controller.match(/'Content-Disposition'\s*=>\s*'inline;\s*filename="/),
     );
     const adminPage = read('resources/js/pages/admin/missions/index.tsx');
     assert.ok(adminPage.includes('<video'));

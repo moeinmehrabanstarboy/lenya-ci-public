@@ -36,8 +36,8 @@ void test('customer plan comparison exposes licensed modules, quotas and tax pre
     assert.ok(controller.includes("'taxInclusive' => (bool) $plan->tax_inclusive"));
     assert.ok(page.includes('plan.workspaceModules.map'));
     assert.ok(page.includes('plan.taxInclusive'));
-    assert.ok(page.includes('plan.memberLimit === null'));
-    assert.ok(page.includes('plan.branchLimit === null'));
+    assert.match(page, /plan\.memberLimit\s*===\s*null/);
+    assert.match(page, /plan\.branchLimit\s*===\s*null/);
     assert.ok(page.includes('annualDiscountPercent'));
     assert.ok(page.includes('معادل ماهانه'));
     assert.ok(page.includes('قیمت توافقی'));

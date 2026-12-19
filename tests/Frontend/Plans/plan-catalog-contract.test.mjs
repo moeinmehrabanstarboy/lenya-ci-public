@@ -23,8 +23,8 @@ void test('published plan cards use server entitlements and the final subscripti
     );
     assert.ok(page.includes('plan.workspaceModules.map'));
     assert.ok(page.includes('امکانات همراه پلن'));
-    assert.ok(page.includes('plan.memberLimit === null'));
-    assert.ok(page.includes('plan.branchLimit === null'));
+    assert.match(page, /plan\.memberLimit\s*===\s*null/);
+    assert.match(page, /plan\.branchLimit\s*===\s*null/);
     assert.ok(page.includes('plan.taxInclusive'));
     assert.ok(page.includes('annualSavings'));
     assert.ok(page.includes('صرفه‌جویی نسبت به ۱۲ پرداخت ماهانه'));
