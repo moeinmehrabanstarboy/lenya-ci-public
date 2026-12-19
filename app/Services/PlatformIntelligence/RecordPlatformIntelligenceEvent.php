@@ -1,0 +1,108 @@
+<?php
+
+namespace App\Services\PlatformIntelligence;
+
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Str;
+use InvalidArgumentException;
+
+final class RecordPlatformIntelligenceEvent
+{
+    private const EVENT_NAMES = [
+        'user.registered',
+        'workspace.created',
+        'module.viewed',
+        'feature.used',
+    ];
+
+    private const MODULES = [
+        'auth', 'dashboard', 'subscriptions', 'growth', 'personal-finance',
+        'workspace', 'projects', 'store', 'operations', 'manufacturing',
+        'restaurant', 'hospitality', 'gaming', 'payroll', 'reports',
+        'settings', 'members', 'integrations',
+    ];
+
+    /**
+     * @param  array<string, scalar|null>  $properties
+     */
+    public function record(
+        string $eventName,
+        ?int $userId,
+        ?int $tenantId,
+        ?int $workspaceId,
+        ?string $module,
+        array $properties = [],
+        string $source = 'server',
+        ?string $sessionFingerprint = null,
+        ?string $eventUuid = null,
+    ): void {
+        if (! in_array($eventName, self::EVENT_NAMES, true)) {
+            throw new InvalidArgumentException('Unsupported platform intelligence event.');
+        }
+
+        if ($module !== null && ! in_array($module, self::MODULES, true)) {
+            throw new InvalidArgumentException('Unsupported platform intelligence module.');
+        }
+
+        if (! in_array($source, ['server', 'web'], true)) {
+            throw new InvalidArgumentException('Unsupported platform intelligence source.');
+        }
+
+        if ($eventName === 'feature.used' && ! isset($properties['feature_key'])) {
+            throw new InvalidArgumentException('Feature usage requires a structured feature key.');
+        }
+
+        if ($eventName === 'workspace.created'
+            && ($userId === null || $tenantId === null || $workspaceId === null)) {
+            throw new InvalidArgumentException('Workspace creation events require a verified actor and scope.');
+        }
+
+        $safeProperties = [];
+
+        foreach ($properties as $key => $value) {
+            if ($key === 'feature_key'
+                && is_string($value)
+                && preg_match('/^[a-z][a-z0-9._-]{0,79}$/', $value) === 1) {
+                $safeProperties[$key] = $value;
+                continue;
+            }
+
+            if ($key === 'workspace_type'
+                && in_array($value, ['personal', 'business'], true)) {
+                $safeProperties[$key] = $value;
+                continue;
+            }
+
+            throw new InvalidArgumentException('Unsupported platform intelligence property.');
+        }
+
+        if ($sessionFingerprint !== null
+            && preg_match('/^[a-f0-9]{64}$/', $sessionFingerprint) !== 1) {
+            throw new InvalidArgumentException('Session fingerprint must be a SHA-256 HMAC.');
+        }
+
+        if ($eventUuid !== null && ! Str::isUuid($eventUuid)) {
+            throw new InvalidArgumentException('Event UUID is invalid.');
+        }
+
+        $occurredAt = now();
+
+        DB::table('platform_intelligence_events')->insertOrIgnore([
+            'event_uuid' => strtolower($eventUuid ?? (string) Str::uuid()),
+            'event_name' => $eventName,
+            'user_id' => $userId,
+            'tenant_id' => $tenantId,
+            'workspace_id' => $workspaceId,
+            'module' => $module,
+            'source' => $source,
+            'session_fingerprint' => $sessionFingerprint,
+            'properties' => $safeProperties === []
+                ? null
+                : json_encode($safeProperties, JSON_THROW_ON_ERROR | JSON_UNESCAPED_UNICODE),
+            'schema_version' => 1,
+            'occurred_at' => $occurredAt,
+            'created_at' => $occurredAt,
+            'updated_at' => $occurredAt,
+        ]);
+    }
+}

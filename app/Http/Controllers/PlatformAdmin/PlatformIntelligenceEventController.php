@@ -3,11 +3,11 @@
 namespace App\Http\Controllers\PlatformAdmin;
 
 use App\Http\Controllers\Controller;
+use App\Services\PlatformIntelligence\RecordPlatformIntelligenceEvent;
 use App\Support\Tenancy\CurrentTenant;
 use App\Support\Workspaces\CurrentWorkspace;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 
 final class PlatformIntelligenceEventController extends Controller
@@ -32,7 +32,7 @@ final class PlatformIntelligenceEventController extends Controller
         'integrations',
     ];
 
-    public function __invoke(Request $request): JsonResponse
+    public function __invoke(Request $request, RecordPlatformIntelligenceEvent $recorder): JsonResponse
     {
         $validated = $request->validate([
             'event_uuid' => ['required', 'uuid'],
@@ -68,25 +68,21 @@ final class PlatformIntelligenceEventController extends Controller
             ? ['feature_key' => $validated['feature']]
             : null;
 
-        DB::table('platform_intelligence_events')->insertOrIgnore([
-            'event_uuid' => strtolower($validated['event_uuid']),
-            'event_name' => $validated['event_name'],
-            'user_id' => (int) $request->user()->getAuthIdentifier(),
-            'tenant_id' => $tenant?->getKey(),
-            'workspace_id' => $workspace?->getKey(),
-            'module' => $validated['module'],
-            'source' => 'web',
-            'session_fingerprint' => hash_hmac(
+        $recorder->record(
+            eventName: $validated['event_name'],
+            userId: (int) $request->user()->getAuthIdentifier(),
+            tenantId: $tenant === null ? null : (int) $tenant->getKey(),
+            workspaceId: $workspace === null ? null : (int) $workspace->getKey(),
+            module: $validated['module'],
+            properties: $properties ?? [],
+            source: 'web',
+            sessionFingerprint: hash_hmac(
                 'sha256',
                 (string) $request->session()->getId(),
                 (string) config('app.key'),
             ),
-            'properties' => $properties === null ? null : json_encode($properties, JSON_THROW_ON_ERROR),
-            'schema_version' => 1,
-            'occurred_at' => now(),
-            'created_at' => now(),
-            'updated_at' => now(),
-        ]);
+            eventUuid: strtolower($validated['event_uuid']),
+        );
 
         return response()->json(['accepted' => true], 202);
     }

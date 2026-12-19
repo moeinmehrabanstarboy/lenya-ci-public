@@ -8,6 +8,7 @@ use App\Models\Tenant;
 use App\Models\User;
 use App\Models\Workspace;
 use App\Services\PlatformMissions\MissionEvaluator;
+use App\Services\PlatformIntelligence\RecordPlatformIntelligenceEvent;
 use App\Support\Tenancy\CurrentTenant;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
@@ -98,6 +99,15 @@ class ProvisionPersonalTenant
                 'role' => 'owner',
                 'status' => 'active',
             ]);
+
+            app(RecordPlatformIntelligenceEvent::class)->record(
+                eventName: 'workspace.created',
+                userId: (int) $lockedUser->getKey(),
+                tenantId: (int) $tenant->getKey(),
+                workspaceId: (int) $workspace->getKey(),
+                module: 'workspace',
+                properties: ['workspace_type' => 'personal'],
+            );
 
             $this->ensurePersonalSubscription($tenant, $lockedUser);
 

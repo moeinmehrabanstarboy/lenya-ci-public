@@ -6,6 +6,7 @@ use App\Models\Organization;
 use App\Models\User;
 use App\Models\Workspace;
 use App\Services\Subscriptions\EntitlementService;
+use App\Services\PlatformIntelligence\RecordPlatformIntelligenceEvent;
 use App\Support\Tenancy\CurrentTenant;
 use App\Support\Workspaces\OrganizationBusinessType;
 use App\Support\Workspaces\WorkspaceProfileCatalog;
@@ -137,6 +138,15 @@ class CreateBusinessWorkspace
                 'role' => 'owner',
                 'status' => 'active',
             ]);
+
+            app(RecordPlatformIntelligenceEvent::class)->record(
+                eventName: 'workspace.created',
+                userId: (int) $owner->getKey(),
+                tenantId: (int) $tenant->getKey(),
+                workspaceId: (int) $workspace->getKey(),
+                module: 'workspace',
+                properties: ['workspace_type' => 'business'],
+            );
 
             return $workspace->load([
                 'organization',

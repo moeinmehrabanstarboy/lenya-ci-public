@@ -78,3 +78,12 @@
 - The first CI cycle verified MySQL 8.4 migrations and rollback/reapply, including the new telemetry migration. The tests workflow stopped in changed-PHP static formatting before the full suite: import ordering / redundant blank lines in routes/growth.php and an extra blank line in routes/console.php.
 - Corrected only those reported formatting issues. No behavior changes.
 - Next: rerun exact-head static quality, full test suite, frontend checks/build and MySQL workflow; then implement lifecycle telemetry with real application event sources.
+
+
+## Lifecycle telemetry extension — 2026-12-19
+
+- Added \`RecordPlatformIntelligenceEvent\`, a shared recorder with a finite event-name/module/property allowlist, UUID idempotency, server timestamps and source validation.
+- Added trusted \`user.registered\` collection from Laravel's \`Registered\` event.
+- Added \`workspace.created\` collection inside the existing personal and business Workspace creation transactions. Event actor, Tenant and Workspace IDs are taken from the verified domain operation, not the browser.
+- Refactored the authenticated module/feature endpoint to use the same recorder. Client input remains restricted to \`module.viewed\` and \`feature.used\`; no arbitrary properties, identity fields, route paths or content are accepted.
+- Full test and static validation for this extension is pending; do not claim a pass before exact-head CI completes.
