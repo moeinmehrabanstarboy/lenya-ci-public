@@ -70,23 +70,11 @@ final class PlatformIntelligenceController extends Controller
             'behavior', 'trends' => $metrics->behavior($from, $to),
             'products' => $metrics->products($from, $to),
             'growth' => $metrics->growth($from, $to),
-            'health' => [
-                'status' => 'insufficient_data',
-                'message' => 'برای امتیاز سلامت قابل‌اتکا، رویدادهای استفاده از قابلیت، تکمیل گردش‌کار، پشتیبانی و رضایت باید به‌صورت ساختاریافته ثبت شوند. بازدید صفحه به‌تنهایی مبنای امتیاز سلامت نیست.',
-            ],
-            'needs' => [
-                'status' => 'insufficient_data',
-                'message' => 'داده ساختاریافته کافی از جست‌وجوهای بدون نتیجه، درخواست‌های پشتیبانی و نیازهای اعلام‌شده به این موتور متصل نشده است.',
-            ],
+            'health' => $metrics->health($from, $to),
+            'needs' => $metrics->needs($from, $to),
             'flame' => $metrics->flame($from, $to),
-            'opportunities' => [
-                'status' => 'insufficient_data',
-                'message' => 'فرصت‌های فروش پس از اتصال سیگنال‌های معتبر رفتار، وضعیت اشتراک و استفاده از قابلیت‌ها امتیازدهی خواهند شد.',
-            ],
-            'personalization' => [
-                'status' => 'insufficient_data',
-                'message' => 'پیشنهاد شخصی‌سازی تا زمان وجود رویدادهای معتبر نیاز و استفاده، فعال نشده است.',
-            ],
+            'opportunities' => $metrics->opportunities($from, $to),
+            'personalization' => $metrics->personalization($from, $to),
             'feedback' => [
                 'status' => 'insufficient_data',
                 'message' => 'منبع نظرسنجی و بازخورد ساختاریافته هنوز به این موتور متصل نشده است.',

@@ -196,3 +196,14 @@
 - Added feature coverage for default-off collection, opt-in, withdrawal, per-account deletion and post-withdrawal rejection. Existing ingestion/Customer 360 fixtures explicitly opt in.
 - Migration: \`2026_12_19_000500_add_intelligence_analytics_consent_to_users_table.php\`.
 - Exact-head CI is pending; do not mark this change as validated until all SQLite/MySQL and frontend checks pass.
+
+
+## Health, needs and opportunity reporting — implementation milestone
+
+- All Intelligence event queries now use a shared consent-aware query builder. Legacy or residual telemetry from accounts without current consent is excluded from summaries, profiles, product analytics and trends.
+- Customer health uses a transparent 0–100 operational engagement index: recency of activity (30), feature-use signal (20), active subscription (25), active workspace (25). It is not a churn prediction or a personal assessment; only consenting users are scored.
+- Needs discovery reports repeated module and feature usage across at least two consenting users. It explicitly distinguishes observed interest from a directly reported customer request.
+- Growth opportunities compare each consenting-member Business Workspace profile with its plan's licensed module set, then highlight licensed/profile-compatible modules without a view event in the selected window. This is a usage gap, not an asserted sales opportunity.
+- Personalization reports aggregate module and feature interests only. It does not automatically alter content, pricing or account experiences.
+- Added an integration test proving historical events from a non-consenting account are excluded from health and personalization reports.
+- Exact-head CI is pending for these methods.

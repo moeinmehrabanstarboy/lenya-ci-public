@@ -56,3 +56,8 @@ Feature usage is stored in the dedicated nullable \`feature_key\` column, constr
 ## Consent and retention
 
 Analytics collection is off by default. Users may opt in or withdraw from Settings → Privacy & Data. The browser tracker checks the shared consent flag, and the server recorder independently checks consent under a user-row lock. Withdrawal clears the consent timestamp and deletes only the current user's telemetry rows in the same transaction. Account deletion cascades to the telemetry rows. The scheduled retention task removes events older than the configured 180-day window. Workspace, financial, subscription, audit and AI conversation records are separate and unaffected.
+
+
+## Health, needs and opportunity signals
+
+All person-level behavior analysis is filtered by current analytics consent. Customer health is an explainable operational engagement index (recent activity, feature-use evidence, active subscription and active workspace); it is not a churn prediction or assessment of personal traits. Needs discovery identifies repeated usage patterns across multiple consenting users and does not present them as explicit requests. Opportunity reporting only identifies modules that are both compatible with a Workspace profile and licensed by its plan but have no recorded view in the selected window. Aggregate personalization insight does not trigger automatic changes to a user's account or interface.

@@ -250,6 +250,74 @@ final class PlatformIntelligenceAccessTest extends TestCase
         ]);
     }
 
+
+    public function test_customer_health_needs_and_personalization_use_only_consented_telemetry(): void
+    {
+        $admin = User::factory()->create();
+        $consented = User::factory()->create([
+            'name' => 'Consented insight account',
+            'email' => 'consented-insight@lenya.test',
+        ]);
+        $notConsented = User::factory()->create([
+            'name' => 'Unconsented account',
+            'email' => 'unconsented-insight@lenya.test',
+        ]);
+        $consented->forceFill(['intelligence_analytics_consent_at' => now()])->save();
+
+        $this->actingAs($consented)
+            ->postJson('/intelligence/events', [
+                'event_uuid' => (string) Str::uuid(),
+                'event_name' => 'module.viewed',
+                'module' => 'dashboard',
+            ])
+            ->assertJson(['accepted' => true]);
+
+        // Simulate a legacy event from before consent existed. It must not be
+        // visible in any current analytics aggregate for a non-consenting user.
+        \Illuminate\Support\Facades\DB::table('platform_intelligence_events')->insert([
+            'event_uuid' => (string) Str::uuid(),
+            'event_name' => 'module.viewed',
+            'user_id' => $notConsented->getKey(),
+            'tenant_id' => null,
+            'workspace_id' => null,
+            'module' => 'projects',
+            'feature_key' => null,
+            'source' => 'web',
+            'session_fingerprint' => null,
+            'properties' => null,
+            'schema_version' => 1,
+            'occurred_at' => now(),
+            'created_at' => now(),
+            'updated_at' => now(),
+        ]);
+
+        config(['growth.platform_admin_ids' => [(int) $admin->getKey()]]);
+
+        $this->actingAs($admin)
+            ->get('/admin/intelligence/health')
+            ->assertOk()
+            ->assertInertia(fn (Assert $page) => $page
+                ->component('admin/intelligence/index')
+                ->where('data.summary.measured_users', 1)
+                ->where('data.summary.at_risk', 1)
+                ->where('data.health_customers.0.name', 'Consented insight account'));
+
+        $this->actingAs($admin)
+            ->get('/admin/intelligence/needs')
+            ->assertOk()
+            ->assertInertia(fn (Assert $page) => $page
+                ->component('admin/intelligence/index')
+                ->where('data.summary.observed_modules', 0));
+
+        $this->actingAs($admin)
+            ->get('/admin/intelligence/personalization')
+            ->assertOk()
+            ->assertInertia(fn (Assert $page) => $page
+                ->component('admin/intelligence/index')
+                ->where('data.module_interests.0.module', 'dashboard')
+                ->missing('data.module_interests.1'));
+    }
+
     public function test_guests_cannot_submit_product_behavior_events(): void
     {
         $this->postJson('/intelligence/events', [

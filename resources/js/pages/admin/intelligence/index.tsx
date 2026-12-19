@@ -51,6 +51,8 @@ type FunnelMetric = { event_name: string; event_count: number; unique_visitors: 
 type ConversionTypeMetric = { conversion_type: string; total: number };
 type LeadPipelineMetric = { stage: string; status: string; total: number };
 type ToolUsageMetric = { tool_key: string; total: number };
+type HealthCustomer = { name: string; email_hint: string | null; score: number; status: 'healthy' | 'watch' | 'at_risk'; last_active_at: string | null; tracked_events_30d: number; feature_uses_30d: number; active_subscriptions: number; active_workspaces: number };
+type OpportunityMetric = { workspace_id: number; workspace_name: string; profile_name: string; eligible_members: number; unused_licensed_modules: string[]; unused_module_count: number };
 type ExperimentVariantMetric = { key: string; name: string; allocation_basis_points: number; assigned: number; conversions: number; conversion_rate: number | null; confidence_interval_95: { lower: number; upper: number } | null; sample_size_status: string; minimum_sample_target: number };
 type ExperimentMetric = { id: number; name: string; goal_event: string; status: string; traffic_allocation: number; created_at: string; variants: ExperimentVariantMetric[]; assigned_total: number; conversion_total: number };
 type ActivityItem = { event_name: string; module: string | null; occurred_at: string };
@@ -91,6 +93,15 @@ type IntelligenceData = {
         action_users?: number;
         average_response_ms?: number;
         latency_sample_size?: number;
+        measured_users?: number;
+        healthy?: number;
+        watch?: number;
+        at_risk?: number;
+        observed_modules?: number;
+        repeated_feature_signals?: number;
+        eligible_workspaces?: number;
+        workspaces_with_unused_licensed_modules?: number;
+        unused_module_slots?: number;
         experiments?: number;
         running?: number;
         assignments?: number;
@@ -111,6 +122,12 @@ type IntelligenceData = {
     action_statuses?: StatusMetric[];
     tool_usage?: ToolUsageMetric[];
     experiments?: ExperimentMetric[];
+    health_customers?: HealthCustomer[];
+    observed_modules?: ModuleMetric[];
+    repeated_features?: FeatureUsageMetric[];
+    opportunities?: OpportunityMetric[];
+    module_interests?: ModuleMetric[];
+    feature_interests?: FeatureUsageMetric[];
     activity_status?: string;
     retention_days?: number;
     stored_fields?: string[];
@@ -520,6 +537,99 @@ export default function LenyaIntelligenceCenter({
                                     )}
                                     <p className="intelligence-inline-note">{data.measurement_note}</p>
                                 </article>
+                            </>
+                        ) : section === 'health' ? (
+                            <>
+                                <div className="intelligence-metrics-grid">
+                                    <Metric title="حساب‌های قابل‌اندازه‌گیری" value={data.summary?.measured_users} note="فقط کاربران دارای رضایت تحلیلی" icon={<Users />} tone="blue" />
+                                    <Metric title="وضعیت پایدار" value={data.summary?.healthy} note="امتیاز ۷۵ تا ۱۰۰" icon={<CircleCheck />} tone="mint" />
+                                    <Metric title="نیازمند توجه" value={data.summary?.watch} note="امتیاز ۴۵ تا ۷۴" icon={<CircleAlert />} tone="amber" />
+                                    <Metric title="ریسک تعامل پایین" value={data.summary?.at_risk} note="امتیاز کمتر از ۴۵" icon={<Activity />} tone="violet" />
+                                </div>
+                                {(data.health_customers ?? []).length === 0 ? (
+                                    <EmptySection title="داده سلامت کافی نیست" message={data.measurement_note ?? "برای این بازه حساب رضایت‌داده‌ای با رویداد کافی وجود ندارد."} />
+                                ) : (
+                                    <article className="intelligence-panel">
+                                        <div className="intelligence-panel-heading"><div><span className="intelligence-kicker">CONSENTED CUSTOMER HEALTH</span><h3>شاخص سلامت حساب‌ها</h3></div></div>
+                                        <div className="intelligence-status-list">
+                                            {data.health_customers?.map((customer, index) => (
+                                                <div key={customer.email_hint ?? customer.name + index}>
+                                                    <span>
+                                                        <strong>{customer.name}</strong>
+                                                        <small className="block text-xs text-muted-foreground">{customer.email_hint ?? 'ایمیل ثبت نشده'} · {customer.last_active_at ? formatDate(customer.last_active_at) : 'بدون فعالیت ثبت‌شده'}</small>
+                                                    </span>
+                                                    <strong>{formatNumber(customer.score)} / ۱۰۰ · {customer.status === 'healthy' ? 'پایدار' : customer.status === 'watch' ? 'نیازمند توجه' : 'تعامل پایین'}</strong>
+                                                </div>
+                                            ))}
+                                        </div>
+                                        <p className="intelligence-inline-note">{data.measurement_note}</p>
+                                    </article>
+                                )}
+                            </>
+                        ) : section === 'needs' ? (
+                            <>
+                                <div className="intelligence-metrics-grid intelligence-metrics-grid--two">
+                                    <Metric title="ماژول‌های مشاهده‌شده توسط چند کاربر" value={data.summary?.observed_modules} note="حداقل دو کاربر رضایت‌داده" icon={<Layers3 />} tone="blue" />
+                                    <Metric title="قابلیت‌های پرتکرار" value={data.summary?.repeated_feature_signals} note="حداقل دو کاربر رضایت‌داده" icon={<Sparkles />} tone="mint" />
+                                </div>
+                                <div className="intelligence-panel-grid">
+                                    <article className="intelligence-panel">
+                                        <div className="intelligence-panel-heading"><div><span className="intelligence-kicker">OBSERVED INTEREST</span><h3>ماژول‌های مورد توجه</h3></div></div>
+                                        <ModuleList modules={data.observed_modules ?? []} />
+                                    </article>
+                                    <article className="intelligence-panel">
+                                        <div className="intelligence-panel-heading"><div><span className="intelligence-kicker">REPEATED FEATURE USE</span><h3>قابلیت‌های پرتکرار</h3></div></div>
+                                        {(data.repeated_features ?? []).length === 0 ? (
+                                            <div className="intelligence-empty-inline">هنوز استفاده پرتکرار میان چند کاربر ثبت نشده است.</div>
+                                        ) : (
+                                            <div className="intelligence-status-list">{data.repeated_features?.map((item) => <div key={item.feature_key}><span>{item.feature_key} · {formatNumber(item.users)} کاربر</span><strong>{formatNumber(item.uses)}</strong></div>)}</div>
+                                        )}
+                                    </article>
+                                </div>
+                                <p className="intelligence-inline-note">{data.measurement_note}</p>
+                            </>
+                        ) : section === 'opportunities' ? (
+                            <>
+                                <div className="intelligence-metrics-grid">
+                                    <Metric title="فضاهای واجد شرایط" value={data.summary?.eligible_workspaces} note="حداقل یک عضو رضایت‌داده" icon={<Building2 />} tone="blue" />
+                                    <Metric title="فضاهای دارای ماژول بدون بازدید" value={data.summary?.workspaces_with_unused_licensed_modules} note="در بازه انتخابی" icon={<Layers3 />} tone="mint" />
+                                    <Metric title="ماژول‌های استفاده‌نشده" value={data.summary?.unused_module_slots} note="مجاز در پروفایل و پلن" icon={<Sparkles />} tone="violet" />
+                                </div>
+                                {(data.opportunities ?? []).length === 0 ? (
+                                    <EmptySection title="فرصت قابل‌مشاهده‌ای وجود ندارد" message={data.measurement_note ?? "فضای واجد شرایط با مجوز ماژول و داده فعالیت کافی پیدا نشد."} />
+                                ) : (
+                                    <div className="intelligence-profile-stack">
+                                        {data.opportunities?.map((item) => (
+                                            <article className="intelligence-panel" key={item.workspace_id}>
+                                                <div className="intelligence-panel-heading">
+                                                    <div><span className="intelligence-kicker">LICENSED MODULE GAP</span><h3>{item.workspace_name}</h3></div>
+                                                    <span className="intelligence-panel-caption">{formatNumber(item.eligible_members)} عضو رضایت‌داده</span>
+                                                </div>
+                                                <p className="intelligence-muted">{item.profile_name}</p>
+                                                <div className="intelligence-profile-chips">{item.unused_licensed_modules.map((module) => <span key={module}>{module}</span>)}</div>
+                                            </article>
+                                        ))}
+                                    </div>
+                                )}
+                                <p className="intelligence-inline-note">{data.measurement_note}</p>
+                            </>
+                        ) : section === 'personalization' ? (
+                            <>
+                                <div className="intelligence-panel-grid">
+                                    <article className="intelligence-panel">
+                                        <div className="intelligence-panel-heading"><div><span className="intelligence-kicker">CONSENTED MODULE INTEREST</span><h3>علاقه‌های تجمیعی به ماژول‌ها</h3></div></div>
+                                        <ModuleList modules={data.module_interests ?? []} />
+                                    </article>
+                                    <article className="intelligence-panel">
+                                        <div className="intelligence-panel-heading"><div><span className="intelligence-kicker">FEATURE INTEREST</span><h3>قابلیت‌های مورد استفاده</h3></div></div>
+                                        {(data.feature_interests ?? []).length === 0 ? (
+                                            <div className="intelligence-empty-inline">داده کافی برای تحلیل علاقه به قابلیت‌ها وجود ندارد.</div>
+                                        ) : (
+                                            <div className="intelligence-status-list">{data.feature_interests?.map((item) => <div key={item.feature_key}><span>{item.feature_key} · {formatNumber(item.users)} کاربر</span><strong>{formatNumber(item.uses)}</strong></div>)}</div>
+                                        )}
+                                    </article>
+                                </div>
+                                <p className="intelligence-inline-note">{data.measurement_note}</p>
                             </>
                         ) : section === 'growth' ? (
                             <>
