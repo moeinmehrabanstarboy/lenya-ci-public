@@ -129,7 +129,7 @@ final class IndustryPackInstallationTest extends TestCase
     }
 
     /**
-     * @return array{0: User, 1: \App\Models\Tenant}
+     * @return array{0: User, 1: Tenant}
      */
     private function createOwnerTenant(): array
     {
