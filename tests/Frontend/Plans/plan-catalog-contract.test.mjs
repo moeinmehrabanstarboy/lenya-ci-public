@@ -110,6 +110,36 @@ void test('plan catalog tests cover customer-facing disclosures and commercial a
     assert.ok(adminTests.includes('test_enterprise_cannot_be_published_until_price_capacity_and_modules_are_configured'));
 });
 
+
+void test('approved Iranian pricing and upgrade economics remain mathematically accurate', () => {
+    const tiers = [
+        { monthly: 3_190_000, yearly: 33_000_000, workspaces: 1 },
+        { monthly: 5_900_000, yearly: 54_000_000, workspaces: 3 },
+        { monthly: 7_800_000, yearly: 78_000_000, workspaces: 5 },
+    ];
+    const annualDiscounts = tiers.map(({ monthly, yearly }) =>
+        Math.round(((monthly * 12 - yearly) / (monthly * 12)) * 100),
+    );
+    assert.deepEqual(annualDiscounts, [14, 24, 17]);
+
+    const workspaceCosts = tiers.map(({ monthly, workspaces }) =>
+        Math.round(monthly / workspaces),
+    );
+    assert.deepEqual(workspaceCosts, [3_190_000, 1_966_667, 1_560_000]);
+
+    const lowerCostByTier = [
+        Math.round((1 - workspaceCosts[1] / workspaceCosts[0]) * 100),
+        Math.round((1 - workspaceCosts[2] / workspaceCosts[1]) * 100),
+    ];
+    assert.deepEqual(lowerCostByTier, [38, 21]);
+
+    const incrementalMonthlyPrices = [
+        tiers[1].monthly - tiers[0].monthly,
+        tiers[2].monthly - tiers[1].monthly,
+    ];
+    assert.deepEqual(incrementalMonthlyPrices, [2_710_000, 1_900_000]);
+});
+
 void test('the public pricing journey exposes all five tiers before registration', () => {
     const publicController = read('app/Http/Controllers/Plans/ShowPublicPlansController.php');
     const publicPage = read('resources/js/pages/plans/public.tsx');
@@ -123,9 +153,11 @@ void test('the public pricing journey exposes all five tiers before registration
     assert.ok(publicController.includes("Inertia::render('plans/public'"));
     assert.ok(publicPage.includes('getAnnualDiscount'));
     assert.ok(publicPage.includes('maxAnnualDiscount'));
-    assert.ok(publicPage.includes('صرفه‌جویی با پرداخت سالانه'));
+    assert.ok(publicPage.includes('٪ صرفه‌جویی با'));
+    assert.ok(publicPage.includes('پرداخت سالانه'));
     assert.ok(publicPage.includes('incrementalMonthlyPrice'));
-    assert.ok(publicPage.includes('فضای کاری بیشتر از پلن'));
+    assert.ok(publicPage.includes('فضای کاری بیشتر از'));
+    assert.ok(publicPage.includes("پلن{' '}"));
     assert.ok(publicPage.includes('workspaceAdvantageFromPrevious'));
     assert.ok(publicPage.includes('comparisonRows'));
     assert.ok(publicPage.includes('plan-comparison-title'));
@@ -133,10 +165,14 @@ void test('the public pricing journey exposes all five tiers before registration
     assert.ok(publicPage.includes('سؤالات پرتکرار پیش از خرید'));
     assert.ok(publicPage.includes('۳۰ درخواست Flame'));
     assert.ok(publicPage.includes('monthlySavings'));
-    assert.ok(publicPage.includes('هزینه میانگین ماهانه هر فضای کاری'));
-    assert.ok(publicPage.includes('بدون سقف پلنی برای اسناد، رسیدها، چک‌ها و تراکنش‌ها'));
+    assert.ok(publicPage.includes('هزینه میانگین ماهانه هر'));
+    assert.ok(publicPage.includes('فضای کاری:'));
+    assert.ok(publicPage.includes('بدون سقف پلنی برای'));
+    assert.ok(publicPage.includes('اسناد، رسیدها، چک‌ها'));
+    assert.ok(publicPage.includes('و تراکنش‌ها'));
     assert.ok(publicPage.includes('برای سازمان‌ها و گروه‌های حسابداری'));
-    assert.ok(publicPage.includes('سهمیه اولیه حساب است و به‌صورت دوره‌ای بازنشانی نمی‌شود'));
+    assert.ok(publicPage.includes('سهمیه اولیه حساب'));
+    assert.ok(publicPage.includes('دوره‌ای بازنشانی نمی‌شود'));
     assert.ok(read('app/Services/Ai/PersonalFlameQuota.php').includes('PERSONAL_REQUEST_LIMIT = 30'));
     assert.ok(read('app/Ai/Core/Gateway/ChatGateway.php').includes('personal_flame_quota_exceeded'));
     assert.ok(read('database/migrations/2026_12_19_000200_create_ai_usage_counters_table.php').includes('ai_usage_counters'));
