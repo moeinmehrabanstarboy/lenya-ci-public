@@ -232,6 +232,153 @@ final class PersonalFinanceActionToolProviderTest extends TestCase
             ->count());
     }
 
+    public function test_personal_recurring_reminders_require_owner_approval_and_never_post_ledger_entries(): void
+    {
+        [$owner, $tenant, $workspace, $conversation, $context, $categoryId] = $this->createPersonalContext();
+
+        app(CurrentTenant::class)->set($tenant);
+        app(CurrentWorkspace::class)->set($workspace);
+        $account = app(CreateFinancialAccount::class)->execute($workspace, $owner, [
+            'name' => 'حساب یادآور شخصی',
+            'type' => 'bank',
+            'currency' => 'IRR',
+        ]);
+        app(CurrentWorkspace::class)->set(null);
+        app(CurrentTenant::class)->set(null);
+
+        $modelCatalogKeys = array_column(
+            app(AiExtensionRegistry::class)->toolDefinitions($context),
+            'key',
+        );
+        foreach ([
+            'personal.finance.recurring.create',
+            'personal.finance.recurring.status.update',
+            'personal.finance.recurring.occurrence.review',
+        ] as $key) {
+            $this->assertContains($key, $modelCatalogKeys);
+        }
+
+        $read = app(AiExtensionRegistry::class)->preview('personal.finance.recurring.read', [], $context);
+        $this->assertFalse($read['result']['automatic_posting_enabled']);
+        $this->assertContains(
+            (int) $account->getKey(),
+            array_column($read['result']['available_accounts'], 'selector_id'),
+        );
+        $this->assertContains(
+            (int) $categoryId,
+            array_column($read['result']['available_categories'], 'selector_id'),
+        );
+
+        $ledgerCountBefore = DB::table('ledger_entries')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->count();
+        $ruleCountBefore = DB::table('personal_finance_recurring_rules')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->count();
+        $startDate = now()->addDay()->toDateString();
+        $lifecycle = app(ActionLifecycleService::class);
+
+        $context['request_id'] = (string) Str::uuid();
+        $createPreview = $lifecycle->createForChat('personal.finance.recurring.create', [
+            'title' => 'یادآور هزینه ماهانه',
+            'type' => 'expense',
+            'amount' => '125000.0000',
+            'currency' => 'IRR',
+            'cadence' => 'monthly',
+            'start_date' => $startDate,
+            'timezone' => 'Europe/Berlin',
+            'financial_account_id' => (int) $account->getKey(),
+            'category_id' => (int) $categoryId,
+        ], $context);
+
+        $this->assertSame('pending_approval', $createPreview['status']);
+        $this->assertStringContainsString('یادآور هزینه ماهانه', $createPreview['summary']);
+        $this->assertSame($ruleCountBefore, DB::table('personal_finance_recurring_rules')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->count());
+
+        $createContext = $this->approvalContext($owner, $createPreview['id']);
+        $lifecycle->approve($createPreview['id'], $createPreview['snapshot_hash'], $createContext);
+        $created = $lifecycle->execute($createPreview['id'], $createPreview['snapshot_hash'], $createContext);
+        $this->assertSame('completed', $created->status);
+        $this->assertSame('created', $created->result['status']);
+        $this->assertFalse($created->result['automatic_payment_enabled']);
+        $this->assertFalse($created->result['ledger_entry_created']);
+
+        $rule = DB::table('personal_finance_recurring_rules')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('title', 'یادآور هزینه ماهانه')
+            ->first();
+        $this->assertNotNull($rule);
+        $this->assertSame($startDate, $rule->next_due_date);
+        $this->assertSame('active', $rule->status);
+
+        $ruleRead = app(AiExtensionRegistry::class)->preview('personal.finance.recurring.read', [], [
+            ...$context,
+            'request_id' => (string) Str::uuid(),
+        ]);
+        $selector = collect($ruleRead['result']['rules'])->firstWhere('selector_id', (int) $rule->id);
+        $this->assertNotNull($selector);
+        $this->assertSame(1, (int) $selector['revision']);
+
+        $context['request_id'] = (string) Str::uuid();
+        $pausePreview = $lifecycle->createForChat('personal.finance.recurring.status.update', [
+            'rule_selector_id' => (int) $selector['selector_id'],
+            'expected_revision' => (int) $selector['revision'],
+            'status' => 'paused',
+        ], $context);
+        $pauseContext = $this->approvalContext($owner, $pausePreview['id']);
+        $lifecycle->approve($pausePreview['id'], $pausePreview['snapshot_hash'], $pauseContext);
+        $paused = $lifecycle->execute($pausePreview['id'], $pausePreview['snapshot_hash'], $pauseContext);
+        $this->assertSame('paused', $paused->result['status']);
+
+        $pausedRule = DB::table('personal_finance_recurring_rules')->where('id', $rule->id)->first();
+        $this->assertSame('paused', $pausedRule->status);
+        $this->assertSame(2, (int) $pausedRule->revision);
+
+        $context['request_id'] = (string) Str::uuid();
+        $resumePreview = $lifecycle->createForChat('personal.finance.recurring.status.update', [
+            'rule_selector_id' => (int) $rule->id,
+            'expected_revision' => 2,
+            'status' => 'active',
+        ], $context);
+        $resumeContext = $this->approvalContext($owner, $resumePreview['id']);
+        $lifecycle->approve($resumePreview['id'], $resumePreview['snapshot_hash'], $resumeContext);
+        $resumed = $lifecycle->execute($resumePreview['id'], $resumePreview['snapshot_hash'], $resumeContext);
+        $this->assertSame('active', $resumed->result['status']);
+
+        $context['request_id'] = (string) Str::uuid();
+        $reviewPreview = $lifecycle->createForChat('personal.finance.recurring.occurrence.review', [
+            'rule_selector_id' => (int) $rule->id,
+            'due_date' => $startDate,
+            'action' => 'reviewed',
+        ], $context);
+        $reviewContext = $this->approvalContext($owner, $reviewPreview['id']);
+        $lifecycle->approve($reviewPreview['id'], $reviewPreview['snapshot_hash'], $reviewContext);
+        $reviewed = $lifecycle->execute($reviewPreview['id'], $reviewPreview['snapshot_hash'], $reviewContext);
+        $this->assertSame('reviewed', $reviewed->result['status']);
+        $this->assertFalse($reviewed->result['automatic_payment_enabled']);
+        $this->assertFalse($reviewed->result['ledger_entry_created']);
+        $this->assertDatabaseHas('personal_finance_recurring_occurrences', [
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $workspace->getKey(),
+            'rule_id' => $rule->id,
+            'due_date' => $startDate,
+            'status' => 'reviewed',
+        ]);
+
+        $updatedRule = DB::table('personal_finance_recurring_rules')->where('id', $rule->id)->first();
+        $this->assertNotSame($startDate, $updatedRule->next_due_date);
+        $this->assertSame($ledgerCountBefore, DB::table('ledger_entries')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->count());
+    }
+
     public function test_private_finance_action_definitions_are_not_exposed_in_workspace_or_foreign_owner_context(): void
     {
         [$owner, $tenant, $workspace, $conversation, $context] = $this->createPersonalContext();
