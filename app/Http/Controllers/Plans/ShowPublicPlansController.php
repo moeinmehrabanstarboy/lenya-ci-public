@@ -19,7 +19,7 @@ class ShowPublicPlansController extends Controller
             ->where('is_active', true)
             ->where(function ($query): void {
                 $query->where('is_published', true)
-                    ->orWhere('code', 'enterprise');
+                    ->orWhereIn('code', ['personal', 'enterprise']);
             })
             ->with('entitlements')
             ->orderBy('level')
