@@ -19,7 +19,10 @@ class PublicPlansPageTest extends TestCase
                 ->where('isAuthenticated', false)
                 ->has('plans', 5)
                 ->where('plans.0.code', 'personal')
+                ->where('plans.0.tagline', 'فضای شخصی رایگان، همیشه در دسترس')
+                ->where('plans.0.description', 'فضای شخصی به‌صورت پیش‌فرض پس از ثبت‌نام فعال می‌شود؛ ثبت تراکنش و گردش مالی بدون سقف پلنی و همراه با ۳۰ درخواست اولیه Flame برای حساب، بدون بازنشانی دوره‌ای.')
                 ->where('plans.1.code', 'start')
+                ->where('plans.1.tagline', 'یک فضای کاری کامل برای شروع حرفه‌ای')
                 ->where('plans.1.monthlyPriceAmount', 3_190_000)
                 ->where('plans.1.yearlyPriceAmount', 33_000_000)
                 ->where('plans.1.businessWorkspaceLimit', 1)
@@ -45,4 +48,23 @@ class PublicPlansPageTest extends TestCase
                 ->has('plans.3.workspaceModules', 13)
             );
     }
+
+    public function test_public_plan_page_preserves_valid_admin_customized_marketing_copy(): void
+    {
+        DB::table('plans')
+            ->where('code', 'start')
+            ->update([
+                'tagline' => 'متن اختصاصی مدیر محصول',
+                'description' => 'توضیح سفارشی برای پلن شروع',
+            ]);
+
+        $this->get(route('pricing.index'))
+            ->assertOk()
+            ->assertInertia(fn (Assert $page) => $page
+                ->component('plans/public')
+                ->where('plans.1.tagline', 'متن اختصاصی مدیر محصول')
+                ->where('plans.1.description', 'توضیح سفارشی برای پلن شروع')
+            );
+    }
+
 }
