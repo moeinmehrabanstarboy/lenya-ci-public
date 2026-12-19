@@ -1,0 +1,72 @@
+# Lenya Intelligence Platform — Development Checkpoint
+
+- Repository: moeinmehrabanstarboy/lenya-ci-public
+- Mission branch: feature/lenya-intelligence-platform
+- Base branch: development
+- Base HEAD at branch creation: a14407a2d27e10a62b0741a39b0893875205ca70
+- Protected main observed at start: 0339f608ea3055254128e7008210a1311838a14d (not modified).
+- No merge, rebase, release or Pull Request merge has been performed.
+
+## Architecture verified before implementation
+
+- Backend: Laravel; frontend: Inertia + React/TypeScript.
+- Platform-wide administration uses EnsureGrowthPlatformAdmin and the immutable-ID allowlist configured through GROWTH_PLATFORM_ADMIN_IDS.
+- Platform routes and existing Growth administration are defined in routes/growth.php.
+- Existing acquisition tracking uses growth_tracking_events; it is not repurposed for authenticated product telemetry.
+- Current Tenant and Workspace are exposed through request-scoped CurrentTenant and CurrentWorkspace contexts. Existing middleware checks active memberships in the same Tenant.
+- Existing source-of-truth data includes users, Tenant/Workspace memberships, subscriptions and plans.
+- The development source tree had 2,204 paths and 232 migrations at branch creation.
+
+## Implemented in this milestone
+
+- Created platform_intelligence_events with UUID idempotency, actor/Tenant/Workspace references, schema version, module, source, HMAC session fingerprint and structured JSON properties.
+- Composite Tenant/Workspace foreign key keeps event scope consistent. Deletion nulls scope rather than leaving orphan context.
+- Added authenticated event ingestion. Server derives actor, Tenant, Workspace, session fingerprint and event time. The client cannot assign identities, timestamps or arbitrary properties.
+- Allowed only module.viewed and feature.used event names and a finite module allowlist. Free-form properties, raw session IDs, page URLs, IP, search text and personal content are rejected/not collected.
+- Added authenticated app-shell module visit instrumentation. Public routes and all admin routes are excluded.
+- Added platform-admin-only Intelligence Center with 15 navigable areas.
+- Initial data-backed sections: overview, Customer 360 account/membership view, behavior module-view report, product module-view report, subscription status summary and privacy policy view.
+- Sections without verified source data explicitly report insufficient data: needs, Flame, customer health, opportunities, personalization, feedback and product experiment evaluation.
+- Customer list is bounded to 50 records and masks email local-parts.
+- Added configurable 180-day telemetry retention (minimum 30, maximum 730 days), batch prune command and daily schedule.
+- Added architecture and privacy notes.
+
+## Files changed/added
+
+- Added database/migrations/2026_12_19_000400_create_platform_intelligence_events_table.php
+- Added app/Models/PlatformIntelligenceEvent.php
+- Added app/Http/Controllers/PlatformAdmin/PlatformIntelligenceEventController.php
+- Added app/Http/Controllers/PlatformAdmin/PlatformIntelligenceController.php
+- Added app/Services/PlatformIntelligence/PlatformIntelligenceMetrics.php
+- Added app/Console/Commands/PrunePlatformIntelligenceEvents.php
+- Added config/intelligence.php
+- Added resources/js/pages/admin/intelligence/index.tsx
+- Added resources/css/lenya-intelligence.css
+- Added tests/Feature/PlatformAdmin/PlatformIntelligenceAccessTest.php
+- Added docs/LENYA_INTELLIGENCE_ARCHITECTURE.md
+- Updated routes/growth.php
+- Updated routes/console.php
+- Updated resources/js/layouts/app/app-sidebar-layout.tsx
+- Updated resources/js/layouts/app-layout.tsx
+- Updated resources/js/pages/admin/dashboard.tsx
+- Updated docs/DEVELOPMENT_CHECKPOINT.md
+
+## Validation
+
+- Verified branch creation from the exact development HEAD through GitHub.
+- Verified main remained at the observed SHA during implementation.
+- Source structure, authorization middleware, tenancy contexts, route conventions, model schema and design tokens were inspected.
+- Automated tests, Pint, TypeScript, frontend contracts, production build, migrations, MySQL/SQLite, browser tests and GitHub Actions for the new implementation have not yet been executed/verified in this environment.
+- Do not report the feature complete or test-green until the exact feature-head workflows have finished and failures are resolved.
+
+## Remaining work — required next
+
+1. Review the committed diff and run PHP syntax checks, Pint, PHPUnit, TypeScript, frontend formatter/contracts, production build and migrations.
+2. Fix evidence-backed failures and rerun the exact failing checks.
+3. Add lifecycle events for signup, Workspace creation, checkout/subscription transitions and support outcomes without capturing message bodies.
+4. Instrument structured feature-use and workflow start/completion/failure in representative high-value modules.
+5. Connect real needs/feedback taxonomy, Flame usage aggregates, transparent health cohorts and opportunity scoring.
+6. Connect the subscription funnel to plan comparisons, checkout and immutable subscription/payment ledgers.
+7. Complete experiment evaluation, consent/retention controls, authorized exports and admin audit events.
+8. Add browser/accessibility, Tenant isolation, privacy, performance and exact-commit CI coverage.
+9. Keep all work on this feature branch; do not modify development or main; no merge without explicit authorization.

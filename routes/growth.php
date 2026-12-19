@@ -4,6 +4,8 @@ use App\Http\Controllers\Growth\GrowthCampaignController;
 use App\Http\Controllers\Growth\GrowthContentController;
 use App\Http\Controllers\Growth\GrowthDashboardController;
 use App\Http\Controllers\PlatformAdmin\PlatformAdminDashboardController;
+use App\Http\Controllers\PlatformAdmin\PlatformIntelligenceController;
+use App\Http\Controllers\PlatformAdmin\PlatformIntelligenceEventController;
 use App\Http\Controllers\Growth\GrowthDemoController;
 use App\Http\Controllers\Growth\GrowthExperimentAssignmentController;
 use App\Http\Controllers\Growth\GrowthExperimentController;
@@ -55,10 +57,20 @@ Route::post('/growth/events', GrowthTrackingController::class)
     ->middleware('throttle:90,1')
     ->name('growth.events.store');
 
+// Authenticated product telemetry is deliberately separate from public Growth acquisition tracking.
+Route::post('/intelligence/events', PlatformIntelligenceEventController::class)
+    ->middleware(['auth', 'throttle:90,1'])
+    ->name('intelligence.events.store');
+
 // This global overview is platform-scoped, not tied to the active tenant or workspace.
 Route::get('/admin', PlatformAdminDashboardController::class)
     ->middleware(['auth', EnsureGrowthPlatformAdmin::class, 'throttle:growth-admin'])
     ->name('admin.dashboard');
+
+Route::get('/admin/intelligence/{section?}', PlatformIntelligenceController::class)
+    ->where('section', 'overview|customers|behavior|needs|products|growth|flame|health|opportunities|personalization|feedback|trends|experiments|privacy|reports')
+    ->middleware(['auth', EnsureGrowthPlatformAdmin::class, 'throttle:growth-admin'])
+    ->name('admin.intelligence');
 
 Route::prefix('admin/growth')
     ->name('admin.growth.')

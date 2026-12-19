@@ -1356,3 +1356,14 @@
 - Personal-plan wording now consistently exposes the approved initial 30 Flame requests.
 - These edits have not yet been revalidated by CI. Next: verify this commit's frontend tests/build, fix any remaining exact-HEAD failures, then implement the still-missing per-Tenant plan storage allowance (distinct from the existing 200 MiB server-wide quota). Do not report the project version ready until CI and the WAMP smoke test are complete.
 
+
+
+## Lenya Intelligence Platform — feature branch handoff (2026-12-19)
+
+- Mission work is isolated on feature/lenya-intelligence-platform, created from development HEAD a14407a2d27e10a62b0741a39b0893875205ca70.
+- main was observed at 0339f608ea3055254128e7008210a1311838a14d; development was observed at a14407a2d27e10a62b0741a39b0893875205ca70. Neither branch was changed by this mission.
+- Dedicated continuation notes: docs/LENYA_INTELLIGENCE_CHECKPOINT.md; architecture: docs/LENYA_INTELLIGENCE_ARCHITECTURE.md.
+- First implementation milestone adds a separate product-telemetry event table and authenticated, allowlisted module-view ingestion. It derives actor/Tenant/Workspace/session data server-side, keeps only an HMAC session fingerprint and does not accept free-form user content.
+- A protected Intelligence Center UI and data-backed initial overview, customer/membership, behavior, module-usage, subscription-status and privacy views are being added on the feature branch.
+- Full feature scope is not complete. Needs, Flame analytics, customer-health scoring, growth opportunity scoring, personalization, feedback taxonomy and full subscription funnel still require real structured sources.
+- No tests or CI are claimed as passing until the exact feature-head workflow is reviewed. Continue only on the feature branch and do not merge.
