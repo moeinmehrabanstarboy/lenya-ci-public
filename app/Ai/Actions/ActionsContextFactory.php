@@ -34,7 +34,12 @@ final class ActionsContextFactory
                 ->where('user_id', $actor->getKey())
                 ->first();
 
-            if ($action && str_starts_with((string) $action->tool_key, 'personal.finance.')) {
+            $personalFinancePrivateAction = $action !== null
+                && str_starts_with((string) $action->tool_key, 'personal.finance.');
+            $personalMemoryPrivateAction = $action !== null
+                && str_starts_with((string) $action->tool_key, 'personal.memory.');
+
+            if ($personalFinancePrivateAction || $personalMemoryPrivateAction) {
                 $tenant = $actor->personalTenant()->first();
 
                 if (! $tenant instanceof Tenant || (int) $tenant->personal_owner_id !== (int) $actor->getKey()) {
@@ -64,7 +69,7 @@ final class ActionsContextFactory
                 $this->currentTenant->set($tenant);
                 $this->currentWorkspace->set($workspace);
 
-                return $this->context($actor, $tenant, $workspace, $request, true);
+                return $this->context($actor, $tenant, $workspace, $request, $personalFinancePrivateAction, $personalMemoryPrivateAction);
             }
         }
 
@@ -75,11 +80,18 @@ final class ActionsContextFactory
             throw new AuthorizationException('An authenticated user in the active tenant and workspace is required.');
         }
 
-        return $this->context($actor, $tenant, $workspace, $request, false);
+        return $this->context($actor, $tenant, $workspace, $request, false, false);
     }
 
     /** @return array<string, mixed> */
-    private function context(User $actor, Tenant $tenant, Workspace $workspace, Request $request, bool $personalFinancePrivateAction): array
+    private function context(
+        User $actor,
+        Tenant $tenant,
+        Workspace $workspace,
+        Request $request,
+        bool $personalFinancePrivateAction,
+        bool $personalMemoryPrivateAction,
+    ): array
     {
         $requestId = $request->attributes->get('ai_request_id');
         if (! is_string($requestId) || trim($requestId) === '') {
@@ -93,6 +105,7 @@ final class ActionsContextFactory
             'workspace' => $workspace,
             'request_id' => $requestId,
             'personal_finance_private_action' => $personalFinancePrivateAction,
+            'personal_memory_private_action' => $personalMemoryPrivateAction,
         ];
     }
 }
