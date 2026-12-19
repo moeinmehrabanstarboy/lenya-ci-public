@@ -173,14 +173,14 @@ final class PersonalFinanceActionToolProvider implements ExecutableAiToolProvide
                 'output_schema' => [
                     'type' => 'object',
                     'additionalProperties' => false,
-                    'required' => ['status', 'name', 'account_name', 'target_amount', 'currency', 'target_date'],
+                    'required' => ['status', 'name', 'account_name', 'target_amount', 'currency'],
                     'properties' => [
                         'status' => ['type' => 'string', 'enum' => ['created']],
                         'name' => ['type' => 'string', 'maxLength' => 120],
                         'account_name' => ['type' => 'string', 'maxLength' => 120],
                         'target_amount' => ['type' => 'string', 'maxLength' => 24],
                         'currency' => ['type' => 'string', 'pattern' => '^[A-Z]{3}$'],
-                        'target_date' => ['type' => ['string', 'null'], 'format' => 'date'],
+                        'target_date' => ['type' => 'string', 'format' => 'date'],
                     ],
                 ],
             ],
@@ -428,14 +428,19 @@ final class PersonalFinanceActionToolProvider implements ExecutableAiToolProvide
         $goal = $this->createGoal->execute($workspace, $actor, $arguments);
         $account = $goal->account()->first();
 
-        return [
+        $result = [
             'status' => 'created',
             'name' => mb_substr((string) $goal->name, 0, 120, 'UTF-8'),
             'account_name' => mb_substr((string) ($account?->name ?? ''), 0, 120, 'UTF-8'),
             'target_amount' => (string) $goal->target_amount,
             'currency' => (string) ($account?->currency ?? ''),
-            'target_date' => $goal->target_date?->toDateString(),
         ];
+
+        if ($goal->target_date !== null) {
+            $result['target_date'] = $goal->target_date->toDateString();
+        }
+
+        return $result;
     }
 
     private function requiredName(mixed $value, string $attribute): string
