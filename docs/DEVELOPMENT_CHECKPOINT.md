@@ -1769,3 +1769,16 @@
 - Source test output: “ColorTown source smoke tests passed: 12 districts, 3 characters per stage, 9 paints per level, saved offline progress and no Internet permission.”
 - Main rechecked at `0339f608ea3055254128e7008210a1311838a14d`; unchanged.
 - Next: inspect run `50528244470` until terminal; on success retrieve and verify the APK artifact and checksum. Do not mark the branch APK-ready or report an APK link until the binary has been downloaded and validated.
+
+
+## ColorTown Android APK successfully built and verified — 2026-12-19
+
+- Successful GitHub Actions run: `50528244470`, commit built: `29fe8ab76191e5a4d3d13bbeb2d5d3769d1a7e1c`; conclusion: `success`.
+- All workflow steps succeeded: checkout, Java 17, Android SDK setup, Android 35 platform/build-tools, Gradle 8.9, Node smoke tests, `assembleDebug`, and artifact upload.
+- Node test output: 12 districts, 3 characters per stage, 9 paints per level, saved offline progress and no Internet permission — passed.
+- GitHub Actions artifact: `ColorTown-debug-apk`, ID `17325762856`, available at verification time, retention 30 days.
+- Downloaded `ColorTown-debug.apk` (15,133 bytes). File identification reports Android package (APK) with APK Signing Block; internal ZIP integrity test passes; SHA-256 verified against the workflow-generated checksum: `bc2ca4aa2bd20a71927340147377c2796310e9350ff94f2ba4ea49ac75e9fc70`.
+- APK copied to the user delivery path `/mnt/data/ColorTown-debug.apk` after verification.
+- Current Development parent for this checkpoint update: `4cbfd644b1412632d29b69ab093e4ba7a520defa`; Main remains `0339f608ea3055254128e7008210a1311838a14d`, unchanged.
+- The APK is a debug-signed test build intended for direct installation; it is not a Play Store release. No public Release was published and no merge or PR was performed.
+- Next: install and manually test on a physical Android device; refine original character illustrations and coloring interactions based on feedback. Keep working only on `development`.
