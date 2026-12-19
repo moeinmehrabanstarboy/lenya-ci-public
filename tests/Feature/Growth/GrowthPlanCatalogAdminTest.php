@@ -561,9 +561,8 @@ class GrowthPlanCatalogAdminTest extends TestCase
         foreach ([$tenantOne, $tenantTwo] as $tenant) {
             // Provisioning the next personal tenant changes the active-tenant
             // context; use the explicit tenant id rather than its scoped relation.
-            \App\Models\Subscription::withoutGlobalScopes()
+            DB::table('subscriptions')
                 ->where('tenant_id', $tenant->getKey())
-                ->firstOrFail()
                 ->update([
                     'plan_id' => $enterprise->getKey(),
                     'status' => 'active',
