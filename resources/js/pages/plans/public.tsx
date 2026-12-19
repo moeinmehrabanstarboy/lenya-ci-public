@@ -338,7 +338,7 @@ export default function PublicPlans({
                                                 {isPersonal ? (
                                                     <ul className="space-y-2 text-sm leading-6">
                                                         <li className="flex gap-2"><Check className="mt-1 size-4 shrink-0 text-emerald-600" />یک فضای شخصی مستقل، بدون فضای کاری تجاری</li>
-                                                        <li className="flex gap-2"><Check className="mt-1 size-4 shrink-0 text-emerald-600" />۳۰ درخواست Flame</li>
+                                                        <li className="flex gap-2"><Check className="mt-1 size-4 shrink-0 text-emerald-600" />۳۰ درخواست اولیه Flame برای حساب</li>
                                                         <li className="flex gap-2"><Check className="mt-1 size-4 shrink-0 text-emerald-600" />ثبت تراکنش و گردش مالی شخصی بدون سقف پلنی</li>
                                                         <li className="flex gap-2"><Check className="mt-1 size-4 shrink-0 text-emerald-600" />پشتیبانی برخط</li>
                                                     </ul>
@@ -425,7 +425,7 @@ export default function PublicPlans({
                             <li>• سقف اعضا و شعب برای هر فضای کاری جداگانه محاسبه می‌شود.</li>
                             <li>• «بدون سقف پلنی» به معنی حذف کنترل‌های امنیتی، نرخ درخواست یا محدودیت‌های فنی سامانه نیست.</li>
                             <li>• مبلغ سالانه به‌صورت یک‌جا دریافت می‌شود؛ رقم ماهانه در حالت سالانه فقط برای مقایسه است.</li>
-                            <li>• دوره بازنشانی ۳۰ درخواست Flame در پلن شخصی در این صفحه به‌صورت ماهانه فرض نشده است.</li>
+                            <li>• ۳۰ درخواست Flame پلن شخصی، سهمیه اولیه حساب است و به‌صورت دوره‌ای بازنشانی نمی‌شود.</li>
                         </ul>
                     </section>
 
