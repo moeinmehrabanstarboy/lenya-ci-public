@@ -73,6 +73,7 @@ final class PersonalMemorySearchToolTest extends TestCase
         $this->assertSame('Personal preference', $result['memories'][0]['title']);
         $this->assertGreaterThan(0, $result['memories'][0]['memory_id']);
         $this->assertNotEmpty($result['memories'][0]['updated_at']);
+        $this->assertMatchesRegularExpression('/^[a-f0-9]{64}$/', $result['memories'][0]['revision']);
         $this->assertTrue($result['memories'][0]['content_truncated']);
         $this->assertSame(1000, mb_strlen($result['memories'][0]['content'], 'UTF-8'));
 
