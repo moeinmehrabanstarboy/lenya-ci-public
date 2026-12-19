@@ -145,3 +145,8 @@ Scope:
 - Maintain a dedicated recovery checkpoint under `docs/reservation-booking-wizard/DEVELOPMENT_CHECKPOINT.md` and append accurate progress to the root `docs/DEVELOPMENT_CHECKPOINT.md` after each logical slice.
 
 The owner explicitly authorized integration of `feature/reservation-booking-wizard` into `development` on 2026-12-17. This workstream is now maintained on `development`; use only `development` for all follow-up implementation and fixes. Preserve the source branch as an audit/recovery reference. Never modify `main`, force-push, rewrite history, delete branches, commit secrets or change unrelated workstreams.
+
+
+## Monica user activity calendar — integrated (2026-12-19)
+
+The owner-authorized user activity calendar workstream from `feature/github-style-user-activity` has been reconciled into `development` through PR #169. All follow-up fixes and enhancements now belong on `development`; preserve the source feature branch as audit/recovery history. The integration preserves the latest development dashboard reveal behavior and its CoreWorkspace contract while adding the UserActivity calendar. Keep `main` untouched; no history rewrite or branch deletion.

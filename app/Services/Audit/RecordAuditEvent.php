@@ -5,6 +5,7 @@ namespace App\Services\Audit;
 use App\Models\Tenant;
 use App\Models\User;
 use App\Models\Workspace;
+use App\Services\UserActivity\RecordUserActivityEvent;
 use App\Support\Operations\Decimal;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Support\Facades\DB;
@@ -896,18 +897,41 @@ class RecordAuditEvent
 
         $timestamp = now();
 
-        DB::table('audit_events')->insert([
-            'tenant_id' => $tenant->getKey(),
-            'workspace_id' => $workspace->getKey(),
-            'actor_user_id' => $actor?->getKey(),
-            'event_key' => $eventKey,
-            'subject_type' => $subjectType,
-            'subject_id' => $subjectId,
-            'metadata' => $encodedMetadata,
-            'occurred_at' => $timestamp,
-            'created_at' => $timestamp,
-            'updated_at' => $timestamp,
-        ]);
+        DB::transaction(function () use (
+            $tenant,
+            $workspace,
+            $actor,
+            $eventKey,
+            $subjectType,
+            $subjectId,
+            $encodedMetadata,
+            $timestamp,
+        ): void {
+            $auditEventId = (int) DB::table('audit_events')->insertGetId([
+                'tenant_id' => $tenant->getKey(),
+                'workspace_id' => $workspace->getKey(),
+                'actor_user_id' => $actor?->getKey(),
+                'event_key' => $eventKey,
+                'subject_type' => $subjectType,
+                'subject_id' => $subjectId,
+                'metadata' => $encodedMetadata,
+                'occurred_at' => $timestamp,
+                'created_at' => $timestamp,
+                'updated_at' => $timestamp,
+            ]);
+
+            if ($actor !== null) {
+                app(RecordUserActivityEvent::class)->execute(
+                    $actor,
+                    (int) $tenant->getKey(),
+                    $auditEventId,
+                    $eventKey,
+                    $subjectType,
+                    $subjectId,
+                    $timestamp,
+                );
+            }
+        });
     }
 
     /**

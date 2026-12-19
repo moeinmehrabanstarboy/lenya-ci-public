@@ -1410,3 +1410,13 @@
 - Updated `docs/LOCAL-DEVELOPMENT-HANDOFF.md` with the exact tested candidate, CI evidence, and safe PowerShell sync/install steps. Environment used by CI validates PHP `^8.3`, Node 22; user's previously reported WAMP PHP 8.4.15 / Composer 2.10.3 / Node 24.21 should be checked locally, using Node 22 if exact CI parity is required.
 - Local WAMP/browser smoke test is not possible from this remote GitHub session. Next owner action: run the documented clean-tree-guarded PowerShell sync in `C:\\wamp64\\www\\lenya`, configure a dedicated local MySQL database in `.env`, run only `php artisan migrate --force` (never `migrate:fresh`/ `db:wipe`), then `npm run build` and `php artisan serve --host=127.0.0.1 --port=8000`. After local smoke test, report the actual output for any environment-specific issue.
 - No PR, merge, force push, or action on `main` was performed.
+
+
+## Monica — user activity calendar integrated into development — 2026-12-19
+
+- Owner authorization: explicit request to merge `feature/github-style-user-activity` into `development`.
+- Integration source feature HEAD before reconciliation: `9bd0c4e85a6e895efad2bcd63624c06a728423fd`; development HEAD used as integration base: `ed8c1e52d4dffffed4293c93ff3bad62ffa79143`.
+- Reconciliation preserves the current development dashboard reveal/IntersectionObserver implementation and inserts the already validated `UserActivityCalendar` after the account/subscription summary. The development version of `tests/Frontend/CoreWorkspace/core-workspace.test.mjs` is retained to preserve the newer viewport-reveal contract; the activity-specific frontend contracts remain in their own test file.
+- User Activity scope brought forward: atomically recorded successful audit-backed events, idempotency, tenant-scoped summaries/details, local-timezone snapshots, Persian five-level calendar, streaks, date-range controls and private daily details.
+- Earlier exact activity validation: targeted Oxfmt/activity tests/Vite build succeeded; MySQL 8.4 migrations, Laravel suite and rollback/reapply succeeded; SQLite suite and rollback/reapply succeeded; Composer/npm security audit succeeded. A prior feature-branch all-front-end run had 6 unrelated failures because it was based on an older development snapshot; newer development versions of shared dashboard contracts are retained during reconciliation. Exact integration-head CI is required before claiming the merged tree passes.
+- Follow-up is maintained on `development` only. Preserve the source branch for audit/recovery. `main` remains untouched. Do not force-push, rewrite history or delete branches.

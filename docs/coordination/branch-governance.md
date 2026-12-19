@@ -238,3 +238,8 @@ Scope and boundaries:
 - Maintain `docs/reservation-booking-wizard/DEVELOPMENT_CHECKPOINT.md` and update `docs/DEVELOPMENT_CHECKPOINT.md` on each logical implementation slice.
 
 The owner explicitly authorized integration of `feature/reservation-booking-wizard` into `development` on 2026-12-17. After integration, follow-up implementation and fixes for this workstream must be made only on `development`. The original feature branch is preserved for audit/recovery. Keep `main` untouched; never force-push, rewrite history, delete branches, commit secrets or modify unrelated workstreams.
+
+
+## Monica user activity calendar integration — 2026-12-19
+
+The owner explicitly authorized integration of `feature/github-style-user-activity` into `development`. PR #169 is the integration vehicle. The reconciliation retains the latest development dashboard IntersectionObserver/reveal implementation and CoreWorkspace regression contract, while bringing forward the private audit-backed UserActivity calendar, timezone preference, migration/backfill, API, Persian UI and dedicated tests. After successful merge, the source feature branch remains preserved for audit/recovery and all future work continues only on `development`. `main` is not a target and remains untouched.
