@@ -5,9 +5,11 @@ namespace Tests\Feature\Ai\Actions;
 use App\Ai\Actions\ActionLifecycleService;
 use App\Ai\Actions\ActionsContextFactory;
 use App\Ai\Actions\ActionsServiceProvider;
+use App\Ai\Actions\Providers\PersonalFinancePageReadToolProvider;
 use App\Ai\Actions\Models\AiActionRun;
 use App\Ai\Core\Extensions\AiExtensionRegistry;
 use App\Models\AiConversation;
+use App\Models\FinancialAccount;
 use App\Models\FinancialBudget;
 use App\Models\LedgerEntry;
 use App\Models\PersonalSavingGoal;
@@ -284,6 +286,119 @@ final class PersonalFinanceActionLifecycleTest extends TestCase
             'workspace_id' => $workspace->getKey(),
             'event_key' => 'financial.saving_goal.status_changed',
             'subject_id' => $goal->getKey(),
+        ]);
+    }
+
+    public function test_private_owner_can_create_rename_and_deactivate_personal_accounts_only_after_approval(): void
+    {
+        [$owner, $tenant, $workspace, , $context] = $this->createPrivateOwnerContext();
+
+        $ledgerBefore = LedgerEntry::query()
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->count();
+        $actions = app(ActionLifecycleService::class);
+
+        $create = $actions->createForChat('personal.finance.account.create', [
+            'name' => 'حساب نقدی شخصی',
+            'type' => 'cash',
+            'currency' => 'EUR',
+        ], [...$context, 'request_id' => (string) Str::uuid()]);
+
+        $this->assertSame('pending_approval', $create['status']);
+        $this->assertSame(0, FinancialAccount::query()
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->count());
+
+        $createApproval = $this->ownerActionContext($owner, $create['id']);
+        $actions->approve($create['id'], $create['snapshot_hash'], $createApproval);
+        $created = $actions->execute($create['id'], $create['snapshot_hash'], $createApproval);
+
+        $this->assertSame('completed', $created->status);
+        $this->assertSame('created', $created->result['status']);
+        $this->assertSame('EUR', $created->result['currency']);
+
+        $account = FinancialAccount::query()
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('name', 'حساب نقدی شخصی')
+            ->firstOrFail();
+
+        $this->assertNull($account->branch_id);
+        $this->assertNull($account->institution_name);
+        $this->assertNull($account->reference_hint);
+
+        $accountsRead = app(PersonalFinancePageReadToolProvider::class)->preview(
+            'personal.finance.accounts.read',
+            [],
+            $context,
+        );
+        $accountItem = collect($accountsRead['items'])->firstWhere('selector_id', (int) $account->getKey());
+
+        $this->assertNotNull($accountItem);
+        $this->assertSame($account->revisionFingerprint(), $accountItem['expected_revision']);
+        $this->assertArrayNotHasKey('institution_name', $accountItem);
+        $this->assertArrayNotHasKey('reference_hint', $accountItem);
+
+        $update = $actions->createForChat('personal.finance.account.update', [
+            'account_selector_id' => (int) $account->getKey(),
+            'expected_revision' => $accountItem['expected_revision'],
+            'name' => 'حساب روزمره شخصی',
+        ], [...$context, 'request_id' => (string) Str::uuid()]);
+
+        $this->assertSame('pending_approval', $update['status']);
+        $this->assertSame('حساب نقدی شخصی', $account->fresh()->name);
+
+        $updateApproval = $this->ownerActionContext($owner, $update['id']);
+        $actions->approve($update['id'], $update['snapshot_hash'], $updateApproval);
+        $updated = $actions->execute($update['id'], $update['snapshot_hash'], $updateApproval);
+
+        $this->assertSame('completed', $updated->status);
+        $this->assertSame('حساب روزمره شخصی', $updated->result['name']);
+        $account->refresh();
+        $this->assertSame('cash', $account->type);
+        $this->assertSame('EUR', $account->currency);
+
+        $status = $actions->createForChat('personal.finance.account.status.update', [
+            'account_selector_id' => (int) $account->getKey(),
+            'expected_revision' => $account->revisionFingerprint(),
+            'is_active' => false,
+        ], [...$context, 'request_id' => (string) Str::uuid()]);
+
+        $this->assertSame('pending_approval', $status['status']);
+        $this->assertTrue($account->fresh()->is_active);
+
+        $statusApproval = $this->ownerActionContext($owner, $status['id']);
+        $actions->approve($status['id'], $status['snapshot_hash'], $statusApproval);
+        $deactivated = $actions->execute($status['id'], $status['snapshot_hash'], $statusApproval);
+
+        $this->assertSame('completed', $deactivated->status);
+        $this->assertSame('inactive', $deactivated->result['status']);
+        $this->assertFalse($account->fresh()->is_active);
+
+        $this->assertSame($ledgerBefore, LedgerEntry::query()
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->count());
+
+        $this->assertDatabaseHas('audit_events', [
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $workspace->getKey(),
+            'event_key' => 'financial.account.created',
+            'subject_id' => $account->getKey(),
+        ]);
+        $this->assertDatabaseHas('audit_events', [
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $workspace->getKey(),
+            'event_key' => 'financial.account.updated',
+            'subject_id' => $account->getKey(),
+        ]);
+        $this->assertDatabaseHas('audit_events', [
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $workspace->getKey(),
+            'event_key' => 'financial.account.status_changed',
+            'subject_id' => $account->getKey(),
         ]);
     }
 
