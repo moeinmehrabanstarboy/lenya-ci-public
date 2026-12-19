@@ -2,6 +2,7 @@
 
 namespace App\Support\IndustryPacks;
 
+use App\Support\Workspaces\WorkspacePermission;
 use App\Support\Workspaces\WorkspacePermissionCatalog;
 use InvalidArgumentException;
 
@@ -192,7 +193,7 @@ final class IndustryPackContributionCatalog
 
     /**
      * @param  list<string>  $modules
-     * @return array{routes:list<string>,navigation:list<string>,permissions:list<string>,roles:list<string>,reports:list<string>}
+     * @return array{routes:list<string>,navigation:list<string>,permissions:list<string>,roles:list<string>,role_permissions:array<string,list<string>>,reports:list<string>}
      */
     public static function forModules(array $modules): array
     {
@@ -227,9 +228,21 @@ final class IndustryPackContributionCatalog
             $contributions[$key] = array_values(array_unique($values));
         }
 
+        $roles = ['owner', 'admin', 'manager', 'member'];
+        $builtInPermissions = app(WorkspacePermission::class)->builtinRolePermissions();
+        $rolePermissions = [];
+
+        foreach ($roles as $role) {
+            $rolePermissions[$role] = array_values(array_intersect(
+                $contributions['permissions'],
+                $builtInPermissions[$role] ?? [],
+            ));
+        }
+
         return [
             ...$contributions,
-            'roles' => ['owner', 'admin', 'manager', 'member'],
+            'roles' => $roles,
+            'role_permissions' => $rolePermissions,
         ];
     }
 
@@ -264,6 +277,16 @@ final class IndustryPackContributionCatalog
                     "Industry pack manifest contributions in [{$field}] do not match the server-owned catalogue."
                 );
             }
+        }
+
+        $actualRolePermissions = $manifest['role_permissions'] ?? null;
+
+        if (! is_array($actualRolePermissions)
+            || array_keys($actualRolePermissions) !== array_keys($expected['role_permissions'])
+            || $actualRolePermissions !== $expected['role_permissions']) {
+            throw new InvalidArgumentException(
+                'Industry pack role permissions do not match the server-owned Workspace role matrix.'
+            );
         }
     }
 }

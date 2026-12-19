@@ -201,6 +201,29 @@ final class IndustryPackRegistryTest extends TestCase
     }
 
     #[Test]
+    public function manifest_publishes_role_specific_permissions_from_the_existing_workspace_policy(): void
+    {
+        $manifest = app(IndustryPackRegistry::class)
+            ->forProfile('commercial.retail')
+            ->toArray();
+
+        $this->assertSame($manifest['roles'], array_keys($manifest['role_permissions']));
+        $this->assertSame($manifest['permissions'], $manifest['role_permissions']['owner']);
+        $this->assertSame($manifest['permissions'], $manifest['role_permissions']['admin']);
+        $this->assertContains('store.manage', $manifest['role_permissions']['manager']);
+        $this->assertContains('store.view', $manifest['role_permissions']['member']);
+        $this->assertNotContains('store.manage', $manifest['role_permissions']['member']);
+
+        foreach ($manifest['role_permissions'] as $role => $permissions) {
+            $this->assertSame(
+                [],
+                array_values(array_diff($permissions, $manifest['permissions'])),
+                "Role [{$role}] cannot receive permissions outside this pack.",
+            );
+        }
+    }
+
+    #[Test]
     public function every_manifest_route_contribution_resolves_to_an_existing_named_route(): void
     {
         $routeNames = collect(app(IndustryPackRegistry::class)->all())

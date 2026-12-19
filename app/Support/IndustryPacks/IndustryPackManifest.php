@@ -25,6 +25,7 @@ final readonly class IndustryPackManifest implements JsonSerializable
         'dashboard',
         'permissions',
         'roles',
+        'role_permissions',
         'reports',
         'settings_schema',
         'onboarding_guide',

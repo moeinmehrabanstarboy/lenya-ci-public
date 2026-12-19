@@ -43,6 +43,16 @@ final class WorkspacePermission
         ],
     ];
 
+    /**
+     * Expose the existing built-in role grants to declarative product metadata.
+     *
+     * @return array<string, list<string>>
+     */
+    public function builtinRolePermissions(): array
+    {
+        return self::ROLE_PERMISSIONS;
+    }
+
     public function allows(?string $role, string $permission, ?int $workspaceId = null): bool
     {
         return in_array($permission, $this->permissionsFor($role, $workspaceId), true);

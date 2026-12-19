@@ -27,6 +27,7 @@ type Props = {
         navigation: string[];
         permissions: string[];
         roles: string[];
+        rolePermissions: Record<string, string[]>;
         reports: string[];
         minPlatformVersion: string;
         platformCompatible: boolean;
@@ -65,6 +66,13 @@ type Props = {
         actor: string;
     }[];
     canManage: boolean;
+};
+
+const roleLabel: Record<string, string> = {
+    owner: 'مالک',
+    admin: 'مدیر',
+    manager: 'مدیر عملیاتی',
+    member: 'عضو',
 };
 
 const statusLabel: Record<string, string> = {
@@ -497,6 +505,41 @@ export default function WorkspaceIndustryPackIndex({
                                 )}
                             </div>
                         ))}
+                    </div>
+                </OrganizationSection>
+
+                <OrganizationSection
+                    title="ماتریس دسترسی نقش‌ها"
+                    description="مجوزهای هر نقش از سیاست دسترسی داخلی Lenya خوانده شده و فقط قابلیت‌های همین بسته را نمایش می‌دهد."
+                >
+                    <div className="grid gap-3 sm:grid-cols-2">
+                        {pack.roles.map((role) => {
+                            const rolePermissions = pack.rolePermissions[role] ?? [];
+
+                            return (
+                                <section key={role} className="min-w-0 rounded-lg border p-3">
+                                    <h3 className="text-sm font-semibold">
+                                        {roleLabel[role] ?? role}
+                                    </h3>
+                                    {rolePermissions.length === 0 ? (
+                                        <p className="mt-2 text-xs text-muted-foreground">
+                                            برای این بسته مجوزی ثبت نشده است.
+                                        </p>
+                                    ) : (
+                                        <div className="mt-2 flex flex-wrap gap-2">
+                                            {rolePermissions.map((permission) => (
+                                                <span
+                                                    key={permission}
+                                                    className="max-w-full break-all rounded-md border bg-muted/30 px-2 py-1 text-xs"
+                                                >
+                                                    {permission}
+                                                </span>
+                                            ))}
+                                        </div>
+                                    )}
+                                </section>
+                            );
+                        })}
                     </div>
                 </OrganizationSection>
 

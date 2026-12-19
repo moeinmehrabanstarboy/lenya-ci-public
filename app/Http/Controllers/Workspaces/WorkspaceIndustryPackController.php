@@ -130,6 +130,7 @@ final class WorkspaceIndustryPackController extends Controller
                 'navigation' => $manifest->toArray()['navigation'],
                 'permissions' => $manifest->toArray()['permissions'],
                 'roles' => $manifest->toArray()['roles'],
+                'rolePermissions' => $manifest->toArray()['role_permissions'],
                 'reports' => $manifest->toArray()['reports'],
                 'minPlatformVersion' => $manifest->toArray()['min_platform_version'],
                 'compatibility' => $manifest->toArray()['status'] === 'compatibility',
