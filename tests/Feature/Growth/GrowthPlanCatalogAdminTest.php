@@ -603,7 +603,7 @@ class GrowthPlanCatalogAdminTest extends TestCase
         );
         $this->assertSame(
             10 * 1024 * 1024 * 1024,
-            app(\App\Services\Storage\TenantStorageQuotaService::class)
+            app(TenantStorageQuotaService::class)
                 ->snapshot((int) $tenantTwo->getKey())['limitBytes'],
         );
 
