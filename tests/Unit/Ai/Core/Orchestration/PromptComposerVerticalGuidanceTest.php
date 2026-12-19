@@ -87,5 +87,11 @@ final class PromptComposerVerticalGuidanceTest extends TestCase
         self::assertStringContainsString('optional conversion-cost summary is available only when the domain service confirms finance.view', $system);
         self::assertStringContainsString('never describe aggregate center capacity as an order completion guarantee', $system);
         self::assertStringContainsString('direct costs, planned/actual conversion amounts and WIP quantity/unit-cost/value breakdowns', $system);
+        self::assertStringContainsString('workspace.payroll.employees.read', $system);
+        self::assertStringContainsString('workspace.payroll.employee.details.read', $system);
+        self::assertStringContainsString('payroll.compensation.view', $system);
+        self::assertStringContainsString('Contact details and birth date appear only with payroll.manage', $system);
+        self::assertStringContainsString('a full national identity number, internal database IDs, payroll calculation snapshots and journal links are never returned', $system);
+        self::assertStringContainsString('Every employee and contract read is rechecked against the active Tenant, Workspace and exact PayrollAuthorization branch scope', $system);
     }
 }
