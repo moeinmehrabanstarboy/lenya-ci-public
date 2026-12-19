@@ -8,6 +8,7 @@ use App\Models\SubscriptionEvent;
 use App\Models\Workspace;
 use App\Services\Payments\VandarDirectDebitService;
 use App\Services\Subscriptions\EntitlementService;
+use App\Services\Storage\TenantStorageQuotaService;
 use App\Support\Plans\PlanPresentation;
 use App\Support\Tenancy\CurrentTenant;
 use App\Support\Workspaces\WorkspaceProfileCatalog;
@@ -22,6 +23,7 @@ class ShowPlansController extends Controller
         CurrentTenant $currentTenant,
         EntitlementService $entitlements,
         VandarDirectDebitService $vandarDirectDebit,
+        TenantStorageQuotaService $storageQuota,
     ): Response {
         $tenant = $currentTenant->require();
         $snapshot = $entitlements->snapshotForTenant($tenant);
@@ -79,6 +81,8 @@ class ShowPlansController extends Controller
             'exceeded' => false,
         ];
 
+        $storageSnapshot = $storageQuota->snapshot((int) $tenant->getKey());
+
         $currentSubscription = [
             'status' => $subscriptionSnapshot['status'] ?? null,
             'isEffective' => (bool) ($subscriptionSnapshot['is_effective'] ?? false),
@@ -97,6 +101,7 @@ class ShowPlansController extends Controller
                 'remaining' => $businessWorkspaceQuota['remaining'],
                 'exceeded' => (bool) $businessWorkspaceQuota['exceeded'],
             ],
+            'storage' => $storageSnapshot,
         ];
 
         $subscriptionRecord = $tenant->subscription()->first();
@@ -243,6 +248,7 @@ class ShowPlansController extends Controller
                 $directDebitEnabled,
                 $currentPlan,
                 $entitlements,
+                $storageQuota,
             ): array {
                 $presentation = PlanPresentation::resolve($plan);
                 $quotas = $quotaDefinitions->get($plan->getKey(), collect())->keyBy('quota_key');
@@ -310,6 +316,7 @@ class ShowPlansController extends Controller
                     'branchLimit' => $quotas->has('workspace_branches')
                         ? (int) $quotas->get('workspace_branches')->quota_limit
                         : null,
+                    'storageLimitBytes' => $storageQuota->quotaBytesForPlan($plan),
                 ];
             })
             ->values();

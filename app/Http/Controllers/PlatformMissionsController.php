@@ -8,6 +8,8 @@ use App\Models\UserPointsLedger;
 use App\Services\PlatformMissions\MissionSubmissionService;
 use App\Services\PlatformMissions\PointsLedgerService;
 use App\Services\PlatformMissions\RewardRedemptionService;
+use App\Services\Storage\TenantStorageQuotaService;
+use App\Services\Tenancy\ProvisionPersonalTenant;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
@@ -148,7 +150,13 @@ final class PlatformMissionsController extends Controller
         };
     }
 
-    public function submit(Request $request, PlatformMission $mission, MissionSubmissionService $service): RedirectResponse
+    public function submit(
+        Request $request,
+        PlatformMission $mission,
+        MissionSubmissionService $service,
+        TenantStorageQuotaService $storageQuota,
+        ProvisionPersonalTenant $personalTenants,
+    ): RedirectResponse
     {
         $file = $request->file('evidence_file');
         $acceptedEvidenceTypes = data_get($mission->requirements, 'evidence_types', ['image', 'video', 'document', 'text']);
@@ -186,6 +194,10 @@ final class PlatformMissionsController extends Controller
             ],
             'evidence_consent' => ['sometimes', 'accepted'],
         ]);
+        $tenant = $personalTenants->execute($request->user());
+        $personalWorkspace = $tenant->personalWorkspace()->firstOrFail();
+        $reservationId = null;
+        $encryptedSize = null;
         $evidence = null;
         $hasEvidence = $file !== null || filled($data['evidence_text'] ?? null);
         if ($hasEvidence && ! ($data['evidence_consent'] ?? false)) {
@@ -193,10 +205,47 @@ final class PlatformMissionsController extends Controller
         }
 
         if ($file) {
-            $path = 'platform-missions/evidence/'.Str::uuid().'.enc';
-            $encryptedContent = Crypt::encryptString($file->getContent());
+            $path = 'platform-missions/evidence/'.$tenant->getKey().'/'.$personalWorkspace->getKey().'/'.Str::uuid().'.enc';
+            $temporaryPath = $file->getRealPath();
+            if (! is_string($temporaryPath) || ! is_file($temporaryPath) || ! is_readable($temporaryPath)) {
+                throw ValidationException::withMessages([
+                    'evidence_file' => 'فایل مدرک بارگذاری‌شده قابل خواندن نیست.',
+                ]);
+            }
+
+            $rawEvidence = file_get_contents($temporaryPath);
+            if (! is_string($rawEvidence) || $rawEvidence === '') {
+                throw ValidationException::withMessages([
+                    'evidence_file' => 'خواندن محتوای فایل مدرک ناموفق بود.',
+                ]);
+            }
+
+            $encryptedContent = Crypt::encryptString($rawEvidence);
+            $encryptedSize = strlen($encryptedContent);
+            unset($rawEvidence);
+            $reservationId = $storageQuota->reserve(
+                (int) $tenant->getKey(),
+                (int) $personalWorkspace->getKey(),
+                (int) $request->user()->getKey(),
+                'local',
+                $path,
+                $encryptedSize,
+            );
+
             if (! Storage::disk('local')->put($path, $encryptedContent)) {
+                $storageQuota->releaseReservation($reservationId);
                 throw ValidationException::withMessages(['evidence_file' => 'ذخیره امن مدرک انجام نشد؛ دوباره تلاش کنید.']);
+            }
+
+            try {
+                $storedSize = (int) Storage::disk('local')->size($path);
+                if ($storedSize < 1 || $storedSize !== $encryptedSize) {
+                    throw ValidationException::withMessages(['evidence_file' => 'اندازه مدرک ذخیره‌شده قابل تأیید نیست.']);
+                }
+            } catch (\Throwable $exception) {
+                Storage::disk('local')->delete($path);
+                $storageQuota->releaseReservation($reservationId);
+                throw $exception;
             }
 
             $evidence = [
@@ -214,10 +263,16 @@ final class PlatformMissionsController extends Controller
                 $data['evidence_text'] ?? null,
                 $evidence,
                 (bool) ($data['evidence_consent'] ?? false),
+                (int) $tenant->getKey(),
+                $reservationId,
+                $encryptedSize,
             );
         } catch (\Throwable $exception) {
             if ($evidence !== null) {
                 Storage::disk('local')->delete($evidence['path']);
+            }
+            if ($reservationId !== null) {
+                $storageQuota->releaseReservation($reservationId);
             }
             throw $exception;
         }

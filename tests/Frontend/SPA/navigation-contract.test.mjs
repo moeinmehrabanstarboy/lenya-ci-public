@@ -145,7 +145,7 @@ void test('route transitions provide feedback without remounting the shared app 
     assert.match(appContent, /router\.on\('finish'/);
     assert.match(appContent, /router\.on\(\s*'navigate'/);
     assert.match(appContent, /pendingVisit\.current/);
-    assert.match(appContent, /destination\.pathname === currentPath/);
+    assert.match(appContent, /destination\.pathname === context\.currentPath/);
     assert.match(appContent, /component\.startsWith\('ai\/'\)/);
     assert.ok(appContent.includes("destination.pathname === '/ai'"));
     assert.ok(appContent.includes("destination.pathname.startsWith('/ai/')"));
@@ -157,8 +157,9 @@ void test('route transitions provide feedback without remounting the shared app 
     assert.match(appContent, /previous\.component\.startsWith\('ai\/'\)/);
     assert.match(appContent, /setPageEntering\(true\)/);
     assert.match(appContent, /PAGE_ENTER_DURATION_MS = 2100/);
-    assert.ok(
-        appContent.includes('setPageEntering(false), PAGE_ENTER_DURATION_MS'),
+    assert.match(
+        appContent,
+        /setPageEntering\(false\)[\s\S]{0,80}PAGE_ENTER_DURATION_MS/,
     );
     assert.match(appContent, /animatePageElements\(mainContent\)/);
     assert.match(appContent, /requestAnimationFrame/);
@@ -181,7 +182,7 @@ void test('route transitions provide feedback without remounting the shared app 
         routeTransitionStyles,
         /\.lenya-route-progress\[data-active='true'\]/,
     );
-    assert.match(routeTransitionStyles, /2\.2s/);
+    assert.match(routeTransitionStyles, /2\.6s/);
     assert.match(pageMotion, /getBoundingClientRect\(\)/);
     assert.match(pageMotion, /ROW_STAGGER_MS/);
     assert.match(pageMotion, /COLUMN_STAGGER_MS/);

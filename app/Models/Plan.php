@@ -4,10 +4,22 @@ namespace App\Models;
 
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Schema;
 use Illuminate\Validation\ValidationException;
 
 class Plan extends Model
 {
+    private const DEFAULT_STORAGE_QUOTAS = [
+        'personal' => 200 * 1024 * 1024,
+        'start' => 300 * 1024 * 1024,
+        'growth_3' => 500 * 1024 * 1024,
+        'professional' => 1024 * 1024 * 1024,
+        'enterprise' => null,
+        'business' => 300 * 1024 * 1024,
+        'growth' => 500 * 1024 * 1024,
+    ];
+
     protected $fillable = [
         'code',
         'name',
@@ -41,6 +53,20 @@ class Plan extends Model
 
     protected static function booted(): void
     {
+        static::created(function (Plan $plan): void {
+            if (! Schema::hasTable('plan_storage_quotas')
+                || ! array_key_exists($plan->code, self::DEFAULT_STORAGE_QUOTAS)) {
+                return;
+            }
+
+            DB::table('plan_storage_quotas')->insertOrIgnore([
+                'plan_id' => (int) $plan->getKey(),
+                'quota_bytes' => self::DEFAULT_STORAGE_QUOTAS[$plan->code],
+                'created_at' => now(),
+                'updated_at' => now(),
+            ]);
+        });
+
         static::updating(function (Plan $plan): void {
             $planId = (int) $plan->getKey();
             $semanticFields = [

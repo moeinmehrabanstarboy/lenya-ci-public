@@ -147,15 +147,6 @@ Scope:
 The owner explicitly authorized integration of `feature/reservation-booking-wizard` into `development` on 2026-12-17. This workstream is now maintained on `development`; use only `development` for all follow-up implementation and fixes. Preserve the source branch as an audit/recovery reference. Never modify `main`, force-push, rewrite history, delete branches, commit secrets or change unrelated workstreams.
 
 
-## Owner-assigned Monica user activity calendar workstream (2026-12-18)
+## Monica user activity calendar — integrated (2026-12-19)
 
-The project owner explicitly assigned Monica to implement the authenticated user's real activity history and GitHub-inspired contribution calendar on the exact branch `feature/github-style-user-activity`, created from the verified `development` HEAD `a14407a2d27e10a62b0741a39b0893875205ca70`. This is a narrow exception to the general freeze of new `feature/*` branches and applies only to this user-activity scope.
-
-Scope and boundaries:
-- Record successful, meaningful, user-attributed domain actions through the existing append-only audit event pipeline; never count page views, sign-ins, failed requests, cron jobs, or system-only events as activity.
-- Build a private, user-scoped activity calendar, period summaries, streak calculations and selected-day details; preserve Tenant/Workspace authorization and do not expose financial/personally sensitive payloads.
-- Preserve the existing Laravel, Inertia, TypeScript, RTL, Persian locale and design-token architecture. Do not copy GitHub's private DOM/classes or add unnecessary dependencies.
-- Keep event capture atomic and idempotent; store timezone snapshots so later timezone changes do not rewrite historic local activity dates.
-- Maintain `docs/DEVELOPMENT_CHECKPOINT.md` as the durable recovery record. Tests and their actual results must be recorded before completion.
-
-Keep all work on `feature/github-style-user-activity`. Do not commit directly to `development` or `main`; any integration requires a reviewed PR into `development` and separate explicit owner approval. Do not open or merge a PR unless explicitly requested. Preserve all existing branch histories. Never force-push, rewrite history, delete branches, commit secrets or modify unrelated workstreams.
+The owner-authorized user activity calendar workstream from `feature/github-style-user-activity` has been reconciled into `development` through PR #169. All follow-up fixes and enhancements now belong on `development`; preserve the source feature branch as audit/recovery history. The integration preserves the latest development dashboard reveal behavior and its CoreWorkspace contract while adding the UserActivity calendar. Keep `main` untouched; no history rewrite or branch deletion.

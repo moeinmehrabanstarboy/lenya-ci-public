@@ -26,6 +26,7 @@ type Plan = {
     businessWorkspaceLimit: number | null;
     memberLimit: number | null;
     branchLimit: number | null;
+    storageLimitBytes: number | null;
 };
 
 type Props = {
@@ -35,6 +36,24 @@ type Props = {
 };
 
 type BillingInterval = 'month' | 'year';
+
+function formatStorageQuota(bytes: number | null, code: string): string {
+    if (code === 'enterprise') return 'توافقی';
+    if (bytes === null) return 'پیکربندی‌نشده';
+    if (bytes >= 1024 * 1024 * 1024) {
+        return (
+            new Intl.NumberFormat('fa-IR', { maximumFractionDigits: 1 }).format(
+                bytes / (1024 * 1024 * 1024),
+            ) + ' گیگابایت'
+        );
+    }
+
+    return (
+        new Intl.NumberFormat('fa-IR').format(
+            Math.round(bytes / (1024 * 1024)),
+        ) + ' مگابایت'
+    );
+}
 
 function formatPrice(amount: number | null, currency: string): string {
     if (amount === null) return 'قیمت توافقی';
@@ -173,6 +192,11 @@ export default function PublicPlans({
                       ? 'توافقی'
                       : (plan.branchLimit ?? 0).toLocaleString('fa-IR') +
                         ' شعبه',
+        },
+        {
+            label: 'فضای ذخیره‌سازی مشترک حساب',
+            value: (plan) =>
+                formatStorageQuota(plan.storageLimitBytes, plan.code),
         },
         {
             label: 'تمام نقش‌ها و سطوح دسترسی',
@@ -706,6 +730,11 @@ export default function PublicPlans({
                                                         </li>
                                                         <li className="flex gap-2">
                                                             <Check className="mt-1 size-4 shrink-0 text-emerald-600" />
+                                                            ۲۰۰ مگابایت فضای
+                                                            ذخیره‌سازی فایل
+                                                        </li>
+                                                        <li className="flex gap-2">
+                                                            <Check className="mt-1 size-4 shrink-0 text-emerald-600" />
                                                             ۳۰ درخواست اولیه
                                                             Flame برای حساب
                                                         </li>
@@ -734,7 +763,11 @@ export default function PublicPlans({
                                                         </li>
                                                         <li className="flex gap-2">
                                                             <Check className="mt-1 size-4 shrink-0 text-primary" />
-                                                            ظرفیت ذخیره‌سازی و
+                                                            {formatStorageQuota(
+                                                                plan.storageLimitBytes,
+                                                                plan.code,
+                                                            )}{' '}
+                                                            فضای ذخیره‌سازی و
                                                             خدمات توافقی
                                                         </li>
                                                         <li className="flex gap-2">
@@ -767,6 +800,14 @@ export default function PublicPlans({
                                                                 'fa-IR',
                                                             )}{' '}
                                                             شعبه در هر فضای کاری
+                                                        </li>
+                                                        <li className="flex gap-2">
+                                                            <Check className="mt-1 size-4 shrink-0 text-primary" />
+                                                            {formatStorageQuota(
+                                                                plan.storageLimitBytes,
+                                                                plan.code,
+                                                            )}{' '}
+                                                            فضای ذخیره‌سازی فایل
                                                         </li>
                                                         <li className="flex gap-2">
                                                             <Check className="mt-1 size-4 shrink-0 text-primary" />

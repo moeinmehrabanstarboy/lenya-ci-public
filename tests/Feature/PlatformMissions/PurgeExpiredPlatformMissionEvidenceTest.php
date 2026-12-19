@@ -5,6 +5,8 @@ namespace Tests\Feature\PlatformMissions;
 use App\Models\PlatformMission;
 use App\Models\User;
 use App\Models\UserMissionProgress;
+use App\Services\Tenancy\ProvisionPersonalTenant;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Crypt;
 use Illuminate\Support\Facades\Storage;
@@ -32,6 +34,8 @@ class PurgeExpiredPlatformMissionEvidenceTest extends TestCase
             'status' => PlatformMission::STATUS_ACTIVE,
         ]);
 
+        $tenant = app(ProvisionPersonalTenant::class)->execute($user);
+        $workspace = $tenant->personalWorkspace()->firstOrFail();
         $path = 'platform-missions/evidence/private-test.enc';
         Storage::disk('local')->put($path, Crypt::encryptString('private evidence'));
 
@@ -53,10 +57,45 @@ class PurgeExpiredPlatformMissionEvidenceTest extends TestCase
             'submitted_at' => now()->subDays(2),
         ]);
 
+        DB::table('tenant_storage_files')->insert([
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $workspace->getKey(),
+            'created_by' => $user->getKey(),
+            'source_type' => 'mission_evidence',
+            'source_id' => $progress->getKey(),
+            'disk' => 'local',
+            'path' => $path,
+            'size_bytes' => Storage::disk('local')->size($path),
+            'status' => 'stored',
+            'created_at' => now(),
+            'updated_at' => now(),
+        ]);
+
+        $orphanedReplacementPath = 'platform-missions/evidence/old-replacement.enc';
+        Storage::disk('local')->put($orphanedReplacementPath, Crypt::encryptString('previous evidence'));
+        DB::table('tenant_storage_files')->insert([
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $workspace->getKey(),
+            'created_by' => $user->getKey(),
+            'source_type' => 'mission_evidence',
+            'source_id' => $progress->getKey(),
+            'disk' => 'local',
+            'path' => $orphanedReplacementPath,
+            'size_bytes' => Storage::disk('local')->size($orphanedReplacementPath),
+            'status' => 'stored',
+            'created_at' => now(),
+            'updated_at' => now(),
+        ]);
+
         $this->artisan('platform-missions:purge-expired-evidence --limit=50')
             ->assertExitCode(0);
 
         $this->assertFalse(Storage::disk('local')->exists($path));
+        $this->assertFalse(Storage::disk('local')->exists($orphanedReplacementPath));
+        $this->assertDatabaseMissing('tenant_storage_files', [
+            'source_type' => 'mission_evidence',
+            'source_id' => $progress->getKey(),
+        ]);
         $this->assertNull($progress->fresh()->evidence_path);
         $this->assertNull($progress->fresh()->evidence_original_name);
         $this->assertNull($progress->fresh()->evidence_text);

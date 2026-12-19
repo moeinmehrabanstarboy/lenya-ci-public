@@ -19,7 +19,7 @@ async function openFixture(name, viewport = { width: 1365, height: 900 }) {
     page.on('pageerror', (error) => pageErrors.push(error.message));
     await page.goto(fixtureUrl + '?page=' + name);
     try {
-        await page.locator('#app main').first().waitFor({
+        await page.locator('#app > *').first().waitFor({
             state: 'visible',
             timeout: 15000,
         });

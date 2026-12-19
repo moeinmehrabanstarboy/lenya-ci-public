@@ -34,6 +34,7 @@ type Plan = {
     businessWorkspaceLimit: number | null;
     memberLimit: number | null;
     branchLimit: number | null;
+    storageLimitBytes: number | null;
 };
 
 type VandarBank = {
@@ -58,6 +59,14 @@ type CurrentSubscription = {
     endsAt: string | null;
     cancelAtPeriodEnd: boolean;
     plan: { code: string; name: string; tagline: string | null } | null;
+    storage: {
+        planCode: string | null;
+        limitBytes: number | null;
+        usedBytes: number;
+        remainingBytes: number | null;
+        percentUsed: number | null;
+        configured: boolean;
+    };
     businessWorkspaceQuota: {
         mode: 'none' | 'limited' | 'multi';
         limit: number | null;
@@ -103,6 +112,22 @@ type Props = {
     directDebitEnabled: boolean;
     directDebitBanks: VandarBank[];
 };
+
+function formatStorageBytes(bytes: number): string {
+    if (bytes >= 1024 * 1024 * 1024) {
+        return (
+            new Intl.NumberFormat('fa-IR', { maximumFractionDigits: 1 }).format(
+                bytes / (1024 * 1024 * 1024),
+            ) + ' گیگابایت'
+        );
+    }
+
+    return (
+        new Intl.NumberFormat('fa-IR', { maximumFractionDigits: 0 }).format(
+            bytes / (1024 * 1024),
+        ) + ' مگابایت'
+    );
+}
 
 function formatPlanPrice(amount: number | null, currency: string): string {
     if (amount === null) return 'قیمت به‌زودی اعلام می‌شود';
@@ -354,7 +379,7 @@ export default function PlansIndex({
                 </header>
 
                 <section
-                    className="grid gap-4 lg:grid-cols-[minmax(0,1.05fr)_minmax(0,1fr)]"
+                    className="grid gap-4 lg:grid-cols-2 xl:grid-cols-3"
                     aria-label="وضعیت اشتراک و مصرف ظرفیت"
                 >
                     <Card className="h-full">
@@ -633,6 +658,89 @@ export default function PlansIndex({
                                 <p className="text-xs leading-6 text-muted-foreground">
                                     برای ایجاد یا فعال‌سازی فضای کسب‌وکاری، یکی از
                                     پلن‌های دارای ظرفیت را انتخاب کنید.
+                                </p>
+                            )}
+                        </CardContent>
+                    </Card>
+
+                    <Card className="h-full">
+                        <CardHeader>
+                            <CardTitle>فضای ذخیره‌سازی فایل‌ها</CardTitle>
+                            <CardDescription>
+                                ظرفیت میان فضای شخصی و تمام فضاهای کاری این حساب
+                                مشترک است.
+                            </CardDescription>
+                        </CardHeader>
+                        <CardContent className="space-y-4">
+                            {currentSubscription.storage.configured &&
+                            currentSubscription.storage.limitBytes !== null ? (
+                                <>
+                                    <div className="flex items-end justify-between gap-3">
+                                        <p className="text-2xl font-bold tabular-nums">
+                                            {formatStorageBytes(
+                                                currentSubscription.storage
+                                                    .usedBytes,
+                                            )}
+                                            <span className="mr-1 text-sm font-normal text-muted-foreground">
+                                                از{' '}
+                                                {formatStorageBytes(
+                                                    currentSubscription.storage
+                                                        .limitBytes,
+                                                )}
+                                            </span>
+                                        </p>
+                                        <span className="text-xs text-muted-foreground">
+                                            {currentSubscription.storage
+                                                .remainingBytes === 0
+                                                ? 'ظرفیت تکمیل شده'
+                                                : formatStorageBytes(
+                                                      currentSubscription
+                                                          .storage
+                                                          .remainingBytes ?? 0,
+                                                  ) + ' باقی‌مانده'}
+                                        </span>
+                                    </div>
+                                    <div
+                                        className="h-2.5 overflow-hidden rounded-full bg-muted"
+                                        role="progressbar"
+                                        aria-label="درصد مصرف فضای ذخیره‌سازی فایل‌های حساب"
+                                        aria-valuemin={0}
+                                        aria-valuemax={100}
+                                        aria-valuenow={
+                                            currentSubscription.storage
+                                                .percentUsed ?? 0
+                                        }
+                                    >
+                                        <div
+                                            className="h-full rounded-full bg-primary transition-[width]"
+                                            style={{
+                                                width:
+                                                    (currentSubscription.storage
+                                                        .percentUsed ?? 0) +
+                                                    '%',
+                                            }}
+                                        />
+                                    </div>
+                                    {currentSubscription.storage.usedBytes >
+                                        currentSubscription.storage
+                                            .limitBytes && (
+                                        <p
+                                            className="rounded-lg border border-amber-500/30 bg-amber-500/5 p-3 text-xs leading-6 text-amber-800 dark:text-amber-200"
+                                            role="status"
+                                        >
+                                            مصرف فعلی از سهمیه پلن بیشتر است.
+                                            فایل‌های قبلی حذف نمی‌شوند؛ بارگذاری
+                                            جدید تا آزادشدن فضا یا ارتقای پلن
+                                            متوقف خواهد بود.
+                                        </p>
+                                    )}
+                                </>
+                            ) : (
+                                <p className="rounded-lg border border-dashed p-4 text-sm leading-7 text-muted-foreground">
+                                    {currentSubscription.storage.planCode ===
+                                    'enterprise'
+                                        ? 'ظرفیت ذخیره‌سازی سازمانی پس از تنظیم قرارداد توسط مدیر لنیا فعال می‌شود.'
+                                        : 'برای مشاهده ظرفیت ذخیره‌سازی، ابتدا یک اشتراک فعال و دارای سهمیه انتخاب کنید.'}
                                 </p>
                             )}
                         </CardContent>
@@ -1067,6 +1175,22 @@ export default function PlansIndex({
                                                               )}
                                                     </span>
                                                 </div>
+                                                {plan.storageLimitBytes !==
+                                                    null && (
+                                                    <div className="flex items-start gap-2">
+                                                        <Check
+                                                            aria-hidden="true"
+                                                            className="mt-0.5 size-4 shrink-0 text-primary"
+                                                        />
+                                                        <span>
+                                                            {formatStorageBytes(
+                                                                plan.storageLimitBytes,
+                                                            )}{' '}
+                                                            فضای ذخیره‌سازی مشترک
+                                                            فایل‌های حساب
+                                                        </span>
+                                                    </div>
+                                                )}
                                                 {!isPersonal &&
                                                     !isEnterprise &&
                                                     plan.memberLimit !==

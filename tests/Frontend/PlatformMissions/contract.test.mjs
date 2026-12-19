@@ -168,20 +168,26 @@ void test('points and evidence retention are scheduled and evidence is stored on
             'app/Http/Controllers/Growth/PlatformMissionsAdminController.php',
         ).includes('Crypt::decryptString'),
     );
-    assert.ok(purge.includes("Storage::disk('local')->delete"));
+    assert.match(purge, /\$disk = Storage::disk\('local'\)/);
+    assert.match(purge, /\$disk->delete\(\$(?:storedPath|path)\)/);
     const adminController = read(
         'app/Http/Controllers/Growth/PlatformMissionsAdminController.php',
     );
     assert.ok(adminController.includes('public function downloadEvidence'));
     assert.ok(adminController.includes('inlinePreviewAllowed'));
-    assert.ok(
-        adminController.includes(
-            "'Content-Disposition' => 'inline; filename='",
-        ),
+    assert.match(
+        adminController,
+        /'Content-Disposition'\s*=>\s*'inline;\s*filename=/,
     );
     assert.ok(adminController.includes('mission.evidence_downloaded'));
     assert.ok(
-        controller.includes("'Content-Disposition' => 'inline; filename='"),
+        controller.includes('Crypt::encryptString($rawEvidence)'),
+        'user-submitted evidence must remain encrypted at rest',
+    );
+    assert.doesNotMatch(
+        controller,
+        /Content-Disposition.*inline/,
+        'user evidence must not be served inline from the user submission controller',
     );
     const adminPage = read('resources/js/pages/admin/missions/index.tsx');
     assert.ok(adminPage.includes('<video'));
