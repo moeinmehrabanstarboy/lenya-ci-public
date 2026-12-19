@@ -559,12 +559,17 @@ class GrowthPlanCatalogAdminTest extends TestCase
         $enterprise = Plan::query()->where('code', 'enterprise')->firstOrFail();
 
         foreach ([$tenantOne, $tenantTwo] as $tenant) {
-            $tenant->subscription()->firstOrFail()->update([
-                'plan_id' => $enterprise->getKey(),
-                'status' => 'active',
-                'starts_at' => now(),
-                'ends_at' => null,
-            ]);
+            // Provisioning the next personal tenant changes the active-tenant
+            // context; use the explicit tenant id rather than its scoped relation.
+            \App\Models\Subscription::withoutGlobalScopes()
+                ->where('tenant_id', $tenant->getKey())
+                ->firstOrFail()
+                ->update([
+                    'plan_id' => $enterprise->getKey(),
+                    'status' => 'active',
+                    'starts_at' => now(),
+                    'ends_at' => null,
+                ]);
         }
 
         $admin = User::factory()->create();
