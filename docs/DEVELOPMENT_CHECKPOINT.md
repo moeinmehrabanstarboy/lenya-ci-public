@@ -5563,3 +5563,16 @@ All validation below ran against feature HEAD `41df52134434a293a272a589d7be479c1
 - Local PHP/PHPUnit was not run in this GitHub editing session. Do not claim local validation success.
 - Next: review the exact-head CI results, correct any failure without hiding it, then continue with remaining Payroll reports/period reads and the outstanding Finance, Projects, Store, Growth/Admin and page-specific operation coverage.
 - Branch safety: keep `main` and `development` untouched; do not merge PR #166 or reconcile its divergence automatically.
+
+
+## Flame continuation — Payroll period directory read — 2026-12-19
+
+- Current branch at start of this tranche: `a57e60b1d533d305ce61ed04b5820debaf59ee9f` on `feature/flame-full-application-intelligence`. Work remains isolated to the feature branch.
+- Added `workspace.payroll.periods.read` to `PayrollActionToolProvider`. It requires `payroll.view` and returns up to 100 period code/title/date range/frequency/payable date/status/lock timestamp fields plus a branch-scoped run count. Period rows are workspace-level operational metadata; run counts use the exact branch scope from `PayrollAuthorization::branchScope`.
+- Added dispatch and output schema; the reader accepts no arbitrary filters and exposes no compensation values, employee identities, internal IDs or write operations.
+- Updated `tests/Feature/Ai/Actions/PayrollActionToolProviderTest.php` definition count and discovery assertion. Updated `tests/Feature/Ai/Actions/PayrollTimeEntrySummaryReadToolTest.php` to verify owner and branch-reader period visibility/count and absence for members without `payroll.view`.
+- Updated PromptComposer guidance and unit assertions so Flame uses the period directory for date/frequency/status metadata and understands that run counts are branch-filtered.
+- Updated `docs/flame/ACTION_CATALOG.md`, `docs/flame/OPERATION_COVERAGE_MATRIX.md` and `docs/flame/PAGE_CAPABILITY_INVENTORY.md`. The catalog source inventory is now 162 unique model-facing keys, 94 approval-gated business writes, and six PayrollActionToolProvider definitions (five reads, one approved write).
+- Current CI before the documentation/prompt follow-on has not yet been reviewed on the newest test head. Exact-head test/MySQL/security/browser results must be inspected after the final commits; no successful test claim is made here. Local PHP/PHPUnit was not run in this GitHub editing session.
+- Next: inspect the latest test and MySQL workflow results, fix any failure on the feature branch, then continue with remaining Payroll reports and other Finance/Projects/Store/Growth/Admin/page gaps. Keep payroll calculations, approvals, corrections, posting, disbursement, and contract lifecycle writes human/reviewer-controlled.
+- Branch safety: keep `main` and `development` untouched; do not merge PR #166 or reconcile branch divergence automatically.
