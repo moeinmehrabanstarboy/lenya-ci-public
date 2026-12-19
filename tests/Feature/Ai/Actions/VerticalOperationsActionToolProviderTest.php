@@ -1187,6 +1187,133 @@ final class VerticalOperationsActionToolProviderTest extends TestCase
             ->count());
     }
 
+    public function test_restaurant_inventory_default_warehouse_change_requires_approval_and_preserves_stock(): void
+    {
+        [$owner, $tenant, $workspace, $branch, $context] = $this->createBusinessContext('restaurant');
+        $workspaceId = (int) $workspace->getKey();
+        $branchId = (int) $branch->getKey();
+
+        $warehouseId = app(\App\Services\Operations\SharedOperationsService::class)->storeWarehouse(
+            $workspaceId,
+            $owner,
+            [
+                'branch_id' => $branchId,
+                'name' => 'انبار مواد اولیه شعبه',
+            ],
+        );
+
+        $reader = app(VerticalOperationsReadToolProvider::class);
+        $settings = $reader->preview('restaurant.inventory.settings.read', [], $context);
+
+        $this->assertSame($workspace->name, $settings['workspace_name']);
+        $this->assertSame($branch->name, $settings['branch_name']);
+        $this->assertSame('', $settings['current_warehouse_name']);
+        $this->assertSame(0, $settings['setting_revision']);
+        $warehouseOption = collect($settings['warehouses'])->firstWhere('selector_id', $warehouseId);
+        $this->assertNotNull($warehouseOption);
+        $this->assertSame('انبار مواد اولیه شعبه', $warehouseOption['name']);
+
+        $provider = app(VerticalOperationsActionToolProvider::class);
+        $keys = array_column($provider->definitions($context), 'key');
+        $this->assertContains('restaurant.inventory.warehouse.set', $keys);
+        $this->assertContains('restaurant.inventory.settings.read', array_column($reader->definitions($context), 'key'));
+
+        $stockCountBefore = DB::table('operations_stock_balances')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->count();
+
+        $lifecycle = app(ActionLifecycleService::class);
+        $action = $lifecycle->createPreview(
+            'restaurant.inventory.warehouse.set',
+            [
+                'warehouse_id' => $warehouseOption['selector_id'],
+                'expected_revision' => $settings['setting_revision'],
+            ],
+            'restaurant-inventory-warehouse-default-0001',
+            $context,
+        );
+
+        $this->assertSame('pending_approval', $action->status);
+        $this->assertStringContainsString('انبار مواد اولیه شعبه', $action->preview['summary']);
+        $this->assertDatabaseMissing('restaurant_inventory_settings', [
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $workspace->getKey(),
+            'branch_id' => $branchId,
+        ]);
+
+        $lifecycle->approve(
+            (string) $action->public_id,
+            (string) $action->snapshot_hash,
+            $context,
+        );
+        $completed = $lifecycle->execute(
+            (string) $action->public_id,
+            (string) $action->snapshot_hash,
+            $context,
+        );
+
+        $this->assertSame('completed', $completed->status);
+        $this->assertSame($branchId, (int) $completed->result['record_id']);
+        $this->assertSame('updated', $completed->result['status']);
+        $this->assertDatabaseHas('restaurant_inventory_settings', [
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $workspace->getKey(),
+            'branch_id' => $branchId,
+            'warehouse_id' => $warehouseId,
+            'revision' => 1,
+            'updated_by' => $owner->getKey(),
+        ]);
+        $this->assertDatabaseHas('restaurant_inventory_setting_events', [
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $workspace->getKey(),
+            'from_warehouse_id' => null,
+            'to_warehouse_id' => $warehouseId,
+            'revision' => 1,
+            'idempotency_key' => 'restaurant-inventory-warehouse-default-0001',
+        ]);
+        $this->assertDatabaseHas('audit_events', [
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $workspace->getKey(),
+            'event_key' => 'restaurant.inventory.warehouse_assigned',
+        ]);
+        $this->assertSame(
+            $stockCountBefore,
+            DB::table('operations_stock_balances')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->count(),
+            'Changing the default warehouse must not create or move stock balances.',
+        );
+
+        $replayed = $lifecycle->execute(
+            (string) $action->public_id,
+            (string) $action->snapshot_hash,
+            $context,
+        );
+        $this->assertSame('completed', $replayed->status);
+        $this->assertSame(1, DB::table('restaurant_inventory_setting_events')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('idempotency_key', 'restaurant-inventory-warehouse-default-0001')
+            ->count());
+
+        $freshSettings = $reader->preview('restaurant.inventory.settings.read', [], $context);
+        $this->assertSame(1, $freshSettings['setting_revision']);
+        $this->assertSame('انبار مواد اولیه شعبه', $freshSettings['current_warehouse_name']);
+
+        $this->expectException(ValidationException::class);
+        $lifecycle->createPreview(
+            'restaurant.inventory.warehouse.set',
+            [
+                'warehouse_id' => $warehouseOption['selector_id'],
+                'expected_revision' => 0,
+            ],
+            'restaurant-inventory-warehouse-default-stale-0001',
+            $context,
+        );
+    }
+
     public function test_restaurant_reservation_confirmation_and_arrival_require_approval_and_preserve_guest_privacy(): void
     {
         [$owner, $tenant, $workspace, $branch, $context] = $this->createBusinessContext('restaurant');
