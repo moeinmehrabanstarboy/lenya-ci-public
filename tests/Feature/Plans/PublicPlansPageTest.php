@@ -2,7 +2,10 @@
 
 namespace Tests\Feature\Plans;
 
+use App\Models\User;
+use App\Services\Tenancy\ProvisionPersonalTenant;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\DB;
 use Inertia\Testing\AssertableInertia as Assert;
 use Tests\TestCase;
 
@@ -47,6 +50,37 @@ class PublicPlansPageTest extends TestCase
                 ->has('plans.2.workspaceModules', 13)
                 ->has('plans.3.workspaceModules', 13)
             );
+    }
+
+
+    public function test_public_catalog_resolves_legacy_default_copy_for_a_plan_with_active_subscribers(): void
+    {
+        $legacyTagline = 'شروعی ساده برای نظم مالی';
+        $legacyDescription = 'برای مدیریت امور مالی شخصی، بدون پیچیدگی ابزارهای کسب‌وکار.';
+
+        DB::table('plans')
+            ->where('code', 'personal')
+            ->update([
+                'tagline' => $legacyTagline,
+                'description' => $legacyDescription,
+            ]);
+
+        $owner = User::factory()->create();
+        app(ProvisionPersonalTenant::class)->execute($owner);
+
+        $this->get(route('pricing.index'))
+            ->assertOk()
+            ->assertInertia(fn (Assert $page) => $page
+                ->component('plans/public')
+                ->where('plans.0.tagline', 'فضای شخصی رایگان، همیشه در دسترس')
+                ->where('plans.0.description', 'فضای شخصی به‌صورت پیش‌فرض پس از ثبت‌نام فعال می‌شود؛ ثبت تراکنش و گردش مالی بدون سقف پلنی و همراه با ۳۰ درخواست اولیه Flame برای حساب، بدون بازنشانی دوره‌ای.')
+            );
+
+        $this->assertDatabaseHas('plans', [
+            'code' => 'personal',
+            'tagline' => $legacyTagline,
+            'description' => $legacyDescription,
+        ]);
     }
 
     public function test_public_plan_page_preserves_valid_admin_customized_marketing_copy(): void

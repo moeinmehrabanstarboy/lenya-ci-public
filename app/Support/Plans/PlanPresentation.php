@@ -54,22 +54,57 @@ final class PlanPresentation
     ];
 
     /**
+     * Known built-in strings from before the public catalogue refresh. Treat
+     * these exact values as defaults, not administrator-authored overrides.
+     *
+     * @var array<string, array{tagline: string, description: string}>
+     */
+    private const LEGACY_COPY = [
+        'personal' => [
+            'tagline' => 'شروعی ساده برای نظم مالی',
+            'description' => 'برای مدیریت امور مالی شخصی، بدون پیچیدگی ابزارهای کسب‌وکار.',
+        ],
+        'start' => [
+            'tagline' => 'برای راه‌اندازی اولین فضای کسب‌وکار',
+            'description' => 'یک فضای کسب‌وکاری از هر خانواده فعالیت، در کنار فضای شخصی رایگان و دائمی.',
+        ],
+        'growth_3' => [
+            'tagline' => 'برای مدیریت چند فعالیت در یک حساب',
+            'description' => 'سه فضای کسب‌وکاری با امکان ترکیب فعالیت‌های تجاری، صنعتی و پیمانکاری.',
+        ],
+        'professional' => [
+            'tagline' => 'برای مجموعه‌های در حال توسعه',
+            'description' => 'ده فضای کسب‌وکاری با سهمیه مشترک میان خانواده‌های فعالیت.',
+        ],
+        'enterprise' => [
+            'tagline' => 'ظرفیت متناسب با ساختار مجموعه',
+            'description' => 'ظرفیت فضای کسب‌وکاری و شرایط تجاری پس از توافق و پیکربندی مدیریت سیستم تعیین می‌شود.',
+        ],
+    ];
+
+    /**
      * @return array{name: string, tagline: string, description: string|null}
      */
     public static function resolve(Plan $plan): array
     {
         $fallback = self::CATALOG[$plan->code] ?? [];
+        $legacy = self::LEGACY_COPY[$plan->code] ?? [];
 
         return [
             'name' => self::resolveField($plan->name, $fallback['name'] ?? null) ?? $plan->name,
-            'tagline' => self::resolveField($plan->tagline, $fallback['tagline'] ?? null) ?? $plan->tagline,
-            'description' => self::resolveField($plan->description, $fallback['description'] ?? null),
+            'tagline' => self::resolveField($plan->tagline, $fallback['tagline'] ?? null, $legacy['tagline'] ?? null) ?? $plan->tagline,
+            'description' => self::resolveField($plan->description, $fallback['description'] ?? null, $legacy['description'] ?? null),
         ];
     }
 
-    private static function resolveField(?string $value, ?string $fallback): ?string
+    private static function resolveField(?string $value, ?string $fallback, ?string $legacyDefault = null): ?string
     {
-        if ($value !== null && $value !== '' && preg_match('/\\?{2,}/u', $value) !== 1) {
+        if (
+            $value !== null
+            && $value !== $legacyDefault
+            && $value !== ''
+            && preg_match('/\\?{2,}/u', $value) !== 1
+        ) {
             return $value;
         }
 

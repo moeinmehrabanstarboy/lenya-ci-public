@@ -10,7 +10,8 @@ return new class extends Migration
      *
      * Administrator-authored copy is preserved: each field is changed only
      * when it still equals the legacy default from the original catalog.
-     * Billing terms, entitlements and active subscriptions are not modified.
+     * Plans with active subscribers are skipped because semantic fields are
+     * protected by database triggers and remain part of the current contract.
      */
     public function up(): void
     {
@@ -70,9 +71,32 @@ return new class extends Migration
         $now = now();
 
         foreach ($copy as $code => $fields) {
+            $plan = DB::table('plans')->where('code', $code)->first(['id']);
+
+            if ($plan === null) {
+                continue;
+            }
+
+            // The database deliberately freezes semantic plan fields while a
+            // subscription is active. Keep that contract intact; presentation
+            // resolves these known legacy defaults without mutating the row.
+            $hasActiveSubscribers = DB::table('subscriptions')
+                ->where('plan_id', $plan->id)
+                ->where('status', 'active')
+                ->where('starts_at', '<=', $now)
+                ->where(function ($query) use ($now): void {
+                    $query->whereNull('ends_at')
+                        ->orWhere('ends_at', '>', $now);
+                })
+                ->exists();
+
+            if ($hasActiveSubscribers) {
+                continue;
+            }
+
             foreach ($fields as $field => $values) {
                 DB::table('plans')
-                    ->where('code', $code)
+                    ->where('id', $plan->id)
                     ->where($field, $values['before'])
                     ->update([
                         $field => $values['after'],

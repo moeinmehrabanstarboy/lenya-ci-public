@@ -345,8 +345,11 @@ class LocalBusinessCohortCommandTest extends TestCase
             '--reset' => true,
         ], $resetOutput);
 
+        $output = $resetOutput->fetch();
         $this->assertSame(1, $exitCode);
-        $this->assertStringContainsString('outside the review cohort', $resetOutput->fetch());
+        $this->assertStringContainsString('outside the review cohort', $output);
+        $this->assertStringContainsString($outsider->email, $output);
+        $this->assertStringContainsString('tenant_user', $output);
         $this->assertSame($userCount, User::query()->count());
         $this->assertDatabaseHas('users', ['id' => $owner->getKey()]);
         $this->assertDatabaseHas('users', ['id' => $outsider->getKey()]);
