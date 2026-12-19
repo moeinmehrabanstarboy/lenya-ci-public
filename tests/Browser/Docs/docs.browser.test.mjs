@@ -14,7 +14,7 @@ let page;
 let pageErrors = [];
 let mutatingRequests = [];
 
-async function openDocs(path = '/docs', viewport = { width: 1365, height: 900 }) {
+async function openDocs(path = '/docs', viewport = { width: 1365, height: 900 }, appearance = 'light') {
     context = await browser.newContext({ viewport, colorScheme: 'light' });
     page = await context.newPage();
 
@@ -25,6 +25,7 @@ async function openDocs(path = '/docs', viewport = { width: 1365, height: 900 })
         }
     });
 
+    await page.addInitScript((mode) => localStorage.setItem('appearance', mode), appearance);
     await page.goto(baseUrl + path, { waitUntil: 'domcontentloaded' });
     await page.locator('.lenya-docs').waitFor({ state: 'visible', timeout: 30000 });
     return page;
@@ -103,6 +104,20 @@ void describe('Lenya Docs public browser, responsive and accessibility QA', () =
             fullPage: true,
             animations: 'disabled',
         });
+    });
+
+
+    void it('respects the saved dark appearance preference on the public docs pages', async () => {
+        await openDocs('/docs', { width: 1280, height: 900 }, 'dark');
+
+        const dark = await page.evaluate(() => ({
+            enabled: document.documentElement.classList.contains('dark'),
+            colorScheme: document.documentElement.style.colorScheme,
+        }));
+
+        assert.deepEqual(dark, { enabled: true, colorScheme: 'dark' });
+        await assertNoHorizontalOverflow();
+        await assertNoSeriousAccessibilityViolations();
     });
 
     void it('supports Arabic/Persian search variants, keyboard focus and a shareable query URL', async () => {
