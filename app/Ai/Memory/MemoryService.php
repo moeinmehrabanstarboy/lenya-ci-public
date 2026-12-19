@@ -221,9 +221,19 @@ final class MemoryService
     private function present(Model $memory, string $scope): array
     {
         $revisionPayload = implode("\0", [
+            $scope,
             (string) $memory->getKey(),
+            (string) ($memory->user_id ?? ''),
+            (string) ($memory->tenant_id ?? ''),
+            (string) ($memory->workspace_id ?? ''),
             (string) $memory->title,
             (string) $memory->content,
+            (string) ($memory->source_type ?? ''),
+            (string) ($memory->source_id ?? ''),
+            (string) ($memory->source_title ?? ''),
+            (string) ($memory->sensitivity ?? ''),
+            $memory->consent_granted_at?->toISOString() ?? '',
+            $memory->expires_at?->toISOString() ?? '',
             $memory->updated_at?->toISOString() ?? '',
         ]);
 
