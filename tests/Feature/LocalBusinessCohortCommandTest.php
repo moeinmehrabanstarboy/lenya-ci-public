@@ -118,6 +118,7 @@ class LocalBusinessCohortCommandTest extends TestCase
                 'tenant_id' => $ownerTenant->getKey(),
                 'user_id' => $employee->getKey(),
                 'role' => 'member',
+                'status' => 'active',
             ]);
             $this->assertDatabaseHas('workspace_user', [
                 'tenant_id' => $ownerTenant->getKey(),
@@ -145,6 +146,60 @@ class LocalBusinessCohortCommandTest extends TestCase
             ->where('status', 'active')
             ->count());
         $this->assertSame(0, User::query()->where('email', 'like', 'review.member.%@lenya.test')->count());
+    }
+
+    public function test_idempotent_seed_reactivates_an_inactive_tenant_membership_and_restores_sidebar_access(): void
+    {
+        $password = bin2hex(random_bytes(24));
+        $firstOutput = new BufferedOutput;
+        $firstExitCode = Artisan::call('lenya:seed-business-cohort', [
+            '--password' => $password,
+        ], $firstOutput);
+        $this->assertSame(0, $firstExitCode, $firstOutput->fetch());
+
+        $owner = User::query()->where('email', 'review.business.01@lenya.test')->firstOrFail();
+        $employee = User::query()->where('email', 'review.employee.01@lenya.test')->firstOrFail();
+        $ownerTenant = Tenant::query()->where('personal_owner_id', $owner->getKey())->firstOrFail();
+        $employeeTenant = Tenant::query()->where('personal_owner_id', $employee->getKey())->firstOrFail();
+        $workspace = Workspace::withoutGlobalScopes()
+            ->where('tenant_id', $ownerTenant->getKey())
+            ->where('type', 'business')
+            ->firstOrFail();
+
+        DB::table('tenant_user')
+            ->where('tenant_id', $ownerTenant->getKey())
+            ->where('user_id', $employee->getKey())
+            ->update(['status' => 'inactive']);
+
+        $this->assertFalse($employee->tenants()->whereKey($ownerTenant->getKey())->exists());
+
+        $secondOutput = new BufferedOutput;
+        $secondExitCode = Artisan::call('lenya:seed-business-cohort', [
+            '--password' => $password,
+        ], $secondOutput);
+        $this->assertSame(0, $secondExitCode, $secondOutput->fetch());
+
+        $this->assertDatabaseHas('tenant_user', [
+            'tenant_id' => $ownerTenant->getKey(),
+            'user_id' => $employee->getKey(),
+            'role' => 'member',
+            'status' => 'active',
+        ]);
+        $this->assertTrue($employee->fresh()->tenants()->whereKey($ownerTenant->getKey())->exists());
+
+        $this->actingAs($employee)
+            ->withSession([
+                'current_tenant_id' => $employeeTenant->getKey(),
+                'current_workspace_id' => $employeeTenant->personalWorkspace()->value('id'),
+            ])
+            ->get(route('dashboard'))
+            ->assertOk()
+            ->assertInertia(fn (Assert $page) => $page->where(
+                'tenancy.availableWorkspaces',
+                fn ($available) => collect($available)->contains(
+                    fn (array $item): bool => (int) $item['id'] === (int) $workspace->getKey(),
+                ),
+            ));
     }
 
     public function test_reset_retires_prior_accounts_archives_old_workspaces_and_preserves_audit_history(): void

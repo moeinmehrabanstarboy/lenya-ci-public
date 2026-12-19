@@ -576,11 +576,23 @@ class CreateLocalBusinessCohort extends Command
         $membership = DB::table('tenant_user')
             ->where('tenant_id', $tenant->getKey())
             ->where('user_id', $member->getKey())
+            ->lockForUpdate()
             ->first();
 
         if ($membership) {
             if ($membership->role !== 'member') {
                 throw new RuntimeException("Cohort account [{$member->email}] has an unexpected role in tenant [{$tenant->getKey()}].");
+            }
+
+            if ($membership->status !== 'active') {
+                DB::table('tenant_user')
+                    ->where('id', $membership->id)
+                    ->where('tenant_id', $tenant->getKey())
+                    ->where('user_id', $member->getKey())
+                    ->update([
+                        'status' => 'active',
+                        'updated_at' => now(),
+                    ]);
             }
 
             return;
