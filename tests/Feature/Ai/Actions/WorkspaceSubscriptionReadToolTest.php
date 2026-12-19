@@ -6,6 +6,7 @@ use App\Ai\Actions\ActionsServiceProvider;
 use App\Ai\Actions\ToolRegistry;
 use App\Models\AiConversation;
 use App\Models\Plan;
+use App\Models\Subscription;
 use App\Models\User;
 use App\Services\Tenancy\ProvisionPersonalTenant;
 use App\Services\Workspaces\CreateBusinessWorkspace;
@@ -96,6 +97,33 @@ final class WorkspaceSubscriptionReadToolTest extends TestCase
             'payment_provider',
         ] as $forbidden) {
             $this->assertStringNotContainsString($forbidden, $encoded);
+        }
+    }
+
+    public function test_expired_subscription_is_not_reported_as_the_current_plan(): void
+    {
+        [$owner, $tenant, $workspace] = $this->createWorkspace();
+        $tenant->subscription()->firstOrFail()->update([
+            'status' => Subscription::STATUS_EXPIRED,
+            'ends_at' => now()->subDay(),
+        ]);
+
+        $context = $this->trustedContext($owner, $tenant, $workspace);
+        $registry = app(ToolRegistry::class);
+
+        $current = $registry->preview('subscription.current.summary.read', [], $context);
+        $this->assertTrue($current['has_subscription']);
+        $this->assertFalse($current['is_effective']);
+        $this->assertSame('', $current['plan_code']);
+        $this->assertSame('', $current['plan_name']);
+        $this->assertSame('expired', $current['status']);
+
+        $catalog = $registry->preview('subscription.plans.catalog.read', [], $context);
+        $this->assertSame('', $catalog['current_plan_code']);
+
+        $growth = collect($catalog['plans'])->firstWhere('code', 'growth');
+        if ($growth !== null) {
+            $this->assertFalse($growth['is_current']);
         }
     }
 
