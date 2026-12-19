@@ -1005,7 +1005,16 @@ final class ActionsToolProvider implements ExecutableAiToolProvider
                                 'additionalProperties' => false,
                                 'required' => ['currency', 'project_count', 'budget_total', 'income_total', 'expense_total', 'profit_total'],
                                 'properties' => [
-                                    'currency' => ['type' => 'string', 'pattern' => '^[A-Z]{3}
+                                    'currency' => ['type' => 'string', 'pattern' => '^[A-Z]{3}$'],
+                                    'project_count' => ['type' => 'integer', 'minimum' => 0],
+                                    'budget_total' => ['type' => 'string', 'maxLength' => 40],
+                                    'income_total' => ['type' => 'string', 'maxLength' => 40],
+                                    'expense_total' => ['type' => 'string', 'maxLength' => 40],
+                                    'profit_total' => ['type' => 'string', 'maxLength' => 40],
+                                ],
+                            ],
+                        ],
+                        'financial_summary_truncated' => ['type' => 'boolean'],
                     ],
                 ],
             ],
