@@ -171,6 +171,10 @@ export default function PlansIndex({
     const [billingInterval, setBillingInterval] = useState<'month' | 'year'>(
         'month',
     );
+    const [showCancellationConfirmation, setShowCancellationConfirmation] =
+        useState(false);
+    const cancelSubscription = useForm({});
+    const resumeSubscription = useForm({});
     const checkout = useForm<{
         plan: string;
         billing_interval: 'month' | 'year';
@@ -211,6 +215,9 @@ export default function PlansIndex({
     const needsRetentionSelection = downgradeWorkspaces.length > retainedLimit;
     const retainedSelectionValid = retainedCount <= retainedLimit;
     const workspaceQuota = currentSubscription.businessWorkspaceQuota;
+    const canManageCancellation = canManageSubscription
+        && currentSubscription.isEffective
+        && currentSubscription.endsAt !== null;
     const workspaceUsagePercent =
         workspaceQuota.limit !== null && workspaceQuota.limit > 0
             ? Math.min(
@@ -278,6 +285,23 @@ export default function PlansIndex({
             billing_interval: billingInterval,
         }));
         stripeCheckout.post('/plans/checkout/stripe');
+    };
+
+    const scheduleCancellation = () => {
+        if (!canManageCancellation || cancelSubscription.processing) return;
+
+        cancelSubscription.post('/subscription/cancellation', {
+            preserveScroll: true,
+            onSuccess: () => setShowCancellationConfirmation(false),
+        });
+    };
+
+    const resumeSubscriptionRenewal = () => {
+        if (!canManageCancellation || resumeSubscription.processing) return;
+
+        resumeSubscription.post('/subscription/cancellation/resume', {
+            preserveScroll: true,
+        });
     };
 
     return (
@@ -386,6 +410,97 @@ export default function PlansIndex({
                                     است؛ تا آن زمان وضعیت و دسترسی مطابق اعتبار
                                     فعلی باقی می‌ماند.
                                 </p>
+                            )}
+                            {canManageCancellation && (
+                                <div className="space-y-3 border-t pt-4">
+                                    {currentSubscription.cancelAtPeriodEnd ? (
+                                        <>
+                                            <p className="text-xs leading-6 text-muted-foreground">
+                                                تمدید بعدی متوقف شده است. تا پایان
+                                                اعتبار فعلی در{' '}
+                                                {formatHistoryDate(currentSubscription.endsAt)}
+                                                {' '}به امکانات اشتراک دسترسی دارید.
+                                            </p>
+                                            <Button
+                                                type="button"
+                                                variant="outline"
+                                                disabled={resumeSubscription.processing}
+                                                onClick={resumeSubscriptionRenewal}
+                                            >
+                                                {resumeSubscription.processing
+                                                    ? 'در حال ثبت…'
+                                                    : 'ادامه اشتراک و تمدید بعدی'}
+                                            </Button>
+                                            {resumeSubscription.errors.subscription && (
+                                                <p className="text-xs text-destructive" role="alert">
+                                                    {resumeSubscription.errors.subscription}
+                                                </p>
+                                            )}
+                                        </>
+                                    ) : (
+                                        <>
+                                            <Button
+                                                type="button"
+                                                variant="outline"
+                                                onClick={() => {
+                                                    cancelSubscription.clearErrors();
+                                                    setShowCancellationConfirmation(true);
+                                                }}
+                                            >
+                                                لغو اشتراک در پایان دوره
+                                            </Button>
+                                            {showCancellationConfirmation && (
+                                                <div
+                                                    className="space-y-3 rounded-xl border border-amber-500/30 bg-amber-500/5 p-4"
+                                                    role="alertdialog"
+                                                    aria-modal="true"
+                                                    aria-labelledby="subscription-cancellation-title"
+                                                    aria-describedby="subscription-cancellation-description"
+                                                >
+                                                    <h3
+                                                        id="subscription-cancellation-title"
+                                                        className="text-sm font-bold"
+                                                    >
+                                                        لغو اشتراک را تأیید می‌کنید؟
+                                                    </h3>
+                                                    <p
+                                                        id="subscription-cancellation-description"
+                                                        className="text-xs leading-6 text-muted-foreground"
+                                                    >
+                                                        اشتراک اکنون قطع نمی‌شود. دسترسی شما تا پایان دوره فعلی
+                                                        ({formatHistoryDate(currentSubscription.endsAt)}) باقی می‌ماند
+                                                        و پس از آن تمدید انجام نخواهد شد.
+                                                    </p>
+                                                    {cancelSubscription.errors.subscription && (
+                                                        <p className="text-xs text-destructive" role="alert">
+                                                            {cancelSubscription.errors.subscription}
+                                                        </p>
+                                                    )}
+                                                    <div className="flex flex-wrap gap-2">
+                                                        <Button
+                                                            type="button"
+                                                            variant="ghost"
+                                                            disabled={cancelSubscription.processing}
+                                                            onClick={() => setShowCancellationConfirmation(false)}
+                                                        >
+                                                            بازگشت
+                                                        </Button>
+                                                        <Button
+                                                            type="button"
+                                                            variant="destructive"
+                                                            disabled={cancelSubscription.processing}
+                                                            onClick={scheduleCancellation}
+                                                        >
+                                                            {cancelSubscription.processing
+                                                                ? 'در حال ثبت…'
+                                                                : 'تأیید لغو در پایان دوره'}
+                                                        </Button>
+                                                    </div>
+                                                </div>
+                                            )}
+                                        </>
+                                    )}
+                                </div>
                             )}
                         </CardContent>
                     </Card>
