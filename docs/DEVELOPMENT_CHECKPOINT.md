@@ -1356,3 +1356,14 @@
 - Personal-plan wording now consistently exposes the approved initial 30 Flame requests.
 - These edits have not yet been revalidated by CI. Next: verify this commit's frontend tests/build, fix any remaining exact-HEAD failures, then implement the still-missing per-Tenant plan storage allowance (distinct from the existing 200 MiB server-wide quota). Do not report the project version ready until CI and the WAMP smoke test are complete.
 
+## Tenant storage quota CI correction — 2026-12-19
+
+- Storage implementation commit: `aa320ac2b5c27304ea7278b659a6174cdc9f37fd`; frontend formatter commit: `17f06535fc6fccfdd8ff2f32800c45ac4be81fc1`.
+- First CI run on the storage implementation found a migration bootstrap error: a redundant global `use Throwable;` import was treated as an error by Laravel's migration bootstrap. Removed the import; unqualified `Throwable` remains valid in the global migration namespace.
+- Fix commit: `0cc58414ba8c3426098eabaf1e6549e03027ec4b` (current code HEAD before this checkpoint commit).
+- Failed run references from `aa320ac2`: AI browser validation `50437226056`, AI document intelligence `50437226117`, and Workspace dashboard/pricing browser QA `50437226123` all stopped during migration bootstrap for the same import error. Security audit `50437226083` and MySQL operations `50437226060` were cancelled after upstream validation failed. Frontend formatting succeeded (`50437226105`). These are not feature-test assertion failures; the migration never completed.
+- New exact-fix SHA workflows: security audit `50437503687` (queued), tests `50437503636` (pending), operations-mysql `50437503698` (queued). Await exact results before stating test status.
+- Current implementation includes Tenant-level pooled limits, per-Tenant Enterprise overrides, Knowledge/Data Import/Project/Mission evidence storage accounting, legacy backfill, reservation integrity, and downgrade retention. The global ServerUploadQuota remains separate.
+- Current limitation: no local WAMP/browser smoke test has run. After exact CI is green, sync this branch on the user's WAMP checkout, run migrations, build frontend, and verify /pricing, /plans, project document uploads, AI Knowledge, Data Import, mission evidence, and Enterprise admin allocation.
+- `development` only. `main` remains `0339f608ea3055254128e7008210a1311838a14d`; no merge or PR was performed.
+
