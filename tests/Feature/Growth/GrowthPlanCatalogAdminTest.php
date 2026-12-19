@@ -440,7 +440,6 @@ class GrowthPlanCatalogAdminTest extends TestCase
         $this->assertNull($plan->fresh()->price_amount);
     }
 
-
     public function test_enterprise_cannot_be_published_until_price_capacity_and_modules_are_configured(): void
     {
         $admin = User::factory()->create();
