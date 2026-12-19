@@ -37,10 +37,11 @@ final class IndustryPackContributionCatalog
             'routes' => [
                 'workspaces.store.vertical',
                 'workspaces.store-catalog.index',
+                'workspaces.store.reports',
             ],
             'navigation' => ['store'],
             'permissions' => ['store.view', 'store.manage'],
-            'reports' => [],
+            'reports' => ['workspaces.store.reports'],
         ],
         'restaurant' => [
             'routes' => [
@@ -48,10 +49,11 @@ final class IndustryPackContributionCatalog
                 'workspaces.restaurant.show',
                 'workspaces.restaurant.menu',
                 'workspaces.restaurant.orders.page',
+                'workspaces.restaurant.reports',
             ],
             'navigation' => ['restaurant'],
             'permissions' => ['restaurant.view', 'restaurant.manage'],
-            'reports' => [],
+            'reports' => ['workspaces.restaurant.reports'],
         ],
         'gaming' => [
             'routes' => [
@@ -60,6 +62,8 @@ final class IndustryPackContributionCatalog
                 'workspaces.gaming.sessions',
                 'workspaces.gaming.stations',
                 'workspaces.gaming.tariffs',
+                'workspaces.gaming.reports',
+                'workspaces.gaming.reports.data',
             ],
             'navigation' => ['gaming'],
             'permissions' => [
@@ -68,7 +72,10 @@ final class IndustryPackContributionCatalog
                 'gaming.configuration.manage',
                 'gaming.payments.receive',
             ],
-            'reports' => ['workspaces.gaming.reports.data'],
+            'reports' => [
+                'workspaces.gaming.reports',
+                'workspaces.gaming.reports.data',
+            ],
         ],
         'hospitality' => [
             'routes' => [
@@ -77,10 +84,11 @@ final class IndustryPackContributionCatalog
                 'workspaces.hospitality.reservations',
                 'workspaces.hospitality.folio',
                 'workspaces.hospitality.housekeeping',
+                'workspaces.hospitality.reports',
             ],
             'navigation' => ['hospitality'],
             'permissions' => ['hospitality.view', 'hospitality.manage'],
-            'reports' => [],
+            'reports' => ['workspaces.hospitality.reports'],
         ],
         'manufacturing' => [
             'routes' => [
