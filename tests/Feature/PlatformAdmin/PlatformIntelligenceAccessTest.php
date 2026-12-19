@@ -205,12 +205,12 @@ final class PlatformIntelligenceAccessTest extends TestCase
                 ->where('data.summary.tracked_events', 2)
                 ->has('data.subscriptions', 1)
                 ->where('data.subscriptions.0.plan_code', 'growth')
-                ->where('data.workspaces', fn ($workspaces) => $workspaces
-                    ->where('1.type', 'business')
-                    ->where('1.profile_name', 'فروشگاه و خرده‌فروشی')
-                    ->where('1.active_branches', 1)
-                    ->where('1.licensed_modules', fn ($modules) => $modules->contains('فروشگاه'))
-                    ->etc())
+                ->has('data.workspaces', 2)
+                ->where('data.workspaces.1.type', 'business')
+                ->where('data.workspaces.1.profile_name', 'فروشگاه و خرده‌فروشی')
+                ->where('data.workspaces.1.active_branches', 1)
+                ->where('data.workspaces.1.licensed_modules.1', 'فروشگاه')
+                ->has('data.recent_activity', 2)
                 ->where('data.recent_activity.0.event_name', 'workspace.created'));
 
         $this->assertDatabaseHas('growth_audit_logs', [
@@ -221,7 +221,8 @@ final class PlatformIntelligenceAccessTest extends TestCase
         ]);
     }
 
-    public function test_guests_cannot_submit_product_behavior_events(): void    {
+    public function test_guests_cannot_submit_product_behavior_events(): void
+    {
         $this->postJson('/intelligence/events', [
             'event_uuid' => (string) Str::uuid(),
             'event_name' => 'module.viewed',

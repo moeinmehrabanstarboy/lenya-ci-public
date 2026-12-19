@@ -321,7 +321,6 @@ final class PlatformIntelligenceMetrics
                 'plans.name as plan_name',
             ]);
 
-        $tenantIds = $tenants->pluck('tenant_id')->map(static fn ($id): int => (int) $id)->all();
         $planIds = $tenants->pluck('plan_id')->filter()->map(static fn ($id): int => (int) $id)->unique()->values()->all();
 
         $moduleEntitlementRows = $planIds === []
@@ -372,6 +371,7 @@ final class PlatformIntelligenceMetrics
             ->whereColumn('workspace_membership.tenant_id', 'workspaces.tenant_id')
             ->whereNull('workspaces.archived_at')
             ->orderBy('tenants.name')
+            ->orderByRaw("CASE WHEN workspaces.type = 'personal' THEN 0 ELSE 1 END")
             ->orderBy('workspaces.name')
             ->get([
                 'workspaces.id',

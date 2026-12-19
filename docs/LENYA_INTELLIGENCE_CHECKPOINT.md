@@ -128,3 +128,11 @@
 - Added an integration scenario that provisions a real personal Tenant/Workspace, upgrades that Tenant's existing subscription to Growth, creates a commercial Business Workspace and active branch using the current domain services, then reads the Customer 360 detail through the guarded admin route.
 - The test asserts the actual workspace count, branch count, Growth plan, retail profile, licensed module, structured \`workspace.created\` telemetry and admin-view audit entry. It does not use seeded/demo analytical rows.
 - Exact-head test execution is pending; this test is not declared passing until CI reports its result.
+
+
+## Customer 360 query/test hardening
+
+- Removed an unused Tenant ID projection from the Customer 360 query.
+- Made Workspace ordering deterministic: personal Workspace first, then business Workspaces, so test and UI ordering remain stable across SQLite and MySQL.
+- Changed the real-membership integration test to assert concrete JSON path values instead of treating a raw array as an AssertableJson object.
+- The current exact feature-head CI will validate these changes; no pass is claimed yet.
