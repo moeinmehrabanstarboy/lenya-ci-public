@@ -98,6 +98,9 @@ final class PromptComposerVerticalGuidanceTest extends TestCase
         self::assertStringContainsString('workspace.payroll.employee.details.read', $system);
         self::assertStringContainsString('workspace.payroll.employee.slips.read', $system);
         self::assertStringContainsString('workspace.payroll.periods.read', $system);
+        self::assertStringContainsString('workspace.payroll.finalized.report.read', $system);
+        self::assertStringContainsString('it reuses the Payroll report page’s Decimal-safe grouping and includes posted corrections', $system);
+        self::assertStringContainsString('This report requires payroll.compensation.view, respects exact branch scope, and keeps each currency separate', $system);
         self::assertStringContainsString('projects.dashboard.summary.read', $system);
         self::assertStringContainsString('branch-scoped project status distribution, overdue/ending-soon counts', $system);
         self::assertStringContainsString('The summary intentionally omits budget and payment amounts', $system);

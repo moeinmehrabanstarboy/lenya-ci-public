@@ -23,9 +23,9 @@ This catalog records the tool definitions found in the current provider source f
 - `ProjectAccountingActionToolProvider`: **3** approved draft/create writes (the fourth project create action is registered in ActionsToolProvider).
 - `ManufacturingActionToolProvider`: **12** approved configuration, draft and production-order workflow writes.
 - `LoyaltyActionToolProvider`: **4** approved tier/reward/draft-campaign writes.
-- `PayrollActionToolProvider`: **6** definitions (5 read, 1 approved write).
+- `PayrollActionToolProvider`: **7** definitions (6 read, 1 approved write).
 - Read/context providers add 3 profile-scoped vertical module summaries, 1 generic vertical-record read, 7 private personal-finance reads, 5 bounded Workspace financial reads (posted ledger details, bank reconciliation aggregates, privacy-minimized payables/receivables summaries, and cost-center directory), 1 scoped Data Exchange status read, 1 Webhook delivery summary read, 1 SMS delivery summary read, 1 API-token lifecycle summary read, 1 scoped branch report read (VerticalOperationsReadToolProvider), 1 Store aggregate report read (VerticalOperationsReadToolProvider), 1 Loyalty aggregate read, 1 bounded Gaming reports read, 1 Gaming station availability read, 1 Hospitality availability read, 1 Hospitality calendar availability read, 1 Restaurant table availability read, 1 Hospitality reports read, 1 Restaurant reports read, 1 private platform-admin Growth dashboard read (GrowthPlatformAdminToolProvider), 1 form-draft tool and 1 navigation tool.
-- Total distinct source-level model-facing keys after the private Growth platform-admin dashboard, Payroll employee, payslip and period-read tranches: **165**; 94 are approval-gated business write definitions. The configured default catalog cap is 192 definitions / 192,000 bytes; actual per-user lists remain permission/profile filtered. `forms.draft.create` is a temporary data-collection draft, not an executable business write. The conversation-level list is filtered dynamically and the model tool list has a configurable maximum.
+- Total distinct source-level model-facing keys after the private Growth platform-admin dashboard, Payroll employee, payslip, period and finalized-report reads: **166**; 94 are approval-gated business write definitions. The configured default catalog cap is 192 definitions / 192,000 bytes; actual per-user lists remain permission/profile filtered. `forms.draft.create` is a temporary data-collection draft, not an executable business write. The conversation-level list is filtered dynamically and the model tool list has a configurable maximum.
 - `ToolRegistry` is the validated lifecycle registry for executable tools. `AiExtensionRegistry` supplies the broader model-facing catalog, including read-only, navigation and form-draft providers. They serve different parts of the runtime and should not be treated as interchangeable.
 
 ## Workspace ActionProvider definitions
@@ -80,6 +80,7 @@ This catalog records the tool definitions found in the current provider source f
 | `workspace.tax.submissions.read` | خواندن | `tax_invoices.view` | هر نقش دارای مجوز | tax_operations | — | خیر |
 | `workspace.payroll.runs.read` | خواندن | `payroll.view` | هر نقش دارای مجوز | payroll_operational | — | خیر |
 | `workspace.payroll.periods.read` | خواندن | `payroll.view` | هر نقش دارای مجوز | payroll_operational | — | خیر |
+| `workspace.payroll.finalized.report.read` | خواندن | `payroll.compensation.view` | هر نقش دارای مجوز و محدوده شعب | payroll_sensitive | — | خیر |
 | `workspace.payroll.time.entries.summary.read` | خواندن | `payroll.view` | هر نقش دارای مجوز | payroll_operational | — | خیر |
 | `workspace.payroll.employees.read` | خواندن | `payroll.view` | هر نقش دارای مجوز و محدوده شعب | payroll_operational | — | خیر |
 | `workspace.payroll.employee.details.read` | خواندن | `payroll.view`؛ مبالغ با `payroll.compensation.view`؛ تماس با `payroll.manage` | هر نقش دارای مجوز و محدوده شعب | payroll_sensitive | — | خیر |
@@ -761,3 +762,13 @@ The read-only tool `integrations.sms.delivery.summary.read` calls `SmsService::a
 - `projects.dashboard.summary.read` reuses the ProjectAccountingService tenancy, Workspace-profile and branch-membership rules. It returns total projects, status distribution, overdue and next-30-day counts, contract/progress-report status distribution and five recent project metadata rows.
 - It does not expose budgets, valuations, payments, client/contractor identities, contract terms, journal entries or internal IDs. Financial questions remain with the separately permission-gated finance and valuation readers.
 - Project status, contract and progress-report counts all use the same Tenant/Workspace and branch scope; branch-unassigned projects follow the existing Projects page visibility rules.
+
+
+## Payroll finalized report read — 2026-12-18
+
+- \`workspace.payroll.finalized.report.read\` reuses \`WorkspacePayrollReportController::baseQuery\` and \`aggregateReport\`; it does not calculate a second, divergent set of totals.
+- The shared query includes only issued payslips with \`issued_at\`, runs in \`locked\` status and periods in \`locked\` status. The shared aggregator uses integer-backed \`Decimal\` arithmetic and incorporates posted correction lines.
+- Requires \`payroll.compensation.view\`; branch scope is resolved again through \`PayrollAuthorization\`. A branch reader receives only assigned-branch rows.
+- Supports grouping by workspace, branch or cost center over a maximum of 93 calendar days inclusive. Results include bounded currency-separated gross/deduction/tax/insurance/net amounts plus slip/employee counts; no employee rows, dimension IDs, full slip lines, correction reasons, snapshots or journal links are returned.
+- Regression coverage checks Decimal-safe addition, multi-currency separation, branch-only visibility and exclusion of internal identifiers.
+

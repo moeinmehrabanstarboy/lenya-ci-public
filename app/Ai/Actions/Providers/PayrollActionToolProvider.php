@@ -3,6 +3,7 @@
 namespace App\Ai\Actions\Providers;
 
 use App\Ai\Actions\Contracts\ExecutableAiToolProvider;
+use App\Http\Controllers\Workspaces\WorkspacePayrollReportController;
 use App\Models\PayrollComponent;
 use App\Models\PayrollContract;
 use App\Models\PayrollEmployee;
@@ -24,6 +25,7 @@ final class PayrollActionToolProvider implements ExecutableAiToolProvider
 {
     public function __construct(
         private readonly PayrollTimeEntryService $timeEntries,
+        private readonly WorkspacePayrollReportController $payrollReportController,
         private readonly PayrollAuthorization $payrollAuthorization,
         private readonly CurrentTenant $tenantContext,
         private readonly CurrentWorkspace $workspaceContext,
@@ -164,6 +166,30 @@ final class PayrollActionToolProvider implements ExecutableAiToolProvider
                 ],
             ],
         ], [
+            'key' => 'workspace.payroll.finalized.report.read',
+            'version' => '1.0.0',
+            'title' => 'گزارش تجمیعی نهایی حقوق',
+            'description' => 'Read the existing finalized Payroll report for issued payslips in locked runs and locked periods. Requires payroll.compensation.view and the exact Payroll branch scope. Reuses the report page’s Decimal-safe aggregation and posted-correction treatment. Return grouped totals per currency, never employee identities, full slip details, correction reasons, internal IDs, calculation snapshots or journal links.',
+            'operation' => 'read',
+            'permissions' => ['payroll.compensation.view'],
+            'scope' => 'workspace',
+            'sensitivity' => 'payroll_sensitive',
+            'requires_approval' => false,
+            'timeout_ms' => 15_000,
+            'rate_limit_per_minute' => 6,
+            'idempotency' => 'not_required',
+            'input_schema' => [
+                'type' => 'object',
+                'additionalProperties' => false,
+                'required' => ['from', 'to'],
+                'properties' => [
+                    'from' => ['type' => 'string', 'format' => 'date'],
+                    'to' => ['type' => 'string', 'format' => 'date'],
+                    'group_by' => ['type' => 'string', 'enum' => ['workspace', 'branch', 'cost_center']],
+                ],
+            ],
+            'output_schema' => $this->finalizedPayrollReportOutputSchema(),
+        ], [
             'key' => 'workspace.payroll.employees.read',
             'version' => '1.0.0',
             'title' => 'فهرست کارکنان',
@@ -250,6 +276,27 @@ final class PayrollActionToolProvider implements ExecutableAiToolProvider
             }
 
             return $this->previewPeriods($trustedContext);
+        }
+
+        if ($toolKey === 'workspace.payroll.finalized.report.read') {
+            $allowed = ['from', 'to', 'group_by'];
+            foreach (array_keys($arguments) as $key) {
+                if (! is_string($key) || ! in_array($key, $allowed, true)) {
+                    throw ValidationException::withMessages([
+                        'arguments' => 'Only start date, end date and report grouping are supported.',
+                    ]);
+                }
+            }
+
+            [$actor, , $workspace] = $this->workspaceScopeOrFail($trustedContext);
+
+            return $this->payrollReportController->assistantData(
+                $workspace,
+                $actor,
+                $arguments,
+                $this->tenantContext,
+                $this->payrollAuthorization,
+            );
         }
 
         if ($toolKey === 'workspace.payroll.employees.read') {
@@ -839,6 +886,69 @@ final class PayrollActionToolProvider implements ExecutableAiToolProvider
         }
 
         return $result;
+    }
+
+    /** @return array<string, mixed> */
+    private function finalizedPayrollReportOutputSchema(): array
+    {
+        $totals = [
+            'currency' => ['type' => 'string', 'maxLength' => 3],
+            'slip_count' => ['type' => 'integer', 'minimum' => 0],
+            'employee_count' => ['type' => 'integer', 'minimum' => 0],
+            'gross_total' => ['type' => 'string', 'maxLength' => 40],
+            'deduction_total' => ['type' => 'string', 'maxLength' => 40],
+            'tax_total' => ['type' => 'string', 'maxLength' => 40],
+            'employee_insurance_total' => ['type' => 'string', 'maxLength' => 40],
+            'employer_insurance_total' => ['type' => 'string', 'maxLength' => 40],
+            'net_total' => ['type' => 'string', 'maxLength' => 40],
+        ];
+
+        $row = [
+            'dimension_type' => ['type' => 'string', 'enum' => ['workspace', 'branch', 'cost_center']],
+            'dimension_name' => ['type' => 'string', 'maxLength' => 150],
+            ...$totals,
+        ];
+
+        return [
+            'type' => 'object',
+            'additionalProperties' => false,
+            'required' => [
+                'from', 'to', 'group_by', 'rows_total', 'rows_truncated', 'rows',
+                'currency_totals_total', 'currency_totals_truncated', 'currency_totals',
+                'finalized_only', 'posted_corrections_included',
+            ],
+            'properties' => [
+                'from' => ['type' => 'string', 'maxLength' => 10],
+                'to' => ['type' => 'string', 'maxLength' => 10],
+                'group_by' => ['type' => 'string', 'enum' => ['workspace', 'branch', 'cost_center']],
+                'rows_total' => ['type' => 'integer', 'minimum' => 0],
+                'rows_truncated' => ['type' => 'boolean'],
+                'rows' => [
+                    'type' => 'array',
+                    'maxItems' => 100,
+                    'items' => [
+                        'type' => 'object',
+                        'additionalProperties' => false,
+                        'required' => array_merge(['dimension_type', 'dimension_name'], array_keys($totals)),
+                        'properties' => $row,
+                    ],
+                ],
+                'currency_totals_total' => ['type' => 'integer', 'minimum' => 0],
+                'currency_totals_truncated' => ['type' => 'boolean'],
+                'currency_totals' => [
+                    'type' => 'array',
+                    'maxItems' => 20,
+                    'items' => [
+                        'type' => 'object',
+                        'additionalProperties' => false,
+                        'required' => array_keys($totals),
+                        'properties' => $totals,
+                    ],
+                ],
+                'finalized_only' => ['type' => 'boolean', 'enum' => [true]],
+                'posted_corrections_included' => ['type' => 'boolean', 'enum' => [true]],
+            ],
+        ];
     }
 
     /** @return array<string, mixed> */

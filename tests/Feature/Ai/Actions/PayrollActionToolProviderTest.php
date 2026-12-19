@@ -47,7 +47,7 @@ final class PayrollActionToolProviderTest extends TestCase
         $provider = app(PayrollActionToolProvider::class);
         $definitions = $provider->definitions($context);
 
-        $this->assertCount(6, $definitions);
+        $this->assertCount(7, $definitions);
         $this->assertSame('payroll.time_entry.create', $definitions[0]['key']);
         $registryKeys = array_column(app(ToolRegistry::class)->availableTo($context), 'key');
         $this->assertContains('payroll.time_entry.create', $registryKeys);
@@ -388,6 +388,197 @@ final class PayrollActionToolProviderTest extends TestCase
 
         $this->expectException(AuthorizationException::class);
         app(ToolRegistry::class)->preview('workspace.payroll.employees.read', [], $memberContext);
+    }
+
+    public function test_finalized_report_reuses_branch_scope_and_keeps_currencies_separate(): void
+    {
+        [$owner, $tenant, $workspace, $ownerContext] = $this->createBusinessContext();
+
+        $mainBranch = app(CreateBranch::class)->execute($workspace, $owner, [
+            'name' => 'شعبه اصلی گزارش نهایی',
+            'status' => 'active',
+        ]);
+        $secondBranch = app(CreateBranch::class)->execute($workspace, $owner, [
+            'name' => 'شعبه دوم گزارش نهایی',
+            'status' => 'active',
+        ]);
+
+        $organizationCurrency = (string) DB::table('organizations')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->value('currency');
+        $currency = strtoupper($organizationCurrency !== '' ? $organizationCurrency : 'IRR');
+        $otherCurrency = $currency === 'USD' ? 'EUR' : 'USD';
+
+        $period = PayrollPeriod::query()->create([
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $workspace->getKey(),
+            'period_code' => 'FINAL-REPORT-2026-01',
+            'title' => 'گزارش نهایی آزمایشی',
+            'starts_on' => '2026-03-21',
+            'ends_on' => '2026-04-20',
+            'pay_frequency' => 'monthly',
+            'payable_on' => '2026-04-25',
+            'status' => 'locked',
+            'locked_by' => $owner->getKey(),
+            'locked_at' => now(),
+            'created_by' => $owner->getKey(),
+        ]);
+
+        $rows = [
+            ['branch' => $mainBranch, 'code' => 'FINAL-REPORT-MAIN', 'gross' => '0.1000', 'currency' => $currency],
+            ['branch' => $secondBranch, 'code' => 'FINAL-REPORT-SECOND', 'gross' => '0.2000', 'currency' => $currency],
+            ['branch' => $secondBranch, 'code' => 'FINAL-REPORT-ALT', 'gross' => '5.0000', 'currency' => $otherCurrency],
+        ];
+
+        foreach ($rows as $index => $row) {
+            $employee = PayrollEmployee::query()->create([
+                'tenant_id' => $tenant->getKey(),
+                'workspace_id' => $workspace->getKey(),
+                'branch_id' => $row['branch']->getKey(),
+                'cost_center_id' => null,
+                'employee_code' => $row['code'],
+                'full_name' => $row['code'].' employee',
+                'hired_at' => '2026-03-21',
+                'employment_status' => 'active',
+                'created_by' => $owner->getKey(),
+            ]);
+
+            $contract = PayrollContract::query()->create([
+                'tenant_id' => $tenant->getKey(),
+                'workspace_id' => $workspace->getKey(),
+                'employee_id' => $employee->getKey(),
+                'branch_id' => $row['branch']->getKey(),
+                'cost_center_id' => null,
+                'contract_number' => $row['code'].'-CONTRACT',
+                'employment_type' => 'permanent',
+                'job_title' => 'Test employee',
+                'department_name' => 'Payroll',
+                'starts_on' => '2026-03-21',
+                'ends_on' => null,
+                'pay_frequency' => 'monthly',
+                'base_salary' => '1.0000',
+                'currency' => $row['currency'],
+                'weekly_working_hours' => '40.0000',
+                'status' => 'active',
+                'created_by' => $owner->getKey(),
+            ]);
+
+            $run = PayrollRun::query()->create([
+                'tenant_id' => $tenant->getKey(),
+                'workspace_id' => $workspace->getKey(),
+                'period_id' => $period->getKey(),
+                'tax_rule_set_id' => null,
+                'insurance_rule_set_id' => null,
+                'branch_id' => $row['branch']->getKey(),
+                'run_scope_key' => 'branch:'.$row['branch']->getKey().':'.$row['currency'],
+                'revision' => 1,
+                'status' => 'locked',
+                'currency' => $row['currency'],
+                'employee_count' => 1,
+                'gross_total' => $row['gross'],
+                'deduction_total' => '0.0000',
+                'tax_total' => '0.0000',
+                'employee_insurance_total' => '0.0000',
+                'employer_insurance_total' => '0.0000',
+                'net_total' => $row['gross'],
+                'journal_entry_id' => null,
+                'calculation_hash' => hash('sha256', 'final-report-run-'.$index),
+                'idempotency_key' => 'final-report-run-'.$index,
+                'idempotency_hash' => hash('sha256', 'final-report-run-'.$index),
+                'generated_by' => $owner->getKey(),
+                'locked_by' => $owner->getKey(),
+                'locked_at' => now(),
+            ]);
+
+            PayrollSlip::query()->create([
+                'tenant_id' => $tenant->getKey(),
+                'workspace_id' => $workspace->getKey(),
+                'run_id' => $run->getKey(),
+                'employee_id' => $employee->getKey(),
+                'contract_id' => $contract->getKey(),
+                'branch_id' => $row['branch']->getKey(),
+                'cost_center_id' => null,
+                'currency' => $row['currency'],
+                'gross_amount' => $row['gross'],
+                'deduction_amount' => '0.0000',
+                'tax_amount' => '0.0000',
+                'employee_insurance_amount' => '0.0000',
+                'employer_insurance_amount' => '0.0000',
+                'net_amount' => $row['gross'],
+                'status' => 'issued',
+                'issued_at' => now(),
+            ]);
+        }
+
+        $keys = array_column(app(ToolRegistry::class)->availableTo($ownerContext), 'key');
+        $this->assertContains('workspace.payroll.finalized.report.read', $keys);
+
+        $ownerReport = app(ToolRegistry::class)->preview(
+            'workspace.payroll.finalized.report.read',
+            ['from' => '2026-03-21', 'to' => '2026-04-20', 'group_by' => 'workspace'],
+            $ownerContext,
+        );
+
+        $this->assertSame(2, $ownerReport['rows_total']);
+        $this->assertCount(2, $ownerReport['currency_totals']);
+        $sameCurrency = array_values(array_filter(
+            $ownerReport['currency_totals'],
+            static fn (array $row): bool => $row['currency'] === $currency,
+        ))[0] ?? null;
+        $otherCurrencyTotals = array_values(array_filter(
+            $ownerReport['currency_totals'],
+            static fn (array $row): bool => $row['currency'] === $otherCurrency,
+        ))[0] ?? null;
+        $this->assertNotNull($sameCurrency);
+        $this->assertNotNull($otherCurrencyTotals);
+        $this->assertSame('0.3000', $sameCurrency['gross_total']);
+        $this->assertSame('0.3000', $sameCurrency['net_total']);
+        $this->assertSame('5.0000', $otherCurrencyTotals['gross_total']);
+        $this->assertTrue($ownerReport['finalized_only']);
+        $this->assertTrue($ownerReport['posted_corrections_included']);
+
+        $reader = User::factory()->create();
+        $tenant->users()->attach($reader->getKey(), ['role' => 'member']);
+        WorkspaceRole::query()->create([
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $workspace->getKey(),
+            'role_key' => 'payroll-final-report-branch-reader',
+            'name' => 'مشاهده‌گر گزارش نهایی شعبه',
+            'permissions' => ['payroll.compensation.view'],
+            'created_by' => $owner->getKey(),
+        ]);
+        $workspace->users()->attach($reader->getKey(), [
+            'tenant_id' => $tenant->getKey(),
+            'role' => 'payroll-final-report-branch-reader',
+            'status' => 'active',
+        ]);
+        DB::table('branch_memberships')->insert([
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $workspace->getKey(),
+            'branch_id' => $mainBranch->getKey(),
+            'user_id' => $reader->getKey(),
+            'role' => 'employee',
+            'status' => 'active',
+            'is_default' => true,
+            'created_at' => now(),
+            'updated_at' => now(),
+        ]);
+
+        $readerContext = [...$ownerContext, 'user' => $reader];
+        $readerReport = app(ToolRegistry::class)->preview(
+            'workspace.payroll.finalized.report.read',
+            ['from' => '2026-03-21', 'to' => '2026-04-20', 'group_by' => 'branch'],
+            $readerContext,
+        );
+
+        $this->assertSame(1, $readerReport['rows_total']);
+        $this->assertSame('شعبه اصلی گزارش نهایی', $readerReport['rows'][0]['dimension_name']);
+        $this->assertSame('0.1000', $readerReport['rows'][0]['gross_total']);
+        $encoded = json_encode($readerReport, JSON_THROW_ON_ERROR | JSON_UNESCAPED_UNICODE);
+        foreach (['dimension_id', 'branch_id', 'employee_id', 'journal_entry_id', 'FINAL-REPORT-SECOND'] as $forbidden) {
+            $this->assertStringNotContainsString($forbidden, $encoded);
+        }
     }
 
     public function test_payroll_write_tool_is_filtered_for_members_without_payroll_manage(): void

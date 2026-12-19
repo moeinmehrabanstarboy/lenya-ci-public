@@ -2,8 +2,6 @@
 
 namespace App\Services\Projects;
 
-use Illuminate\Database\Eloquent\ModelNotFoundException;
-
 use App\Models\LedgerEntry;
 use App\Models\User;
 use App\Models\Workspace;
@@ -20,6 +18,7 @@ use App\Support\Tenancy\CurrentTenant;
 use App\Support\Workspaces\WorkspacePermission;
 use App\Support\Workspaces\WorkspaceProfileAccess;
 use Illuminate\Auth\Access\AuthorizationException;
+use Illuminate\Database\Eloquent\ModelNotFoundException;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
