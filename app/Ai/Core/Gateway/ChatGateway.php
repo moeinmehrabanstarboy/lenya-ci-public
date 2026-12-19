@@ -11,6 +11,7 @@ use App\Models\AiConversation;
 use App\Models\AiMessage;
 use App\Models\AiRequest;
 use App\Models\User;
+use App\Services\Ai\PersonalFlameQuota;
 use App\Support\Tenancy\CurrentTenant;
 use App\Support\Workspaces\CurrentWorkspace;
 use Illuminate\Http\Request;
@@ -31,6 +32,7 @@ class ChatGateway
         private readonly RuntimeConcurrencyGate $concurrencyGate,
         private readonly RequestCancellationRegistry $cancellations,
         private readonly Orchestrator $orchestrator,
+        private readonly PersonalFlameQuota $personalFlameQuota,
     ) {}
 
     public function stream(
@@ -107,6 +109,7 @@ class ChatGateway
                 $conversation,
                 $content,
                 $clientRequestId,
+                $activeTenantId,
             ): array {
                 AiConversation::query()
                     ->whereKey($conversation->getKey())
@@ -120,6 +123,13 @@ class ChatGateway
 
                 if ($existingRequest) {
                     return ['existing' => $existingRequest];
+                }
+
+                if (! $this->personalFlameQuota->reserve(
+                    $user,
+                    $conversation->scope === 'workspace' ? $activeTenantId : null,
+                )) {
+                    return ['quota_exceeded' => true];
                 }
 
                 $request = AiRequest::query()->create([
@@ -166,6 +176,18 @@ class ChatGateway
                     $httpRequest,
                     $prepared['existing'],
                     $content,
+                );
+            }
+
+            if (isset($prepared['quota_exceeded'])) {
+                $lock->release();
+                $conversationLock->release();
+
+                return AiApiResponse::failure(
+                    $httpRequest,
+                    'personal_flame_quota_exceeded',
+                    'سهمیه اولیه ۳۰ درخواست Flame فضای شخصی به پایان رسیده است. برای استفاده بیشتر، یک پلن تجاری انتخاب کنید.',
+                    429,
                 );
             }
 
