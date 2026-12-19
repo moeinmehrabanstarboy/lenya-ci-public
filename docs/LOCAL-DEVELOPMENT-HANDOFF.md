@@ -5,13 +5,15 @@
 ## وضعیت نسخه و شواهد CI
 
 - مخزن: [lenya-ci-public](https://github.com/moeinmehrabanstarboy/lenya-ci-public)
-- شاخهٔ مجاز: `development`
-- آخرین کد منبعی که مجموعهٔ کامل تست‌های اصلی را گذرانده: `09880de0e560eaefda0967db51b84a195b82a3df`
-- پس از آن فقط commitهای مستندسازی روی `development` ثبت شده‌اند؛ هیچ تغییر برنامه‌ای در این دو commit مستندات وجود ندارد.
-- اجرای [Tests #49437965790](https://github.com/moeinmehrabanstarboy/lenya-ci-public/actions/runs/49437965790) روی SHA بالا: موفق. تمام مراحل job کیفیت از جمله SQLite PHPUnit، تست‌های integrity خرید، workflow regression، rollback/reapply migration، Wayfinder، static quality، OpenAPI lint، frontend contracts، production build و loyalty regression موفق شدند.
-- اجرای [MySQL #49437896949](https://github.com/moeinmehrabanstarboy/lenya-ci-public/actions/runs/49437896949) روی `660e5a2dacd4b3d68854ff5549b48c579d733d1d`: موفق؛ MySQL 8.4 migrations، مجموعهٔ کامل Laravel و rollback/reapply موفق شدند.
-- اجرای [Security Audit #49437896974](https://github.com/moeinmehrabanstarboy/lenya-ci-public/actions/runs/49437896974) روی همان SHA: موفق. تنها تغییر از آن SHA تا کد منبع آزموده‌شده، اصلاح قالب‌بندی فایل تست `tests/Frontend/CoreWorkspace/core-workspace.test.mjs` بوده است؛ فایل‌های برنامه و وابستگی‌ها تغییر نکرده‌اند.
-- اجرای WAMP روی دستگاه مقصد هنوز باید توسط مالک دستگاه انجام شود؛ محیط این کار، Windows/WAMP محلی کاربر نیست.
+- شاخهٔ تحویل: `development`
+- **Commit پیشنهادی برای تست محلی:** `5f7f064272f5883068feadd3083b7f50117bea57`
+- اجرای [Tests #50451352769](https://github.com/moeinmehrabanstarboy/lenya-ci-public/actions/runs/50451352769) روی همین Commit: موفق؛ job کیفیت شامل ۱٬۳۸۱ تست PHP، ۱۲٬۱۵۹ assertion، ۱۳ تست skipped، ۴۷۹ قرارداد Frontend، بررسی OpenAPI، کنترل کیفیت ایستا، تولید Wayfinder، Build نهایی Vite و loyalty regression را با موفقیت گذراند.
+- اجرای مرورگر/دسترس‌پذیری در همان run: موفق؛ ۱۴/۱۴ آزمون Assistant 4 browser/axe، همراه با آزمون‌های واقعی چرخه فرم‌ها، درخواست‌های مرورگر به Laravel، و بررسی API بدون mock. اجرای Qwen فارسی (۴ تست/۳۳ assertion) و Piper/Faster-Whisper فارسی (۱ تست/۲۳ assertion) نیز موفق بود.
+- اجرای [Security Audit #50451352705](https://github.com/moeinmehrabanstarboy/lenya-ci-public/actions/runs/50451352705) روی همان Commit: موفق.
+- اجرای [Frontend Format #50451352715](https://github.com/moeinmehrabanstarboy/lenya-ci-public/actions/runs/50451352715) روی همان Commit: موفق.
+- اجرای [MySQL 8.4 #50450654545](https://github.com/moeinmehrabanstarboy/lenya-ci-public/actions/runs/50450654545) روی Commit `4b97da726d13b3fcb0b1190bbd73f5471e342769`: موفق؛ migrationها، مجموعهٔ کامل Laravel و rollback/reapply migrationها همگی موفق شدند. اجرای دقیقاً روی SHA فعلی، [MySQL #50451352724](https://github.com/moeinmehrabanstarboy/lenya-ci-public/actions/runs/50451352724)، در زمان آخرین ثبت در مرحلهٔ اجرای کامل Laravel suite بود. از `4b97da7` تا `5f7f064` هیچ منطق PHP، migration یا dependency تغییر نکرده؛ تغییرات بعدی فقط whitespace فرانت‌اند و assertionهای تست Frontend بوده‌اند.
+- شاخهٔ `main` دست‌نخورده مانده است؛ هیچ merge یا PR انجام نشده است.
+- این نسخه برای **تست محلی روی WAMP** آماده است، اما تأیید نهایی محیط محلی فقط پس از اجرای آن روی دستگاه مقصد ممکن است. تست WAMP در این محیط راه دور اجرا نشده است.
 
 ## ۱. دریافت امن development روی Windows
 
