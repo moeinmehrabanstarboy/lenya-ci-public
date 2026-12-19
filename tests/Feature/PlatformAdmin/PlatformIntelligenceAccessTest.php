@@ -193,7 +193,7 @@ final class PlatformIntelligenceAccessTest extends TestCase
         ]);
 
         $tenant = app(ProvisionPersonalTenant::class)->execute($customer);
-        $growthPlan = Plan::query()->where('code', 'growth')->firstOrFail();
+        $growthPlan = Plan::query()->where('code', 'growth_3')->firstOrFail();
         $tenant->subscription()->firstOrFail()->update([
             'plan_id' => $growthPlan->getKey(),
         ]);
@@ -229,7 +229,7 @@ final class PlatformIntelligenceAccessTest extends TestCase
                 ->where('data.summary.active_branches', 1)
                 ->where('data.summary.tracked_events', 5)
                 ->has('data.subscriptions', 1)
-                ->where('data.subscriptions.0.plan_code', 'growth')
+                ->where('data.subscriptions.0.plan_code', 'growth_3')
                 ->has('data.workspaces', 2)
                 ->where('data.workspaces.1.type', 'business')
                 ->where('data.workspaces.1.profile_name', 'فروشگاه و خرده‌فروشی')

@@ -177,3 +177,11 @@
 - Customer 360 verifies the newest branch-create feature event deterministically.
 - Product analytics now reports available data when feature-use events exist even if no module-view event has yet been collected.
 - The privacy inventory now explicitly lists \`feature_key\` as a stored telemetry field.
+
+
+## Exact-head CI failure analysis and test-fixture correction
+
+- The latest completed run on \`09272a13eaa55efe345ec7345dd2792725be3b54\` completed the dependency audit successfully.
+- SQLite: 1,382 tests executed, 1 failure, 13 skipped. MySQL 8.4: migrations and rollback/reapply passed; 1,380 tests passed, 1 failed, 1 skipped.
+- Both suites failed at the same Customer 360 assertion because the test selected the historical \`growth\` plan. The current workspace catalog defines module entitlements for \`growth_3\`; the legacy plan correctly has no module entitlement. The test now provisions against \`growth_3\` and asserts that exact catalog code.
+- This is a test-fixture correction; the production entitlement query is unchanged. Fresh exact-HEAD CI is required before marking either suite green.
