@@ -2,7 +2,9 @@
 
 namespace Tests\Feature;
 
+use App\Models\PlatformMission;
 use App\Models\User;
+use App\Models\UserMissionProgress;
 use App\Services\Tenancy\ProvisionPersonalTenant;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Inertia\Testing\AssertableInertia;
@@ -84,4 +86,51 @@ class DashboardTest extends TestCase
             ->get(route('dashboard'))
             ->assertRedirect(route('verification.notice'));
     }
+
+    public function test_dashboard_exposes_only_the_authenticated_users_completed_missions_as_achievements(): void
+    {
+        $user = User::factory()->create();
+        $otherUser = User::factory()->create();
+
+        $mission = PlatformMission::query()->create([
+            'code' => 'profile-proof',
+            'title' => 'تکمیل پروفایل',
+            'description' => 'اطلاعات پایه حساب را تکمیل کنید.',
+            'points_reward' => 40,
+            'status' => PlatformMission::STATUS_ACTIVE,
+        ]);
+
+        UserMissionProgress::query()->create([
+            'user_id' => $user->getKey(),
+            'platform_mission_id' => $mission->getKey(),
+            'period_key' => 'once',
+            'progress_value' => 1,
+            'target_value' => 1,
+            'status' => 'completed',
+            'completed_at' => now(),
+        ]);
+
+        UserMissionProgress::query()->create([
+            'user_id' => $otherUser->getKey(),
+            'platform_mission_id' => $mission->getKey(),
+            'period_key' => 'once',
+            'progress_value' => 1,
+            'target_value' => 1,
+            'status' => 'completed',
+            'completed_at' => now(),
+        ]);
+
+        $this->actingAs($user)
+            ->get(route('dashboard'))
+            ->assertOk()
+            ->assertInertia(fn (AssertableInertia $page) => $page
+                ->component('dashboard')
+                ->has('achievements', 1)
+                ->where('achievements.0.title', 'تکمیل پروفایل')
+                ->where('achievements.0.points', 40)
+                ->where('dashboardInsights.completedMissions', 1)
+                ->has('mostActiveWorkspaces', 0)
+            );
+    }
+
 }

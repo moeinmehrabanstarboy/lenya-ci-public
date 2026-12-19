@@ -1,6 +1,7 @@
 <?php
 
 use Carbon\CarbonImmutable;
+use Exception;
 use Illuminate\Database\Migrations\Migration;
 use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\DB;
@@ -134,7 +135,7 @@ return new class extends Migration
 
             try {
                 return (new \DateTimeZone($candidate))->getName();
-            } catch (\Exception) {
+            } catch (Exception) {
                 // Use the next safe IANA timezone candidate.
             }
         }

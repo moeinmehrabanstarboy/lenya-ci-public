@@ -2,6 +2,7 @@
 
 use App\Http\Controllers\Announcements\AnnouncementInboxController;
 use App\Http\Controllers\Invitations\WorkspaceInvitationController;
+use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\LandingController;
 use App\Http\Controllers\PersonalFinance\PersonalFinanceAccountController;
 use App\Http\Controllers\PersonalFinance\PersonalFinanceBudgetController;
@@ -50,7 +51,7 @@ if (config('auth.email_verification_required', true)) {
 }
 
 Route::middleware($dashboardMiddleware)->group(function () {
-    Route::inertia('dashboard', 'dashboard')->name('dashboard');
+    Route::get('dashboard', DashboardController::class)->name('dashboard');
 
     Route::get('/dashboard/activity', [UserActivityController::class, 'index'])
         ->middleware('throttle:60,1')
