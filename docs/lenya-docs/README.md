@@ -8,4 +8,4 @@ The catalogue currently contains 28 public articles across 14 categories. It cov
 
 The public catalogue explicitly filters out drafts and non-public content. Raw HTML is stripped from Markdown and unsafe links are rejected. A directory for customers and business parties is documented separately from a full CRM lifecycle; unverified capabilities are not presented as released.
 
-See ARCHITECTURE.md, FEATURE-COVERAGE.md, SEARCH-ARCHITECTURE.md, COVERAGE-STATUS.md and REMAINING-WORK.md.
+See ARCHITECTURE.md, FEATURE-COVERAGE.md, SEARCH-ARCHITECTURE.md, GITHUB-DOCS-REFERENCE.md, COVERAGE-STATUS.md and REMAINING-WORK.md.

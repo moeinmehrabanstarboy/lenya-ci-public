@@ -1,25 +1,42 @@
 import { Head, Link, router } from '@inertiajs/react';
 import { ArrowLeft, ArrowUpRight, BookOpen, Command, FileText, Search, Sparkles } from 'lucide-react';
-import { type FormEvent, useEffect, useMemo, useRef, useState } from 'react';
+import { Fragment, type FormEvent, useEffect, useMemo, useRef, useState } from 'react';
+import { findDocsHighlightRanges, searchDocsArticles } from '@/lib/docs-search.mjs';
 import { DocsSidebar, type DocsArticleSummary, type DocsCategory } from '@/components/docs-sidebar';
 
 type Article = DocsArticleSummary & { categorySlug: string; category: string; tags: string[]; searchText: string; featured?: boolean; updatedAt: string };
 
-function normalize(value: string): string {
-    return value.toLocaleLowerCase().replace(/[ي]/g, 'ی').replace(/[ك]/g, 'ک').replace(/[\u200c\u200f\u200e]/g, ' ').replace(/\s+/g, ' ').trim();
-}
-
 function Highlight({ value, query }: { value: string; query: string }) {
-    const term = query.trim();
-    if (!term) return <>{value}</>;
-    const index = normalize(value).indexOf(normalize(term));
-    if (index < 0) return <>{value}</>;
-    return <>{value.slice(0, index)}<mark className="lenya-docs-highlight">{value.slice(index, index + term.length)}</mark>{value.slice(index + term.length)}</>;
+    const ranges = findDocsHighlightRanges(value, query);
+    if (ranges.length === 0) return <>{value}</>;
+
+    const segments: { text: string; highlighted: boolean }[] = [];
+    let cursor = 0;
+
+    for (const range of ranges) {
+        if (range.start > cursor) segments.push({ text: value.slice(cursor, range.start), highlighted: false });
+        segments.push({ text: value.slice(range.start, range.end), highlighted: true });
+        cursor = range.end;
+    }
+
+    if (cursor < value.length) segments.push({ text: value.slice(cursor), highlighted: false });
+
+    return (
+        <>
+            {segments.map((segment, index) => (
+                segment.highlighted
+                    ? <mark className="lenya-docs-highlight" key={index}>{segment.text}</mark>
+                    : <Fragment key={index}>{segment.text}</Fragment>
+            ))}
+        </>
+    );
 }
 
 export default function DocsIndex({ categories, articles, query = '' }: { categories: DocsCategory[]; articles: Article[]; query?: string }) {
     const [search, setSearch] = useState(query);
     const searchRef = useRef<HTMLInputElement>(null);
+
+    useEffect(() => setSearch(query), [query]);
 
     useEffect(() => {
         const onKeyDown = (event: KeyboardEvent) => {
@@ -34,11 +51,10 @@ export default function DocsIndex({ categories, articles, query = '' }: { catego
         return () => window.removeEventListener('keydown', onKeyDown);
     }, []);
 
-    const filteredArticles = useMemo(() => {
-        const term = normalize(search);
-        if (!term) return articles;
-        return articles.filter((article) => normalize([article.title, article.excerpt, article.category, article.tags.join(' '), article.searchText].join(' ')).includes(term));
-    }, [articles, search]);
+    const filteredArticles = useMemo(
+        () => searchDocsArticles(articles, search),
+        [articles, search],
+    );
 
     const featured = articles.filter((article) => article.featured);
     const popular = articles.filter((article) => article.popular).slice(0, 6);
