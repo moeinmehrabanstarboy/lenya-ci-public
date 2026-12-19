@@ -263,6 +263,23 @@ export function AppWorkspaceNavigation({
                 )}
             </div>
 
+            {!collapsed && activeWorkspace?.type === 'business' && (
+                <div className="flex flex-col gap-2 px-3 pt-2">
+                    <Link
+                        href={`/workspaces/${activeWorkspace.id}/industry-pack`}
+                        className="text-xs text-muted-foreground underline-offset-4 hover:text-foreground hover:underline"
+                    >
+                        مدیریت بسته صنفی
+                    </Link>
+                    <Link
+                        href={`/workspaces/${activeWorkspace.id}/branding`}
+                        className="text-xs text-muted-foreground underline-offset-4 hover:text-foreground hover:underline"
+                    >
+                        مدیریت هویت برند
+                    </Link>
+                </div>
+            )}
+
             <div className="lenya-workspace-nav-overview">
                 <button
                     type="button"

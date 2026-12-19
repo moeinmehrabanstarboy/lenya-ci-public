@@ -1,0 +1,90 @@
+<?php
+
+namespace Tests\Feature\IndustryPacks;
+
+use App\Models\Plan;
+use App\Models\User;
+use App\Services\Tenancy\ProvisionPersonalTenant;
+use App\Services\Workspaces\CreateBusinessWorkspace;
+use App\Support\Tenancy\CurrentTenant;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Inertia\Testing\AssertableInertia as Assert;
+use Tests\TestCase;
+
+final class WorkspaceIndustryPackManagementTest extends TestCase
+{
+    use RefreshDatabase;
+
+    public function test_workspace_owner_can_view_and_manage_pack_installation_lifecycle(): void
+    {
+        [$owner, $tenant, $workspace] = $this->createBusinessWorkspace();
+
+        $this->actingAs($owner)
+            ->withSession(['current_tenant_id' => $tenant->getKey()])
+            ->get(route('workspaces.industry-packs.index', $workspace))
+            ->assertOk()
+            ->assertInertia(fn (Assert $page) => $page
+                ->component('workspaces/industry-packs/index')
+                ->where('pack.id', 'commercial.retail')
+                ->where('installation.status', 'active')
+                ->where('canManage', true)
+            );
+
+        $this->actingAs($owner)
+            ->withSession(['current_tenant_id' => $tenant->getKey()])
+            ->post(route('workspaces.industry-packs.disable', $workspace))
+            ->assertRedirect()
+            ->assertSessionHas('status', 'industry-pack-disabled');
+
+        $this->assertDatabaseHas('industry_pack_installations', [
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $workspace->getKey(),
+            'pack_id' => 'commercial.retail',
+            'status' => 'disabled',
+        ]);
+
+        $this->actingAs($owner)
+            ->withSession(['current_tenant_id' => $tenant->getKey()])
+            ->get(route('workspaces.industry-packs.index', $workspace))
+            ->assertOk()
+            ->assertInertia(fn (Assert $page) => $page
+                ->where('installation.status', 'disabled')
+                ->where('canManage', true)
+                ->has('events', 2)
+            );
+
+        $this->actingAs($owner)
+            ->withSession(['current_tenant_id' => $tenant->getKey()])
+            ->post(route('workspaces.industry-packs.enable', $workspace))
+            ->assertRedirect()
+            ->assertSessionHas('status', 'industry-pack-enabled');
+
+        $this->assertDatabaseHas('industry_pack_installations', [
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $workspace->getKey(),
+            'pack_id' => 'commercial.retail',
+            'status' => 'active',
+            'revision' => 3,
+        ]);
+    }
+
+    private function createBusinessWorkspace(): array
+    {
+        $owner = User::factory()->create();
+        $tenant = app(ProvisionPersonalTenant::class)->execute($owner);
+        app(CurrentTenant::class)->set($tenant);
+
+        $growthPlan = Plan::query()->where('code', 'growth')->firstOrFail();
+        $tenant->subscription()->firstOrFail()->update([
+            'plan_id' => $growthPlan->getKey(),
+        ]);
+
+        $workspace = app(CreateBusinessWorkspace::class)->execute(
+            $owner,
+            ['name' => 'فضای بسته صنفی', 'workspace_profile' => 'commercial.retail'],
+            ['name' => 'سازمان بسته صنفی', 'business_type' => 'retail'],
+        );
+
+        return [$owner, $tenant, $workspace];
+    }
+}

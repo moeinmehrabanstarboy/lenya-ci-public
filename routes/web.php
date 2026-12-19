@@ -34,6 +34,7 @@ use App\Http\Controllers\Workspaces\SwitchCurrentWorkspaceController;
 use App\Http\Controllers\Workspaces\UpdateBranchController;
 use App\Http\Controllers\Workspaces\UpdateOrganizationController;
 use App\Http\Controllers\Workspaces\WorkspaceBrandController;
+use App\Http\Controllers\Workspaces\WorkspaceIndustryPackController;
 use App\Http\Controllers\Workspaces\WorkspaceBudgetController;
 use App\Http\Controllers\Workspaces\WorkspaceFinancialAccountController;
 use App\Http\Controllers\Workspaces\WorkspaceFinancialReportController;
@@ -165,6 +166,13 @@ Route::middleware($dashboardMiddleware)->group(function () {
         ->middleware('throttle:5,1')
         ->name('workspaces.restore');
     Route::get('/workspaces/{workspace}/organization', ShowWorkspaceOrganizationController::class)->name('workspaces.organization.edit');
+    Route::get('/workspaces/{workspace}/industry-pack', [WorkspaceIndustryPackController::class, 'index'])->name('workspaces.industry-packs.index');
+    Route::post('/workspaces/{workspace}/industry-pack/enable', [WorkspaceIndustryPackController::class, 'enable'])
+        ->middleware('throttle:10,1')
+        ->name('workspaces.industry-packs.enable');
+    Route::post('/workspaces/{workspace}/industry-pack/disable', [WorkspaceIndustryPackController::class, 'disable'])
+        ->middleware('throttle:10,1')
+        ->name('workspaces.industry-packs.disable');
     Route::get('/workspaces/{workspace}/branding', [WorkspaceBrandController::class, 'edit'])->name('workspaces.branding.edit');
     Route::patch('/workspaces/{workspace}/branding', [WorkspaceBrandController::class, 'update'])
         ->middleware('throttle:10,1')
