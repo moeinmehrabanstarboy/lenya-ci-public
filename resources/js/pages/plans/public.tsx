@@ -181,7 +181,7 @@ export default function PublicPlans({
                                     قیمت سالانه یک‌جا پرداخت می‌شود. معادل ماهانه فقط برای مقایسه است و به معنای پرداخت قسطی نیست.
                                 </p>
                             </div>
-                            <div className="inline-flex w-fit rounded-xl border bg-muted/50 p-1" role="group" aria-label="دوره پرداخت">
+                            <div className="inline-flex w-fit rounded-xl border bg-muted/50 p-1" role="group" aria-label="انتخاب دوره پرداخت">
                                 <button
                                     type="button"
                                     onClick={() => setBillingInterval('month')}
