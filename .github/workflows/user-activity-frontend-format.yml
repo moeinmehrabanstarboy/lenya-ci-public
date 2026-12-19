@@ -6,6 +6,7 @@ on:
       - feature/github-style-user-activity
     paths:
       - tests/Frontend/UserActivity/activity-calendar-contract.test.mjs
+      - tests/Frontend/CoreWorkspace/core-workspace.test.mjs
       - resources/js/pages/dashboard.tsx
       - resources/js/components/UserActivityCalendar.tsx
       - resources/css/user-activity-calendar.css
@@ -75,9 +76,13 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          target="tests/Frontend/UserActivity/activity-calendar-contract.test.mjs"
-          ./node_modules/.bin/vp fmt "$target"
-          ./node_modules/.bin/vp fmt --check "$target"
+          targets=(
+            "tests/Frontend/UserActivity/activity-calendar-contract.test.mjs"
+            "tests/Frontend/CoreWorkspace/core-workspace.test.mjs"
+            "resources/js/pages/dashboard.tsx"
+          )
+          ./node_modules/.bin/vp fmt "${targets[@]}"
+          ./node_modules/.bin/vp fmt --check "${targets[@]}"
 
       - name: Run user activity frontend contract tests
         run: node --test tests/Frontend/UserActivity/activity-calendar-contract.test.mjs
@@ -92,14 +97,18 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          target="tests/Frontend/UserActivity/activity-calendar-contract.test.mjs"
-          if git diff --quiet -- "$target"; then
+          targets=(
+            "tests/Frontend/UserActivity/activity-calendar-contract.test.mjs"
+            "tests/Frontend/CoreWorkspace/core-workspace.test.mjs"
+            "resources/js/pages/dashboard.tsx"
+          )
+          if git diff --quiet -- "${targets[@]}"; then
             echo "changed=false" >> "$GITHUB_OUTPUT"
           else
             git config user.name "github-actions[bot]"
             git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-            git add -- "$target"
-            git commit -m "style(activity): apply pinned Oxfmt formatter"
+            git add -- "${targets[@]}"
+            git commit -m "style(activity): format activity dashboard changes"
             git push origin "HEAD:refs/heads/$BRANCH"
             echo "changed=true" >> "$GITHUB_OUTPUT"
           fi
