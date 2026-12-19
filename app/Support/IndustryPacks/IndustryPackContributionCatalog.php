@@ -119,6 +119,8 @@ final class IndustryPackContributionCatalog
                 'workspaces.ledger.index',
                 'workspaces.cheques.index',
                 'workspaces.tax-invoices.index',
+                'workspaces.financial-analytics.index',
+                'workspaces.cheques.aging',
             ],
             'navigation' => ['business-finance'],
             'permissions' => [
@@ -136,7 +138,10 @@ final class IndustryPackContributionCatalog
             ],
         ],
         'branches' => [
-            'routes' => ['workspaces.branches.index'],
+            'routes' => [
+                'workspaces.branches.index',
+                'workspaces.branch-reports.index',
+            ],
             'navigation' => ['administration'],
             'permissions' => ['branches.view', 'branches.manage'],
             'reports' => ['workspaces.branch-reports.index'],
