@@ -76,7 +76,9 @@ final class IndustryPackSettingsSchemaRegistry
         $normalized = [];
 
         foreach ($fields as $key => $field) {
-            $value = $settings[$key] ?? $field['default'];
+            $value = array_key_exists($key, $settings)
+                ? $settings[$key]
+                : $field['default'];
 
             if ($field['type'] === 'boolean') {
                 if (! is_bool($value)) {

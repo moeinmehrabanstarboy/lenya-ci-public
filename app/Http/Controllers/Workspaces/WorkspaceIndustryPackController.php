@@ -75,7 +75,10 @@ final class WorkspaceIndustryPackController extends Controller
             ? IndustryPackSettingsSchemaRegistry::find($settingsSchemaId)
             : null;
         $settings = is_string($settingsSchemaId)
-            ? ($installation?->settings ?? IndustryPackSettingsSchemaRegistry::defaults($settingsSchemaId))
+            ? IndustryPackSettingsSchemaRegistry::normalize(
+                $settingsSchemaId,
+                $installation?->settings ?? [],
+            )
             : [];
         $settingsFields = $settingsSchema === null
             ? []

@@ -129,6 +129,16 @@ final class IndustryPackRegistryTest extends TestCase
             $this->assertTrue(true);
         }
 
+        try {
+            IndustryPackSettingsSchemaRegistry::normalize(
+                'workspace.reporting_preferences',
+                ['default_period' => null],
+            );
+            $this->fail('An explicit null must not be silently replaced by the field default.');
+        } catch (InvalidArgumentException) {
+            $this->assertTrue(true);
+        }
+
         $this->expectException(InvalidArgumentException::class);
 
         IndustryPackSettingsSchemaRegistry::normalize(

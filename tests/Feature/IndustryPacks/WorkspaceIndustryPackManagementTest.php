@@ -30,6 +30,8 @@ final class WorkspaceIndustryPackManagementTest extends TestCase
                 ->where('installation.platformVersion', config('industry-packs.platform_version'))
                 ->has('pack.optionalModules', 1)
                 ->where('enabledModules', fn ($modules) => in_array('branches', $modules, true))
+                ->where('settingsSchema.id', 'workspace.reporting_preferences')
+                ->where('settings.default_period', 'month')
                 ->where('canManage', true)
             );
 
