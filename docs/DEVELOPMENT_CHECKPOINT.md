@@ -1393,3 +1393,11 @@
 - Mission details, changed-file inventory, current exact-head CI results, remaining test tasks and merge-readiness blockers are maintained in \`docs/LENYA_INTELLIGENCE_CHECKPOINT.md\` and \`docs/LENYA_INTELLIGENCE_ARCHITECTURE.md\`.
 - Feature work was based on \`a14407a2d27e10a62b0741a39b0893875205ca70\`; the latest known \`development\` head is \`01e9e6c3c090559078574ef179ae4d97ea23cae8\`. The two branches have diverged and must be reconciled before merge; shared files have been updated on the feature branch to include current Development changes where applicable.
 - No changes were made to \`development\` or \`main\`; no PR or merge was performed. Do not merge without explicit user permission.
+
+
+## Intelligence merge candidate validation checkpoint
+
+- Most recent validated baseline before final style/opportunity test follow-up: SQLite 1,388 passed / 13 skipped; MySQL 8.4 1,387 passed / 1 skipped (11,794 assertions); migration rollback/reapply and dependency audit passed.
+- Static quality stopped only on one Pint whitespace finding in \`PlatformIntelligenceMetrics.php\`; that whitespace is corrected in the current feature head. Frontend contract tests and production build must still complete successfully on the new exact head.
+- Route inventory is 635 routes with zero unresolved controllers/methods.
+- Feature branch remains \`feature/lenya-intelligence-platform\`; no merge or rebase. \`development\` and \`main\` were not changed.

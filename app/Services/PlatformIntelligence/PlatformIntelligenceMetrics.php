@@ -860,6 +860,7 @@ final class PlatformIntelligenceMetrics
 
             if (! is_array($value) || ! is_array($value['modules'] ?? null)) {
                 $licensedModulesByPlan[(int) $entitlement->plan_id] = null;
+
                 continue;
             }
 

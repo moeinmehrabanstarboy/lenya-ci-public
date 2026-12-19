@@ -242,6 +242,15 @@ final class PlatformIntelligenceAccessTest extends TestCase
                 ->where('data.recent_activity.0.event_name', 'feature.used')
                 ->where('data.recent_activity.0.feature_key', 'workspace.branch.create'));
 
+        $this->actingAs($admin)
+            ->get('/admin/intelligence/opportunities')
+            ->assertOk()
+            ->assertInertia(fn (Assert $page) => $page
+                ->component('admin/intelligence/index')
+                ->where('data.summary.eligible_workspaces', 1)
+                ->where('data.summary.workspaces_with_unused_licensed_modules', 1)
+                ->where('data.opportunities.0.workspace_name', 'فضای فروشگاه نمایه مشتری'));
+
         $this->assertDatabaseHas('growth_audit_logs', [
             'actor_id' => $admin->getKey(),
             'action' => 'intelligence.customer_profile.viewed',

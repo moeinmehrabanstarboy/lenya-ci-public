@@ -239,3 +239,11 @@
 - The next exact-head SQLite run exposed a summary mismatch: \`observed_modules\` displayed the raw module count even when the per-module list correctly required at least two distinct consenting users.
 - The summary now counts only \`interestModules\`, matching the two-user threshold used by the list. The test remains strict and unchanged.
 - Exact-head CI is pending; the prior SQLite run completed 1,388 tests with only this one needs-summary assertion failing.
+
+
+## Merge candidate quality coverage — final follow-up
+
+- Fixed the single Pint \`unary_op\` style issue reported on the prior exact-head CI.
+- Extended the real Tenant/Business Workspace/Plan/Branch integration scenario to verify the Opportunity engine only reports profile-compatible, plan-licensed modules that lack a view in the selected window.
+- The voluntary ProductFeedback feature test already verifies that an explicit \`missing_feature\` submission is surfaced as a reported need, independently from behavioral analytics consent.
+- Validation for the new exact head is pending. Previous CI evidence on the immediately preceding code: SQLite full suite 1,388 passed / 13 skipped, receipt integrity 4 passed, workflow regressions 10 passed; MySQL 8.4 full suite 1,387 passed / 1 skipped, 11,794 assertions; SQLite/MySQL migration rollback/reapply passed; dependency audit passed. The previous static quality step failed only on the now-corrected Pint whitespace issue, so frontend lint/contracts/build were skipped and remain pending.
