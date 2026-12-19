@@ -8,6 +8,9 @@ use App\Ai\Actions\ToolRegistry;
 use App\Models\PayrollComponent;
 use App\Models\PayrollContract;
 use App\Models\PayrollEmployee;
+use App\Models\PayrollPeriod;
+use App\Models\PayrollRun;
+use App\Models\PayrollSlip;
 use App\Models\WorkspaceRole;
 use App\Models\Plan;
 use App\Models\User;
@@ -41,7 +44,7 @@ final class PayrollActionToolProviderTest extends TestCase
         $provider = app(PayrollActionToolProvider::class);
         $definitions = $provider->definitions($context);
 
-        $this->assertCount(4, $definitions);
+        $this->assertCount(5, $definitions);
         $this->assertSame('payroll.time_entry.create', $definitions[0]['key']);
         $registryKeys = array_column(app(ToolRegistry::class)->availableTo($context), 'key');
         $this->assertContains('payroll.time_entry.create', $registryKeys);
@@ -133,7 +136,7 @@ final class PayrollActionToolProviderTest extends TestCase
             'created_by' => $owner->getKey(),
         ]);
 
-        PayrollContract::query()->create([
+        $contract = PayrollContract::query()->create([
             'tenant_id' => $tenant->getKey(),
             'workspace_id' => $workspace->getKey(),
             'employee_id' => $employee->getKey(),
@@ -151,6 +154,83 @@ final class PayrollActionToolProviderTest extends TestCase
             'weekly_working_hours' => '44.0000',
             'status' => 'draft',
             'created_by' => $owner->getKey(),
+        ]);
+
+        $period = PayrollPeriod::query()->create([
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $workspace->getKey(),
+            'period_code' => '2026-01',
+            'title' => 'دوره حقوق آزمایشی',
+            'starts_on' => '2026-01-01',
+            'ends_on' => '2026-01-31',
+            'pay_frequency' => 'monthly',
+            'payable_on' => '2026-02-05',
+            'status' => 'draft',
+            'created_by' => $owner->getKey(),
+        ]);
+
+        $run = PayrollRun::query()->create([
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $workspace->getKey(),
+            'period_id' => $period->getKey(),
+            'tax_rule_set_id' => null,
+            'insurance_rule_set_id' => null,
+            'branch_id' => null,
+            'run_scope_key' => 'workspace:'.strtoupper((string) $organization->currency),
+            'revision' => 1,
+            'status' => 'approved',
+            'currency' => strtoupper((string) $organization->currency),
+            'employee_count' => 1,
+            'gross_total' => '85000000.0000',
+            'deduction_total' => '5000000.0000',
+            'tax_total' => '2000000.0000',
+            'employee_insurance_total' => '1000000.0000',
+            'employer_insurance_total' => '1000000.0000',
+            'net_total' => '77000000.0000',
+            'journal_entry_id' => null,
+            'calculation_hash' => hash('sha256', 'approved-test-run'),
+            'idempotency_key' => 'approved-payroll-test-run',
+            'idempotency_hash' => hash('sha256', 'approved-payroll-test-run'),
+            'generated_by' => $owner->getKey(),
+            'approved_by' => $owner->getKey(),
+            'approved_at' => now(),
+        ]);
+
+        $slip = PayrollSlip::query()->create([
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $workspace->getKey(),
+            'run_id' => $run->getKey(),
+            'employee_id' => $employee->getKey(),
+            'contract_id' => $contract->getKey(),
+            'branch_id' => null,
+            'cost_center_id' => null,
+            'currency' => strtoupper((string) $organization->currency),
+            'gross_amount' => '85000000.0000',
+            'deduction_amount' => '5000000.0000',
+            'tax_amount' => '2000000.0000',
+            'employee_insurance_amount' => '1000000.0000',
+            'employer_insurance_amount' => '1000000.0000',
+            'net_amount' => '77000000.0000',
+            'status' => 'draft',
+            'issued_at' => null,
+        ]);
+
+        DB::table('payroll_slip_lines')->insert([
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $workspace->getKey(),
+            'slip_id' => $slip->getKey(),
+            'component_code' => 'BASE_EARNING',
+            'line_type' => 'earning',
+            'description' => 'حقوق پایه',
+            'quantity' => '1.0000',
+            'unit_rate' => '85000000.0000',
+            'amount' => '85000000.0000',
+            'is_taxable' => true,
+            'is_insurable' => true,
+            'is_employer_cost' => false,
+            'display_order' => 1,
+            'created_at' => now(),
+            'updated_at' => now(),
         ]);
 
         $provider = app(PayrollActionToolProvider::class);
@@ -175,11 +255,26 @@ final class PayrollActionToolProviderTest extends TestCase
         $this->assertSame('employee@example.test', $details['personal']['work_email']);
         $this->assertTrue($details['personal']['has_national_id']);
 
-        $encoded = json_encode([$directory, $details], JSON_THROW_ON_ERROR | JSON_UNESCAPED_UNICODE);
+        $slipRead = app(ToolRegistry::class)->preview('workspace.payroll.employee.slips.read', [
+            'employee_code' => 'EMP-READ-001',
+        ], $context);
+        $this->assertSame(1, $slipRead['total']);
+        $this->assertSame('2026-01', $slipRead['slips'][0]['period_code']);
+        $this->assertSame('approved', $slipRead['slips'][0]['run_status']);
+        $this->assertSame('draft', $slipRead['slips'][0]['slip_status']);
+        $this->assertSame('77000000.0000', $slipRead['slips'][0]['net_amount']);
+        $this->assertSame('77000000.0000', $slipRead['slips'][0]['effective_totals']['net_amount']);
+        $this->assertSame('85000000.0000', $slipRead['slips'][0]['lines'][0]['amount']);
+        $this->assertSame(1, $slipRead['slips'][0]['lines_total']);
+
+        $encoded = json_encode([$directory, $details, $slipRead], JSON_THROW_ON_ERROR | JSON_UNESCAPED_UNICODE);
         $this->assertStringNotContainsString('1234567890', $encoded);
         $this->assertStringNotContainsString('national_id_fingerprint', $encoded);
         $this->assertStringNotContainsString('created_by', $encoded);
         $this->assertStringNotContainsString('workspace_id', $encoded);
+        $this->assertStringNotContainsString('journal_entry_id', $encoded);
+        $this->assertStringNotContainsString('calculation_hash', $encoded);
+        $this->assertStringNotContainsString('snapshot_hash', $encoded);
     }
 
     public function test_employee_reads_are_limited_to_the_payroll_reader_branch_scope(): void
@@ -261,6 +356,8 @@ final class PayrollActionToolProviderTest extends TestCase
         ], $memberContext);
         $this->assertArrayNotHasKey('compensation', $details);
         $this->assertArrayNotHasKey('personal', $details);
+        $memberKeys = array_column(app(ToolRegistry::class)->availableTo($memberContext), 'key');
+        $this->assertNotContains('workspace.payroll.employee.slips.read', $memberKeys);
 
         try {
             app(ToolRegistry::class)->preview('workspace.payroll.employee.details.read', [
@@ -287,6 +384,7 @@ final class PayrollActionToolProviderTest extends TestCase
         $keys = array_column(app(ToolRegistry::class)->availableTo($memberContext), 'key');
         $this->assertNotContains('workspace.payroll.employees.read', $keys);
         $this->assertNotContains('workspace.payroll.employee.details.read', $keys);
+        $this->assertNotContains('workspace.payroll.employee.slips.read', $keys);
 
         $this->expectException(\Illuminate\Auth\Access\AuthorizationException::class);
         app(ToolRegistry::class)->preview('workspace.payroll.employees.read', [], $memberContext);
