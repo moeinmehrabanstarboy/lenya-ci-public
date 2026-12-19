@@ -737,3 +737,8 @@ The new `finance.cheques.reminders.summary.read` is a privacy-minimized read of 
 ## Workspace settings page — manager-scoped read — 2026-12-19
 
 The `workspaces/settings/edit.tsx` page now has the read-only `workspace.settings.summary.read` tool. It reuses `WorkspaceAuthorization::assertCanManage` and requires the exact active business Workspace/Tenant context plus `workspace.manage`. The companion `workspace.settings.name.update` permits a `workspace.manage` user to rename the Workspace only through explicit preview/approval/idempotency; `UpdateBusinessWorkspace` locks the row, rechecks authorization/entitlement, regenerates the slug, rejects duplicates and audits the change. Fresh preview comparison resets approval if the Workspace changes concurrently. Archive and restore remain human-operated. Organization legal/tax identifiers, contacts, addresses, billing data and internal IDs are excluded. Owner access, ordinary-member denial, context mismatch and output minimization are covered by a feature test.
+
+
+## Organization settings page — privacy-filtered summary — 2026-12-19
+
+The `workspaces/organization/edit.tsx` page now has the read-only `workspace.organization.summary.read` capability for active Workspace managers. It reuses `WorkspaceAuthorization` and resolves the organization by Tenant + Workspace. Only display name, business type, country code, timezone, base currency and status are returned. Legal name, registration/tax identifiers, contact details, website, exact address, postal code and internal IDs stay excluded. Organization edits remain human-operated.
