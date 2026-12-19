@@ -6171,3 +6171,16 @@ All validation below ran against feature HEAD `41df52134434a293a272a589d7be479c1
 - PR #166 remains OPEN / Draft / unmerged. Do not merge or rebase.
 - Preserve `development` and `main`; no direct changes to either. Latest protected refs must be refreshed before a handoff/integration decision.
 - For local acceptance, leave the existing Windows/WAMP checkout `C:\\wamp64\\www\\lenya` on `development` untouched. When green, prepare a separate checkout at `C:\\wamp64\\www\\lenya-flame-full-application-intelligence`. Windows/WAMP, live model and voice acceptance remain unverified.
+
+
+## Flame exact-head CI and WAMP handoff — 2026-12-19
+
+- Active work branch: `feature/flame-full-application-intelligence`; verified code/test HEAD: `6f27087159d521c6c58061f698dd424f4d2e6849`.
+- Flame provider source inventory: **232 keys / 37 providers** (96 read-only, 134 approval-gated writes, one form-draft helper, one navigation helper). Runtime per-conversation catalog is permission/context filtered and capped at 192 definitions / 192,000 bytes; the inventory does not imply full CRUD parity across all 131 pages.
+- Exact-head CI is green: PHP quality/PHPUnit **1,465 tests / 14,080 assertions / 13 skipped**; MySQL 8.4 successful; dependency/security audit successful; AI browser/API approval lifecycle successful. Live Qwen/Piper/Whisper and gated external staging tests were skipped and remain unverified.
+- Added safe manager-only `workspace.ai.configuration.read` diagnostics (driver/model-selection/token limits/boolean ASR-TTS-live voice and document-sandbox readiness only; no endpoints/secrets), shared Workspace memory search with permission-based confidential filtering, private and shared memory lifecycle operations, and manager-only knowledge source list/delete/reprocess/title operations.
+- Added `docs/ai-execution/flame-assistant/LOCAL-ACCEPTANCE.md` for a separate Windows/WAMP checkout and isolated test database.
+- Preserve existing `C:\\wamp64\\www\\lenya` on `development`; create a separate `C:\\wamp64\\www\\lenya-flame-full-application-intelligence` checkout and use dedicated database `lenya_flame_test`. No local Windows acceptance has yet been run.
+- Protected refs at this verification: `development` `509d29f64eb01c2ac112a4fc832494fa960ce25f`; `main` `0339f608ea3055254128e7008210a1311838a14d`. Neither was changed. Feature branch remains divergent from development (ahead 1,507 / behind 1,058); do not merge or rebase.
+- PR #166 remains OPEN / Draft / unmerged. No merge was performed.
+- Next: user-side WAMP acceptance in the isolated checkout; report any local environment failures and fix them on the feature branch before any integration decision.

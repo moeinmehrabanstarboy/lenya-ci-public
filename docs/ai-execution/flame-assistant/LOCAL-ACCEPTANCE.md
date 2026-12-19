@@ -1,0 +1,160 @@
+# راهنمای پذیرش محلی Flame در Windows / WAMP
+
+این راهنما نسخهٔ شاخهٔ `feature/flame-full-application-intelligence` را در یک checkout جدا اجرا می‌کند. مسیر فعلی توسعهٔ شما عمداً حفظ می‌شود.
+
+## ۱. دریافت شاخه در پوشهٔ جداگانه
+
+PowerShell را باز کنید و فرمان‌ها را اجرا کنید:
+
+```powershell
+$Repo = 'https://github.com/moeinmehrabanstarboy/lenya-ci-public.git'
+$Branch = 'feature/flame-full-application-intelligence'
+$Destination = 'C:\wamp64\www\lenya-flame-full-application-intelligence'
+$ExistingDevelopment = 'C:\wamp64\www\lenya'
+
+if (Test-Path -LiteralPath $Destination) {
+    throw "Destination already exists. Inspect it manually; this script will not overwrite it: $Destination"
+}
+
+if (Test-Path -LiteralPath $ExistingDevelopment) {
+    Push-Location $ExistingDevelopment
+    try {
+        $ExistingBranch = (& git branch --show-current).Trim()
+        Write-Host "Existing checkout branch: $ExistingBranch"
+        if ($ExistingBranch -ne 'development') {
+            Write-Warning 'The existing checkout is not on development. It will still not be modified.'
+        }
+    }
+    finally {
+        Pop-Location
+    }
+}
+
+git clone --single-branch --branch $Branch $Repo $Destination
+if ($LASTEXITCODE -ne 0) {
+    throw 'Cloning the Flame branch failed.'
+}
+
+Set-Location $Destination
+$ActualBranch = (& git branch --show-current).Trim()
+$ActualCommit = (& git rev-parse HEAD).Trim()
+if ($ActualBranch -ne $Branch) {
+    throw "Unexpected branch after clone: $ActualBranch"
+}
+
+Write-Host "Branch: $ActualBranch"
+Write-Host "Commit: $ActualCommit"
+git status --short --branch
+```
+
+این کار فقط پوشهٔ مقصد جدید را می‌سازد؛ پوشهٔ `C:\wamp64\www\lenya`، شاخهٔ `development` و PR را تغییر نمی‌دهد.
+
+## ۲. پیش‌نیازها و دیتابیس مستقل
+
+نسخه‌ها را بررسی کنید:
+
+```powershell
+php --version
+composer --version
+node --version
+npm --version
+php -m
+```
+
+پروژه به PHP `^8.3` نیاز دارد. افزونه‌های موردنیاز شامل `curl`, `fileinfo`, `mbstring`, `openssl`, `pdo_mysql`, `intl`, `tokenizer`, `xml` و `ctype` هستند. CI فرانت‌اند را با Node 22 آزمایش می‌کند؛ اگر Node 24 روی دستگاه شما خطای سازگاری داد، Node 22 را برای پذیرش محلی به‌کار ببرید.
+
+در MySQL یک دیتابیس آزمایشی مستقل بسازید؛ دیتابیس توسعه را دوباره استفاده نکنید:
+
+```sql
+CREATE DATABASE lenya_flame_test
+  CHARACTER SET utf8mb4
+  COLLATE utf8mb4_unicode_ci;
+```
+
+از حساب کاربری و رمز MySQL محلی خودتان استفاده کنید. از دیتابیس اصلی یا دیتابیس فعلی development برای این پذیرش استفاده نکنید.
+
+## ۳. آماده‌سازی محیط محلی
+
+در پوشهٔ checkout جدید:
+
+```powershell
+Set-Location 'C:\wamp64\www\lenya-flame-full-application-intelligence'
+
+if (-not (Test-Path '.env')) {
+    Copy-Item '.env.example' '.env'
+}
+
+composer install --no-interaction
+npm ci
+```
+
+در فایل `.env` فقط تنظیمات محلی خودتان را قرار دهید؛ مقدار `DB_DATABASE` را به `lenya_flame_test` تغییر دهید و میزبان/کاربر/رمز MySQL را مطابق WAMP تنظیم کنید. فایل `.env` را Commit یا برای دیگران ارسال نکنید.
+
+کلید برنامه را فقط اگر خالی است تولید کنید. کلید موجود را بی‌دلیل عوض نکنید:
+
+```powershell
+$AppKeyLine = Get-Content '.env' | Where-Object { $_ -match '^APP_KEY=' } | Select-Object -First 1
+if (-not $AppKeyLine -or $AppKeyLine -match '^APP_KEY=\s*$') {
+    php artisan key:generate
+}
+php artisan config:clear
+```
+
+اجرای migration فقط روی دیتابیس تازهٔ `lenya_flame_test` مجاز است. از `migrate:fresh`, `db:wipe`, حذف جدول یا Drop کردن دیتابیس استفاده نکنید:
+
+```powershell
+php artisan migrate --force
+```
+
+## ۴. ساخت فرانت‌اند و تست محلی
+
+```powershell
+npm run build
+npm run check
+npm run types:check
+composer ci:check:static
+php artisan test
+npm run test:frontend:contracts
+```
+
+تست کامل در CI روی commit `6f27087159d521c6c58061f698dd424f4d2e6849` موفق شده است؛ این فرمان‌ها، پذیرش مستقل روی Windows/WAMP شما هستند.
+
+## ۵. اجرای برنامه و worker
+
+در PowerShell اول:
+
+```powershell
+php artisan serve --host=127.0.0.1 --port=8001
+```
+
+در PowerShell دوم:
+
+```powershell
+php artisan queue:work --queue=ai-documents,default --tries=3
+```
+
+سپس برنامه را در `http://127.0.0.1:8001` باز کنید. اگر در WAMP از Apache و VirtualHost استفاده می‌کنید، DocumentRoot باید به پوشهٔ `public` همین checkout جدید اشاره کند؛ ریشهٔ مخزن را مستقیماً منتشر نکنید.
+
+برای چت محلی، Ollama باید روی `127.0.0.1:11434` اجرا باشد و مدل موردنظر نصب شده باشد. راهنمای کامل نصب و Voice فارسی در [WAMP-LOCAL-AI-SETUP.md](../WAMP-LOCAL-AI-SETUP.md) قرار دارد. راه‌اندازی Voice اختیاری است؛ سرویس‌های محلی را فقط روی loopback اجرا کنید و هیچ secret یا endpoint داخلی را در پاسخ‌های AI منتشر نکنید.
+
+## ۶. چک‌لیست پذیرش
+
+- ورود و خروج و بارگذاری Dashboard.
+- مکالمهٔ فارسی با مدل محلی و ثبت تاریخچه.
+- کشف ابزارها با توجه به نقش کاربر و فضای کاری.
+- حافظهٔ خصوصی: عدم دسترسی کاربر دیگر.
+- حافظهٔ مشترک: اعضا فقط یادداشت‌های معمولی و مدیران یادداشت‌های محرمانه را ببینند.
+- پیش‌نمایش، تأیید و اجرای عملیات؛ رد نسخه‌های قدیمی و تکرار idempotent.
+- بارگذاری، جست‌وجو، فهرست مدیریتی، retry و حذف منابع دانشی؛ بررسی صف `ai-documents`.
+- عدم نمایش endpoint، token، stream secret و اطلاعات حساس در پاسخ یا log.
+- آزمون Voice فقط در صورت نصب سرویس Piper/Faster-Whisper محلی.
+
+در پایان، branch و commit را ثبت کنید:
+
+```powershell
+git branch --show-current
+git rev-parse HEAD
+git status --short --branch
+```
+
+تا وقتی پذیرش محلی تمام نشده، شاخهٔ feature را merge نکنید و checkout توسعهٔ موجود را تغییر ندهید.
