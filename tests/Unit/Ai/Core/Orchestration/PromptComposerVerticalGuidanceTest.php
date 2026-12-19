@@ -90,6 +90,9 @@ final class PromptComposerVerticalGuidanceTest extends TestCase
         self::assertStringContainsString('workspace.payroll.employees.read', $system);
         self::assertStringContainsString('workspace.payroll.employee.details.read', $system);
         self::assertStringContainsString('workspace.payroll.employee.slips.read', $system);
+        self::assertStringContainsString('workspace.payroll.runs.read', $system);
+        self::assertStringContainsString('optional gross, deductions, tax, insurance and net totals appear only when payroll.compensation.view is separately authorized', $system);
+        self::assertStringContainsString('Keep every run/slip amount associated with its currency and never add unlike currencies', $system);
         self::assertStringContainsString('bounded pay-slip amounts, itemized earning/deduction lines, aggregate time totals and posted correction impacts', $system);
         self::assertStringContainsString('payroll.compensation.view', $system);
         self::assertStringContainsString('Contact details and birth date appear only with payroll.manage', $system);
