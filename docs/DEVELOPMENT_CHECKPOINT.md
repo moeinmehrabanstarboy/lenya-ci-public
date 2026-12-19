@@ -1820,3 +1820,9 @@
 - One-use feature formatter run 50530668606 successfully ran npm ci, pinned vp fmt and vp fmt --check on the single failing test file and committed the formatted result as 1d1da01e13bbfa6ce4135cab8f12c9e4dd868eed. The two stale frontend assertions had already been corrected in the previous commit. No production source changes occurred during this formatter step.
 - The temporary formatter workflow is removed in the cleanup commit; exact-head standard tests/security/MySQL will be checked again after cleanup. This will validate the updated 498-test frontend contract suite, OpenAPI, TypeScript and Vite build.
 - Branch policy unchanged: feature only; development=509d29f64eb01c2ac112a4fc832494fa960ce25f moved externally, main=0339f608ea3055254128e7008210a1311838a14d untouched. Do not rebase or merge. Local WAMP/WebGL/microphone testing remains outstanding.
+
+## Flame Living Avatar — final test trigger after formatter cleanup — 2026-12-19
+
+- Pinned Oxfmt workflow run 50530668606 passed and committed `1d1da01e13bbfa6ce4135cab8f12c9e4dd868eed`. The one-use workflow was removed in cleanup commit `1fb93720c687ae276ca64e822423fd750f36b34e`. Since this cleanup changed docs/workflow only, path-filtered standard CI did not trigger.
+- Added an explicit frontend contract assertion that the global launcher resets its output audio level on close. This checks an actual state cleanup invariant and will trigger the standard `tests`/security/MySQL workflows on the next feature commit.
+- Refs before the next test-trigger commit: feature=1fb93720c687ae276ca64e822423fd750f36b34e, development=509d29f64eb01c2ac112a4fc832494fa960ce25f, main=0339f608ea3055254128e7008210a1311838a14d. No writes to development or main; no rebase/merge.

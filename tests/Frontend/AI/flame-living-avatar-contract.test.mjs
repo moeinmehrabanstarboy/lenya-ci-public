@@ -51,6 +51,7 @@ void test('launcher and full AI page share the Visi avatar and retain the establ
     assert.doesNotMatch(host, /FlameAssistantVisual/);
     assert.match(host, /onAudioLevel=\{setAudioLevel\}/);
     assert.match(host, /const \[audioLevel, setAudioLevel\] = useState\(0\)/);
+    assert.match(host, /setAudioLevel\(0\)/);
     assert.match(host, /audioLevel=\{audioLevel\}/);
     assert.match(panel, /onAudioLevel=\{onAudioLevel\}/);
     assert.match(chat, /onAudioLevel=\{onAudioLevel\}/);

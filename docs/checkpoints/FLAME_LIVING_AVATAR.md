@@ -165,3 +165,9 @@ Commit the prepared changes only to feature/flame-living-avatar-visi. Then fetch
 - One-use Formatter workflow run 50530668606 completed successfully: npm ci and repository-pinned vp fmt/vp fmt --check passed on tests/Frontend/AI/flame-assistant-contract.test.mjs. It created formatting commit 1d1da01e13bbfa6ce4135cab8f12c9e4dd868eed, parent b0b53ec974dfa2ec7b0335c2ac54b93679fbe9bf.
 - The current cleanup commit removes the one-use formatter workflow. Standard CI on the cleaned formatted HEAD must re-run the full static quality/TypeScript, 498+ frontend contracts, OpenAPI lint and frontend build on that exact SHA.
 - No PR/merge/rebase/sync is authorized. development remains externally advanced at 509d29f64eb01c2ac112a4fc832494fa960ce25f; main remains 0339f608ea3055254128e7008210a1311838a14d. Local Windows/WAMP/WebGL/microphone/visual QA remains outstanding.
+
+## Formatter cleanup follow-up — ensure exact-head CI after documentation-only cleanup — 2026-12-19
+
+- One-use Formatter workflow run 50530668606 succeeded and produced Oxfmt-formatted commit 1d1da01e13bbfa6ce4135cab8f12c9e4dd868eed. The workflow was removed in cleanup commit 1fb93720c687ae276ca64e822423fd750f36b34e; that commit only changed docs and deleted the helper workflow, so the repository's path-filtered tests/security/MySQL workflows were not triggered.
+- Added a focused frontend contract assertion that the global launcher resets audioLevel to zero on close. This protects the audio-meter lifecycle and deliberately changes tests/Frontend/AI/flame-living-avatar-contract.test.mjs so standard CI is triggered on the next commit.
+- Current exact refs before the assertion commit: feature=1fb93720c687ae276ca64e822423fd750f36b34e; development=509d29f64eb01c2ac112a4fc832494fa960ce25f; main=0339f608ea3055254128e7008210a1311838a14d. Development remains diverged (15 commits behind on the previous comparison); no rebase or sync.
