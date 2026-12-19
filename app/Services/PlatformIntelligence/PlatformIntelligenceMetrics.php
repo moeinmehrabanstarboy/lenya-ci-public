@@ -642,7 +642,7 @@ final class PlatformIntelligenceMetrics
             ->where('user_id', $userId)
             ->orderByDesc('occurred_at')
             ->limit(12)
-            ->get(['event_name', 'module', 'occurred_at'])
+            ->get(['event_name', 'module', 'feature_key', 'occurred_at'])
             ->map(static fn (object $event): array => [
                 'event_name' => (string) $event->event_name,
                 'module' => $event->module,
@@ -761,6 +761,7 @@ final class PlatformIntelligenceMetrics
             ->map(fn (object $row): array => [
                 'event_name' => (string) $row->event_name,
                 'module' => $row->module,
+                'feature_key' => $row->feature_key,
                 'occurred_at' => (string) $row->occurred_at,
             ])->all();
     }

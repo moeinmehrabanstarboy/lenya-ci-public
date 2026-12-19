@@ -46,3 +46,8 @@ Product telemetry defaults to 180 days, configurable through LENYA_INTELLIGENCE_
 ## Growth experimentation
 
 Experiment analytics use the existing Growth experiment, variant, assignment and public tracking-event stores. Assignments are counted by pseudonymous visitor key and conversions only when the configured goal event occurs after the assignment time. A visitor is counted once per variant. The report exposes aggregate counts, rates and Wilson 95% intervals only; it does not expose visitor keys, variant content or raw attribution payloads. Low sample sizes are labeled insufficient and no automatic winner is inferred.
+
+
+## Structured feature adoption
+
+Feature usage is stored in the dedicated nullable \`feature_key\` column, constrained to validated structured keys and indexed by event time. Module-view metrics filter strictly to \`module.viewed\`; feature adoption metrics filter strictly to \`feature.used\`. Successful Personal/Business Workspace provisioning and Branch creation emit server-side feature-use events. Failed operations do not emit completion/adoption events.

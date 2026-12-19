@@ -43,6 +43,7 @@ type Section =
 type NavigationItem = { key: Section; label: string };
 type TrendPoint = { date: string; count: number };
 type ModuleMetric = { module: string; views: number; users: number };
+type FeatureUsageMetric = { feature_key: string; uses: number; users: number };
 type EventMetric = { event_name: string; total: number };
 type StatusMetric = { status: string; total: number };
 type SubscriptionEventMetric = { event_type: string; total: number };
@@ -96,6 +97,7 @@ type IntelligenceData = {
     };
     trend?: TrendPoint[];
     modules?: ModuleMetric[];
+    feature_usage?: FeatureUsageMetric[];
     event_breakdown?: EventMetric[];
     recent_activity?: ActivityItem[];
     customers?: Customer[];
@@ -447,13 +449,35 @@ export default function LenyaIntelligenceCenter({
                                     <div className="intelligence-panel-heading"><div><span className="intelligence-kicker">MODULE DISTRIBUTION</span><h3>توزیع فعالیت در ماژول‌ها</h3></div></div>
                                     <ModuleList modules={data.modules ?? []} />
                                 </article>
+                                <article className="intelligence-panel">
+                                    <div className="intelligence-panel-heading">
+                                        <div><span className="intelligence-kicker">FEATURE ADOPTION</span><h3>استفاده واقعی از قابلیت‌ها</h3></div>
+                                    </div>
+                                    {(data.feature_usage ?? []).length === 0 ? (
+                                        <div className="intelligence-empty-inline">هنوز استفاده ساختاریافته از قابلیت ثبت نشده است.</div>
+                                    ) : (
+                                        <div className="intelligence-status-list">{data.feature_usage?.map((item) => <div key={item.feature_key}><span>{item.feature_key} · {formatNumber(item.users)} کاربر</span><strong>{formatNumber(item.uses)}</strong></div>)}</div>
+                                    )}
+                                </article>
                             </>
                         ) : section === 'products' ? (
-                            <article className="intelligence-panel">
-                                <div className="intelligence-panel-heading"><div><span className="intelligence-kicker">PRODUCT ANALYTICS</span><h3>استفاده از ماژول‌ها</h3></div></div>
-                                <ModuleList modules={data.modules ?? []} />
+                            <>
+                                <div className="intelligence-panel-grid">
+                                    <article className="intelligence-panel">
+                                        <div className="intelligence-panel-heading"><div><span className="intelligence-kicker">MODULE VIEWS</span><h3>بازدید ماژول‌ها</h3></div></div>
+                                        <ModuleList modules={data.modules ?? []} />
+                                    </article>
+                                    <article className="intelligence-panel">
+                                        <div className="intelligence-panel-heading"><div><span className="intelligence-kicker">FEATURE ADOPTION</span><h3>استفاده واقعی از قابلیت‌ها</h3></div></div>
+                                        {(data.feature_usage ?? []).length === 0 ? (
+                                            <div className="intelligence-empty-inline">هنوز رویداد استفاده از قابلیت ثبت نشده است.</div>
+                                        ) : (
+                                            <div className="intelligence-status-list">{data.feature_usage?.map((item) => <div key={item.feature_key}><span>{item.feature_key} · {formatNumber(item.users)} کاربر</span><strong>{formatNumber(item.uses)}</strong></div>)}</div>
+                                        )}
+                                    </article>
+                                </div>
                                 <p className="intelligence-inline-note">{data.measurement_note}</p>
-                            </article>
+                            </>
                         ) : section === 'flame' ? (
                             <>
                                 <div className="intelligence-metrics-grid intelligence-metrics-grid--three">

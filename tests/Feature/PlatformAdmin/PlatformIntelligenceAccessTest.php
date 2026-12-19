@@ -82,6 +82,28 @@ final class PlatformIntelligenceAccessTest extends TestCase
         $this->assertSame(64, strlen((string) $event->session_fingerprint));
     }
 
+
+    public function test_feature_usage_events_store_allowlisted_keys_in_the_structured_column(): void
+    {
+        $user = User::factory()->create();
+
+        $this->actingAs($user)
+            ->postJson('/intelligence/events', [
+                'event_uuid' => (string) Str::uuid(),
+                'event_name' => 'feature.used',
+                'module' => 'workspace',
+                'feature' => 'workspace.branch.create',
+            ])
+            ->assertAccepted()
+            ->assertJson(['accepted' => true]);
+
+        $event = PlatformIntelligenceEvent::query()->sole();
+
+        $this->assertSame('feature.used', $event->event_name);
+        $this->assertSame('workspace.branch.create', $event->feature_key);
+        $this->assertNull($event->properties);
+    }
+
     public function test_client_cannot_assign_event_to_another_user_or_tenant(): void
     {
         $user = User::factory()->create();
@@ -205,7 +227,7 @@ final class PlatformIntelligenceAccessTest extends TestCase
                 ->where('data.summary.tenants', 1)
                 ->where('data.summary.workspaces', 2)
                 ->where('data.summary.active_branches', 1)
-                ->where('data.summary.tracked_events', 2)
+                ->where('data.summary.tracked_events', 5)
                 ->has('data.subscriptions', 1)
                 ->where('data.subscriptions.0.plan_code', 'growth')
                 ->has('data.workspaces', 2)
@@ -213,7 +235,7 @@ final class PlatformIntelligenceAccessTest extends TestCase
                 ->where('data.workspaces.1.profile_name', 'فروشگاه و خرده‌فروشی')
                 ->where('data.workspaces.1.active_branches', 1)
                 ->where('data.workspaces.1.licensed_modules.1', 'فروشگاه')
-                ->has('data.recent_activity', 2)
+                ->has('data.recent_activity', 5)
                 ->where('data.recent_activity.0.event_name', 'workspace.created'));
 
         $this->assertDatabaseHas('growth_audit_logs', [

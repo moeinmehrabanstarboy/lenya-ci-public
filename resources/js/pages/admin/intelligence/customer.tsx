@@ -47,6 +47,7 @@ type Workspace = {
 type ActivityItem = {
     event_name: string;
     module: string | null;
+    feature_key: string | null;
     occurred_at: string;
 };
 
@@ -346,9 +347,9 @@ export default function IntelligenceCustomerProfile({
                                                 {eventLabels[event.event_name] ?? event.event_name}
                                             </strong>
                                             <span>
-                                                {event.module
+                                                {event.feature_key ?? (event.module
                                                     ? moduleLabels[event.module] ?? event.module
-                                                    : 'بدون ماژول'}
+                                                    : 'بدون ماژول')}
                                             </span>
                                         </div>
                                         <time>{event.date}</time>

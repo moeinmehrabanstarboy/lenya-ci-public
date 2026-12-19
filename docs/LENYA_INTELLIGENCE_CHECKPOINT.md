@@ -159,3 +159,13 @@
 - Added a deterministic event-name tie-breaker after event-count ordering in the public funnel aggregate.
 - Corrected the Growth UI conversion icon to use the already imported Lucide icon, avoiding a frontend unresolved symbol.
 - Aligned the funnel test with deterministic ordering for equal event counts.
+
+
+## Structured feature adoption instrumentation
+
+- Added \`feature_key\` as a first-class indexed column on platform telemetry rather than embedding it in a free-form properties object.
+- The recorder enforces the feature-key allowlist and stores it separately; lifecycle properties such as personal/business Workspace type remain in the small JSON envelope.
+- Corrected module analytics to count only \`module.viewed\` events and added a separate feature adoption aggregate for \`feature.used\`.
+- Instrumented successful Personal/Business Workspace provisioning and Branch creation with structured feature keys. Failed operations never emit these success signals.
+- Customer 360 recent activity exposes the safe feature key, not arbitrary event properties.
+- Added a feature-ingestion test asserting the key is stored in the indexed field and not leaked into JSON properties. Customer 360 integration totals include the three real feature-use events.
