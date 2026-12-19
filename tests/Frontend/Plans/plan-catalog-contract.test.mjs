@@ -109,3 +109,28 @@ void test('plan catalog tests cover customer-facing disclosures and commercial a
     assert.ok(adminTests.includes('test_commercial_configuration_rejects_inactive_published_plans_and_invalid_rial_prices'));
     assert.ok(adminTests.includes('test_enterprise_cannot_be_published_until_price_capacity_and_modules_are_configured'));
 });
+
+void test('the public pricing journey exposes all five tiers before registration', () => {
+    const publicController = read('app/Http/Controllers/Plans/ShowPublicPlansController.php');
+    const publicPage = read('resources/js/pages/plans/public.tsx');
+    const routes = read('routes/web.php');
+    const header = read('resources/js/components/landing/header.tsx');
+    const hero = read('resources/js/components/landing/hero.tsx');
+
+    assert.ok(routes.includes("Route::get('/pricing', ShowPublicPlansController::class)->name('pricing.index')"));
+    assert.ok(routes.indexOf("name('pricing.index')") < routes.indexOf("Route::middleware($dashboardMiddleware)"));
+    assert.ok(publicController.includes("->orWhereIn('code', ['personal', 'enterprise'])"));
+    assert.ok(publicController.includes("Inertia::render('plans/public'"));
+    assert.ok(publicPage.includes('getAnnualDiscount'));
+    assert.ok(publicPage.includes('۳۰ درخواست Flame'));
+    assert.ok(publicPage.includes('monthlySavings'));
+    assert.ok(publicPage.includes('هزینه میانگین ماهانه هر فضای کاری'));
+    assert.ok(publicPage.includes('بدون سقف پلنی برای اسناد، رسیدها، چک‌ها و تراکنش‌ها'));
+    assert.ok(publicPage.includes('برای سازمان‌ها و گروه‌های حسابداری'));
+    assert.ok(publicPage.includes('دوره بازنشانی ۳۰ درخواست Flame'));
+    assert.ok(!publicPage.includes('۱۰ GB'));
+    assert.ok(!publicPage.includes('۲۵ GB'));
+    assert.ok(!publicPage.includes('۵۰ GB'));
+    assert.ok(header.includes("href: '/pricing'"));
+    assert.ok(hero.includes('مشاهده تعرفه‌ها'));
+});
