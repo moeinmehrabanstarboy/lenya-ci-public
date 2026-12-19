@@ -2,7 +2,7 @@
 
 **Repository:** `moeinmehrabanstarboy/lenya-ci-public`  
 **Working branch:** `feature/flame-full-application-intelligence`  
-**Source revision audited:** `6fa801959a596b388b82e60d5297519e43f68467`  
+**Source revision audited:** `083eb4d965ef45128721e0a258c1b55f204fce1e` (current branch HEAD adds documentation-only checkpoints)  
 **Audit date:** 2026-12-19
 
 ## Model-facing catalog and context limits
@@ -17,15 +17,20 @@
 
 This catalog records the tool definitions found in the current provider source files. A tool is made available per conversation only after its provider evaluates the trusted conversation context, Workspace membership, role, profile and permissions. The static key count is not the same as the number of tools visible to every user.
 
-- `ActionsToolProvider`: **45** definitions (32 read, 13 write), including the approved Store variant lifecycle, finance category status transition, the aggregate manufacturing dashboard summary and the new cheque ageing/reminder summary reads.
-- `SharedOperationsActionToolProvider`: **22** approved write definitions.
-- `VerticalOperationsActionToolProvider`: **37** approved workflow write definitions, including Restaurant reservation confirmation and arrival.
-- `ProjectAccountingActionToolProvider`: **3** approved draft/create writes (the fourth project create action is registered in ActionsToolProvider).
-- `ManufacturingActionToolProvider`: **12** approved configuration, draft and production-order workflow writes.
-- `LoyaltyActionToolProvider`: **4** approved tier/reward/draft-campaign writes.
-- `PayrollActionToolProvider`: **8** definitions (7 read, 1 approved write), including the branch-scoped Payroll time-entry detail reader.
-- Read/context providers add 3 profile-scoped vertical module summaries, 1 generic vertical-record read, 7 private personal-finance reads, 5 bounded Workspace financial reads (posted ledger details, bank reconciliation aggregates, privacy-minimized payables/receivables summaries, and cost-center directory), 1 scoped Data Exchange status read, 1 Webhook delivery summary read, 1 SMS delivery summary read, 1 API-token lifecycle summary read, 1 scoped branch report read (VerticalOperationsReadToolProvider), 1 Store aggregate report read (VerticalOperationsReadToolProvider), 1 Loyalty aggregate read, 1 bounded Gaming reports read, 1 Gaming station availability read, 1 Hospitality availability read, 1 Hospitality calendar availability read, 1 Restaurant table availability read, 1 Hospitality reports read, 1 Hospitality folio aggregate read, 1 Restaurant reports read, 1 private platform-admin Growth dashboard read (GrowthPlatformAdminToolProvider), 1 form-draft tool and 1 navigation tool.
-- Total distinct source-level model-facing keys after the private Growth platform-admin dashboard, Payroll employee, payslip, period, finalized-report, time-entry detail, cheque ageing and cheque-reminder reads: **169**; 94 are approval-gated business write definitions. The configured default catalog cap is 192 definitions / 192,000 bytes; actual per-user lists remain permission/profile filtered. `forms.draft.create` is a temporary data-collection draft, not an executable business write. The conversation-level list is filtered dynamically and the model tool list has a configurable maximum.
+- `ActionsToolProvider`: **56** definitions (43 read, 13 approval-gated writes).
+- `VerticalOperationsActionToolProvider`: **39** approval-gated profile-scoped workflow writes.
+- `SharedOperationsActionToolProvider`: **22** approval-gated Workspace operations writes.
+- `ProjectAccountingActionToolProvider`: **14** approval-gated project/accounting writes.
+- `ManufacturingActionToolProvider`: **12** approval-gated manufacturing writes.
+- `LoyaltyActionToolProvider`: **4** approval-gated tier/reward/campaign writes.
+- `PayrollActionToolProvider`: **8** definitions (7 reads, 1 approval-gated write).
+- `WorkspaceSettingsReadToolProvider`: **4** definitions (2 reads, 2 approval-gated display-name updates).
+- `WorkspaceSubscriptionReadToolProvider`: **2** owner-only read definitions.
+- `WorkspaceCostCenterToolProvider`: **3** definitions (1 read, 2 approval-gated writes).
+- `WorkflowSequenceToolProvider`: **1** approval-gated sequence-planning write.
+- Other read-only providers: VerticalOperationsReadToolProvider **14** (3 module summaries and 11 availability/report/record reads); PersonalFinancePageReadToolProvider **6**; PersonalFinanceReadToolProvider **1**; WorkspaceLedgerReadToolProvider **2**; WorkspaceFinancialDocumentsReadToolProvider **2**; WorkspaceInvitationSummaryReadToolProvider **1**; WorkspaceOwnershipTransferSummaryReadToolProvider **1**; WorkspaceDataExchangeStatusReadToolProvider **1**; WorkspaceWebhookStatusReadToolProvider **1**; WorkspaceSmsStatusReadToolProvider **1**; WorkspaceApiTokenStatusReadToolProvider **1**; LoyaltyReadToolProvider **1**; GrowthPlatformAdminToolProvider **1**.
+- Core non-business helpers: FormsToolProvider **1** temporary form-draft tool and NavigationToolProvider **1** authorized page-navigation tool.
+- **Current source inventory: 200 unique keys across 26 tagged providers — 89 read tools, 110 approval-gated business-write definitions and 1 temporary form-draft tool.** This is a source-level count, not the number visible in one conversation. Every provider still filters by authenticated context, Tenant/Workspace membership, role, profile, branch and permission. The default `AiExtensionRegistry` catalog limit remains 192 definitions / 192,000 bytes; it logs included/omitted counts if a particular conversation exceeds either bound. Keep this distinction explicit; do not claim that all 200 keys are simultaneously available to one user.
 - `ToolRegistry` is the validated lifecycle registry for executable tools. `AiExtensionRegistry` supplies the broader model-facing catalog, including read-only, navigation and form-draft providers. They serve different parts of the runtime and should not be treated as interchangeable.
 
 ## Workspace ActionProvider definitions
