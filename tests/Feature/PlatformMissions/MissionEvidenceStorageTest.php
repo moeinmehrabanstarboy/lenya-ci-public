@@ -109,9 +109,9 @@ class MissionEvidenceStorageTest extends TestCase
         ]);
 
         $this->actingAs($user)->post('/missions/'.$mission->getKey().'/submissions', [
-            'evidence_file' => UploadedFile::fake()->createWithContent('proof.pdf', "%PDF-1.4
+            'evidence_file' => UploadedFile::fake()->createWithContent('proof.pdf', '%PDF-1.4
 proof
-%%EOF"),
+%%EOF'),
             'evidence_consent' => '1',
         ])->assertRedirect()->assertSessionHasErrors('file');
 

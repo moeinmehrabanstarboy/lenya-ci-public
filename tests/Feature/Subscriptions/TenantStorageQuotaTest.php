@@ -14,6 +14,7 @@ use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
 use Tests\TestCase;
 
@@ -82,7 +83,7 @@ final class TenantStorageQuotaTest extends TestCase
             (int) $personalWorkspace->getKey(),
             (int) $owner->getKey(),
             'local',
-            'ai-knowledge/'.$tenant->getKey().'/'.$personalWorkspace->getKey().'/'.(string) \Illuminate\Support\Str::uuid().'.txt.enc',
+            'ai-knowledge/'.$tenant->getKey().'/'.$personalWorkspace->getKey().'/'.(string) Str::uuid().'.txt.enc',
             $firstSize,
         );
         $service->commitReservation($reservation, 'ai_knowledge_source', 901, $firstSize);
@@ -137,7 +138,7 @@ final class TenantStorageQuotaTest extends TestCase
                 (int) $workspace->getKey(),
                 (int) $owner->getKey(),
                 'local',
-                'ai-knowledge/'.$tenant->getKey().'/'.$workspace->getKey().'/'.\Illuminate\Support\Str::uuid().'.txt.enc',
+                'ai-knowledge/'.$tenant->getKey().'/'.$workspace->getKey().'/'.Str::uuid().'.txt.enc',
                 1,
             );
             $this->fail('An expired but uncleanable reservation must continue to consume the Tenant allowance.');
@@ -179,7 +180,7 @@ final class TenantStorageQuotaTest extends TestCase
             (int) $workspace->getKey(),
             (int) $owner->getKey(),
             'local',
-            'ai-knowledge/'.$tenant->getKey().'/'.$workspace->getKey().'/'.\Illuminate\Support\Str::uuid().'.txt.enc',
+            'ai-knowledge/'.$tenant->getKey().'/'.$workspace->getKey().'/'.Str::uuid().'.txt.enc',
             180 * 1024 * 1024,
         );
         $service->releaseReservation($reservation);
@@ -200,7 +201,7 @@ final class TenantStorageQuotaTest extends TestCase
 
         $workspace = $tenant->personalWorkspace()->firstOrFail();
         $service = app(TenantStorageQuotaService::class);
-        $path = 'ai-knowledge/'.$tenant->getKey().'/'.$workspace->getKey().'/'.\Illuminate\Support\Str::uuid().'.pdf.enc';
+        $path = 'ai-knowledge/'.$tenant->getKey().'/'.$workspace->getKey().'/'.Str::uuid().'.pdf.enc';
 
         try {
             $service->reserve(
@@ -232,7 +233,7 @@ final class TenantStorageQuotaTest extends TestCase
             (int) $workspace->getKey(),
             (int) $owner->getKey(),
             'local',
-            'ai-knowledge/'.$tenant->getKey().'/'.$workspace->getKey().'/'.\Illuminate\Support\Str::uuid().'.pdf.enc',
+            'ai-knowledge/'.$tenant->getKey().'/'.$workspace->getKey().'/'.Str::uuid().'.pdf.enc',
             3 * 1024 * 1024,
         );
         $service->releaseReservation($reservation);
@@ -301,7 +302,7 @@ final class TenantStorageQuotaTest extends TestCase
             'source_type' => 'ai_knowledge_source',
             'source_id' => 987654,
             'disk' => 'local',
-            'path' => 'ai-knowledge/'.$tenant->getKey().'/'.$personalWorkspace->getKey().'/'.\Illuminate\Support\Str::uuid().'.txt.enc',
+            'path' => 'ai-knowledge/'.$tenant->getKey().'/'.$personalWorkspace->getKey().'/'.Str::uuid().'.txt.enc',
             'size_bytes' => (300 * 1024 * 1024) - (int) $document->size_bytes,
             'status' => 'stored',
             'created_at' => now(),
