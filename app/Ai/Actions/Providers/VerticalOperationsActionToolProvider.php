@@ -44,6 +44,7 @@ final class VerticalOperationsActionToolProvider implements ExecutableAiToolProv
         'restaurant.modifier.create' => ['module' => 'restaurant', 'permission' => 'restaurant.manage', 'service' => 'restaurant', 'title' => 'ایجاد افزودنی منو'],
         'restaurant.menu_state.transition' => ['module' => 'restaurant', 'permission' => 'restaurant.manage', 'service' => 'restaurant', 'title' => 'تغییر وضعیت پیکربندی منو'],
         'restaurant.menu_item.modifier_group.attach' => ['module' => 'restaurant', 'permission' => 'restaurant.manage', 'service' => 'restaurant', 'title' => 'اتصال گروه افزودنی به آیتم منو'],
+        'restaurant.inventory.warehouse.set' => ['module' => 'restaurant', 'permission' => 'restaurant.manage', 'service' => 'restaurant', 'title' => 'تغییر انبار پیش‌فرض مواد اولیه شعبه'],
         'restaurant.order.kitchen.transition' => ['module' => 'restaurant', 'permission' => 'restaurant.manage', 'service' => 'restaurant', 'title' => 'به‌روزرسانی وضعیت آماده‌سازی سفارش'],
         'gaming.tariff.create' => ['module' => 'gaming', 'permission' => 'gaming.manage', 'service' => 'gaming', 'title' => 'ایجاد تعرفه بازی'],
         'gaming.tariff.update' => ['module' => 'gaming', 'permission' => 'gaming.manage', 'service' => 'gaming', 'title' => 'ویرایش تعرفه شعبه'],
@@ -165,6 +166,8 @@ final class VerticalOperationsActionToolProvider implements ExecutableAiToolProv
             'restaurant.modifier_group.create', 'restaurant.modifier.create' => (string) $arguments['name'],
             'restaurant.menu_state.transition' => $this->menuConfigurationPreviewSubject($tenant, $workspace, $arguments),
             'restaurant.menu_item.modifier_group.attach' => $this->menuItemModifierAttachmentPreviewSubject($tenant, $workspace, $arguments),
+            'restaurant.inventory.warehouse.set' => (string) DB::table('branches')->where('tenant_id', $tenant->getKey())->where('workspace_id', $workspace->getKey())->where('id', $branchId)->value('name'),
+            'restaurant.inventory.warehouse.set' => $this->restaurantInventoryWarehousePreviewDetails($tenant, $workspace, $branchId, $arguments)['subject_name'],
             'restaurant.order.kitchen.transition' => $this->restaurantOrderKitchenPreviewSubject($tenant, $workspace, $branchId, $arguments),
             'gaming.tariff.create' => (string) $arguments['name'],
             'gaming.reservation.confirm' => $this->gamingReservationConfirmPreviewSubject($tenant, $workspace, $branchId, $arguments),
@@ -199,12 +202,16 @@ final class VerticalOperationsActionToolProvider implements ExecutableAiToolProv
             ? $this->menuEntityUpdatePreviewDetails($tenant, $workspace, $toolKey, $arguments)
             : null;
 
+        $inventoryWarehouseDetails = $toolKey === 'restaurant.inventory.warehouse.set'
+            ? $this->restaurantInventoryWarehousePreviewDetails($tenant, $workspace, $branchId, $arguments)
+            : null;
+
         return [
             'operation' => $toolKey,
             'workspace_name' => mb_substr((string) $workspace->name, 0, 180, 'UTF-8'),
             'subject_name' => mb_substr($subject, 0, 180, 'UTF-8'),
             'summary' => mb_substr(
-                $updateDetails['summary'] ?? ($tool['title'].' «'.$subject.'» در شعبه شماره '.$branchId),
+                $inventoryWarehouseDetails['summary'] ?? ($updateDetails['summary'] ?? ($tool['title'].' «'.$subject.'» در شعبه شماره '.$branchId)),
                 0,
                 400,
                 'UTF-8',
@@ -315,6 +322,18 @@ final class VerticalOperationsActionToolProvider implements ExecutableAiToolProv
                 $this->restaurant->attachModifierGroup($workspaceId, $branchId, $actor, (int) $arguments['item_id'], (int) $arguments['group_id']);
 
                 return (int) $arguments['item_id'];
+            })(),
+            'restaurant.inventory.warehouse.set' => (function () use ($workspaceId, $branchId, $actor, $arguments, $key): int {
+                $this->restaurant->setInventoryWarehouse(
+                    $workspaceId,
+                    $branchId,
+                    $actor,
+                    (int) $arguments['warehouse_id'],
+                    (int) $arguments['expected_revision'],
+                    $key,
+                );
+
+                return $branchId;
             })(),
             'restaurant.menu_state.transition' => (function () use ($workspaceId, $branchId, $actor, $arguments, $key): int {
                 $this->restaurant->transitionMenuState($workspaceId, $branchId, $actor, (string) $arguments['subject_type'], (int) $arguments['subject_id'], (int) $arguments['expected_revision'], (string) $arguments['next_status'], $key);
@@ -536,7 +555,7 @@ final class VerticalOperationsActionToolProvider implements ExecutableAiToolProv
             'record_id' => (int) $recordId,
             'name' => mb_substr(trim($name), 0, 180, 'UTF-8'),
             'kind' => $tool['module'],
-            'status' => (str_ends_with($toolKey, '.transition') || str_ends_with($toolKey, '.update') || str_ends_with($toolKey, '.status.set') || str_ends_with($toolKey, '.attach') || str_ends_with($toolKey, '.confirm') || str_ends_with($toolKey, '.assign') || str_ends_with($toolKey, '.arrive')) ? 'updated' : (str_ends_with($toolKey, '.reservation.create') ? 'pending' : (str_ends_with($toolKey, '.waitlist.create') ? 'waiting' : 'created')),
+            'status' => (str_ends_with($toolKey, '.transition') || str_ends_with($toolKey, '.update') || str_ends_with($toolKey, '.status.set') || str_ends_with($toolKey, '.attach') || str_ends_with($toolKey, '.confirm') || str_ends_with($toolKey, '.assign') || str_ends_with($toolKey, '.arrive') || str_ends_with($toolKey, '.set')) ? 'updated' : (str_ends_with($toolKey, '.reservation.create') ? 'pending' : (str_ends_with($toolKey, '.waitlist.create') ? 'waiting' : 'created')),
         ];
     }
 
@@ -853,6 +872,92 @@ final class VerticalOperationsActionToolProvider implements ExecutableAiToolProv
         };
 
         return $details;
+    }
+
+    /**
+     * @return array{subject_name: string, summary: string}
+     */
+    private function restaurantInventoryWarehousePreviewDetails(
+        Tenant $tenant,
+        Workspace $workspace,
+        int $branchId,
+        array $arguments,
+    ): array {
+        $expectedRevision = $arguments['expected_revision'] ?? null;
+        $warehouseId = $arguments['warehouse_id'] ?? null;
+
+        if (! is_int($expectedRevision) || $expectedRevision < 0 || ! is_int($warehouseId) || $warehouseId < 1) {
+            throw ValidationException::withMessages([
+                'expected_revision' => 'نسخه تنظیم انبار معتبر نیست.',
+            ]);
+        }
+
+        $setting = DB::table('restaurant_inventory_settings')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('branch_id', $branchId)
+            ->first(['warehouse_id', 'revision']);
+
+        $currentRevision = $setting === null ? 0 : (int) $setting->revision;
+        if ($currentRevision !== $expectedRevision) {
+            throw ValidationException::withMessages([
+                'expected_revision' => 'تنظیم انبار تغییر کرده است؛ فهرست را تازه‌سازی کنید.',
+            ]);
+        }
+
+        $targetWarehouse = DB::table('operations_warehouses')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('branch_id', $branchId)
+            ->where('id', $warehouseId)
+            ->where('status', 'active')
+            ->first(['id', 'name']);
+
+        if (! $targetWarehouse) {
+            throw ValidationException::withMessages([
+                'warehouse_id' => 'فقط انبار فعال متعلق به همین شعبه قابل انتخاب است.',
+            ]);
+        }
+
+        $previousWarehouseName = 'بدون انبار پیش‌فرض';
+        if ($setting !== null) {
+            $previousWarehouse = DB::table('operations_warehouses')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->where('branch_id', $branchId)
+                ->where('id', (int) $setting->warehouse_id)
+                ->first(['name']);
+            if ($previousWarehouse !== null) {
+                $previousWarehouseName = (string) $previousWarehouse->name;
+            }
+        }
+
+        if ($setting !== null && (int) $setting->warehouse_id === $warehouseId) {
+            throw ValidationException::withMessages([
+                'warehouse_id' => 'این انبار هم‌اکنون انبار پیش‌فرض همین شعبه است.',
+            ]);
+        }
+
+        $branchName = (string) DB::table('branches')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('id', $branchId)
+            ->where('status', 'active')
+            ->value('name');
+
+        if ($branchName === '') {
+            throw ValidationException::withMessages([
+                'branch_id' => 'شعبه فعال در فضای کاری جاری پیدا نشد.',
+            ]);
+        }
+
+        $targetName = mb_substr((string) $targetWarehouse->name, 0, 150, 'UTF-8');
+        $branchLabel = mb_substr($branchName, 0, 150, 'UTF-8');
+
+        return [
+            'subject_name' => $branchLabel,
+            'summary' => 'انبار پیش‌فرض مواد اولیه شعبه «'.$branchLabel.'» از «'.$previousWarehouseName.'» به «'.$targetName.'» تغییر می‌کند. نسخه فعلی تنظیم '.$currentRevision.' است. این عملیات فقط اتصال انبار را تغییر می‌دهد و موجودی کالا را جابه‌جا یا ثبت نمی‌کند.',
+        ];
     }
 
     private function menuItemModifierAttachmentPreviewSubject(Tenant $tenant, Workspace $workspace, array $arguments): string
@@ -1318,6 +1423,7 @@ final class VerticalOperationsActionToolProvider implements ExecutableAiToolProv
             'restaurant.modifier.create' => ['required' => ['group_id', 'name', 'price_delta'], 'properties' => ['group_id' => ['type' => 'integer', 'minimum' => 1], 'name' => ['type' => 'string', 'minLength' => 1, 'maxLength' => 120], 'price_delta' => ['type' => 'string', 'pattern' => '^(?:0|[1-9][0-9]{0,15})(?:\\.[0-9]{1,4})?$']]],
             'restaurant.menu_state.transition' => ['required' => ['subject_type', 'subject_id', 'expected_revision', 'next_status'], 'properties' => ['subject_type' => ['type' => 'string', 'enum' => ['menu_category', 'menu_item', 'modifier_group', 'modifier']], 'subject_id' => ['type' => 'integer', 'minimum' => 1], 'expected_revision' => ['type' => 'integer', 'minimum' => 1], 'next_status' => ['type' => 'string', 'enum' => ['active', 'inactive', 'available', 'unavailable']]]],
             'restaurant.menu_item.modifier_group.attach' => ['required' => ['item_id', 'group_id'], 'properties' => ['item_id' => ['type' => 'integer', 'minimum' => 1], 'group_id' => ['type' => 'integer', 'minimum' => 1]]],
+            'restaurant.inventory.warehouse.set' => ['required' => ['warehouse_id', 'expected_revision'], 'properties' => ['warehouse_id' => ['type' => 'integer', 'minimum' => 1], 'expected_revision' => ['type' => 'integer', 'minimum' => 0]]],
             'restaurant.order.kitchen.transition' => ['required' => ['order_id', 'expected_revision', 'expected_status', 'next_status'], 'properties' => ['order_id' => ['type' => 'integer', 'minimum' => 1], 'expected_revision' => ['type' => 'integer', 'minimum' => 1], 'expected_status' => ['type' => 'string', 'enum' => ['submitted', 'confirmed', 'preparing']], 'next_status' => ['type' => 'string', 'enum' => ['confirmed', 'preparing', 'ready']], 'reason' => ['type' => 'string', 'maxLength' => 500]]],
         ];
 
