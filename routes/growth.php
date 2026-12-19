@@ -72,6 +72,11 @@ Route::get('/admin/intelligence/{section?}', PlatformIntelligenceController::cla
     ->middleware(['auth', EnsureGrowthPlatformAdmin::class, 'throttle:growth-admin'])
     ->name('admin.intelligence');
 
+Route::get('/admin/intelligence/customers/{userId}', [PlatformIntelligenceController::class, 'customer'])
+    ->whereNumber('userId')
+    ->middleware(['auth', EnsureGrowthPlatformAdmin::class, 'throttle:growth-admin'])
+    ->name('admin.intelligence.customers.show');
+
 Route::prefix('admin/growth')
     ->name('admin.growth.')
     ->middleware(['auth', EnsureGrowthPlatformAdmin::class, 'throttle:growth-admin'])

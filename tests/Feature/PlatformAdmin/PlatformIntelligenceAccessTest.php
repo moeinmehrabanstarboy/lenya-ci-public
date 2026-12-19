@@ -121,8 +121,39 @@ final class PlatformIntelligenceAccessTest extends TestCase
         $this->assertDatabaseCount('platform_intelligence_events', 0);
     }
 
-    public function test_guests_cannot_submit_product_behavior_events(): void
+    public function test_only_platform_admins_can_open_a_customer_360_profile(): void
     {
+        $admin = User::factory()->create();
+        $customer = User::factory()->create([
+            'name' => 'Customer 360 profile',
+            'email' => 'customer-profile@lenya.test',
+        ]);
+        $businessManager = User::factory()->create();
+
+        config(['growth.platform_admin_ids' => [(int) $admin->getKey()]]);
+
+        $this->actingAs($admin)
+            ->get('/admin/intelligence/customers/'.$customer->getKey())
+            ->assertOk()
+            ->assertInertia(fn (Assert $page) => $page
+                ->component('admin/intelligence/customer')
+                ->where('data.user.name', 'Customer 360 profile')
+                ->where('data.summary.tenants', 0)
+                ->where('data.summary.workspaces', 0));
+
+        $this->assertDatabaseHas('growth_audit_logs', [
+            'actor_id' => $admin->getKey(),
+            'action' => 'intelligence.customer_profile.viewed',
+            'subject_type' => 'user',
+            'subject_id' => $customer->getKey(),
+        ]);
+
+        $this->actingAs($businessManager)
+            ->get('/admin/intelligence/customers/'.$customer->getKey())
+            ->assertForbidden();
+    }
+
+    public function test_guests_cannot_submit_product_behavior_events(): void    {
         $this->postJson('/intelligence/events', [
             'event_uuid' => (string) Str::uuid(),
             'event_name' => 'module.viewed',

@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\PlatformAdmin;
 
 use App\Http\Controllers\Controller;
+use App\Models\Growth\GrowthAuditLog;
 use App\Services\PlatformIntelligence\PlatformIntelligenceMetrics;
 use Carbon\CarbonImmutable;
 use Illuminate\Http\Request;
@@ -132,4 +133,33 @@ final class PlatformIntelligenceController extends Controller
             'generatedAt' => now()->toIso8601String(),
         ]);
     }
+
+    public function customer(
+        Request $request,
+        int $userId,
+        PlatformIntelligenceMetrics $metrics,
+    ): Response {
+        $data = $metrics->customerProfile($userId);
+
+        GrowthAuditLog::query()->create([
+            'actor_id' => (int) $request->user()->getAuthIdentifier(),
+            'action' => 'intelligence.customer_profile.viewed',
+            'subject_type' => 'user',
+            'subject_id' => $userId,
+            'after' => [
+                'surface' => 'customer_360',
+                'tenant_count' => $data['summary']['tenants'],
+                'workspace_count' => $data['summary']['workspaces'],
+            ],
+            'request_id' => $request->headers->get('X-Request-ID'),
+            'created_at' => now(),
+        ]);
+
+        return Inertia::render('admin/intelligence/customer', [
+            'data' => $data,
+            'generatedAt' => now()->toIso8601String(),
+        ]);
+    }
+
+
 }

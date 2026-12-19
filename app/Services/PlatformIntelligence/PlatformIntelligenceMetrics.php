@@ -2,6 +2,7 @@
 
 namespace App\Services\PlatformIntelligence;
 
+use App\Support\Workspaces\WorkspaceProfileCatalog;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\DB;
 
@@ -282,6 +283,217 @@ final class PlatformIntelligenceMetrics
             'action_statuses' => $actionStatuses,
             'tool_usage' => $toolUsage,
             'measurement_note' => 'شاخص‌ها از وضعیت درخواست‌های AI و اجرای ابزارهای ساختاریافته محاسبه شده‌اند. متن مکالمه، محتوای پیام‌ها و آرگومان/نتیجه رمزگذاری‌شده ابزارها خوانده نمی‌شوند.',
+        ];
+    }
+
+    /**
+     * Assemble a bounded 360-degree account view from verified membership,
+     * workspace profile, plan entitlement and structured product event records.
+     *
+     * @return array<string, mixed>
+     */
+    public function customerProfile(int $userId): array
+    {
+        $user = DB::table('users')
+            ->where('id', $userId)
+            ->whereNull('disabled_at')
+            ->first(['id', 'name', 'email', 'created_at']);
+
+        abort_unless($user !== null, 404);
+
+        $tenants = DB::table('tenant_user as tenant_membership')
+            ->join('tenants', 'tenants.id', '=', 'tenant_membership.tenant_id')
+            ->leftJoin('subscriptions', 'subscriptions.tenant_id', '=', 'tenants.id')
+            ->leftJoin('plans', 'plans.id', '=', 'subscriptions.plan_id')
+            ->where('tenant_membership.user_id', $userId)
+            ->where('tenant_membership.status', 'active')
+            ->orderBy('tenants.name')
+            ->get([
+                'tenants.id as tenant_id',
+                'tenants.name as tenant_name',
+                'tenant_membership.role as tenant_role',
+                'subscriptions.plan_id',
+                'subscriptions.status as subscription_status',
+                'subscriptions.starts_at as subscription_starts_at',
+                'subscriptions.ends_at as subscription_ends_at',
+                'subscriptions.cancel_at_period_end',
+                'plans.code as plan_code',
+                'plans.name as plan_name',
+            ]);
+
+        $tenantIds = $tenants->pluck('tenant_id')->map(static fn ($id): int => (int) $id)->all();
+        $planIds = $tenants->pluck('plan_id')->filter()->map(static fn ($id): int => (int) $id)->unique()->values()->all();
+
+        $moduleEntitlementRows = $planIds === []
+            ? collect()
+            : DB::table('plan_entitlements')
+                ->whereIn('plan_id', $planIds)
+                ->where('feature_key', 'workspace_modules')
+                ->get(['plan_id', 'value']);
+
+        $licensedModulesByPlan = [];
+        foreach ($moduleEntitlementRows as $entitlement) {
+            $value = is_array($entitlement->value)
+                ? $entitlement->value
+                : json_decode((string) $entitlement->value, true);
+
+            if (! is_array($value) || ! is_array($value['modules'] ?? null)) {
+                $licensedModulesByPlan[(int) $entitlement->plan_id] = null;
+                continue;
+            }
+
+            $licensedModulesByPlan[(int) $entitlement->plan_id] = array_values(array_intersect(
+                WorkspaceProfileCatalog::moduleIds(),
+                $value['modules'],
+            ));
+        }
+
+        $branchCounts = DB::table('branches')
+            ->where('status', 'active')
+            ->select('workspace_id')
+            ->selectRaw('COUNT(*) as active_branch_count')
+            ->groupBy('workspace_id');
+
+        $workspaceRows = DB::table('workspace_user as workspace_membership')
+            ->join('workspaces', 'workspaces.id', '=', 'workspace_membership.workspace_id')
+            ->join('tenant_user as tenant_membership', function ($join) use ($userId): void {
+                $join->on('tenant_membership.tenant_id', '=', 'workspace_membership.tenant_id')
+                    ->where('tenant_membership.user_id', '=', $userId)
+                    ->where('tenant_membership.status', '=', 'active');
+            })
+            ->join('tenants', 'tenants.id', '=', 'workspaces.tenant_id')
+            ->leftJoin('organizations', function ($join): void {
+                $join->on('organizations.workspace_id', '=', 'workspaces.id')
+                    ->on('organizations.tenant_id', '=', 'workspaces.tenant_id');
+            })
+            ->leftJoinSub($branchCounts, 'branch_counts', 'branch_counts.workspace_id', '=', 'workspaces.id')
+            ->where('workspace_membership.user_id', $userId)
+            ->where('workspace_membership.status', 'active')
+            ->whereColumn('workspace_membership.tenant_id', 'workspaces.tenant_id')
+            ->whereNull('workspaces.archived_at')
+            ->orderBy('tenants.name')
+            ->orderBy('workspaces.name')
+            ->get([
+                'workspaces.id',
+                'workspaces.tenant_id',
+                'workspaces.type',
+                'workspaces.name',
+                'workspaces.workspace_profile',
+                'workspace_membership.role as workspace_role',
+                'tenants.name as tenant_name',
+                'organizations.business_type',
+                'organizations.industry_type',
+                'organizations.contracting_type',
+                'branch_counts.active_branch_count',
+            ]);
+
+        $moduleLabels = collect(WorkspaceProfileCatalog::moduleOptions())
+            ->mapWithKeys(static fn (array $module): array => [$module['key'] => $module['label']]);
+
+        $workspaces = $workspaceRows->map(function (object $workspace) use (
+            $tenants,
+            $licensedModulesByPlan,
+            $moduleLabels,
+        ): array {
+            $profile = $workspace->workspace_profile !== null
+                ? WorkspaceProfileCatalog::find((string) $workspace->workspace_profile)
+                : null;
+
+            if ($profile === null && $workspace->industry_type !== null) {
+                $profile = WorkspaceProfileCatalog::find('industrial.'.$workspace->industry_type);
+            }
+
+            if ($profile === null && $workspace->contracting_type !== null) {
+                $profile = WorkspaceProfileCatalog::find('contracting.'.$workspace->contracting_type);
+            }
+
+            if ($profile === null && $workspace->business_type !== null) {
+                $profileId = WorkspaceProfileCatalog::profileForBusinessType((string) $workspace->business_type);
+                $profile = WorkspaceProfileCatalog::find($profileId);
+            }
+
+            $tenantPlan = $tenants->firstWhere('tenant_id', $workspace->tenant_id);
+            $planId = $tenantPlan?->plan_id;
+            $licensedModuleIds = $planId === null
+                ? null
+                : ($licensedModulesByPlan[(int) $planId] ?? null);
+
+            return [
+                'id' => (int) $workspace->id,
+                'tenant_name' => (string) $workspace->tenant_name,
+                'name' => (string) $workspace->name,
+                'type' => (string) $workspace->type,
+                'tenant_role' => (string) ($tenantPlan->tenant_role ?? ''),
+                'workspace_role' => (string) $workspace->workspace_role,
+                'profile_name' => $profile['name'] ?? null,
+                'profile_family' => $profile['family'] ?? null,
+                'business_type' => $workspace->business_type,
+                'industry_type' => $workspace->industry_type,
+                'contracting_type' => $workspace->contracting_type,
+                'active_branches' => (int) ($workspace->active_branch_count ?? 0),
+                'profile_modules' => array_map(
+                    static fn (string $key): string => (string) $moduleLabels->get($key, $key),
+                    $profile['modules'] ?? [],
+                ),
+                'licensed_modules' => $licensedModuleIds === null
+                    ? null
+                    : array_map(
+                        static fn (string $key): string => (string) $moduleLabels->get($key, $key),
+                        $licensedModuleIds,
+                    ),
+            ];
+        })->values()->all();
+
+        $subscriptions = $tenants->map(static fn (object $tenant): array => [
+            'tenant_id' => (int) $tenant->tenant_id,
+            'tenant_name' => (string) $tenant->tenant_name,
+            'tenant_role' => (string) $tenant->tenant_role,
+            'plan_code' => $tenant->plan_code,
+            'plan_name' => $tenant->plan_name,
+            'status' => $tenant->subscription_status,
+            'starts_at' => $tenant->subscription_starts_at,
+            'ends_at' => $tenant->subscription_ends_at,
+            'cancel_at_period_end' => (bool) $tenant->cancel_at_period_end,
+        ])->all();
+
+        $activity = DB::table('platform_intelligence_events')
+            ->where('user_id', $userId)
+            ->selectRaw('COUNT(*) as event_count, MAX(occurred_at) as last_active_at')
+            ->first();
+
+        $recentActivity = DB::table('platform_intelligence_events')
+            ->where('user_id', $userId)
+            ->orderByDesc('occurred_at')
+            ->limit(12)
+            ->get(['event_name', 'module', 'occurred_at'])
+            ->map(static fn (object $event): array => [
+                'event_name' => (string) $event->event_name,
+                'module' => $event->module,
+                'occurred_at' => (string) $event->occurred_at,
+            ])->all();
+
+        return [
+            'user' => [
+                'id' => (int) $user->id,
+                'name' => (string) $user->name,
+                'email_hint' => $this->maskEmail((string) $user->email),
+                'created_at' => (string) $user->created_at,
+                'is_platform_admin' => in_array(
+                    (int) $user->id,
+                    config('growth.platform_admin_ids', []),
+                    true,
+                ),
+            ],
+            'summary' => [
+                'tenants' => count($subscriptions),
+                'workspaces' => count($workspaces),
+                'active_branches' => array_sum(array_column($workspaces, 'active_branches')),
+                'tracked_events' => (int) ($activity->event_count ?? 0),
+                'last_active_at' => $activity->last_active_at,
+            ],
+            'subscriptions' => $subscriptions,
+            'workspaces' => $workspaces,
+            'recent_activity' => $recentActivity,
         ];
     }
 
