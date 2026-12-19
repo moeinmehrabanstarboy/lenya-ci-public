@@ -52,6 +52,11 @@ type IndustryPackOption = {
     required_modules: string[];
     optional_modules: string[];
     capabilities: string[];
+    routes: string[];
+    navigation: string[];
+    permissions: string[];
+    roles: string[];
+    reports: string[];
     dashboard: string | null;
     min_platform_version: string;
     platform_compatible: boolean;
@@ -524,6 +529,31 @@ export default function CreateBusinessWorkspace() {
                                                 </div>
                                             </div>
                                         </div>
+                                        <details className="mt-3 rounded-lg border px-3 py-2">
+                                            <summary className="cursor-pointer text-xs font-semibold">
+                                                جزئیات اتصال به امکانات Lenya
+                                            </summary>
+                                            <div className="mt-3 grid gap-3 sm:grid-cols-2">
+                                                {([
+                                                    ['مسیرها', selectedPack.routes],
+                                                    ['ناوبری', selectedPack.navigation],
+                                                    ['مجوزها', selectedPack.permissions],
+                                                    ['نقش‌ها', selectedPack.roles],
+                                                    ['گزارش‌ها', selectedPack.reports],
+                                                ] as [string, string[]][]).map(([label, values]) => (
+                                                    <div key={label}>
+                                                        <p className="text-xs font-semibold">{label}</p>
+                                                        <div className="mt-1 flex flex-wrap gap-1">
+                                                            {values.map((value) => (
+                                                                <span key={value} className="max-w-full break-all rounded border bg-background px-2 py-1 text-[11px] text-muted-foreground">
+                                                                    {value}
+                                                                </span>
+                                                            ))}
+                                                        </div>
+                                                    </div>
+                                                ))}
+                                            </div>
+                                        </details>
                                         <footer className="mt-3 flex flex-wrap items-center justify-between gap-2 text-xs text-muted-foreground">
                                             <span>
                                                 حداقل نسخه پلتفرم: {selectedPack.min_platform_version}

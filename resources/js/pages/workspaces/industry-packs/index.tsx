@@ -16,6 +16,11 @@ type Props = {
         requiredModules: string[];
         optionalModules: string[];
         capabilities: string[];
+        routes: string[];
+        navigation: string[];
+        permissions: string[];
+        roles: string[];
+        reports: string[];
         minPlatformVersion: string;
         platformCompatible: boolean;
         compatibility: boolean;
@@ -192,6 +197,36 @@ export default function WorkspaceIndustryPackIndex({
                     <div className="flex flex-wrap gap-2">
                         {pack.capabilities.map((capability) => (
                             <span key={capability} className="rounded-lg border px-3 py-2 text-sm">{capability}</span>
+                        ))}
+                    </div>
+                </OrganizationSection>
+
+                <OrganizationSection
+                    title="مشارکت‌های متصل به Lenya"
+                    description="این فهرست از کاتالوگ مجاز سرور ساخته شده و مسیرها، گروه‌های ناوبری، مجوزها، نقش‌ها و گزارش‌های فعلی را مشخص می‌کند."
+                >
+                    <div className="grid gap-4 sm:grid-cols-2">
+                        {([
+                            ['مسیرهای ثبت‌شده', pack.routes],
+                            ['گروه‌های ناوبری', pack.navigation],
+                            ['مجوزها', pack.permissions],
+                            ['نقش‌های پشتیبانی‌شده', pack.roles],
+                            ['گزارش‌ها', pack.reports],
+                        ] as [string, string[]][]).map(([label, values]) => (
+                            <div key={label} className="rounded-lg border p-3">
+                                <h3 className="text-xs font-semibold">{label}</h3>
+                                {values.length === 0 ? (
+                                    <p className="mt-2 text-xs text-muted-foreground">موردی ثبت نشده است.</p>
+                                ) : (
+                                    <div className="mt-2 flex flex-wrap gap-2">
+                                        {values.map((value) => (
+                                            <span key={value} className="max-w-full break-all rounded-md border bg-muted/30 px-2 py-1 text-xs">
+                                                {value}
+                                            </span>
+                                        ))}
+                                    </div>
+                                )}
+                            </div>
                         ))}
                     </div>
                 </OrganizationSection>
