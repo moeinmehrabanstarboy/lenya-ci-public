@@ -405,6 +405,124 @@ final class KnowledgeSourceManager
     }
 
     /**
+     * Queue a fresh local processing attempt for one failed document without changing its encrypted source file.
+     *
+     * @return array{source_id: int, title: string, status: string}
+     */
+    public function reprocessIfRevision(
+        User $user,
+        int $sourceId,
+        string $expectedUpdatedAt,
+        string $expectedRevision,
+    ): array {
+        $workspace = $this->access->assertCanManage($user);
+        $tenantId = (int) $workspace->tenant_id;
+        $workspaceId = (int) $workspace->getKey();
+        $lock = Cache::lock('ai-knowledge-reprocess:'.$tenantId.':'.$workspaceId.':'.$sourceId, 180);
+
+        try {
+            $lock->block(10);
+        } catch (LockTimeoutException) {
+            throw ValidationException::withMessages([
+                'source_id' => 'This knowledge source is already being reprocessed. Check its status before retrying.',
+            ]);
+        }
+
+        try {
+            $dispatch = DB::transaction(function () use (
+                $tenantId,
+                $workspaceId,
+                $sourceId,
+                $expectedUpdatedAt,
+                $expectedRevision,
+            ): array {
+                $source = AiKnowledgeSource::query()
+                    ->where('tenant_id', $tenantId)
+                    ->where('workspace_id', $workspaceId)
+                    ->whereNull('deleted_at')
+                    ->where('retention_until', '>', now())
+                    ->lockForUpdate()
+                    ->findOrFail($sourceId);
+
+                $actualUpdatedAt = $source->updated_at?->toISOString() ?? '';
+                if ($actualUpdatedAt === ''
+                    || ! hash_equals($actualUpdatedAt, $expectedUpdatedAt)
+                    || ! hash_equals($this->managementRevision($source), $expectedRevision)) {
+                    throw ValidationException::withMessages([
+                        'expected_revision' => 'The knowledge source changed after it was reviewed. Request a new preview.',
+                    ]);
+                }
+
+                $extension = strtolower(pathinfo((string) $source->original_filename, PATHINFO_EXTENSION));
+                if ($source->status !== 'failed'
+                    || ! in_array($extension, self::DOCUMENT_EXTENSIONS, true)) {
+                    throw ValidationException::withMessages([
+                        'source_id' => 'Only failed local document jobs can be reprocessed. The source must not be pending, processing or ready.',
+                    ]);
+                }
+
+                $storagePath = (string) $source->storage_path;
+                if ($storagePath === '' || ! Storage::disk('local')->exists($storagePath)) {
+                    throw ValidationException::withMessages([
+                        'source_id' => 'The encrypted source file is unavailable and cannot be reprocessed.',
+                    ]);
+                }
+
+                $metadata = is_array($source->metadata) ? $source->metadata : [];
+                $source->forceFill([
+                    'status' => 'pending',
+                    'processing_attempts' => 0,
+                    'processing_started_at' => null,
+                    'processing_error_code' => null,
+                    'processed_at' => null,
+                    'metadata' => array_merge($metadata, [
+                        'chunk_count' => 0,
+                        'page_count' => null,
+                        'ocr_pages' => 0,
+                        'table_count' => 0,
+                        'extraction_method' => 'pending',
+                        'processor' => 'local-document-worker',
+                    ]),
+                ])->save();
+
+                return [
+                    'source_id' => (int) $source->getKey(),
+                    'title' => (string) $source->title,
+                ];
+            }, 3);
+
+            try {
+                ProcessAiKnowledgeSourceJob::dispatch(
+                    $tenantId,
+                    $workspaceId,
+                    $dispatch['source_id'],
+                )->onQueue('ai-documents');
+            } catch (Throwable $exception) {
+                AiKnowledgeSource::query()
+                    ->where('tenant_id', $tenantId)
+                    ->where('workspace_id', $workspaceId)
+                    ->whereKey($dispatch['source_id'])
+                    ->where('status', 'pending')
+                    ->update([
+                        'status' => 'failed',
+                        'processing_error_code' => 'queue_unavailable',
+                        'updated_at' => now(),
+                    ]);
+
+                throw new RuntimeException('The local document queue is unavailable.', previous: $exception);
+            }
+
+            return [
+                'source_id' => $dispatch['source_id'],
+                'title' => $dispatch['title'],
+                'status' => 'pending',
+            ];
+        } finally {
+            $lock->release();
+        }
+    }
+
+    /**
      * Delete an approved source only when its current revision still matches.
      * The deleting state is committed before file cleanup so an interrupted cleanup
      * can be safely retried; retrieval already excludes sources outside "ready".
