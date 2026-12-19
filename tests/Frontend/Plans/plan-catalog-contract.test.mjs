@@ -5,7 +5,7 @@ import test from 'node:test';
 const read = (path) =>
     readFileSync(new URL('../../../' + path, import.meta.url), 'utf8');
 
-void test('published plan cards use server entitlements and clearly disclose unconfigured quotas', () => {
+void test('published plan cards use server entitlements and the final subscription offer', () => {
     const controller = read('app/Http/Controllers/Plans/ShowPlansController.php');
     const page = read('resources/js/pages/plans/index.tsx');
 
@@ -14,11 +14,19 @@ void test('published plan cards use server entitlements and clearly disclose unc
     assert.ok(controller.includes("'taxInclusive' => (bool) $plan->tax_inclusive"));
     assert.ok(page.includes('workspaceModules: { key: string; label: string }[]'));
     assert.ok(page.includes('plan.workspaceModules.map'));
-    assert.ok(page.includes('ماژول‌های همراه'));
-    assert.ok(page.includes('خالی بودن این مقدار به‌معنای نامحدود بودن نیست'));
+    assert.ok(page.includes('امکانات همراه پلن'));
+    assert.ok(page.includes('plan.memberLimit === null'));
+    assert.ok(page.includes('plan.branchLimit === null'));
     assert.ok(page.includes('plan.taxInclusive'));
     assert.ok(page.includes('annualSavings'));
     assert.ok(page.includes('صرفه‌جویی نسبت به ۱۲ پرداخت ماهانه'));
+    assert.ok(page.includes('annualDiscountPercent'));
+    assert.ok(page.includes('معادل ماهانه'));
+    assert.ok(page.includes('قیمت توافقی'));
+    assert.ok(page.includes('۳۰ درخواست Flame'));
+    assert.ok(page.includes('۱۳ ماژول پایه'));
+    assert.ok(controller.includes("->orWhere('code', 'enterprise')"));
+    assert.ok(controller.includes("$plan->code !== 'enterprise'"));
     assert.ok(!page.includes('مبلغ سالانه معادل ۱۲ ماه است و تخفیف جداگانه ندارد.'));
     assert.ok(controller.includes("&& (int) $plan->price_amount > 0"));
     const presentation = read('app/Support/Plans/PlanPresentation.php');
@@ -50,6 +58,7 @@ void test('platform administrators can safely configure commercial fields withou
     assert.ok(controller.includes("Rule::unique('plans', 'stripe_price_id')"));
     assert.ok(controller.includes("Rule::unique('plans', 'stripe_yearly_price_id')"));
     assert.ok(editor.includes('انتشار به‌تنهایی به‌معنای فعال بودن پرداخت نیست'));
+    assert.ok(editor.includes('commercialForm.data.is_published'));
     assert.ok(!controller.includes('VANDAR_CHECKOUT_ENABLED'));
     assert.ok(!controller.includes('STRIPE_CHECKOUT_ENABLED'));
 });
@@ -84,8 +93,17 @@ void test('plan catalog tests cover customer-facing disclosures and commercial a
     const publicTests = read('tests/Feature/Plans/PlansPageTest.php');
     const adminTests = read('tests/Feature/Growth/GrowthPlanCatalogAdminTest.php');
 
+    assert.ok(publicTests.includes("->has('plans', 5)"));
     assert.ok(publicTests.includes("->has('plans.1.workspaceModules', 13)"));
+    assert.ok(publicTests.includes("->where('plans.3.businessWorkspaceLimit', 5)"));
     assert.ok(publicTests.includes("->where('plans.1.workspaceModules.0.label', 'عملیات مشترک')"));
+    const catalogMigration = read('database/migrations/2026_12_19_000100_finalize_public_subscription_catalog.php');
+    assert.ok(catalogMigration.includes("'monthly' => 3_190_000"));
+    assert.ok(catalogMigration.includes("'yearly' => 33_000_000"));
+    assert.ok(catalogMigration.includes("'yearly' => 54_000_000"));
+    assert.ok(catalogMigration.includes("'yearly' => 78_000_000"));
+    assert.ok(catalogMigration.includes("'branches' => 3"));
+    assert.ok(catalogMigration.includes("'members' => 30"));
     assert.ok(adminTests.includes('test_platform_admin_can_configure_plan_prices_provider_prices_and_publication_without_enabling_a_gateway'));
     assert.ok(adminTests.includes('test_plan_prices_cannot_be_changed_while_an_active_subscription_exists'));
     assert.ok(adminTests.includes('test_commercial_configuration_rejects_inactive_published_plans_and_invalid_rial_prices'));
