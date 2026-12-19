@@ -1,0 +1,64 @@
+name: flame-visi-branch-formatter
+
+on:
+    push:
+        branches:
+            - feature/flame-living-avatar-visi
+        paths:
+            - 'resources/js/components/ai/assistant-message.tsx'
+            - 'resources/js/components/ai/flame-living-avatar.css'
+            - 'resources/js/components/ai/flame-living-avatar.tsx'
+            - 'tests/Frontend/AI/flame-living-avatar-contract.test.mjs'
+
+permissions:
+    contents: write
+
+concurrency:
+    group: flame-visi-branch-formatter
+    cancel-in-progress: false
+
+jobs:
+    format:
+        runs-on: ubuntu-latest
+        timeout-minutes: 8
+
+        steps:
+            - name: Checkout the assigned feature branch
+              uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+              with:
+                  fetch-depth: 0
+
+            - name: Setup Node
+              uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+              with:
+                  node-version: '22'
+                  cache: npm
+
+            - name: Install locked frontend dependencies
+              run: npm ci
+
+            - name: Apply the repository's pinned Oxfmt
+              shell: bash
+              run: |
+                  set -euo pipefail
+
+                  files=(
+                      resources/js/components/ai/assistant-message.tsx
+                      resources/js/components/ai/flame-living-avatar.css
+                      resources/js/components/ai/flame-living-avatar.tsx
+                      tests/Frontend/AI/flame-living-avatar-contract.test.mjs
+                  )
+
+                  ./node_modules/.bin/vp fmt "${files[@]}"
+                  ./node_modules/.bin/vp fmt --check "${files[@]}"
+
+                  if git diff --quiet -- "${files[@]}"; then
+                      echo "The assigned Flame files already match Oxfmt."
+                      exit 0
+                  fi
+
+                  git config user.name "github-actions[bot]"
+                  git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+                  git add -- "${files[@]}"
+                  git commit -m "style(ai): apply pinned Oxfmt to Flame Visi files"
+                  git push origin HEAD:refs/heads/feature/flame-living-avatar-visi
