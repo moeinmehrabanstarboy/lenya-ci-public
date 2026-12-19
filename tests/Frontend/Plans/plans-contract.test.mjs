@@ -126,10 +126,7 @@ void test('platform administrators can safely configure commercial plan terms se
     );
     assert.ok(page.includes('price_currency'));
     assert.ok(page.includes('is_published'));
-    assert.match(
-        page,
-        /این فرم هیچ\s*درگاه یا پرداخت زنده‌ای را فعال نمی‌کند/,
-    );
+    assert.match(page, /این فرم هیچ\s*درگاه یا پرداخت زنده‌ای را فعال نمی‌کند/);
     assert.ok(model.includes('hasUnresolvedPayments'));
     assert.ok(migration.includes('plans_protect_billing_terms_update'));
 });
