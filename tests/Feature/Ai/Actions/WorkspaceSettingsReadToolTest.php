@@ -28,7 +28,7 @@ final class WorkspaceSettingsReadToolTest extends TestCase
         app()->register(ActionsServiceProvider::class);
     }
 
-    public function test_workspace_manager_can_read_minimized_settings_summary(): void
+    public function test_workspace_owner_can_read_minimized_settings_summary(): void
     {
         [$owner, $tenant, $workspace] = $this->createWorkspace();
         $context = $this->trustedContext($owner, $tenant, $workspace);
