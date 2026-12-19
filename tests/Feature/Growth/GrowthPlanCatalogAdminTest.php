@@ -396,7 +396,7 @@ class GrowthPlanCatalogAdminTest extends TestCase
                 ->update(['price_amount' => 2_000_000]);
 
             $this->fail('The database must reject billing-term changes for active plans.');
-        } catch (\\Illuminate\\Database\\QueryException) {
+        } catch (\Illuminate\Database\QueryException) {
             $this->assertNull($plan->fresh()->price_amount);
         }
     }
