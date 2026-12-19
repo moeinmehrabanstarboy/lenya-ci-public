@@ -4,6 +4,7 @@ namespace App\Ai\Actions;
 
 use App\Ai\Actions\Models\AiActionEvent;
 use App\Ai\Actions\Models\AiActionRun;
+use App\Services\PlatformIntelligence\RecordPlatformIntelligenceEvent;
 use App\Ai\Contracts\AiActionLifecycleProvider;
 use App\Models\Tenant;
 use App\Models\User;
@@ -405,6 +406,20 @@ final class ActionLifecycleService implements AiActionLifecycleProvider
                 $this->recordEvent($action, $actor, 'execution.completed', [
                     'snapshot_hash' => $action->snapshot_hash,
                 ]);
+
+                DB::afterCommit(static function () use ($actor, $tenant, $workspace, $action): void {
+                    $toolKey = strtolower((string) $action->tool_key);
+                    $toolKey = preg_replace('/[^a-z0-9._-]/', '_', $toolKey) ?: 'unknown_tool';
+
+                    app(RecordPlatformIntelligenceEvent::class)->record(
+                        eventName: 'flame.action.completed',
+                        userId: (int) $actor->getKey(),
+                        tenantId: (int) $tenant->getKey(),
+                        workspaceId: (int) $workspace->getKey(),
+                        module: 'flame',
+                        properties: ['tool_key' => substr($toolKey, 0, 100)],
+                    );
+                });
 
                 return $action;
             }, 3);

@@ -13,13 +13,23 @@ final class RecordPlatformIntelligenceEvent
         'workspace.created',
         'module.viewed',
         'feature.used',
+        'workflow.started',
+        'workflow.completed',
+        'workflow.failed',
+        'plan.comparison.viewed',
+        'checkout.started',
+        'subscription.activated',
+        'subscription.upgraded',
+        'subscription.cancelled',
+        'flame.action.completed',
+        'support.requested',
     ];
 
     private const MODULES = [
         'auth', 'dashboard', 'subscriptions', 'growth', 'personal-finance',
         'workspace', 'projects', 'store', 'operations', 'manufacturing',
         'restaurant', 'hospitality', 'gaming', 'payroll', 'reports',
-        'settings', 'members', 'integrations',
+        'settings', 'members', 'integrations', 'flame',
     ];
 
     /**
@@ -57,6 +67,26 @@ final class RecordPlatformIntelligenceEvent
             throw new InvalidArgumentException('Workspace creation events require a verified actor and scope.');
         }
 
+        $requiredProperty = match ($eventName) {
+            'workflow.started', 'workflow.completed', 'workflow.failed' => 'workflow_key',
+            'checkout.started', 'subscription.activated', 'subscription.upgraded' => 'plan_code',
+            'flame.action.completed' => 'tool_key',
+            'support.requested' => 'support_category',
+            default => null,
+        };
+
+        if ($requiredProperty !== null && empty($properties[$requiredProperty])) {
+            throw new InvalidArgumentException('The event requires its structured '.$requiredProperty.' property.');
+        }
+
+        if ($eventName === 'workflow.completed' && ($properties['outcome'] ?? null) !== 'success') {
+            throw new InvalidArgumentException('Completed workflow events require a successful outcome.');
+        }
+
+        if ($eventName === 'workflow.failed' && ($properties['outcome'] ?? null) !== 'failed') {
+            throw new InvalidArgumentException('Failed workflow events require a failed outcome.');
+        }
+
         $safeProperties = [];
         $featureKey = null;
 
@@ -70,6 +100,28 @@ final class RecordPlatformIntelligenceEvent
 
             if ($key === 'workspace_type'
                 && in_array($value, ['personal', 'business'], true)) {
+                $safeProperties[$key] = $value;
+                continue;
+            }
+
+            if (in_array($key, ['workflow_key', 'plan_code', 'tool_key'], true)
+                && is_string($value)
+                && preg_match('/^[a-z][a-z0-9._-]{0,99}$/', $value) === 1) {
+                $safeProperties[$key] = $value;
+                continue;
+            }
+
+            if ($key === 'billing_interval' && in_array($value, ['month', 'year'], true)) {
+                $safeProperties[$key] = $value;
+                continue;
+            }
+
+            if ($key === 'outcome' && in_array($value, ['success', 'failed'], true)) {
+                $safeProperties[$key] = $value;
+                continue;
+            }
+
+            if ($key === 'support_category' && $value === 'support') {
                 $safeProperties[$key] = $value;
                 continue;
             }

@@ -8,6 +8,7 @@ use App\Models\Growth\GrowthTrackingEvent;
 use App\Models\Plan;
 use App\Models\PlatformIntelligenceEvent;
 use App\Models\User;
+use App\Services\PlatformIntelligence\RecordPlatformIntelligenceEvent;
 use App\Services\Tenancy\ProvisionPersonalTenant;
 use App\Services\Workspaces\CreateBranch;
 use App\Services\Workspaces\CreateBusinessWorkspace;
@@ -106,6 +107,57 @@ final class PlatformIntelligenceAccessTest extends TestCase
         $this->assertNull($event->properties);
     }
 
+
+    public function test_internal_event_taxonomy_persists_only_allowlisted_lifecycle_metadata(): void
+    {
+        $user = User::factory()->create();
+        $user->forceFill(['intelligence_analytics_consent_at' => now()])->save();
+        $recorder = app(RecordPlatformIntelligenceEvent::class);
+
+        $this->assertTrue($recorder->record(
+            eventName: 'workflow.completed',
+            userId: (int) $user->getKey(),
+            tenantId: null,
+            workspaceId: null,
+            module: 'flame',
+            properties: ['workflow_key' => 'flame.write_action', 'outcome' => 'success'],
+        ));
+        $this->assertTrue($recorder->record(
+            eventName: 'checkout.started',
+            userId: (int) $user->getKey(),
+            tenantId: null,
+            workspaceId: null,
+            module: 'subscriptions',
+            properties: ['plan_code' => 'growth', 'billing_interval' => 'month'],
+        ));
+        $this->assertTrue($recorder->record(
+            eventName: 'flame.action.completed',
+            userId: (int) $user->getKey(),
+            tenantId: null,
+            workspaceId: null,
+            module: 'flame',
+            properties: ['tool_key' => 'inventory_adjust'],
+        ));
+        $this->assertTrue($recorder->record(
+            eventName: 'support.requested',
+            userId: (int) $user->getKey(),
+            tenantId: null,
+            workspaceId: null,
+            module: 'settings',
+            properties: ['support_category' => 'support'],
+        ));
+
+        $this->assertDatabaseCount('platform_intelligence_events', 4);
+        $checkout = PlatformIntelligenceEvent::query()
+            ->where('event_name', 'checkout.started')
+            ->sole();
+
+        $this->assertSame([
+            'plan_code' => 'growth',
+            'billing_interval' => 'month',
+        ], $checkout->properties);
+    }
+
     public function test_client_cannot_assign_event_to_another_user_or_tenant(): void
     {
         $user = User::factory()->create();
@@ -136,6 +188,15 @@ final class PlatformIntelligenceAccessTest extends TestCase
                 'event_uuid' => (string) Str::uuid(),
                 'event_name' => 'private.message.read',
                 'module' => 'dashboard',
+            ])
+            ->assertUnprocessable()
+            ->assertJsonValidationErrors('event_name');
+
+        $this->actingAs($user)
+            ->postJson('/intelligence/events', [
+                'event_uuid' => (string) Str::uuid(),
+                'event_name' => 'checkout.started',
+                'module' => 'subscriptions',
             ])
             ->assertUnprocessable()
             ->assertJsonValidationErrors('event_name');

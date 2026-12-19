@@ -188,6 +188,12 @@ const eventLabels: Record<string, string> = {
     'workflow.started': 'شروع گردش‌کار',
     'workflow.completed': 'تکمیل گردش‌کار',
     'workflow.failed': 'شکست گردش‌کار',
+    'plan.comparison.viewed': 'مشاهده مقایسه پلن‌ها',
+    'checkout.started': 'شروع خرید اشتراک',
+    'subscription.activated': 'فعال‌سازی اشتراک',
+    'subscription.upgraded': 'ارتقای اشتراک',
+    'subscription.cancelled': 'لغو اشتراک',
+    'flame.action.completed': 'تکمیل عملیات شعله',
     'search.no_results': 'جست‌وجوی بدون نتیجه',
     'support.requested': 'درخواست پشتیبانی',
 };

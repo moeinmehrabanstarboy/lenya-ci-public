@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Settings;
 
 use App\Http\Controllers\Controller;
+use App\Services\PlatformIntelligence\RecordPlatformIntelligenceEvent;
 use App\Support\Tenancy\CurrentTenant;
 use App\Support\Workspaces\CurrentWorkspace;
 use Illuminate\Http\RedirectResponse;
@@ -111,6 +112,17 @@ final class ProductFeedbackController extends Controller
             'created_at' => $submittedAt,
             'updated_at' => $submittedAt,
         ]);
+
+        if ($validated['category'] === 'support') {
+            app(RecordPlatformIntelligenceEvent::class)->record(
+                eventName: 'support.requested',
+                userId: (int) $request->user()->getAuthIdentifier(),
+                tenantId: $tenant === null ? null : (int) $tenant->getKey(),
+                workspaceId: $workspace === null ? null : (int) $workspace->getKey(),
+                module: $validated['module'] ?? 'settings',
+                properties: ['support_category' => 'support'],
+            );
+        }
 
         return to_route('feedback.edit')->with('status', 'feedback-submitted');
     }

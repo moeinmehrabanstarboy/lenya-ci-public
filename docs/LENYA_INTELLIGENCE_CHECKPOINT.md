@@ -335,3 +335,14 @@
 - Added Feature coverage for the platform-admin boundary, CSV shape, audit record, and explicit customer/privacy export denial. Exact-head test run is pending.
 
 - CSV hardening review: the export cell sanitizer neutralizes `=`, `+`, `-`, and `@` formula prefixes after optional whitespace; the test asserts the actual date label emitted by the report. Exported fields remain allowlisted and aggregate-only.
+
+
+## Consent-gated product lifecycle event coverage — 2026-12-19
+
+- Expanded the internal event recorder allowlist for workflow lifecycle, plan comparison, checkout start, subscription activation/upgrade/cancellation, Flame action completion, and structured support-request events.
+- Added strict per-event metadata requirements and format constraints: workflow key/outcome, plan code/billing interval, Flame tool key, and fixed support category. Free-form message, customer data, payment details, tool arguments, action results and provider payloads remain rejected.
+- The browser event endpoint still accepts only `module.viewed` and `feature.used`; browser clients cannot forge server-owned checkout, subscription, workflow or Flame lifecycle events.
+- Instrumented plan comparison page view, Vandar/Stripe/direct-debit checkout start (plan code and optional billing interval only), explicit support feedback category, Flame write-action completion (tool key only), default personal subscription activation, and provider-confirmed active/cancelled/upgrade transitions.
+- Provider subscription telemetry is deferred until the enclosing transaction commits and resolves an active tenant owner; this avoids recording rolled-back transitions or reversing the user-before-event lock order used by consent withdrawal.
+- Telemetry is written only through the existing consent-checking recorder. Operational subscription and AI action audit records remain the source of truth when consent is absent.
+- Added a feature test for the internal event schema and a regression ensuring clients cannot submit server-owned checkout events. Exact-head test / static / MySQL validation remains pending.
