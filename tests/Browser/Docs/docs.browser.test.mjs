@@ -15,7 +15,11 @@ let pageErrors = [];
 let mutatingRequests = [];
 let allowFeedbackSubmission = false;
 
-async function openDocs(path = '/docs', viewport = { width: 1365, height: 900 }, appearance = 'light') {
+async function openDocs(
+    path = '/docs',
+    viewport = { width: 1365, height: 900 },
+    appearance = 'light',
+) {
     context = await browser.newContext({ viewport, colorScheme: 'light' });
     page = await context.newPage();
 
@@ -114,7 +118,6 @@ void describe('Lenya Docs public browser, responsive and accessibility QA', () =
         });
     });
 
-
     void it('respects the saved dark appearance preference on the public docs pages', async () => {
         await openDocs('/docs', { width: 1280, height: 900 }, 'dark');
 
@@ -139,7 +142,10 @@ void describe('Lenya Docs public browser, responsive and accessibility QA', () =
         await search.fill('مشتري');
         const result = page.locator('.lenya-docs-result');
         await result.first().waitFor({ state: 'visible' });
-        assert.match(await result.first().innerText(), /مشتریان و طرف‌های تجاری/);
+        assert.match(
+            await result.first().innerText(),
+            /مشتریان و طرف‌های تجاری/,
+        );
 
         await search.press('Enter');
         await page.waitForURL(/\/docs\?q=/);
@@ -157,13 +163,63 @@ void describe('Lenya Docs public browser, responsive and accessibility QA', () =
 
         await page.getByRole('heading', { name: 'آشنایی با دستیار Flame' }).waitFor();
         const toc = page.locator('.lenya-docs-toc nav a');
-        assert.ok((await toc.count()) > 0, 'Article table of contents should be generated from headings.');
+        assert.ok(
+            (await toc.count()) > 0,
+            'Article table of contents should be generated from headings.',
+        );
 
         const firstLink = toc.first();
         const hash = await firstLink.getAttribute('href');
         assert.ok(hash?.startsWith('#'));
         await firstLink.click();
-        await page.waitForURL(new RegExp(hash.replace(/[.*+?^{}()|[\]\\]/g, '\\$&') + '$'));
+        await page.waitForURL(
+            new RegExp(hash.replace(/[.*+?^{}()|[\]\\]/g, '\\        await page.waitForURL(new RegExp(hash.replace(/[.*+?^{}()|[\]\\]/g, '\\$&') + '$'));') + '
+        await assertNoHorizontalOverflow();
+    });
+
+    void it('stores an article helpfulness vote without requiring sign-in', async () => {
+        await openDocs('/docs/flame-assistant');
+
+        allowFeedbackSubmission = true;
+        const responsePromise = page.waitForResponse(
+            (response) =>
+                response.request().method() === 'POST' &&
+                response.url().endsWith('/docs/flame-assistant/feedback'),
+        );
+
+        await page.getByRole('button', { name: 'بله' }).click();
+
+        const response = await responsePromise;
+        assert.ok(
+            response.status() >= 200 && response.status() < 400,
+            'Feedback request returned HTTP ' + response.status(),
+        );
+        await page.getByText('ممنون از بازخوردت').waitFor({ state: 'visible' });
+        await page.reload();
+        await page.getByText('ممنون از بازخوردت').waitFor({ state: 'visible' });
+        await assertNoSeriousAccessibilityViolations();
+    });
+
+    void it('keeps article navigation usable on a narrow mobile viewport', async () => {
+        await openDocs('/docs/flame-assistant', { width: 390, height: 844 });
+
+        const mobileNavigation = page.locator('.lenya-docs-side-mobile');
+        const summary = mobileNavigation.locator('summary');
+        await summary.waitFor({ state: 'visible' });
+        await summary.click();
+        assert.equal(await mobileNavigation.evaluate((element) => element.open), true);
+        assert.equal(await page.locator('.lenya-docs-toc').isVisible(), false);
+        await assertNoHorizontalOverflow();
+
+        await page.screenshot({
+            path: screenshotDirectory + '/docs-article-mobile.png',
+            fullPage: true,
+            animations: 'disabled',
+        });
+    });
+});
+),
+        );
         await assertNoHorizontalOverflow();
     });
 

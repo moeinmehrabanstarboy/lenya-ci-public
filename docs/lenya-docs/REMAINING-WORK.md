@@ -1,6 +1,6 @@
 # Remaining work
 
-1. Complete the role, permission, entitlement and per-plan limit matrix from authorization code and live application behavior.
+1. Finish route-by-route permission verification and document exact per-plan entitlements and quotas; built-in Workspace roles, assignable custom permissions and Branch role boundaries are now covered in the member-access guide.
 2. Complete the customer CRM experience guide only after verifying whether activity timeline, follow-ups, segmentation and customer-level history are exposed in this release; do not infer them from the party directory.
 3. Add approved screenshots and diagrams after visual QA, with customer information removed and no secrets in captured content.
 4. Verify every remaining import/export resource schema, file format, field rule and storage-quota interaction against its registered adapter and UI.

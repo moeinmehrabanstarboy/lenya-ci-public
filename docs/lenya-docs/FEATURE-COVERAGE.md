@@ -31,7 +31,7 @@ This inventory is based on route, controller, model and frontend-page inspection
 
 ## Partially documented or requiring additional verification
 
-- Exact permission matrices for every route, resource and operation.
+- Built-in Workspace roles, the central custom-role catalog and core branch authority are documented. Exact permission enforcement for every individual route/resource and live plan entitlement still requires route-by-route verification.
 - Per-plan limits, storage quotas, provider-specific billing behavior and downgrade consequences.
 - Complete customer lifecycle and CRM coverage across business verticals.
 - Every import/export file format, schema validation rule and maximum file size.
