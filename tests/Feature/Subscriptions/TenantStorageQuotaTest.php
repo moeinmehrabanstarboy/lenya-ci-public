@@ -272,7 +272,7 @@ final class TenantStorageQuotaTest extends TestCase
             (int) $workspace->getKey(),
             $projectId,
             $owner,
-            UploadedFile::fake()->create('contract.pdf', 2, 'application/pdf'),
+            UploadedFile::fake()->createWithContent('contract.pdf', "%PDF-1.4\n".str_repeat('x', 2048)."\n%%EOF\n"),
             'tenant-storage-project-document-0001',
         );
         $document = DB::table('project_accounting_documents')->where('id', $documentId)->firstOrFail();
