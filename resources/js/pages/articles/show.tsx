@@ -35,24 +35,67 @@ export default function ArticleShow({
     return (
         <>
             <Head title={article.seo_title || article.title}>
-                <meta name="description" content={article.seo_description || article.excerpt} />
+                <meta
+                    name="description"
+                    content={article.seo_description || article.excerpt}
+                />
                 {isPreview && <meta name="robots" content="noindex,nofollow" />}
                 <meta property="og:type" content="article" />
-                <meta property="og:title" content={article.social_title || article.seo_title || article.title} />
-                <meta property="og:description" content={article.social_description || article.seo_description || article.excerpt} />
-                <meta property="og:image" content={article.cover_image_absolute_url || '' } />
-                <meta property="og:image:alt" content={article.cover_image_alt} />
-                <meta name="twitter:card" content={article.cover_image_url ? 'summary_large_image' : 'summary'} />
-                {!isPreview && article.canonical_url && <link rel="canonical" href={article.canonical_url} />}
+                <meta
+                    property="og:title"
+                    content={
+                        article.social_title ||
+                        article.seo_title ||
+                        article.title
+                    }
+                />
+                <meta
+                    property="og:description"
+                    content={
+                        article.social_description ||
+                        article.seo_description ||
+                        article.excerpt
+                    }
+                />
+                <meta
+                    property="og:image"
+                    content={article.cover_image_absolute_url || ''}
+                />
+                <meta
+                    property="og:image:alt"
+                    content={article.cover_image_alt}
+                />
+                <meta
+                    name="twitter:card"
+                    content={
+                        article.cover_image_url
+                            ? 'summary_large_image'
+                            : 'summary'
+                    }
+                />
+                {!isPreview && article.canonical_url && (
+                    <link rel="canonical" href={article.canonical_url} />
+                )}
             </Head>
             <main
                 dir="rtl"
                 className="mx-auto max-w-4xl px-4 py-8 sm:px-6 lg:py-14"
             >
                 {isPreview && (
-                    <div role="status" className="mb-6 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-amber-500/30 bg-amber-500/10 px-4 py-3 text-sm">
-                        <span className="font-semibold">پیش‌نمایش خصوصی؛ این نسخه هنوز در مجله عمومی منتشر نشده است.</span>
-                        <Link href="/admin/growth/articles" className="font-bold text-primary">بازگشت به مدیریت مقاله‌ها</Link>
+                    <div
+                        role="status"
+                        className="mb-6 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-amber-500/30 bg-amber-500/10 px-4 py-3 text-sm"
+                    >
+                        <span className="font-semibold">
+                            پیش‌نمایش خصوصی؛ این نسخه هنوز در مجله عمومی منتشر
+                            نشده است.
+                        </span>
+                        <Link
+                            href="/admin/growth/articles"
+                            className="font-bold text-primary"
+                        >
+                            بازگشت به مدیریت مقاله‌ها
+                        </Link>
                     </div>
                 )}
                 <nav className="mb-7 flex items-center gap-2 text-sm text-muted-foreground">
@@ -103,8 +146,20 @@ export default function ArticleShow({
                             className="mt-8 aspect-[16/9] w-full rounded-[1.8rem] object-cover shadow-lg"
                         />
                     )}
-                    {article.cover_image_url && coverFailed && <div role="status" className="mt-8 grid aspect-[16/9] place-items-center rounded-[1.8rem] bg-muted text-sm text-muted-foreground"><BookOpen className="mb-2 size-8" />تصویر این مقاله در دسترس نیست.</div>}
-                    {article.cover_caption && <p className="mt-2 text-center text-xs text-muted-foreground">{article.cover_caption}</p>}
+                    {article.cover_image_url && coverFailed && (
+                        <div
+                            role="status"
+                            className="mt-8 grid aspect-[16/9] place-items-center rounded-[1.8rem] bg-muted text-sm text-muted-foreground"
+                        >
+                            <BookOpen className="mb-2 size-8" />
+                            تصویر این مقاله در دسترس نیست.
+                        </div>
+                    )}
+                    {article.cover_caption && (
+                        <p className="mt-2 text-center text-xs text-muted-foreground">
+                            {article.cover_caption}
+                        </p>
+                    )}
                     <div
                         className="lenya-article-body mt-10 text-base leading-9"
                         dangerouslySetInnerHTML={{ __html: article.bodyHtml }}

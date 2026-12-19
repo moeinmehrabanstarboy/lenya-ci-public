@@ -1769,9 +1769,17 @@ export default function AdminArticlesIndex({
                                             </Button>
                                         )}
                                         {editingId && (
-                                            <Button asChild type="button" variant="outline">
+                                            <Button
+                                                asChild
+                                                type="button"
+                                                variant="outline"
+                                            >
                                                 <Link
-                                                    href={'/admin/growth/articles/' + editingId + '/preview'}
+                                                    href={
+                                                        '/admin/growth/articles/' +
+                                                        editingId +
+                                                        '/preview'
+                                                    }
                                                     target="_blank"
                                                     rel="noopener noreferrer"
                                                 >

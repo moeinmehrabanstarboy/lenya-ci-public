@@ -226,13 +226,21 @@ void test('editorial studio supports image paste/drop, media reuse, editorial re
 
 void test('admin full-page article preview uses private media and disables indexing', () => {
     const routes = read('routes/growth.php');
-    const controller = read('app/Http/Controllers/Growth/PlatformArticleAdminController.php');
+    const controller = read(
+        'app/Http/Controllers/Growth/PlatformArticleAdminController.php',
+    );
     const editor = read('resources/js/pages/admin/growth/articles/index.tsx');
     const show = read('resources/js/pages/articles/show.tsx');
     const tests = read('tests/Feature/Growth/PlatformArticlesTest.php');
 
-    assert.ok(routes.includes("PlatformArticleAdminController::class, 'preview'"));
-    assert.ok(controller.includes("'/admin/growth/media/'.$article->cover_media_asset_id.'/preview'"));
+    assert.ok(
+        routes.includes("PlatformArticleAdminController::class, 'preview'"),
+    );
+    assert.ok(
+        controller.includes(
+            "'/admin/growth/media/'.$article->cover_media_asset_id.'/preview'",
+        ),
+    );
     assert.ok(controller.includes("'isPreview' => true"));
     assert.ok(editor.includes("'/preview'"));
     assert.ok(editor.includes('پیش‌نمایش کامل'));
