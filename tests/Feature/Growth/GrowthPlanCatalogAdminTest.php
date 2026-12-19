@@ -14,7 +14,6 @@ use Tests\TestCase;
 class GrowthPlanCatalogAdminTest extends TestCase
 {
     use RefreshDatabase;
-
     public function test_plan_configuration_requires_the_platform_admin_allowlist(): void
     {
         $user = User::factory()->create();
