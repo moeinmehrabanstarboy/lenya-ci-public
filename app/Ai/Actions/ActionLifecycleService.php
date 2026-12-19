@@ -57,12 +57,18 @@ final class ActionLifecycleService implements AiActionLifecycleProvider
         $actionContext = $trustedContext;
 
         if ($conversationScope === 'private') {
+            $isPersonalFinanceAction = str_starts_with($toolKey, 'personal.finance.');
+            $isPersonalMemoryAction = str_starts_with($toolKey, 'personal.memory.');
+
             if (($definition['private_owner_only'] ?? false) !== true
-                || ! str_starts_with($toolKey, 'personal.finance.')) {
-                throw new AuthorizationException('Private conversations may create only explicitly owner-scoped Personal Finance actions.');
+                || (! $isPersonalFinanceAction && ! $isPersonalMemoryAction)) {
+                throw new AuthorizationException('Private conversations may create only explicitly owner-scoped Personal Finance or Memory actions.');
             }
 
             $actionContext = $this->privatePersonalFinanceActionContext($trustedContext);
+            if ($isPersonalMemoryAction) {
+                $actionContext['personal_memory_private_action'] = true;
+            }
         } elseif ($conversationScope !== 'workspace') {
             throw new AuthorizationException('Write actions require an authorized Workspace or a private owner-scoped Personal Finance conversation.');
         }
