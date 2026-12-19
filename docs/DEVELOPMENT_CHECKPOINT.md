@@ -1230,3 +1230,24 @@
 - External workbook `/mnt/data/lenya-review-accounts.xlsx` remains present and contains the 21 expected account logins/passwords, roles, profile/workspace/branch mapping and Persian setup guide. It is not a live export from the WAMP database.
 - No local WAMP database was accessed or changed. Back up the local/testing database before running `php artisan migrate` and `php artisan lenya:seed-business-cohort --reset`; use the hidden prompt to enter `123456789`, copy the printed `GROWTH_PLATFORM_ADMIN_IDS=...` line into local `.env` while preserving other active IDs, then run `php artisan optimize:clear` and `npm run build`. Preserve the user's uncommitted local `package-lock.json`.
 - Next: collect the exact-HEAD SQLite test, MySQL full-suite + migration rollback/reapply, browser QA and security results. Fix only workspace/cohort regressions with direct evidence. Then verify in WAMP with owner/admin/employee accounts and attempt direct access across unrelated Workspace IDs. Keep all work on `development`; leave `main` unchanged; no merge without explicit permission.
+
+
+## Follow-up — article publishing, pricing copy and release validation — 2026-12-19
+
+- Latest branch HEAD before this checkpoint entry: `09b56bbb1aed6e50544f8d7e56ae76fed7a52971` on `development`. This is a documentation-only checkpoint commit after code HEAD `0902efbdc4d1faa6dc6fc0dcddb6db5f9caaecfa`. Protected `main` remains `0339f608ea3055254128e7008210a1311838a14d`; no merge has occurred.
+- Article publishing/image path: existing Growth validation run `50424153159` on parent `593e24ce554c4c3b27708c87eed0fd1aebe8ca6a` completed successfully for production Vite build, TypeScript, frontend checks, Growth backend tests, Pint, dependency audits, and MySQL 8.4 Growth migrations/triggers. The unused `Tag` import that had failed frontend lint was removed in `593e24ce...`.
+- Follow-up fixes added after that validated parent:
+  - `e5787089208f769120d263bcb24963d1db022455`: mission-submission test fixtures now explicitly consent to retention; a regression test still verifies that evidence text without consent is rejected. The service's consent requirement was not weakened.
+  - `ed84a899261b63e40d3f77763db6a17bdd995dc1`: valid admin-authored plan copy is preserved; canonical Persian catalogue values are fallbacks for empty/corrupted copy only.
+  - `c252e62b5ef3f1554598c3c45497bbf96421c1db`: WBS revision creation is reported as `draft_created` in the AI action result; the revision remains a draft and still requires explicit approval.
+  - `572b6e503a80dc8adb6ae156a8a60327c878906b`: marketing copy for built-in subscription plans is refreshed.
+  - `0902efbdc4d1faa6dc6fc0dcddb6db5f9caaecfa`: public pricing page tests cover plan prices/capacities and preserve administrator-customized copy.
+- New migration `2026_12_19_000300_refresh_default_plan_marketing_copy.php` updates only fields that still exactly match known legacy built-in copy. It does not change prices, entitlements, subscriptions, or valid admin overrides. Its `down()` is intentionally a no-op so a rollback cannot overwrite administrator edits made after migration.
+- Exact-code-head CI evidence for `0902efbdc4d1faa6dc6fc0dcddb6db5f9caaecfa`:
+  - Security audit `50424553158`: passed (Composer and npm dependency audits).
+  - MySQL 8.4 run `50424552734`: all migrations succeeded; the complete Laravel suite was still running when inspected. No full MySQL suite pass is claimed yet.
+  - Full tests run `50424552790`: pending; no exact-head full SQLite result yet.
+  - The earlier full SQLite run on parent `e7844d4...` had 7 mission-consent errors and 2 unrelated expectation failures (valid plan copy and WBS draft status). The above commits address those causes, but require a new full-suite result before declaring the suite green.
+- Browser/AI approval workflow `50424384895` on `c252e62...` completed successfully. It is not a substitute for WAMP browser QA of the public article editor/pricing page.
+- No local WAMP filesystem, database, or browser was accessed or changed. Before pulling on the user's PC, preserve the pre-existing uncommitted `package-lock.json` (and inspect any other dirty files); never use `git reset --hard`. Back up the local/testing database before applying migrations or running the review-cohort reset command. Do not run that reset against real or production data.
+- Next: collect the final MySQL full-suite result and exact-head SQLite result; then perform the user's WAMP smoke test (article cover + inline image after publishing, public pricing/copy, workspace owner/admin/employee visibility and cross-workspace authorization). Keep all development on `development`, keep `main` unchanged, and do not merge without explicit permission.
