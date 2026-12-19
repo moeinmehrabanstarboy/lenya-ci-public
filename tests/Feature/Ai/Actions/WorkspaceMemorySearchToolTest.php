@@ -71,8 +71,9 @@ final class WorkspaceMemorySearchToolTest extends TestCase
             ['Confidential acquisition policy', 'Warehouse policy'],
             array_column($result['memories'], 'title'),
         );
-        $this->assertSame($normalText, $result['memories'][1]['content']);
-        $this->assertSame($confidentialText, $result['memories'][0]['content']);
+        $memoriesByTitle = array_column($result['memories'], null, 'title');
+        $this->assertSame($normalText, $memoriesByTitle['Warehouse policy']['content']);
+        $this->assertSame($confidentialText, $memoriesByTitle['Confidential acquisition policy']['content']);
         foreach ($result['memories'] as $memory) {
             $this->assertGreaterThan(0, $memory['memory_id']);
             $this->assertMatchesRegularExpression('/^[a-f0-9]{64}$/', $memory['revision']);
