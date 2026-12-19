@@ -155,6 +155,140 @@ final class PersonalFinanceActionLifecycleTest extends TestCase
             ->count());
     }
 
+    public function test_private_owner_can_update_budget_and_goal_metadata_only_after_approval_and_fresh_revision(): void
+    {
+        [$owner, $tenant, $workspace, , $context] = $this->createPrivateOwnerContext();
+
+        app(CurrentTenant::class)->set($tenant);
+        app(CurrentWorkspace::class)->set($workspace);
+
+        $category = app(CreateFinancialCategory::class)->execute(
+            $workspace,
+            $owner,
+            'expense',
+            'هزینه بودجه شخصی',
+        );
+        $budget = app(CreateFinancialBudget::class)->execute($workspace, $owner, [
+            'name' => 'بودجه اولیه',
+            'category_id' => (int) $category->getKey(),
+            'target_amount' => '250.0000',
+            'currency' => 'EUR',
+            'starts_on' => '2026-01-01',
+            'ends_on' => '2026-12-31',
+        ]);
+        $account = app(CreateFinancialAccount::class)->execute($workspace, $owner, [
+            'name' => 'حساب هدف پس‌انداز',
+            'type' => 'bank',
+            'currency' => 'EUR',
+        ]);
+        $goal = app(CreatePersonalSavingGoal::class)->execute($workspace, $owner, [
+            'name' => 'هدف اولیه',
+            'financial_account_id' => (int) $account->getKey(),
+            'target_amount' => '700.0000',
+            'target_date' => '2027-12-31',
+        ]);
+
+        app(CurrentTenant::class)->set(null);
+        app(CurrentWorkspace::class)->set(null);
+
+        $definitions = app(AiExtensionRegistry::class)->toolDefinitions($context);
+        $keys = array_column($definitions, 'key');
+        $this->assertContains('personal.finance.budget.update', $keys);
+        $this->assertContains('personal.finance.goal.update', $keys);
+
+        $reads = app(PersonalFinancePageReadToolProvider::class);
+        $budgetRead = $reads->preview('personal.finance.budgets.read', [], $context);
+        $budgetItem = collect($budgetRead['items'])->firstWhere('selector_id', (int) $budget->getKey());
+        $this->assertNotNull($budgetItem);
+        $this->assertMatchesRegularExpression('/^[a-f0-9]{64}$/', $budgetItem['expected_revision']);
+
+        $ledgerBefore = LedgerEntry::query()
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->count();
+        $actions = app(ActionLifecycleService::class);
+
+        // A concurrent edit invalidates the revision emitted by the previous read.
+        $budget->forceFill(['name' => 'بودجه با تغییر همزمان'])->save();
+        try {
+            $actions->createForChat('personal.finance.budget.update', [
+                'budget_selector_id' => (int) $budgetItem['selector_id'],
+                'expected_revision' => $budgetItem['expected_revision'],
+                'name' => 'تغییر با نسخه قدیمی',
+                'target_amount' => '300.0000',
+            ], [...$context, 'request_id' => (string) Str::uuid()]);
+
+            $this->fail('A stale budget revision must be rejected before creating an action.');
+        } catch (ValidationException $exception) {
+            $this->assertArrayHasKey('expected_revision', $exception->errors());
+        }
+        $this->assertSame('بودجه با تغییر همزمان', $budget->fresh()->name);
+
+        $budgetRead = $reads->preview('personal.finance.budgets.read', [], $context);
+        $budgetItem = collect($budgetRead['items'])->firstWhere('selector_id', (int) $budget->getKey());
+        $budgetPreview = $actions->createForChat('personal.finance.budget.update', [
+            'budget_selector_id' => (int) $budgetItem['selector_id'],
+            'expected_revision' => $budgetItem['expected_revision'],
+            'name' => 'بودجه ماهانه خانه',
+            'target_amount' => '325.5000',
+        ], [...$context, 'request_id' => (string) Str::uuid()]);
+
+        $this->assertSame('pending_approval', $budgetPreview['status']);
+        $this->assertSame('بودجه با تغییر همزمان', $budget->fresh()->name);
+        $this->assertSame('250.0000', $budget->fresh()->target_amount);
+
+        $budgetApproval = $this->ownerActionContext($owner, $budgetPreview['id']);
+        $actions->approve($budgetPreview['id'], $budgetPreview['snapshot_hash'], $budgetApproval);
+        $budgetDone = $actions->execute($budgetPreview['id'], $budgetPreview['snapshot_hash'], $budgetApproval);
+
+        $this->assertSame('completed', $budgetDone->status);
+        $this->assertSame('بودجه ماهانه خانه', $budgetDone->result['name']);
+        $this->assertSame('325.5000', $budget->fresh()->target_amount);
+        $this->assertSame('EUR', $budget->fresh()->currency);
+        $this->assertSame($category->getKey(), $budget->fresh()->category_id);
+
+        $goalRead = $reads->preview('personal.finance.goals.read', [], $context);
+        $goalItem = collect($goalRead['items'])->firstWhere('selector_id', (int) $goal->getKey());
+        $this->assertNotNull($goalItem);
+        $this->assertMatchesRegularExpression('/^[a-f0-9]{64}$/', $goalItem['expected_revision']);
+
+        $goalPreview = $actions->createForChat('personal.finance.goal.update', [
+            'goal_selector_id' => (int) $goalItem['selector_id'],
+            'expected_revision' => $goalItem['expected_revision'],
+            'name' => 'هدف سفر',
+            'target_amount' => '950.0000',
+        ], [...$context, 'request_id' => (string) Str::uuid()]);
+
+        $this->assertSame('pending_approval', $goalPreview['status']);
+        $this->assertSame('هدف اولیه', $goal->fresh()->name);
+        $goalApproval = $this->ownerActionContext($owner, $goalPreview['id']);
+        $actions->approve($goalPreview['id'], $goalPreview['snapshot_hash'], $goalApproval);
+        $goalDone = $actions->execute($goalPreview['id'], $goalPreview['snapshot_hash'], $goalApproval);
+
+        $this->assertSame('completed', $goalDone->status);
+        $this->assertSame('هدف سفر', $goalDone->result['name']);
+        $this->assertSame('950.0000', $goal->fresh()->target_amount);
+        $this->assertSame($account->getKey(), $goal->fresh()->financial_account_id);
+        $this->assertSame('2027-12-31', $goal->fresh()->target_date?->toDateString());
+
+        $this->assertSame($ledgerBefore, LedgerEntry::query()
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->count());
+        $this->assertDatabaseHas('audit_events', [
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $workspace->getKey(),
+            'event_key' => 'financial.budget.updated',
+            'subject_id' => $budget->getKey(),
+        ]);
+        $this->assertDatabaseHas('audit_events', [
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $workspace->getKey(),
+            'event_key' => 'financial.saving_goal.updated',
+            'subject_id' => $goal->getKey(),
+        ]);
+    }
+
     public function test_private_personal_finance_action_cannot_be_approved_by_another_user(): void
     {
         [$owner, $tenant, $workspace, , $context] = $this->createPrivateOwnerContext();

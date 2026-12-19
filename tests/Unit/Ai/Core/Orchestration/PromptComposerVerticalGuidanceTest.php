@@ -148,5 +148,9 @@ final class PromptComposerVerticalGuidanceTest extends TestCase
         self::assertStringContainsString('use the returned default_timezone and supported cadence', $system);
         self::assertStringContainsString('never transfers', $system);
         self::assertStringContainsString('they never post ledger entries, initiate transfers, reserve money or make automatic payments', $system);
+        self::assertStringContainsString('personal.finance.budget.update', $system);
+        self::assertStringContainsString('personal.finance.goal.update', $system);
+        self::assertStringContainsString('Only name and target_amount may change', $system);
+        self::assertStringContainsString('owner’s explicit approval', $system);
     }
 }

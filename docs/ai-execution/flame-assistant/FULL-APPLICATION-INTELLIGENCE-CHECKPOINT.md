@@ -2245,3 +2245,16 @@ Each action uses strict input schemas, requires expected revision and reason, pr
 - **Owner testing:** local WAMP preview and manual acceptance remain pending. Do not claim user-side acceptance from CI.
 - **Next:** continue with safe metadata-only updates to budgets/goals after inspecting their authoritative page/domain contracts; add exact owner, stale-revision, audit and no-ledger regressions. Keep account deletion, transaction posting/reversal, payments, settlement, transfer, tax/legal submission and credentials/security under manual or explicit confirmation boundaries.
 
+
+
+## Flame continuation — private budget and savings-goal metadata updates — 2026-12-19
+
+- Added personal.finance.budget.update and personal.finance.goal.update in the dedicated PersonalFinancePlanningActionToolProvider.
+- Only name and target_amount are editable. Budget category, currency, date range, branch and active state are preserved. Goal linked account, target date and active state are preserved.
+- personal.finance.budgets.read and personal.finance.goals.read now return model-only selector_id and opaque expected_revision values computed from the current record. The provider verifies the exact authenticated owner/private conversation; preview and explicit owner approval are mandatory.
+- New domain services UpdatePersonalFinancialBudget and UpdatePersonalSavingGoal recheck Tenant/Workspace permission and entitlement, lock the exact record, compare the complete fingerprint, validate positive fixed-point DECIMAL amounts, write the update and record financial.budget.updated / financial.saving_goal.updated audit events. Concurrent edits invalidate the revision.
+- These metadata changes never create ledger entries, transactions, deposits, payments, transfers or balance changes. No money movement has been added.
+- Regression covers tool discovery, selector/revision output, stale-revision rejection, pending-before-approval, successful approved updates, preserved linked fields, audit events and unchanged ledger count.
+- New source keys: 2 approval-gated actions. Source inventory moves from 214 to 216 unique keys across 30 providers (90 read-only, 124 approval-gated writes, one form-draft and one navigation helper); runtime context/permission filtering and the configured 192-definition / 192,000-byte limit remain unchanged.
+- Recovery before test/doc commit: tree restored from feature commit b6be8321dd7fb6aedf2f37fe2032d3922f740909 in commit ddee21390cc6febcab4b11661ca732650d751b1b. development and main were not touched.
+- Exact-head tests, Pint/static quality, OpenAPI/contract, MySQL and browser/API validation are pending; no test pass is claimed until these complete.

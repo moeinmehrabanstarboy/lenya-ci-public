@@ -851,3 +851,8 @@ The assistant can update only a reminder’s title, amount, cadence or descripti
 ## Private Personal Finance account actions — 2026-12-19
 
 The Accounts page now has three private owner-only writes: create (display name/type/currency only), rename (display name only, revision checked) and reversible active/inactive status (revision checked). Each requires preview and explicit owner approval. The read provides model-only selector_id and expected_revision; bank institution/reference fields remain excluded from output. Account deletion, transactions, payments and money movement remain unavailable.
+
+
+## Private Personal Finance budget and savings-goal updates — 2026-12-19
+
+The Budgets and Saving Goals pages now provide two owner-only metadata edits. Flame can change only a budget/goal name and target amount. The read supplies a model-only selector and opaque revision; preview and explicit owner approval are mandatory, and the domain services recheck the complete record fingerprint under lock. All category/currency/date/account/status fields remain unchanged. Dedicated audit events are written; ledger, transactions, deposits and balances are untouched.

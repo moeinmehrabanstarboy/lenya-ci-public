@@ -1184,3 +1184,16 @@ The focused mission checkpoint is now maintained at \`docs/ai-execution/flame-as
 - Current protected refs observed: `development` `ed8c1e52d4dffffed4293c93ff3bad62ffa79143`; `main` `0339f608ea3055254128e7008210a1311838a14d`. PR #166 remains OPEN / Draft / unmerged. No protected branch was modified.
 - Existing aggregate key counts in the Flame documents are inconsistent (126/81, 127/82 and 169/94 variants); reconcile directly from all registered provider definitions before publishing totals.
 - Next: inspect exact-head test/MySQL/browser logs, fix only verified issues, complete key-count reconciliation and continue safe, service-backed page coverage. WAMP acceptance remains pending owner-side validation.
+
+
+## Flame Personal Finance metadata update — 2026-12-19
+
+- Branch: feature/flame-full-application-intelligence; current starting code commit: ddee21390cc6febcab4b11661ca732650d751b1b.
+- Added two private owner-only approval-gated tools: personal.finance.budget.update and personal.finance.goal.update. Only name and target amount can change; all linked/category/currency/date/branch/status fields are preserved.
+- Added revision fingerprints to budget/goal read results, dedicated row-locking domain services, stale-revision checks, audit event keys/metadata, prompt guidance and ActionsServiceProvider registration.
+- New regression verifies selector/revision output, stale rejection, pending-before-approval, approved execution, preserved linked fields, audit records and no ledger changes.
+- Updated the source key inventory from 214 to 216 unique keys / 30 providers (90 read-only, 124 approval-gated writes, one form draft, one navigation helper). Existing runtime catalog limits remain 192 definitions / 192,000 bytes.
+- Files changed: PersonalFinancePlanningActionToolProvider.php, UpdatePersonalFinancialBudget.php, UpdatePersonalSavingGoal.php, ActionsServiceProvider.php, PersonalFinancePageReadToolProvider.php, RecordAuditEvent.php, PromptComposer.php, PersonalFinanceActionLifecycleTest.php, PromptComposerVerticalGuidanceTest.php, ACTION_CATALOG.md, OPERATION_COVERAGE_MATRIX.md, PAGE_CAPABILITY_INVENTORY.md, both Flame checkpoint files and docs/DEVELOPMENT_CHECKPOINT.md.
+- Tests: pending exact-head execution; no green status claimed. WAMP owner acceptance and live authenticated Qwen/Piper/Whisper checks remain pending.
+- Safety: no transfer, deposit, payment, transaction/ledger mutation, settlement or balance operation was added. main and development remain untouched; PR #166 stays open/draft/unmerged.
+- Next: run feature tests and exact-head CI; fix only evidence-backed failures, then re-run affected checks.

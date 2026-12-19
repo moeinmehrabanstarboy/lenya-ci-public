@@ -6057,3 +6057,16 @@ All validation below ran against feature HEAD `41df52134434a293a272a589d7be479c1
 - **Owner testing:** local WAMP preview and manual acceptance remain pending. Do not claim user-side acceptance from CI.
 - **Next:** continue with safe metadata-only updates to budgets/goals after inspecting their authoritative page/domain contracts; add exact owner, stale-revision, audit and no-ledger regressions. Keep account deletion, transaction posting/reversal, payments, settlement, transfer, tax/legal submission and credentials/security under manual or explicit confirmation boundaries.
 
+
+
+## Flame Personal Finance metadata update — 2026-12-19
+
+- Branch: feature/flame-full-application-intelligence; current starting code commit: ddee21390cc6febcab4b11661ca732650d751b1b.
+- Added two private owner-only approval-gated tools: personal.finance.budget.update and personal.finance.goal.update. Only name and target amount can change; all linked/category/currency/date/branch/status fields are preserved.
+- Added revision fingerprints to budget/goal read results, dedicated row-locking domain services, stale-revision checks, audit event keys/metadata, prompt guidance and ActionsServiceProvider registration.
+- New regression verifies selector/revision output, stale rejection, pending-before-approval, approved execution, preserved linked fields, audit records and no ledger changes.
+- Updated the source key inventory from 214 to 216 unique keys / 30 providers (90 read-only, 124 approval-gated writes, one form draft, one navigation helper). Existing runtime catalog limits remain 192 definitions / 192,000 bytes.
+- Files changed: PersonalFinancePlanningActionToolProvider.php, UpdatePersonalFinancialBudget.php, UpdatePersonalSavingGoal.php, ActionsServiceProvider.php, PersonalFinancePageReadToolProvider.php, RecordAuditEvent.php, PromptComposer.php, PersonalFinanceActionLifecycleTest.php, PromptComposerVerticalGuidanceTest.php, ACTION_CATALOG.md, OPERATION_COVERAGE_MATRIX.md, PAGE_CAPABILITY_INVENTORY.md, both Flame checkpoint files and docs/DEVELOPMENT_CHECKPOINT.md.
+- Tests: pending exact-head execution; no green status claimed. WAMP owner acceptance and live authenticated Qwen/Piper/Whisper checks remain pending.
+- Safety: no transfer, deposit, payment, transaction/ledger mutation, settlement or balance operation was added. main and development remain untouched; PR #166 stays open/draft/unmerged.
+- Next: run feature tests and exact-head CI; fix only evidence-backed failures, then re-run affected checks.

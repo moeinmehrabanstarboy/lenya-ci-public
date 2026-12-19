@@ -782,3 +782,8 @@ A sixth owner-only Personal Finance action, \`personal.finance.recurring.update\
 ## Private Personal Finance account actions — 2026-12-19
 
 The authenticated owner may create an account using display name/type/currency, rename it (display name only), or reversibly activate/deactivate it. The private account read now returns an opaque expected_revision concurrency token alongside its model-only selector. The new dedicated PersonalFinanceAccountActionToolProvider independently verifies the authenticated private conversation, owner membership, personal Tenant/Workspace context, finance-management permission and active entitlement. Rename/status recheck the expected revision inside the locked domain service. Bank institution/reference/credential fields never enter or leave model-facing action data. No transaction, ledger, balance, payment, transfer or settlement write is included; deletion and transaction posting/reversal remain unavailable.
+
+
+## Private Personal Finance metadata updates — 2026-12-19
+
+The authenticated owner can update only the name and target amount of a personal budget or savings goal through personal.finance.budget.update and personal.finance.goal.update. Each action requires the model-only selector and expected_revision returned by the corresponding private read, a server preview and explicit approval. The domain service locks the exact record and rejects stale revisions, then records an audit event. Budget category, currency, dates, branch and active state are preserved; goal account, target date and active state are preserved. Neither action posts ledger entries, creates a transaction, deposits money or changes balances.
