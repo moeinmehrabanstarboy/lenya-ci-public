@@ -118,6 +118,7 @@ final class PersonalMemorySearchToolProvider implements AiToolProvider
             return [
                 'memory_id' => max(1, (int) ($memory['id'] ?? 0)),
                 'updated_at' => (string) ($memory['updated_at'] ?? ''),
+                'revision' => (string) ($memory['revision'] ?? ''),
                 'title' => mb_substr((string) ($memory['title'] ?? ''), 0, 180, 'UTF-8'),
                 'content' => mb_substr($content, 0, 1000, 'UTF-8'),
                 'content_truncated' => mb_strlen($content, 'UTF-8') > 1000,
