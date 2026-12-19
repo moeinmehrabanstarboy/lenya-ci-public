@@ -1092,3 +1092,29 @@
   - this checkpoint.
 - Local WAMP database has not been accessed or changed by this assistant. The workbook attachment is an expected roster, not a live database export. Preserve the user's uncommitted local `package-lock.json`. Do not run `--reset` against production; the user should back up the local database before running it.
 - Next: collect current exact-head CI results; repair only regressions introduced by this work and investigate the MySQL rollback/reapply error. Then the user can pull `development`, back up the local DB, run `php artisan migrate`, run `php artisan lenya:seed-business-cohort --reset` and enter the requested password in the hidden prompt. Update `.env` with the printed admin ID list, clear optimization cache, build assets and verify admin/owner/employee navigation and cross-account denial in the local browser. Keep `main` unchanged; no merge without explicit permission.
+
+
+## Article autosave and final image-validation status — 2026-12-19
+
+- Starting HEAD for this checkpoint update: `af3d2419475040f8bcde43210da56c8c9d183c49` on `development`. Protected `main` was verified at `0339f608ea3055254128e7008210a1311838a14d` and is unchanged. Concurrent Workspace/review work on development was preserved; this article task did not modify those files.
+- Article image delivery and editorial features from the prior entries remain in the current branch:
+  - New/private and legacy cover images stream through Laravel routes with their actual MIME and inline disposition; they do not depend on an `APP_URL`-generated storage URL or a public symlink.
+  - Public inline and cover image endpoints validate the file and only expose media referenced by currently published content; draft assets remain private.
+  - Regression tests check draft 404 behavior, public Inertia page props/body image URL, MIME/security headers, and equality of streamed response bytes to stored file bytes.
+  - The article studio includes multiple-image upload, clipboard paste, drag/drop, searchable media library reuse, alt text/caption, expanded Markdown blocks, live preview, editorial readiness checklist, reading time, search snippet preview, search/status filters, draft duplication, SEO/social/canonical settings, scheduling and revision restore.
+- Added safe autosave for an already-existing draft article:
+  - Client waits 1.6 seconds after valid edits, then sends a cancellable PATCH request; it exposes saving/saved/error state and last-saved time.
+  - It does not create revisions for each keystroke, does not auto-create a new article, and runs only while editing an existing draft.
+  - Server validates the complete article payload, locks the row, rechecks that its current status is still `draft`, and returns 409 once published. This prevents a delayed autosave from silently overwriting a published article.
+  - Added backend and frontend contract tests for the draft-only behavior, absence of per-keystroke revisions, and rejection after publication.
+- Relevant commits: `423cb158e2f52c896a647e23633b37aa5faf71dc` (draft autosave and tests), `eaeb3aba2ebb9f9a045483e6b84c481e4e819cc7` (initial PHP style normalization), and `04b8d8ba7dc844280f08bc1dc6a86ac54b7c001f` (additional Pint formatting for the article controller and console routes). Frontend formatting commit: `294ec87aff382fcd7c1c738b19ab7270f2a8b922`.
+- Validation evidence:
+  - Growth backend feature tests passed on `eaeb3aba...`: 76 tests / 816 assertions, including the 10 `PlatformArticlesTest` cases at that commit, covering cover/inline bytes and draft autosave.
+  - MySQL 8.4 Growth migrations and behavior verification passed on that same run.
+  - Dependency security audit passed on `04b8d8ba...`.
+  - Production Vite build completed successfully. TypeScript then failed only in unrelated plan/subscription files: `resources/js/pages/admin/growth/plans/index.tsx` uses `isPublished` although the form type exposes `is_published`; `resources/js/pages/plans/index.tsx` references `errors.subscription` on an untyped `FormDataErrors<{}>`. These were not modified in this article task.
+  - Pint on `eaeb3aba...` reported style issues in `PlatformArticleAdminController.php`, `routes/console.php`, and an unrelated `GrowthPlanCatalogAdminTest.php`. The two relevant files were normalized in `04b8d8ba...`. The exact-head Growth runner was still stalled at checkout/in progress when this checkpoint was prepared, so a final Pint pass is not claimed. The unrelated plan-test spacing issue was intentionally left untouched.
+  - A full general PHPUnit workflow was still in progress and has other unrelated workspace/billing/AI work; do not infer a full-suite result from the Growth feature pass.
+- Current latest development HEAD for this checkpoint is `af3d2419475040f8bcde43210da56c8c9d183c49`; the exact-head article/Growth CI after the style cleanup has not completed yet. The last observed exact article code Growth run still showed the frontend build pass, unrelated plan TypeScript errors, successful Growth PHP test step, and successful MySQL migration/behavior step; final Pint confirmation is pending.
+- No WAMP browser or local database session is available here. Local confirmation of the user's original article image and actual network response remains pending. After the user pulls `development`, run `php artisan migrate`, `php artisan optimize:clear`, and `npm run build`; verify both `/growth/media/{id}/published-preview` requests and existing `/articles/{slug}/cover` requests in the browser Network panel. Test draft autosave by editing a draft and confirm the saved state; then publish and confirm it no longer autosaves.
+- Keep all work on `development`; no main changes or merge were made or authorized.
