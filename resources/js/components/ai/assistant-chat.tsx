@@ -107,6 +107,19 @@ export default function AssistantChat({
     >('loading');
     const [composerStatus, setComposerStatus] =
         useState<FlameAssistantStatus>('ready');
+    const [outputAudioSpeaking, setOutputAudioSpeaking] = useState(false);
+    const activePlaybackMessageIdsRef = useRef(new Set<string>());
+    const handleMessagePlaybackActiveChange = useCallback(
+        (messageId: string, speaking: boolean) => {
+            if (speaking) {
+                activePlaybackMessageIdsRef.current.add(messageId);
+            } else {
+                activePlaybackMessageIdsRef.current.delete(messageId);
+            }
+            setOutputAudioSpeaking(activePlaybackMessageIdsRef.current.size > 0);
+        },
+        [],
+    );
     const [runtimeModel, setRuntimeModel] = useState('');
     const [runtimeDriver, setRuntimeDriver] = useState('');
     const [externalProcessingApproved, setExternalProcessingApproved] =
@@ -338,23 +351,25 @@ export default function AssistantChat({
     }, [replySucceeded]);
 
     useEffect(() => {
-        const status: FlameAssistantStatus =
-            runtimeStatus === 'error' ||
-            runtimeStatus === 'unavailable' ||
-            Boolean(chat.error) ||
-            latestAssistantMessage?.status === 'error'
-                ? 'error'
-                : runtimeStatus === 'loading' || chat.loading
-                  ? 'processing'
-                  : hasRunningTool
-                    ? 'working'
-                    : chat.sending
-                      ? 'responding'
-                      : replySucceeded
-                        ? 'success'
-                        : composerStatus;
+        const status: FlameAssistantStatus = (() => {
+            if (
+                runtimeStatus === 'error' ||
+                runtimeStatus === 'unavailable' ||
+                Boolean(chat.error) ||
+                latestAssistantMessage?.status === 'error'
+            ) {
+                return 'error';
+            }
+            if (outputAudioSpeaking) return 'speaking';
+            if (runtimeStatus === 'loading' || chat.loading) return 'processing';
+            if (hasRunningTool) return 'working';
+            if (chat.sending) return 'responding';
+            if (replySucceeded) return 'success';
+            return composerStatus;
+        })();
         onAssistantStatusChange?.(status);
     }, [
+        outputAudioSpeaking,
         chat.error,
         chat.loading,
         chat.messages,
@@ -1204,6 +1219,7 @@ export default function AssistantChat({
                                                 chat.activeConversationId
                                             }
                                             onAudioLevel={onAudioLevel}
+                                            onPlaybackActiveChange={handleMessagePlaybackActiveChange}
                                         />
                                     ))
                                 )}

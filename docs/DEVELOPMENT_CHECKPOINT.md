@@ -1745,3 +1745,14 @@
 - Added frontend contract coverage and pinned the package in the dependency manifest and lockfile.
 - Local build, typecheck, frontend tests, browser/WebGL checks and npm install have not yet been executed in this GitHub-only environment. CI must be checked on the exact feature commit before claiming any pass.
 - Next: verify this branch commit's Actions runs; resolve only concrete source/test failures; refresh the mission checkpoint with exact outcomes. No PR or merge is authorized. Keep main and development untouched.
+
+
+## Flame Living Avatar — Visi implementation continuation — 2026-12-19
+
+- Work remains only on `feature/flame-living-avatar-visi`, created from `development=5025b7206f11cd52b054680de421aea2e1bd0200`. At continuation check, feature HEAD was `373ad20f6817413c17aa275faba4f00a6be7599d`; development remained at base; main remained `0339f608ea3055254128e7008210a1311838a14d`.
+- Exact parent-commit CI record: security audit run `50521993477` passed (Composer/npm); MySQL 8.4 run `50521993473` passed (migrations/full Laravel suite/rollback-reapply); SQLite full suite, purchase-receipt/workflow regressions and migration rollback-reapply passed in tests run `50521993522`. That tests run failed static quality solely on an unused adapter type import and two escaped template interpolations in the new contract test. Frontend contracts and build were skipped; those skipped checks are not counted as passed.
+- The correction commit adds separate light/dark palettes driven by Lenya's resolved appearance, follows OS color-scheme changes, caches WebGL support detection, and verifies the mounted canvas actually resized/drew so a swallowed shader/render failure activates the legacy Flame fallback.
+- Real status gestures now use Visi's supported listening/speaking accents. Saved assistant-audio replay and generated TTS playback are now connected to the same Flame Speaking state and existing output audio analyser. No parallel voice pipeline is created.
+- The frontend static-quality defects from the parent run were corrected; new exact-head CI is still required. No local WAMP/browser/WebGL/microphone validation is claimed.
+- Owner-specified branch restriction was documented on this feature branch in `AGENTS.md` and `docs/coordination/branch-governance.md`; those files were not edited on development or main.
+- Next: validate the new feature commit at its exact SHA, record the current results in the mission checkpoint, and continue any remaining failures. Do not open a PR or merge/rebase/synchronize; leave `development` and `main` untouched.

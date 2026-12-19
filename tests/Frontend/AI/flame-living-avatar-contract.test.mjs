@@ -10,6 +10,7 @@ const host = read('resources/js/components/ai/assistant-host.tsx');
 const panel = read('resources/js/components/ai/assistant-floating-panel.tsx');
 const chat = read('resources/js/components/ai/assistant-chat.tsx');
 const page = read('resources/js/components/ai/lenya-ai-experience.tsx');
+const message = read('resources/js/components/ai/assistant-message.tsx');
 const packageJson = JSON.parse(read('package.json'));
 const lock = JSON.parse(read('package-lock.json'));
 
@@ -19,17 +20,19 @@ void test('Visi is lazy-loaded as the primary avatar; the original Flame remains
     assert.match(avatar, /fallbackReason/);
     assert.match(avatar, /<FlameAssistantVisual/);
     assert.match(avatar, /webglcontextlost/);
+    assert.match(avatar, /didNotRender/);
+    assert.match(avatar, /webGlSupportedRef/);
     assert.match(adapter, /figure: 'flame'/);
     assert.match(adapter, /ballWhileWorking: false/);
-    assert.match(adapter, /colours: flameColours/);
+    assert.match(adapter, /colours: flamePalettes\[theme\]/);
 });
 
 void test('real assistant states map to the documented Visi activities and feelings', () => {
     for (const activity of ['idle', 'listen', 'think', 'work', 'speak']) {
-        assert.ok(controller.includes(\`visi.\${activity}()\`));
+        assert.ok(controller.includes('visi.' + activity + '()'));
     }
     for (const feeling of ['warm', 'curious', 'delighted', 'unsure']) {
-        assert.ok(controller.includes(\`visi.feel('\${feeling}'\`));
+        assert.ok(controller.includes("visi.feel('" + feeling + "'"));
     }
     assert.match(controller, /status !== 'speaking'/);
     assert.match(controller, /expressiveTool\.run\(input\)/);
@@ -50,7 +53,13 @@ void test('launcher and full AI page share the Visi avatar and retain the establ
     assert.match(chat, /hasRunningTool/);
 });
 
-void test('avatar settings persist and control rendering, reduced motion, scale and voice sync', () => {
+void test('Visi follows the resolved Lenya theme and persists accessible performance settings', () => {
+    assert.match(avatar, /useAppearance/);
+    assert.match(avatar, /activeTheme/);
+    assert.match(avatar, /data-theme=\{activeTheme\}/);
+    assert.match(adapter, /FlameAvatarTheme/);
+    assert.match(adapter, /dark:/);
+    assert.match(adapter, /light:/);
     assert.match(avatar, /SETTINGS_KEY/);
     assert.match(avatar, /settings\.reducedMotion/);
     assert.match(avatar, /settings\.lowPerformance/);
@@ -70,8 +79,13 @@ void test('Visi package version and React peer range are pinned consistently', (
     );
 });
 
-void test('chat tool activity and outcomes are distinct visual states', () => {
+void test('chat tool activity, playback, and outcomes are distinct visual states', () => {
     assert.match(chat, /hasRunningTool\s*\?\s*'working'/);
+    assert.match(chat, /outputAudioSpeaking\s*\?\s*'speaking'/);
     assert.match(chat, /replySucceeded\s*\?\s*'success'/);
     assert.match(chat, /latestAssistantMessage\?\.status === 'error'/);
+    assert.match(message, /onPlaybackActiveChange/);
+    assert.match(message, /onPlaybackActiveChange\?\.\(message\.id, true\)/);
+    assert.match(message, /onPlaybackActiveChange\?\.\(message\.id, false\)/);
+    assert.match(message, /onEnded=\{stopOutputAudioAnalysis\}/);
 });

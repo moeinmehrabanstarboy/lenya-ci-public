@@ -14,8 +14,9 @@ import {
     FLAME_ASSISTANT_STATUS_LABELS,
     type FlameAssistantStatus,
 } from './flame-avatar-state';
-import type { FlameAvatarAdapter } from './flame-avatar-adapter';
 import type { FlameAvatarController } from './flame-avatar-controller';
+import { useAppearance } from '@/hooks/use-appearance';
+import type { ResolvedAppearance } from '@/hooks/use-appearance';
 
 import './flame-living-avatar.css';
 
@@ -121,7 +122,16 @@ export default function FlameLivingAvatar({
     onMicrophoneClick,
     stageButtonRef,
 }: FlameLivingAvatarProps) {
+    const { appearance } = useAppearance();
+    const [systemThemeDark, setSystemThemeDark] = useState(false);
+    const activeTheme: ResolvedAppearance =
+        appearance === 'system'
+            ? systemThemeDark
+                ? 'dark'
+                : 'light'
+            : appearance;
     const rootRef = useRef<HTMLDivElement>(null);
+    const webGlSupportedRef = useRef<boolean | null>(null);
     const controllerRef = useRef<FlameAvatarController | null>(null);
     const voiceId = useId().replace(/:/g, '');
     const [runtime, setRuntime] = useState<AvatarRuntime | null>(null);
@@ -144,24 +154,39 @@ export default function FlameLivingAvatar({
     }, []);
 
     useEffect(() => {
+        const media = window.matchMedia('(prefers-color-scheme: dark)');
+        const update = () => setSystemThemeDark(media.matches);
+        update();
+        media.addEventListener('change', update);
+        return () => media.removeEventListener('change', update);
+    }, []);
+
+    useEffect(() => {
         if (settingsReady) saveSettings(settings);
     }, [settings, settingsReady]);
 
     useEffect(() => {
         let cancelled = false;
 
-        if (!supportsWebGL()) {
+        if (fallbackReason) return;
+
+        if (webGlSupportedRef.current === null) {
+            webGlSupportedRef.current = supportsWebGL();
+        }
+
+        if (!webGlSupportedRef.current) {
             setFallbackReason('WebGL در این مرورگر یا دستگاه در دسترس نیست.');
             return;
         }
 
+        setRuntime(null);
         void Promise.all([
             import('visi-react'),
             import('./flame-avatar-adapter'),
             import('./flame-avatar-controller'),
         ])
             .then(([visiModule, adapterModule, controllerModule]) => {
-                const adapter = new adapterModule.FlameAvatarAdapter();
+                const adapter = new adapterModule.FlameAvatarAdapter(activeTheme);
                 const controller = new controllerModule.FlameAvatarController(
                     adapter,
                 );
@@ -190,11 +215,16 @@ export default function FlameLivingAvatar({
             controllerRef.current?.dispose();
             controllerRef.current = null;
         };
-    }, []);
+    }, [activeTheme, fallbackReason]);
 
     useEffect(() => {
+        if (fallbackReason) {
+            controllerRef.current?.dispose();
+            controllerRef.current = null;
+            return;
+        }
         controllerRef.current?.setStatus(active, status);
-    }, [active, status, runtime]);
+    }, [active, status, runtime, fallbackReason]);
 
     useEffect(() => {
         controllerRef.current?.setVoice(
@@ -202,7 +232,7 @@ export default function FlameLivingAvatar({
             audioLevel,
             settings.voiceSync,
         );
-    }, [audioLevel, settings.voiceSync, status, runtime]);
+    }, [audioLevel, settings.voiceSync, status, runtime, fallbackReason]);
 
     useEffect(() => {
         if (!runtime) return;
@@ -220,12 +250,21 @@ export default function FlameLivingAvatar({
         canvas.addEventListener('webglcontextlost', handleContextLost);
         const verification = window.setTimeout(() => {
             const context = canvas.getContext('webgl');
-            if (!context || context.isContextLost()) {
+            const pixelRatio = Math.min(window.devicePixelRatio || 1, 2);
+            const expectedWidth = Math.round(canvas.clientWidth * pixelRatio);
+            const expectedHeight = Math.round(canvas.clientHeight * pixelRatio);
+            const didNotRender =
+                expectedWidth > 0 &&
+                expectedHeight > 0 &&
+                (canvas.width !== expectedWidth ||
+                    canvas.height !== expectedHeight);
+
+            if (!context || context.isContextLost() || didNotRender) {
                 setFallbackReason(
-                    'راه‌اندازی WebGL کامل نشد؛ حالت سازگار فعال شد.',
+                    'راه‌اندازی یا رندر WebGL کامل نشد؛ حالت سازگار فعال شد.',
                 );
             }
-        }, 1200);
+        }, 2400);
 
         return () => {
             window.clearTimeout(verification);
@@ -235,7 +274,11 @@ export default function FlameLivingAvatar({
 
     if (fallbackReason) {
         return (
-            <div className="flame-living-avatar__fallback" data-fallback="true">
+            <div
+                className="flame-living-avatar__fallback"
+                data-fallback="true"
+                data-theme={activeTheme}
+            >
                 <FlameAssistantVisual
                     active={active}
                     showMicrophone={showMicrophone}
@@ -263,6 +306,7 @@ export default function FlameLivingAvatar({
             ref={rootRef}
             className={`flame-assistant-visual flame-living-avatar flame-assistant-visual--${variant}`}
             data-status={status}
+            data-theme={activeTheme}
             data-engine="visi"
             style={
                 {

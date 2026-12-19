@@ -150,3 +150,15 @@ The owner explicitly authorized integration of `feature/reservation-booking-wiza
 ## Monica user activity calendar — integrated (2026-12-19)
 
 The owner-authorized user activity calendar workstream from `feature/github-style-user-activity` has been reconciled into `development` through PR #169. All follow-up fixes and enhancements now belong on `development`; preserve the source feature branch as audit/recovery history. The integration preserves the latest development dashboard reveal behavior and its CoreWorkspace contract while adding the UserActivity calendar. Keep `main` untouched; no history rewrite or branch deletion.
+
+
+## Owner-assigned Jozi Flame Living Avatar Visi workstream (2026-12-19)
+
+The owner-supplied Jozi mission explicitly authorizes the exact branch `feature/flame-living-avatar-visi`, created from development commit `5025b7206f11cd52b054680de421aea2e1bd0200`. This is a narrow exception to the general freeze of other `feature/*` branches, and applies only to replacing the existing Flame appearance with the Visi-powered Flame Living Avatar in the existing launcher and `/ai` experience.
+
+- Keep all implementation, tests, documentation and checkpoint commits only on `feature/flame-living-avatar-visi`.
+- Preserve the existing Lenya AI runtime, permissions, workspace scope, voice capture/playback and tool lifecycle; Visi remains a visual adapter and may not bypass server-authorized tool execution.
+- Keep the existing Flame renderer only as a failure fallback; do not show it alongside Visi during the normal experience.
+- Do not commit directly to `development` or `main`. Do not create a Pull Request, merge, rebase or synchronize this branch unless the owner explicitly requests that exact next action.
+- Preserve every other assistant branch and all existing PR history. Never force-push, delete or rewrite branch history.
+- Maintain `docs/checkpoints/FLAME_LIVING_AVATAR.md` and append accurate progress to `docs/DEVELOPMENT_CHECKPOINT.md` on this branch.

@@ -168,3 +168,42 @@
         transition: none;
     }
 }
+
+
+/* Resolved appearance controls the Flame palette and its native controls. */
+.flame-living-avatar[data-theme='light'] {
+    color: #783b1d;
+}
+
+.flame-living-avatar[data-theme='light'] .flame-assistant-visual__voice-button {
+    color: #783b1d;
+    filter:
+        drop-shadow(0 0 5px rgb(240 135 48 / 55%))
+        drop-shadow(0 0 13px rgb(210 96 35 / 35%));
+}
+
+.flame-living-avatar[data-theme='light'] .flame-living-avatar__settings-trigger {
+    border-color: rgb(137 75 37 / 22%);
+    background: rgb(255 249 239 / 90%);
+    color: #713715;
+}
+
+.flame-living-avatar[data-theme='light'] .flame-living-avatar__settings {
+    border-color: rgb(137 75 37 / 18%);
+    background: rgb(255 250 242 / 97%);
+    color: #422516;
+    box-shadow: 0 16px 48px rgb(70 39 15 / 16%);
+}
+
+.flame-living-avatar[data-theme='light'] .flame-living-avatar__settings input[type='checkbox'],
+.flame-living-avatar[data-theme='light'] .flame-living-avatar__settings input[type='range'] {
+    accent-color: #b65b21;
+}
+
+.flame-living-avatar__fallback[data-theme='light'] .flame-assistant-visual {
+    color: #783b1d;
+}
+
+.flame-living-avatar__fallback[data-theme='light'] .flame-assistant-visual__voice-button {
+    color: #783b1d;
+}

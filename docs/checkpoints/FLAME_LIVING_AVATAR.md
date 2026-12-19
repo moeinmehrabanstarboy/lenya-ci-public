@@ -59,3 +59,23 @@
 ## Exact next action
 
 Commit the prepared changes only to feature/flame-living-avatar-visi. Then fetch CI runs for the exact commit, inspect failed job summaries/logs, fix evidence-backed issues, and amend this checkpoint with actual SHA, changed files and final test outcomes. Never modify/rebase/merge main or development; no PR or merge without explicit owner approval.
+
+
+## Implementation continuation — appearance, playback and fallback hardening — 2026-12-19
+
+- Prepared after re-verifying refs: feature still at `373ad20f6817413c17aa275faba4f00a6be7599d`; `development=5025b7206f11cd52b054680de421aea2e1bd0200`; `main=0339f608ea3055254128e7008210a1311838a14d`.
+- Updated `FlameAvatarAdapter` to accept a resolved Lenya theme and supply separate light/dark Flame palettes. `FlameLivingAvatar` now reads the resolved appearance and follows system color-scheme changes without changing the existing AI page's overall layout.
+- Cached the WebGL feature check across avatar theme changes, and added a post-mount canvas dimension/render verification. This addresses Visi's React component catching its own WebGL/shader mount errors and otherwise leaving a blank canvas; failed initialization or rendering now returns to the established Canvas Flame fallback.
+- Added explicit supported Visi gestures on actual status transitions: `soft-nod` when Listening begins and `small-beat` when Speaking begins. The controller still owns state transitions; repeated identical states do not retrigger.
+- Connected saved voice-message replay and generated TTS playback events to the shared Flame Speaking status. The event bridge uses the existing assistant-message audio elements and output analyser; it adds no recorder, player or separate audio graph.
+- Repaired the first exact-head frontend static-quality findings: removed the unused adapter type import and rewrote the two broken source-contract assertions using plain string concatenation.
+- Added source-contract assertions for actual Visi theme switching, render-failure fallback, and playback Speaking-state wiring.
+- Registered the exact owner-authorized Visi branch/scope in `AGENTS.md` and `docs/coordination/branch-governance.md` on this feature branch only. No governance files on `development` or `main` were changed.
+- CI for parent `373ad20` (these results do not validate the correction commit):
+  - Dependency security audit `50521993477`: success (Composer and npm audit steps succeeded).
+  - SQLite full suite, purchase-receipt regressions, workflow regressions, and migration rollback/reapply in `50521993522`: success.
+  - MySQL 8.4 run `50521993473`: success (container setup, migrations, complete Laravel suite, rollback/reapply all succeeded).
+  - Static quality `50521993522`: failure on the now-corrected unused import and malformed contract-test interpolation; frontend contract tests and frontend build were skipped after that failure.
+- The appearance, render fallback, gesture and audio playback changes are committed in the next feature commit; exact-head CI for that commit remains pending. Do not copy the parent run results onto the next head.
+- Local Windows/WAMP browser/WebGL/microphone smoke test remains outstanding. `expressTool(visi)` remains a local validated adapter extension and is not exposed as a model tool because it is not registered through Lenya's server-authorized tool schema/allowlist.
+- Next: commit this implementation slice, then run/poll static quality, frontend contracts, TypeScript, build, security and MySQL workflows on the exact new SHA. Fix only new evidence-backed failures. No PR, merge, rebase or synchronization.

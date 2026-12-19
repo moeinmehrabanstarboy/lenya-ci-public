@@ -34,6 +34,7 @@ export class FlameAvatarController {
                     visi.setRestingMood('warm');
                     visi.listen();
                     visi.feel('curious', { over: 0.38 });
+                    visi.accent('soft-nod');
                     break;
                 case 'processing':
                 case 'thinking':
@@ -55,6 +56,7 @@ export class FlameAvatarController {
                     visi.setRestingMood('warm');
                     visi.speak();
                     visi.feel('delighted', { over: 0.42 });
+                    visi.accent('small-beat');
                     break;
                 case 'success':
                     visi.setRestingMood('warm');
