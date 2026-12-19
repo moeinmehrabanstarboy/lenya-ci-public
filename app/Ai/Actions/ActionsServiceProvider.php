@@ -27,6 +27,7 @@ use App\Ai\Actions\Providers\WorkspaceWebhookStatusReadToolProvider;
 use App\Ai\Actions\Providers\WorkspaceSmsStatusReadToolProvider;
 use App\Ai\Actions\Providers\WorkspaceApiTokenStatusReadToolProvider;
 use App\Ai\Actions\Providers\WorkspaceSettingsReadToolProvider;
+use App\Ai\Actions\Providers\WorkspaceKnowledgeSourcesReadToolProvider;
 use App\Ai\Actions\Providers\WorkspaceSubscriptionReadToolProvider;
 use App\Services\Financial\FinancialDocumentService;
 use App\Ai\Actions\Providers\WorkflowSequenceToolProvider;
