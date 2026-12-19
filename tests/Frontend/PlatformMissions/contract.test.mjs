@@ -177,7 +177,7 @@ void test('points and evidence retention are scheduled and evidence is stored on
     assert.ok(adminController.includes('inlinePreviewAllowed'));
     assert.match(
         adminController,
-        /'Content-Disposition'\s*=>\s*'inline;\s*filename=/,
+        /'Content-Disposition'\s*=>\s*'inline;\s*filename="/,
     );
     assert.ok(adminController.includes('mission.evidence_downloaded'));
     assert.ok(

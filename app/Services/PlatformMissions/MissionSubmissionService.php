@@ -37,7 +37,6 @@ final class MissionSubmissionService
             $evidenceText,
             $evidence,
             $consent,
-            $storageTenantId,
             $storageReservationId,
             $storageSizeBytes,
             &$previousEvidencePath,

@@ -156,8 +156,7 @@ final class PlatformMissionsController extends Controller
         MissionSubmissionService $service,
         TenantStorageQuotaService $storageQuota,
         ProvisionPersonalTenant $personalTenants,
-    ): RedirectResponse
-    {
+    ): RedirectResponse {
         $file = $request->file('evidence_file');
         $acceptedEvidenceTypes = data_get($mission->requirements, 'evidence_types', ['image', 'video', 'document', 'text']);
         $acceptedEvidenceTypes = is_array($acceptedEvidenceTypes) && $acceptedEvidenceTypes !== []
