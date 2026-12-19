@@ -197,9 +197,8 @@ export default function PublicPlans({
                     ? 'امور مالی شخصی'
                     : plan.code === 'enterprise'
                       ? 'انتخابی و سفارشی'
-                      : plan.workspaceModules.length.toLocaleString(
-                            'fa-IR',
-                        ) + ' ماژول',
+                      : plan.workspaceModules.length.toLocaleString('fa-IR') +
+                        ' ماژول',
         },
         {
             label: 'سقف پلنی اسناد، رسیدها و چک‌ها',
@@ -297,9 +296,9 @@ export default function PublicPlans({
                             </h1>
                             <p className="mt-5 max-w-2xl text-sm leading-8 text-muted-foreground sm:text-base">
                                 از فضای شخصی رایگان شروع کنید. در پلن‌های تجاری،
-                                تمام ۱۳ ماژول پایه، نقش‌ها، گزارش‌های پیشرفته،
-                                ثبت اسناد و تراکنش بدون سقف پلنی و پشتیبانی برخط
-                                در اختیارتان است؛ فقط ظرفیت متناسب با رشد مجموعه
+                                تمام ۱۳ ماژول پایه، نقش‌ها، گزارش‌های پیشرفته، ثبت
+                                اسناد و تراکنش بدون سقف پلنی و پشتیبانی برخط در
+                                اختیارتان است؛ فقط ظرفیت متناسب با رشد مجموعه
                                 خود را انتخاب کنید.
                             </p>
                             <div className="mt-7 flex flex-wrap gap-2 text-xs font-semibold">
@@ -372,7 +371,11 @@ export default function PublicPlans({
                                     سالانه
                                     {maxAnnualDiscount > 0 && (
                                         <span className="mr-1 text-[10px] font-bold text-emerald-700 dark:text-emerald-300">
-                                            تا {maxAnnualDiscount.toLocaleString('fa-IR')}٪ صرفه‌جویی
+                                            تا{' '}
+                                            {maxAnnualDiscount.toLocaleString(
+                                                'fa-IR',
+                                            )}
+                                            ٪ صرفه‌جویی
                                         </span>
                                     )}
                                 </button>
@@ -426,14 +429,22 @@ export default function PublicPlans({
                                 const previousPlans = plans
                                     .filter(
                                         (candidate) =>
-                                            ['start', 'growth_3', 'professional'].includes(
-                                                candidate.code,
-                                            ) && candidate.level < plan.level,
+                                            [
+                                                'start',
+                                                'growth_3',
+                                                'professional',
+                                            ].includes(candidate.code) &&
+                                            candidate.level < plan.level,
                                     )
-                                    .sort((left, right) => left.level - right.level);
+                                    .sort(
+                                        (left, right) =>
+                                            left.level - right.level,
+                                    );
                                 const previousPlan =
                                     previousPlans.length > 0
-                                        ? previousPlans[previousPlans.length - 1]
+                                        ? previousPlans[
+                                              previousPlans.length - 1
+                                          ]
                                         : null;
                                 const currentMonthlyEquivalent =
                                     getMonthlyEquivalent(plan, billingInterval);
@@ -451,7 +462,8 @@ export default function PublicPlans({
                                         : null;
                                 const additionalWorkspaceCount =
                                     previousPlan !== null &&
-                                    previousPlan.businessWorkspaceLimit !== null &&
+                                    previousPlan.businessWorkspaceLimit !==
+                                        null &&
                                     plan.businessWorkspaceLimit !== null
                                         ? plan.businessWorkspaceLimit -
                                           previousPlan.businessWorkspaceLimit
@@ -459,7 +471,8 @@ export default function PublicPlans({
                                 const previousWorkspaceMonthly =
                                     previousPlan !== null &&
                                     previousPlan.monthlyPriceAmount !== null &&
-                                    previousPlan.businessWorkspaceLimit !== null &&
+                                    previousPlan.businessWorkspaceLimit !==
+                                        null &&
                                     previousPlan.businessWorkspaceLimit > 0
                                         ? previousPlan.monthlyPriceAmount /
                                           previousPlan.businessWorkspaceLimit
@@ -573,7 +586,8 @@ export default function PublicPlans({
                                                                 {savingsPercent.toLocaleString(
                                                                     'fa-IR',
                                                                 )}
-                                                                ٪ صرفه‌جویی با پرداخت سالانه
+                                                                ٪ صرفه‌جویی با
+                                                                پرداخت سالانه
                                                             </p>
                                                             <p className="mt-1">
                                                                 صرفه‌جویی{' '}
@@ -611,39 +625,49 @@ export default function PublicPlans({
                                                                     فضا
                                                                 </p>
                                                             )}
-                                                            {workspaceAdvantageFromPrevious !==
-                                                                null &&
-                                                                workspaceAdvantageFromPrevious >
-                                                                    0 && (
-                                                                    <p className="mt-1 font-semibold text-emerald-700 dark:text-emerald-300">
-                                                                        {workspaceAdvantageFromPrevious.toLocaleString(
-                                                                            'fa-IR',
-                                                                        )}
-                                                                        ٪ هزینه کمتر
-                                                                        برای هر فضا
-                                                                        نسبت به پلن
-                                                                        قبلی
-                                                                    </p>
-                                                                )}
+                                                        {workspaceAdvantageFromPrevious !==
+                                                            null &&
+                                                            workspaceAdvantageFromPrevious >
+                                                                0 && (
+                                                                <p className="mt-1 font-semibold text-emerald-700 dark:text-emerald-300">
+                                                                    {workspaceAdvantageFromPrevious.toLocaleString(
+                                                                        'fa-IR',
+                                                                    )}
+                                                                    ٪ هزینه کمتر
+                                                                    برای هر فضا
+                                                                    نسبت به پلن
+                                                                    قبلی
+                                                                </p>
+                                                            )}
                                                     </div>
                                                 )}
                                                 {previousPlan !== null &&
-                                                    incrementalMonthlyPrice !== null &&
-                                                    incrementalMonthlyPrice > 0 &&
-                                                    additionalWorkspaceCount !== null &&
-                                                    additionalWorkspaceCount > 0 && (
+                                                    incrementalMonthlyPrice !==
+                                                        null &&
+                                                    incrementalMonthlyPrice >
+                                                        0 &&
+                                                    additionalWorkspaceCount !==
+                                                        null &&
+                                                    additionalWorkspaceCount >
+                                                        0 && (
                                                         <p className="mt-3 rounded-lg border border-primary/20 bg-primary/5 p-3 text-xs leading-6 text-foreground">
                                                             با{' '}
                                                             {formatPrice(
                                                                 incrementalMonthlyPrice,
                                                                 plan.priceCurrency,
                                                             )}{' '}
-                                                            {billingInterval === 'year'
+                                                            {billingInterval ===
+                                                            'year'
                                                                 ? 'معادل ماهانه در پرداخت سالانه'
-                                                                : 'بیشتر در ماه'}،{' '}
-                                                            {additionalWorkspaceCount.toLocaleString('fa-IR')}{' '}
-                                                            فضای کاری بیشتر از پلن{' '}
-                                                            {previousPlan.name} دریافت می‌کنید.
+                                                                : 'بیشتر در ماه'}
+                                                            ،{' '}
+                                                            {additionalWorkspaceCount.toLocaleString(
+                                                                'fa-IR',
+                                                            )}{' '}
+                                                            فضای کاری بیشتر از
+                                                            پلن{' '}
+                                                            {previousPlan.name}{' '}
+                                                            دریافت می‌کنید.
                                                         </p>
                                                     )}
                                                 {!isPersonal &&
@@ -827,8 +851,9 @@ export default function PublicPlans({
                                 قبل از انتخاب، همه تفاوت‌ها را یک‌جا ببینید
                             </h2>
                             <p className="mt-2 text-sm leading-7 text-muted-foreground">
-                                امکانات پایه در سه پلن تجاری یکسان است؛ تفاوت اصلی
-                                در تعداد فضاهای کاری، اعضا و شعب قابل مدیریت است.
+                                امکانات پایه در سه پلن تجاری یکسان است؛ تفاوت
+                                اصلی در تعداد فضاهای کاری، اعضا و شعب قابل
+                                مدیریت است.
                             </p>
                         </div>
                         <div className="overflow-x-auto rounded-2xl border">
@@ -878,17 +903,14 @@ export default function PublicPlans({
                             </table>
                         </div>
                         <p className="mt-3 text-xs leading-6 text-muted-foreground">
-                            سقف اعضا و شعب برای هر فضای کاری جداگانه محاسبه می‌شود؛
-                            تعداد اعضا شامل مالک همان فضای کاری است. «بدون سقف پلنی»
-                            نیز به معنی حذف کنترل‌های امنیتی و محدودیت‌های فنی محافظ
-                            سرویس نیست.
+                            سقف اعضا و شعب برای هر فضای کاری جداگانه محاسبه
+                            می‌شود؛ تعداد اعضا شامل مالک همان فضای کاری است.
+                            «بدون سقف پلنی» نیز به معنی حذف کنترل‌های امنیتی و
+                            محدودیت‌های فنی محافظ سرویس نیست.
                         </p>
                     </section>
 
-                    <section
-                        className="mt-14"
-                        aria-labelledby="plan-faq-title"
-                    >
+                    <section className="mt-14" aria-labelledby="plan-faq-title">
                         <div className="mb-5">
                             <p className="text-sm font-bold text-primary">
                                 راهنمای انتخاب
@@ -903,13 +925,14 @@ export default function PublicPlans({
                         <div className="grid gap-3 md:grid-cols-2">
                             <details className="rounded-xl border p-4">
                                 <summary className="cursor-pointer font-semibold">
-                                    آیا در پلن گران‌تر، ماژول‌های بیشتری دریافت می‌کنم؟
+                                    آیا در پلن گران‌تر، ماژول‌های بیشتری دریافت
+                                    می‌کنم؟
                                 </summary>
                                 <p className="mt-3 text-sm leading-7 text-muted-foreground">
-                                    هر سه پلن تجاری تمام ماژول‌های پایه، همه نقش‌ها،
-                                    گزارش‌های پیشرفته و پشتیبانی برخط را دارند.
-                                    هزینه بیشتر برای ظرفیت بالاتر فضای کاری، اعضا
-                                    و شعب است.
+                                    هر سه پلن تجاری تمام ماژول‌های پایه، همه
+                                    نقش‌ها، گزارش‌های پیشرفته و پشتیبانی برخط را
+                                    دارند. هزینه بیشتر برای ظرفیت بالاتر فضای
+                                    کاری، اعضا و شعب است.
                                 </p>
                             </details>
                             <details className="rounded-xl border p-4">
@@ -920,7 +943,8 @@ export default function PublicPlans({
                                     مبلغ سالانه را یک‌جا پرداخت می‌کنید. درصد
                                     صرفه‌جویی هر پلن از مقایسه مبلغ سالانه با
                                     دوازده پرداخت ماهانه همان پلن محاسبه می‌شود؛
-                                    رقم ماهانه در حالت سالانه فقط برای مقایسه است.
+                                    رقم ماهانه در حالت سالانه فقط برای مقایسه
+                                    است.
                                 </p>
                             </details>
                             <details className="rounded-xl border p-4">
@@ -940,26 +964,28 @@ export default function PublicPlans({
                                 </summary>
                                 <p className="mt-3 text-sm leading-7 text-muted-foreground">
                                     برای پلن‌های تجاری محدودیت اشتراکی برای تعداد
-                                    تراکنش‌ها، اسناد، رسیدها، چک‌ها و عملیات روزانه
-                                    تعیین نشده است. کنترل‌های امنیتی، نرخ درخواست
-                                    و محدودیت‌های فنی برای حفاظت از سرویس همچنان
-                                    برقرارند.
+                                    تراکنش‌ها، اسناد، رسیدها، چک‌ها و عملیات
+                                    روزانه تعیین نشده است. کنترل‌های امنیتی، نرخ
+                                    درخواست و محدودیت‌های فنی برای حفاظت از سرویس
+                                    همچنان برقرارند.
                                 </p>
                             </details>
                             <details className="rounded-xl border p-4">
                                 <summary className="cursor-pointer font-semibold">
-                                    سهمیه ۳۰ درخواست Flame در پلن شخصی چگونه است؟
+                                    سهمیه ۳۰ درخواست Flame در پلن شخصی چگونه
+                                    است؟
                                 </summary>
                                 <p className="mt-3 text-sm leading-7 text-muted-foreground">
-                                    حساب شخصی پس از ثبت‌نام ۳۰ درخواست اولیه Flame
-                                    دریافت می‌کند. این سهمیه اولیه است و به‌صورت
-                                    دوره‌ای بازنشانی نمی‌شود؛ در پلن‌های تجاری
-                                    فعلاً سقف پلنی برای Flame وجود ندارد.
+                                    حساب شخصی پس از ثبت‌نام ۳۰ درخواست اولیه
+                                    Flame دریافت می‌کند. این سهمیه اولیه است و
+                                    به‌صورت دوره‌ای بازنشانی نمی‌شود؛ در پلن‌های
+                                    تجاری فعلاً سقف پلنی برای Flame وجود ندارد.
                                 </p>
                             </details>
                             <details className="rounded-xl border p-4">
                                 <summary className="cursor-pointer font-semibold">
-                                    برای پیشنهاد سازمانی یا گروه حسابداری چه کنم؟
+                                    برای پیشنهاد سازمانی یا گروه حسابداری چه
+                                    کنم؟
                                 </summary>
                                 <p className="mt-3 text-sm leading-7 text-muted-foreground">
                                     پلن سازمانی بر اساس تعداد فضاها، اعضا، شعب،
