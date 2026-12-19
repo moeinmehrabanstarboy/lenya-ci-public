@@ -6,6 +6,7 @@ use App\Ai\Actions\Contracts\ExecutableAiToolProvider;
 use App\Models\PayrollComponent;
 use App\Models\PayrollContract;
 use App\Models\PayrollEmployee;
+use App\Models\PayrollPeriod;
 use App\Models\PayrollSlip;
 use App\Models\Tenant;
 use App\Models\User;
@@ -111,6 +112,57 @@ final class PayrollActionToolProvider implements ExecutableAiToolProvider
                 ],
             ],
         ], [
+            'key' => 'workspace.payroll.periods.read',
+            'version' => '1.0.0',
+            'title' => 'فهرست دوره‌های حقوق',
+            'description' => 'Read a bounded list of workspace payroll periods with their date range, pay frequency, payable date, status, lock timestamp and count of runs visible to the current branch scope. Requires payroll.view. Periods are workspace-level operational metadata; run counts are filtered to assigned branches. Never return compensation values, employee identities or internal database IDs.',
+            'operation' => 'read',
+            'permissions' => ['payroll.view'],
+            'scope' => 'workspace',
+            'sensitivity' => 'payroll_operational',
+            'requires_approval' => false,
+            'timeout_ms' => 10_000,
+            'rate_limit_per_minute' => 10,
+            'idempotency' => 'not_required',
+            'input_schema' => [
+                'type' => 'object',
+                'additionalProperties' => false,
+                'required' => [],
+                'properties' => [],
+            ],
+            'output_schema' => [
+                'type' => 'object',
+                'additionalProperties' => false,
+                'required' => ['total', 'truncated', 'periods'],
+                'properties' => [
+                    'total' => ['type' => 'integer', 'minimum' => 0],
+                    'truncated' => ['type' => 'boolean'],
+                    'periods' => [
+                        'type' => 'array',
+                        'maxItems' => 100,
+                        'items' => [
+                            'type' => 'object',
+                            'additionalProperties' => false,
+                            'required' => [
+                                'period_code', 'title', 'starts_on', 'ends_on',
+                                'pay_frequency', 'payable_on', 'status', 'runs_count', 'locked_at',
+                            ],
+                            'properties' => [
+                                'period_code' => ['type' => 'string', 'maxLength' => 40],
+                                'title' => ['type' => 'string', 'maxLength' => 120],
+                                'starts_on' => ['type' => 'string', 'maxLength' => 10],
+                                'ends_on' => ['type' => 'string', 'maxLength' => 10],
+                                'pay_frequency' => ['type' => 'string', 'maxLength' => 16],
+                                'payable_on' => ['type' => 'string', 'maxLength' => 10],
+                                'status' => ['type' => 'string', 'maxLength' => 16],
+                                'runs_count' => ['type' => 'integer', 'minimum' => 0],
+                                'locked_at' => ['type' => 'string', 'maxLength' => 40],
+                            ],
+                        ],
+                    ],
+                ],
+            ],
+        ], [
             'key' => 'workspace.payroll.employees.read',
             'version' => '1.0.0',
             'title' => 'فهرست کارکنان',
@@ -189,6 +241,14 @@ final class PayrollActionToolProvider implements ExecutableAiToolProvider
             }
 
             return $this->previewComponents($trustedContext);
+        }
+
+        if ($toolKey === 'workspace.payroll.periods.read') {
+            if ($arguments !== []) {
+                throw ValidationException::withMessages(['arguments' => 'Payroll period reads do not accept custom filters.']);
+            }
+
+            return $this->previewPeriods($trustedContext);
         }
 
         if ($toolKey === 'workspace.payroll.employees.read') {
@@ -273,6 +333,55 @@ final class PayrollActionToolProvider implements ExecutableAiToolProvider
         ];
     }
 
+
+    /** @param array<string, mixed> $trustedContext
+     * @return array<string, mixed>
+     */
+    private function previewPeriods(array $trustedContext): array
+    {
+        [$actor, , $workspace] = $this->workspaceScopeOrFail($trustedContext);
+        $branchScope = $this->payrollAuthorization->branchScope(
+            $workspace,
+            $actor,
+            'payroll.view',
+        );
+
+        $query = PayrollPeriod::query()
+            ->where('tenant_id', $workspace->tenant_id)
+            ->where('workspace_id', $workspace->getKey())
+            ->withCount(['runs' => fn ($runs) => $runs
+                ->when($branchScope !== null, fn ($scopedRuns) => $scopedRuns->whereIn('branch_id', $branchScope))]);
+
+        $total = (clone $query)->count();
+        $periods = $query
+            ->orderByDesc('starts_on')
+            ->orderByDesc('id')
+            ->limit(101)
+            ->get([
+                'id', 'tenant_id', 'workspace_id', 'period_code', 'title',
+                'starts_on', 'ends_on', 'pay_frequency', 'payable_on', 'status', 'locked_at',
+            ])
+            ->take(100)
+            ->map(static fn (PayrollPeriod $period): array => [
+                'period_code' => (string) $period->period_code,
+                'title' => mb_substr((string) $period->title, 0, 120, 'UTF-8'),
+                'starts_on' => $period->starts_on?->toDateString() ?? '',
+                'ends_on' => $period->ends_on?->toDateString() ?? '',
+                'pay_frequency' => (string) $period->pay_frequency,
+                'payable_on' => $period->payable_on?->toDateString() ?? '',
+                'status' => (string) $period->status,
+                'runs_count' => (int) $period->runs_count,
+                'locked_at' => $period->locked_at?->toIso8601String() ?? '',
+            ])
+            ->values()
+            ->all();
+
+        return [
+            'total' => $total,
+            'truncated' => $total > count($periods),
+            'periods' => $periods,
+        ];
+    }
 
     /** @param array<string, mixed> $trustedContext
      * @return array<string, mixed>
