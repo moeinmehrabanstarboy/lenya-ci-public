@@ -22,6 +22,8 @@ class KnowledgeController extends Controller
                 'file_size' => (int) $source->file_size,
                 'checksum' => $source->checksum,
                 'status' => $source->status,
+                'version_number' => max(1, (int) ($source->metadata['version_number'] ?? 1)),
+                'is_current_version' => (bool) ($source->metadata['is_current_version'] ?? ((string) $source->status !== 'superseded')),
                 'processing_attempts' => (int) $source->processing_attempts,
                 'processing_error_code' => $source->processing_error_code,
                 'retention_until' => $source->retention_until?->toISOString(),

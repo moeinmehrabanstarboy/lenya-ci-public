@@ -59,6 +59,58 @@ final class KnowledgeSourceManager
             ]);
     }
 
+    /** @return Collection<int, AiKnowledgeSource> */
+    public function listForManagement(User $user, int $limit = 20): Collection
+    {
+        $workspace = $this->access->assertCanManage($user);
+
+        return AiKnowledgeSource::query()
+            ->where('tenant_id', $workspace->tenant_id)
+            ->where('workspace_id', $workspace->getKey())
+            ->whereNull('deleted_at')
+            ->where('retention_until', '>', now())
+            ->orderByDesc('created_at')
+            ->orderByDesc('id')
+            ->limit(max(1, min(20, $limit)))
+            ->get([
+                'id', 'tenant_id', 'workspace_id', 'created_by', 'title', 'original_filename',
+                'mime_type', 'file_size', 'checksum', 'storage_path', 'status',
+                'processing_attempts', 'retention_until', 'processed_at', 'created_at',
+                'updated_at', 'metadata',
+            ]);
+    }
+
+    public function findForManagement(User $user, int $sourceId): AiKnowledgeSource
+    {
+        $workspace = $this->access->assertCanManage($user);
+
+        return AiKnowledgeSource::query()
+            ->where('tenant_id', $workspace->tenant_id)
+            ->where('workspace_id', $workspace->getKey())
+            ->whereNull('deleted_at')
+            ->where('retention_until', '>', now())
+            ->findOrFail($sourceId);
+    }
+
+    public function managementRevision(AiKnowledgeSource $source): string
+    {
+        return hash_hmac('sha256', implode("\0", [
+            (string) $source->tenant_id,
+            (string) $source->workspace_id,
+            (string) $source->getKey(),
+            (string) $source->created_by,
+            (string) $source->title,
+            (string) $source->original_filename,
+            (string) $source->status,
+            (string) $source->checksum,
+            (string) $source->storage_path,
+            (string) $source->mime_type,
+            (string) $source->file_size,
+            (string) $source->processing_attempts,
+            $source->updated_at?->toISOString() ?? '',
+        ]), (string) config('app.key'));
+    }
+
     public function ingest(
         User $user,
         UploadedFile $file,
@@ -397,6 +449,214 @@ final class KnowledgeSourceManager
         }
 
         return $source->fresh();
+    }
+
+    /**
+     * Promote a separately uploaded, ready PDF/image source as the next version of a current document.
+     *
+     * @return array{previous_source_id: int, source_id: int, title: string, version_number: int}
+     */
+    public function promoteDocumentVersionIfRevision(
+        User $user,
+        int $sourceId,
+        string $expectedUpdatedAt,
+        string $expectedRevision,
+        int $candidateSourceId,
+        string $candidateExpectedUpdatedAt,
+        string $candidateExpectedRevision,
+    ): array {
+        if ($sourceId < 1 || $candidateSourceId < 1 || $sourceId === $candidateSourceId) {
+            throw ValidationException::withMessages([
+                'candidate_source_id' => 'Choose a different uploaded document as the new version.',
+            ]);
+        }
+
+        $workspace = $this->access->assertCanManage($user);
+        $tenantId = (int) $workspace->tenant_id;
+        $workspaceId = (int) $workspace->getKey();
+        $lock = Cache::lock('ai-knowledge-version:'.$tenantId.':'.$workspaceId.':'.$sourceId, 180);
+
+        try {
+            $lock->block(10);
+        } catch (LockTimeoutException) {
+            throw ValidationException::withMessages([
+                'source_id' => 'This knowledge document is undergoing another version change. Refresh the catalog before retrying.',
+            ]);
+        }
+
+        try {
+            return DB::transaction(function () use (
+                $tenantId,
+                $workspaceId,
+                $sourceId,
+                $expectedUpdatedAt,
+                $expectedRevision,
+                $candidateSourceId,
+                $candidateExpectedUpdatedAt,
+                $candidateExpectedRevision,
+            ): array {
+                $sources = AiKnowledgeSource::query()
+                    ->where('tenant_id', $tenantId)
+                    ->where('workspace_id', $workspaceId)
+                    ->whereNull('deleted_at')
+                    ->where('retention_until', '>', now())
+                    ->whereIn('id', [$sourceId, $candidateSourceId])
+                    ->orderBy('id')
+                    ->lockForUpdate()
+                    ->get()
+                    ->keyBy(fn (AiKnowledgeSource $source): int => (int) $source->getKey());
+
+                if ($sources->count() !== 2) {
+                    throw ValidationException::withMessages([
+                        'candidate_source_id' => 'Both documents must exist in the authenticated active Workspace and remain within retention.',
+                    ]);
+                }
+
+                /** @var AiKnowledgeSource $current */
+                $current = $sources->get($sourceId);
+                /** @var AiKnowledgeSource $candidate */
+                $candidate = $sources->get($candidateSourceId);
+
+                $currentUpdatedAt = $current->updated_at?->toISOString() ?? '';
+                if ($currentUpdatedAt === ''
+                    || ! hash_equals($currentUpdatedAt, $expectedUpdatedAt)
+                    || ! hash_equals($this->managementRevision($current), $expectedRevision)) {
+                    throw ValidationException::withMessages([
+                        'expected_revision' => 'The current document changed after it was reviewed. Request a new preview.',
+                    ]);
+                }
+
+                $candidateUpdatedAt = $candidate->updated_at?->toISOString() ?? '';
+                if ($candidateUpdatedAt === ''
+                    || ! hash_equals($candidateUpdatedAt, $candidateExpectedUpdatedAt)
+                    || ! hash_equals($this->managementRevision($candidate), $candidateExpectedRevision)) {
+                    throw ValidationException::withMessages([
+                        'candidate_expected_revision' => 'The uploaded candidate changed after it was reviewed. Request a new preview.',
+                    ]);
+                }
+
+                if ($current->status !== 'ready' || $candidate->status !== 'ready') {
+                    throw ValidationException::withMessages([
+                        'candidate_source_id' => 'Both the current and replacement documents must be fully processed and ready.',
+                    ]);
+                }
+
+                $currentExtension = strtolower(pathinfo((string) $current->original_filename, PATHINFO_EXTENSION));
+                $candidateExtension = strtolower(pathinfo((string) $candidate->original_filename, PATHINFO_EXTENSION));
+                $currentIsPdf = $currentExtension === 'pdf';
+                $candidateIsPdf = $candidateExtension === 'pdf';
+                if (! in_array($currentExtension, self::DOCUMENT_EXTENSIONS, true)
+                    || ! in_array($candidateExtension, self::DOCUMENT_EXTENSIONS, true)
+                    || $currentIsPdf !== $candidateIsPdf) {
+                    throw ValidationException::withMessages([
+                        'candidate_source_id' => 'PDF documents can only be replaced by another PDF; image documents can only be replaced by another supported image.',
+                    ]);
+                }
+
+                if (hash_equals((string) $current->checksum, (string) $candidate->checksum)) {
+                    throw ValidationException::withMessages([
+                        'candidate_source_id' => 'The uploaded candidate is identical to the current document and cannot create a new version.',
+                    ]);
+                }
+
+                $currentMetadata = is_array($current->metadata) ? $current->metadata : [];
+                $candidateMetadata = is_array($candidate->metadata) ? $candidate->metadata : [];
+                if (($currentMetadata['is_current_version'] ?? true) !== true
+                    || isset($candidateMetadata['version_group_id'])) {
+                    throw ValidationException::withMessages([
+                        'candidate_source_id' => 'Select the current document and a newly uploaded standalone candidate, not an earlier version.',
+                    ]);
+                }
+
+                foreach ([$current, $candidate] as $document) {
+                    $path = (string) $document->storage_path;
+                    if ($path === '' || ! Storage::disk('local')->exists($path)) {
+                        throw ValidationException::withMessages([
+                            'candidate_source_id' => 'A private encrypted document file is unavailable; version promotion was stopped.',
+                        ]);
+                    }
+
+                    $ciphertext = Storage::disk('local')->get($path);
+                    if (! is_string($ciphertext) || $ciphertext === '') {
+                        throw ValidationException::withMessages([
+                            'candidate_source_id' => 'A private encrypted document file could not be verified.',
+                        ]);
+                    }
+
+                    try {
+                        $plaintext = Crypt::decryptString($ciphertext);
+                    } catch (Throwable) {
+                        throw ValidationException::withMessages([
+                            'candidate_source_id' => 'A private encrypted document failed its integrity check.',
+                        ]);
+                    }
+
+                    if (! hash_equals((string) $document->checksum, hash('sha256', $plaintext))) {
+                        throw ValidationException::withMessages([
+                            'candidate_source_id' => 'A document checksum does not match its encrypted file.',
+                        ]);
+                    }
+
+                    if (! AiKnowledgeChunk::query()
+                        ->where('tenant_id', $tenantId)
+                        ->where('workspace_id', $workspaceId)
+                        ->where('source_id', $document->getKey())
+                        ->exists()) {
+                        throw ValidationException::withMessages([
+                            'candidate_source_id' => 'Both documents must contain a completed searchable index before version promotion.',
+                        ]);
+                    }
+                }
+
+                $versionGroupId = $currentMetadata['version_group_id'] ?? (string) Str::uuid();
+                if (! is_string($versionGroupId) || ! Str::isUuid($versionGroupId)) {
+                    throw ValidationException::withMessages([
+                        'source_id' => 'The current document version history is invalid and cannot be extended safely.',
+                    ]);
+                }
+
+                $currentVersion = (int) ($currentMetadata['version_number'] ?? 1);
+                if ($currentVersion < 1 || $currentVersion >= 999_999) {
+                    throw ValidationException::withMessages([
+                        'source_id' => 'The document version number is outside the supported range.',
+                    ]);
+                }
+
+                $nextVersion = $currentVersion + 1;
+                $timestamp = now();
+
+                $current->forceFill([
+                    'status' => 'superseded',
+                    'metadata' => array_merge($currentMetadata, [
+                        'version_group_id' => $versionGroupId,
+                        'version_number' => $currentVersion,
+                        'is_current_version' => false,
+                        'superseded_by_source_id' => (int) $candidate->getKey(),
+                        'superseded_at' => $timestamp->toISOString(),
+                    ]),
+                ])->save();
+
+                $candidate->forceFill([
+                    'title' => (string) $current->title,
+                    'metadata' => array_merge($candidateMetadata, [
+                        'version_group_id' => $versionGroupId,
+                        'version_number' => $nextVersion,
+                        'is_current_version' => true,
+                        'previous_source_id' => (int) $current->getKey(),
+                        'activated_at' => $timestamp->toISOString(),
+                    ]),
+                ])->save();
+
+                return [
+                    'previous_source_id' => (int) $current->getKey(),
+                    'source_id' => (int) $candidate->getKey(),
+                    'title' => (string) $candidate->title,
+                    'version_number' => $nextVersion,
+                ];
+            }, 3);
+        } finally {
+            $lock->release();
+        }
     }
 
     public function delete(User $user, int $sourceId): void
