@@ -16,7 +16,6 @@ use App\Services\Tenancy\ProvisionPersonalTenant;
 use App\Support\Tenancy\CurrentTenant;
 use App\Support\Workspaces\CurrentWorkspace;
 use Illuminate\Auth\Access\AuthorizationException;
-use Illuminate\Database\Eloquent\ModelNotFoundException;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
