@@ -6,6 +6,7 @@ use App\Ai\Actions\ActionsServiceProvider;
 use App\Ai\Actions\Providers\PersonalFinancePageReadToolProvider;
 use App\Models\User;
 use App\Services\Financial\CreateFinancialAccount;
+use App\Services\Financial\CreatePersonalSavingGoal;
 use App\Services\Financial\CreateFinancialCategory;
 use App\Services\Financial\RecordFinancialTransaction;
 use App\Services\Tenancy\ProvisionPersonalTenant;
@@ -167,6 +168,73 @@ final class PersonalFinancePageReadToolTest extends TestCase
             json_encode($transactions, JSON_THROW_ON_ERROR | JSON_UNESCAPED_UNICODE),
         );
         $this->assertNull(app(CurrentTenant::class)->id());
+    }
+
+    public function test_budget_and_goal_reads_return_safe_selectors_for_private_owner_only(): void
+    {
+        $owner = User::factory()->create();
+        $tenant = app(ProvisionPersonalTenant::class)->execute($owner);
+        $workspace = $tenant->personalWorkspace()->firstOrFail();
+        app(CurrentTenant::class)->set($tenant);
+        app(EnsureDefaultFinancialCategories::class)->execute($workspace);
+
+        $assigned = app(CreateFinancialAccount::class)->execute($workspace, $owner, [
+            'name' => 'حساب متصل به هدف',
+            'type' => 'bank',
+            'currency' => 'USD',
+        ]);
+        $available = app(CreateFinancialAccount::class)->execute($workspace, $owner, [
+            'name' => 'حساب آزاد',
+            'type' => 'cash',
+            'currency' => 'EUR',
+        ]);
+        app(CreatePersonalSavingGoal::class)->execute($workspace, $owner, [
+            'name' => 'هدف موجود',
+            'financial_account_id' => $assigned->getKey(),
+            'target_amount' => '900.0000',
+        ]);
+
+        app(CurrentTenant::class)->set(null);
+        $provider = app(PersonalFinancePageReadToolProvider::class);
+        $context = [
+            'user' => $owner,
+            'conversation_scope' => 'private',
+        ];
+
+        $budgetRead = $provider->preview('personal.finance.budgets.read', [], $context);
+        $this->assertSame('budgets', $budgetRead['resource']);
+        $this->assertNotEmpty($budgetRead['available_categories']);
+        $this->assertContains('IRR', $budgetRead['currencies']);
+        $this->assertContains('USD', $budgetRead['currencies']);
+        $this->assertContains(
+            (int) $budgetRead['available_categories'][0]['selector_id'],
+            array_column($budgetRead['available_categories'], 'selector_id'),
+        );
+
+        $goalRead = $provider->preview('personal.finance.goals.read', [], $context);
+        $this->assertSame('saving_goals', $goalRead['resource']);
+        $this->assertNotEmpty($goalRead['available_accounts']);
+        $availableIds = array_column($goalRead['available_accounts'], 'selector_id');
+        $this->assertContains((int) $available->getKey(), $availableIds);
+        $this->assertNotContains((int) $assigned->getKey(), $availableIds);
+
+        $encoded = json_encode([
+            'budgets' => $budgetRead,
+            'goals' => $goalRead,
+        ], JSON_THROW_ON_ERROR | JSON_UNESCAPED_UNICODE);
+        foreach ([
+            'tenant_id',
+            'workspace_id',
+            'financial_account_id',
+            'institution_name',
+            'reference_hint',
+            'created_by',
+        ] as $forbiddenField) {
+            $this->assertStringNotContainsString($forbiddenField, $encoded);
+        }
+
+        $this->assertNull(app(CurrentTenant::class)->id());
+        $this->assertNull(app(CurrentWorkspace::class)->id());
     }
 
     public function test_calendar_read_is_not_offered_in_workspace_or_foreign_owner_context(): void
