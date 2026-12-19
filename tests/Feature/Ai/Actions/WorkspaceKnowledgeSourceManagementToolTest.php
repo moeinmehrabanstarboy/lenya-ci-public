@@ -6,7 +6,6 @@ use App\Ai\Actions\ActionLifecycleService;
 use App\Ai\Actions\ActionsContextFactory;
 use App\Ai\Actions\ActionsServiceProvider;
 use App\Ai\Actions\Providers\WorkspaceKnowledgeSourceManagementToolProvider;
-use App\Ai\Actions\Providers\WorkspaceKnowledgeSourceManagementToolProvider;
 use App\Ai\Actions\ToolRegistry;
 use App\Ai\Knowledge\KnowledgeSourceManager;
 use App\Ai\Knowledge\Models\AiKnowledgeChunk;
