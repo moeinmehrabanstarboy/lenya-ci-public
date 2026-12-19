@@ -1775,3 +1775,15 @@
 - The one-use formatter workflow was removed in the cleanup commit; it did not alter development or main. The new cleaned feature SHA needs its own full push CI before any frontend contracts, TypeScript or build checks are claimed passed.
 - Local Windows/WAMP, browser/WebGL, microphone permission and visual acceptance remain outstanding.
 - Next: check exact-head validation from the cleanup commit; address only evidence-backed failures, then resume Visi expression integration through the existing server-authorized read-only tool provider pipeline. No PR or merge is authorized; development and main stay untouched.
+
+## Flame Living Avatar — model expression pipeline and launcher completion — 2026-12-19
+
+- Starting verified refs: feature 7b1c58337f88f56c59e2b16bbc0f1117b576058d; development=5025b7206f11cd52b054680de421aea2e1bd0200; main=0339f608ea3055254128e7008210a1311838a14d. Work remains exclusively on feature/flame-living-avatar-visi.
+- Registered the Visi expression tool flame.express through the existing trusted server-side AI tool-provider system. Its schema restricts axes to [-1,1], hold to [0.3,60], and gesture to Visi's allowlist; it is read-only, needs no business-action approval, has no write operation and cannot set business success/failure.
+- The Orchestrator executes the expression provider only via its existing read-only preview path and duplicate/turn limits. A dedicated flame.expression event is revalidated by ChatGateway and sent through SSE. No expression is stored in message metadata.
+- The bootstrap stream contract and PHPUnit tests now cover provider registration, bounded schema, safe normalization, SSE delivery, and the guarantee that expression does not produce an action preview.
+- Frontend SSE handling normalizes the allowlisted expression into transient assistant-message state. Both the global launcher and /ai page now use Visi as the primary Flame avatar. The original Canvas component remains only as the graceful fallback. The page and launcher clear stale expression state when put to sleep.
+- Expanded light/dark Visi palettes to all documented feelings. Updated frontend contracts so the launcher must no longer render Canvas directly.
+- Files changed include the new app/Ai/Flame provider/service, AI provider registration, Orchestrator, ChatGateway, bootstrap controller, launcher/panel/chat/avatar/page components, AI chat hook/types, and unit/feature/frontend contract tests. Full paths and ownership are recorded in docs/checkpoints/FLAME_LIVING_AVATAR.md.
+- This code slice has not yet been validated by exact-head CI. Re-run changed-file Oxfmt as required, then verify PHP static checks, full SQLite suite, frontend contracts, TypeScript/build, security audit and MySQL 8.4 on the exact formatted SHA. Do not copy earlier parent results onto this commit. Local Windows/WAMP/WebGL/microphone smoke test remains outstanding.
+- The prior checkpoint statement that model expressions awaited registration is superseded by this work. No PR or merge is authorized; keep development and main untouched.

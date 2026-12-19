@@ -3,6 +3,7 @@
 namespace App\Ai\Core\Orchestration;
 
 use App\Ai\Contracts\AiActionLifecycleProvider;
+use App\Ai\Flame\FlameExpressionToolProvider;
 use App\Ai\Core\Extensions\AiExtensionRegistry;
 use App\Ai\Core\Runtime\LocalModelRuntime;
 use App\Ai\Core\Runtime\RuntimeChunk;
@@ -224,6 +225,16 @@ class Orchestrator
 
                 $readPreview = $this->extensions->preview($toolKey, $toolCall->arguments, $trustedContext);
                 $result = $readPreview['result'] ?? null;
+
+                if ($toolKey === FlameExpressionToolProvider::TOOL_KEY) {
+                    $expression = is_array($result)
+                        ? ($result['expression'] ?? null)
+                        : null;
+
+                    if (is_array($expression)) {
+                        yield RuntimeChunk::event('flame.expression', $expression);
+                    }
+                }
                 $encodedResult = json_encode(
                     [
                         'tool_key' => $toolKey,

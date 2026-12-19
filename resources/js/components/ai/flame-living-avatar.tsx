@@ -8,6 +8,7 @@ import {
 } from 'react';
 import { Settings2 } from 'lucide-react';
 import type { VisiStore } from 'visi-react';
+import type { AiFlameExpression } from '@/lib/ai/types';
 
 import FlameAssistantVisual from './flame-assistant-visual';
 import {
@@ -39,6 +40,7 @@ type FlameLivingAvatarProps = {
     variant?: 'launcher' | 'hero';
     label?: string;
     audioLevel?: number;
+    expression?: AiFlameExpression | null;
     onFlameClick?: () => void;
     onMicrophoneClick?: () => void;
     stageButtonRef?: Ref<HTMLButtonElement>;
@@ -118,6 +120,7 @@ export default function FlameLivingAvatar({
     variant = 'launcher',
     label = 'شعله زنده دستیار هوشمند Lenya',
     audioLevel = 0,
+    expression = null,
     onFlameClick,
     onMicrophoneClick,
     stageButtonRef,
@@ -226,6 +229,11 @@ export default function FlameLivingAvatar({
         }
         controllerRef.current?.setStatus(active, status);
     }, [active, status, runtime, fallbackReason]);
+
+    useEffect(() => {
+        if (!active || !expression || fallbackReason) return;
+        controllerRef.current?.express(expression);
+    }, [active, expression, runtime, fallbackReason]);
 
     useEffect(() => {
         controllerRef.current?.setVoice(status, audioLevel, settings.voiceSync);

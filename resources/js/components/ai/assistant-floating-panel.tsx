@@ -5,7 +5,7 @@ import { X } from 'lucide-react';
 
 import AssistantChat from '@/components/ai/assistant-chat';
 import type { FlameAssistantStatus } from '@/components/ai/flame-assistant-visual';
-import type { AiExperienceMode } from '@/lib/ai/types';
+import type { AiExperienceMode, AiFlameExpression } from '@/lib/ai/types';
 
 import './assistant-floating-panel.css';
 
@@ -22,6 +22,7 @@ export default function AssistantFloatingPanel({
     onModeChange,
     onStatusChange,
     onAudioLevel,
+    onAssistantExpressionChange,
     launcher,
 }: {
     open: boolean;
@@ -30,6 +31,7 @@ export default function AssistantFloatingPanel({
     onModeChange: (mode: AiExperienceMode) => void;
     onStatusChange: (status: FlameAssistantStatus) => void;
     onAudioLevel: (level: number) => void;
+    onAssistantExpressionChange: (expression: AiFlameExpression | null) => void;
     launcher: ReactNode;
 }) {
     const dialogRef = useRef<HTMLDivElement>(null);
@@ -173,6 +175,7 @@ export default function AssistantFloatingPanel({
                         experienceMode={experienceMode}
                         onAssistantStatusChange={onStatusChange}
                         onAudioLevel={onAudioLevel}
+                        onAssistantExpressionChange={onAssistantExpressionChange}
                     />
                 </div>
             </section>

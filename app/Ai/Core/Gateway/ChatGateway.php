@@ -317,6 +317,49 @@ class ChatGateway
         $message->forceFill(['metadata' => $metadata])->save();
     }
 
+    /**
+     * @param array<string, mixed> $data
+     * @return array<string, int|float|string>|null
+     */
+    private function normalizeFlameExpression(array $data): ?array
+    {
+        $expression = [];
+
+        foreach (['pleasure', 'arousal', 'dominance'] as $axis) {
+            $value = $data[$axis] ?? null;
+
+            if (
+                (! is_int($value) && ! is_float($value))
+                || ! is_finite((float) $value)
+                || $value < -1
+                || $value > 1
+            ) {
+                return null;
+            }
+
+            $expression[$axis] = $value;
+        }
+
+        $hold = $data['hold'] ?? null;
+        if (is_int($hold) || is_float($hold)) {
+            if (is_finite((float) $hold)) {
+                $expression['hold'] = max(0.3, min(60, $hold));
+            }
+        }
+
+        $gestures = [
+            'up-nod', 'hard-nod', 'soft-nod', 'small-beat', 'eye-lead',
+            'body-lift', 'reverse', 'gap', 'hold', 'take', 'shake',
+            'tilt', 'look-away', 'glance', 'lean-in',
+        ];
+        $gesture = $data['gesture'] ?? null;
+        if (is_string($gesture) && in_array($gesture, $gestures, true)) {
+            $expression['gesture'] = $gesture;
+        }
+
+        return $expression;
+    }
+
     /** @return array<string, mixed> */
     private function publicMetadata(mixed $metadata): array
     {
@@ -418,6 +461,17 @@ class ChatGateway
                             $chunk->data,
                             ['request_id' => $requestId],
                         ));
+                    }
+
+                    if ($chunk->eventName === 'flame.expression') {
+                        $expression = $this->normalizeFlameExpression($chunk->data);
+
+                        if ($expression !== null) {
+                            SseEmitter::emit(
+                                'flame.expression',
+                                array_merge($expression, ['request_id' => $requestId]),
+                            );
+                        }
                     }
 
                     if ($chunk->eventName === 'navigation.target_ready') {

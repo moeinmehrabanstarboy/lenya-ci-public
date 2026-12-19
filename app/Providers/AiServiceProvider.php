@@ -3,6 +3,7 @@
 namespace App\Providers;
 
 use App\Ai\Actions\ActionsServiceProvider;
+use App\Ai\Flame\FlameServiceProvider;
 use App\Ai\Core\Orchestration\Orchestrator;
 use App\Ai\Core\Orchestration\PromptComposer;
 use App\Ai\Core\Runtime\LocalModelRouter;
@@ -20,6 +21,7 @@ class AiServiceProvider extends ServiceProvider
     /** @var array<int, class-string> */
     private const OPTIONAL_PROVIDERS = [
         ActionsServiceProvider::class,
+        FlameServiceProvider::class,
         KnowledgeServiceProvider::class,
         VoiceServiceProvider::class,
     ];

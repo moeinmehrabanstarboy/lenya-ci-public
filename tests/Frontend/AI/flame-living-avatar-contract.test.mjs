@@ -13,6 +13,11 @@ const panel = read('resources/js/components/ai/assistant-floating-panel.tsx');
 const chat = read('resources/js/components/ai/assistant-chat.tsx');
 const page = read('resources/js/components/ai/lenya-ai-experience.tsx');
 const message = read('resources/js/components/ai/assistant-message.tsx');
+const hook = read('resources/js/hooks/ai/use-ai-chat.ts');
+const backendProvider = read('app/Ai/Flame/FlameExpressionToolProvider.php');
+const orchestrator = read('app/Ai/Core/Orchestration/Orchestrator.php');
+const gateway = read('app/Ai/Core/Gateway/ChatGateway.php');
+const aiProvider = read('app/Providers/AiServiceProvider.php');
 const packageJson = JSON.parse(read('package.json'));
 const lock = JSON.parse(read('package-lock.json'));
 
@@ -43,6 +48,7 @@ void test('real assistant states map to the documented Visi activities and feeli
 
 void test('launcher and full AI page share the Visi avatar and retain the established chat pipeline', () => {
     assert.match(host, /<FlameLivingAvatar/);
+    assert.doesNotMatch(host, /FlameAssistantVisual/);
     assert.match(host, /audioLevel=\{audioLevel\}/);
     assert.match(panel, /onAudioLevel=\{onAudioLevel\}/);
     assert.match(chat, /onAudioLevel=\{onAudioLevel\}/);
@@ -90,4 +96,27 @@ void test('chat tool activity, playback, and outcomes are distinct visual states
     assert.match(message, /onPlaybackChange\?\.\(message\.id, true\)/);
     assert.match(message, /onPlaybackChange\?\.\(message\.id, false\)/);
     assert.match(message, /onEnded=\{stopOutputAudioAnalysis\}/);
+});
+
+void test('model expressions use a bounded server read-only tool and only affect the avatar face', () => {
+    assert.match(backendProvider, /TOOL_KEY = 'flame\.express'/);
+    assert.match(backendProvider, /'operation' => 'read'/);
+    assert.match(backendProvider, /'requires_approval' => false/);
+    assert.match(backendProvider, /max\(-1, min\(1, \$number\)\)/);
+    assert.match(aiProvider, /FlameServiceProvider::class/);
+    assert.match(orchestrator, /RuntimeChunk::event\('flame\.expression'/);
+    assert.match(gateway, /SseEmitter::emit\([\s\S]*?'flame\.expression'/);
+    assert.match(hook, /event\.type === 'flame\.expression'/);
+    assert.match(hook, /normalizeFlameExpression\(payload\)/);
+    assert.match(chat, /onAssistantExpressionChange/);
+    assert.match(panel, /onAssistantExpressionChange/);
+    assert.match(host, /expression=\{assistantExpression\}/);
+    assert.match(page, /expression=\{assistantExpression\}/);
+    assert.match(avatar, /controllerRef\.current\?\.express\(expression\)/);
+    assert.match(controller, /expressiveTool\.run\(input\)/);
+});
+
+void test('the bootstrap contract advertises the transient Flame expression stream event', () => {
+    const bootstrap = read('app/Http/Controllers/Ai/Core/AiBootstrapController.php');
+    assert.match(bootstrap, /'flame\.expression'/);
 });

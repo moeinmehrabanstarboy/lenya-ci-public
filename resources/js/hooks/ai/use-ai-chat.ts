@@ -9,6 +9,7 @@ import type {
     AiFormCatalogItem,
     AiFormDefinition,
     AiFormDraft,
+    AiFlameExpression,
     AiScope,
     AiStreamEvent,
     AiTimelineItem,
@@ -114,6 +115,66 @@ function normalizeCitations(value: unknown): AiCitation[] {
         const citation = normalizeCitation(item);
         return citation ? [citation] : [];
     });
+}
+
+const FLAME_GESTURES = new Set<NonNullable<AiFlameExpression['gesture']>>([
+    'up-nod',
+    'hard-nod',
+    'soft-nod',
+    'small-beat',
+    'eye-lead',
+    'body-lift',
+    'reverse',
+    'gap',
+    'hold',
+    'take',
+    'shake',
+    'tilt',
+    'look-away',
+    'glance',
+    'lean-in',
+]);
+
+function normalizeFlameExpression(value: unknown): AiFlameExpression | null {
+    if (!isRecord(value)) return null;
+
+    const axes = ['pleasure', 'arousal', 'dominance'] as const;
+    const values = axes.map((axis) => value[axis]);
+
+    if (
+        values.some(
+            (axis) =>
+                typeof axis !== 'number' ||
+                !Number.isFinite(axis) ||
+                axis < -1 ||
+                axis > 1,
+        )
+    ) {
+        return null;
+    }
+
+    const expression: AiFlameExpression = {
+        pleasure: values[0] as number,
+        arousal: values[1] as number,
+        dominance: values[2] as number,
+    };
+
+    if (typeof value.hold === 'number' && Number.isFinite(value.hold)) {
+        expression.hold = Math.min(60, Math.max(0.3, value.hold));
+    }
+
+    if (
+        typeof value.gesture === 'string' &&
+        FLAME_GESTURES.has(
+            value.gesture as NonNullable<AiFlameExpression['gesture']>,
+        )
+    ) {
+        expression.gesture = value.gesture as NonNullable<
+            AiFlameExpression['gesture']
+        >;
+    }
+
+    return expression;
 }
 
 function normalizeMessage(value: unknown): AiChatMessage | null {
@@ -770,6 +831,11 @@ export function useAiChat() {
                 } else if (event.type === 'navigation.target_ready') {
                     updated.navigationTargetId =
                         asString(payload.target_id) || undefined;
+                } else if (event.type === 'flame.expression') {
+                    const expression = normalizeFlameExpression(payload);
+                    if (expression) {
+                        updated.flameExpression = expression;
+                    }
                 } else if (event.type === 'extension.started') {
                     const item: AiTimelineItem = {
                         id: asString(payload.id, newId()),

@@ -44,7 +44,8 @@ void test('canvas animation releases browser resources and respects reduced moti
 });
 
 void test('only the AI launcher uses the flame; the launcher retains voice and keyboard access', () => {
-    assert.match(host, /FlameLivingAvatar/);
+    assert.match(host, /<FlameLivingAvatar/);
+    assert.doesNotMatch(host, /FlameAssistantVisual/);
     assert.doesNotMatch(host, /MessageCircle/);
     assert.match(host, /onFlameClick=\{toggleAssistant\}/);
     assert.ok(host.includes("'باز کردن دستیار هوشمند'"));

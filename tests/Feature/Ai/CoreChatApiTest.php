@@ -3,6 +3,7 @@
 namespace Tests\Feature\Ai;
 
 use App\Ai\Contracts\AiToolProvider;
+use App\Ai\Flame\FlameExpressionToolProvider;
 use App\Ai\Core\Gateway\ConversationRuntimeGate;
 use App\Ai\Core\Gateway\RequestCancellationRegistry;
 use App\Ai\Core\Gateway\RuntimeConcurrencyGate;
@@ -77,6 +78,10 @@ class CoreChatApiTest extends TestCase
 
         $this->assertGreaterThan(0, $response->json('data.capabilities.context_extensions'));
         $this->assertGreaterThan(0, $response->json('data.capabilities.tool_extensions'));
+        $this->assertContains(
+            'flame.expression',
+            $response->json('data.stream_events'),
+        );
     }
 
     public function test_runtime_health_is_ready_only_when_the_local_model_is_available(): void
@@ -180,6 +185,94 @@ class CoreChatApiTest extends TestCase
             'meter_key' => 'personal_flame_requests',
             'used_count' => 1,
         ]);
+    }
+
+
+    public function test_model_flame_expression_is_streamed_without_becoming_a_business_action(): void
+    {
+        $runtime = new class implements LocalModelRuntime
+        {
+            public int $calls = 0;
+
+            /** @var array<int, string> */
+            public array $toolNames = [];
+
+            public function stream(array $messages, array $options = []): iterable
+            {
+                $this->calls++;
+
+                if ($this->calls === 1) {
+                    $this->toolNames = array_values(array_filter(array_map(
+                        static fn (array $tool): mixed => $tool['function']['name'] ?? null,
+                        $options['tools'] ?? [],
+                    ), 'is_string'));
+
+                    yield RuntimeChunk::toolCall(
+                        FlameExpressionToolProvider::TOOL_KEY,
+                        [
+                            'pleasure' => 0.75,
+                            'arousal' => 0.4,
+                            'dominance' => -0.2,
+                            'hold' => 2,
+                            'gesture' => 'soft-nod',
+                        ],
+                    );
+
+                    return;
+                }
+
+                yield RuntimeChunk::text('پاسخ آماده است.');
+            }
+
+            public function health(): array
+            {
+                return ['status' => 'ready', 'driver' => 'test'];
+            }
+        };
+
+        $this->app->instance(LocalModelRuntime::class, $runtime);
+
+        $user = User::factory()->create();
+        $this->actingAs($user);
+
+        $conversation = AiConversation::query()->create([
+            'user_id' => $user->getKey(),
+            'scope' => 'private',
+        ]);
+
+        $response = $this->post(
+            '/api/ai/v1/conversations/'.$conversation->getKey().'/messages',
+            [
+                'content' => 'حس فاکی را هنگام پاسخ تغییر بده.',
+                'client_request_id' => (string) Str::uuid(),
+            ],
+            ['Accept' => 'text/event-stream'],
+        );
+        $stream = $response->streamedContent();
+
+        $response->assertOk();
+        $this->assertContains(FlameExpressionToolProvider::TOOL_KEY, $runtime->toolNames);
+        $this->assertSame(2, $runtime->calls);
+        $this->assertStringContainsString('event: flame.expression', $stream);
+        $this->assertStringContainsString('"pleasure":0.75', $stream);
+        $this->assertStringContainsString('"gesture":"soft-nod"', $stream);
+        $this->assertStringContainsString('event: message.completed', $stream);
+        $this->assertStringNotContainsString('event: action.preview_ready', $stream);
+        $this->assertDatabaseHas('ai_requests', [
+            'conversation_id' => $conversation->getKey(),
+            'status' => 'succeeded',
+        ]);
+
+        $assistantMessage = AiMessage::query()
+            ->where('conversation_id', $conversation->getKey())
+            ->where('role', 'assistant')
+            ->latest('id')
+            ->firstOrFail();
+
+        $metadata = is_array($assistantMessage->metadata)
+            ? $assistantMessage->metadata
+            : [];
+        $this->assertArrayNotHasKey('action_preview', $metadata);
     }
 
     public function test_read_only_tools_are_chained_across_business_domains_before_the_final_answer(): void

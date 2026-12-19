@@ -12,10 +12,9 @@ import {
 } from 'react';
 
 import AssistantFloatingPanel from '@/components/ai/assistant-floating-panel';
-import FlameAssistantVisual, {
-    type FlameAssistantStatus,
-} from '@/components/ai/flame-assistant-visual';
-import type { AiExperienceMode } from '@/lib/ai/types';
+import FlameLivingAvatar from '@/components/ai/flame-living-avatar';
+import type { FlameAssistantStatus } from '@/components/ai/flame-avatar-state';
+import type { AiExperienceMode, AiFlameExpression } from '@/lib/ai/types';
 
 export function AssistantShell({ children }: { children: ReactNode }) {
     return (
@@ -52,6 +51,8 @@ function AssistantLauncher() {
         useState<AiExperienceMode>('text');
     const [assistantStatus, setAssistantStatus] =
         useState<FlameAssistantStatus>('sleeping');
+    const [assistantExpression, setAssistantExpression] =
+        useState<AiFlameExpression | null>(null);
     const triggerRef = useRef<HTMLButtonElement>(null);
     const launcherRef = useRef<HTMLDivElement>(null);
     const dragRef = useRef<LauncherDragState | null>(null);
@@ -398,6 +399,7 @@ function AssistantLauncher() {
         setOpen(false);
         setAwake(false);
         setAssistantStatus('sleeping');
+        setAssistantExpression(null);
     }, []);
 
     const toggleAssistant = useCallback(() => {
@@ -451,12 +453,13 @@ function AssistantLauncher() {
             onClickCapture={handleLauncherClickCapture}
             onKeyDown={handleLauncherKeyDown}
         >
-            <FlameAssistantVisual
+            <FlameLivingAvatar
                 stageButtonRef={triggerRef}
                 active={awake}
                 showMicrophone={awake}
                 status={awake ? assistantStatus : 'sleeping'}
                 audioLevel={audioLevel}
+                expression={assistantExpression}
                 variant="launcher"
                 label={open ? 'بستن دستیار هوشمند' : 'باز کردن دستیار هوشمند'}
                 onFlameClick={toggleAssistant}
@@ -472,6 +475,7 @@ function AssistantLauncher() {
             experienceMode={experienceMode}
             onModeChange={setExperienceMode}
             onStatusChange={handleStatusChange}
+            onAssistantExpressionChange={setAssistantExpression}
             launcher={launcher}
         />
     );

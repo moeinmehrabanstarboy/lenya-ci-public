@@ -25,6 +25,7 @@ import { aiClient } from '@/lib/ai/client';
 import { normalizeNavigationTargets } from '@/lib/ai/navigation';
 import type {
     AiExperienceMode,
+    AiFlameExpression,
     AiNavigationTarget,
     AiScope,
 } from '@/lib/ai/types';
@@ -55,6 +56,7 @@ export default function AssistantChat({
     onAudioLevel,
     onAssistantTextChange,
     onAssistantStatusChange,
+    onAssistantExpressionChange,
     navigationSection = 'assistant',
     hideHeader = false,
 }: {
@@ -70,6 +72,7 @@ export default function AssistantChat({
     onAudioLevel?: (level: number) => void;
     onAssistantTextChange?: (text: string) => void;
     onAssistantStatusChange?: (status: FlameAssistantStatus) => void;
+    onAssistantExpressionChange?: (expression: AiFlameExpression | null) => void;
 }) {
     const chat = useAiChat();
     const { tenancy } = usePage<SharedProps>().props;
@@ -328,6 +331,16 @@ export default function AssistantChat({
     const latestAssistantMessage = [...chat.messages]
         .reverse()
         .find((message) => message.role === 'assistant');
+
+    useEffect(() => {
+        onAssistantExpressionChange?.(
+            latestAssistantMessage?.flameExpression ?? null,
+        );
+    }, [
+        latestAssistantMessage?.flameExpression,
+        latestAssistantMessage?.id,
+        onAssistantExpressionChange,
+    ]);
     const hasRunningTool = chat.messages.some((message) =>
         message.timeline?.some((item) => item.status === 'running'),
     );

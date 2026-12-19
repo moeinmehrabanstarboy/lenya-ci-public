@@ -17,7 +17,7 @@ import {
 import AssistantChat from '@/components/ai/assistant-chat';
 import FlameLivingAvatar from '@/components/ai/flame-living-avatar';
 import type { FlameAssistantStatus } from '@/components/ai/flame-avatar-state';
-import type { AiExperienceMode } from '@/lib/ai/types';
+import type { AiExperienceMode, AiFlameExpression } from '@/lib/ai/types';
 
 import './lenya-ai-experience.css';
 
@@ -51,6 +51,8 @@ export default function LenyaAiExperience() {
     const [flameAwake, setFlameAwake] = useState(false);
     const [assistantStatus, setAssistantStatus] =
         useState<FlameAssistantStatus>('ready');
+    const [assistantExpression, setAssistantExpression] =
+        useState<AiFlameExpression | null>(null);
     const [navigationSection, setNavigationSection] =
         useState<NavigationSection>('assistant');
     const [audioLevel, setAudioLevel] = useState(0);
@@ -187,9 +189,13 @@ export default function LenyaAiExperience() {
                             status={flameAwake ? assistantStatus : 'sleeping'}
                             variant="hero"
                             audioLevel={audioLevel}
-                            onFlameClick={() =>
-                                setFlameAwake((value) => !value)
-                            }
+                            expression={assistantExpression}
+                            onFlameClick={() => {
+                                if (flameAwake) {
+                                    setAssistantExpression(null);
+                                }
+                                setFlameAwake((value) => !value);
+                            }}
                             onMicrophoneClick={() => {
                                 setFlameAwake(true);
                                 setMode('voice-message');
@@ -262,6 +268,7 @@ export default function LenyaAiExperience() {
                             onAudioLevel={setAudioLevel}
                             onAssistantTextChange={setAssistantResponseText}
                             onAssistantStatusChange={setAssistantStatus}
+                            onAssistantExpressionChange={setAssistantExpression}
                         />
                     </aside>
                 </div>
