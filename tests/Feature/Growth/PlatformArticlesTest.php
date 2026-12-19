@@ -177,6 +177,49 @@ final class PlatformArticlesTest extends TestCase
         $this->delete('/admin/growth/media/'.$assetId)->assertConflict();
     }
 
+    public function test_draft_autosave_updates_content_without_creating_revisions_and_rejects_published_articles(): void
+    {
+        $admin = $this->admin();
+
+        $this->actingAs($admin)
+            ->post('/admin/growth/articles', $this->articlePayload([
+                'slug' => 'autosave-draft-guide',
+                'status' => 'draft',
+                'is_featured' => false,
+            ]))
+            ->assertRedirect();
+
+        $article = PlatformArticle::query()->where('slug', 'autosave-draft-guide')->firstOrFail();
+        $payload = $this->articlePayload([
+            'title' => 'عنوان ذخیره‌شده خودکار مقاله',
+            'slug' => 'autosave-draft-guide',
+            'excerpt' => 'خلاصه به‌روزشده برای ذخیره خودکار پیش‌نویس این مقاله.',
+            'body' => str_repeat('متن به‌روزشده برای آزمون ذخیره خودکار پیش‌نویس مقاله. ', 4),
+            'status' => 'draft',
+            'is_featured' => false,
+        ]);
+
+        $this->patchJson('/admin/growth/articles/'.$article->id.'/autosave', $payload)
+            ->assertOk()
+            ->assertJsonStructure(['article_id', 'saved_at']);
+
+        $article->refresh();
+        $this->assertSame('عنوان ذخیره‌شده خودکار مقاله', $article->title);
+        $this->assertSame('draft', $article->status);
+        $this->assertNull($article->published_at);
+        $this->assertSame(0, $article->revisions()->count());
+
+        $this->patch('/admin/growth/articles/'.$article->id.'/status', ['status' => 'published'])
+            ->assertRedirect();
+
+        $this->patchJson('/admin/growth/articles/'.$article->id.'/autosave', $payload)
+            ->assertStatus(409);
+
+        $article->refresh();
+        $this->assertSame('عنوان ذخیره‌شده خودکار مقاله', $article->title);
+        $this->assertSame('published', $article->status);
+    }
+
     public function test_inline_article_images_become_public_only_after_the_article_is_published(): void
     {
         Storage::fake('local');

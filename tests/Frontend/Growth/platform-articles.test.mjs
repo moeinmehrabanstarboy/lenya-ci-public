@@ -135,6 +135,21 @@ void test('editorial studio supports image paste/drop, media reuse, editorial re
     assert.ok(publicShow.includes('تصویر این مقاله در دسترس نیست.'));
 });
 
+void test('draft autosave is debounced, visible and restricted to existing drafts', () => {
+    const editor = read('resources/js/pages/admin/growth/articles/index.tsx');
+    const controller = read('app/Http/Controllers/Growth/PlatformArticleAdminController.php');
+    const routes = read('routes/growth.php');
+
+    assert.ok(editor.includes("'/autosave'"));
+    assert.ok(editor.includes('setTimeout(async () =>'));
+    assert.ok(editor.includes("form.data.status !== 'draft'"));
+    assert.ok(editor.includes('ذخیره خودکار'));
+    assert.ok(editor.includes('lastAutoSavedDraft.current = JSON.stringify(articleFormData)'));
+    assert.ok(controller.includes('function autosaveDraft'));
+    assert.ok(controller.includes("$lockedArticle->status === 'draft'"));
+    assert.ok(routes.includes("PlatformArticleAdminController::class, 'autosaveDraft'"));
+});
+
 void test('admin article navigation remains admin-only and sidebar hover does not trigger navigation loading', () => {
     const nav = read('resources/js/components/app-workspace-navigation.tsx');
     const appContent = read('resources/js/components/app-content.tsx');

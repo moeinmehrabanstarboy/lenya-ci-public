@@ -73,6 +73,7 @@ Route::prefix('admin/growth')
         Route::get('/articles/{article}/revisions', [PlatformArticleAdminController::class, 'revisions'])->whereNumber('article')->name('articles.revisions');
         Route::post('/articles/{article}/revisions/{revision}/restore', [PlatformArticleAdminController::class, 'restoreRevision'])->whereNumber('article')->whereNumber('revision')->middleware('throttle:10,1')->name('articles.revisions.restore');
         Route::post('/articles', [PlatformArticleAdminController::class, 'store'])->middleware('throttle:10,1')->name('articles.store');
+        Route::patch('/articles/{article}/autosave', [PlatformArticleAdminController::class, 'autosaveDraft'])->whereNumber('article')->middleware('throttle:60,1')->name('articles.autosave');
         Route::patch('/articles/{article}/status', [PlatformArticleAdminController::class, 'updateStatus'])->whereNumber('article')->middleware('throttle:20,1')->name('articles.status');
         Route::patch('/articles/{article}', [PlatformArticleAdminController::class, 'update'])->whereNumber('article')->middleware('throttle:10,1')->name('articles.update');
 

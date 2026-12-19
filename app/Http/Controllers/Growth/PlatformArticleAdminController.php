@@ -197,6 +197,31 @@ final class PlatformArticleAdminController extends Controller
         return to_route('admin.growth.articles.index')->with('success', 'تغییرات مقاله ذخیره شد.');
     }
 
+    public function autosaveDraft(Request $request, PlatformArticle $article): JsonResponse
+    {
+        abort_unless(Schema::hasTable('platform_articles'), 503);
+
+        $data = $this->validated($request);
+        abort_unless($data['status'] === 'draft', 422, 'Only draft articles can be autosaved.');
+        $this->assertValidCoverMedia($data['cover_media_asset_id'] ?? null);
+
+        DB::transaction(function () use ($article, $data): void {
+            $lockedArticle = PlatformArticle::query()->lockForUpdate()->findOrFail($article->getKey());
+            abort_unless($lockedArticle->status === 'draft', 409, 'This article is no longer a draft.');
+
+            $lockedArticle->fill($this->articleAttributes($data, $lockedArticle));
+            $lockedArticle->status = 'draft';
+            $lockedArticle->published_at = null;
+            $lockedArticle->scheduled_at = null;
+            $lockedArticle->save();
+        }, 3);
+
+        return response()->json([
+            'article_id' => $article->getKey(),
+            'saved_at' => now()->toIso8601String(),
+        ]);
+    }
+
     public function updateStatus(Request $request, PlatformArticle $article): RedirectResponse
     {
         abort_unless(Schema::hasTable('platform_articles'), 503);

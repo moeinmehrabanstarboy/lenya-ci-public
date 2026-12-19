@@ -30,7 +30,7 @@ import {
     Bold,
     type LucideIcon,
 } from 'lucide-react';
-import { useRef, useState, type FormEvent } from 'react';
+import { useEffect, useRef, useState, type FormEvent } from 'react';
 
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
@@ -292,14 +292,79 @@ export default function AdminArticlesIndex({
     const [mediaQuery, setMediaQuery] = useState('');
     const [articleSearch, setArticleSearch] = useState(filters.search);
     const [articleStatus, setArticleStatus] = useState(filters.status);
+    const [autoSaveState, setAutoSaveState] = useState<'idle' | 'saving' | 'saved' | 'error'>('idle');
+    const [lastAutoSavedAt, setLastAutoSavedAt] = useState<string | null>(null);
+    const lastAutoSavedDraft = useRef<string | null>(null);
     const bodyRef = useRef<HTMLTextAreaElement>(null);
     const coverInputRef = useRef<HTMLInputElement>(null);
     const inlineImageInputRef = useRef<HTMLInputElement>(null);
+
+    useEffect(() => {
+        if (!editingId || form.data.status !== 'draft' || form.processing || isUploading) {
+            return;
+        }
+
+        const snapshot = JSON.stringify(form.data);
+        if (lastAutoSavedDraft.current === snapshot) return;
+
+        const readyToSave = form.data.title.trim().length >= 4
+            && form.data.excerpt.trim().length >= 20
+            && form.data.body.trim().length >= 60
+            && form.data.category.trim().length > 0;
+        if (!readyToSave) return;
+
+        const controller = new AbortController();
+        const timeout = window.setTimeout(async () => {
+            setAutoSaveState('saving');
+            try {
+                const csrf = document.querySelector<HTMLMetaElement>('meta[name="csrf-token"]')?.content ?? '';
+                const response = await fetch('/admin/growth/articles/' + editingId + '/autosave', {
+                    method: 'PATCH',
+                    credentials: 'same-origin',
+                    signal: controller.signal,
+                    headers: {
+                        Accept: 'application/json',
+                        'Content-Type': 'application/json',
+                        'X-Requested-With': 'XMLHttpRequest',
+                        'X-CSRF-TOKEN': csrf,
+                    },
+                    body: snapshot,
+                });
+                const result = await response.json() as {
+                    saved_at?: string;
+                    message?: string;
+                    errors?: Record<string, string[]>;
+                };
+                if (!response.ok) {
+                    throw new Error(
+                        Object.values(result.errors ?? {}).flat()[0]
+                        || result.message
+                        || 'ذخیره خودکار پیش‌نویس انجام نشد.',
+                    );
+                }
+                lastAutoSavedDraft.current = snapshot;
+                setLastAutoSavedAt(result.saved_at ?? null);
+                setAutoSaveState('saved');
+            } catch (error) {
+                if (controller.signal.aborted) return;
+                setAutoSaveState('error');
+                setUploadError(error instanceof Error ? error.message : 'ذخیره خودکار پیش‌نویس ناموفق بود.');
+            }
+        }, 1600);
+
+        return () => {
+            window.clearTimeout(timeout);
+            controller.abort();
+        };
+    }, [editingId, form.data, form.processing, isUploading]);
 
     function resetEditor() {
         setEditingId(null);
         setExistingCoverUrl(null);
         setUploadError(null);
+        lastAutoSavedDraft.current = null;
+        setAutoSaveState('idle');
+        setLastAutoSavedAt(null);
         form.reset();
         form.clearErrors();
     }
@@ -325,7 +390,7 @@ export default function AdminArticlesIndex({
     function editArticle(article: Article) {
         setEditingId(article.id);
         setExistingCoverUrl(article.cover_image_url);
-        form.setData({
+        const articleFormData: ArticleFormData = {
             title: article.title,
             slug: article.slug,
             excerpt: article.excerpt,
@@ -333,8 +398,7 @@ export default function AdminArticlesIndex({
             category: article.category,
             tags: (article.tags ?? []).join(', '),
             cover_media_asset_id: article.cover_media_asset_id,
-            cover_alt_text:
-                article.cover_alt_text ?? article.cover_image_alt ?? '',
+            cover_alt_text: article.cover_alt_text ?? article.cover_image_alt ?? '',
             cover_caption: article.cover_caption ?? '',
             remove_cover_image: false,
             seo_title: article.seo_title ?? '',
@@ -344,10 +408,12 @@ export default function AdminArticlesIndex({
             canonical_url: article.canonical_url ?? '',
             is_featured: article.is_featured,
             status: article.status,
-            scheduled_at: article.scheduled_at
-                ? toLocalDateTimeInput(article.scheduled_at)
-                : '',
-        });
+            scheduled_at: article.scheduled_at ? toLocalDateTimeInput(article.scheduled_at) : '',
+        };
+        lastAutoSavedDraft.current = JSON.stringify(articleFormData);
+        setAutoSaveState(article.status === 'draft' ? 'saved' : 'idle');
+        setLastAutoSavedAt(article.updated_at);
+        form.setData(articleFormData);
         form.clearErrors();
         window.scrollTo({ top: 0, behavior: 'smooth' });
     }
@@ -783,6 +849,14 @@ export default function AdminArticlesIndex({
                                         ? 'در حال ویرایش'
                                         : 'ویرایشگر مقاله'}
                                 </span>
+                                {editingId && form.data.status === 'draft' && (
+                                    <span role="status" className="text-xs text-muted-foreground">
+                                        {autoSaveState === 'saving' ? 'در حال ذخیره خودکار…' : autoSaveState === 'saved' ? 'پیش‌نویس ذخیره شد' : autoSaveState === 'error' ? 'ذخیره خودکار ناموفق' : 'ذخیره خودکار فعال'}
+                                        {lastAutoSavedAt && autoSaveState === 'saved' && (
+                                            <span className="mr-1 tabular-nums">· {new Date(lastAutoSavedAt).toLocaleTimeString('fa-IR', { hour: '2-digit', minute: '2-digit' })}</span>
+                                        )}
+                                    </span>
+                                )}
                             </div>
                         </CardHeader>
                         <CardContent className="p-4 sm:p-6">
