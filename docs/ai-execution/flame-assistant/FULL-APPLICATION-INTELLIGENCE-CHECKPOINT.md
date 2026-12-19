@@ -2302,3 +2302,12 @@ Each action uses strict input schemas, requires expected revision and reason, pr
 - Live Qwen, authenticated staging, browser/API and Persian Piper/Faster-Whisper workflows were skipped by current secret/trigger gates; no live inference or voice acceptance is claimed. Local Windows/WAMP acceptance remains outstanding.
 - Source inventory: 216 keys / 30 providers (90 reads, 124 approval-gated writes, one form-draft helper, one navigation helper); runtime limit stays 192 definitions / 192,000 bytes.
 - `development` and `main` untouched; PR #166 open/Draft/unmerged. Do not merge or rebase.
+
+## Personal Finance custom category creation — 2026-12-19
+
+- Added `personal.finance.category.create` as an owner-only private action. Input is limited to income/expense type and a 1–120 character name; safe icon/color defaults are supplied by the existing domain service.
+- Preview checks exact private Tenant/Workspace scope and case-insensitive duplicates. Execution uses `CreateFinancialCategory`, which rechecks owner/workspace-wide finance permissions, locks the workspace, synchronizes the chart of accounts and records the existing audit event. Explicit approval is mandatory.
+- Regression covers tool discovery, no category creation while pending, approved creation, duplicate rejection and unchanged ledger count.
+- Inventory becomes 217 unique keys / 30 providers: 90 read-only, 125 approval-gated writes, one form-draft and one navigation helper. Runtime cap stays 192 definitions / 192,000 bytes.
+- Exact-head CI for this new operation is pending. Previous 572c26d baseline: SQLite suite 1,435 tests / 13,795 assertions / 13 skipped, Pint/static, OpenAPI, frontend contract/build and Loyalty passed; security audit passed. MySQL 8.4 had migrations passed and Laravel suite still running at last poll.
+- `development` and `main` untouched; PR #166 open/Draft/unmerged. Do not merge or rebase.

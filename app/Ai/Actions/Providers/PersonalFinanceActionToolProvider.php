@@ -12,6 +12,7 @@ use App\Models\Tenant;
 use App\Models\User;
 use App\Models\Workspace;
 use App\Services\Financial\CreateFinancialBudget;
+use App\Services\Financial\CreateFinancialCategory;
 use App\Services\Financial\CreatePersonalSavingGoal;
 use App\Services\Financial\PersonalFinanceRecurringService;
 use App\Services\Financial\SetFinancialBudgetStatus;
@@ -24,10 +25,13 @@ use DateTimeZone;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Database\Eloquent\ModelNotFoundException;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
 
 final class PersonalFinanceActionToolProvider implements ExecutableAiToolProvider
 {
+    private const CATEGORY_CREATE = 'personal.finance.category.create';
+
     private const BUDGET_CREATE = 'personal.finance.budget.create';
 
     private const GOAL_CREATE = 'personal.finance.goal.create';
@@ -46,6 +50,7 @@ final class PersonalFinanceActionToolProvider implements ExecutableAiToolProvide
     public function __construct(
         private readonly ConversationAccess $conversations,
         private readonly CreateFinancialBudget $createBudget,
+        private readonly CreateFinancialCategory $createCategory,
         private readonly CreatePersonalSavingGoal $createGoal,
         private readonly SetFinancialBudgetStatus $setBudgetStatus,
         private readonly SetPersonalSavingGoalStatus $setGoalStatus,
@@ -88,6 +93,7 @@ final class PersonalFinanceActionToolProvider implements ExecutableAiToolProvide
         [$actor, $tenant, $workspace] = $this->privateActionScope($trustedContext);
 
         return match ($toolKey) {
+            self::CATEGORY_CREATE => $this->previewCategoryCreate($tenant, $workspace, $arguments),
             self::BUDGET_CREATE => $this->previewBudgetCreate($tenant, $workspace, $arguments),
             self::GOAL_CREATE => $this->previewGoalCreate($tenant, $workspace, $arguments),
             self::BUDGET_STATUS_UPDATE => $this->previewBudgetStatus($tenant, $workspace, $arguments),
@@ -109,6 +115,7 @@ final class PersonalFinanceActionToolProvider implements ExecutableAiToolProvide
         [$actor, $tenant, $workspace] = $this->privateActionScope($trustedContext);
 
         return match ($toolKey) {
+            self::CATEGORY_CREATE => $this->executeCategoryCreate($actor, $workspace, $arguments),
             self::BUDGET_CREATE => $this->executeBudgetCreate($actor, $tenant, $workspace, $arguments),
             self::GOAL_CREATE => $this->executeGoalCreate($actor, $tenant, $workspace, $arguments),
             self::BUDGET_STATUS_UPDATE => $this->executeBudgetStatus($actor, $tenant, $workspace, $arguments),
@@ -151,6 +158,31 @@ final class PersonalFinanceActionToolProvider implements ExecutableAiToolProvide
         ];
 
         return [
+            [
+                ...$common,
+                'key' => self::CATEGORY_CREATE,
+                'title' => 'ایجاد دسته‌بندی مالی شخصی',
+                'description' => 'Create one active custom income or expense category in the authenticated owner’s private Personal Finance workspace. Only category type and name are accepted; the server supplies safe default icon and color. The action validates workspace ownership and duplicates, previews the exact category and requires explicit owner approval. It creates category metadata only; it does not create transactions, post ledger entries, move funds, pay bills or change account balances.',
+                'input_schema' => [
+                    'type' => 'object',
+                    'additionalProperties' => false,
+                    'required' => ['category_type', 'name'],
+                    'properties' => [
+                        'category_type' => ['type' => 'string', 'enum' => ['income', 'expense']],
+                        'name' => ['type' => 'string', 'minLength' => 1, 'maxLength' => 120],
+                    ],
+                ],
+                'output_schema' => [
+                    'type' => 'object',
+                    'additionalProperties' => false,
+                    'required' => ['status', 'category_type', 'name'],
+                    'properties' => [
+                        'status' => ['type' => 'string', 'enum' => ['created']],
+                        'category_type' => ['type' => 'string', 'enum' => ['income', 'expense']],
+                        'name' => ['type' => 'string', 'maxLength' => 120],
+                    ],
+                ],
+            ],
             [
                 ...$common,
                 'key' => self::BUDGET_CREATE,
@@ -507,6 +539,40 @@ final class PersonalFinanceActionToolProvider implements ExecutableAiToolProvide
     /** @param array<string, mixed> $arguments
      * @return array<string, mixed>
      */
+    private function previewCategoryCreate(Tenant $tenant, Workspace $workspace, array $arguments): array
+    {
+        $type = $arguments['category_type'] ?? null;
+        if (! in_array($type, FinancialCategory::TYPES, true)) {
+            throw ValidationException::withMessages([
+                'category_type' => 'نوع دسته‌بندی باید درآمد یا هزینه باشد.',
+            ]);
+        }
+
+        $name = $this->requiredName($arguments['name'] ?? null, 'name');
+        $duplicate = FinancialCategory::query()
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('type', $type)
+            ->whereRaw('LOWER(name) = ?', [Str::lower($name)])
+            ->exists();
+
+        if ($duplicate) {
+            throw ValidationException::withMessages([
+                'name' => 'این دسته‌بندی با همین نوع از قبل وجود دارد.',
+            ]);
+        }
+
+        return [
+            'operation' => self::CATEGORY_CREATE,
+            'workspace_name' => mb_substr((string) $workspace->name, 0, 180, 'UTF-8'),
+            'subject_name' => mb_substr($name, 0, 180, 'UTF-8'),
+            'summary' => 'یک دسته‌بندی '.($type === 'income' ? 'درآمد' : 'هزینه').' با نام «'.$name.'» و با وضعیت فعال ایجاد می‌شود. هیچ تراکنش یا جابه‌جایی وجهی انجام نمی‌شود.',
+        ];
+    }
+
+    /** @param array<string, mixed> $arguments
+     * @return array<string, mixed>
+     */
     private function previewBudgetCreate(Tenant $tenant, Workspace $workspace, array $arguments): array
     {
         $name = $this->requiredName($arguments['name'] ?? null, 'name');
@@ -612,6 +678,25 @@ final class PersonalFinanceActionToolProvider implements ExecutableAiToolProvide
                 400,
                 'UTF-8',
             ),
+        ];
+    }
+
+    /** @param array<string, mixed> $arguments
+     * @return array<string, mixed>
+     */
+    private function executeCategoryCreate(User $actor, Workspace $workspace, array $arguments): array
+    {
+        $category = $this->createCategory->execute(
+            $workspace,
+            $actor,
+            (string) ($arguments['category_type'] ?? ''),
+            $this->requiredName($arguments['name'] ?? null, 'name'),
+        );
+
+        return [
+            'status' => 'created',
+            'category_type' => (string) $category->type,
+            'name' => mb_substr((string) $category->name, 0, 120, 'UTF-8'),
         ];
     }
 

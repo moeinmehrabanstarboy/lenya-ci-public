@@ -11,6 +11,7 @@ use App\Ai\Core\Extensions\AiExtensionRegistry;
 use App\Models\AiConversation;
 use App\Models\FinancialAccount;
 use App\Models\FinancialBudget;
+use App\Models\FinancialCategory;
 use App\Models\LedgerEntry;
 use App\Models\PersonalSavingGoal;
 use App\Models\Tenant;
@@ -153,6 +154,68 @@ final class PersonalFinanceActionLifecycleTest extends TestCase
             'name' => 'هدف پس‌انداز آزمایشی',
         ]);
         $this->assertSame($ledgerBefore, LedgerEntry::query()
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->count());
+    }
+
+    public function test_private_owner_can_create_personal_finance_category_only_after_approval(): void
+    {
+        [$owner, $tenant, $workspace, , $context] = $this->createPrivateOwnerContext();
+
+        $definitions = app(AiExtensionRegistry::class)->toolDefinitions($context);
+        $this->assertContains('personal.finance.category.create', array_column($definitions, 'key'));
+
+        $categoryCount = DB::table('financial_categories')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->count();
+        $ledgerCount = DB::table('ledger_entries')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->count();
+
+        $actions = app(ActionLifecycleService::class);
+        $preview = $actions->createForChat('personal.finance.category.create', [
+            'category_type' => 'expense',
+            'name' => 'هزینه‌های روزانه',
+        ], [...$context, 'request_id' => (string) Str::uuid()]);
+
+        $this->assertSame('pending_approval', $preview['status']);
+        $this->assertSame($categoryCount, DB::table('financial_categories')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->count());
+
+        $approval = $this->ownerActionContext($owner, $preview['id']);
+        $actions->approve($preview['id'], $preview['snapshot_hash'], $approval);
+        $completed = $actions->execute($preview['id'], $preview['snapshot_hash'], $approval);
+
+        $this->assertSame('completed', $completed->status);
+        $this->assertSame('created', $completed->result['status']);
+        $this->assertSame('expense', $completed->result['category_type']);
+        $this->assertSame('هزینه‌های روزانه', $completed->result['name']);
+        $this->assertDatabaseHas('financial_categories', [
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $workspace->getKey(),
+            'type' => 'expense',
+            'name' => 'هزینه‌های روزانه',
+            'is_active' => true,
+            'is_system' => false,
+        ]);
+
+        try {
+            $actions->createForChat('personal.finance.category.create', [
+                'category_type' => 'expense',
+                'name' => 'هزینه‌های روزانه',
+            ], [...$context, 'request_id' => (string) Str::uuid()]);
+
+            $this->fail('A duplicate personal finance category must be rejected during preview.');
+        } catch (ValidationException $exception) {
+            $this->assertArrayHasKey('name', $exception->errors());
+        }
+
+        $this->assertSame($ledgerCount, DB::table('ledger_entries')
             ->where('tenant_id', $tenant->getKey())
             ->where('workspace_id', $workspace->getKey())
             ->count());
