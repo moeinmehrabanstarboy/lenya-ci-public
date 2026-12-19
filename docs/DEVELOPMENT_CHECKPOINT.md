@@ -1541,3 +1541,21 @@
 - Feature tests now assert the 28 published public entries, metadata/related-link integrity, and that draft/private articles are excluded from both the public catalog and direct route access. These new assertions are pending exact-head CI.
 - CI on parent 9331653392fe287eb8f18e83632e4ce5610195b2 at last check: dependency security audit passed; quality/SQLite full suite and MySQL 8.4 workflow were still in progress. No final result is inferred from an in-progress workflow.
 - Mission branch remains independent; development and main were not updated by this feature work. main observed at 0339f608ea3055254128e7008210a1311838a14d. Development advanced independently from fork point 44e43624dd034ae3d1b177ea879fe334cc0083cb; no synchronization/rebase was attempted.
+
+
+
+## Lenya Docs — operational guide deepening and exact-head validation — 2026-12-19
+
+- Mission branch: `feature/lenya-docs-platform`.
+- Branch head after the guide expansion commit: `a5aa53a9c892f39203dfe115efd5adca0cb9bb46` (`docs: deepen operational and sensitive workflow guides`); parent: `274d84be541533c18b4f27cafbc2bfa40a5312d7`.
+- Base branch snapshot: `development=8eb3cfef1866c2359fdcf68231f7536e0c01b153`; mission fork point remains `44e43624dd034ae3d1b177ea879fe334cc0083cb`. Comparison is `feature/lenya-docs-platform` 18 commits ahead and 1 behind development. No rebase or synchronization was attempted.
+- `main=0339f608ea3055254128e7008210a1311838a14d`; no write, merge, PR or update was performed on main or development.
+- Expanded seven public Markdown guides: `ai-knowledge-and-actions.md`, `tax-invoices-and-cheques.md`, `api-and-data-exchange.md`, `payroll-and-workforce.md`, `hospitality-operations.md`, `gaming-center-operations.md` and `restaurant-operations.md`.
+- Verified details now explained include Flame action preview/snapshot/risk gating and server-confirmed approval/execution; branch-scoped specialist workflows; payroll rule drafts, time-entry approval, period/run lifecycle and ledger posting; hospitality reservation/cancellation/refund/check-in/check-out/Folio/housekeeping; gaming session start/end/bills/settlement/result correction; restaurant menu/recipe/order/kitchen/bill workflows; workspace-scoped API token scopes and one-time secrets; webhook HTTPS/allowlist/secret rotation/delivery/retry controls; tax profile drafts, internal review, Sandbox and the explicit current UI limitation that live external invoice send is not enabled.
+- Updated technical coverage, feature inventory, README and remaining-work documentation to reflect the expanded task guidance and remaining verification gaps.
+- Latest exact application/test candidate commit `274d84be541533c18b4f27cafbc2bfa40a5312d7` adds refreshed dashboard/activity frontend contracts and a Docs Markdown security test that exercises raw HTML and unsafe `javascript:` links. The subsequent `a5aa53a` commit changes only Markdown and technical documentation.
+- CI for exact test candidate `274d84b`: dependency security audit run `50487598512` completed successfully; SQLite full PHPUnit suite and SQLite purchase-receipt/workflow regression suites passed; SQLite migration rollback/reapply passed. The main tests job `50487598554` continued into frontend dependency installation and remaining static/type/frontend/build checks; these results were not yet available at checkpoint update.
+- MySQL 8.4 run `50487598438`: migrations passed; complete Laravel suite remained in progress at checkpoint update.
+- Docs browser/accessibility run `50487920746` targets exact latest docs commit `a5aa53a` and was in progress during dependency setup. An earlier Docs browser suite `50484919063` succeeded on the prior content candidate `01dcfa7fdf82b5ca4818046eaa8cf7d9b9b0e867`; the newer run must finish before the newest Markdown content is declared browser-verified.
+- No local WAMP build, local browser test or owner-side smoke test is claimed from this remote GitHub session.
+- Next: collect final results from runs `50487598554`, `50487598438` and `50487920746`; fix only concrete failures; update this checkpoint with completed results; continue remaining role/entitlement matrix, CRM evidence gap, manufacturing/project accounting guides and broken-link scan. Preserve feature-branch independence.

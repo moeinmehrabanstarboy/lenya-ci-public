@@ -1,13 +1,12 @@
 # Remaining work
 
-1. Compare every route, controller, frontend page and policy/middleware against the coverage table; document remaining specialist submodules individually.
-2. Confirm the full role, entitlement and per-plan limit matrix from authorization code and live application behavior.
-3. Complete the customer CRM experience guide after verifying whether activity timeline, follow-ups, segmentation and customer-level history are exposed in this release; do not infer them from the party directory.
-4. Add verified step-specific guides for restaurant reservations, kitchen transitions, billing, and inventory recipes; for hospitality cancellation/refunds and housekeeping; for gaming settlement and corrections.
-5. Expand manufacturing, payroll, project-accounting, tax, cheque and import/export guides with role-specific steps after live-browser review.
-6. Add verified screenshots and diagrams after visual QA, with no customer information in captured content.
-7. Add browser contracts for search (Persian, Arabic variants, mixed-language terms, empty results and URL restoration), article navigation, and code-copy interactions.
-8. Run PHP tests, frontend contracts, TypeScript, formatter, production build and browser accessibility checks on the latest feature head.
-9. Review public-route throttling, Markdown link handling and the public/private content boundary.
-10. Confirm CI on the latest feature head and record the actual results.
-11. Keep the feature branch independent until the repository owner explicitly authorizes integration.
+1. Complete the role, permission, entitlement and per-plan limit matrix from authorization code and live application behavior.
+2. Complete the customer CRM experience guide only after verifying whether activity timeline, follow-ups, segmentation and customer-level history are exposed in this release; do not infer them from the party directory.
+3. Expand manufacturing and project-accounting task guides with specific approval, costing, valuation and ledger workflows after route/controller/UI verification.
+4. Verify every import/export file format, schema rule, validation report and size limit before documenting exact values.
+5. Add approved screenshots and diagrams after visual QA, with customer information removed and no secrets in captured content.
+6. Finish latest-head CI checks: MySQL 8.4 complete suite, TypeScript, formatter, frontend contracts, production build and Docs browser accessibility run.
+7. Run a complete broken-link scan and confirm all TOC, previous/next, related-article and query-URL behavior.
+8. Review public-route throttling, Markdown link handling and the public/private content boundary.
+9. Complete owner-side local WAMP smoke testing; the remote GitHub session cannot claim it was performed.
+10. Keep the feature branch independent until the repository owner explicitly authorizes integration.

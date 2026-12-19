@@ -2,24 +2,31 @@
 
 ## Implemented in this platform slice
 
-- Public /docs and article routes.
-- Fourteen category groups and twenty-nine initial public articles.
+- Public `/docs` and `/docs/{slug}` routes.
+- Fourteen category groups and twenty-nine public articles.
 - Structured article metadata: slug, title, description, category, tags, publication/update dates, publication status and access scope.
 - File-backed Markdown with safe rendering and restricted public-catalog filtering.
 - Search over public article metadata and body text, with multi-term AND matching, weighted result ordering and original-text highlight ranges.
 - Persian/Arabic normalization and English matching.
-- Platform growth administration guide with explicit platform-admin-only scope and read-only marketing-agent limitations.
-- Keyboard search shortcuts and query URL.
-- Responsive sidebar, article TOC, previous/next and related links.
-- Landing-page links and technical references.
+- Keyboard search shortcuts, query URL, responsive category navigation and article TOC.
+- Previous/next links, related articles, code-copy controls and article feedback UI.
+- Landing-page links for desktop and mobile.
+
+## Task-level operational guidance added
+
+- Flame knowledge, memory, tool access and risk-aware action approval, including server-confirmed approval/execution and stronger approval for high, critical or unknown risk.
+- Restaurant menus, recipes, dining areas, reservations, waitlists, kitchen queue, bills and settlement.
+- Hospitality room/rate setup, availability, reservations, cancellation, deposit-refund, check-in/check-out, Folio and housekeeping.
+- Gaming stations, tariffs, time packages, reservations, waitlists, sessions, added services, bills, settlement and result correction.
+- Payroll personnel, contracts, rule-set drafts, time-entry approval, periods, calculation runs, payroll approval, ledger posting and slips.
+- Taxpayer profiles, internal review, Sandbox states, fiscal-memory/credential approval, internal snapshots, plus cheque settlement and reminders. Live external invoice submission is not presented as enabled by the current UI.
+- Workspace-scoped API tokens and scopes, one-time token display, webhook allowlists and secrets, delivery states/retries, and staged data import/export.
 
 ## Verification still required
 
-- Complete role and entitlement matrix for all route families.
-- Live-browser checks for desktop, tablet and mobile breakpoints.
-- RTL layout and dark/light mode visual review.
-- Keyboard-only navigation and screen-reader review.
-- Copy-button behavior in supported browsers.
-- Deep route coverage and broken-link scan.
-- PHP feature tests, frontend contracts, TypeScript, formatter and production build.
-- CI status for the latest pushed feature commit.
+- Complete role, permission and entitlement matrix for all route families.
+- Live-browser visual review for all specialist workflows and role variants.
+- RTL layout, dark/light theme, keyboard-only and screen-reader review across article and search interactions.
+- Copy-button behavior in supported browsers and an automated broken-link scan.
+- Exact-head TypeScript, formatter, frontend contracts, production build and MySQL 8.4 results.
+- Owner-side local WAMP smoke test; no local environment validation is claimed from this remote GitHub session.
