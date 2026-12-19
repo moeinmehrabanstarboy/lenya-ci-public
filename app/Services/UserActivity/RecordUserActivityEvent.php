@@ -4,8 +4,6 @@ namespace App\Services\UserActivity;
 
 use App\Models\User;
 use Carbon\CarbonImmutable;
-use DateTimeInterface;
-use DateTimeZone;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
 
@@ -31,7 +29,7 @@ final class RecordUserActivityEvent
         string $eventKey,
         string $subjectType,
         int $subjectId,
-        DateTimeInterface $occurredAt,
+        \DateTimeInterface $occurredAt,
     ): void {
         if (
             $sourceAuditEventId < 1
@@ -71,7 +69,7 @@ final class RecordUserActivityEvent
         $candidate = $timezone ?: (string) config('app.timezone', 'UTC');
 
         try {
-            return (new DateTimeZone($candidate))->getName();
+            return (new \DateTimeZone($candidate))->getName();
         } catch (\Exception) {
             return 'UTC';
         }

@@ -2,7 +2,6 @@
 
 namespace App\Services\UserActivity;
 
-use DateTimeImmutable;
 
 final class ActivityStreakCalculator
 {
@@ -23,7 +22,7 @@ final class ActivityStreakCalculator
         $previous = null;
 
         foreach ($dates as $date) {
-            $current = new DateTimeImmutable($date);
+            $current = new \DateTimeImmutable($date);
             $expected = $previous?->modify('+1 day')->format('Y-m-d');
 
             $run = $expected === $date ? $run + 1 : 1;
@@ -33,7 +32,7 @@ final class ActivityStreakCalculator
 
         $dateSet = array_fill_keys($dates, true);
         $cursor = isset($dateSet[$today])
-            ? new DateTimeImmutable($today)
+            ? new \DateTimeImmutable($today)
             : (new DateTimeImmutable($today))->modify('-1 day');
         $currentStreak = 0;
 

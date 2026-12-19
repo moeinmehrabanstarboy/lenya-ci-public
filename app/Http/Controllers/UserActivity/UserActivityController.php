@@ -6,7 +6,6 @@ use App\Http\Controllers\Controller;
 use App\Models\User;
 use App\Services\UserActivity\BuildUserActivityCalendar;
 use Carbon\CarbonImmutable;
-use DateTimeZone;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -108,7 +107,7 @@ final class UserActivityController extends Controller
         $candidate = $timezone ?: (string) config('app.timezone', 'UTC');
 
         try {
-            return (new DateTimeZone($candidate))->getName();
+            return (new \DateTimeZone($candidate))->getName();
         } catch (\Exception) {
             return 'UTC';
         }

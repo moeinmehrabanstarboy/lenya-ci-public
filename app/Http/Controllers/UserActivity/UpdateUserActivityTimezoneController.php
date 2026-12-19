@@ -4,7 +4,6 @@ namespace App\Http\Controllers\UserActivity;
 
 use App\Http\Controllers\Controller;
 use App\Models\User;
-use DateTimeZone;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Schema;
@@ -22,7 +21,7 @@ final class UpdateUserActivityTimezoneController extends Controller
         if (
             ! is_string($timezone)
             || strlen($timezone) > 64
-            || ! in_array($timezone, DateTimeZone::listIdentifiers(DateTimeZone::ALL_WITH_BC), true)
+            || ! in_array($timezone, \DateTimeZone::listIdentifiers(DateTimeZone::ALL_WITH_BC), true)
         ) {
             throw ValidationException::withMessages([
                 'timezone' => 'منطقه زمانی انتخاب‌شده معتبر نیست.',
