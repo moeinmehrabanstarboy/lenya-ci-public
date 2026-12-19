@@ -6,6 +6,7 @@ use App\Ai\Actions\ActionsServiceProvider;
 use App\Ai\Actions\Providers\PersonalFinancePageReadToolProvider;
 use App\Models\User;
 use App\Services\Financial\CreateFinancialAccount;
+use App\Services\Financial\EnsureDefaultFinancialCategories;
 use App\Services\Financial\CreatePersonalSavingGoal;
 use App\Services\Financial\CreateFinancialCategory;
 use App\Services\Financial\RecordFinancialTransaction;
