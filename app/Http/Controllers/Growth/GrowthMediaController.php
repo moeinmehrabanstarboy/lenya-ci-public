@@ -7,6 +7,7 @@ use App\Models\Growth\GrowthAuditLog;
 use App\Models\Growth\GrowthLandingPage;
 use App\Models\Growth\GrowthMediaAsset;
 use App\Models\PlatformArticle;
+use App\Services\Storage\ServerUploadQuota;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -19,7 +20,7 @@ use Throwable;
 
 class GrowthMediaController extends Controller
 {
-    public function index(): InertiaResponse
+    public function index(ServerUploadQuota $uploadQuota): InertiaResponse
     {
         return Inertia::render('admin/growth/media/index', [
             'assets' => GrowthMediaAsset::query()
@@ -41,10 +42,11 @@ class GrowthMediaController extends Controller
                         ? '/admin/growth/media/'.$asset->id.'/preview'
                         : null,
                 ]),
+            'storageQuota' => $uploadQuota->usage(),
         ]);
     }
 
-    public function store(Request $request): RedirectResponse
+    public function store(Request $request, ServerUploadQuota $uploadQuota): RedirectResponse
     {
         $validated = $request->validate([
             'file' => [
@@ -60,20 +62,36 @@ class GrowthMediaController extends Controller
         ]);
 
         $file = $validated['file'];
+        $fileSize = $file->getSize();
         $extension = strtolower((string) $file->guessExtension());
-        abort_unless(in_array($extension, ['jpg', 'jpeg', 'png', 'webp', 'pdf'], true), 422, 'Unsupported media extension.');
+        abort_unless(
+            $file->isValid()
+            && is_int($fileSize)
+            && $fileSize > 0
+            && in_array($extension, ['jpg', 'jpeg', 'png', 'webp', 'pdf'], true),
+            422,
+            'Unsupported or invalid media file.',
+        );
 
-        $path = $file->storeAs('growth/media', Str::uuid().'.'.$extension, 'local');
-        abort_unless(is_string($path) && str_starts_with($path, 'growth/media/'), 500, 'Media storage failed.');
+        $path = null;
 
         try {
-            DB::transaction(function () use ($request, $validated, $file, $path): void {
+            DB::transaction(function () use ($request, $validated, $file, $fileSize, $extension, $uploadQuota, &$path): void {
+                $uploadQuota->assertCanStore($fileSize);
+
+                $path = $file->storeAs('growth/media', Str::uuid().'.'.$extension, 'local');
+                abort_unless(
+                    is_string($path) && str_starts_with($path, 'growth/media/'),
+                    500,
+                    'Media storage failed.',
+                );
+
                 $asset = GrowthMediaAsset::query()->create([
                     'disk' => 'local',
                     'path' => $path,
                     'original_name' => mb_substr(basename($file->getClientOriginalName()), 0, 255),
                     'mime_type' => (string) $file->getMimeType(),
-                    'size_bytes' => (int) $file->getSize(),
+                    'size_bytes' => $fileSize,
                     'sha256' => hash_file('sha256', $file->getRealPath()),
                     'alt_text' => $validated['alt_text'] ?? null,
                     'caption' => $validated['caption'] ?? null,
@@ -95,9 +113,12 @@ class GrowthMediaController extends Controller
                     'ip_address' => $request->ip(),
                     'request_id' => $request->header('X-Request-Id'),
                 ]);
-            });
+            }, 3);
         } catch (Throwable $exception) {
-            Storage::disk('local')->delete($path);
+            if (is_string($path) && $path !== '') {
+                Storage::disk('local')->delete($path);
+            }
+
             throw $exception;
         }
 
@@ -304,37 +325,55 @@ class GrowthMediaController extends Controller
         return $response;
     }
 
-    public function destroy(Request $request, GrowthMediaAsset $asset): RedirectResponse
-    {
-        $isPublishedReference = $this->isPublishedReference($asset);
-        $isArticleReference = $this->isReferencedByAnyArticle($asset);
+    public function destroy(
+        Request $request,
+        GrowthMediaAsset $asset,
+        ServerUploadQuota $uploadQuota,
+    ): RedirectResponse {
+        $assetId = (int) $asset->getKey();
 
-        abort_if($isPublishedReference || $isArticleReference, 409, 'ابتدا رسانه را از محتوای مقاله‌ها یا صفحات منتشرشده جدا کنید.');
-        abort_unless($asset->disk === 'local' && str_starts_with($asset->path, 'growth/media/'), 404);
+        DB::transaction(function () use ($request, $assetId, $uploadQuota): void {
+            $uploadQuota->lockForMutation();
+            $lockedAsset = GrowthMediaAsset::query()->lockForUpdate()->findOrFail($assetId);
 
-        $before = [
-            'original_name' => $asset->original_name,
-            'sha256' => $asset->sha256,
-            'size_bytes' => $asset->size_bytes,
-        ];
+            $isPublishedReference = $this->isPublishedReference($lockedAsset);
+            $isArticleReference = $this->isReferencedByAnyArticle($lockedAsset);
+            abort_if(
+                $isPublishedReference || $isArticleReference,
+                409,
+                'ابتدا رسانه را از محتوای مقاله‌ها یا صفحات منتشرشده جدا کنید.',
+            );
+            abort_unless(
+                $lockedAsset->disk === 'local' && str_starts_with($lockedAsset->path, 'growth/media/'),
+                404,
+            );
 
-        if (Storage::disk('local')->exists($asset->path)) {
-            abort_unless(Storage::disk('local')->delete($asset->path), 500, 'Media file could not be deleted.');
-        }
+            $before = [
+                'original_name' => $lockedAsset->original_name,
+                'sha256' => $lockedAsset->sha256,
+                'size_bytes' => $lockedAsset->size_bytes,
+            ];
 
-        DB::transaction(function () use ($request, $asset, $before): void {
+            if (Storage::disk('local')->exists($lockedAsset->path)) {
+                abort_unless(
+                    Storage::disk('local')->delete($lockedAsset->path),
+                    500,
+                    'Media file could not be deleted.',
+                );
+            }
+
             GrowthAuditLog::query()->create([
                 'actor_id' => $request->user()->id,
                 'action' => 'media.asset_deleted',
                 'subject_type' => GrowthMediaAsset::class,
-                'subject_id' => $asset->id,
+                'subject_id' => $lockedAsset->id,
                 'before' => $before,
                 'ip_address' => $request->ip(),
                 'request_id' => $request->header('X-Request-Id'),
             ]);
 
-            $asset->delete();
-        });
+            $lockedAsset->delete();
+        }, 3);
 
         return back()->with('success', 'رسانه و فایل خصوصی آن حذف شد.');
     }

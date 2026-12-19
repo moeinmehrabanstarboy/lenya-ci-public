@@ -6,6 +6,7 @@ use App\Models\Growth\GrowthAuditLog;
 use App\Models\Growth\GrowthLandingPage;
 use App\Models\Growth\GrowthMediaAsset;
 use App\Models\PlatformArticle;
+use App\Services\Storage\ServerUploadQuota;
 use Illuminate\Console\Command;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
@@ -17,7 +18,7 @@ class PruneGrowthMediaAssets extends Command
 
     protected $description = 'Delete expired private Growth media assets and record the retention audit.';
 
-    public function handle(): int
+    public function handle(ServerUploadQuota $uploadQuota): int
     {
         $limit = max(1, min(500, (int) $this->option('limit')));
         $assetIds = GrowthMediaAsset::query()
@@ -30,7 +31,8 @@ class PruneGrowthMediaAssets extends Command
         $pruned = 0;
 
         foreach ($assetIds as $assetId) {
-            DB::transaction(function () use ($assetId, &$pruned): void {
+            DB::transaction(function () use ($assetId, &$pruned, $uploadQuota): void {
+                $uploadQuota->lockForMutation();
                 $asset = GrowthMediaAsset::query()->lockForUpdate()->find($assetId);
                 if (! $asset || $asset->retention_until === null || $asset->retention_until->isFuture()) {
                     return;

@@ -11,6 +11,7 @@ use App\Services\Financial\PostFinancialJournalEntry;
 use App\Services\Financial\RecordFinancialTransaction;
 use App\Services\Financial\ReverseFinancialTransaction;
 use App\Services\Subscriptions\EntitlementService;
+use App\Services\Storage\ServerUploadQuota;
 use App\Services\Workspaces\AutomaticBusinessResourceCodeGenerator;
 use App\Support\Financial\CurrencyPolicy;
 use App\Support\Operations\Decimal;
@@ -39,6 +40,7 @@ final class ProjectAccountingService
         private readonly ReverseFinancialTransaction $reversals,
         private readonly ChartOfAccounts $chart,
         private readonly AutomaticBusinessResourceCodeGenerator $resourceCodes,
+        private readonly ServerUploadQuota $uploadQuota,
     ) {}
 
     private function context(int $workspaceId, User $actor, bool $write = false, bool $finance = false): array
@@ -4239,6 +4241,8 @@ final class ProjectAccountingService
                     ->exists()) {
                     throw ValidationException::withMessages(['progress_report_id' => 'گزارش پیشرفت متعلق به همین پروژه نیست.']);
                 }
+
+                $this->uploadQuota->assertCanStore($fileSize);
 
                 $directory = 'tenants/'.$tenant->getKey().'/workspaces/'.$workspace->getKey().'/projects/'.$projectId;
                 $extension = strtolower((string) ($file->guessExtension() ?: 'bin'));
