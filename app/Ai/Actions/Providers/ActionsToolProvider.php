@@ -1162,7 +1162,7 @@ final class ActionsToolProvider implements ExecutableAiToolProvider
             [
                 'key' => 'store.dashboard.summary.read',
                 'version' => '1.0.0',
-                'description' => 'Read the Store dashboard summary by reusing the authorized SharedOperations dashboard data service. Returns bounded KPI counts, capabilities and recent sales/purchases/stock movement summaries. The product-catalog count is Workspace-wide as in the existing dashboard; warehouse, stock, order and movement counts follow the user's branch scope. Sales and purchase amounts, customer/supplier identities, payment data, actors and internal IDs are never returned.',
+                'description' => 'Read the Store dashboard summary by reusing the authorized SharedOperations dashboard data service. Returns bounded KPI counts, capabilities and recent sales/purchases/stock movement summaries. The product-catalog count is Workspace-wide as in the existing dashboard; warehouse, stock, order and movement counts follow the assigned branch scope. Sales and purchase amounts, customer/supplier identities, payment data, actors and internal IDs are never returned.',
                 'operation' => 'read',
                 'permissions' => ['store.view'],
                 'scope' => 'workspace',
@@ -1182,7 +1182,7 @@ final class ActionsToolProvider implements ExecutableAiToolProvider
             [
                 'key' => 'operations.dashboard.summary.read',
                 'version' => '1.0.0',
-                'description' => 'Read the Operations dashboard summary by reusing the authorized SharedOperations dashboard data service. Returns bounded KPI counts, capabilities and recent sales/purchases/stock movement summaries. The product-catalog count is Workspace-wide as in the existing dashboard; warehouse, stock, order and movement counts follow the user's branch scope. Sales and purchase amounts, customer/supplier identities, payment data, actors and internal IDs are never returned.',
+                'description' => 'Read the Operations dashboard summary by reusing the authorized SharedOperations dashboard data service. Returns bounded KPI counts, capabilities and recent sales/purchases/stock movement summaries. The product-catalog count is Workspace-wide as in the existing dashboard; warehouse, stock, order and movement counts follow the assigned branch scope. Sales and purchase amounts, customer/supplier identities, payment data, actors and internal IDs are never returned.',
                 'operation' => 'read',
                 'permissions' => ['operations.view'],
                 'scope' => 'workspace',
