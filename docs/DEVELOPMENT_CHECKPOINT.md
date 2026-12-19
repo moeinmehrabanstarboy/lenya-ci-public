@@ -1499,3 +1499,26 @@
 - Source validation evidence on the previous combined candidate: 1,391 SQLite PHPUnit tests, receipt integrity, workflow regression and SQLite migration rollback/reapply passed; MySQL 8.4 migrations and full Laravel suite passed; security audit passed. The combined static-quality stage exposed 15 Pint-only formatting issues across shared/new files. Those were corrected using the repository-pinned Pint on the feature candidate; the latest two-parent candidate requires its own CI result.
 - Current integration uses Development as the first parent and the Intelligence feature as the second parent. `main` remains untouched. The feature source is preserved.
 
+
+
+## Lenya Intelligence Platform — merge completed and post-merge verification — 2026-12-19
+
+- Pull request #170, `feat(intelligence): integrate Lenya Intelligence Platform`, was merged into `development` with a merge commit (not squash/rebase): `ee328bb1d67bb0df7780e4038e057f1760cfd883`.
+- Source branch retained for audit/recovery: `feature/lenya-intelligence-platform` at `e8a29d4a9daab93aae2d4f60d5912886fd0c727a`. PR #170 is closed and merged.
+- Final refs verified after merge: `development` = `ee328bb1d67bb0df7780e4038e057f1760cfd883`; `main` = `0339f608ea3055254128e7008210a1311838a14d`. Main was not modified. No force-push was used.
+- Exact feature-head validation before merge: SQLite/full test workflow `50488565417` succeeded (full PHPUnit, receipt integrity, workflow regression, migration rollback/reapply, static quality, OpenAPI lint, frontend contracts, Vite build and loyalty regression); Assistant3 Memory-RAG workflow `50488563410` succeeded (memory isolation, knowledge ingestion/retrieval/citations/expiry, navigation registry, pruning, PHP syntax/Pint and migration rollback/reapply).
+- Post-merge validation on the actual merge commit `ee328bb1d67bb0df7780e4038e057f1760cfd883`:
+  - Tests workflow `50489074516`: success. Full SQLite PHPUnit, receipt/workflow regressions, migration rollback/reapply, static quality, OpenAPI lint, frontend contracts, Vite build, loyalty regression, Assistant4 browser/axe, Persian Piper-to-Whisper round trip and live Qwen3.5 Persian inference/tool-call tests passed.
+  - MySQL 8.4 workflow `50489074564`: success. Migrations, complete Laravel test suite and migration rollback/reapply passed.
+  - Dependency security audit `50489074624`: success.
+  - Workspace/pricing browser QA `50489074621`: success.
+  - Settings RTL/responsive/accessibility browser QA `50489074678`: success.
+  - Real AI browser and approval lifecycle `50489074605`: success.
+  - AI document intelligence `50489074672`: success.
+  - Development frontend formatter runs `50489074524` and `50489074663`: success.
+  - Lenya Growth validation `50489074604`: success.
+- Formatting corrections were completed with repository-pinned Oxfmt and Pint. Both one-time helper workflows were removed before merge: `.github/workflows/lenya-intelligence-format-once.yml` and `.github/workflows/lenya-intelligence-pint-once.yml`. Neither is present in the merged PR tree.
+- The integration preserves the latest Development dashboard/profile, UserActivityCalendar, tenant storage quota, routes and associated tests alongside the intelligence platform. CSV export uses a native download link; settings contrast and browser fixture contracts were corrected.
+- No application follow-up is blocking the merge. The user-side WAMP/local smoke test is still a separate local verification and was not performed by this remote GitHub workflow.
+- Next action: keep `main` untouched; continue any further development from the now-updated `development` head and preserve this checkpoint.
+
