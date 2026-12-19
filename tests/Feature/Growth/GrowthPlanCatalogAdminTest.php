@@ -11,8 +11,6 @@ use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
 use Illuminate\Validation\ValidationException;
-use Illuminate\Database\QueryException;
-use Illuminate\Validation\ValidationException;
 use Tests\TestCase;
 
 class GrowthPlanCatalogAdminTest extends TestCase
