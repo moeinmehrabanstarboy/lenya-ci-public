@@ -154,3 +154,14 @@ Commit the prepared changes only to feature/flame-living-avatar-visi. Then fetch
 - The two failing test contracts are now corrected: the Flame test checks real error, tool, speech and success conditions; the navigation test accepts multiline JSX and is renamed to describe the shared shell/home-link invariant accurately. No runtime source behavior changes in this correction.
 - Previous TypeScript defect was fixed on ca38: launcher has its own output audio level state, passes the callback into AssistantFloatingPanel, and resets the level on close. It reuses the established AssistantMessage output analyser.
 - The above test-only correction is prepared on feature/flame-living-avatar-visi for the next exact-head commit. The tests workflow must rerun the complete contract command and build on that next SHA. Main/development remain untouched; development still has independent external commits. No rebase, merge or PR is authorized.
+
+## Exact frontend-contract correction and Oxfmt application — 2026-12-19
+
+- Exact HEAD 1dfc0a2c9584da33feef597575d9385d0e1aeae9 CI:
+  - Tests run 50530083089: full SQLite PHPUnit passed; purchase-receipt integrity passed; workflow regression passed; migration rollback/reapply passed; frontend dependency install and Wayfinder generation passed. Static quality then failed only at repository-pinned Oxfmt for tests/Frontend/AI/flame-assistant-contract.test.mjs. Pint and vp lint passed; OpenAPI lint, frontend contracts, TypeScript and build were skipped because the formatter step failed first.
+  - Security run 50530083140: passed Composer and npm dependency audits.
+  - MySQL 8.4 run 50530083091: completed successfully, including migrations, complete Laravel suite and rollback/reapply.
+- The two frontend contract failures observed in the prior ca38 run have been corrected in tests/Frontend/AI/flame-assistant-contract.test.mjs and tests/Frontend/SPA/navigation-contract.test.mjs. The subsequent 1dfc run did not reach those tests because Oxfmt stopped static quality first.
+- One-use Formatter workflow run 50530668606 completed successfully: npm ci and repository-pinned vp fmt/vp fmt --check passed on tests/Frontend/AI/flame-assistant-contract.test.mjs. It created formatting commit 1d1da01e13bbfa6ce4135cab8f12c9e4dd868eed, parent b0b53ec974dfa2ec7b0335c2ac54b93679fbe9bf.
+- The current cleanup commit removes the one-use formatter workflow. Standard CI on the cleaned formatted HEAD must re-run the full static quality/TypeScript, 498+ frontend contracts, OpenAPI lint and frontend build on that exact SHA.
+- No PR/merge/rebase/sync is authorized. development remains externally advanced at 509d29f64eb01c2ac112a4fc832494fa960ce25f; main remains 0339f608ea3055254128e7008210a1311838a14d. Local Windows/WAMP/WebGL/microphone/visual QA remains outstanding.

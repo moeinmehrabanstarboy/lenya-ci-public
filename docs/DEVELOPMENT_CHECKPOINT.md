@@ -1812,3 +1812,11 @@
 - Previous TypeScript failure in assistant-host was fixed in ca38 by adding launcher audioLevel state, passing onAudioLevel to the floating panel and clearing the level on close. It uses the pre-existing output analyser; no extra audio recorder/player was introduced.
 - Branch refs last checked: feature ca38bfefd74f4eed134894e3bbf8a2d56022542c; development 509d29f64eb01c2ac112a4fc832494fa960ce25f; main 0339f608ea3055254128e7008210a1311838a14d. Development has externally diverged since the original feature base; preserve both histories and do not rebase/synchronize.
 - Next: commit test-only fixes on the feature branch; rerun exact-head SQLite/Frontend Contract/Build, Security and MySQL as triggered. No PR or merge is authorized. Local WAMP/WebGL/microphone/visual QA remains outstanding.
+
+## Flame Living Avatar — final test-contract formatting and cleanup — 2026-12-19
+
+- Exact parent HEAD 1dfc0a2c9584da33feef597575d9385d0e1aeae9: SQLite full PHPUnit, receipt integrity, workflow regression and migration rollback/reapply all passed; frontend install and Wayfinder generation passed; Pint and vp lint passed. Static quality failed only on Oxfmt for tests/Frontend/AI/flame-assistant-contract.test.mjs; the remaining OpenAPI/frontend contracts/TS/build steps were skipped.
+- Security audit 50530083140 passed Composer and npm. MySQL 8.4 run 50530083091 completed successfully including full Laravel tests and rollback/reapply.
+- One-use feature formatter run 50530668606 successfully ran npm ci, pinned vp fmt and vp fmt --check on the single failing test file and committed the formatted result as 1d1da01e13bbfa6ce4135cab8f12c9e4dd868eed. The two stale frontend assertions had already been corrected in the previous commit. No production source changes occurred during this formatter step.
+- The temporary formatter workflow is removed in the cleanup commit; exact-head standard tests/security/MySQL will be checked again after cleanup. This will validate the updated 498-test frontend contract suite, OpenAPI, TypeScript and Vite build.
+- Branch policy unchanged: feature only; development=509d29f64eb01c2ac112a4fc832494fa960ce25f moved externally, main=0339f608ea3055254128e7008210a1311838a14d untouched. Do not rebase or merge. Local WAMP/WebGL/microphone testing remains outstanding.
