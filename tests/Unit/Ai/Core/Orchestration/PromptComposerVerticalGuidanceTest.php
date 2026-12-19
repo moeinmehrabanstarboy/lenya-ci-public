@@ -103,7 +103,8 @@ final class PromptComposerVerticalGuidanceTest extends TestCase
         self::assertStringContainsString('This report requires payroll.compensation.view, respects exact branch scope, and keeps each currency separate', $system);
         self::assertStringContainsString('projects.dashboard.summary.read', $system);
         self::assertStringContainsString('branch-scoped project status distribution, overdue/ending-soon counts', $system);
-        self::assertStringContainsString('The summary intentionally omits budget and payment amounts', $system);
+        self::assertStringContainsString('The dashboard adds a lifetime budget/posted-income/posted-expense/profit summary grouped by currency only when finance.view is separately authorized', $system);
+        self::assertStringContainsString('Without finance.view, financial_summary_by_currency is empty and no budget or transaction amount is returned', $system);
         self::assertStringContainsString('workspace.payroll.runs.read', $system);
         self::assertStringContainsString('optional gross, deductions, tax, insurance and net totals appear only when payroll.compensation.view is separately authorized', $system);
         self::assertStringContainsString('Keep every run/slip amount associated with its currency and never add unlike currencies', $system);

@@ -774,6 +774,119 @@ final class ProjectAccountingService
             ->all();
         $totalProgressReports = (clone $progressReports)->count();
 
+        $canViewFinance = $this->permissions->allows($membership->role, 'finance.view', $workspaceKey);
+        $financialSummaryByCurrency = [];
+        $financialSummaryTruncated = false;
+
+        if ($canViewFinance) {
+            $financial = [];
+
+            $budgetProjects = clone $projects;
+            $budgetProjects
+                ->select(['projects.id', 'projects.currency', 'projects.budget_amount'])
+                ->orderBy('projects.id')
+                ->chunk(500, static function ($rows) use (&$financial): void {
+                    foreach ($rows as $row) {
+                        $currency = strtoupper((string) $row->currency);
+                        if (preg_match('/^[A-Z]{3}$/', $currency) !== 1) {
+                            continue;
+                        }
+
+                        $financial[$currency] ??= [
+                            'currency' => $currency,
+                            'project_count' => 0,
+                            'budget_total' => '0.0000',
+                            'income_total' => '0.0000',
+                            'expense_total' => '0.0000',
+                            'profit_total' => '0.0000',
+                        ];
+                        $financial[$currency]['project_count']++;
+                        $financial[$currency]['budget_total'] = Decimal::add(
+                            $financial[$currency]['budget_total'],
+                            (string) ($row->budget_amount ?? '0.0000'),
+                        );
+                    }
+                });
+
+            $allocations = DB::table('project_accounting_ledger_allocations as allocations')
+                ->join('project_accounting_projects as projects', function ($join): void {
+                    $join->on('projects.id', '=', 'allocations.project_id')
+                        ->on('projects.tenant_id', '=', 'allocations.tenant_id')
+                        ->on('projects.workspace_id', '=', 'allocations.workspace_id');
+                })
+                ->leftJoin('project_accounting_ledger_allocations as reversed', function ($join): void {
+                    $join->on('reversed.id', '=', 'allocations.reverses_allocation_id')
+                        ->on('reversed.tenant_id', '=', 'allocations.tenant_id')
+                        ->on('reversed.workspace_id', '=', 'allocations.workspace_id');
+                })
+                ->join('ledger_entries as entries', function ($join): void {
+                    $join->on('entries.id', '=', 'allocations.ledger_entry_id')
+                        ->on('entries.tenant_id', '=', 'allocations.tenant_id')
+                        ->on('entries.workspace_id', '=', 'allocations.workspace_id');
+                })
+                ->where('allocations.tenant_id', $tenantId)
+                ->where('allocations.workspace_id', $workspaceKey)
+                ->select([
+                    'allocations.id',
+                    'allocations.allocation_type',
+                    'allocations.allocated_amount',
+                    'projects.currency',
+                    'reversed.allocation_type as reversed_type',
+                ]);
+            $applyBranchScope($allocations);
+
+            $allocations
+                ->orderBy('allocations.id')
+                ->chunk(500, static function ($rows) use (&$financial): void {
+                    foreach ($rows as $row) {
+                        $currency = strtoupper((string) $row->currency);
+                        if (preg_match('/^[A-Z]{3}$/', $currency) !== 1) {
+                            continue;
+                        }
+
+                        $type = (string) $row->allocation_type;
+                        if ($type === 'income') {
+                            $field = 'income_total';
+                            $amount = (string) $row->allocated_amount;
+                        } elseif ($type === 'expense') {
+                            $field = 'expense_total';
+                            $amount = (string) $row->allocated_amount;
+                        } elseif ($type === 'reversal' && $row->reversed_type === 'income') {
+                            $field = 'income_total';
+                            $amount = Decimal::multiply((string) $row->allocated_amount, '-1.0000');
+                        } elseif ($type === 'reversal' && $row->reversed_type === 'expense') {
+                            $field = 'expense_total';
+                            $amount = Decimal::multiply((string) $row->allocated_amount, '-1.0000');
+                        } else {
+                            continue;
+                        }
+
+                        $financial[$currency] ??= [
+                            'currency' => $currency,
+                            'project_count' => 0,
+                            'budget_total' => '0.0000',
+                            'income_total' => '0.0000',
+                            'expense_total' => '0.0000',
+                            'profit_total' => '0.0000',
+                        ];
+                        $financial[$currency][$field] = Decimal::add(
+                            $financial[$currency][$field],
+                            $amount,
+                        );
+                    }
+                });
+
+            foreach ($financial as &$totals) {
+                $negativeExpenses = Decimal::multiply($totals['expense_total'], '-1.0000');
+                $totals['profit_total'] = Decimal::add($totals['income_total'], $negativeExpenses);
+            }
+            unset($totals);
+
+            ksort($financial, SORT_STRING);
+            $financialSummaryTruncated = count($financial) > 20;
+            $financialSummaryByCurrency = array_slice(array_values($financial), 0, 20);
+        }
+
         return [
             'workspace_name' => (string) $workspace->name,
             'currency' => strtoupper((string) DB::table('organizations')
@@ -781,7 +894,9 @@ final class ProjectAccountingService
                 ->where('workspace_id', $workspaceKey)
                 ->value('currency')),
             'scope_note' => 'پروژه‌های دارای شعبه فقط در صورت دسترسی به همان شعبه شمرده می‌شوند؛ پروژه‌های بدون شعبه برای اعضای مجاز فضای کاری قابل مشاهده‌اند.',
-            'can_view_finance' => $this->permissions->allows($membership->role, 'finance.view', $workspaceKey),
+            'can_view_finance' => $canViewFinance,
+            'financial_summary_by_currency' => $financialSummaryByCurrency,
+            'financial_summary_truncated' => $financialSummaryTruncated,
             'metrics' => [
                 'total_projects' => $totalProjects,
                 'overdue_projects' => (int) $overdueProjects,

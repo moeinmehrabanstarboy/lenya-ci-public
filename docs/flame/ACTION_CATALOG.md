@@ -48,7 +48,7 @@ This catalog records the tool definitions found in the current provider source f
 | `workspace.audit.read` | خواندن | `members.view` | هر نقش دارای مجوز | workspace_audit | — | خیر |
 | `vertical.report.read` | خواندن | `workspace.view` | هر نقش دارای مجوز | operational_report | — | خیر |
 | `projects.list.read` | خواندن | `projects.view` | هر نقش دارای مجوز | business_operational | — | خیر |
-| `projects.dashboard.summary.read` | خواندن | `projects.view` | هر نقش دارای مجوز و محدوده شعب | business_operational | — | خیر |
+| `projects.dashboard.summary.read` | خواندن | `projects.view`؛ خلاصه مالی اختیاری فقط با `finance.view` | محدوده شعب مجاز | financial | — | خیر |
 | `projects.project.details.read` | خواندن | `projects.view` | هر نقش دارای مجوز | business_operational | — | خیر |
 | `data.exchange.status.read` | خواندن | `operations.view` | owner, admin, manager | business_operational | — | خیر |
 | `integrations.webhook.delivery.summary.read` | خواندن | `operations.view` | owner, admin, manager | business_operational | — | خیر |
@@ -772,3 +772,8 @@ The read-only tool `integrations.sms.delivery.summary.read` calls `SmsService::a
 - Supports grouping by workspace, branch or cost center over a maximum of 93 calendar days inclusive. Results include bounded currency-separated gross/deduction/tax/insurance/net amounts plus slip/employee counts; no employee rows, dimension IDs, full slip lines, correction reasons, snapshots or journal links are returned.
 - Regression coverage checks Decimal-safe addition, multi-currency separation, branch-only visibility and exclusion of internal identifiers.
 
+
+
+### Project portfolio dashboard financial gate
+
+`projects.dashboard.summary.read` always returns only branch-scoped operational metrics with `projects.view`. Its optional per-currency budget and posted income/expense/profit aggregates are calculated only after a separate `finance.view` check, use the same assigned-branch scope, and are omitted as an empty list for project-only readers. Currency buckets are never combined. No party names, contract terms, payment accounts, journal identifiers or internal IDs are emitted.

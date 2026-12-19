@@ -581,6 +581,16 @@ final class ProjectAccountingActionToolProviderTest extends TestCase
         $this->assertSame($workspace->name, $summary['workspace_name']);
         $this->assertSame($currency, $summary['currency']);
         $this->assertSame(2, $summary['metrics']['total_projects']);
+        $this->assertTrue($summary['can_view_finance']);
+        $this->assertSame([[
+            'currency' => $currency,
+            'project_count' => 2,
+            'budget_total' => '3000.0000',
+            'income_total' => '0.0000',
+            'expense_total' => '0.0000',
+            'profit_total' => '0.0000',
+        ]], $summary['financial_summary_by_currency']);
+        $this->assertFalse($summary['financial_summary_truncated']);
         $this->assertSame(1, $summary['metrics']['overdue_projects']);
         $this->assertSame(1, $summary['metrics']['ending_soon_projects']);
         $this->assertSame([['status' => 'active', 'total' => 2]], $summary['status_counts']);
@@ -608,14 +618,14 @@ final class ProjectAccountingActionToolProviderTest extends TestCase
         $projects->createProject($workspace->getKey(), $owner, [
             'title' => 'پروژه شعبه مجاز',
             'branch_id' => $allowedBranch->getKey(),
-            'budget_amount' => '0.0000',
+            'budget_amount' => '100.0000',
             'currency' => $currency,
             'idempotency_key' => 'project-dashboard-allowed-0001',
         ]);
         $projects->createProject($workspace->getKey(), $owner, [
             'title' => 'پروژه شعبه غیرمجاز',
             'branch_id' => $deniedBranch->getKey(),
-            'budget_amount' => '0.0000',
+            'budget_amount' => '900.0000',
             'currency' => $currency,
             'idempotency_key' => 'project-dashboard-denied-0001',
         ]);
@@ -658,9 +668,56 @@ final class ProjectAccountingActionToolProviderTest extends TestCase
         $this->assertSame(1, $summary['metrics']['total_projects']);
         $this->assertSame('پروژه شعبه مجاز', $summary['recent_projects'][0]['title']);
         $this->assertFalse($summary['can_view_finance']);
+        $this->assertSame([], $summary['financial_summary_by_currency']);
+        $this->assertFalse($summary['financial_summary_truncated']);
         $this->assertStringNotContainsString(
             'پروژه شعبه غیرمجاز',
             json_encode($summary, JSON_THROW_ON_ERROR | JSON_UNESCAPED_UNICODE),
+        );
+        $financeReader = User::factory()->create();
+        $financeRoleKey = 'project-dashboard-finance-reader-'.$financeReader->getKey();
+        DB::table('workspace_roles')->insert([
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $workspace->getKey(),
+            'role_key' => $financeRoleKey,
+            'name' => 'مشاهده‌گر مالی شعبه پروژه',
+            'permissions' => json_encode(['projects.view', 'finance.view'], JSON_THROW_ON_ERROR),
+            'created_by' => $owner->getKey(),
+            'created_at' => now(),
+            'updated_at' => now(),
+        ]);
+        $tenant->users()->attach($financeReader->getKey(), ['role' => 'member']);
+        $workspace->users()->attach($financeReader->getKey(), [
+            'tenant_id' => $tenant->getKey(),
+            'role' => $financeRoleKey,
+            'status' => 'active',
+        ]);
+        DB::table('branch_memberships')->insert([
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $workspace->getKey(),
+            'branch_id' => $allowedBranch->getKey(),
+            'user_id' => $financeReader->getKey(),
+            'role' => 'employee',
+            'status' => 'active',
+            'is_default' => true,
+            'created_at' => now(),
+            'updated_at' => now(),
+        ]);
+
+        $financeContext = [...$ownerContext, 'user' => $financeReader];
+        $financeSummary = app(ToolRegistry::class)->preview(
+            'projects.dashboard.summary.read',
+            [],
+            $financeContext,
+        );
+
+        $this->assertTrue($financeSummary['can_view_finance']);
+        $this->assertSame(1, count($financeSummary['financial_summary_by_currency']));
+        $this->assertSame('100.0000', $financeSummary['financial_summary_by_currency'][0]['budget_total']);
+        $this->assertSame(1, $financeSummary['financial_summary_by_currency'][0]['project_count']);
+        $this->assertStringNotContainsString(
+            '900.0000',
+            json_encode($financeSummary, JSON_THROW_ON_ERROR | JSON_UNESCAPED_UNICODE),
         );
     }
 
