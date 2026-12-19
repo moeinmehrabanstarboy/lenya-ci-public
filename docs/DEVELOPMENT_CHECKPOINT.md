@@ -1826,3 +1826,14 @@
 - Pinned Oxfmt workflow run 50530668606 passed and committed `1d1da01e13bbfa6ce4135cab8f12c9e4dd868eed`. The one-use workflow was removed in cleanup commit `1fb93720c687ae276ca64e822423fd750f36b34e`. Since this cleanup changed docs/workflow only, path-filtered standard CI did not trigger.
 - Added an explicit frontend contract assertion that the global launcher resets its output audio level on close. This checks an actual state cleanup invariant and will trigger the standard `tests`/security/MySQL workflows on the next feature commit.
 - Refs before the next test-trigger commit: feature=1fb93720c687ae276ca64e822423fd750f36b34e, development=509d29f64eb01c2ac112a4fc832494fa960ce25f, main=0339f608ea3055254128e7008210a1311838a14d. No writes to development or main; no rebase/merge.
+
+## Flame Living Avatar — exact CI complete and local validation handoff — 2026-12-19
+
+- Exact source/test SHA validated: `996e781897b473bfad229214d7c6768007a24aed`.
+- Tests workflow `50531216047` succeeded: SQLite full PHPUnit 1,432 tests / 12,944 assertions / 13 skipped; purchase receipt checks; workflow regressions; SQLite migrations rollback/reapply; static quality/Pint/Oxfmt; TypeScript; OpenAPI lint; frontend contract suite 498/498; Vite production build (2,573 modules); SQLite loyalty regression.
+- Security workflow `50531216103` succeeded: Composer and npm audits.
+- MySQL 8.4 workflow `50531216104` succeeded: migrations, complete Laravel test suite, rollback/reapply.
+- Existing workflow-gated live Persian Piper/Whisper, Qwen inference, authenticated staging load and Assistant4 browser job were skipped on this branch due to their current conditions; do not claim those ran.
+- Exact refs before documentation update: feature `996e781897b473bfad229214d7c6768007a24aed`; development `509d29f64eb01c2ac112a4fc832494fa960ce25f`; main `0339f608ea3055254128e7008210a1311838a14d`. Feature is diverged from development (19 ahead, 15 behind; merge base `5025b7206f11cd52b054680de421aea2e1bd0200`). No merge/rebase/sync/PR; main untouched.
+- Remaining owner-side acceptance: Windows/WAMP setup, real WebGL/device fallback, mic press/release/cancel, actual model-driven expression event over the chosen inference driver, audio playback meter, launcher sleep/wake, light/dark, reduced motion and low-power preference. Keep operational truth in Lenya's lifecycle, independent from model expression.
+- Next: owner local smoke test; address evidence-backed defects on feature/flame-living-avatar-visi only. The branch is CI-validated and ready for local acceptance, not merged.
