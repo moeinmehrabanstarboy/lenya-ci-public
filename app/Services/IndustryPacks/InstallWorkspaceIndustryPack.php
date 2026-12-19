@@ -53,7 +53,7 @@ final class InstallWorkspaceIndustryPack
             $manifest = $this->registry->forProfile((string) $profile['id']);
 
             foreach ($manifest->requiredModules() as $module) {
-                $this->profileAccess->assertSupportsModule($lockedWorkspace, $module);
+                $this->profileAccess->assertSupportsModuleForInstallation($lockedWorkspace, $module);
             }
 
             $otherActivePack = IndustryPackInstallation::query()

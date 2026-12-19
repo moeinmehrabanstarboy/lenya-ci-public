@@ -89,6 +89,24 @@ final class WorkspaceProfileAccess
 
     public function assertSupportsModule(Workspace $workspace, string $module): void
     {
+        $this->authorizeModule($workspace, $module, true);
+    }
+
+    /**
+     * Validate the same profile and plan constraints for a pending install or
+     * reactivation without requiring the previous installation to be active.
+     */
+    public function assertSupportsModuleForInstallation(Workspace $workspace, string $module): void
+    {
+        $this->authorizeModule($workspace, $module, false);
+    }
+
+    private function authorizeModule(
+        Workspace $workspace,
+        string $module,
+        bool $requireActiveInstallation,
+    ): void
+    {
         $profile = $this->profile($workspace);
 
         if (! in_array($module, $profile['modules'] ?? [], true)) {
@@ -97,7 +115,9 @@ final class WorkspaceProfileAccess
             );
         }
 
-        $this->assertIndustryPackIsActive($workspace, $profile);
+        if ($requireActiveInstallation) {
+            $this->assertIndustryPackIsActive($workspace, $profile);
+        }
 
         if ($this->currentTenant->id() !== (int) $workspace->tenant_id) {
             throw new AuthorizationException(
