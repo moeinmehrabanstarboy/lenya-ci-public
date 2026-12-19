@@ -5652,3 +5652,14 @@ All validation below ran against feature HEAD `41df52134434a293a272a589d7be479c1
 - Exact-head baseline validation on `ea030427...` was in progress: Security `50422424343` SUCCESS, browser `50422424287` SUCCESS; SQLite `50422424290` and MySQL 8.4 `50422424374` remained in progress at last poll. This Operations tranche requires a fresh exact-head CI run.
 - Next: run exact-head SQLite, MySQL 8.4 (including migration rollback/reapply), Security Audit and browser validation. Repair failures; then continue Finance, Projects, Manufacturing, Hospitality, Restaurant and Store dashboard gaps.
 - Branch safety: keep `main` and `development` untouched; PR #166 remains OPEN / Draft / unmerged.
+
+
+## Flame continuation — Project portfolio dashboard summary — 2026-12-19
+
+- Prepared on feature head `86f142240197b040ad3b762b9219ea18ad666925` after the shared Operations dashboard summary and vertical report DTO additions.
+- Added `ProjectAccountingService::dashboardSummary`, reusing the existing service context (Tenant, Workspace profile, `projects.view`) and the same branch visibility rules as `pageData`. It aggregates project status distribution, overdue projects, projects ending within 30 days, contract statuses, progress-report statuses and up to five recent project metadata rows.
+- Added read-only `projects.dashboard.summary.read` to `ActionsToolProvider`, requiring `projects.view`. It returns only status/count/date metadata, deliberately excluding budget amounts, valuation/payment data, client/contractor identities, contract terms, journals and internal IDs. Financial questions remain on dedicated finance-gated readers.
+- Added two feature tests: workspace owner portfolio totals for overdue and ending-soon projects, and a branch-only reader who sees exactly the assigned branch's projects. Added PromptComposer guidance/assertions and updated Action Catalog, coverage matrix and page capability inventory; source key count becomes 165.
+- Current branch head at preparation: `86f142240197b040ad3b762b9219ea18ad666925`. SQLite, Security and browser checks for shared Operations dashboard run are SUCCESS; MySQL 8.4 full suite is still running on that same head. This project-summary tranche remains detached until that MySQL run and its rollback/reapply step finish, to avoid cancelling the in-progress baseline validation.
+- After attaching, rerun SQLite, MySQL 8.4 (including rollback/reapply), Security Audit and browser validation. No local PHP/PHPUnit run is claimed.
+- Branch safety: `main` and `development` remain untouched; PR #166 remains OPEN / Draft / unmerged.

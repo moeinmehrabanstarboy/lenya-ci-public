@@ -10,6 +10,7 @@ use App\Models\Plan;
 use App\Models\User;
 use App\Services\Projects\ProjectAccountingService;
 use App\Services\Tenancy\ProvisionPersonalTenant;
+use App\Services\Workspaces\CreateBranch;
 use App\Services\Workspaces\CreateBusinessWorkspace;
 use App\Support\Tenancy\CurrentTenant;
 use App\Support\Workspaces\CurrentWorkspace;
@@ -545,6 +546,122 @@ final class ProjectAccountingActionToolProviderTest extends TestCase
         $this->assertNotContains('projects.valuation.draft.create', $keys);
         $this->assertNotContains('projects.valuation.draft.cancel', $keys);
         $this->assertNotContains('projects.contract.draft.create', $keys);
+    }
+
+    public function test_project_dashboard_summary_returns_portfolio_status_and_schedule_metrics(): void
+    {
+        [$owner, $tenant, $workspace, $context] = $this->createContractingContext();
+        $currency = strtoupper((string) DB::table('organizations')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->value('currency'));
+        $projects = app(ProjectAccountingService::class);
+
+        $projects->createProject($workspace->getKey(), $owner, [
+            'title' => 'پروژه عقب‌افتاده',
+            'starts_on' => today()->subDays(30)->toDateString(),
+            'ends_on' => today()->subDay()->toDateString(),
+            'budget_amount' => '1000.0000',
+            'currency' => $currency,
+            'idempotency_key' => 'project-dashboard-overdue-0001',
+        ]);
+        $projects->createProject($workspace->getKey(), $owner, [
+            'title' => 'پروژه نزدیک موعد',
+            'starts_on' => today()->subDay()->toDateString(),
+            'ends_on' => today()->addDays(10)->toDateString(),
+            'budget_amount' => '2000.0000',
+            'currency' => $currency,
+            'idempotency_key' => 'project-dashboard-ending-0001',
+        ]);
+
+        $keys = array_column(app(ToolRegistry::class)->availableTo($context), 'key');
+        $this->assertContains('projects.dashboard.summary.read', $keys);
+        $summary = app(ToolRegistry::class)->preview('projects.dashboard.summary.read', [], $context);
+
+        $this->assertSame($workspace->name, $summary['workspace_name']);
+        $this->assertSame($currency, $summary['currency']);
+        $this->assertSame(2, $summary['metrics']['total_projects']);
+        $this->assertSame(1, $summary['metrics']['overdue_projects']);
+        $this->assertSame(1, $summary['metrics']['ending_soon_projects']);
+        $this->assertSame([['status' => 'active', 'total' => 2]], $summary['status_counts']);
+        $this->assertCount(2, $summary['recent_projects']);
+        $this->assertSame('پروژه نزدیک موعد', $summary['recent_projects'][0]['title']);
+        $this->assertArrayNotHasKey('id', $summary['recent_projects'][0]);
+
+        $encoded = json_encode($summary, JSON_THROW_ON_ERROR | JSON_UNESCAPED_UNICODE);
+        foreach (['budget_amount', 'client_party_id', 'contractor_party_id', 'contract_amount', 'journal_entry_id', 'branch_id'] as $forbidden) {
+            $this->assertStringNotContainsString($forbidden, $encoded);
+        }
+    }
+
+    public function test_project_dashboard_summary_only_counts_projects_in_assigned_branches(): void
+    {
+        [$owner, $tenant, $workspace, $ownerContext] = $this->createContractingContext();
+        $currency = strtoupper((string) DB::table('organizations')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->value('currency'));
+        $projects = app(ProjectAccountingService::class);
+        $allowedBranch = app(CreateBranch::class)->execute($workspace, $owner, ['name' => 'شعبه مجاز پروژه']);
+        $deniedBranch = app(CreateBranch::class)->execute($workspace, $owner, ['name' => 'شعبه محرمانه پروژه']);
+
+        $projects->createProject($workspace->getKey(), $owner, [
+            'title' => 'پروژه شعبه مجاز',
+            'branch_id' => $allowedBranch->getKey(),
+            'budget_amount' => '0.0000',
+            'currency' => $currency,
+            'idempotency_key' => 'project-dashboard-allowed-0001',
+        ]);
+        $projects->createProject($workspace->getKey(), $owner, [
+            'title' => 'پروژه شعبه غیرمجاز',
+            'branch_id' => $deniedBranch->getKey(),
+            'budget_amount' => '0.0000',
+            'currency' => $currency,
+            'idempotency_key' => 'project-dashboard-denied-0001',
+        ]);
+
+        $reader = User::factory()->create();
+        $roleKey = 'project-dashboard-reader-'.$reader->getKey();
+        DB::table('workspace_roles')->insert([
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $workspace->getKey(),
+            'role_key' => $roleKey,
+            'name' => 'مشاهده‌گر داشبورد پروژه',
+            'permissions' => json_encode(['projects.view'], JSON_THROW_ON_ERROR),
+            'created_by' => $owner->getKey(),
+            'created_at' => now(),
+            'updated_at' => now(),
+        ]);
+        $tenant->users()->attach($reader->getKey(), ['role' => 'member']);
+        $workspace->users()->attach($reader->getKey(), [
+            'tenant_id' => $tenant->getKey(),
+            'role' => $roleKey,
+            'status' => 'active',
+        ]);
+        DB::table('branch_memberships')->insert([
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $workspace->getKey(),
+            'branch_id' => $allowedBranch->getKey(),
+            'user_id' => $reader->getKey(),
+            'role' => 'employee',
+            'status' => 'active',
+            'is_default' => true,
+            'created_at' => now(),
+            'updated_at' => now(),
+        ]);
+
+        $readerContext = [...$ownerContext, 'user' => $reader];
+        $keys = array_column(app(ToolRegistry::class)->availableTo($readerContext), 'key');
+        $this->assertContains('projects.dashboard.summary.read', $keys);
+
+        $summary = app(ToolRegistry::class)->preview('projects.dashboard.summary.read', [], $readerContext);
+        $this->assertSame(1, $summary['metrics']['total_projects']);
+        $this->assertSame('پروژه شعبه مجاز', $summary['recent_projects'][0]['title']);
+        $this->assertFalse($summary['can_view_finance']);
+        $this->assertStringNotContainsString(
+            'پروژه شعبه غیرمجاز',
+            json_encode($summary, JSON_THROW_ON_ERROR | JSON_UNESCAPED_UNICODE),
+        );
     }
 
     /** @return array{0: User, 1: object, 2: object, 3: array<string, mixed>} */

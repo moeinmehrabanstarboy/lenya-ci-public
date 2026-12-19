@@ -895,6 +895,111 @@ final class ActionsToolProvider implements ExecutableAiToolProvider
                 ],
             ],
             [
+                'key' => 'projects.dashboard.summary.read',
+                'version' => '1.0.0',
+                'description' => 'Read a branch-scoped project portfolio dashboard with project status distribution, overdue/ending-soon counts, contract and progress-report status summaries, and recent project metadata. Requires projects.view. No budget amounts, client/contractor identities, contracts, payments, valuations, journal data or internal IDs are included.',
+                'operation' => 'read',
+                'permissions' => ['projects.view'],
+                'scope' => 'workspace',
+                'sensitivity' => 'business_operational',
+                'requires_approval' => false,
+                'timeout_ms' => 15_000,
+                'rate_limit_per_minute' => 10,
+                'idempotency' => 'not_required',
+                'input_schema' => [
+                    'type' => 'object',
+                    'additionalProperties' => false,
+                    'required' => [],
+                    'properties' => [],
+                ],
+                'output_schema' => [
+                    'type' => 'object',
+                    'additionalProperties' => false,
+                    'required' => [
+                        'workspace_name', 'currency', 'scope_note', 'can_view_finance',
+                        'metrics', 'status_counts', 'contract_status_counts',
+                        'progress_report_status_counts', 'recent_projects', 'recent_projects_truncated',
+                    ],
+                    'properties' => [
+                        'workspace_name' => ['type' => 'string', 'maxLength' => 180],
+                        'currency' => ['type' => 'string', 'maxLength' => 3],
+                        'scope_note' => ['type' => 'string', 'maxLength' => 220],
+                        'can_view_finance' => ['type' => 'boolean'],
+                        'metrics' => [
+                            'type' => 'object',
+                            'additionalProperties' => false,
+                            'required' => [
+                                'total_projects', 'overdue_projects', 'ending_soon_projects',
+                                'total_contracts', 'total_progress_reports',
+                            ],
+                            'properties' => [
+                                'total_projects' => ['type' => 'integer', 'minimum' => 0],
+                                'overdue_projects' => ['type' => 'integer', 'minimum' => 0],
+                                'ending_soon_projects' => ['type' => 'integer', 'minimum' => 0],
+                                'total_contracts' => ['type' => 'integer', 'minimum' => 0],
+                                'total_progress_reports' => ['type' => 'integer', 'minimum' => 0],
+                            ],
+                        ],
+                        'status_counts' => [
+                            'type' => 'array',
+                            'maxItems' => 12,
+                            'items' => [
+                                'type' => 'object',
+                                'additionalProperties' => false,
+                                'required' => ['status', 'total'],
+                                'properties' => [
+                                    'status' => ['type' => 'string', 'maxLength' => 20],
+                                    'total' => ['type' => 'integer', 'minimum' => 0],
+                                ],
+                            ],
+                        ],
+                        'contract_status_counts' => [
+                            'type' => 'array',
+                            'maxItems' => 12,
+                            'items' => [
+                                'type' => 'object',
+                                'additionalProperties' => false,
+                                'required' => ['status', 'total'],
+                                'properties' => [
+                                    'status' => ['type' => 'string', 'maxLength' => 20],
+                                    'total' => ['type' => 'integer', 'minimum' => 0],
+                                ],
+                            ],
+                        ],
+                        'progress_report_status_counts' => [
+                            'type' => 'array',
+                            'maxItems' => 8,
+                            'items' => [
+                                'type' => 'object',
+                                'additionalProperties' => false,
+                                'required' => ['status', 'total'],
+                                'properties' => [
+                                    'status' => ['type' => 'string', 'maxLength' => 20],
+                                    'total' => ['type' => 'integer', 'minimum' => 0],
+                                ],
+                            ],
+                        ],
+                        'recent_projects' => [
+                            'type' => 'array',
+                            'maxItems' => 5,
+                            'items' => [
+                                'type' => 'object',
+                                'additionalProperties' => false,
+                                'required' => ['code', 'title', 'status', 'starts_on', 'ends_on'],
+                                'properties' => [
+                                    'code' => ['type' => 'string', 'maxLength' => 64],
+                                    'title' => ['type' => 'string', 'maxLength' => 180],
+                                    'status' => ['type' => 'string', 'maxLength' => 20],
+                                    'starts_on' => ['type' => 'string', 'maxLength' => 10],
+                                    'ends_on' => ['type' => 'string', 'maxLength' => 10],
+                                ],
+                            ],
+                        ],
+                        'recent_projects_truncated' => ['type' => 'boolean'],
+                    ],
+                ],
+            ],
+            [
                 'key' => 'projects.list.read',
                 'version' => '1.0.0',
                 'description' => 'Read the first page of projects visible to the active workspace member without exposing project financial values.',
@@ -3466,6 +3571,7 @@ final class ActionsToolProvider implements ExecutableAiToolProvider
             'finance.budgets.read' => $this->previewWorkspaceBudgets($trustedContext),
             'workspace.audit.read' => $this->previewWorkspaceAudit($trustedContext),
             'vertical.report.read' => $this->previewVerticalReport($arguments, $trustedContext),
+            'projects.dashboard.summary.read' => $this->previewProjectDashboardSummary($trustedContext),
             'projects.list.read' => $this->previewProjectList($trustedContext),
             'projects.project.details.read' => $this->previewProjectDetails($arguments, $trustedContext),
             'projects.period.report.read' => $this->previewProjectPeriodReport($arguments, $trustedContext),
@@ -6404,6 +6510,17 @@ final class ActionsToolProvider implements ExecutableAiToolProvider
     /** @param array<string, mixed> $trustedContext
      * @return array<string, mixed>
      */
+    /** @param array<string, mixed> $trustedContext
+     * @return array<string, mixed>
+     */
+    private function previewProjectDashboardSummary(array $trustedContext): array
+    {
+        [$actor, , $workspace] = $this->trustedModels($trustedContext);
+        $this->assertCurrentWorkspace($workspace);
+
+        return $this->projects->dashboardSummary((int) $workspace->getKey(), $actor);
+    }
+
     private function previewProjectList(array $trustedContext): array
     {
         [$actor, , $workspace] = $this->trustedModels($trustedContext);

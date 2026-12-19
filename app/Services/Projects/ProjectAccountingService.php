@@ -593,6 +593,211 @@ final class ProjectAccountingService
         ];
     }
 
+    /**
+     * Build a branch-scoped portfolio summary for Project dashboard readers.
+     * Financial values deliberately remain on separate finance-authorized tools.
+     *
+     * @return array<string, mixed>
+     */
+    public function dashboardSummary(int $workspaceId, User $actor): array
+    {
+        [$tenant, $workspace, $membership] = $this->context($workspaceId, $actor);
+        $tenantId = (int) $tenant->getKey();
+        $workspaceKey = (int) $workspace->getKey();
+        $canViewAllBranches = in_array($membership->role, ['owner', 'admin', 'manager'], true);
+        $branchIds = [];
+
+        if (! $canViewAllBranches) {
+            $memberships = DB::table('branch_memberships as memberships')
+                ->join('branches', function ($join): void {
+                    $join->on('branches.id', '=', 'memberships.branch_id')
+                        ->on('branches.tenant_id', '=', 'memberships.tenant_id')
+                        ->on('branches.workspace_id', '=', 'memberships.workspace_id');
+                })
+                ->where('memberships.tenant_id', $tenantId)
+                ->where('memberships.workspace_id', $workspaceKey)
+                ->where('memberships.user_id', $actor->getKey())
+                ->where('memberships.status', 'active')
+                ->where('branches.status', 'active')
+                ->get([
+                    'memberships.branch_id',
+                    'memberships.role',
+                    'branches.organization_id',
+                ]);
+
+            $directBranchIds = $memberships
+                ->filter(static fn (object $item): bool => in_array(
+                    $item->role,
+                    ['branch_manager', 'supervisor', 'employee', 'viewer', 'operator'],
+                    true,
+                ))
+                ->pluck('branch_id')
+                ->map(static fn ($id): int => (int) $id)
+                ->all();
+            $organizationIds = $memberships
+                ->where('role', 'organization_manager')
+                ->pluck('organization_id')
+                ->filter()
+                ->map(static fn ($id): int => (int) $id)
+                ->unique()
+                ->values()
+                ->all();
+
+            if ($directBranchIds !== [] || $organizationIds !== []) {
+                $branchIds = DB::table('branches')
+                    ->where('tenant_id', $tenantId)
+                    ->where('workspace_id', $workspaceKey)
+                    ->where('status', 'active')
+                    ->where(static function ($query) use ($directBranchIds, $organizationIds): void {
+                        if ($directBranchIds !== []) {
+                            $query->whereIn('id', $directBranchIds);
+                        }
+                        if ($organizationIds !== []) {
+                            $query->orWhereIn('organization_id', $organizationIds);
+                        }
+                    })
+                    ->pluck('id')
+                    ->map(static fn ($id): int => (int) $id)
+                    ->unique()
+                    ->values()
+                    ->all();
+            }
+        }
+
+        $applyBranchScope = static function ($query) use ($canViewAllBranches, $branchIds): void {
+            if (! $canViewAllBranches) {
+                $query->where(static function ($scope) use ($branchIds): void {
+                    $scope->whereNull('projects.branch_id')
+                        ->orWhereIn('projects.branch_id', $branchIds);
+                });
+            }
+        };
+
+        $projects = DB::table('project_accounting_projects as projects')
+            ->where('projects.tenant_id', $tenantId)
+            ->where('projects.workspace_id', $workspaceKey);
+        $applyBranchScope($projects);
+
+        $totalProjects = (clone $projects)->count();
+        $statusCounts = (clone $projects)
+            ->select('projects.status')
+            ->selectRaw('COUNT(*) AS total')
+            ->groupBy('projects.status')
+            ->orderBy('projects.status')
+            ->get()
+            ->map(static fn (object $row): array => [
+                'status' => mb_substr((string) $row->status, 0, 20, 'UTF-8'),
+                'total' => (int) $row->total,
+            ])
+            ->take(12)
+            ->values()
+            ->all();
+
+        $today = today()->toDateString();
+        $endingSoon = today()->addDays(30)->toDateString();
+        $overdueProjects = (clone $projects)
+            ->whereNotNull('projects.ends_on')
+            ->where('projects.ends_on', '<', $today)
+            ->whereNotIn('projects.status', ['completed', 'cancelled'])
+            ->count();
+        $endingSoonProjects = (clone $projects)
+            ->whereBetween('projects.ends_on', [$today, $endingSoon])
+            ->whereNotIn('projects.status', ['completed', 'cancelled'])
+            ->count();
+
+        $recentProjects = (clone $projects)
+            ->orderByDesc('projects.updated_at')
+            ->orderByDesc('projects.id')
+            ->limit(6)
+            ->get([
+                'projects.code',
+                'projects.title',
+                'projects.status',
+                'projects.starts_on',
+                'projects.ends_on',
+            ])
+            ->take(5)
+            ->map(static fn (object $project): array => [
+                'code' => mb_substr((string) $project->code, 0, 64, 'UTF-8'),
+                'title' => mb_substr((string) $project->title, 0, 180, 'UTF-8'),
+                'status' => mb_substr((string) $project->status, 0, 20, 'UTF-8'),
+                'starts_on' => (string) ($project->starts_on ?? ''),
+                'ends_on' => (string) ($project->ends_on ?? ''),
+            ])
+            ->values()
+            ->all();
+
+        $contracts = DB::table('project_accounting_contracts as contracts')
+            ->join('project_accounting_projects as projects', function ($join): void {
+                $join->on('projects.id', '=', 'contracts.project_id')
+                    ->on('projects.tenant_id', '=', 'contracts.tenant_id')
+                    ->on('projects.workspace_id', '=', 'contracts.workspace_id');
+            })
+            ->where('contracts.tenant_id', $tenantId)
+            ->where('contracts.workspace_id', $workspaceKey);
+        $applyBranchScope($contracts);
+        $contractStatusCounts = (clone $contracts)
+            ->select('contracts.status')
+            ->selectRaw('COUNT(*) AS total')
+            ->groupBy('contracts.status')
+            ->orderBy('contracts.status')
+            ->get()
+            ->map(static fn (object $row): array => [
+                'status' => mb_substr((string) $row->status, 0, 20, 'UTF-8'),
+                'total' => (int) $row->total,
+            ])
+            ->take(12)
+            ->values()
+            ->all();
+        $totalContracts = (clone $contracts)->count();
+
+        $progressReports = DB::table('project_accounting_progress_reports as reports')
+            ->join('project_accounting_projects as projects', function ($join): void {
+                $join->on('projects.id', '=', 'reports.project_id')
+                    ->on('projects.tenant_id', '=', 'reports.tenant_id')
+                    ->on('projects.workspace_id', '=', 'reports.workspace_id');
+            })
+            ->where('reports.tenant_id', $tenantId)
+            ->where('reports.workspace_id', $workspaceKey);
+        $applyBranchScope($progressReports);
+        $progressStatusCounts = (clone $progressReports)
+            ->select('reports.status')
+            ->selectRaw('COUNT(*) AS total')
+            ->groupBy('reports.status')
+            ->orderBy('reports.status')
+            ->get()
+            ->map(static fn (object $row): array => [
+                'status' => mb_substr((string) $row->status, 0, 20, 'UTF-8'),
+                'total' => (int) $row->total,
+            ])
+            ->take(8)
+            ->values()
+            ->all();
+        $totalProgressReports = (clone $progressReports)->count();
+
+        return [
+            'workspace_name' => (string) $workspace->name,
+            'currency' => strtoupper((string) DB::table('organizations')
+                ->where('tenant_id', $tenantId)
+                ->where('workspace_id', $workspaceKey)
+                ->value('currency')),
+            'scope_note' => 'پروژه‌های دارای شعبه فقط در صورت دسترسی به همان شعبه شمرده می‌شوند؛ پروژه‌های بدون شعبه برای اعضای مجاز فضای کاری قابل مشاهده‌اند.',
+            'can_view_finance' => $this->permissions->allows($membership->role, 'finance.view', $workspaceKey),
+            'metrics' => [
+                'total_projects' => $totalProjects,
+                'overdue_projects' => (int) $overdueProjects,
+                'ending_soon_projects' => (int) $endingSoonProjects,
+                'total_contracts' => $totalContracts,
+                'total_progress_reports' => $totalProgressReports,
+            ],
+            'status_counts' => $statusCounts,
+            'contract_status_counts' => $contractStatusCounts,
+            'progress_report_status_counts' => $progressStatusCounts,
+            'recent_projects' => $recentProjects,
+            'recent_projects_truncated' => $totalProjects > count($recentProjects),
+        ];
+    }
+
     public function createProject(int $workspaceId, User $actor, array $data): int
     {
         return DB::transaction(function () use ($workspaceId, $actor, $data): int {

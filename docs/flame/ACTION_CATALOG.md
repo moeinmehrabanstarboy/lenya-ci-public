@@ -25,7 +25,7 @@ This catalog records the tool definitions found in the current provider source f
 - `LoyaltyActionToolProvider`: **4** approved tier/reward/draft-campaign writes.
 - `PayrollActionToolProvider`: **6** definitions (5 read, 1 approved write).
 - Read/context providers add 3 profile-scoped vertical module summaries, 1 generic vertical-record read, 7 private personal-finance reads, 5 bounded Workspace financial reads (posted ledger details, bank reconciliation aggregates, privacy-minimized payables/receivables summaries, and cost-center directory), 1 scoped Data Exchange status read, 1 Webhook delivery summary read, 1 SMS delivery summary read, 1 API-token lifecycle summary read, 1 scoped branch report read (VerticalOperationsReadToolProvider), 1 Store aggregate report read (VerticalOperationsReadToolProvider), 1 Loyalty aggregate read, 1 bounded Gaming reports read, 1 Gaming station availability read, 1 Hospitality availability read, 1 Hospitality calendar availability read, 1 Restaurant table availability read, 1 Hospitality reports read, 1 Restaurant reports read, 1 private platform-admin Growth dashboard read (GrowthPlatformAdminToolProvider), 1 form-draft tool and 1 navigation tool.
-- Total distinct source-level model-facing keys after the private Growth platform-admin dashboard, Payroll employee, payslip and period-read tranches: **164**; 94 are approval-gated business write definitions. The configured default catalog cap is 192 definitions / 192,000 bytes; actual per-user lists remain permission/profile filtered. `forms.draft.create` is a temporary data-collection draft, not an executable business write. The conversation-level list is filtered dynamically and the model tool list has a configurable maximum.
+- Total distinct source-level model-facing keys after the private Growth platform-admin dashboard, Payroll employee, payslip and period-read tranches: **165**; 94 are approval-gated business write definitions. The configured default catalog cap is 192 definitions / 192,000 bytes; actual per-user lists remain permission/profile filtered. `forms.draft.create` is a temporary data-collection draft, not an executable business write. The conversation-level list is filtered dynamically and the model tool list has a configurable maximum.
 - `ToolRegistry` is the validated lifecycle registry for executable tools. `AiExtensionRegistry` supplies the broader model-facing catalog, including read-only, navigation and form-draft providers. They serve different parts of the runtime and should not be treated as interchangeable.
 
 ## Workspace ActionProvider definitions
@@ -48,6 +48,7 @@ This catalog records the tool definitions found in the current provider source f
 | `workspace.audit.read` | خواندن | `members.view` | هر نقش دارای مجوز | workspace_audit | — | خیر |
 | `vertical.report.read` | خواندن | `workspace.view` | هر نقش دارای مجوز | operational_report | — | خیر |
 | `projects.list.read` | خواندن | `projects.view` | هر نقش دارای مجوز | business_operational | — | خیر |
+| `projects.dashboard.summary.read` | خواندن | `projects.view` | هر نقش دارای مجوز و محدوده شعب | business_operational | — | خیر |
 | `projects.project.details.read` | خواندن | `projects.view` | هر نقش دارای مجوز | business_operational | — | خیر |
 | `data.exchange.status.read` | خواندن | `operations.view` | owner, admin, manager | business_operational | — | خیر |
 | `integrations.webhook.delivery.summary.read` | خواندن | `operations.view` | owner, admin, manager | business_operational | — | خیر |
@@ -753,3 +754,10 @@ The read-only tool `integrations.sms.delivery.summary.read` calls `SmsService::a
 - `store.dashboard.summary.read` requires `store.view`; `operations.dashboard.summary.read` requires `operations.view`. Both reuse the same `SharedOperationsService::pageData` paths used by `SharedOperationsController::dashboard` and expose only bounded operational KPIs, recent order status/date summaries and recent inventory movement summaries.
 - Visible warehouse, stock, sales, purchase, movement and party counts follow the active user's exact branch access; product/catalog counts are workspace-wide. The output contains no order totals, unit prices, customer/supplier names, payment details, actor identities, warehouse/product IDs or ledger links.
 - Financial visibility is indicated as a boolean only; no amount is returned from this Operations summary. Use separate finance tools for monetary reports when the user has the matching finance permission.
+
+
+## Project portfolio dashboard read — 2026-12-19
+
+- `projects.dashboard.summary.read` reuses the ProjectAccountingService tenancy, Workspace-profile and branch-membership rules. It returns total projects, status distribution, overdue and next-30-day counts, contract/progress-report status distribution and five recent project metadata rows.
+- It does not expose budgets, valuations, payments, client/contractor identities, contract terms, journal entries or internal IDs. Financial questions remain with the separately permission-gated finance and valuation readers.
+- Project status, contract and progress-report counts all use the same Tenant/Workspace and branch scope; branch-unassigned projects follow the existing Projects page visibility rules.
