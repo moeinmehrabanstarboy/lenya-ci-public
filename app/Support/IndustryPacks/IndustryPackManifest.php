@@ -127,7 +127,6 @@ final readonly class IndustryPackManifest implements JsonSerializable
         return new self($data);
     }
 
-    /** @param mixed $value */
     private static function assertIdentifierList(mixed $value, string $field): void
     {
         if (! is_array($value) || ! array_is_list($value)) {

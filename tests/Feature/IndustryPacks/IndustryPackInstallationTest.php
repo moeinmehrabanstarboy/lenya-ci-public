@@ -2,8 +2,8 @@
 
 namespace Tests\Feature\IndustryPacks;
 
-use App\Models\IndustryPackInstallation;
 use App\Models\Plan;
+use App\Models\Tenant;
 use App\Models\User;
 use App\Services\IndustryPacks\InstallWorkspaceIndustryPack;
 use App\Services\Tenancy\ProvisionPersonalTenant;
