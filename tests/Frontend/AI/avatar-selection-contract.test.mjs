@@ -1,0 +1,57 @@
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import test from 'node:test';
+
+const read = (path) => readFileSync(path, 'utf8');
+const catalog = read('resources/js/components/ai/flame-avatar-catalog.ts');
+const avatar = read('resources/js/components/ai/flame-living-avatar.tsx');
+const adapter = read('resources/js/components/ai/flame-avatar-adapter.ts');
+const settings = read('resources/js/pages/settings/avatar.tsx');
+const settingsCss = read('resources/css/settings-avatar.css');
+const controller = read('app/Http/Controllers/Settings/ProfileController.php');
+const request = read('app/Http/Requests/Settings/FlameAvatarPreferenceRequest.php');
+const migration = read(
+    'database/migrations/2026_12_19_021000_add_flame_avatar_figure_to_users.php',
+);
+
+void test('the seven official Visi figures are available in the user avatar catalog', () => {
+    for (const figure of [
+        'keeper',
+        'visitor',
+        'sprout',
+        'sentinel',
+        'lantern',
+        'flame',
+        'warden',
+    ]) {
+        assert.match(catalog, new RegExp(`id: '${figure}'`));
+        assert.match(controller, new RegExp(`'${figure}' =>`));
+    }
+    assert.match(catalog, /DEFAULT_FLAME_AVATAR/);
+    assert.match(catalog, /normalizeFlameAvatarFigure/);
+});
+
+void test('the selected figure is persisted per user and validated against the server allow-list', () => {
+    assert.match(migration, /flame_avatar_figure/);
+    assert.match(migration, /default\('flame'\)/);
+    assert.match(request, /Rule::in\(FlameAvatarCatalog::names\(\)\)/);
+    assert.match(controller, /updateAvatar\(FlameAvatarPreferenceRequest/);
+    assert.match(controller, /'flame_avatar_figure' => \$request->validated/);
+});
+
+void test('settings preview and every assistant surface use the same selected character', () => {
+    assert.match(settings, /figure=\{draftAvatar\}/);
+    assert.match(settings, /router\.patch\(['"]\/settings\/avatar/);
+    assert.match(avatar, /usePage\(\)\.props/);
+    assert.match(avatar, /normalizeFlameAvatarFigure/);
+    assert.match(avatar, /setFigure\(selectedFigure\)/);
+    assert.match(adapter, /this\.visi\.character\(\{ figure \}\)/);
+    assert.match(settingsCss, /lenya-avatar-option\[data-selected='true'\]/);
+});
+
+void test('opening the chat adds a stronger tinted glass backdrop matched to the panel', () => {
+    const chatCss = read('resources/js/components/ai/assistant-floating-panel.css');
+    assert.match(chatCss, /backdrop-filter: blur\(28px\) saturate\(148%\)/);
+    assert.match(chatCss, /radial-gradient\(ellipse at 88% 76%/);
+    assert.match(chatCss, /width: min\(100%, 760px\)/);
+});

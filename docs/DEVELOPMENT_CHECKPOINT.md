@@ -1874,3 +1874,16 @@
 - The AI browser workflow is configured for development/PR only and did not trigger on this feature branch. Browser/WebGL, real Visi movement, mobile, microphone and TTS visual QA remain outstanding.
 - Latest observed independent refs: development `da090896ae49c07d472dd3ad81214db5a6338152`; main `0339f608ea3055254128e7008210a1311838a14d`. Neither was modified; no merge, rebase, synchronization or PR merge was performed.
 - Next: poll the exact-head runs above, inspect and fix any real failure on this same feature branch, then ask the owner to pull the feature branch into WAMP for visual acceptance. Do not merge or sync with development/main.
+
+
+## Multi-character Visi avatar selection and chat glass redesign — 2026-12-19
+
+- Starting branch: `feature/flame-living-avatar-visi`, exact HEAD `4dfa7d82759cfece6e037419ba811543f5dd01c2`. Independent refs at start: `development=da090896ae49c07d472dd3ad81214db5a6338152`; `main=0339f608ea3055254128e7008210a1311838a14d`. Neither branch was changed; no rebase, merge or PR was performed.
+- Verified Visi `0.2.0` source: seven official figures (`keeper`, `visitor`, `sprout`, `sentinel`, `lantern`, `flame`, `warden`), eleven shared feelings, and the same activity/gesture API for every figure.
+- Exact prior implementation SHA `c01eb7b35b61a422ef10288393d3fe28a8fc93fa` CI refresh: security audit `50553746993` SUCCESS; MySQL 8.4 `50553747043` SUCCESS. SQLite PHPUnit, receipt integrity, workflow regression and migration rollback/reapply all succeeded in tests run `50553747007`. Static quality stopped only at Oxfmt for `tests/Frontend/AI/flame-living-avatar-contract.test.mjs`; lint checks passed, while TypeScript, OpenAPI lint, frontend contracts and build were skipped.
+- Added a persistent per-user `flame_avatar_figure` preference, strict server allow-list validation and an authenticated Settings > Avatar page. The page shows one live Visi preview and seven selectable official character choices; the selection propagates to the launcher, floating chat and full AI experience. Existing feelings, lifecycle activities, text-derived expressions, voice sync and safe fallback remain shared.
+- Added selected-state, responsive and accessible gallery styling. The chat modal now uses a stronger warm/cool tinted backdrop blur matched to the deep chat surface, expanded desktop width and refined glass header/composer surfaces.
+- Added migration, settings request/controller/route, avatar catalog and PHP/frontend contract coverage. New test files and changed-file formatter checks are part of CI.
+- Changed/added implementation includes the user model, settings controller/routes/navigation, Visi adapter/controller/component, avatar catalog, avatar settings page/CSS, chat panel CSS, migration and tests. The feature branch has not been merged or synchronized.
+- Pending exact-head CI and owner-side Windows/WAMP/WebGL visual review. No local browser test is claimed from this session.
+- Next: inspect the new feature HEAD, poll exact-head tests/security/MySQL, fix any actual failures on this feature branch, and update this checkpoint with results. Keep development and main untouched; do not merge or create a PR without explicit permission.

@@ -29,7 +29,9 @@ void test('Visi is lazy-loaded as the primary avatar; the original Flame remains
     assert.match(avatar, /webglcontextlost/);
     assert.match(avatar, /didNotRender/);
     assert.match(avatar, /webGlSupportedRef/);
-    assert.match(adapter, /figure: 'flame'/);
+    assert.match(adapter, /figure,/);
+    assert.match(adapter, /this\\.visi\\.character\\(\\{ figure \\}\\)/);
+    assert.match(controller, /setFigure\\(figure: FigureName\\)/);
     assert.match(adapter, /ballWhileWorking: false/);
     assert.match(adapter, /colours: flamePalettes\[theme\]/);
 });
