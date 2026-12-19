@@ -17,6 +17,7 @@ type Props = {
         optionalModules: string[];
         capabilities: string[];
         minPlatformVersion: string;
+        platformCompatible: boolean;
         compatibility: boolean;
     };
     installation: {
@@ -64,7 +65,7 @@ export default function WorkspaceIndustryPackIndex({
     canManage,
 }: Props) {
     const isActive = installation?.status === 'active';
-    const canEnable = canManage && !isActive;
+    const canEnable = canManage && !isActive && pack.platformCompatible;
     const canDisable = canManage && isActive;
 
     function enablePack() {
@@ -147,6 +148,11 @@ export default function WorkspaceIndustryPackIndex({
                     {pack.compatibility && (
                         <p className="mt-4 rounded-lg border p-3 text-sm text-muted-foreground">
                             این بسته فقط برای سازگاری با فضای کاری قدیمی نگه‌داری می‌شود.
+                        </p>
+                    )}
+                    {!pack.platformCompatible && (
+                        <p role="alert" className="mt-4 rounded-lg border border-destructive/40 bg-destructive/5 p-3 text-sm text-destructive">
+                            این بسته به نسخه {pack.minPlatformVersion} یا بالاتر از پلتفرم نیاز دارد. تا ارتقای Lenya، نصب و فعال‌سازی آن مسدود است؛ امکان مشاهدهٔ وضعیت و غیرفعال‌سازی همچنان برقرار است.
                         </p>
                     )}
 
