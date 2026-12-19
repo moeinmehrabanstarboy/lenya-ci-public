@@ -96,6 +96,46 @@ final class IndustryPackInstallationTest extends TestCase
             );
     }
 
+
+    public function test_incompatible_pack_is_visible_but_cannot_be_used_or_reactivated(): void
+    {
+        [$owner, $tenant] = $this->createOwnerTenant();
+
+        $workspace = app(CreateBusinessWorkspace::class)->execute(
+            $owner,
+            [
+                'name' => 'فضای سازگار با نسخه فعلی',
+                'workspace_profile' => 'commercial.retail',
+            ],
+            [
+                'name' => 'سازمان سازگار با نسخه فعلی',
+                'business_type' => 'retail',
+            ],
+        );
+
+        config(['industry-packs.platform_version' => '0.9.0']);
+
+        try {
+            app(WorkspaceProfileAccess::class)->assertSupportsModule($workspace, 'store');
+            $this->fail('An incompatible manifest must not expose its modules.');
+        } catch (AuthorizationException) {
+            $this->assertSame('0.9.0', config('industry-packs.platform_version'));
+        }
+
+        try {
+            app(InstallWorkspaceIndustryPack::class)->execute($workspace, $owner);
+            $this->fail('An incompatible manifest must not be installed or reactivated.');
+        } catch (\\Illuminate\\Validation\\ValidationException) {
+            $this->assertDatabaseHas('industry_pack_installations', [
+                'tenant_id' => $tenant->getKey(),
+                'workspace_id' => $workspace->getKey(),
+                'pack_id' => 'commercial.retail',
+                'status' => 'active',
+                'platform_version' => '1.0.0',
+            ]);
+        }
+    }
+
     public function test_install_is_idempotent_and_disable_preserves_the_installation_history(): void
     {
         [$owner, $tenant] = $this->createOwnerTenant();

@@ -36,18 +36,23 @@ final class IndustryPackRegistryTest extends TestCase
 
 
     #[Test]
-    public function manifest_rejects_a_pack_that_requires_a_newer_platform_version(): void
+    public function registry_keeps_incompatible_packs_loadable_but_marks_them_unavailable(): void
     {
         config(['industry-packs.platform_version' => '1.0.0']);
 
-        $manifest = app(IndustryPackRegistry::class)
+        $manifestData = app(IndustryPackRegistry::class)
             ->forProfile('commercial.retail')
             ->toArray();
-        $manifest['min_platform_version'] = '2.0.0';
+        $manifestData['min_platform_version'] = '2.0.0';
 
-        $this->expectException(InvalidArgumentException::class);
+        $manifest = IndustryPackManifest::fromArray($manifestData);
 
-        IndustryPackManifest::fromArray($manifest);
+        $this->assertFalse($manifest->isPlatformCompatible());
+        $this->assertTrue($manifest->isPlatformCompatible('2.0.0'));
+        $this->assertCount(
+            count(WorkspaceProfileCatalog::ids()),
+            app(IndustryPackRegistry::class)->all(),
+        );
     }
 
     #[Test]

@@ -30,6 +30,7 @@ class BusinessWorkspaceCreationTest extends TestCase
                 ->has('industryPacks', count(WorkspaceProfileCatalog::all()))
                 ->where('industryPacks.0.profile_id', 'commercial.retail')
                 ->where('industryPacks.0.version', config('industry-packs.pack_version'))
+                ->where('industryPacks.0.platform_compatible', true)
                 ->where('industryPacks.0.required_modules', WorkspaceProfileCatalog::find('commercial.retail')['modules'])
                 ->where('moduleOptions.0.key', 'operations')
                 ->where('moduleOptions.0.label', 'عملیات مشترک')
