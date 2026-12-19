@@ -236,11 +236,11 @@ final class WorkspaceSubscriptionReadToolProvider implements ExecutableAiToolPro
         return [
             'has_subscription' => $subscription !== [],
             'is_effective' => ($subscription['is_effective'] ?? false) === true,
-            'plan_code' => (string) ($plan['code'] ?? ''),
-            'plan_name' => (string) ($plan['name'] ?? ''),
-            'plan_tagline' => (string) ($plan['tagline'] ?? ''),
+            'plan_code' => mb_substr((string) ($plan['code'] ?? ''), 0, 80, 'UTF-8'),
+            'plan_name' => mb_substr((string) ($plan['name'] ?? ''), 0, 160, 'UTF-8'),
+            'plan_tagline' => mb_substr((string) ($plan['tagline'] ?? ''), 0, 240, 'UTF-8'),
             'plan_level' => max(0, (int) ($plan['level'] ?? 0)),
-            'status' => (string) ($subscription['status'] ?? ''),
+            'status' => mb_substr((string) ($subscription['status'] ?? ''), 0, 32, 'UTF-8'),
             'starts_at' => (string) ($subscription['starts_at'] ?? ''),
             'ends_at' => (string) ($subscription['ends_at'] ?? ''),
             'cancel_at_period_end' => ($subscription['cancel_at_period_end'] ?? false) === true,
@@ -298,10 +298,10 @@ final class WorkspaceSubscriptionReadToolProvider implements ExecutableAiToolPro
                 $limit = $businessQuota['limit'] ?? 0;
 
                 return [
-                    'code' => (string) $plan->code,
-                    'name' => (string) $presentation['name'],
-                    'tagline' => (string) ($presentation['tagline'] ?? ''),
-                    'description' => (string) ($presentation['description'] ?? ''),
+                    'code' => mb_substr((string) $plan->code, 0, 80, 'UTF-8'),
+                    'name' => mb_substr((string) $presentation['name'], 0, 160, 'UTF-8'),
+                    'tagline' => mb_substr((string) ($presentation['tagline'] ?? ''), 0, 240, 'UTF-8'),
+                    'description' => mb_substr((string) ($presentation['description'] ?? ''), 0, 2000, 'UTF-8'),
                     'level' => max(0, (int) $plan->level),
                     'monthly_price_amount' => max(0, (int) $plan->price_amount),
                     'yearly_price_amount' => max(0, (int) $plan->yearly_price_amount),
@@ -323,8 +323,8 @@ final class WorkspaceSubscriptionReadToolProvider implements ExecutableAiToolPro
     /** @param array<string, mixed> $entitlement */
     private function entitlementEnabled(array $entitlement): bool
     {
-        if (($entitlement['enabled'] ?? null) === true) {
-            return true;
+        if (array_key_exists('enabled', $entitlement)) {
+            return $entitlement['enabled'] === true;
         }
 
         if (($entitlement['mode'] ?? null) === 'multi') {
