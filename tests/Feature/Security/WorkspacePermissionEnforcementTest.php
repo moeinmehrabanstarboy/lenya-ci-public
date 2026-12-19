@@ -15,6 +15,7 @@ use App\Services\Workspaces\CreateBranch;
 use App\Services\Workspaces\CreateBusinessWorkspace;
 use App\Support\Tenancy\CurrentTenant;
 use App\Support\Workspaces\WorkspacePermission;
+use App\Support\Workspaces\WorkspaceAuthorization;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\Request;
@@ -24,6 +25,26 @@ use Tests\TestCase;
 class WorkspacePermissionEnforcementTest extends TestCase
 {
     use RefreshDatabase;
+
+    public function test_inactive_tenant_membership_cannot_manage_workspace_with_stale_active_workspace_membership(): void
+    {
+        [$owner, $tenant, $workspace] = $this->createBusinessWorkspace('retail');
+
+        DB::table('tenant_user')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('user_id', $owner->getKey())
+            ->update(['status' => 'inactive']);
+
+        app(CurrentTenant::class)->set($tenant);
+
+        $this->expectException(AuthorizationException::class);
+
+        app(WorkspaceAuthorization::class)->assertCanManage(
+            $workspace,
+            $tenant,
+            $owner,
+        );
+    }
 
     public function test_custom_workspace_role_permissions_are_scoped_to_their_workspace(): void
     {
