@@ -425,4 +425,60 @@ class GrowthPlanCatalogAdminTest extends TestCase
         $this->assertNull($plan->fresh()->price_amount);
     }
 
+
+    public function test_enterprise_cannot_be_published_until_price_capacity_and_modules_are_configured(): void
+    {
+        $admin = User::factory()->create();
+        $plan = Plan::query()->where('code', 'enterprise')->firstOrFail();
+        config(['growth.platform_admin_ids' => [$admin->getKey()]]);
+
+        $this->actingAs($admin)
+            ->from(route('admin.growth.plans.index'))
+            ->patch(route('admin.growth.plans.commercial.update', $plan), [
+                'monthly_price_amount' => 25_000_000,
+                'yearly_price_amount' => 250_000_000,
+                'price_currency' => 'IRR',
+                'stripe_monthly_price_id' => null,
+                'stripe_yearly_price_id' => null,
+                'tax_inclusive' => false,
+                'is_active' => true,
+                'is_published' => true,
+            ])
+            ->assertRedirect(route('admin.growth.plans.index'))
+            ->assertSessionHasErrors('is_published');
+
+        $this->assertFalse($plan->fresh()->is_published);
+        $this->assertNull($plan->fresh()->price_amount);
+
+        $this->actingAs($admin)
+            ->patch(route('admin.growth.plans.update', $plan), [
+                'business_workspace_limit' => 25,
+                'workspace_members_limit' => 100,
+                'workspace_branches_limit' => 10,
+                'modules' => ['operations', 'finance', 'reports'],
+            ])
+            ->assertRedirect();
+
+        $this->actingAs($admin)
+            ->patch(route('admin.growth.plans.commercial.update', $plan), [
+                'monthly_price_amount' => 25_000_000,
+                'yearly_price_amount' => 250_000_000,
+                'price_currency' => 'IRR',
+                'stripe_monthly_price_id' => null,
+                'stripe_yearly_price_id' => null,
+                'tax_inclusive' => false,
+                'is_active' => true,
+                'is_published' => true,
+            ])
+            ->assertRedirect();
+
+        $this->assertTrue($plan->fresh()->is_published);
+        $this->assertSame(25_000_000, $plan->fresh()->price_amount);
+        $this->assertSame(250_000_000, $plan->fresh()->yearly_price_amount);
+        $this->assertDatabaseHas('plan_entitlements', [
+            'plan_id' => $plan->getKey(),
+            'feature_key' => 'business_workspaces',
+        ]);
+    }
+
 }
