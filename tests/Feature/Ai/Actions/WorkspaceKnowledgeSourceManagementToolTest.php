@@ -6,11 +6,11 @@ use App\Ai\Actions\ActionLifecycleService;
 use App\Ai\Actions\ActionsContextFactory;
 use App\Ai\Actions\ActionsServiceProvider;
 use App\Ai\Actions\Providers\WorkspaceKnowledgeSourceManagementToolProvider;
+use App\Ai\Actions\Providers\WorkspaceKnowledgeSourceManagementToolProvider;
 use App\Ai\Actions\ToolRegistry;
 use App\Ai\Knowledge\KnowledgeSourceManager;
 use App\Ai\Knowledge\Models\AiKnowledgeChunk;
 use App\Ai\Knowledge\Models\AiKnowledgeSource;
-
 use App\Models\AiConversation;
 use App\Models\Plan;
 use App\Models\User;
@@ -151,7 +151,7 @@ final class WorkspaceKnowledgeSourceManagementToolTest extends TestCase
         app(CurrentWorkspace::class)->set($workspace);
 
         $memberContext = $this->trustedContext($member, $tenant, $workspace);
-        $provider = app(\App\Ai\Actions\Providers\WorkspaceKnowledgeSourceManagementToolProvider::class);
+        $provider = app(WorkspaceKnowledgeSourceManagementToolProvider::class);
         $this->assertSame([], $provider->definitions($memberContext));
 
         $memberKeys = array_column(app(ToolRegistry::class)->availableTo($memberContext), 'key');
