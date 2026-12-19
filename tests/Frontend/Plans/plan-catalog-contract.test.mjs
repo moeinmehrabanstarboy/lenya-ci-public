@@ -79,7 +79,7 @@ void test('platform administrators can safely configure commercial fields withou
     assert.ok(
         controller.includes("Rule::unique('plans', 'stripe_yearly_price_id')"),
     );
-    assert.ok(editor.includes('انتشار به‌تنهایی به‌معنای فعال بودن پرداخت نیست'));
+    assert.match(editor, /انتشار به‌تنهایی به‌معنای\s*فعال بودن پرداخت نیست/);
     assert.ok(editor.includes('commercialForm.data.is_published'));
     assert.ok(!controller.includes('VANDAR_CHECKOUT_ENABLED'));
     assert.ok(!controller.includes('STRIPE_CHECKOUT_ENABLED'));

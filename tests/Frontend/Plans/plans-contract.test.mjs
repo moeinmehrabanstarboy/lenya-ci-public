@@ -38,7 +38,7 @@ void test('subscription owners can schedule end-of-period cancellation and resum
     );
     assert.ok(page.includes('role="alertdialog"'));
     assert.ok(page.includes('لغو اشتراک در پایان دوره'));
-    assert.ok(page.includes('دسترسی شما تا پایان دوره فعلی'));
+    assert.match(page, /دسترسی شما تا پایان دوره\s*فعلی/);
     assert.ok(page.includes('ادامه اشتراک و تمدید بعدی'));
     assert.ok(controller.includes('$cancellations->schedule('));
     assert.ok(controller.includes('$cancellations->resume('));
@@ -77,8 +77,8 @@ void test('customer plan comparison exposes licensed modules, quotas and tax pre
     );
     assert.ok(page.includes('plan.workspaceModules.map'));
     assert.ok(page.includes('plan.taxInclusive'));
-    assert.ok(page.includes('plan.memberLimit === null'));
-    assert.ok(page.includes('plan.branchLimit === null'));
+    assert.match(page, /plan\.memberLimit\s*===\s*null/);
+    assert.match(page, /plan\.branchLimit\s*===\s*null/);
     assert.ok(page.includes('annualDiscountPercent'));
     assert.ok(page.includes('معادل ماهانه'));
     assert.ok(page.includes('قیمت توافقی'));
@@ -126,8 +126,9 @@ void test('platform administrators can safely configure commercial plan terms se
     );
     assert.ok(page.includes('price_currency'));
     assert.ok(page.includes('is_published'));
-    assert.ok(
-        page.includes('این فرم هیچ درگاه یا پرداخت زنده‌ای را فعال نمی‌کند'),
+    assert.match(
+        page,
+        /این فرم هیچ\s*درگاه یا پرداخت زنده‌ای را فعال نمی‌کند/,
     );
     assert.ok(model.includes('hasUnresolvedPayments'));
     assert.ok(migration.includes('plans_protect_billing_terms_update'));

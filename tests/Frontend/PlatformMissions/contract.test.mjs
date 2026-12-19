@@ -168,7 +168,8 @@ void test('points and evidence retention are scheduled and evidence is stored on
             'app/Http/Controllers/Growth/PlatformMissionsAdminController.php',
         ).includes('Crypt::decryptString'),
     );
-    assert.ok(purge.includes("Storage::disk('local')->delete"));
+    assert.match(purge, /\$disk = Storage::disk\('local'\)/);
+    assert.match(purge, /\$disk->delete\(\$(?:storedPath|path)\)/);
     const adminController = read(
         'app/Http/Controllers/Growth/PlatformMissionsAdminController.php',
     );

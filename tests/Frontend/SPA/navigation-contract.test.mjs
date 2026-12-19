@@ -145,7 +145,7 @@ void test('route transitions provide feedback without remounting the shared app 
     assert.match(appContent, /router\.on\('finish'/);
     assert.match(appContent, /router\.on\(\s*'navigate'/);
     assert.match(appContent, /pendingVisit\.current/);
-    assert.match(appContent, /destination\.pathname === currentPath/);
+    assert.match(appContent, /destination\.pathname === context\.currentPath/);
     assert.match(appContent, /component\.startsWith\('ai\/'\)/);
     assert.ok(appContent.includes("destination.pathname === '/ai'"));
     assert.ok(appContent.includes("destination.pathname.startsWith('/ai/')"));
