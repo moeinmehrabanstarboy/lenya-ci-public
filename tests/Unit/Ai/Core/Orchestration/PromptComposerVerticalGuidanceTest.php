@@ -129,5 +129,8 @@ final class PromptComposerVerticalGuidanceTest extends TestCase
         self::assertStringContainsString('Every employee, contract, payslip and run read is rechecked against the active Tenant, Workspace and exact PayrollAuthorization branch scope', $system);
         self::assertStringContainsString('personal.profile.summary.read', $system);
         self::assertStringContainsString('Never return or request the email address, password, security data', $system);
+        self::assertStringContainsString('personal.finance.budget.create and personal.finance.goal.create', $system);
+        self::assertStringContainsString('wait for the owner’s explicit approval before execution', $system);
+        self::assertStringContainsString('Personal account/transaction/recurring-rule writes and money movement remain unavailable through AI', $system);
     }
 }
