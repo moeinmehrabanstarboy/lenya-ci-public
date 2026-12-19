@@ -253,3 +253,26 @@
     padding: 0.8rem;
 }
 .intelligence-experiment-rate { font-size: 1.5rem; font-weight: 850; line-height: 1.2; font-variant-numeric: tabular-nums; }
+
+
+.intelligence-export-button {
+    display: inline-flex;
+    min-height: 2.65rem;
+    align-items: center;
+    justify-content: center;
+    gap: 0.45rem;
+    border: 1px solid var(--lenya-color-border);
+    border-radius: 0.8rem;
+    background: var(--lenya-color-surface);
+    padding: 0.55rem 0.9rem;
+    color: var(--lenya-color-content);
+    font-size: 0.76rem;
+    font-weight: 750;
+    transition: border-color 180ms ease, background-color 180ms ease;
+}
+.intelligence-export-button svg { width: 1rem; height: 1rem; color: var(--lenya-color-interactive); }
+.intelligence-export-button:hover { border-color: var(--lenya-color-interactive); }
+.intelligence-export-button:focus-visible { outline: 3px solid var(--ring); outline-offset: 3px; }
+@media (prefers-reduced-motion: reduce) {
+    .intelligence-export-button { transition: none; }
+}

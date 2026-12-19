@@ -2,6 +2,7 @@ import { Head, Link } from '@inertiajs/react';
 import {
     Activity,
     ArrowDownLeft,
+    Download,
     BrainCircuit,
     Building2,
     ChartNoAxesCombined,
@@ -297,6 +298,7 @@ export default function LenyaIntelligenceCenter({
     const isOverview = section === 'overview' || section === 'reports';
     const isBehavior = section === 'behavior' || section === 'trends';
     const action = section === 'overview' ? '/admin/intelligence' : '/admin/intelligence/' + section;
+    const exportAction = '/admin/intelligence/' + section + '/export';
 
     return (
         <>
@@ -369,6 +371,24 @@ export default function LenyaIntelligenceCenter({
                                 </div>
                             )}
                             <button type="submit">اعمال فیلتر</button>
+                            {section !== 'customers' && section !== 'privacy' && (
+                                <button
+                                    type="button"
+                                    className="intelligence-export-button"
+                                    aria-label="دریافت خروجی تجمیعی CSV"
+                                    title="خروجی فقط شامل شاخص‌های تجمیعی و غیرهویتی است."
+                                    onClick={() => {
+                                        const query = new URLSearchParams({
+                                            from: filters.from,
+                                            to: filters.to,
+                                        });
+                                        window.location.assign(exportAction + '?' + query.toString());
+                                    }}
+                                >
+                                    <Download aria-hidden="true" />
+                                    دریافت CSV
+                                </button>
+                            )}
                         </form>
 
                         {isOverview && data.summary ? (

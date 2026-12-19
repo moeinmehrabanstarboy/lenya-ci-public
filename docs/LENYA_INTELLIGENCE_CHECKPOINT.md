@@ -323,3 +323,13 @@
 - Updated only the six affected frontend contract files. The dashboard assertion now verifies both the reveal marker and the visible fallback; evidence-header assertions retain the quoted filename requirement; plan checks still verify both member and branch null-limit behavior. No tests were removed, skipped, or disabled, and no application behavior was changed in this repair.
 - Exact-head rerun and Vite build are pending; no passing result is claimed for the repaired frontend suite.
 - Branch safety: this work remains on `feature/lenya-intelligence-platform`. `development` remains at `01e9e6c3c090559078574ef179ae4d97ea23cae8`; `main` remains at `0339f608ea3055254128e7008210a1311838a14d`. No merge, rebase, or publication was performed.
+
+
+## Audited aggregate CSV export — 2026-12-19
+
+- Added `GET /admin/intelligence/{section}/export` with the same `auth`, `EnsureGrowthPlatformAdmin`, and `growth-admin` throttle middleware as Intelligence Center pages.
+- Exports use the same validated date window and the same metric service as the visible section. Date windows remain capped at 366 days.
+- Export is restricted to aggregate summary fields and explicit allowlisted aggregate collections (daily trends, module/feature totals, event/status counts, funnel totals, and aggregated feedback/needs). Customer records, personal identifiers, individual workspace details, recent activity, experiment assignments, consent records, and private Flame content are excluded. Customer 360 and privacy pages cannot be exported.
+- CSV is UTF-8 with BOM, spreadsheet-formula prefix neutralization, `Cache-Control: private, no-store`, and `X-Content-Type-Options: nosniff`. Export requests write `intelligence.report.exported` into the existing Growth audit log with section, date range and aggregate-only flag.
+- Added a dashboard control that exports the current section and selected date range. It is intentionally hidden on Customer 360 search and privacy sections.
+- Added Feature coverage for the platform-admin boundary, CSV shape, audit record, and explicit customer/privacy export denial. Exact-head test run is pending.

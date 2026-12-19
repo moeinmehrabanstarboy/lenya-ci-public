@@ -508,6 +508,43 @@ final class PlatformIntelligenceAccessTest extends TestCase
                 ->missing('data.private-lead@example.test'));
     }
 
+
+    public function test_intelligence_csv_exports_are_platform_admin_only_aggregate_and_audited(): void
+    {
+        $admin = User::factory()->create();
+        $businessManager = User::factory()->create();
+        config(['growth.platform_admin_ids' => [(int) $admin->getKey()]]);
+
+        $response = $this->actingAs($admin)
+            ->get('/admin/intelligence/overview/export?from=2026-12-01&to=2026-12-18')
+            ->assertOk()
+            ->assertHeader('content-type', 'text/csv; charset=UTF-8')
+            ->assertHeader('x-content-type-options', 'nosniff');
+
+        $csv = $response->streamedContent();
+        $this->assertStringContainsString('کاربران ثبت‌شده', $csv);
+        $this->assertStringContainsString('بازه گزارش', $csv);
+        $this->assertStringNotContainsString($businessManager->email, $csv);
+
+        $this->assertDatabaseHas('growth_audit_logs', [
+            'actor_id' => $admin->getKey(),
+            'action' => 'intelligence.report.exported',
+            'subject_type' => 'intelligence_report',
+        ]);
+
+        $this->actingAs($businessManager)
+            ->get('/admin/intelligence/overview/export')
+            ->assertForbidden();
+
+        $this->actingAs($admin)
+            ->get('/admin/intelligence/customers/export')
+            ->assertNotFound();
+
+        $this->actingAs($admin)
+            ->get('/admin/intelligence/privacy/export')
+            ->assertNotFound();
+    }
+
     public function test_flame_analytics_use_request_metadata_without_loading_private_message_content(): void
     {
         $admin = User::factory()->create();
