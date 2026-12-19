@@ -180,10 +180,9 @@ void describe('Lenya Docs public browser, responsive and accessibility QA', () =
         await page.getByRole('button', { name: 'بله' }).click();
 
         const response = await responsePromise;
-        const responseBody = await response.text();
         assert.ok(
             response.status() >= 200 && response.status() < 400,
-            'Feedback request returned HTTP ' + response.status() + ': ' + responseBody.slice(0, 1000),
+            'Feedback request returned HTTP ' + response.status(),
         );
         await page.getByText('ممنون از بازخوردت').waitFor({ state: 'visible' });
         await page.reload();

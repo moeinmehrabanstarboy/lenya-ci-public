@@ -71,6 +71,29 @@ class DocsPublicAccessTest extends TestCase
         }
     }
 
+    public function test_published_article_markdown_links_resolve_to_public_guides(): void
+    {
+        $definitions = config('docs.articles', []);
+        $slugs = array_column(app(DocsCatalog::class)->articles(), 'slug');
+
+        foreach ($definitions as $definition) {
+            if (($definition['status'] ?? 'draft') !== 'published' || ($definition['access'] ?? 'private') !== 'public') {
+                continue;
+            }
+
+            $markdown = File::get(resource_path('docs/articles/'.$definition['file']));
+            preg_match_all('~\\]\\(/docs/([a-z0-9]+(?:-[a-z0-9]+)*)(?:#[^)]+)?\\)~', $markdown, $matches);
+
+            foreach ($matches[1] as $targetSlug) {
+                $this->assertContains(
+                    $targetSlug,
+                    $slugs,
+                    $definition['slug'].' links to an unknown or non-public article: '.$targetSlug,
+                );
+            }
+        }
+    }
+
     public function test_draft_and_private_articles_are_not_listed_or_accessible(): void
     {
         Config::set('docs.articles', [
