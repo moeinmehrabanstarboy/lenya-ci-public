@@ -100,13 +100,22 @@ class ProvisionPersonalTenant
                 'status' => 'active',
             ]);
 
-            app(RecordPlatformIntelligenceEvent::class)->record(
+            $intelligence = app(RecordPlatformIntelligenceEvent::class);
+            $intelligence->record(
                 eventName: 'workspace.created',
                 userId: (int) $lockedUser->getKey(),
                 tenantId: (int) $tenant->getKey(),
                 workspaceId: (int) $workspace->getKey(),
                 module: 'workspace',
                 properties: ['workspace_type' => 'personal'],
+            );
+            $intelligence->record(
+                eventName: 'feature.used',
+                userId: (int) $lockedUser->getKey(),
+                tenantId: (int) $tenant->getKey(),
+                workspaceId: (int) $workspace->getKey(),
+                module: 'workspace',
+                properties: ['feature_key' => 'workspace.personal.provision'],
             );
 
             $this->ensurePersonalSubscription($tenant, $lockedUser);
