@@ -5,6 +5,9 @@ namespace Tests\Feature\Ai\Actions;
 use App\Ai\Actions\ActionsServiceProvider;
 use App\Ai\Actions\ToolRegistry;
 use App\Models\Plan;
+use App\Models\PayrollPeriod;
+use App\Models\PayrollRun;
+use App\Models\WorkspaceRole;
 use App\Models\User;
 use App\Services\Tenancy\ProvisionPersonalTenant;
 use App\Services\Workspaces\CreateBusinessWorkspace;
@@ -12,6 +15,7 @@ use App\Support\Tenancy\CurrentTenant;
 use App\Support\Workspaces\CurrentWorkspace;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\DB;
 use Tests\TestCase;
 
 final class PayrollTimeEntrySummaryReadToolTest extends TestCase
@@ -48,6 +52,120 @@ final class PayrollTimeEntrySummaryReadToolTest extends TestCase
         $this->assertArrayNotHasKey('employees', $result);
         $this->assertArrayNotHasKey('entries', $result);
         $this->assertArrayNotHasKey('employee_name', $result);
+    }
+
+    public function test_payroll_run_amounts_are_returned_only_with_compensation_permission_and_branch_scope(): void
+    {
+        [$owner, $tenant, $workspace, $ownerContext] = $this->createBusinessContext();
+
+        $branch = DB::table('branches')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('is_main', true)
+            ->first(['id']);
+        $this->assertNotNull($branch);
+
+        $organization = DB::table('organizations')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->first(['currency']);
+        $currency = strtoupper((string) ($organization->currency ?? 'USD')) ?: 'USD';
+
+        $period = PayrollPeriod::query()->create([
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $workspace->getKey(),
+            'period_code' => 'RUN-READ-2026-01',
+            'title' => 'دوره آزمایشی گزارش حقوق',
+            'starts_on' => '2026-01-01',
+            'ends_on' => '2026-01-31',
+            'pay_frequency' => 'monthly',
+            'payable_on' => '2026-02-05',
+            'status' => 'draft',
+            'created_by' => $owner->getKey(),
+        ]);
+
+        PayrollRun::query()->create([
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $workspace->getKey(),
+            'period_id' => $period->getKey(),
+            'tax_rule_set_id' => null,
+            'insurance_rule_set_id' => null,
+            'branch_id' => $branch->id,
+            'run_scope_key' => 'branch:'.$branch->id.':'.$currency,
+            'revision' => 1,
+            'status' => 'approved',
+            'currency' => $currency,
+            'employee_count' => 1,
+            'gross_total' => '99887766.0000',
+            'deduction_total' => '112233.0000',
+            'tax_total' => '223344.0000',
+            'employee_insurance_total' => '334455.0000',
+            'employer_insurance_total' => '445566.0000',
+            'net_total' => '99118988.0000',
+            'journal_entry_id' => null,
+            'calculation_hash' => hash('sha256', 'payroll-run-read-test'),
+            'idempotency_key' => 'payroll-run-read-test-0001',
+            'idempotency_hash' => hash('sha256', 'payroll-run-read-test-0001'),
+            'generated_by' => $owner->getKey(),
+            'approved_by' => $owner->getKey(),
+            'approved_at' => now(),
+        ]);
+
+        $ownerResult = app(ToolRegistry::class)->preview(
+            'workspace.payroll.runs.read',
+            [],
+            $ownerContext,
+        );
+
+        $this->assertSame(1, $ownerResult['total']);
+        $this->assertSame($currency, $ownerResult['recent_runs'][0]['currency']);
+        $this->assertSame('99887766.0000', $ownerResult['recent_runs'][0]['financial_totals']['gross_total']);
+        $this->assertSame('99118988.0000', $ownerResult['recent_runs'][0]['financial_totals']['net_total']);
+
+        $reader = User::factory()->create();
+        $tenant->users()->attach($reader->getKey(), ['role' => 'member']);
+        WorkspaceRole::query()->create([
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $workspace->getKey(),
+            'role_key' => 'payroll-run-status-reader',
+            'name' => 'مشاهده‌گر وضعیت حقوق',
+            'permissions' => ['payroll.view'],
+            'created_by' => $owner->getKey(),
+        ]);
+        $workspace->users()->attach($reader->getKey(), [
+            'tenant_id' => $tenant->getKey(),
+            'role' => 'payroll-run-status-reader',
+            'status' => 'active',
+        ]);
+        DB::table('branch_memberships')->insert([
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $workspace->getKey(),
+            'branch_id' => $branch->id,
+            'user_id' => $reader->getKey(),
+            'role' => 'employee',
+            'status' => 'active',
+            'is_default' => true,
+            'created_at' => now(),
+            'updated_at' => now(),
+        ]);
+
+        $readerContext = [...$ownerContext, 'user' => $reader];
+        $readerKeys = array_column(app(ToolRegistry::class)->availableTo($readerContext), 'key');
+        $this->assertContains('workspace.payroll.runs.read', $readerKeys);
+
+        $readerResult = app(ToolRegistry::class)->preview(
+            'workspace.payroll.runs.read',
+            [],
+            $readerContext,
+        );
+
+        $this->assertSame(1, $readerResult['total']);
+        $this->assertSame('approved', $readerResult['recent_runs'][0]['status']);
+        $this->assertArrayNotHasKey('financial_totals', $readerResult['recent_runs'][0]);
+        $this->assertStringNotContainsString(
+            '99887766.0000',
+            json_encode($readerResult, JSON_THROW_ON_ERROR | JSON_UNESCAPED_UNICODE),
+        );
     }
 
     public function test_member_without_payroll_view_cannot_read_time_entry_summary(): void
