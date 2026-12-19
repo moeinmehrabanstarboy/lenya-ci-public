@@ -825,7 +825,9 @@ export default function GamingLiveOperations() {
 
         if (
             !bill ||
-            (props.canManageFinance && paymentAccountOptions(session).length > 0 && !accountId) ||
+            (props.canManageFinance &&
+                paymentAccountOptions(session).length > 0 &&
+                !accountId) ||
             amountComparedToZero === null ||
             amountComparedToZero <= 0 ||
             amountComparedToRemaining === null ||
