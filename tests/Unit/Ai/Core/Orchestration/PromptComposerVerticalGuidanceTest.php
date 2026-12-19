@@ -88,7 +88,7 @@ final class PromptComposerVerticalGuidanceTest extends TestCase
         self::assertStringContainsString('Treat net_amount as recorded cash movement, not recognized revenue or profit', $system);
         self::assertStringContainsString('gross recorded deposits/payments, recorded deposit refunds and net cash movement grouped by currency', $system);
         self::assertStringContainsString('restaurant.reports.read', $system);
-        self::assertStringContainsString('settlement totals are present only when financial_details_available is true', $system);
+        self::assertStringContainsString('Settlement totals are present only when financial_details_available is true', $system);
         self::assertStringContainsString('recorded settlements, not recognized revenue or profit', $system);
         self::assertStringContainsString('order status/channel counts, reservation-status counts, waitlist-status counts and current table-status counts', $system);
         self::assertStringContainsString('Never infer sales revenue, item popularity, order contents', $system);

@@ -1208,7 +1208,7 @@ final class VerticalOperationsReadToolProvider implements AiToolProvider
                 ->filter(static fn (array $total): bool => preg_match('/^[A-Z]{3}$/', strtoupper((string) ($total['currency'] ?? ''))) === 1)
                 ->map(static fn (array $total): array => [
                     'currency' => strtoupper((string) $total['currency']),
-                    'settled_amount' => (string) ($total['amount'] ?? '0.0000'),
+                    'settled_amount' => Decimal::add('0.0000', (string) ($total['amount'] ?? '0.0000')),
                     'settlement_count' => max(0, (int) ($total['count'] ?? 0)),
                 ])
                 ->values()

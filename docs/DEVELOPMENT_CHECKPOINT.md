@@ -5884,3 +5884,11 @@ All validation below ran against feature HEAD `41df52134434a293a272a589d7be479c1
 - Added the missing array separator. Unit contract assertions for hospitality.folios.summary.read and the deposit-applied/paid distinction are present and target the new guidance.
 - Exact-head tests, MySQL and browser/API validation on the corrected commit must rerun before the folio tranche is accepted. The initial security audit for 5606dcc6f6a14cb14376b8d554b8af09c6a11d29 succeeded; SQLite/MySQL/browser jobs for that commit were in progress/failed due the PromptComposer parse error.
 - Branch remains feature/flame-full-application-intelligence; PR #166 open/Draft/unmerged. development remains 01e9e6c3c090559078574ef179ae4d97ea23cae8 and main remains 0339f608ea334db1a9d4c89b1adb380a08eaf424; neither changed.
+
+
+## Flame Restaurant report CI correction — 2026-12-19
+
+- Exact-head SQLite suite on implementation commit `1203039235ca4de64a99fb86a691f53f78242c7c`: 1,394 tests / 13,274 assertions / 2 failures / 13 skipped. The new Restaurant settlement feature test and its PromptComposer contract assertion were the only failures.
+- PromptComposer assertion mismatch: source guidance begins with capitalized `Settlement`; corrected the case-sensitive expectation. Runtime guidance is unchanged.
+- SQLite aggregate SUM returned numeric strings without fixed trailing zeroes (`45.25`, `120.5`) while the financial DTO contract and regression expect the application's canonical four-decimal representation. Normalize the read-only, per-currency settlement total with `Decimal::add('0.0000', ...)` to guarantee stable four-decimal output on SQLite and MySQL. This is presentation normalization only; no currency conversion or arithmetic across currencies occurs.
+- Security audit succeeded on the failing head; MySQL 8.4 and browser/API validation were still running at the time of this correction. All must be checked on the corrected exact head before accepting the tranche.
