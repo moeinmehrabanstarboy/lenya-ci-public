@@ -1,0 +1,84 @@
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import test from 'node:test';
+
+const read = (path) =>
+    readFileSync(new URL('../../../' + path, import.meta.url), 'utf8');
+
+void test('published plan cards use server entitlements and clearly disclose unconfigured quotas', () => {
+    const controller = read('app/Http/Controllers/Plans/ShowPlansController.php');
+    const page = read('resources/js/pages/plans/index.tsx');
+
+    assert.ok(controller.includes("firstWhere('feature_key', 'workspace_modules')"));
+    assert.ok(controller.includes("'workspaceModules' => $workspaceModules"));
+    assert.ok(controller.includes("'taxInclusive' => (bool) $plan->tax_inclusive"));
+    assert.ok(page.includes('workspaceModules: { key: string; label: string }[]'));
+    assert.ok(page.includes('plan.workspaceModules.map'));
+    assert.ok(page.includes('ماژول‌های همراه'));
+    assert.ok(page.includes('خالی بودن این مقدار به‌معنای نامحدود بودن نیست'));
+    assert.ok(page.includes('plan.taxInclusive'));
+});
+
+void test('platform administrators can safely configure commercial fields without activating live payment providers', () => {
+    const routes = read('routes/growth.php');
+    const controller = read('app/Http/Controllers/Growth/GrowthPlanCatalogController.php');
+    const editor = read('resources/js/pages/admin/growth/plans/index.tsx');
+
+    assert.ok(routes.includes("Route::patch('/plans/{plan}/commercial', [GrowthPlanCatalogController::class, 'updateCommercial'])"));
+    assert.ok(routes.includes("->middleware(['auth', EnsureGrowthPlatformAdmin::class, 'throttle:growth-admin'])"));
+    for (const field of [
+        'monthly_price_amount',
+        'yearly_price_amount',
+        'price_currency',
+        'stripe_monthly_price_id',
+        'stripe_yearly_price_id',
+        'tax_inclusive',
+        'is_active',
+        'is_published',
+    ]) {
+        assert.ok(controller.includes("'" + field + "'"), field);
+        assert.ok(editor.includes(field), field);
+    }
+    assert.ok(controller.includes("Rule::unique('plans', 'stripe_price_id')"));
+    assert.ok(controller.includes("Rule::unique('plans', 'stripe_yearly_price_id')"));
+    assert.ok(editor.includes('انتشار به‌تنهایی به‌معنای فعال بودن پرداخت نیست'));
+    assert.ok(!controller.includes('VANDAR_CHECKOUT_ENABLED'));
+    assert.ok(!controller.includes('STRIPE_CHECKOUT_ENABLED'));
+});
+
+void test('billing terms are protected by both application and database guards', () => {
+    const model = read('app/Models/Plan.php');
+    const controller = read('app/Http/Controllers/Growth/GrowthPlanCatalogController.php');
+    const migration = read('database/migrations/2026_12_18_235200_protect_plan_billing_terms.php');
+    const featureTests = read('tests/Feature/Growth/GrowthPlanCatalogAdminTest.php');
+
+    for (const field of [
+        'price_amount',
+        'yearly_price_amount',
+        'price_currency',
+        'billing_interval',
+        'stripe_price_id',
+        'stripe_yearly_price_id',
+        'tax_inclusive',
+    ]) {
+        assert.ok(model.includes("'" + field + "'"), field);
+        assert.ok(migration.includes('OLD.' + field), field);
+    }
+    assert.ok(model.includes('hasUnresolvedPayments'));
+    assert.ok(controller.includes('assertPlanBillingTermsCanChange'));
+    assert.ok(migration.includes('plans_protect_billing_terms_update'));
+    assert.ok(migration.includes("'pending', 'gateway_unknown', 'refund_pending'"));
+    assert.ok(featureTests.includes('test_database_rejects_direct_price_changes_for_plans_with_active_subscribers'));
+    assert.ok(featureTests.includes('test_admin_can_unpublish_a_plan_with_active_subscribers_without_changing_their_billing_terms'));
+});
+
+void test('plan catalog tests cover customer-facing disclosures and commercial administration', () => {
+    const publicTests = read('tests/Feature/Plans/PlansPageTest.php');
+    const adminTests = read('tests/Feature/Growth/GrowthPlanCatalogAdminTest.php');
+
+    assert.ok(publicTests.includes("->has('plans.1.workspaceModules', 13)"));
+    assert.ok(publicTests.includes("->where('plans.1.workspaceModules.0.label', 'عملیات مشترک')"));
+    assert.ok(adminTests.includes('test_platform_admin_can_configure_plan_prices_provider_prices_and_publication_without_enabling_a_gateway'));
+    assert.ok(adminTests.includes('test_plan_prices_cannot_be_changed_while_an_active_subscription_exists'));
+    assert.ok(adminTests.includes('test_commercial_configuration_rejects_inactive_published_plans_and_invalid_rial_prices'));
+});
