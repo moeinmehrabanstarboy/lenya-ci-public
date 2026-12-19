@@ -563,7 +563,10 @@ export function buildShortcutGroups(
                 );
             }
 
-            if (workspace.canManagePayroll && workspace.canViewPayrollCompensation) {
+            if (
+                workspace.canManagePayroll &&
+                workspace.canViewPayrollCompensation
+            ) {
                 payrollItems.push(
                     shortcut(
                         'بازنگری قراردادها',

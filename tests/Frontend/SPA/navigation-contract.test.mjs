@@ -327,7 +327,10 @@ void test('workspace shortcut catalog includes branch-scoped pages only for the 
         '/loyalty',
         '/tax-invoices/fiscal-memories',
     ]) {
-        assert.ok(appTopNavigation.includes(path), `Missing shortcut path: ${path}`);
+        assert.ok(
+            appTopNavigation.includes(path),
+            `Missing shortcut path: ${path}`,
+        );
     }
 });
 
