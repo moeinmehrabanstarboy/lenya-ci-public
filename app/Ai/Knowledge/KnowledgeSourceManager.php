@@ -359,10 +359,10 @@ final class KnowledgeSourceManager
             ->orderByDesc('created_at')
             ->limit(max(1, min(20, $limit)))
             ->get([
-                'id', 'tenant_id', 'workspace_id', 'title', 'mime_type', 'file_size',
-                'status', 'processing_attempts', 'processing_started_at',
-                'retention_until', 'processed_at', 'created_at', 'updated_at', 'metadata',
-                'checksum',
+                'id', 'tenant_id', 'workspace_id', 'created_by', 'title', 'original_filename',
+                'mime_type', 'file_size', 'status', 'processing_attempts', 'processing_started_at',
+                'processing_error_code', 'retention_until', 'processed_at', 'deleted_at',
+                'storage_path', 'created_at', 'updated_at', 'metadata', 'checksum',
             ]);
     }
 
