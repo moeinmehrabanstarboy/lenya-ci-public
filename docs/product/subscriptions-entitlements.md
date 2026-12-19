@@ -81,7 +81,7 @@ Both limits are per Business Workspace, not shared across every Workspace in a T
 | Growth | 590,000 Toman | 5,400,000 Toman | 450,000 Toman | 24% |
 | Professional | 780,000 Toman | 7,800,000 Toman | 650,000 Toman | 17% |
 
-Transactions, documents, receipts, cheques and financial turnover have no plan-level cap. Paid-plan Flame use is currently uncapped at the subscription tier; the Personal tier includes 30 requests, with reset cadence not yet defined. Online support is offered on every tier. Proposed per-Tenant storage capacities (10/25/50 GB) must not be marketed until storage usage is measured and enforced by the backend.
+Transactions, documents, receipts, cheques and financial turnover have no plan-level cap. Paid-plan Flame use is currently uncapped at the subscription tier; the Personal tier includes 30 initial requests per account with no recurring reset. This is enforced transactionally in `ai_usage_counters`; active commercial subscriptions are exempt from the Personal cap. Online support is offered on every tier. Proposed per-Tenant storage capacities (10/25/50 GB) must not be marketed until storage usage is measured and enforced by the backend.
 
 ## Plan definition integrity
 
