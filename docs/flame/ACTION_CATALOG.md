@@ -917,7 +917,7 @@ The existing `hospitality.reports.read` now returns currency-separated gross rec
 
 | Tool key | Domain method | Permission | Approval | Boundary |
 |---|---|---|---|---|
-| `restaurant.inventory.settings.read` | `RestaurantService::pageData` → `restaurantInventoryPageData` | `restaurant.manage` | No | Reads the exact active branch's default raw-material warehouse name, setting revision and up to 50 active branch warehouse selectors. Internal selectors are model-only; stock quantities, product balances and valuation are not returned. |
+| `restaurant.inventory.settings.read` | `RestaurantService::pageData` → `restaurantInventoryPageData` | `restaurant.manage` | No | Reads the default accessible Restaurant branch's default raw-material warehouse name, setting revision and up to 50 active branch warehouse selectors; it uses the same branch resolver as the write tool. Internal selectors are model-only; stock quantities, product balances and valuation are not returned. |
 | `restaurant.inventory.warehouse.set` | `RestaurantService::setInventoryWarehouse` | `restaurant.manage` | Required | Sets the active branch's default raw-material warehouse only. Requires an exact branch warehouse selector and setting revision; the service locks the branch/setting/warehouse, verifies the warehouse belongs to that branch, increments revision and records idempotency, configuration event and audit. It does not move stock or alter quantities. |
 
 The change follows the normal Preview → explicit Approval → snapshot revalidation → Execute lifecycle. An outdated setting revision or a warehouse from another branch is rejected. Inventory quantities, valuations, product balances, stock transfers and stock adjustments are not part of this action.
