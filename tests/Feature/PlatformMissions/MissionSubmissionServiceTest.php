@@ -22,7 +22,7 @@ class MissionSubmissionServiceTest extends TestCase
         $mission = $this->mission();
 
         $service = app(MissionSubmissionService::class);
-        $submission = $service->submit($user, $mission, 'شرح انجام مأموریت', null, false);
+        $submission = $service->submit($user, $mission, 'شرح انجام مأموریت', null, true);
 
         $this->assertSame('submitted', $submission->status);
         $this->assertSame(0, app(PointsLedgerService::class)->balance($user));
@@ -38,6 +38,21 @@ class MissionSubmissionServiceTest extends TestCase
         ]);
     }
 
+    public function test_submission_requires_explicit_retention_consent_for_evidence_text(): void
+    {
+        $user = User::factory()->create();
+
+        $this->expectException(ValidationException::class);
+
+        app(MissionSubmissionService::class)->submit(
+            $user,
+            $this->mission(),
+            'شرح انجام مأموریت',
+            null,
+            false,
+        );
+    }
+
     public function test_rejected_submission_does_not_award_points_and_requires_a_reason(): void
     {
         $user = User::factory()->create();
@@ -47,7 +62,7 @@ class MissionSubmissionServiceTest extends TestCase
             $this->mission(),
             'شرح انجام مأموریت',
             null,
-            false,
+            true,
         );
 
         try {
@@ -70,8 +85,8 @@ class MissionSubmissionServiceTest extends TestCase
         $mission = $this->mission(['max_completions' => 1]);
         $service = app(MissionSubmissionService::class);
 
-        $first = $service->submit($firstUser, $mission, 'ارسال اول', null, false);
-        $second = $service->submit($secondUser, $mission, 'ارسال دوم', null, false);
+        $first = $service->submit($firstUser, $mission, 'ارسال اول', null, true);
+        $second = $service->submit($secondUser, $mission, 'ارسال دوم', null, true);
         $service->review($first, $reviewer, 'approve');
 
         $this->expectException(ValidationException::class);
@@ -95,7 +110,7 @@ class MissionSubmissionServiceTest extends TestCase
             'size_bytes' => 100,
         ], true);
         $service->review($first, $reviewer, 'reject', 'مدرک کافی نیست');
-        $second = $service->submit($user, $mission, 'شرح اصلاح‌شده', null, false);
+        $second = $service->submit($user, $mission, 'شرح اصلاح‌شده', null, true);
 
         Storage::disk('local')->assertMissing($path);
         $this->assertNull($second->evidence_path);
@@ -112,9 +127,9 @@ class MissionSubmissionServiceTest extends TestCase
         ]);
         $service = app(MissionSubmissionService::class);
 
-        $first = $service->submit($user, $mission, 'ارسال روز اول', null, false);
+        $first = $service->submit($user, $mission, 'ارسال روز اول', null, true);
         $this->travel(1)->days();
-        $second = $service->submit($user, $mission, 'ارسال روز دوم', null, false);
+        $second = $service->submit($user, $mission, 'ارسال روز دوم', null, true);
 
         $service->review($first, $reviewer, 'approve');
 
@@ -133,9 +148,9 @@ class MissionSubmissionServiceTest extends TestCase
         ]);
         $service = app(MissionSubmissionService::class);
 
-        $first = $service->submit($user, $mission, 'ارسال اول', null, false);
+        $first = $service->submit($user, $mission, 'ارسال اول', null, true);
         $this->travel(25)->hours();
-        $second = $service->submit($user, $mission, 'ارسال دوم', null, false);
+        $second = $service->submit($user, $mission, 'ارسال دوم', null, true);
 
         $service->review($first, $reviewer, 'approve');
 
@@ -149,10 +164,10 @@ class MissionSubmissionServiceTest extends TestCase
         $mission = $this->mission();
         $service = app(MissionSubmissionService::class);
 
-        $service->submit($user, $mission, 'ارسال اول', null, false);
+        $service->submit($user, $mission, 'ارسال اول', null, true);
 
         $this->expectException(ValidationException::class);
-        $service->submit($user, $mission, 'ارسال دوم', null, false);
+        $service->submit($user, $mission, 'ارسال دوم', null, true);
     }
 
     private function mission(array $overrides = []): PlatformMission
