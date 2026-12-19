@@ -257,7 +257,16 @@ const page = {
     component: componentName,
     props: {
         ...componentProps,
-        auth: { user: null },
+        auth: {
+            user: {
+                id: 1,
+                name: 'کاربر آزمایشی لنیا',
+                email: 'fixture@example.test',
+                email_verified_at: null,
+                created_at: '2025-01-01T00:00:00.000Z',
+                updated_at: '2025-01-01T00:00:00.000Z',
+            },
+        },
         growth: { isPlatformAdmin: true },
         announcements: { unreadCount: 0, recent: [] },
         sidebarOpen: true,
