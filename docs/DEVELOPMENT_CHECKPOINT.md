@@ -1464,6 +1464,31 @@
 - No changes were made to UserActivityCalendar or its API.
 
 
+## Personal dashboard redesign — exact validation checkpoint — 2026-12-19
+
+- Implemented code candidate: 8c0b982a2d3e7f80706a70d47ba61d344783d48b on development. Checkpoint-only follow-up will not change application sources. main is still 0339f608ea3055254128e7008210a1311838a14d.
+- Dashboard feature changes are in commits f1ccb04b4dc500690619afd9e30146eeacfa15e4 (implementation), f8be9ef259a36b5729b6b1af44f73c61db3a2771 (Oxfmt), 449f9116d813b34712690f3b4680c9d8e33b89ca (migration warning correction and cleanup), and 8c0b982a2d3e7f80706a70d47ba61d344783d48b (nullable timezone and module guard).
+- Exact-head security audit run 50480202652: completed successfully.
+- Frontend formatter run 50480077370: completed successfully on the latest frontend source change (commit 449f9116d813b34712690f3b4680c9d8e33b89ca). The 8c0b982 commit changes only the backend controller and checkpoint.
+- Operations MySQL run 50480202645 on 8c0b982: MySQL 8.4 migrations passed; the complete Laravel suite was still in progress at checkpoint time; migration rollback/reapply had not run yet. Do not mark the workflow passed until the run concludes.
+- Main tests run 50480202649 on 8c0b982: queued/pending with no job assigned at checkpoint time. No pass result is claimed.
+- The previous browser run on 449f911 was affected by the temporary redundant global Exception import in the UserActivity migration. The import was removed in 8c0b982 while retaining the Pint-compatible catch (Exception) syntax. No browser validation is claimed for 8c0b982.
+- The UserActivityCalendar component and its CSS/API were not modified. Component blob remains acd9000992402a576d1840d8db1cd9ea5f6b49a5.
+- Exact GitHub profile HTML could not be retrieved by the web viewer. The design uses the recognizable profile identity + contribution-calendar arrangement, and does not import profile README, repositories or GitHub project activity.
+- Not yet verified: completion of exact-head SQLite/frontend contracts/production build; full MySQL Laravel suite and rollback/reapply; browser/mobile visual QA. The local WAMP browser smoke test also remains unperformed from this remote session.
+- No branches or PRs were created. No merge or force push was performed. main remains untouched.
+
+## Personal dashboard — latest exact CI results — 2026-12-19
+
+- Current application source candidate remains 8c0b982a2d3e7f80706a70d47ba61d344783d48b; the following development commit 44e43624dd034ae3d1b177ea879fe334cc0083cb updates only this checkpoint. There were no intervening application-code changes.
+- MySQL 8.4 workflow run [50480202645](https://github.com/moeinmehrabanstarboy/lenya-ci-public/actions/runs/50480202645) completed successfully on 8c0b982: schema migrations passed, the complete Laravel test suite passed, and latest migration rollback/reapply passed. All job cleanup steps passed.
+- Dependency security audit [50480202652](https://github.com/moeinmehrabanstarboy/lenya-ci-public/actions/runs/50480202652) completed successfully on 8c0b982.
+- Oxfmt/frontend formatter run [50480077370](https://github.com/moeinmehrabanstarboy/lenya-ci-public/actions/runs/50480077370) completed successfully for the latest frontend source change at 449f911. The subsequent 8c0b982 change is backend controller + checkpoint only.
+- Main SQLite/frontend workflow [50480202649](https://github.com/moeinmehrabanstarboy/lenya-ci-public/actions/runs/50480202649) is still pending with no jobs assigned; it is not counted as passed. No exact-head browser/mobile run has completed after the migration warning correction.
+- Application review: user activity calendar component blob is unchanged (acd9000992402a576d1840d8db1cd9ea5f6b49a5); dashboard mission data and activity summary are user-scoped, workspace queries are tenant/membership/permission/entitlement constrained, and the unconfigured timezone path now safely falls back to app timezone/UTC.
+- Remaining verification: obtain SQLite + frontend contracts + TypeScript + Vite build workflow result, then run browser visual review and the user-side WAMP smoke test. Do not claim completion until these pass.
+- Latest branch refs at time of this entry: development 44e43624dd034ae3d1b177ea879fe334cc0083cb; main 0339f608ea3055254128e7008210a1311838a14d. No PR/merge/force push or main change.
+
 ## Lenya Intelligence Platform reconciled onto latest Development — 2026-12-19
 
 - Latest Development parent: `8c0b982a2d3e7f80706a70d47ba61d344783d48b`. Intelligence source parent: `8b2e538fa8e062e7f69fefa09f2764d95f49fe01`. Shared ancestor: `7f0957b78b21335c655650c6dc1f6d5098724677`.
