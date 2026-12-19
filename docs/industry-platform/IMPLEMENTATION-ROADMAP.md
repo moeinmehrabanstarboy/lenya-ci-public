@@ -17,7 +17,8 @@
 - [x] Adopt existing business Workspaces through a non-destructive data migration.
 - [x] Enforce manifest module/family declarations together with existing tenant, permission and plan-entitlement controls.
 - [x] Hide inactive pack modules from workspace navigation while retaining the management/recovery path.
-- [ ] Complete server-owned route, navigation, report, role and settings-schema registries.
+- [x] Add a server-owned route, navigation, report, role and permission contribution catalogue, validated against Laravel route names and the Workspace permission catalogue.
+- [ ] Complete the per-role permission matrix and settings-schema registry; the current manifest declares role IDs and module permission allowlists but does not yet expose validated per-role settings schemas.
 - [ ] Add populated, reviewed optional-module choices and compatible-version ranges; current manifests use the current profile modules and exact dependency versions.
 
 ## Phase 3 — Workspace onboarding
@@ -63,11 +64,11 @@ Each vertical needs a written domain model, workflow state machine, roles, finan
 
 ## Phase 7 — Quality and delivery
 
-- [ ] Confirm full PHPUnit feature/unit suite and database migration tests.
-- [ ] Confirm SQLite and MySQL 8.4.
-- [ ] Confirm frontend tests, TypeScript, formatter and production build.
-- [ ] Confirm authorization and IDOR tests for every pack operation.
-- [ ] Confirm upload-abuse and Workspace media-isolation tests.
-- [ ] Confirm browser, RTL, responsive and accessibility checks.
+- [x] Confirm full PHPUnit feature/unit suite and database migration tests on the verified source HEAD.
+- [x] Confirm SQLite and MySQL 8.4 suites and migration rollback/reapply.
+- [x] Confirm frontend contract tests, static quality/format, OpenAPI lint and production build.
+- [x] Add and run authorization, tenant-isolation and Workspace media-isolation tests for the implemented pack/branding operations.
+- [ ] Expand abuse/race testing across all future vertical operations and large media uploads.
+- [ ] Confirm real-browser RTL, responsive, keyboard and accessibility checks; GitHub frontend build/contract tests do not replace visual browser acceptance.
 - [ ] Update both checkpoint files after every meaningful stage.
 - [ ] Prepare the branch for local owner testing; request merge authorization only after an evidence-backed final report.

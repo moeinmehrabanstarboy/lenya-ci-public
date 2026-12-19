@@ -110,3 +110,35 @@ The recursive source-tree review did not identify a dedicated domain implementat
 - Automated tests were added for manifest validation, install/event lifecycle, tenant isolation, reactivation, disabled access, brand update/upload/asset isolation, themed logo props, pack management and onboarding manifest preview.
 - Exact-head CI at the last recorded source inspection: security audit and MySQL/SQLite workflows were in progress or pending; no full-suite pass is claimed.
 - The exact latest branch HEAD and workflow outcomes must be rechecked before delivery. No local WAMP/browser smoke test is claimed.
+
+
+## Verified implementation and exact-head test update — 2026-12-19
+
+**Verified source HEAD:** `f7d7e88825767a3468ae5ce5999e275e09f3712f` on `feature/lenya-industry-pack-platform`.
+
+### Industry Pack engine / contribution contract
+
+- The existing 14 Workspace profiles are backed by server-owned, versioned data-only manifests.
+- The contribution catalogue now binds modules to reviewed named Laravel routes, existing navigation groups, Workspace roles, assignable permission keys and report route references.
+- Manifest contribution data is strict: the declared route/navigation/permission/role/report sets must match the server-owned module catalogue; arbitrary route names or permission IDs are rejected.
+- Route contributions are verified with `Route::has`; permissions are checked against `WorkspacePermissionCatalog::assignableKeys()`; report references must be included among registered route contributions.
+- The onboarding and management pages expose the currently registered route, navigation, permission, role and report contribution metadata.
+- Report route contributions for finance, branches, store, restaurant, gaming and hospitality were corrected before final validation.
+
+### Exact-head GitHub Actions evidence
+
+- Tests run `50530515365`: passed for this exact HEAD.
+- SQLite: 1,452 tests, 1,451 passed, 1 skipped, 13,208 assertions.
+- Additional SQLite purchase-receipt integrity and workflow regression suites passed; SQLite migrations rolled back and reapplied successfully.
+- Static quality/format, public OpenAPI lint, frontend contract tests, Wayfinder generation and frontend production build passed.
+- MySQL 8.4 run `50530515301`: passed for this exact HEAD. Full Laravel suite: 1,451 passed, 1 skipped, 12,611 assertions. Migrations and rollback/reapply passed.
+- Security audit `50530515334`: Composer and npm dependency audits passed.
+- These results apply to the code HEAD above. This is not a local browser/WAMP acceptance result.
+
+### Integration status and remaining coverage
+
+- At this checkpoint, `development` is `509d29f64eb01c2ac112a4fc832494fa960ce25f`, while the mission branch is 43 ahead and 15 behind. `main` remains `0339f608ea3055254128e7008210a1311838a14d`. Neither branch was changed or merged by this work.
+- The platform is not an executable third-party plugin marketplace.
+- Optional modules, semantic version ranges, a schema-backed per-pack settings contract and per-role permission matrices are still incomplete.
+- Occupational feature coverage remains incomplete for auto service, sports facilities, clinical practice, beauty clinics, rentals, scrap/recycling, insurance, and any unverified woodworking workflows.
+- No live external provider integrations are claimed. No local WAMP run or visual browser acceptance has been performed.

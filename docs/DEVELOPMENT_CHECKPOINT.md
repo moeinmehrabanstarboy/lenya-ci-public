@@ -1761,3 +1761,28 @@
 - The manifest registry currently maps the existing 14 profiles; optional modules, route/navigation/report/settings contribution registries, compatible version ranges and the new occupational domain workflows remain incomplete.
 - CI on the exact source candidate was not green-confirmed at checkpoint time: security audit and database/test workflows were pending/in progress. Do not claim test success until the latest exact HEAD is green. No local WAMP/browser verification is claimed.
 - Continue from `docs/industry-platform/DEVELOPMENT_CHECKPOINT.md`; recheck live branch refs and exact-head CI first. Do not merge. Keep `development` and `main` unchanged pending explicit authorization.
+
+
+## Lenya Industry Pack Platform — verified CI milestone — 2026-12-19
+
+- Mission branch: `feature/lenya-industry-pack-platform`.
+- Verified source HEAD: `f7d7e88825767a3468ae5ce5999e275e09f3712f`.
+- Current `development`: `509d29f64eb01c2ac112a4fc832494fa960ce25f`; compare is 43 commits ahead / 15 behind. Do not silently merge or rebase this diverged history.
+- `main`: `0339f608ea3055254128e7008210a1311838a14d`; unchanged.
+- Exact-head GitHub Actions: tests `50530515365` passed; MySQL 8.4 `50530515301` passed; security audit `50530515334` passed.
+- SQLite full PHPUnit suite: 1,452 tests, 1,451 passed, 1 skipped, 13,208 assertions. Purchase-receipt integrity tests, workflow regression tests, SQLite migration rollback/reapply and loyalty regression stage passed.
+- MySQL 8.4.13 full Laravel suite: 1,451 passed, 1 skipped, 12,611 assertions; MySQL migration rollback/reapply passed.
+- Quality pipeline passed: PHP static quality/format, OpenAPI lint, frontend contract tests, generated Wayfinder definitions and production frontend build.
+- The security dependency audit passed for Composer and npm.
+- The latest failures before this green HEAD were caused by incomplete report route contributions in the server-owned Industry Pack catalogue. Existing report routes for finance, branches, store, restaurant, gaming and hospitality were registered and exact-head CI then passed.
+- No local WAMP migration, local browser run or visual acceptance has been performed. These remain separate owner-side checks.
+- No PR was merged and no branch integration was performed.
+
+## Next phase
+
+1. Keep building reviewed optional module choices and role-specific permission matrices; current manifests use the existing profile module set as required modules and a bounded server-owned contribution catalogue.
+2. Add a validated, server-owned Workspace settings-schema contribution contract before enabling per-pack custom settings.
+3. Continue the official Holoo catalogue/product-level and Spad manual audit; map every claimed feature to an existing Lenya service, workflow and ledger entry before marking a vertical complete.
+4. Implement missing occupational domains in independently tested slices. Clinical/beauty workflows remain gated behind privacy and legal/security design.
+5. Run a real browser review for RTL, light/dark logos, responsive layouts, keyboard operation and tenant isolation; then test the branch in the owner's WAMP environment.
+6. Plan explicit reconciliation with the 15 newer commits on `development`. Do not merge, rebase or rewrite history until an explicit integration instruction is received.

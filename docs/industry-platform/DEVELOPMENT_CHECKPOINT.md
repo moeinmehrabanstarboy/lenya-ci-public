@@ -71,3 +71,53 @@
 ## Resume instruction
 
 Start from the exact latest HEAD on `feature/lenya-industry-pack-platform`. Recheck branch refs, compare against `development`, inspect both this checkpoint and the GitHub Actions state, then continue from the first outstanding item. Do not copy the work to another branch or repeat completed implementation. Do not modify `development` or `main`, and do not merge without explicit approval.
+
+
+## Verified CI milestone — 2026-12-19
+
+### Git state
+
+- Source HEAD verified: `f7d7e88825767a3468ae5ce5999e275e09f3712f`.
+- `development`: `509d29f64eb01c2ac112a4fc832494fa960ce25f`; mission branch is 43 ahead / 15 behind.
+- `main`: `0339f608ea3055254128e7008210a1311838a14d`; unchanged.
+- The branch is diverged from current `development`; no merge, rebase or force update has been performed.
+
+### Route / role / report contributions
+
+- Added `IndustryPackContributionCatalog`, a server-owned allow-list for route names, navigation groups, assignable permissions, built-in roles and report references.
+- `IndustryPackManifest::fromArray` requires its contribution declarations to match that catalogue exactly. Unregistered routes/permissions/roles/reports cannot enter the manifest.
+- Role names are constrained to the current Workspace roles (`owner`, `admin`, `manager`, `member`); permission keys are checked against `WorkspacePermissionCatalog::assignableKeys()`.
+- Report references must also exist in the manifest route contribution set.
+- Added tests that every declared route resolves through Laravel's named-route registry, that unregistered route contributions are rejected, and that pack permissions are all assignable.
+- Connected existing finance, branch, store, restaurant, gaming and hospitality report routes to the relevant modules. The previous missing-report mappings were corrected before the green run.
+
+### Exact-head validation
+
+- GitHub Actions tests run `50530515365`: **success**.
+  - SQLite PHPUnit: 1,452 tests; 1,451 passed; 1 skipped; 13,208 assertions.
+  - Purchase-receipt integrity and workflow regression suites: passed.
+  - SQLite migration rollback/reapply: passed.
+  - Frontend dependencies and Wayfinder generation: passed.
+  - Static quality/format, OpenAPI lint, frontend contracts and production build: passed.
+  - Loyalty regression stage: passed.
+- GitHub Actions MySQL 8.4 run `50530515301`: **success**.
+  - Full Laravel suite: 1,451 passed; 1 skipped; 12,611 assertions.
+  - MySQL 8.4.13 migration rollback/reapply: passed.
+- GitHub Actions security-audit run `50530515334`: **success**.
+  - Composer dependency audit: passed.
+  - npm dependency audit: passed.
+- All three runs are for the same exact source HEAD `f7d7e88825767a3468ae5ce5999e275e09f3712f`.
+
+### Remaining gaps
+
+- This is a validated Industry Pack platform baseline, not a fully implemented catalogue of every occupation.
+- All current Workspace profile modules remain required; reviewed optional-module choices and compatible-version ranges are not implemented.
+- Server-owned settings-schema contributions and per-pack runtime configuration validation remain pending.
+- The domain requirements-to-code matrix, workflows, ledger postings and role-specific behavior for unimplemented occupations remain pending.
+- Holoo catalogue pagination and Spad manuals are not fully exhausted.
+- No local WAMP run or visual browser acceptance is claimed.
+- The mission branch is 15 commits behind current `development`. Reconciliation requires an explicit plan; do not merge without approval.
+
+## Resume instruction
+
+Start from the latest GitHub HEAD on `feature/lenya-industry-pack-platform`, recheck refs and Actions, and continue with optional modules, settings schema, route/role/ledger traceability and verified occupational gaps. Do not repeat the completed Industry Pack lifecycle, Workspace branding or exact-head test work. Keep `development` and `main` unchanged until explicitly authorized.
