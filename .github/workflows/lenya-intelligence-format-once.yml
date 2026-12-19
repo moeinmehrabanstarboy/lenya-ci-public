@@ -1,0 +1,117 @@
+name: lenya-intelligence-format-once
+
+on:
+  push:
+    branches:
+      - feature/lenya-intelligence-platform
+    paths:
+      - resources/js/components/app-content.tsx
+      - resources/js/layouts/app-layout.tsx
+      - resources/js/layouts/app/app-sidebar-layout.tsx
+      - resources/js/lib/platform-intelligence.ts
+      - resources/js/pages/admin/dashboard.tsx
+      - resources/js/pages/admin/intelligence/index.tsx
+      - resources/js/pages/plans/index.tsx
+      - resources/js/pages/settings/feedback.tsx
+      - resources/js/pages/settings/privacy.tsx
+      - tests/Frontend/PlatformIntelligence/telemetry-contract.test.mjs
+
+permissions:
+  contents: write
+  actions: write
+
+concurrency:
+  group: lenya-intelligence-format-once
+  cancel-in-progress: false
+
+jobs:
+  format:
+    if: \${{ github.ref == 'refs/heads/feature/lenya-intelligence-platform' && !contains(github.event.head_commit.message || '', '[intelligence-format]') }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - name: Checkout the exact feature head
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          ref: feature/lenya-intelligence-platform
+          fetch-depth: 0
+
+      - name: Setup Node
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1
+        with:
+          node-version: '22'
+          cache: npm
+
+      - name: Install pinned frontend tooling
+        run: npm ci
+
+      - name: Verify the assigned feature ref
+        env:
+          EXPECTED_HEAD: \${{ github.sha }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$GITHUB_REF" = "refs/heads/feature/lenya-intelligence-platform"
+          test "$(git rev-parse HEAD)" = "$EXPECTED_HEAD"
+          test "$(git ls-remote origin refs/heads/feature/lenya-intelligence-platform | awk '{print $1}')" = "$EXPECTED_HEAD"
+
+      - name: Apply pinned Oxfmt to the exact changed-file set
+        shell: bash
+        run: |
+          set -euo pipefail
+          files=(
+            resources/js/components/app-content.tsx
+            resources/js/layouts/app-layout.tsx
+            resources/js/layouts/app/app-sidebar-layout.tsx
+            resources/js/lib/platform-intelligence.ts
+            resources/js/pages/admin/dashboard.tsx
+            resources/js/pages/admin/intelligence/index.tsx
+            resources/js/pages/plans/index.tsx
+            resources/js/pages/settings/feedback.tsx
+            resources/js/pages/settings/privacy.tsx
+            tests/Frontend/PlatformIntelligence/telemetry-contract.test.mjs
+          )
+          ./node_modules/.bin/vp fmt "\${files[@]}"
+          ./node_modules/.bin/vp fmt --check "\${files[@]}"
+          git diff --check
+
+      - name: Commit only formatter output to this feature
+        id: commit
+        env:
+          GH_TOKEN: \${{ github.token }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          if git diff --quiet; then
+            echo "changed=false" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -- \
+            resources/js/components/app-content.tsx \
+            resources/js/layouts/app-layout.tsx \
+            resources/js/layouts/app/app-sidebar-layout.tsx \
+            resources/js/lib/platform-intelligence.ts \
+            resources/js/pages/admin/dashboard.tsx \
+            resources/js/pages/admin/intelligence/index.tsx \
+            resources/js/pages/plans/index.tsx \
+            resources/js/pages/settings/feedback.tsx \
+            resources/js/pages/settings/privacy.tsx \
+            tests/Frontend/PlatformIntelligence/telemetry-contract.test.mjs
+          git commit -m "style(intelligence): apply repository Oxfmt [intelligence-format]"
+          test "$(git ls-remote origin refs/heads/feature/lenya-intelligence-platform | awk '{print $1}')" = "$EXPECTED_HEAD"
+          git push origin HEAD:refs/heads/feature/lenya-intelligence-platform
+          echo "changed=true" >> "$GITHUB_OUTPUT"
+
+      - name: Dispatch exact-head validation
+        if: steps.commit.outputs.changed == 'true'
+        env:
+          GH_TOKEN: \${{ github.token }}
+          GITHUB_REPOSITORY: \${{ github.repository }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          for workflow in tests.yml operations-mysql.yml security-audit.yml payment-gateway.yml fakap-workspace-browser.yml settings-browser.yml ai-browser-validation.yml; do
+            gh workflow run "$workflow" --repo "$GITHUB_REPOSITORY" --ref feature/lenya-intelligence-platform
+          done
