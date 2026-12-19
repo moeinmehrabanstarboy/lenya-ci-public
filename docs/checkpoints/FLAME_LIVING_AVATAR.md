@@ -265,3 +265,12 @@ Commit the prepared changes only to feature/flame-living-avatar-visi. Then fetch
 - Latest observed independent refs: `development=985b348a9cfa3c1fa656ba55b9e748d55708f851`; `main=0339f608ea3055254128e7008210a1311838a14d`. Neither was modified; no merge, rebase or synchronization was performed.
 - Owner-side Windows/WAMP/WebGL browser review remains outstanding. Do not claim user-local installation or browser validation.
 - Next: verify current SHA `1a0065e` frontend contracts, TypeScript, Vite build, security and MySQL. If all pass, record exact IDs and hand off the feature branch for local acceptance. Keep development/main untouched; no PR or merge without explicit owner approval.
+
+
+## Final ref and workflow audit — 2026-12-19
+
+- Branch handoff HEAD: `36b6914a82d08917eb27f1d85e661836f9d7ad59`; application/test SHA carried by this docs-only follow-up: `1a0065e06a1a4402a644dae47e29fa4032c90528`.
+- Latest refs re-read at handoff: feature `36b6914a82d08917eb27f1d85e661836f9d7ad59`, development `7b64fe247b42bc99ed460398a7436905e4de1bf0`, main `0339f608ea3055254128e7008210a1311838a14d`. Development advanced independently since the previous checkpoint observation; no writes were made to development or main. No sync, rebase, PR or merge was performed.
+- Exact app/test SHA `1a0065e` workflows at this poll: security audit `50556306931` SUCCESS; tests `50556306926` pending/no runner assigned; MySQL 8.4 `50556307029` in progress. Do not mark the latter two passed.
+- Verified the temporary formatter workflow file is absent from the feature tree after cleanup.
+- Owner-side Windows/WAMP/WebGL browser smoke test remains outstanding.
