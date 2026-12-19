@@ -732,6 +732,7 @@ export default function Dashboard() {
                 </section>
 
                 <UserActivityCalendar
+                    key={tenancy.currentTenant?.id ?? 'none'}
                     initialTimezone={userActivityTimezone ?? 'UTC'}
                 />
 

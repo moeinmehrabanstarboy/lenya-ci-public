@@ -11,6 +11,7 @@ await test('dashboard mounts a private activity calendar near its account overvi
     const component = read('resources/js/components/UserActivityCalendar.tsx');
 
     assert.match(dashboard, /<UserActivityCalendar/);
+    assert.match(dashboard, /key=\{tenancy\.currentTenant\?\.id \?\? 'none'\}/);
     assert.match(dashboard, /initialTimezone=\{userActivityTimezone/);
     assert.ok(dashboard.indexOf('<UserActivityCalendar') < dashboard.indexOf('aria-label="خلاصه فضاهای کاری"'));
     assert.match(component, /fetch\('\/dashboard\/activity\?/);
