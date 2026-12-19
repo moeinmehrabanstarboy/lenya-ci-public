@@ -27,7 +27,7 @@ use RuntimeException;
 
 class CreateLocalBusinessCohort extends Command
 {
-    protected $signature = 'lenya:seed-business-cohort {--password= : Password shared by all local review accounts} {--reset : Safely remove only the existing managed review cohort before rebuilding it}';
+    protected $signature = 'lenya:seed-business-cohort {--password= : Password shared by all local review accounts} {--reset : Retire prior review accounts and archive their workspaces before rebuilding the cohort}';
 
     protected $description = 'Create a local platform admin and ten isolated business owners with one employee each';
 
@@ -123,8 +123,10 @@ class CreateLocalBusinessCohort extends Command
                 $currentTenant,
                 $entitlements,
             ): array {
+                $retiredUserIds = [];
+
                 if ($reset) {
-                    $this->resetExistingReviewCohort();
+                    $retiredUserIds = $this->resetExistingReviewCohort();
                 }
 
                 $admin = $this->upsertUser(
@@ -228,7 +230,7 @@ class CreateLocalBusinessCohort extends Command
                     ];
                 }
 
-                return ['admin' => $admin, 'businesses' => $rows];
+                return ['admin' => $admin, 'businesses' => $rows, 'retired_user_ids' => $retiredUserIds];
             }, 3);
         } catch (\Throwable $exception) {
             report($exception);
@@ -239,6 +241,7 @@ class CreateLocalBusinessCohort extends Command
 
         $admin = $cohorts['admin'];
         $businesses = $cohorts['businesses'];
+        $retiredUserIds = $cohorts['retired_user_ids'];
 
         $this->newLine();
         $this->table(
@@ -261,6 +264,7 @@ class CreateLocalBusinessCohort extends Command
         )));
         $existingAdminIds = User::query()->whereIn('id', $configuredAdminIds)->pluck('id')
             ->map(static fn ($id): int => (int) $id)->all();
+        $existingAdminIds = array_values(array_diff($existingAdminIds, $retiredUserIds));
         $adminIds = implode(',', array_values(array_unique([...$existingAdminIds, (int) $admin->getKey()])));
 
         $this->newLine();
@@ -275,12 +279,22 @@ class CreateLocalBusinessCohort extends Command
     }
 
     /**
-     * Remove only the deterministic local review accounts and their demo
-     * tenants/workspaces. Unexpected membership aborts the transaction.
+     * Retire only deterministic review accounts and archive their old workspaces.
+     *
+     * Workspace deletion is intentionally avoided: immutable audit events and
+     * historical financial/operational records reference these rows. Old
+     * identities are made non-authenticatable while all history is preserved.
+     *
+     * @return list<int> Retired user IDs, excluded from the new platform-admin allowlist.
      */
-    private function resetExistingReviewCohort(): void
+    private function resetExistingReviewCohort(): array
     {
-        $emails = ['review.business@lenya.test', 'review.admin@lenya.test'];
+        $emails = [
+            'review.business@lenya.test',
+            'review.member@lenya.test',
+            'review.employee@lenya.test',
+            'review.admin@lenya.test',
+        ];
 
         for ($index = 1; $index <= 10; $index++) {
             $number = str_pad((string) $index, 2, '0', STR_PAD_LEFT);
@@ -289,14 +303,11 @@ class CreateLocalBusinessCohort extends Command
             $emails[] = "review.employee.{$number}@lenya.test";
         }
 
-        $userIds = User::query()
-            ->whereIn('email', $emails)
-            ->pluck('id')
-            ->map(static fn ($id): int => (int) $id)
-            ->all();
+        $legacyUsers = User::query()->whereIn('email', $emails)->get();
+        $userIds = $legacyUsers->map(static fn (User $user): int => (int) $user->getKey())->all();
 
         if ($userIds === []) {
-            return;
+            return [];
         }
 
         $tenantIds = DB::table('tenants')
@@ -307,44 +318,82 @@ class CreateLocalBusinessCohort extends Command
             ->all();
 
         if ($tenantIds !== []) {
-            $unexpectedMembership = DB::table('tenant_user')
+            $unexpectedTenantMembership = DB::table('tenant_user')
                 ->whereIn('user_id', $userIds)
                 ->whereNotIn('tenant_id', $tenantIds)
                 ->exists();
-
-            if ($unexpectedMembership) {
-                throw new RuntimeException(
-                    'A managed review account is attached to a Tenant outside the review cohort. No accounts or workspaces were removed.'
-                );
-            }
 
             $unexpectedTenantMember = DB::table('tenant_user')
                 ->whereIn('tenant_id', $tenantIds)
                 ->whereNotIn('user_id', $userIds)
                 ->exists();
 
-            if ($unexpectedTenantMember) {
+            $unexpectedWorkspaceMember = DB::table('workspace_user')
+                ->whereIn('tenant_id', $tenantIds)
+                ->whereNotIn('user_id', $userIds)
+                ->exists();
+
+            $unexpectedBranchMember = DB::table('branch_memberships')
+                ->whereIn('tenant_id', $tenantIds)
+                ->whereNotIn('user_id', $userIds)
+                ->exists();
+
+            if (
+                $unexpectedTenantMembership
+                || $unexpectedTenantMember
+                || $unexpectedWorkspaceMember
+                || $unexpectedBranchMember
+            ) {
                 throw new RuntimeException(
-                    'A review Tenant contains a user outside the managed review cohort. No accounts or workspaces were removed.'
+                    'A managed review account or workspace has a membership outside the review cohort. No accounts or workspaces were modified.'
                 );
             }
 
-            foreach (['workspace_invitations', 'workspace_ownership_transfers', 'workspace_roles'] as $table) {
-                if (Schema::hasTable($table) && Schema::hasColumn($table, 'tenant_id')) {
-                    DB::table($table)->whereIn('tenant_id', $tenantIds)->delete();
-                }
-            }
-
-            DB::table('branch_memberships')->whereIn('tenant_id', $tenantIds)->delete();
-            DB::table('branches')->whereIn('tenant_id', $tenantIds)->delete();
-            DB::table('organizations')->whereIn('tenant_id', $tenantIds)->delete();
-            DB::table('workspace_user')->whereIn('tenant_id', $tenantIds)->delete();
-            DB::table('workspaces')->whereIn('tenant_id', $tenantIds)->delete();
-            DB::table('tenant_user')->whereIn('tenant_id', $tenantIds)->delete();
-            DB::table('tenants')->whereIn('id', $tenantIds)->delete();
+            DB::table('workspaces')
+                ->whereIn('tenant_id', $tenantIds)
+                ->whereNull('archived_at')
+                ->update(['archived_at' => now()]);
         }
 
-        DB::table('users')->whereIn('id', $userIds)->delete();
+        foreach ($legacyUsers as $user) {
+            $userId = (int) $user->getKey();
+            $oldEmail = $user->email;
+
+            if (Schema::hasTable('sessions') && Schema::hasColumn('sessions', 'user_id')) {
+                DB::table('sessions')->where('user_id', $userId)->delete();
+            }
+
+            if (Schema::hasTable('password_reset_tokens') && Schema::hasColumn('password_reset_tokens', 'email')) {
+                DB::table('password_reset_tokens')->where('email', $oldEmail)->delete();
+            }
+
+            if (Schema::hasTable('passkeys') && Schema::hasColumn('passkeys', 'user_id')) {
+                DB::table('passkeys')->where('user_id', $userId)->delete();
+            }
+
+            if (
+                Schema::hasTable('personal_access_tokens')
+                && Schema::hasColumn('personal_access_tokens', 'tokenable_id')
+                && Schema::hasColumn('personal_access_tokens', 'tokenable_type')
+            ) {
+                DB::table('personal_access_tokens')
+                    ->where('tokenable_type', User::class)
+                    ->where('tokenable_id', $userId)
+                    ->delete();
+            }
+
+            $user->name = "حساب بایگانی‌شده آزمایشی #{$userId}";
+            $user->email = "retired-review-{$userId}@lenya.invalid";
+            $user->password = Str::random(128);
+            $user->email_verified_at = null;
+            $user->remember_token = Str::random(60);
+            $user->two_factor_secret = null;
+            $user->two_factor_recovery_codes = null;
+            $user->two_factor_confirmed_at = null;
+            $user->save();
+        }
+
+        return $userIds;
     }
 
     private function upsertUser(string $name, string $email, string $password): User

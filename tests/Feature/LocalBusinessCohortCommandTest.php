@@ -146,7 +146,7 @@ class LocalBusinessCohortCommandTest extends TestCase
         $this->assertSame(0, User::query()->where('email', 'like', 'review.member.%@lenya.test')->count());
     }
 
-    public function test_reset_recreates_only_the_managed_review_cohort_and_is_transactional(): void
+    public function test_reset_retires_prior_accounts_archives_old_workspaces_and_preserves_audit_history(): void
     {
         $firstPassword = bin2hex(random_bytes(24));
         $firstOutput = new BufferedOutput;
@@ -155,12 +155,23 @@ class LocalBusinessCohortCommandTest extends TestCase
         ], $firstOutput);
         $this->assertSame(0, $firstExitCode, $firstOutput->fetch());
 
-        $oldOwnerId = User::query()
+        $oldOwner = User::query()
             ->where('email', 'review.business.01@lenya.test')
-            ->value('id');
-        $oldAdminId = User::query()
+            ->firstOrFail();
+        $oldOwnerId = (int) $oldOwner->getKey();
+        $oldAdminId = (int) User::query()
             ->where('email', 'review.admin@lenya.test')
             ->value('id');
+        $oldTenant = Tenant::query()->where('personal_owner_id', $oldOwnerId)->firstOrFail();
+        $oldWorkspace = Workspace::withoutGlobalScopes()
+            ->where('tenant_id', $oldTenant->getKey())
+            ->where('type', 'business')
+            ->firstOrFail();
+        $oldAuditCount = DB::table('audit_events')
+            ->where('tenant_id', $oldTenant->getKey())
+            ->where('workspace_id', $oldWorkspace->getKey())
+            ->count();
+        $this->assertGreaterThan(0, $oldAuditCount);
 
         $nextPassword = bin2hex(random_bytes(24));
         $resetOutput = new BufferedOutput;
@@ -178,17 +189,51 @@ class LocalBusinessCohortCommandTest extends TestCase
         $this->assertNotSame($oldAdminId, User::query()
             ->where('email', 'review.admin@lenya.test')
             ->value('id'));
+
+        $retiredOwner = User::query()->findOrFail($oldOwnerId);
+        $this->assertSame("retired-review-{$oldOwnerId}@lenya.invalid", $retiredOwner->email);
+        $this->assertNull($retiredOwner->email_verified_at);
+        $this->assertFalse(Hash::check($firstPassword, $retiredOwner->password));
+        $this->assertNotNull(Workspace::withoutGlobalScopes()->findOrFail($oldWorkspace->getKey())->archived_at);
+        $this->assertSame(
+            $oldAuditCount,
+            DB::table('audit_events')
+                ->where('tenant_id', $oldTenant->getKey())
+                ->where('workspace_id', $oldWorkspace->getKey())
+                ->count(),
+        );
+        $newAdminId = (int) User::query()
+            ->where('email', 'review.admin@lenya.test')
+            ->value('id');
+        $allowlistLine = null;
+
+        foreach (preg_split('/\\r\\n|\\r|\\n/', $output) ?: [] as $line) {
+            if (str_starts_with(trim($line), 'GROWTH_PLATFORM_ADMIN_IDS=')) {
+                $allowlistLine = trim($line);
+                break;
+            }
+        }
+
+        $this->assertNotNull($allowlistLine);
+        $allowlistValue = substr($allowlistLine, strlen('GROWTH_PLATFORM_ADMIN_IDS='));
+        $allowlistIds = array_values(array_filter(
+            explode(',', trim($allowlistValue, " \\t\\n\\r\\0\\x0B\\\"'")),
+            static fn (string $id): bool => $id !== '',
+        ));
+        $this->assertContains((string) $newAdminId, $allowlistIds);
+        $this->assertNotContains((string) $oldAdminId, $allowlistIds);
         $this->assertSame(0, User::query()->where('email', 'like', 'review.member.%@lenya.test')->count());
         $this->assertTrue(Hash::check($nextPassword, User::query()
             ->where('email', 'review.business.01@lenya.test')
             ->firstOrFail()->password));
         $this->assertSame(10, Workspace::withoutGlobalScopes()
             ->where('type', 'business')
+            ->whereNull('archived_at')
             ->where('slug', 'like', 'lenya-review-business-%')
             ->count());
     }
 
-    public function test_reset_refuses_to_delete_a_review_tenant_that_has_an_unmanaged_member(): void
+    public function test_reset_refuses_to_archive_a_review_tenant_that_has_an_unmanaged_member(): void
     {
         $password = bin2hex(random_bytes(24));
         $seedOutput = new BufferedOutput;
