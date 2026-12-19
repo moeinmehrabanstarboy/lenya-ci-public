@@ -870,3 +870,12 @@ The existing `hospitality.reports.read` now returns currency-separated gross rec
 - The tool is medium risk and requires explicit preview, approval, idempotency and execution. ActionLifecycleService re-runs the preview before execution and resets approval if the Organization changes concurrently.
 - Only the `name` field is accepted. Legal name, registration/tax identifiers, email, phone, website, address, currency, business type and status cannot be changed through this action.
 - Feature regressions cover successful owner-approved rename, audit creation, stale approval reset and ordinary-member tool invisibility.
+
+
+## Restaurant menu entity updates
+
+- Added `restaurant.menu_category.update`, `restaurant.modifier_group.update` and `restaurant.modifier.update`.
+- All three use `RestaurantService::updateMenuEntity`, require `restaurant.manage`, and follow the standard preview / explicit approval / idempotency / audit lifecycle.
+- Category edits can change the name and sort order. Modifier-group edits change only the display name and preserve its existing selection bounds. Modifier edits can change only the display name and price delta while preserving the existing parent group.
+- Each preview checks the exact workspace-scoped record and expected revision. The domain service repeats the revision check under a row lock before writing and records a configuration event plus audit entry.
+- No category/group/modifier delete, detach, parent reassignment, menu item price-list export or order/billing/payment operation is added.
