@@ -8,13 +8,11 @@ use App\Ai\Actions\ActionsServiceProvider;
 use App\Ai\Actions\Providers\PersonalFinanceActionToolProvider;
 use App\Ai\Core\Extensions\AiExtensionRegistry;
 use App\Models\AiConversation;
-use App\Models\FinancialAccount;
 use App\Models\FinancialBudget;
-use App\Models\PersonalSavingGoal;
-use App\Models\Plan;
 use App\Models\User;
 use App\Services\Financial\CreateFinancialAccount;
 use App\Services\Financial\EnsureDefaultFinancialCategories;
+use App\Services\Financial\PersonalFinanceRecurringService;
 use App\Services\Tenancy\ProvisionPersonalTenant;
 use App\Support\Tenancy\CurrentTenant;
 use App\Support\Workspaces\CurrentWorkspace;
@@ -187,7 +185,7 @@ final class PersonalFinanceActionToolProviderTest extends TestCase
                 'name' => 'پس‌انداز سفر',
                 'financial_account_id' => $accountId,
                 'target_amount' => '750.0000',
-                ],
+            ],
             $context,
         );
 
@@ -390,7 +388,7 @@ final class PersonalFinanceActionToolProviderTest extends TestCase
             'type' => 'bank',
             'currency' => 'IRR',
         ]);
-        $ruleId = app(\App\Services\Financial\PersonalFinanceRecurringService::class)->create($owner, [
+        $ruleId = app(PersonalFinanceRecurringService::class)->create($owner, [
             'idempotency_key' => Str::random(32),
             'title' => 'یادآور اولیه',
             'type' => 'expense',
