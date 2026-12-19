@@ -1,4 +1,5 @@
-import { Head, Link, router } from '@inertiajs/react';
+import { Head, Link, router, useForm } from '@inertiajs/react';
+import type { FormEvent } from 'react';
 import {
     ArrowRight,
     CheckCircle2,
@@ -20,7 +21,7 @@ type Props = {
         description: string;
         version: string;
         requiredModules: string[];
-        optionalModules: string[];
+        optionalModules: { key: string; label: string }[];
         capabilities: string[];
         routes: string[];
         navigation: string[];
@@ -41,6 +42,7 @@ type Props = {
         upgradedAt: string | null;
         disabledAt: string | null;
     } | null;
+    enabledModules: string[];
     events: {
         id: number;
         revision: number;
@@ -66,6 +68,7 @@ const eventLabel: Record<string, string> = {
     upgraded: 'به‌روزرسانی شد',
     enabled: 'دوباره فعال شد',
     disabled: 'غیرفعال شد',
+    configured: 'ماژول‌های اختیاری تغییر کرد',
 };
 
 export default function WorkspaceIndustryPackIndex({
@@ -74,10 +77,41 @@ export default function WorkspaceIndustryPackIndex({
     installation,
     events,
     canManage,
+    enabledModules,
 }: Props) {
     const isActive = installation?.status === 'active';
+    const optionalModuleForm = useForm<{ optional_modules: string[] }>({
+        optional_modules: enabledModules.filter((module) =>
+            pack.optionalModules.some((optional) => optional.key === module),
+        ),
+    });
     const canEnable = canManage && !isActive && pack.platformCompatible;
     const canDisable = canManage && isActive;
+
+
+    function submitOptionalModules(event: FormEvent<HTMLFormElement>) {
+        event.preventDefault();
+
+        if (!canManage || !isActive || optionalModuleForm.processing) {
+            return;
+        }
+
+        optionalModuleForm.patch(
+            `/workspaces/${workspace.id}/industry-pack/configure`,
+            { preserveScroll: true },
+        );
+    }
+
+    function toggleOptionalModule(module: string, checked: boolean) {
+        const current = optionalModuleForm.data.optional_modules;
+
+        optionalModuleForm.setData(
+            'optional_modules',
+            checked
+                ? [...current, module]
+                : current.filter((item) => item !== module),
+        );
+    }
 
     function enablePack() {
         if (canEnable) {
@@ -259,6 +293,53 @@ export default function WorkspaceIndustryPackIndex({
                         ))}
                     </div>
                 </OrganizationSection>
+
+
+                {pack.optionalModules.length > 0 && (
+                    <OrganizationSection
+                        title="ماژول‌های اختیاری"
+                        description="این قابلیت‌ها در صورت نیاز قابل فعال یا غیرفعال‌سازی هستند. ماژول‌های الزامی بسته همیشه فعال می‌مانند."
+                    >
+                        <form onSubmit={submitOptionalModules} className="space-y-4">
+                            <div className="grid gap-3 sm:grid-cols-2">
+                                {pack.optionalModules.map((module) => (
+                                    <label
+                                        key={module.key}
+                                        className="flex items-start gap-3 rounded-xl border p-4"
+                                    >
+                                        <input
+                                            type="checkbox"
+                                            checked={optionalModuleForm.data.optional_modules.includes(module.key)}
+                                            disabled={!canManage || !isActive || optionalModuleForm.processing}
+                                            onChange={(event) => toggleOptionalModule(module.key, event.target.checked)}
+                                            className="mt-1 size-4 rounded border-input"
+                                        />
+                                        <span className="min-w-0">
+                                            <span className="block text-sm font-medium">{module.label}</span>
+                                            <span className="mt-1 block text-xs text-muted-foreground">
+                                                {module.key === 'branches'
+                                                    ? 'مدیریت چند شعبه و دسترسی‌های وابسته به شعب.'
+                                                    : module.key}
+                                            </span>
+                                        </span>
+                                    </label>
+                                ))}
+                            </div>
+                            {canManage && isActive && (
+                                <div className="flex justify-end">
+                                    <Button type="submit" disabled={optionalModuleForm.processing}>
+                                        {optionalModuleForm.processing ? 'در حال ذخیره...' : 'ذخیره ماژول‌های انتخاب‌شده'}
+                                    </Button>
+                                </div>
+                            )}
+                            {!isActive && (
+                                <p className="text-xs text-muted-foreground">
+                                    برای تغییر انتخاب ماژول‌ها، ابتدا بسته صنفی را فعال کنید.
+                                </p>
+                            )}
+                        </form>
+                    </OrganizationSection>
+                )}
 
                 <OrganizationSection
                     title="قابلیت‌های ثبت‌شده"

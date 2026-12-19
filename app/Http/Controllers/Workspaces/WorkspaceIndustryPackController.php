@@ -11,6 +11,7 @@ use App\Support\IndustryPacks\IndustryPackRegistry;
 use App\Support\Tenancy\CurrentTenant;
 use App\Support\Workspaces\WorkspaceAuthorization;
 use App\Support\Workspaces\WorkspacePermission;
+use App\Support\Workspaces\WorkspaceProfileCatalog;
 use App\Support\Workspaces\WorkspaceProfileAccess;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -51,6 +52,23 @@ final class WorkspaceIndustryPackController extends Controller
             ->where('pack_id', $manifest->id())
             ->first();
 
+        $allModules = [...$manifest->requiredModules(), ...$manifest->optionalModules()];
+        $enabledModules = is_array($installation?->enabled_modules)
+            ? $installation->enabled_modules
+            : $allModules;
+        $moduleLabels = collect(WorkspaceProfileCatalog::moduleOptions())->keyBy('key');
+        $optionalModuleOptions = array_map(
+            static function (string $module) use ($moduleLabels): array {
+                $option = $moduleLabels->get($module);
+
+                return [
+                    'key' => $module,
+                    'label' => is_array($option) ? $option['label'] : $module,
+                ];
+            },
+            $manifest->optionalModules(),
+        );
+
         $events = $installation
             ? IndustryPackInstallationEvent::query()
                 ->with('actor:id,name')
@@ -87,7 +105,7 @@ final class WorkspaceIndustryPackController extends Controller
                 'description' => $manifest->toArray()['description'],
                 'version' => $manifest->version(),
                 'requiredModules' => $manifest->requiredModules(),
-                'optionalModules' => $manifest->toArray()['optional_modules'],
+                'optionalModules' => $optionalModuleOptions,
                 'capabilities' => $manifest->toArray()['capabilities'],
                 'routes' => $manifest->toArray()['routes'],
                 'navigation' => $manifest->toArray()['navigation'],
@@ -108,6 +126,7 @@ final class WorkspaceIndustryPackController extends Controller
                 'upgradedAt' => $installation->upgraded_at?->toIso8601String(),
                 'disabledAt' => $installation->disabled_at?->toIso8601String(),
             ] : null,
+            'enabledModules' => $enabledModules,
             'events' => $events,
             'canManage' => $permissions->allows(
                 $membership->pivot->role,
@@ -115,6 +134,26 @@ final class WorkspaceIndustryPackController extends Controller
                 (int) $workspace->getKey(),
             ),
         ]);
+    }
+
+
+    public function configure(
+        Request $request,
+        Workspace $workspace,
+        InstallWorkspaceIndustryPack $installer,
+    ): RedirectResponse {
+        $validated = $request->validate([
+            'optional_modules' => ['present', 'array', 'max:20'],
+            'optional_modules.*' => ['required', 'string', 'distinct'],
+        ]);
+
+        $installer->configure(
+            $workspace,
+            $request->user(),
+            $validated['optional_modules'],
+        );
+
+        return back()->with('status', 'industry-pack-configured');
     }
 
     public function enable(
