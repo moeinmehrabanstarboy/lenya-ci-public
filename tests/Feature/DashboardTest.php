@@ -132,5 +132,4 @@ class DashboardTest extends TestCase
                 ->has('mostActiveWorkspaces', 0)
             );
     }
-
 }

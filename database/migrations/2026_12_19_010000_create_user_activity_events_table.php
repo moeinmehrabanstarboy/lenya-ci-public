@@ -133,7 +133,7 @@ return new class extends Migration
             }
 
             try {
-                return (new \DateTimeZone($candidate))->getName();
+                return (new DateTimeZone($candidate))->getName();
             } catch (Exception) {
                 // Use the next safe IANA timezone candidate.
             }

@@ -1,8 +1,8 @@
 <?php
 
 use App\Http\Controllers\Announcements\AnnouncementInboxController;
-use App\Http\Controllers\Invitations\WorkspaceInvitationController;
 use App\Http\Controllers\DashboardController;
+use App\Http\Controllers\Invitations\WorkspaceInvitationController;
 use App\Http\Controllers\LandingController;
 use App\Http\Controllers\PersonalFinance\PersonalFinanceAccountController;
 use App\Http\Controllers\PersonalFinance\PersonalFinanceBudgetController;
@@ -18,6 +18,8 @@ use App\Http\Controllers\Subscriptions\DowngradeSubscriptionController;
 use App\Http\Controllers\Subscriptions\ShowCurrentSubscriptionController;
 use App\Http\Controllers\Subscriptions\SubscriptionCancellationController;
 use App\Http\Controllers\Tenancy\SwitchCurrentTenantController;
+use App\Http\Controllers\UserActivity\UpdateUserActivityTimezoneController;
+use App\Http\Controllers\UserActivity\UserActivityController;
 use App\Http\Controllers\Workspaces\BranchMembersController;
 use App\Http\Controllers\Workspaces\BranchOperationTransferController;
 use App\Http\Controllers\Workspaces\CreateBusinessWorkspaceController;
@@ -35,8 +37,6 @@ use App\Http\Controllers\Workspaces\WorkspaceFinancialAccountController;
 use App\Http\Controllers\Workspaces\WorkspaceFinancialReportController;
 use App\Http\Controllers\Workspaces\WorkspaceLedgerController;
 use App\Http\Controllers\Workspaces\WorkspaceMembersController;
-use App\Http\Controllers\UserActivity\UserActivityController;
-use App\Http\Controllers\UserActivity\UpdateUserActivityTimezoneController;
 use App\Http\Controllers\Workspaces\WorkspaceOwnershipTransferController;
 use App\Http\Controllers\Workspaces\WorkspaceSettingsController;
 use Illuminate\Support\Facades\Route;
