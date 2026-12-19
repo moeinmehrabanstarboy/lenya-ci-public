@@ -2562,3 +2562,14 @@ Each action uses strict input schemas, requires expected revision and reason, pr
 - Exact-head CI for this commit queued/running at 23:03:29Z: tests `50551373332`, security `50551373380`, browser/API `50551373330`, MySQL `50551373419`.
 - Inventory 233 tool keys /37 providers; not full CRUD parity for all 131 pages. development `da090896ae49c07d472dd3ad81214db5a6338152`, main `0339f608ea3055254128e7008210a1311838a14d` unchanged; PR #166 open/draft/unmerged; divergence 1,510 ahead /1,060 behind; no merge/rebase.
 - WAMP/live model/voice acceptance pending. Next: verify exact-head CI and continue remaining capability gaps.
+
+
+## Flame text-source replacement handoff — 2026-12-19
+
+- Latest code/test SHA: `3ffc1b6e0eb89aeeee2e5501c43fd2302afeb9ea` on `feature/flame-full-application-intelligence`.
+- Added manager-only `workspace.knowledge.source.replace_text` for ready TXT/Markdown/CSV. Requires active business Workspace, `workspace.manage`, `confirm_replace=true`, exact source timestamp/revision and separate explicit approval. Preserves source ID/title, caps at 2,400 characters / 9,600 bytes, encrypts source file and search chunks, excludes new content from preview and reports old-file cleanup via `cleanup_pending`. PDF/image replacement and binary upload remain unsupported.
+- Tests verify no mutation before approval, content-free preview/chat response, encrypted action arguments/file/chunks, approved replacement, stable source ID/title, old source cleanup, stale revision rejection, missing confirmation, size limit and manager-only access. Prompt contract tests and catalog/coverage/page inventory updated to **234 keys / 37 providers** (96 reads, 136 approved writes, one form draft, one navigation helper).
+- Exact-head CI for `3ffc1b6e0eb89aeeee2e5501c43fd2302afeb9ea` all passed: SQLite/quality `50553978026` (1,469 tests / 14,164 assertions / 13 skipped; integrity/workflow/migration/static/API contract/frontend build success; separate loyalty job skipped), MySQL 8.4 `50553978042` (1,468 passed / 1 skipped), browser/API `50553978096` (success), security `50553978063` (success). Live Qwen/Piper/Whisper and external staging load were skipped.
+- `development` `da090896ae49c07d472dd3ad81214db5a6338152` and `main` `0339f608ea3055254128e7008210a1311838a14d` unchanged. Comparison: 1,523 ahead / 1,060 behind (diverged). PR #166 OPEN / Draft / unmerged, base development. No merge/rebase.
+- Windows/WAMP local acceptance and live model/voice acceptance remain pending. Do not alter existing `C:\\wamp64\\www\\lenya` development checkout.
+- Next: continue binary document ingestion and versioning only after safe separate file lifecycle design; audit remaining page/action gaps and prepare isolated WAMP acceptance.
