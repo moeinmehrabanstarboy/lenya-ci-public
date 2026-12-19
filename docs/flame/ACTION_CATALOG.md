@@ -2,12 +2,12 @@
 
 **Repository:** `moeinmehrabanstarboy/lenya-ci-public`  
 **Working branch:** `feature/flame-full-application-intelligence`  
-**Source revision audited:** `0464a19d4f9b4705fe80e9a9cb075af7ba129ec2`  
-**Audit date:** 2026-12-18
+**Source revision audited:** `885870e369b20f2f965427681f99cd5f84015b7c`  
+**Audit date:** 2026-12-19
 
 ## Model-facing catalog and context limits
 
-- The model-facing catalog is permission/profile filtered by the current conversation and now allows up to 192 tool definitions / 192,000 bytes by default, above the current 158-key source inventory. The registry logs a notice with included/omitted counts if a configured limit is exceeded. Hosts with explicit AI_MAX_TOOL_DEFINITIONS or AI_MAX_TOOL_DEFINITIONS_BYTES values must raise them to at least these values so registered tools are not silently omitted.
+- The model-facing catalog is permission/profile filtered by the current conversation and now allows up to 192 tool definitions / 192,000 bytes by default, above the current 168-key source inventory. The registry logs a notice with included/omitted counts if a configured limit is exceeded. Hosts with explicit AI_MAX_TOOL_DEFINITIONS or AI_MAX_TOOL_DEFINITIONS_BYTES values must raise them to at least these values so registered tools are not silently omitted.
 - The sequential orchestration budget is five distinct read-only calls per turn. The model is instructed to issue one tool call per model response and wait for its result before selecting another.
 - The bounded write-planning budget is up to three independent action previews per turn (`AI_MAX_WRITE_PREVIEWS`). Every preview remains pending and requires its own explicit approval; dependent steps must wait for the preceding action to be approved/executed. A preview is never execution.
 - Current registered tool definitions are the source of truth for the capabilities the model may invoke. No unrestricted route, SQL, shell or arbitrary URL executor is added.
@@ -17,7 +17,7 @@
 
 This catalog records the tool definitions found in the current provider source files. A tool is made available per conversation only after its provider evaluates the trusted conversation context, Workspace membership, role, profile and permissions. The static key count is not the same as the number of tools visible to every user.
 
-- `ActionsToolProvider`: **43** definitions (30 read, 13 write), including the approved Store variant lifecycle, finance category status transition and the aggregate manufacturing dashboard summary.
+- `ActionsToolProvider`: **44** definitions (31 read, 13 write), including the approved Store variant lifecycle, finance category status transition, the aggregate manufacturing dashboard summary and the new cheque ageing summary read.
 - `SharedOperationsActionToolProvider`: **22** approved write definitions.
 - `VerticalOperationsActionToolProvider`: **37** approved workflow write definitions, including Restaurant reservation confirmation and arrival.
 - `ProjectAccountingActionToolProvider`: **3** approved draft/create writes (the fourth project create action is registered in ActionsToolProvider).
@@ -25,7 +25,7 @@ This catalog records the tool definitions found in the current provider source f
 - `LoyaltyActionToolProvider`: **4** approved tier/reward/draft-campaign writes.
 - `PayrollActionToolProvider`: **8** definitions (7 read, 1 approved write), including the branch-scoped Payroll time-entry detail reader.
 - Read/context providers add 3 profile-scoped vertical module summaries, 1 generic vertical-record read, 7 private personal-finance reads, 5 bounded Workspace financial reads (posted ledger details, bank reconciliation aggregates, privacy-minimized payables/receivables summaries, and cost-center directory), 1 scoped Data Exchange status read, 1 Webhook delivery summary read, 1 SMS delivery summary read, 1 API-token lifecycle summary read, 1 scoped branch report read (VerticalOperationsReadToolProvider), 1 Store aggregate report read (VerticalOperationsReadToolProvider), 1 Loyalty aggregate read, 1 bounded Gaming reports read, 1 Gaming station availability read, 1 Hospitality availability read, 1 Hospitality calendar availability read, 1 Restaurant table availability read, 1 Hospitality reports read, 1 Restaurant reports read, 1 private platform-admin Growth dashboard read (GrowthPlatformAdminToolProvider), 1 form-draft tool and 1 navigation tool.
-- Total distinct source-level model-facing keys after the private Growth platform-admin dashboard, Payroll employee, payslip, period, finalized-report and time-entry detail reads: **167**; 94 are approval-gated business write definitions. The configured default catalog cap is 192 definitions / 192,000 bytes; actual per-user lists remain permission/profile filtered. `forms.draft.create` is a temporary data-collection draft, not an executable business write. The conversation-level list is filtered dynamically and the model tool list has a configurable maximum.
+- Total distinct source-level model-facing keys after the private Growth platform-admin dashboard, Payroll employee, payslip, period, finalized-report, time-entry detail and cheque ageing reads: **168**; 94 are approval-gated business write definitions. The configured default catalog cap is 192 definitions / 192,000 bytes; actual per-user lists remain permission/profile filtered. `forms.draft.create` is a temporary data-collection draft, not an executable business write. The conversation-level list is filtered dynamically and the model tool list has a configurable maximum.
 - `ToolRegistry` is the validated lifecycle registry for executable tools. `AiExtensionRegistry` supplies the broader model-facing catalog, including read-only, navigation and form-draft providers. They serve different parts of the runtime and should not be treated as interchangeable.
 
 ## Workspace ActionProvider definitions
@@ -104,6 +104,7 @@ This catalog records the tool definitions found in the current provider source f
 - **finance.category.status.set:** Activate/deactivate an existing category through SetFinancialReferenceStatus after an independent preview approval. It requires the exact category_id and expected_revision from the latest directory result; stale revisions are rejected inside the domain transaction. System categories cannot be deactivated. No category delete or arbitrary edit is exposed.
 - **`finance.budgets.read`:** Read workspace expense budgets, target amounts and current actuals. Available only to workspace owners and administrators.
 - **`finance.cheques.summary.read`:** Read up to 25 authorized cheque records through `ChequeManagementService::pageData` and return aggregate counts by direction/status and due-date buckets. After an independent `finance.view` check, it may also return the sampled amount total grouped by currency, restricted again to the finance reader's assigned branch scope. The amount is explicitly a 25-row sample, not the Workspace-wide total. Cheque numbers, bank/party names, account IDs, references and notes are always excluded; roles without `finance.view` receive no amount field.
+- **`finance.cheques.aging.summary.read`:** Read the complete cheque aging aggregates from `ChequeManagementService::agingData`, including counts by direction/currency/status/due bucket. Bucket amount totals and weighted maturity amounts/dates are emitted only after a separate `finance.view` and branch-scope check. This report does not include cheque rows, numbers, bank/party identities, account details, notes or references.
 - **`workspace.payroll.time.entries.summary.read`:** Read up to 250 recent time entries through `PayrollTimeEntryService`, then expose only aggregate counts and total minutes by entry type/status plus the number of available draft periods. The service enforces payroll.view and branch scope. Employee names/codes/IDs, notes and individual rows are never returned.
 - **`projects.project.details.read`:** Read an authorized project's schedule, physical progress and bounded WBS stage status after resolving the project selector from `projects.list.read`. The existing ProjectAccountingService rechecks Workspace membership, project visibility and branch scope. Financial values, partner contacts, documents and payment details are excluded.
 - **`operations.cash.shifts.read`:** Read up to 20 authorized cash-shift status/timing records through `SharedOperationsService::pageData`. Requires `finance.view` and the service rechecks active Workspace and branch visibility. Cash amounts, financial account IDs, operator identities and transaction details are omitted.
@@ -798,3 +799,10 @@ The read-only tool `integrations.sms.delivery.summary.read` calls `SmsService::a
 ## Personal transaction account labels — 2026-12-19
 
 The owner-only `personal.finance.transactions.read` output now includes the display name of the linked personal account for each posted transaction. The provider eager-loads only the linked account's ID/name for internal association, then emits the name only; no account selector, bank institution, reference hint, payment detail or ledger link is returned. The tool remains private-conversation-only and read-only.
+
+
+## Cheque ageing summary read — 2026-12-19
+
+- `finance.cheques.aging.summary.read` reuses `ChequeManagementService::agingData`, which applies active Tenant/Workspace membership, `cheques.view`, assigned-branch scope and restricted payroll-cheque visibility before calculating complete cursor-based aggregates.
+- It emits counts by direction/currency/status/due bucket to cheque-view readers. Amount totals per bucket and weighted maturity totals/dates are appended only after an independent `finance.view` authorization and finance branch-scope resolution.
+- No row-level cheque data, numbers, bank/party names, account IDs, holder details, references, notes, reminder inbox content or user identifiers are returned. The tool is read-only and does not issue, transition, settle, allocate, reverse or create reminders.

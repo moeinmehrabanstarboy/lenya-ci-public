@@ -5778,3 +5778,15 @@ All validation below ran against feature HEAD `41df52134434a293a272a589d7be479c1
 - Files changed: `app/Ai/Actions/Providers/ActionsToolProvider.php`, `tests/Feature/Ai/Actions/ChequeSummaryReadToolTest.php`, and the three Flame inventory documents.
 - Exact-head GitHub Actions for implementation commit `b84611b98edc4107b88b84e86ac87d0de7ce6110` were queued/in progress at checkpoint time; results must be polled before acceptance. No local test result is claimed.
 - PR #166 stays OPEN / Draft / unmerged. `development` and `main` were untouched. Do not merge/rebase; continue the remaining safe page/domain gaps and final validation.
+
+
+## Flame full-application intelligence — cheque ageing read — 2026-12-19
+
+- Work branch: `feature/flame-full-application-intelligence`; implementation commit: `885870e369b20f2f965427681f99cd5f84015b7c`; documentation checkpoint commit follows.
+- Added `finance.cheques.aging.summary.read` to `ActionsToolProvider`, backed by the existing complete `ChequeManagementService::agingData` method. The service applies active Tenant/Workspace membership, `cheques.view`, assigned branch scope and restricted payroll-cheque visibility before generating full cursor-based aggregates.
+- Counts by direction/currency/status/due bucket are available with `cheques.view`. Bucket amount totals and weighted maturity amounts/dates are included only after a separate `FinancialAccountAuthorization::assertCanView` check and a fresh finance branch-scope resolution. No row-level cheque data, number, bank/party names, account IDs, references, notes, reminders, holder information or user IDs are returned.
+- Added feature coverage to `ChequeSummaryReadToolTest`: multi-currency bucket and weighted-maturity aggregates, exclusion of settled/cleared cheques, and a branch member with `cheques.view` but without `finance.view` receives no amount values. Added PromptComposer guidance and a contract-test assertion.
+- Updated source catalogue to 168 total source-level model-facing keys, 94 approval-gated business writes, and 44 ActionsToolProvider definitions (31 read / 13 write). No new write action was added.
+- Files changed: `app/Ai/Actions/Providers/ActionsToolProvider.php`, `app/Ai/Core/Orchestration/PromptComposer.php`, `tests/Feature/Ai/Actions/ChequeSummaryReadToolTest.php`, `tests/Unit/Ai/Core/Orchestration/PromptComposerVerticalGuidanceTest.php`; plus the three Flame inventories.
+- Exact-head CI for source commit `885870e369b20f2f965427681f99cd5f84015b7c` must be checked before accepting this tranche. Earlier CI on commit `b84611b98edc4107b88b84e86ac87d0de7ce6110` was still running when the ageing work was started. No local PHPUnit/WAMP result is claimed.
+- PR #166 remains OPEN / Draft / unmerged. `development` and `main` were not modified. Do not merge or rebase. Next: poll exact-head workflows, repair only evidence-backed failures, then continue remaining page/domain gaps and consolidated validation.
