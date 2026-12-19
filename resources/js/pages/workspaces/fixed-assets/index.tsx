@@ -30,6 +30,7 @@ type FixedAsset = {
     branchId: number | null;
     branchName: string | null;
     location: string | null;
+    notes: string | null;
     custodianUserId: number | null;
     custodianName: string | null;
     status: Status;
@@ -96,11 +97,13 @@ function AssetManagement({
     workspaceId,
     branches,
     custodians,
+    canManageWorkspaceWide,
 }: {
     asset: FixedAsset;
     workspaceId: number;
     branches: Option[];
     custodians: Option[];
+    canManageWorkspaceWide: boolean;
 }) {
     const update = useForm({
         name: asset.name,
@@ -109,6 +112,7 @@ function AssetManagement({
         model: asset.model ?? '',
         serial_number: asset.serialNumber ?? '',
         location: asset.location ?? '',
+        notes: asset.notes ?? '',
     });
     const transfer = useForm({
         branch_id: asset.branchId ? String(asset.branchId) : '',
@@ -195,7 +199,11 @@ function AssetManagement({
                         <Label htmlFor={'asset-location-' + asset.id}>محل استقرار</Label>
                         <Input id={'asset-location-' + asset.id} value={update.data.location} onChange={(event) => update.setData('location', event.target.value)} maxLength={160} />
                     </div>
-                    <FieldError message={update.errors.notes} />
+                    <div className="space-y-1.5">
+                        <Label htmlFor={'asset-notes-' + asset.id}>یادداشت</Label>
+                        <Input id={'asset-notes-' + asset.id} value={update.data.notes} onChange={(event) => update.setData('notes', event.target.value)} maxLength={2000} />
+                        <FieldError message={update.errors.notes} />
+                    </div>
                     <Button type="submit" size="sm" disabled={update.processing}>ذخیره مشخصات</Button>
                 </form>
 
@@ -205,8 +213,7 @@ function AssetManagement({
                         <Label htmlFor={'transfer-branch-' + asset.id}>شعبه مقصد</Label>
                         <select id={'transfer-branch-' + asset.id} className="h-10 w-full rounded-md border bg-background px-3 text-sm" value={transfer.data.branch_id} onChange={(event) => transfer.setData('branch_id', event.target.value)} disabled={asset.status === 'disposed'}>
                             {branches.map((branch) => <option key={branch.id} value={branch.id}>{branch.name}</option>)}
-                            {branches.length === 0 && <option value="">بدون شعبه</option>}
-                            {branches.length > 0 && <option value="">بدون شعبه</option>}
+                            {canManageWorkspaceWide && <option value="">بدون شعبه</option>}
                         </select>
                         <FieldError message={transfer.errors.branch_id} />
                     </div>
@@ -485,7 +492,7 @@ export default function WorkspaceFixedAssets({
                                         <div><dt className="text-xs text-muted-foreground">شماره سریال</dt><dd className="mt-1 font-medium">{asset.serialNumber || 'ثبت نشده'}</dd></div>
                                     </dl>
                                     {asset.status === 'disposed' && <p className="mt-3 rounded-lg bg-muted px-3 py-2 text-xs text-muted-foreground">اسقاط در {asset.disposedAt ?? 'تاریخ ثبت‌نشده'} · {asset.disposedReason}</p>}
-                                    {canManage && <AssetManagement asset={asset} workspaceId={workspace.id} branches={branches} custodians={custodians} />}
+                                    {canManage && <AssetManagement asset={asset} workspaceId={workspace.id} branches={branches} custodians={custodians} canManageWorkspaceWide={canManageWorkspaceWide} />}
                                 </article>
                             ))}
                         </div>
