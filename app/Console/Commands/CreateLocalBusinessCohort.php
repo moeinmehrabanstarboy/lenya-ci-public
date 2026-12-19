@@ -132,6 +132,7 @@ class CreateLocalBusinessCohort extends Command
                 $admin = $this->upsertUser(
                     'مدیر پلتفرم آزمایشی لنیا',
                     'review.admin@lenya.test',
+            'review.branch@lenya.test',
                     $password,
                 );
                 $adminTenant = $personalTenants->execute($admin);

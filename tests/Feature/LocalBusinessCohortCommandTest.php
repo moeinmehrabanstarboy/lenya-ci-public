@@ -8,6 +8,7 @@ use App\Models\Subscription;
 use App\Models\Tenant;
 use App\Models\User;
 use App\Models\Workspace;
+use App\Services\Workspaces\ManageBranchMembers;
 use App\Support\Workspaces\WorkspaceProfileCatalog;
 use Inertia\Testing\AssertableInertia as Assert;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -227,6 +228,27 @@ class LocalBusinessCohortCommandTest extends TestCase
             ->where('tenant_id', $oldTenant->getKey())
             ->where('type', 'business')
             ->firstOrFail();
+        $legacyBranchUser = User::factory()->create([
+            'email' => 'review.branch@lenya.test',
+        ]);
+        $oldTenant->users()->attach($legacyBranchUser->getKey(), ['role' => 'member']);
+        $oldWorkspace->users()->attach($legacyBranchUser->getKey(), [
+            'tenant_id' => $oldTenant->getKey(),
+            'role' => 'member',
+            'status' => 'active',
+        ]);
+        $oldBranch = Branch::withoutGlobalScopes()
+            ->where('tenant_id', $oldTenant->getKey())
+            ->where('workspace_id', $oldWorkspace->getKey())
+            ->where('is_main', true)
+            ->firstOrFail();
+        app(ManageBranchMembers::class)->add(
+            $oldBranch,
+            $oldOwner,
+            (int) $legacyBranchUser->getKey(),
+            'employee',
+        );
+        $legacyBranchUserId = (int) $legacyBranchUser->getKey();
         $oldAuditCount = DB::table('audit_events')
             ->where('tenant_id', $oldTenant->getKey())
             ->where('workspace_id', $oldWorkspace->getKey())
@@ -249,6 +271,28 @@ class LocalBusinessCohortCommandTest extends TestCase
         $this->assertNotSame($oldAdminId, User::query()
             ->where('email', 'review.admin@lenya.test')
             ->value('id'));
+
+        $retiredBranchUser = User::query()->findOrFail($legacyBranchUserId);
+        $this->assertSame("retired-review-{$legacyBranchUserId}@lenya.invalid", $retiredBranchUser->email);
+        $this->assertNotNull($retiredBranchUser->disabled_at);
+        $this->assertDatabaseHas('tenant_user', [
+            'tenant_id' => $oldTenant->getKey(),
+            'user_id' => $legacyBranchUserId,
+            'status' => 'inactive',
+        ]);
+        $this->assertDatabaseHas('workspace_user', [
+            'tenant_id' => $oldTenant->getKey(),
+            'workspace_id' => $oldWorkspace->getKey(),
+            'user_id' => $legacyBranchUserId,
+            'status' => 'inactive',
+        ]);
+        $this->assertDatabaseHas('branch_memberships', [
+            'tenant_id' => $oldTenant->getKey(),
+            'workspace_id' => $oldWorkspace->getKey(),
+            'branch_id' => $oldBranch->getKey(),
+            'user_id' => $legacyBranchUserId,
+            'status' => 'inactive',
+        ]);
 
         $retiredOwner = User::query()->findOrFail($oldOwnerId);
         $this->assertSame("retired-review-{$oldOwnerId}@lenya.invalid", $retiredOwner->email);
