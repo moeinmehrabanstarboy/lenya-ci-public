@@ -722,7 +722,7 @@ await test('workspace ledger renders event timestamps in the organization timezo
     );
 });
 
-await test('dashboard presents the immersive control center without replacing live tenancy contracts', () => {
+await test('dashboard keeps the personal activity overview without replacing live tenancy contracts', () => {
     const dashboard = read(pages.dashboard);
     const styles = read('resources/css/dashboard-experience.css');
     const card = read(
@@ -730,9 +730,9 @@ await test('dashboard presents the immersive control center without replacing li
     );
 
     for (const token of [
-        'DashboardHero',
-        'dashboard-hero-copy',
-        'dashboard-hero-footer',
+        'PersonalProfileCard',
+        'dashboard-profile-card',
+        'dashboard-profile-activity-grid',
         'WorkspaceTenantSwitcher',
         'WorkspaceQuotaNotice',
         'WorkspaceOwnershipRequests',
@@ -740,7 +740,7 @@ await test('dashboard presents the immersive control center without replacing li
         'WorkspaceCard',
         'workspaceFilter === option.value',
         'data-dashboard-reveal',
-        'tenancy.currentWorkspace',
+        'tenancy.currentWorkspaceId',
         'tenancy.subscription',
     ]) {
         assert.ok(dashboard.includes(token), 'Dashboard is missing ' + token);

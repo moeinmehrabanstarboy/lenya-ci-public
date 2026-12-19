@@ -25,6 +25,10 @@ const dashboardCss = readFileSync(
     fromRoot('../../../resources/css/dashboard-experience.css'),
     'utf8',
 );
+const dashboardProfileCss = readFileSync(
+    fromRoot('../../../resources/css/dashboard-profile.css'),
+    'utf8',
+);
 const dashboardPage = readFileSync(
     fromRoot('../../../resources/js/pages/dashboard.tsx'),
     'utf8',
@@ -365,22 +369,24 @@ void test('shared utility classes keep their existing application contracts', ()
     }
 });
 
-void test('dashboard hero uses an editorial iOS-inspired layout with real account metrics', () => {
-    assert.match(dashboardPage, /dashboard-hero-showcase/);
-    assert.match(dashboardPage, /dashboard-hero-footer/);
-    assert.match(dashboardPage, /activeTenant\?\.name \?\? 'انتخاب نشده'/);
-    assert.match(dashboardPage, /activeWorkspace\?\.name \?\? 'انتخاب نشده'/);
-    assert.match(dashboardCss, /\.dashboard-hero-footer/);
-    assert.match(dashboardPage, /workspaceCount\.toLocaleString\('fa-IR'\)/);
-    assert.match(dashboardPage, /businessCount\.toLocaleString\('fa-IR'\)/);
-    assert.match(dashboardPage, /branchCount\.toLocaleString\('fa-IR'\)/);
+void test('personal dashboard uses an editorial profile and activity layout with authenticated metrics', () => {
+    assert.match(dashboardPage, /className="dashboard-profile-activity-grid"/);
+    assert.match(dashboardPage, /function PersonalProfileCard/);
+    assert.match(dashboardPage, /function MostActiveWorkspaces/);
+    assert.match(dashboardPage, /function DashboardInsights/);
+    assert.match(dashboardPage, /function QuickAccess/);
+    assert.match(dashboardPage, /auth\.user/);
+    assert.match(dashboardPage, /mostActiveWorkspaces/);
+    assert.match(dashboardPage, /dashboardInsights/);
+    assert.match(dashboardPage, /<UserActivityCalendar/);
     assert.match(dashboardPage, /dashboard-stat-card--/);
-    assert.match(dashboardCss, /dashboard-overview-card/);
-    assert.match(
-        dashboardCss,
-        /grid-template-columns:\s*minmax\(0, 1\.08fr\) minmax\(17rem, 0\.92fr\)/,
-    );
-    assert.match(dashboardCss, /@media \(max-width: 860px\)/);
+
+    assert.match(dashboardProfileCss, /\.dashboard-profile-activity-grid/);
+    assert.match(dashboardProfileCss, /\.dashboard-profile-card/);
+    assert.match(dashboardProfileCss, /\.dashboard-active-workspace-grid/);
+    assert.match(dashboardProfileCss, /@media \(max-width: 760px\)/);
+    assert.match(dashboardProfileCss, /prefers-reduced-motion:\s*reduce/);
+
     assert.match(
         dashboardCss,
         /\.dashboard-filter-button\[aria-pressed='true'\]/,
@@ -399,7 +405,7 @@ void test('dashboard hero uses an editorial iOS-inspired layout with real accoun
         /color:\s*var\(--lenya-color-interactive\)/,
     );
     assert.doesNotMatch(selectedFilterStyles, /color:\s*white/);
-    assert.doesNotMatch(dashboardCss, /backdrop-filter|filter:\s*blur/);
+    assert.doesNotMatch(dashboardProfileCss, /backdrop-filter|filter:\s*blur/);
 });
 
 void test('growth plan status labels use the semantic success token', () => {

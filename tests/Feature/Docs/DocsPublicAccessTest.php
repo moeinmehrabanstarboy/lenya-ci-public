@@ -4,6 +4,7 @@ namespace Tests\Feature\Docs;
 
 use App\Services\Docs\DocsCatalog;
 use Illuminate\Support\Facades\Config;
+use Illuminate\Support\Facades\File;
 use Inertia\Testing\AssertableInertia as Assert;
 use Tests\TestCase;
 
@@ -103,6 +104,47 @@ class DocsPublicAccessTest extends TestCase
         $this->assertNotContains('private-guide', $slugs);
         $this->get('/docs/unpublished-draft')->assertNotFound();
         $this->get('/docs/private-guide')->assertNotFound();
+    }
+
+    public function test_markdown_renderer_strips_raw_html_and_rejects_unsafe_links(): void
+    {
+        $filename = 'docs-rendering-security-test.md';
+        $path = resource_path('docs/articles/'.$filename);
+        File::put($path, <<<'MARKDOWN'
+<script>alert('xss')</script>
+
+[unsafe link](javascript:alert('xss'))
+
+<img src=x onerror=alert('xss')>
+MARKDOWN
+        );
+
+        Config::set('docs.articles', [
+            ...config('docs.articles'),
+            [
+                'slug' => 'markdown-rendering-security-test',
+                'title' => 'آزمون ایمنی رندر Markdown',
+                'excerpt' => 'محتوای آزمایشی برای بررسی HTML و لینک‌های ناامن.',
+                'category' => 'troubleshooting',
+                'file' => $filename,
+                'published_at' => '2026-12-19',
+                'updated_at' => '2026-12-19',
+                'status' => 'published',
+                'access' => 'public',
+                'tags' => [],
+                'related' => [],
+            ],
+        ]);
+
+        try {
+            $html = strtolower(app(DocsCatalog::class)->find('markdown-rendering-security-test')['bodyHtml']);
+
+            $this->assertStringNotContainsString('<script', $html);
+            $this->assertStringNotContainsString('<img', $html);
+            $this->assertStringNotContainsString('javascript:', $html);
+        } finally {
+            File::delete($path);
+        }
     }
 
     public function test_search_query_is_validated_and_shared_as_a_page_prop(): void

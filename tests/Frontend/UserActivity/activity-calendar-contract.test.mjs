@@ -13,10 +13,12 @@ void test('dashboard mounts a private activity calendar near its account overvie
     assert.match(dashboard, /<UserActivityCalendar/);
     assert.match(dashboard, /key=\{tenancy\.currentTenant\?\.id \?\? 'none'\}/);
     assert.match(dashboard, /initialTimezone=\{userActivityTimezone/);
-    assert.ok(
-        dashboard.indexOf('<UserActivityCalendar') <
-            dashboard.indexOf('aria-label="خلاصه فضاهای کاری"'),
-    );
+    const profileGridPosition = dashboard.indexOf('className="dashboard-profile-activity-grid"');
+    const calendarPosition = dashboard.indexOf('<UserActivityCalendar');
+    const workspaceDirectoryPosition = dashboard.indexOf('id="workspaces"');
+    assert.ok(profileGridPosition >= 0);
+    assert.ok(calendarPosition > profileGridPosition);
+    assert.ok(workspaceDirectoryPosition > calendarPosition);
     assert.match(component, /fetch\('\/dashboard\/activity\?/);
     assert.match(component, /fetch\('\/dashboard\/activity\/day\?/);
     assert.match(component, /router\.patch\('\/dashboard\/activity\/timezone'/);
