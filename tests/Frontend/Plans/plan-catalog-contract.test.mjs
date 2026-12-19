@@ -235,7 +235,9 @@ void test('the public pricing journey exposes all five tiers before registration
     assert.ok(publicPage.includes('فضای کاری بیشتر از'));
     assert.ok(publicPage.includes("پلن{' '}"));
     assert.ok(publicPage.includes('workspaceAdvantageFromPrevious'));
-    assert.ok(publicPage.includes('getMonthlyEquivalent(startPlan, billingInterval)'));
+    assert.ok(
+        publicPage.includes('getMonthlyEquivalent(startPlan, billingInterval)'),
+    );
     assert.ok(publicPage.includes('comparisonRows'));
     assert.ok(publicPage.includes('plan-comparison-title'));
     assert.ok(publicPage.includes('plan-faq-title'));
