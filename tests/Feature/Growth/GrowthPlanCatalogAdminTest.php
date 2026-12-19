@@ -558,5 +558,4 @@ class GrowthPlanCatalogAdminTest extends TestCase
             $this->assertSame(3_190_000, $plan->fresh()->price_amount);
         }
     }
-
 }
