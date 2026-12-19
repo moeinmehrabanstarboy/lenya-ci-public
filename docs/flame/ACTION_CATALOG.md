@@ -2,7 +2,7 @@
 
 **Repository:** `moeinmehrabanstarboy/lenya-ci-public`  
 **Working branch:** `feature/flame-full-application-intelligence`  
-**Source baseline reviewed:** `fbc997c50b9b33a2d70feca695546ed8ca5f5bd1` (current branch changes are tracked in `docs/DEVELOPMENT_CHECKPOINT.md`)  
+**Source baseline reviewed:** `89b7aadac969d8f0afec9f3ff3fa734800cab732` (current branch changes are tracked in `docs/DEVELOPMENT_CHECKPOINT.md`)  
 **Audit date:** 2026-12-19
 
 ## Model-facing catalog and context limits
@@ -29,6 +29,7 @@ This catalog records the tool definitions found in the current provider source f
 - `WorkspaceCostCenterToolProvider`: **3** definitions (1 read, 2 approval-gated writes).
 - `WorkflowSequenceToolProvider`: **1** approval-gated sequence-planning write.
 - **PersonalFinanceActionToolProvider**: **2** owner-only private approval-gated planning writes (`personal.finance.budget.create`, `personal.finance.goal.create`). They create planning records only and never post ledger entries or move money.
+- Private owner-only Personal Finance writes use the existing ActionLifecycleService preview, approval, execution, revision snapshot and idempotency lifecycle. The action context resolves the actor's personal Tenant/Workspace from authenticated ownership, never from model-supplied tenant/workspace selectors; approval/cancel/execute endpoints re-resolve the exact action for its owner. Budget and goal selectors are read from `personal.finance.budgets.read` / `personal.finance.goals.read` and stay model-only.
 - Other read-only providers: VerticalOperationsReadToolProvider **15** (3 module summaries and 12 availability/report/record/setting reads); PersonalFinancePageReadToolProvider **6**; PersonalFinanceReadToolProvider **1**; WorkspaceLedgerReadToolProvider **2**; WorkspaceFinancialDocumentsReadToolProvider **2**; WorkspaceInvitationSummaryReadToolProvider **1**; WorkspaceOwnershipTransferSummaryReadToolProvider **1**; WorkspaceDataExchangeStatusReadToolProvider **1**; WorkspaceWebhookStatusReadToolProvider **1**; WorkspaceSmsStatusReadToolProvider **1**; WorkspaceApiTokenStatusReadToolProvider **1**; LoyaltyReadToolProvider **1**; GrowthPlatformAdminToolProvider **1**; PersonalProfileReadToolProvider **1**.
 - Core non-business helpers: FormsToolProvider **1** temporary form-draft tool and NavigationToolProvider **1** authorized page-navigation tool.
 - **Current source inventory: 205 unique keys across 28 tagged providers — 90 read-only tools, 113 approval-gated business-write definitions, 1 temporary form-draft tool and 1 authorized navigation tool.** This is a source-level count, not the number visible in one conversation. Every provider still filters by authenticated context, Tenant/Workspace membership, role, profile, branch and permission. The default `AiExtensionRegistry` catalog limit remains 192 definitions / 192,000 bytes; it logs included/omitted counts if a particular conversation exceeds either bound. Keep this distinction explicit; do not claim that all 205 keys are simultaneously available to one user.
