@@ -73,8 +73,6 @@ final class WorkspaceIndustryPackManagementTest extends TestCase
         ]);
     }
 
-
-
     public function test_workspace_owner_can_update_optional_modules_through_the_management_route(): void
     {
         [$owner, $tenant, $workspace] = $this->createBusinessWorkspace();
@@ -98,7 +96,6 @@ final class WorkspaceIndustryPackManagementTest extends TestCase
             'event_type' => 'configured',
         ]);
     }
-
 
     public function test_workspace_owner_can_update_schema_validated_pack_settings_through_the_management_route(): void
     {
