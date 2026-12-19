@@ -852,3 +852,12 @@ The existing `hospitality.reports.read` now returns currency-separated gross rec
 - Preview includes the current name/slug and proposed name. ActionLifecycleService re-runs the preview immediately before execution; if the Workspace changed since approval, the action returns to `pending_approval` with a fresh snapshot rather than applying stale consent.
 - Execution delegates to `UpdateBusinessWorkspace`, which locks the Workspace, rechecks authorization and write entitlement, regenerates the slug, rejects duplicates and records the existing audit event. No organization legal/tax/contact details, archive/restore or hard-delete capability is exposed.
 - Feature coverage includes owner approval and successful rename, stale-preview reset after an external concurrent change, ordinary-member denial, cross-Workspace context denial and minimized read output.
+
+
+## Workspace organization summary read
+
+- `workspace.organization.summary.read` is available only through a trusted, active business Workspace conversation and requires `workspace.manage`.
+- It delegates to `ReadWorkspaceOrganizationSummary`, which rechecks active Tenant/Workspace membership and permission using `WorkspaceAuthorization`, then resolves the Organization by the exact Tenant and Workspace.
+- The allowlisted output is limited to display name, business type, country code, timezone, base currency and status. Legal name, registration/tax identifiers, email, phone, website, exact address, postal code and internal IDs are excluded.
+- The tool is read-only. Organization edits remain in the human-operated form; the tool does not update legal, tax, currency or contact settings.
+- Regression tests cover manager access, ordinary-member tool invisibility and field minimization.
