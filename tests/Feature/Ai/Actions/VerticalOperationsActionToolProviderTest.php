@@ -1068,6 +1068,125 @@ final class VerticalOperationsActionToolProviderTest extends TestCase
         ]);
     }
 
+    public function test_restaurant_menu_category_modifier_group_and_modifier_updates_require_approval(): void
+    {
+        [$owner, $tenant, $workspace, $branch, $context] = $this->createBusinessContext('restaurant');
+        $restaurant = app(RestaurantService::class);
+        $workspaceId = (int) $workspace->getKey();
+        $branchId = (int) $branch->getKey();
+
+        $categoryId = $restaurant->createMenuCategory($workspaceId, $branchId, $owner, 'دسته قدیمی', 1);
+        $groupId = $restaurant->createModifierGroup($workspaceId, $branchId, $owner, 'گروه قدیمی', 0, 2);
+        $modifierId = $restaurant->createModifier($workspaceId, $branchId, $owner, $groupId, 'افزودنی قدیمی', '1000');
+
+        $definitions = app(VerticalOperationsActionToolProvider::class)->definitions($context);
+        $keys = array_column($definitions, 'key');
+        $this->assertContains('restaurant.menu_category.update', $keys);
+        $this->assertContains('restaurant.modifier_group.update', $keys);
+        $this->assertContains('restaurant.modifier.update', $keys);
+
+        $lifecycle = app(ActionLifecycleService::class);
+        $cases = [
+            [
+                'key' => 'restaurant.menu_category.update',
+                'arguments' => [
+                    'category_id' => $categoryId,
+                    'expected_revision' => 1,
+                    'name' => 'دسته تازه',
+                    'sort_order' => 8,
+                ],
+                'table' => 'restaurant_menu_categories',
+                'id' => $categoryId,
+                'expected' => ['name' => 'دسته تازه', 'sort_order' => 8],
+                'idempotency' => 'restaurant-menu-category-update-0001',
+                'summary' => 'ترتیب نمایش آن 8',
+            ],
+            [
+                'key' => 'restaurant.modifier_group.update',
+                'arguments' => [
+                    'group_id' => $groupId,
+                    'expected_revision' => 1,
+                    'name' => 'گروه تازه',
+                ],
+                'table' => 'restaurant_modifier_groups',
+                'id' => $groupId,
+                'expected' => ['name' => 'گروه تازه', 'min_selections' => 0, 'max_selections' => 2],
+                'idempotency' => 'restaurant-modifier-group-update-0001',
+                'summary' => 'محدودیت‌های انتخاب فعلی حفظ می‌شوند',
+            ],
+            [
+                'key' => 'restaurant.modifier.update',
+                'arguments' => [
+                    'modifier_id' => $modifierId,
+                    'expected_revision' => 1,
+                    'name' => 'افزودنی تازه',
+                    'price_delta' => '2500',
+                ],
+                'table' => 'restaurant_modifiers',
+                'id' => $modifierId,
+                'expected' => ['name' => 'افزودنی تازه', 'group_id' => $groupId, 'price_delta' => '2500'],
+                'idempotency' => 'restaurant-modifier-update-0001',
+                'summary' => 'تغییر قیمت 2500',
+            ],
+        ];
+
+        foreach ($cases as $case) {
+            $action = $lifecycle->createPreview(
+                $case['key'],
+                $case['arguments'],
+                $case['idempotency'],
+                $context,
+            );
+
+            $this->assertSame('pending_approval', $action->status);
+            $this->assertStringContainsString($case['summary'], $action->preview['summary']);
+
+            $this->assertDatabaseMissing($case['table'], [
+                'id' => $case['id'],
+                ...$case['expected'],
+            ]);
+
+            $lifecycle->approve(
+                (string) $action->public_id,
+                (string) $action->snapshot_hash,
+                $context,
+            );
+            $completed = $lifecycle->execute(
+                (string) $action->public_id,
+                (string) $action->snapshot_hash,
+                $context,
+            );
+
+            $this->assertSame('completed', $completed->status);
+            $this->assertDatabaseHas($case['table'], [
+                'tenant_id' => $tenant->getKey(),
+                'workspace_id' => $workspace->getKey(),
+                'id' => $case['id'],
+                ...$case['expected'],
+                'revision' => 2,
+            ]);
+        }
+
+        $this->assertSame(1, DB::table('restaurant_configuration_events')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('subject_type', 'menu_category_updated')
+            ->where('subject_id', $categoryId)
+            ->count());
+        $this->assertSame(1, DB::table('restaurant_configuration_events')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('subject_type', 'modifier_group_updated')
+            ->where('subject_id', $groupId)
+            ->count());
+        $this->assertSame(1, DB::table('restaurant_configuration_events')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('subject_type', 'modifier_updated')
+            ->where('subject_id', $modifierId)
+            ->count());
+    }
+
     public function test_restaurant_reservation_confirmation_and_arrival_require_approval_and_preserve_guest_privacy(): void
     {
         [$owner, $tenant, $workspace, $branch, $context] = $this->createBusinessContext('restaurant');
