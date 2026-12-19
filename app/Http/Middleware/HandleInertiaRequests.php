@@ -303,6 +303,7 @@ class HandleInertiaRequests extends Middleware
 
         $workspaceSummaries = collect($workspaces)
             ->map(function (array $workspace) use (
+                $activeTenantId,
                 $writableBusinessWorkspaceIds,
                 $personalFinanceEnabled,
                 $permissions,
