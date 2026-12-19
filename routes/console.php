@@ -10,8 +10,8 @@ use Illuminate\Foundation\Inspiring;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Notification;
-use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Facades\Schedule;
+use Illuminate\Support\Facades\Schema;
 
 Artisan::command('inspire', function () {
     $this->comment(Inspiring::quote());
@@ -689,7 +689,6 @@ Artisan::command('articles:publish-scheduled', function (): void {
 Schedule::command('articles:publish-scheduled')
     ->everyMinute()
     ->withoutOverlapping(2);
-
 
 Schedule::command('ai:knowledge-recover-stale --limit=100')
     ->everyFiveMinutes()

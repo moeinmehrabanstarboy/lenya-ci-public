@@ -148,6 +148,7 @@ final class PlatformArticleAdminController extends Controller
             });
         } catch (Throwable $exception) {
             Storage::disk('local')->delete($path);
+
             throw $exception;
         }
 
@@ -380,6 +381,7 @@ final class PlatformArticleAdminController extends Controller
         if ($data['status'] === 'scheduled') {
             $article->published_at = null;
             $article->scheduled_at = $data['scheduled_at'];
+
             return;
         }
 
@@ -425,6 +427,7 @@ final class PlatformArticleAdminController extends Controller
             }
 
             if ($query->exists() === false) {
+
                 return $slug;
             }
 
