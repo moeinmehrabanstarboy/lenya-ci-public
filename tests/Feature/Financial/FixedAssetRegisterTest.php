@@ -6,6 +6,7 @@ use App\Models\FixedAsset;
 use App\Models\FixedAssetEvent;
 use App\Models\Plan;
 use App\Models\User;
+use App\Support\Financial\DecimalAmount;
 use App\Services\Tenancy\ProvisionPersonalTenant;
 use App\Services\Workspaces\CreateBranch;
 use App\Services\Workspaces\CreateBusinessWorkspace;
@@ -54,7 +55,7 @@ class FixedAssetRegisterTest extends TestCase
         $this->assertSame('active', $asset->status);
         $this->assertSame(
             '1250.0000',
-            \App\Support\Financial\DecimalAmount::format((string) $asset->acquisition_cost),
+            DecimalAmount::format((string) $asset->acquisition_cost),
         );
         $this->assertDatabaseHas('fixed_asset_events', [
             'tenant_id' => $tenant->getKey(),
