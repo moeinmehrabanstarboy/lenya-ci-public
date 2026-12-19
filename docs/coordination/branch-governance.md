@@ -20,6 +20,7 @@ Only the following branches may receive new assistant development work:
 | Jack | Lenya Home, specialized business dashboards, owner/operator experiences, and scoped Gaming customer payments | `feature/lenya-business-dashboards-jack` | Not opened; owner approval required |
 | FAKI | Lenya AI assistant identity and `/ai` experience continuation, three-mode interaction, reference regression and recovery records | `feature/lenya-ai-experience-faki` | Not opened; owner-assigned 2026-12-13 |\n| Flame AI Assistant | Transparent glyph flame, global AI launcher and flame-aligned `/ai` presentation using existing AI contracts | `feature/flame-ai-assistant` | Owner-assigned 2026-12-16; no PR requested |
 | Fakap | Workspace families, shared pricing/subscriptions, entitlements, billing lifecycle and unified workspace dashboard | `feature/lenya-pricing-dashboard-fakap-2026-12-13` | Not opened; owner approval required |
+| Monica | Private user activity history and GitHub-inspired contribution calendar | `feature/github-style-user-activity` | Owner-assigned 2026-12-18; no PR requested |
 
 The four workstream branches are distinct and must not be used by another assistant.
 
@@ -238,3 +239,12 @@ Scope and boundaries:
 - Maintain `docs/reservation-booking-wizard/DEVELOPMENT_CHECKPOINT.md` and update `docs/DEVELOPMENT_CHECKPOINT.md` on each logical implementation slice.
 
 The owner explicitly authorized integration of `feature/reservation-booking-wizard` into `development` on 2026-12-17. After integration, follow-up implementation and fixes for this workstream must be made only on `development`. The original feature branch is preserved for audit/recovery. Keep `main` untouched; never force-push, rewrite history, delete branches, commit secrets or modify unrelated workstreams.
+
+
+## Owner-assigned Monica user activity calendar workstream (2026-12-18)
+
+The project owner assigned Monica to implement a private, factual user activity calendar on `feature/github-style-user-activity`, based on development HEAD `a14407a2d27e10a62b0741a39b0893875205ca70`. This is a narrow exception to the frozen `feature/*` rule.
+
+The scope is limited to authenticated users' own successful meaningful activity, recorded via the existing audit pipeline with idempotent source linkage; private day details and contribution summaries; timezone-stable local dates; the Persian/RTL dashboard calendar; and corresponding backend/frontend/security tests and checkpoints. Page views, logins, failed requests, cron jobs, and actor-less system events must not count. Do not expose source IDs, amounts, payroll/customer records or audit metadata in the activity API.
+
+All implementation belongs exclusively on `feature/github-style-user-activity`. Do not commit directly to `development` or `main`. Integration requires a reviewed PR targeting `development` and separate explicit owner approval; no PR or merge is requested by this assignment. Keep `main` unchanged, preserve all existing branches and PRs, and never force-push, rewrite history, delete branches or commit secrets. Maintain `docs/DEVELOPMENT_CHECKPOINT.md` after each logical implementation step.
