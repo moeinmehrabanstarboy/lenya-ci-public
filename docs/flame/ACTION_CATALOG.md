@@ -2,7 +2,7 @@
 
 **Repository:** `moeinmehrabanstarboy/lenya-ci-public`  
 **Working branch:** `feature/flame-full-application-intelligence`  
-**Application source revision audited:** `083eb4d965ef45128721e0a258c1b55f204fce1e` (all commits after this SHA are documentation-only; no application source changed)  
+**Source baseline reviewed:** `fbc997c50b9b33a2d70feca695546ed8ca5f5bd1` (current branch changes are tracked in `docs/DEVELOPMENT_CHECKPOINT.md`)  
 **Audit date:** 2026-12-19
 
 ## Model-facing catalog and context limits
@@ -28,9 +28,9 @@ This catalog records the tool definitions found in the current provider source f
 - `WorkspaceSubscriptionReadToolProvider`: **2** owner-only read definitions.
 - `WorkspaceCostCenterToolProvider`: **3** definitions (1 read, 2 approval-gated writes).
 - `WorkflowSequenceToolProvider`: **1** approval-gated sequence-planning write.
-- Other read-only providers: VerticalOperationsReadToolProvider **15** (3 module summaries and 12 availability/report/record/setting reads); PersonalFinancePageReadToolProvider **6**; PersonalFinanceReadToolProvider **1**; WorkspaceLedgerReadToolProvider **2**; WorkspaceFinancialDocumentsReadToolProvider **2**; WorkspaceInvitationSummaryReadToolProvider **1**; WorkspaceOwnershipTransferSummaryReadToolProvider **1**; WorkspaceDataExchangeStatusReadToolProvider **1**; WorkspaceWebhookStatusReadToolProvider **1**; WorkspaceSmsStatusReadToolProvider **1**; WorkspaceApiTokenStatusReadToolProvider **1**; LoyaltyReadToolProvider **1**; GrowthPlatformAdminToolProvider **1**.
+- Other read-only providers: VerticalOperationsReadToolProvider **15** (3 module summaries and 12 availability/report/record/setting reads); PersonalFinancePageReadToolProvider **6**; PersonalFinanceReadToolProvider **1**; WorkspaceLedgerReadToolProvider **2**; WorkspaceFinancialDocumentsReadToolProvider **2**; WorkspaceInvitationSummaryReadToolProvider **1**; WorkspaceOwnershipTransferSummaryReadToolProvider **1**; WorkspaceDataExchangeStatusReadToolProvider **1**; WorkspaceWebhookStatusReadToolProvider **1**; WorkspaceSmsStatusReadToolProvider **1**; WorkspaceApiTokenStatusReadToolProvider **1**; LoyaltyReadToolProvider **1**; GrowthPlatformAdminToolProvider **1**; PersonalProfileReadToolProvider **1**.
 - Core non-business helpers: FormsToolProvider **1** temporary form-draft tool and NavigationToolProvider **1** authorized page-navigation tool.
-- **Current source inventory: 202 unique keys across 26 tagged providers — 89 read-only tools, 111 approval-gated business-write definitions, 1 temporary form-draft tool and 1 authorized navigation tool.** This is a source-level count, not the number visible in one conversation. Every provider still filters by authenticated context, Tenant/Workspace membership, role, profile, branch and permission. The default `AiExtensionRegistry` catalog limit remains 192 definitions / 192,000 bytes; it logs included/omitted counts if a particular conversation exceeds either bound. Keep this distinction explicit; do not claim that all 202 keys are simultaneously available to one user.
+- **Current source inventory: 203 unique keys across 27 tagged providers — 89 read-only tools, 111 approval-gated business-write definitions, 1 temporary form-draft tool and 1 authorized navigation tool.** This is a source-level count, not the number visible in one conversation. Every provider still filters by authenticated context, Tenant/Workspace membership, role, profile, branch and permission. The default `AiExtensionRegistry` catalog limit remains 192 definitions / 192,000 bytes; it logs included/omitted counts if a particular conversation exceeds either bound. Keep this distinction explicit; do not claim that all 202 keys are simultaneously available to one user.
 - `ToolRegistry` is the validated lifecycle registry for executable tools. `AiExtensionRegistry` supplies the broader model-facing catalog, including read-only, navigation and form-draft providers. They serve different parts of the runtime and should not be treated as interchangeable.
 
 ## Workspace ActionProvider definitions
@@ -921,3 +921,11 @@ The existing `hospitality.reports.read` now returns currency-separated gross rec
 | `restaurant.inventory.warehouse.set` | `RestaurantService::setInventoryWarehouse` | `restaurant.manage` | Required | Sets the active branch's default raw-material warehouse only. Requires an exact branch warehouse selector and setting revision; the service locks the branch/setting/warehouse, verifies the warehouse belongs to that branch, increments revision and records idempotency, configuration event and audit. It does not move stock or alter quantities. |
 
 The change follows the normal Preview → explicit Approval → snapshot revalidation → Execute lifecycle. An outdated setting revision or a warehouse from another branch is rejected. Inventory quantities, valuations, product balances, stock transfers and stock adjustments are not part of this action.
+
+
+## Personal profile summary read — 2026-12-19
+
+- \`personal.profile.summary.read\` is available only in the authenticated owner’s private conversation and returns the owner’s display name plus a boolean email-verification state.
+- It does not expose the email address, password, account/user identifiers, security settings, sessions, account-deletion eligibility or other profile fields.
+- It is strictly read-only. Profile updates, verification-email resends, password changes, passkey/2FA/session operations and account deletion remain user-authenticated and are not executable through Flame.
+- The provider fails closed whenever Tenant/Workspace identifiers or objects are present in trusted context, or either active tenancy context is set. Regression tests cover private-only visibility, output minimization, verification state and rejection of unexpected arguments.
