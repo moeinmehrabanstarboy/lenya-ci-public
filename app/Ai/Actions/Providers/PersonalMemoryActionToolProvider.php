@@ -289,14 +289,15 @@ final class PersonalMemoryActionToolProvider implements ExecutableAiToolProvider
         $data = $this->validatedUpdate($arguments);
         $this->currentMemory($actor, $data['memory_id'], $data['expected_updated_at']);
 
-        $memory = $this->memories->update($actor, $data['memory_id'], 'private', [
-            'title' => $data['title'] ?? null,
-            'content' => $data['content'] ?? null,
-            'consent' => true,
-        ]);
-        if (! isset($data['title'])) {
-            unset($memory['title']);
+        $updates = ['consent' => true];
+        if (isset($data['title'])) {
+            $updates['title'] = $data['title'];
         }
+        if (isset($data['content'])) {
+            $updates['content'] = $data['content'];
+        }
+
+        $memory = $this->memories->update($actor, $data['memory_id'], 'private', $updates);
 
         return [
             'status' => 'updated',
