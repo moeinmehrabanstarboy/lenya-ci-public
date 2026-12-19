@@ -235,15 +235,15 @@ export function AppWorkspaceNavigation({
                         <>
                             <img
                                 src={collapsed
-                                    ? (workspaceBrand.symbolLogoUrl ?? workspaceBrand.darkLogoUrl ?? workspaceBrand.logoUrl ?? '')
-                                    : (workspaceBrand.darkLogoUrl ?? workspaceBrand.logoUrl ?? '')}
+                                    ? (workspaceBrand.symbolLogoUrl ?? workspaceBrand.darkLogoUrl ?? workspaceBrand.lightLogoUrl ?? workspaceBrand.logoUrl ?? '')
+                                    : (workspaceBrand.darkLogoUrl ?? workspaceBrand.logoUrl ?? workspaceBrand.lightLogoUrl ?? '')}
                                 alt=""
                                 className="block size-full rounded-lg object-contain dark:hidden"
                             />
                             <img
                                 src={collapsed
-                                    ? (workspaceBrand.symbolLogoUrl ?? workspaceBrand.lightLogoUrl ?? workspaceBrand.logoUrl ?? '')
-                                    : (workspaceBrand.lightLogoUrl ?? workspaceBrand.logoUrl ?? '')}
+                                    ? (workspaceBrand.symbolLogoUrl ?? workspaceBrand.lightLogoUrl ?? workspaceBrand.darkLogoUrl ?? workspaceBrand.logoUrl ?? '')
+                                    : (workspaceBrand.lightLogoUrl ?? workspaceBrand.logoUrl ?? workspaceBrand.darkLogoUrl ?? '')}
                                 alt=""
                                 className="hidden size-full rounded-lg object-contain dark:block"
                             />

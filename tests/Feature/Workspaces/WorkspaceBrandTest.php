@@ -14,6 +14,7 @@ use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Storage;
+use Inertia\Testing\AssertableInertia as Assert;
 use Tests\TestCase;
 
 final class WorkspaceBrandTest extends TestCase
@@ -81,11 +82,13 @@ final class WorkspaceBrandTest extends TestCase
             ->assertRedirect()
             ->assertSessionHasNoErrors();
 
-        $brand = WorkspaceBrand::query()
+        $brand = WorkspaceBrand::withoutGlobalScopes()
+            ->where('tenant_id', $tenant->getKey())
             ->where('workspace_id', $workspace->getKey())
             ->firstOrFail();
 
-        $asset = WorkspaceBrandAsset::query()
+        $asset = WorkspaceBrandAsset::withoutGlobalScopes()
+            ->where('tenant_id', $tenant->getKey())
             ->where('workspace_id', $workspace->getKey())
             ->where('variant', 'primary')
             ->firstOrFail();
@@ -107,6 +110,77 @@ final class WorkspaceBrandTest extends TestCase
             'subject_type' => 'workspace_brand_asset',
             'subject_id' => $asset->getKey(),
         ]);
+    }
+
+
+    public function test_dashboard_projects_workspace_logos_for_each_theme_variant(): void
+    {
+        [$owner, $tenant, $workspace] = $this->createBusinessWorkspace();
+
+        $assets = [];
+
+        foreach (['primary', 'light', 'dark', 'symbol'] as $variant) {
+            $assets[$variant] = WorkspaceBrandAsset::query()->create([
+                'tenant_id' => $tenant->getKey(),
+                'workspace_id' => $workspace->getKey(),
+                'variant' => $variant,
+                'revision' => 1,
+                'disk' => 'local',
+                'path' => sprintf(
+                    'workspaces/%d/%d/branding/%s/%s.png',
+                    $tenant->getKey(),
+                    $workspace->getKey(),
+                    $variant,
+                    $variant,
+                ),
+                'mime_type' => 'image/png',
+                'size_bytes' => 128,
+                'sha256' => hash('sha256', $variant),
+                'original_name' => $variant.'.png',
+                'width' => 24,
+                'height' => 24,
+                'created_by' => $owner->getKey(),
+            ]);
+        }
+
+        WorkspaceBrand::query()->create([
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $workspace->getKey(),
+            'primary_logo_asset_id' => $assets['primary']->getKey(),
+            'light_logo_asset_id' => $assets['light']->getKey(),
+            'dark_logo_asset_id' => $assets['dark']->getKey(),
+            'symbol_logo_asset_id' => $assets['symbol']->getKey(),
+            'revision' => 1,
+            'created_by' => $owner->getKey(),
+            'updated_by' => $owner->getKey(),
+        ]);
+
+        $this->actingAs($owner)
+            ->withSession([
+                'current_tenant_id' => $tenant->getKey(),
+                'current_workspace_id' => $workspace->getKey(),
+            ])
+            ->get(route('dashboard'))
+            ->assertOk()
+            ->assertInertia(fn (Assert $page) => $page
+                ->where('workspaceBrand.workspaceId', $workspace->getKey())
+                ->where('workspaceBrand.logoUrl', route('workspaces.branding.assets.show', [
+                    'workspace' => $workspace->getKey(),
+                    'asset' => $assets['primary']->getKey(),
+                ]))
+                ->where('workspaceBrand.lightLogoUrl', route('workspaces.branding.assets.show', [
+                    'workspace' => $workspace->getKey(),
+                    'asset' => $assets['light']->getKey(),
+                ]))
+                ->where('workspaceBrand.darkLogoUrl', route('workspaces.branding.assets.show', [
+                    'workspace' => $workspace->getKey(),
+                    'asset' => $assets['dark']->getKey(),
+                ]))
+                ->where('workspaceBrand.symbolLogoUrl', route('workspaces.branding.assets.show', [
+                    'workspace' => $workspace->getKey(),
+                    'asset' => $assets['symbol']->getKey(),
+                ]))
+            );
     }
 
     public function test_workspace_logo_rejects_svg_and_other_non_raster_content(): void
