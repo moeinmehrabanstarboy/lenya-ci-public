@@ -4,6 +4,7 @@ namespace Tests\Feature\Ai\Actions;
 
 use App\Ai\Actions\ActionsServiceProvider;
 use App\Ai\Actions\Providers\WorkspaceMemorySearchToolProvider;
+use App\Ai\Actions\ToolRegistry;
 use App\Ai\Memory\MemoryService;
 use App\Ai\Memory\Models\AiWorkspaceMemory;
 use App\Models\AiConversation;
@@ -53,6 +54,8 @@ final class WorkspaceMemorySearchToolTest extends TestCase
         $provider = app(WorkspaceMemorySearchToolProvider::class);
         $keys = array_column($provider->definitions($context), 'key');
         $this->assertContains('workspace.memory.search', $keys);
+        $registryKeys = array_column(app(ToolRegistry::class)->availableTo($context), 'key');
+        $this->assertContains('workspace.memory.search', $registryKeys);
 
         $result = $provider->preview('workspace.memory.search', [
             'query' => 'policy',
@@ -84,6 +87,30 @@ final class WorkspaceMemorySearchToolTest extends TestCase
             $provider->preview('workspace.memory.search', ['query' => 'Warehouse'], $context),
             JSON_THROW_ON_ERROR,
         ));
+    }
+
+    public function test_search_truncates_long_memory_content_and_honors_the_result_limit(): void
+    {
+        [$manager, , , $context] = $this->createWorkspaceContext();
+        $longContent = 'Retention policy details: '.str_repeat('Keep verified business records in the shared archive. ', 40);
+        app(MemoryService::class)->create($manager, 'workspace', [
+            'title' => 'Retention policy',
+            'content' => $longContent,
+            'sensitivity' => 'normal',
+            'consent' => true,
+        ]);
+
+        $result = app(WorkspaceMemorySearchToolProvider::class)->preview(
+            'workspace.memory.search',
+            ['query' => 'Retention policy', 'limit' => 1],
+            $context,
+        );
+
+        $this->assertSame(1, $result['returned']);
+        $this->assertCount(1, $result['memories']);
+        $this->assertSame(800, mb_strlen($result['memories'][0]['content'], 'UTF-8'));
+        $this->assertTrue($result['memories'][0]['content_truncated']);
+        $this->assertTrue($result['truncated'] === false);
     }
 
     public function test_regular_workspace_member_can_search_only_normal_sensitivity_notes(): void
