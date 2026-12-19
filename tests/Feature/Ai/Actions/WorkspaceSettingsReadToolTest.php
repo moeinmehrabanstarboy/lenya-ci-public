@@ -2,11 +2,13 @@
 
 namespace Tests\Feature\Ai\Actions;
 
+use App\Ai\Actions\ActionLifecycleService;
 use App\Ai\Actions\ActionsServiceProvider;
 use App\Ai\Actions\ToolRegistry;
 use App\Models\AiConversation;
 use App\Models\Plan;
 use App\Models\User;
+use App\Models\Workspace;
 use App\Services\Tenancy\ProvisionPersonalTenant;
 use App\Services\Workspaces\CreateBusinessWorkspace;
 use App\Support\Tenancy\CurrentTenant;
@@ -52,6 +54,77 @@ final class WorkspaceSettingsReadToolTest extends TestCase
         $this->assertArrayNotHasKey('id', $result);
     }
 
+    public function test_workspace_name_update_requires_explicit_approval_and_audit_service(): void
+    {
+        [$owner, $tenant, $workspace] = $this->createWorkspace();
+        $context = $this->trustedContext($owner, $tenant, $workspace);
+        $lifecycle = app(ActionLifecycleService::class);
+        $originalSlug = (string) $workspace->slug;
+
+        $action = $lifecycle->createPreview(
+            'workspace.settings.name.update',
+            ['new_name' => 'نام تازه فضای کاری'],
+            'workspace-settings-name-update-0001',
+            $context,
+        );
+
+        $this->assertSame('pending_approval', $action->status);
+        $this->assertSame((string) $workspace->name, $action->preview['workspace_name']);
+        $this->assertSame('نام تازه فضای کاری', $action->preview['proposed_name']);
+
+        $approved = $lifecycle->approve(
+            (string) $action->public_id,
+            (string) $action->snapshot_hash,
+            $context,
+        );
+        $this->assertSame('approved', $approved->status);
+
+        $completed = $lifecycle->execute(
+            (string) $action->public_id,
+            (string) $action->snapshot_hash,
+            $context,
+        );
+
+        $freshWorkspace = $workspace->fresh();
+        $this->assertSame('completed', $completed->status);
+        $this->assertSame('نام تازه فضای کاری', $freshWorkspace->name);
+        $this->assertNotSame($originalSlug, $freshWorkspace->slug);
+    }
+
+    public function test_workspace_name_update_returns_to_approval_when_workspace_changes_after_preview(): void
+    {
+        [$owner, $tenant, $workspace] = $this->createWorkspace();
+        $context = $this->trustedContext($owner, $tenant, $workspace);
+        $lifecycle = app(ActionLifecycleService::class);
+
+        $action = $lifecycle->createPreview(
+            'workspace.settings.name.update',
+            ['new_name' => 'نام پیشنهادی'],
+            'workspace-settings-name-update-0002',
+            $context,
+        );
+        $lifecycle->approve(
+            (string) $action->public_id,
+            (string) $action->snapshot_hash,
+            $context,
+        );
+
+        Workspace::query()
+            ->where('tenant_id', $tenant->getKey())
+            ->whereKey($workspace->getKey())
+            ->update(['name' => 'نام تغییرکرده همزمان']);
+
+        $result = $lifecycle->execute(
+            (string) $action->public_id,
+            (string) $action->snapshot_hash,
+            $context,
+        );
+
+        $this->assertSame('pending_approval', $result->status);
+        $this->assertNull($result->approved_snapshot_hash);
+        $this->assertSame('نام تغییرکرده همزمان', $workspace->fresh()->name);
+    }
+
     public function test_regular_workspace_member_cannot_discover_or_read_settings(): void
     {
         [$owner, $tenant, $workspace] = $this->createWorkspace();
@@ -68,6 +141,7 @@ final class WorkspaceSettingsReadToolTest extends TestCase
         $keys = array_column($registry->availableTo($context), 'key');
 
         $this->assertNotContains('workspace.settings.summary.read', $keys);
+        $this->assertNotContains('workspace.settings.name.update', $keys);
 
         try {
             $registry->preview('workspace.settings.summary.read', [], $context);
