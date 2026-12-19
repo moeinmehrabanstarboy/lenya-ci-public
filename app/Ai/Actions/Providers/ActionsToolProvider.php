@@ -7,6 +7,7 @@ use App\Ai\Actions\ToolPermissionGuard;
 use App\Models\Branch;
 use App\Models\FinancialAccount;
 use App\Models\FinancialBudget;
+use App\Models\LedgerLine;
 use App\Models\FinancialCategory;
 use App\Models\Tenant;
 use App\Models\User;
@@ -34,6 +35,7 @@ use App\Services\Workspaces\BuildVerticalOperationalReport;
 use App\Services\Workspaces\CreateBranch;
 use App\Services\Workspaces\ManageBranchMembers;
 use App\Services\Workspaces\UpdateBranch;
+use App\Support\Financial\DecimalAmount;
 use App\Support\Financial\FinancialAccountAuthorization;
 use App\Support\Operations\Decimal;
 use App\Support\Tenancy\CurrentTenant;
@@ -194,7 +196,7 @@ final class ActionsToolProvider implements ExecutableAiToolProvider
             [
                 'key' => 'finance.accounts.read',
                 'version' => '1.0.0',
-                'description' => 'Read a bounded directory of financial accounts in the active workspace. Return account_id and expected_revision as model-only selectors plus name, type, currency and active state. Never expose bank institution names, account numbers, reference hints or balances.',
+                'description' => 'Read a bounded directory of financial accounts in the active workspace and the posted ledger balance per visible account. Requires finance.view; branch members see only accounts assigned to their active branches. Keep each balance paired with its account currency and never combine currencies. Never expose bank institution names, account numbers or reference hints.',
                 'operation' => 'read',
                 'permissions' => ['finance.view'],
                 'scope' => 'workspace',
@@ -222,13 +224,15 @@ final class ActionsToolProvider implements ExecutableAiToolProvider
                             'items' => [
                                 'type' => 'object',
                                 'additionalProperties' => false,
-                                'required' => ['account_id', 'name', 'type', 'currency', 'is_active', 'expected_revision'],
+                                'required' => ['account_id', 'name', 'type', 'currency', 'is_active', 'has_transactions', 'balance', 'expected_revision'],
                                 'properties' => [
                                     'account_id' => ['type' => 'integer', 'minimum' => 1],
                                     'name' => ['type' => 'string', 'maxLength' => 180],
                                     'type' => ['type' => 'string', 'maxLength' => 40],
                                     'currency' => ['type' => 'string', 'pattern' => '/^[A-Z]{3}$/'],
                                     'is_active' => ['type' => 'boolean'],
+                                    'has_transactions' => ['type' => 'boolean'],
+                                    'balance' => ['type' => 'string', 'maxLength' => 40],
                                     'expected_revision' => ['type' => 'string', 'pattern' => '/^[a-f0-9]{64}$/', 'maxLength' => 64],
                                 ],
                             ],
@@ -4785,30 +4789,8 @@ final class ActionsToolProvider implements ExecutableAiToolProvider
     {
         [$actor, $tenant, $workspace] = $this->trustedModels($trustedContext);
         $this->assertCurrentWorkspace($workspace);
-
-        $membership = $workspace->users()
-            ->whereKey($actor->getKey())
-            ->wherePivot('tenant_id', $tenant->getKey())
-            ->wherePivot('status', 'active')
-            ->first();
-
-        if ($membership === null) {
-            throw new AuthorizationException('An active workspace membership is required.');
-        }
-
-        $branchScope = in_array((string) $membership->pivot->role, ['owner', 'admin'], true)
-            ? null
-            : DB::table('branch_memberships')
-                ->where('tenant_id', $tenant->getKey())
-                ->where('workspace_id', $workspace->getKey())
-                ->where('user_id', $actor->getKey())
-                ->where('status', 'active')
-                ->orderBy('branch_id')
-                ->pluck('branch_id')
-                ->map(static fn ($id): int => (int) $id)
-                ->unique()
-                ->values()
-                ->all();
+        $this->financialAccountAuthorization->assertCanView($workspace, $tenant, $actor);
+        $branchScope = $this->financialAccountAuthorization->branchScope($workspace, $tenant, $actor);
 
         $query = FinancialAccount::query()
             ->where('tenant_id', $tenant->getKey())
@@ -4825,21 +4807,34 @@ final class ActionsToolProvider implements ExecutableAiToolProvider
         }
 
         $total = (clone $query)->count();
-        $accounts = $query
+        $visibleAccounts = $query
             ->orderBy('name')
             ->orderBy('id')
             ->limit(101)
             ->get(['id', 'name', 'type', 'currency', 'is_active', 'updated_at'])
             ->take(100)
+            ->values();
+
+        $balances = LedgerLine::query()
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->whereIn('financial_account_id', $visibleAccounts->modelKeys())
+            ->groupBy('financial_account_id')
+            ->select('financial_account_id')
+            ->selectRaw("SUM(CASE WHEN side = 'debit' THEN amount ELSE -amount END) AS balance")
+            ->pluck('balance', 'financial_account_id');
+
+        $accounts = $visibleAccounts
             ->map(static fn (FinancialAccount $account): array => [
                 'account_id' => (int) $account->getKey(),
                 'name' => mb_substr((string) $account->name, 0, 180, 'UTF-8'),
                 'type' => (string) $account->type,
                 'currency' => (string) $account->currency,
                 'is_active' => (bool) $account->is_active,
+                'has_transactions' => $balances->has($account->getKey()),
+                'balance' => DecimalAmount::format($balances->get($account->getKey())),
                 'expected_revision' => $account->revisionFingerprint(),
             ])
-            ->values()
             ->all();
 
         return [

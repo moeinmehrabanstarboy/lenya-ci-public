@@ -8,6 +8,8 @@ use App\Models\AiConversation;
 use App\Models\Plan;
 use App\Models\User;
 use App\Services\Financial\CreateFinancialAccount;
+use App\Services\Financial\CreateFinancialCategory;
+use App\Services\Financial\RecordFinancialTransaction;
 use App\Services\Tenancy\ProvisionPersonalTenant;
 use App\Services\Workspaces\CreateBusinessWorkspace;
 use App\Support\Tenancy\CurrentTenant;
@@ -49,12 +51,33 @@ final class FinancialAccountDirectoryReadToolTest extends TestCase
         );
         app(CurrentWorkspace::class)->set($workspace);
 
-        app(CreateFinancialAccount::class)->execute($workspace, $owner, [
+        $account = app(CreateFinancialAccount::class)->execute($workspace, $owner, [
             'name' => 'حساب عملیاتی آزمون',
             'type' => 'bank',
             'currency' => 'USD',
             'institution_name' => 'نام محرمانه بانک',
             'reference_hint' => 'شماره مرجع محرمانه',
+        ]);
+        $income = app(CreateFinancialCategory::class)->execute($workspace, $owner, 'income', 'درآمد حساب آزمون');
+        $expense = app(CreateFinancialCategory::class)->execute($workspace, $owner, 'expense', 'هزینه حساب آزمون');
+        $transactions = app(RecordFinancialTransaction::class);
+        $transactions->execute($workspace, $owner, [
+            'type' => 'income',
+            'amount' => '100.0000',
+            'currency' => 'USD',
+            'financial_account_id' => $account->getKey(),
+            'category_id' => $income->getKey(),
+            'idempotency_key' => 'ai-workspace-account-balance-income',
+            'occurred_at' => now()->toDateTimeString(),
+        ]);
+        $transactions->execute($workspace, $owner, [
+            'type' => 'expense',
+            'amount' => '20.0000',
+            'currency' => 'USD',
+            'financial_account_id' => $account->getKey(),
+            'category_id' => $expense->getKey(),
+            'idempotency_key' => 'ai-workspace-account-balance-expense',
+            'occurred_at' => now()->toDateTimeString(),
         ]);
 
         $conversation = AiConversation::query()->create([
@@ -92,11 +115,14 @@ final class FinancialAccountDirectoryReadToolTest extends TestCase
         $this->assertSame('bank', $result['accounts'][0]['type']);
         $this->assertSame('USD', $result['accounts'][0]['currency']);
         $this->assertTrue($result['accounts'][0]['is_active']);
+        $this->assertTrue($result['accounts'][0]['has_transactions']);
+        $this->assertSame('80.0000', $result['accounts'][0]['balance']);
+        $this->assertSame('USD', $result['accounts'][0]['currency']);
         $this->assertArrayHasKey('account_id', $result['accounts'][0]);
         $this->assertMatchesRegularExpression('/^[a-f0-9]{64}$/', $result['accounts'][0]['expected_revision']);
 
         $encoded = json_encode($result, JSON_THROW_ON_ERROR | JSON_UNESCAPED_UNICODE);
-        foreach (['نام محرمانه بانک', 'شماره مرجع محرمانه', 'institution_name', 'reference_hint', 'balance'] as $sensitiveField) {
+        foreach (['نام محرمانه بانک', 'شماره مرجع محرمانه', 'institution_name', 'reference_hint'] as $sensitiveField) {
             $this->assertStringNotContainsString($sensitiveField, $encoded);
         }
     }
