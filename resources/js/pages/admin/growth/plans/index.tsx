@@ -389,7 +389,6 @@ function PlanQuotaCard({
                         <input
                             type="checkbox"
                             checked={commercialForm.data.is_published}
-                            disabled={!commercialForm.data.is_active}
                             onChange={(event) => commercialForm.setData('is_published', event.target.checked)}
                         />
                         انتشار در صفحه پلن‌ها
