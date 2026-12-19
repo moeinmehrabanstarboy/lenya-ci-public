@@ -8,6 +8,7 @@ use App\Models\Plan;
 use App\Models\User;
 use App\Models\WorkspaceRole;
 use App\Services\Financial\CreateFinancialAccount;
+use App\Services\Financial\ChequeManagementService;
 use App\Services\Tenancy\ProvisionPersonalTenant;
 use App\Services\Workspaces\CreateBranch;
 use App\Services\Workspaces\CreateBusinessWorkspace;
@@ -289,6 +290,149 @@ final class ChequeSummaryReadToolTest extends TestCase
             $this->assertArrayNotHasKey('amount_total', $bucket);
         }
         $this->assertFalse($readerResult['bucket_rows_truncated']);
+    }
+
+    public function test_reminder_summary_is_branch_scoped_and_never_returns_reminder_or_inbox_content(): void
+    {
+        [$owner, $tenant, $workspace, $ownerContext] = $this->createBusinessContext();
+        $branchA = app(CreateBranch::class)->execute($workspace, $owner, [
+            'name' => 'شعبه مجاز یادآوری',
+            'code' => 'CHQ-RM-A',
+            'is_main' => false,
+        ]);
+        $branchB = app(CreateBranch::class)->execute($workspace, $owner, [
+            'name' => 'شعبه خارج از دسترس یادآوری',
+            'code' => 'CHQ-RM-B',
+            'is_main' => false,
+        ]);
+        $accountA = app(CreateFinancialAccount::class)->execute($workspace, $owner, [
+            'name' => 'حساب یادآوری مجاز',
+            'type' => 'bank',
+            'currency' => 'USD',
+            'branch_id' => $branchA->getKey(),
+        ]);
+        $accountB = app(CreateFinancialAccount::class)->execute($workspace, $owner, [
+            'name' => 'حساب یادآوری شعبه دیگر',
+            'type' => 'bank',
+            'currency' => 'USD',
+            'branch_id' => $branchB->getKey(),
+        ]);
+
+        $base = [
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $workspace->getKey(),
+            'cheque_book_id' => null,
+            'payable_id' => null,
+            'receivable_id' => null,
+            'direction' => 'incoming',
+            'bank_name' => 'PRIVATE_REMINDER_BANK',
+            'party_name' => 'PRIVATE_REMINDER_PARTY',
+            'amount' => '20.0000',
+            'currency' => 'USD',
+            'exchange_rate' => null,
+            'issue_date' => null,
+            'status' => 'registered',
+            'reference' => 'PRIVATE_REMINDER_REFERENCE',
+            'note' => 'PRIVATE_CHEQUE_NOTE',
+            'created_by' => $owner->getKey(),
+            'created_at' => now(),
+            'updated_at' => now(),
+        ];
+        $chequeIds = [];
+        foreach ([
+            ['branch_id' => $branchA->getKey(), 'financial_account_id' => $accountA->getKey(), 'cheque_number' => 'PRIVATE-REMINDER-A', 'idempotency_key' => 'cheque-reminder-branch-a'],
+            ['branch_id' => $branchB->getKey(), 'financial_account_id' => $accountB->getKey(), 'cheque_number' => 'PRIVATE-REMINDER-B', 'idempotency_key' => 'cheque-reminder-branch-b'],
+        ] as $row) {
+            DB::table('financial_cheques')->insert([
+                ...$base,
+                ...$row,
+                'due_date' => now()->addDays(5)->toDateString(),
+                'payload_hash' => hash('sha256', $row['idempotency_key']),
+            ]);
+            $chequeIds[$row['branch_id']] = (int) DB::table('financial_cheques')
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $workspace->getKey())
+                ->where('idempotency_key', $row['idempotency_key'])
+                ->value('id');
+        }
+
+        $chequeService = app(ChequeManagementService::class);
+        $chequeService->createReminder(
+            (int) $workspace->getKey(),
+            $chequeIds[$branchA->getKey()],
+            $owner,
+            now()->addDay()->toDateString(),
+            'PRIVATE_REMINDER_NOTE_A',
+        );
+        $chequeService->createReminder(
+            (int) $workspace->getKey(),
+            $chequeIds[$branchB->getKey()],
+            $owner,
+            now()->addDays(10)->toDateString(),
+            'PRIVATE_REMINDER_NOTE_B',
+        );
+
+        $reader = User::factory()->create();
+        $tenant->users()->attach($reader->getKey(), ['role' => 'member']);
+        WorkspaceRole::query()->create([
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $workspace->getKey(),
+            'role_key' => 'cheque-reminder-reader',
+            'name' => 'مشاهده‌گر یادآوری شعبه',
+            'permissions' => ['cheques.view'],
+            'created_by' => $owner->getKey(),
+        ]);
+        $workspace->users()->attach($reader->getKey(), [
+            'tenant_id' => $tenant->getKey(),
+            'role' => 'cheque-reminder-reader',
+            'status' => 'active',
+        ]);
+        DB::table('branch_memberships')->insert([
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $workspace->getKey(),
+            'branch_id' => $branchA->getKey(),
+            'user_id' => $reader->getKey(),
+            'role' => 'employee',
+            'status' => 'active',
+            'is_default' => true,
+            'created_at' => now(),
+            'updated_at' => now(),
+        ]);
+
+        $readerContext = [...$ownerContext, 'user' => $reader];
+        $keys = array_column(app(ToolRegistry::class)->availableTo($readerContext), 'key');
+        $this->assertContains('finance.cheques.reminders.summary.read', $keys);
+        $result = app(ToolRegistry::class)->preview(
+            'finance.cheques.reminders.summary.read',
+            [],
+            $readerContext,
+        );
+
+        $this->assertSame(1, $result['sampled_reminders']);
+        $this->assertFalse($result['reminders_truncated']);
+        $this->assertSame([['status' => 'pending', 'count' => 1]], $result['by_status']);
+        $this->assertSame([
+            'past_due' => 0,
+            'today' => 0,
+            'next_7_days' => 1,
+            'later' => 0,
+        ], $result['due_buckets']);
+        $this->assertSame(0, $result['inbox_sampled']);
+        $this->assertSame(0, $result['unread_inbox_sampled']);
+
+        $encoded = json_encode($result, JSON_THROW_ON_ERROR | JSON_UNESCAPED_UNICODE);
+        foreach ([
+            'PRIVATE_REMINDER_BANK',
+            'PRIVATE_REMINDER_PARTY',
+            'PRIVATE_REMINDER_REFERENCE',
+            'PRIVATE_CHEQUE_NOTE',
+            'PRIVATE_REMINDER_NOTE_A',
+            'PRIVATE_REMINDER_NOTE_B',
+            'PRIVATE-REMINDER-A',
+            'PRIVATE-REMINDER-B',
+        ] as $privateValue) {
+            $this->assertStringNotContainsString($privateValue, $encoded);
+        }
     }
 
     public function test_member_without_cheque_view_permission_cannot_read_cheque_summary(): void

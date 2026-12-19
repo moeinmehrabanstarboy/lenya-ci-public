@@ -2360,6 +2360,67 @@ final class ActionsToolProvider implements ExecutableAiToolProvider
                 ],
             ],
             [
+                'key' => 'finance.cheques.reminders.summary.read',
+                'version' => '1.0.0',
+                'description' => 'Read privacy-minimized cheque reminder and reminder-inbox counts through ChequeManagementService::remindersPageData. Requires cheques.view and inherits assigned-branch and payroll-cheque visibility. Return reminder counts by status/due bucket and unread inbox counts only; never return cheque numbers, party/bank names, cheque or reminder IDs, amounts, notes, reminder titles/bodies or notification content.',
+                'operation' => 'read',
+                'permissions' => ['cheques.view'],
+                'scope' => 'workspace',
+                'sensitivity' => 'financial_operational',
+                'requires_approval' => false,
+                'timeout_ms' => 15_000,
+                'rate_limit_per_minute' => 6,
+                'idempotency' => 'not_required',
+                'input_schema' => [
+                    'type' => 'object',
+                    'additionalProperties' => false,
+                    'required' => [],
+                    'properties' => [],
+                ],
+                'output_schema' => [
+                    'type' => 'object',
+                    'additionalProperties' => false,
+                    'required' => [
+                        'workspace_name', 'today', 'sampled_reminders', 'reminders_truncated',
+                        'by_status', 'due_buckets', 'inbox_sampled', 'inbox_truncated',
+                        'unread_inbox_sampled',
+                    ],
+                    'properties' => [
+                        'workspace_name' => ['type' => 'string', 'maxLength' => 180],
+                        'today' => ['type' => 'string', 'maxLength' => 10],
+                        'sampled_reminders' => ['type' => 'integer', 'minimum' => 0, 'maximum' => 200],
+                        'reminders_truncated' => ['type' => 'boolean'],
+                        'by_status' => [
+                            'type' => 'array',
+                            'maxItems' => 5,
+                            'items' => [
+                                'type' => 'object',
+                                'additionalProperties' => false,
+                                'required' => ['status', 'count'],
+                                'properties' => [
+                                    'status' => ['type' => 'string', 'maxLength' => 24],
+                                    'count' => ['type' => 'integer', 'minimum' => 0],
+                                ],
+                            ],
+                        ],
+                        'due_buckets' => [
+                            'type' => 'object',
+                            'additionalProperties' => false,
+                            'required' => ['past_due', 'today', 'next_7_days', 'later'],
+                            'properties' => [
+                                'past_due' => ['type' => 'integer', 'minimum' => 0],
+                                'today' => ['type' => 'integer', 'minimum' => 0],
+                                'next_7_days' => ['type' => 'integer', 'minimum' => 0],
+                                'later' => ['type' => 'integer', 'minimum' => 0],
+                            ],
+                        ],
+                        'inbox_sampled' => ['type' => 'integer', 'minimum' => 0, 'maximum' => 100],
+                        'inbox_truncated' => ['type' => 'boolean'],
+                        'unread_inbox_sampled' => ['type' => 'integer', 'minimum' => 0, 'maximum' => 100],
+                    ],
+                ],
+            ],
+            [
                 'key' => 'workspace.branch.create',
                 'version' => '1.0.0',
                 'title' => 'ایجاد شعبه جدید',
@@ -3715,6 +3776,7 @@ final class ActionsToolProvider implements ExecutableAiToolProvider
             'workspace.payroll.runs.read' => $this->previewWorkspacePayrollRuns($trustedContext),
             'finance.cheques.summary.read' => $this->previewFinanceChequeSummary($trustedContext),
             'finance.cheques.aging.summary.read' => $this->previewFinanceChequeAgingSummary($trustedContext),
+            'finance.cheques.reminders.summary.read' => $this->previewFinanceChequeRemindersSummary($trustedContext),
             'workspace.payroll.time.entries.summary.read' => $this->previewWorkspacePayrollTimeEntries($trustedContext),
             'workspace.branches.read' => $this->previewWorkspaceBranches($trustedContext),
             'workspace.branch.transfers.read' => $this->previewBranchTransfers($arguments, $trustedContext),
@@ -5843,6 +5905,45 @@ final class ActionsToolProvider implements ExecutableAiToolProvider
     /** @param array<string, mixed> $trustedContext
      * @return array<string, mixed>
      */
+    private function previewFinanceChequeRemindersSummary(array $trustedContext): array
+    {
+        [$actor, , $workspace] = $this->trustedModels($trustedContext);
+        $this->assertCurrentWorkspace($workspace);
+
+        // The domain service applies cheques.view, current branch membership and
+        // restricted payroll-cheque visibility to reminders and the actor's inbox.
+        $data = $this->chequeManagement->remindersPageData((int) $workspace->getKey(), $actor);
+        $reminders = collect($data['reminders'] ?? []);
+        $inbox = collect($data['inbox'] ?? []);
+        $today = (string) ($data['today'] ?? today()->toDateString());
+        $nextWeek = CarbonImmutable::parse($today)->addDays(7)->toDateString();
+
+        return [
+            'workspace_name' => mb_substr((string) data_get($data, 'workspace.name', $workspace->name), 0, 180, 'UTF-8'),
+            'today' => mb_substr($today, 0, 10, 'UTF-8'),
+            'sampled_reminders' => $reminders->count(),
+            'reminders_truncated' => $reminders->count() >= 200,
+            'by_status' => $reminders
+                ->groupBy(static fn (array $reminder): string => (string) ($reminder['status'] ?? 'unknown'))
+                ->map(static fn ($group, string $status): array => [
+                    'status' => mb_substr($status, 0, 24, 'UTF-8'),
+                    'count' => $group->count(),
+                ])
+                ->values()
+                ->all(),
+            'due_buckets' => [
+                'past_due' => $reminders->filter(static fn (array $reminder): bool => (string) ($reminder['remindOn'] ?? '') < $today)->count(),
+                'today' => $reminders->filter(static fn (array $reminder): bool => (string) ($reminder['remindOn'] ?? '') === $today)->count(),
+                'next_7_days' => $reminders->filter(static fn (array $reminder): bool => (string) ($reminder['remindOn'] ?? '') > $today
+                    && (string) ($reminder['remindOn'] ?? '') <= $nextWeek)->count(),
+                'later' => $reminders->filter(static fn (array $reminder): bool => (string) ($reminder['remindOn'] ?? '') > $nextWeek)->count(),
+            ],
+            'inbox_sampled' => $inbox->count(),
+            'inbox_truncated' => $inbox->count() >= 100,
+            'unread_inbox_sampled' => $inbox->filter(static fn (array $item): bool => empty($item['readAt']))->count(),
+        ];
+    }
+
     private function previewFinanceChequeAgingSummary(array $trustedContext): array
     {
         [$actor, $tenant, $workspace] = $this->trustedModels($trustedContext);
