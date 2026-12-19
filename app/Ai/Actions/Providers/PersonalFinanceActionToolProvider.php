@@ -300,8 +300,6 @@ final class PersonalFinanceActionToolProvider implements ExecutableAiToolProvide
                     ],
                 ],
             ],
-,
-
             [
                 ...$common,
                 'key' => self::RECURRING_UPDATE,
