@@ -977,7 +977,7 @@ export default function PlansIndex({
                                                 </div>
                                                 <div className="flex items-start gap-2">
                                                     {plan.businessWorkspaceMode ===
-                                                    'none' ? (
+                                                        'none' && !isEnterprise ? (
                                                         <CircleX
                                                             aria-hidden="true"
                                                             className="mt-0.5 size-4 shrink-0 text-muted-foreground"
@@ -989,12 +989,12 @@ export default function PlansIndex({
                                                         />
                                                     )}
                                                     <span>
-                                                        {businessWorkspaceText(
-                                                            plan,
-                                                        )}
+                                                        {isEnterprise
+                                                            ? 'ظرفیت فضای کاری بر اساس قرارداد سازمانی'
+                                                            : businessWorkspaceText(plan)}
                                                     </span>
                                                 </div>
-                                                {plan.memberLimit !== null && (
+                                                {!isPersonal && !isEnterprise && plan.memberLimit !== null && (
                                                     <div className="flex items-start gap-2">
                                                         <Check
                                                             aria-hidden="true"
@@ -1010,7 +1010,7 @@ export default function PlansIndex({
                                                         </span>
                                                     </div>
                                                 )}
-                                                {plan.branchLimit !== null && (
+                                                {!isPersonal && !isEnterprise && plan.branchLimit !== null && (
                                                     <div className="flex items-start gap-2">
                                                         <Check
                                                             aria-hidden="true"
@@ -1026,7 +1026,7 @@ export default function PlansIndex({
                                                         </span>
                                                     </div>
                                                 )}
-                                                {(plan.memberLimit === null || plan.branchLimit === null) && (
+                                                {!isPersonal && !isEnterprise && (plan.memberLimit === null || plan.branchLimit === null) && (
                                                     <p className="rounded-lg border border-dashed p-3 text-xs leading-6 text-muted-foreground">
                                                         {[
                                                             plan.memberLimit === null ? 'سقف اعضا' : null,
@@ -1040,6 +1040,7 @@ export default function PlansIndex({
                                                         <p className="font-semibold">امکانات فضای شخصی</p>
                                                         <p>۳۰ درخواست Flame برای شروع</p>
                                                         <p>ثبت تراکنش و گردش مالی شخصی بدون سقف اشتراکی</p>
+                                                        <p>پشتیبانی برخط برای همه کاربران لنیا</p>
                                                         <p>فعال‌سازی خودکار پس از ثبت‌نام؛ بدون نیاز به خرید</p>
                                                     </div>
                                                 ) : isEnterprise ? (
