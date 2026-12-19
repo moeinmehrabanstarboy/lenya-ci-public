@@ -6184,3 +6184,11 @@ All validation below ran against feature HEAD `41df52134434a293a272a589d7be479c1
 - Protected refs at this verification: `development` `509d29f64eb01c2ac112a4fc832494fa960ce25f`; `main` `0339f608ea3055254128e7008210a1311838a14d`. Neither was changed. Feature branch remains divergent from development (ahead 1,507 / behind 1,058); do not merge or rebase.
 - PR #166 remains OPEN / Draft / unmerged. No merge was performed.
 - Next: user-side WAMP acceptance in the isolated checkout; report any local environment failures and fix them on the feature branch before any integration decision.
+
+
+## Flame documentation handoff ref confirmation — 2026-12-19
+
+- Feature branch tip after the documentation handoff commit: `5854b2292115de3cabdb066c5ea3aed8b10555ae`; latest code/test HEAD: `6f27087159d521c6c58061f698dd424f4d2e6849`.
+- PR #166 remains OPEN / Draft / unmerged. Branch comparison is 1,508 ahead / 1,058 behind development; no merge or rebase was performed.
+- Exact-head CI for code/test HEAD `6f27087159d521c6c58061f698dd424f4d2e6849`: PHP quality/PHPUnit 1,465 tests / 14,080 assertions / 13 skipped, MySQL 8.4, security and browser/API all passed.
+- Separate local WAMP acceptance guide is `docs/ai-execution/flame-assistant/LOCAL-ACCEPTANCE.md`; user-side acceptance is not yet complete.

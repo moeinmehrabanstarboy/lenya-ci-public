@@ -2498,3 +2498,12 @@ Each action uses strict input schemas, requires expected revision and reason, pr
 - **PR #166:** OPEN / Draft / unmerged; head = `6f27087159d521c6c58061f698dd424f4d2e6849`, base = `development`. Do not merge or rebase.
 - **Next / local handoff:** use the new LOCAL-ACCEPTANCE guide. Clone the feature branch into `C:\\wamp64\\www\\lenya-flame-full-application-intelligence`, configure a separate database `lenya_flame_test`, then install dependencies, migrate only that test database, build frontend and start a local queue worker. Preserve the existing development checkout and its database. Confirm PHP CLI/Apache versions, Composer, Node/npm, local Ollama and optional Voice services on the target PC. Keep live external services disabled unless explicitly configured and approved.
 - **Completion definition:** do not call the branch 100% complete or locally accepted until the user has verified login, dashboard, AI chat/tool calls, memory isolation, document upload/search/reprocess, approvals, queues and optional voice on the Windows/WAMP checkout.
+
+
+## Documentation handoff ref confirmation — 2026-12-19
+
+- Current branch tip after the acceptance-guide/checkpoint documentation commit: `5854b2292115de3cabdb066c5ea3aed8b10555ae`.
+- Latest code/test revision remains `6f27087159d521c6c58061f698dd424f4d2e6849`; the newer commit only adds the two checkpoint updates and `LOCAL-ACCEPTANCE.md`.
+- PR #166 currently follows branch tip `5854b2292115de3cabdb066c5ea3aed8b10555ae` and remains OPEN / Draft / unmerged.
+- Latest compare with `development`: **1,508 ahead / 1,058 behind**, merge base `0339f608ea3055254128e7008210a1311838a14d`.
+- No further code changes were made after the successful exact-head CI. Windows/WAMP user acceptance remains the only outstanding release gate for the isolated local handoff described above.
