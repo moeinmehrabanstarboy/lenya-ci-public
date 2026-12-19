@@ -1,4 +1,4 @@
-import { Head, Link, useForm } from '@inertiajs/react';
+import { Head, useForm } from '@inertiajs/react';
 import type { FormEvent } from 'react';
 
 import { Button } from '@/components/ui/button';
@@ -473,7 +473,7 @@ export default function DataExchangeIndex({
                     </div>
                     <div className="divide-y">
                         {imports.data.map((item) => (
-                            <Link
+                            <a
                                 key={item.id}
                                 href={
                                     '/workspaces/' +
@@ -481,7 +481,6 @@ export default function DataExchangeIndex({
                                     '/data-exchange/imports/' +
                                     item.id
                                 }
-                                prefetch
                                 className="flex flex-wrap items-center justify-between gap-3 p-4 transition hover:bg-muted/30"
                             >
                                 <div>
@@ -507,7 +506,7 @@ export default function DataExchangeIndex({
                                         تکراری
                                     </p>
                                 </div>
-                            </Link>
+                            </a>
                         ))}
                         {!imports.data.length ? (
                             <p className="p-8 text-center text-sm text-muted-foreground">
@@ -521,7 +520,7 @@ export default function DataExchangeIndex({
                     >
                         {imports.links.map((link, index) =>
                             link.url ? (
-                                <Link
+                                <a
                                     key={index}
                                     href={link.url}
                                     aria-current={
@@ -530,7 +529,7 @@ export default function DataExchangeIndex({
                                     className="rounded-md border px-3 py-2 text-xs"
                                 >
                                     {link.label.replace(/<[^>]*>/g, '')}
-                                </Link>
+                                </a>
                             ) : (
                                 <span
                                     key={index}
@@ -585,7 +584,6 @@ export default function DataExchangeIndex({
                                                 item.id +
                                                 '/download'
                                             }
-                                            download
                                             className="underline underline-offset-4"
                                         >
                                             دانلود امن

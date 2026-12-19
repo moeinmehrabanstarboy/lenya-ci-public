@@ -26,8 +26,6 @@ on:
       - 'tests/Browser/Fakap/**'
       - '.github/workflows/fakap-workspace-browser.yml'
 
-  workflow_dispatch:
-
 permissions:
   contents: read
 

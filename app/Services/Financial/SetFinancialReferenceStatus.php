@@ -20,11 +20,25 @@ class SetFinancialReferenceStatus
         private readonly RecordAuditEvent $auditEvents,
     ) {}
 
+    public static function financialCategoryRevisionFingerprint(FinancialCategory $category): string
+    {
+        return hash('sha256', json_encode([
+            'id' => (int) $category->getKey(),
+            'name' => (string) $category->name,
+            'type' => (string) $category->type,
+            'parent_id' => $category->parent_id === null ? null : (int) $category->parent_id,
+            'is_system' => (bool) $category->is_system,
+            'is_active' => (bool) $category->is_active,
+            'updated_at' => (string) $category->getRawOriginal('updated_at'),
+        ], JSON_THROW_ON_ERROR | JSON_UNESCAPED_UNICODE));
+    }
+
     public function setCategoryStatus(
         Workspace $workspace,
         FinancialCategory $category,
         User $actor,
         bool $isActive,
+        ?string $expectedRevision = null,
     ): FinancialCategory {
         $tenant = $this->currentTenant->require();
 
@@ -34,6 +48,7 @@ class SetFinancialReferenceStatus
             $category,
             $actor,
             $isActive,
+            $expectedRevision,
         ): FinancialCategory {
             $lockedWorkspace = Workspace::query()
                 ->where('tenant_id', $tenant->getKey())
@@ -45,10 +60,23 @@ class SetFinancialReferenceStatus
             $this->authorization->assertCanManageWorkspaceWide($lockedWorkspace, $tenant, $actor);
 
             $lockedCategory = FinancialCategory::query()
+                ->where('tenant_id', $tenant->getKey())
                 ->where('workspace_id', $lockedWorkspace->getKey())
                 ->whereKey($category->getKey())
                 ->lockForUpdate()
                 ->firstOrFail();
+
+            if ($expectedRevision !== null) {
+                if (preg_match('/^[a-f0-9]{64}$/', $expectedRevision) !== 1
+                    || ! hash_equals(
+                        self::financialCategoryRevisionFingerprint($lockedCategory),
+                        $expectedRevision,
+                    )) {
+                    throw ValidationException::withMessages([
+                        'expected_revision' => 'اطلاعات دسته‌بندی پس از پیش‌نمایش تغییر کرده است؛ فهرست را دوباره بخوانید.',
+                    ]);
+                }
+            }
 
             if ($lockedCategory->is_system && ! $isActive) {
                 throw ValidationException::withMessages([
@@ -74,11 +102,24 @@ class SetFinancialReferenceStatus
         });
     }
 
+    public static function costCenterRevisionFingerprint(CostCenter $costCenter): string
+    {
+        return hash('sha256', json_encode([
+            'id' => (int) $costCenter->getKey(),
+            'code' => (string) $costCenter->code,
+            'name' => (string) $costCenter->name,
+            'branch_id' => $costCenter->branch_id === null ? null : (int) $costCenter->branch_id,
+            'is_active' => (bool) $costCenter->is_active,
+            'updated_at' => (string) $costCenter->getRawOriginal('updated_at'),
+        ], JSON_THROW_ON_ERROR | JSON_UNESCAPED_UNICODE));
+    }
+
     public function setCostCenterStatus(
         Workspace $workspace,
         CostCenter $costCenter,
         User $actor,
         bool $isActive,
+        ?string $expectedRevision = null,
     ): CostCenter {
         $tenant = $this->currentTenant->require();
 
@@ -88,6 +129,7 @@ class SetFinancialReferenceStatus
             $costCenter,
             $actor,
             $isActive,
+            $expectedRevision,
         ): CostCenter {
             $lockedWorkspace = Workspace::query()
                 ->where('tenant_id', $tenant->getKey())
@@ -109,6 +151,18 @@ class SetFinancialReferenceStatus
                 $actor,
                 $lockedCostCenter->branch_id === null ? null : (int) $lockedCostCenter->branch_id,
             );
+
+            if ($expectedRevision !== null) {
+                if (preg_match('/^[a-f0-9]{64}$/', $expectedRevision) !== 1
+                    || ! hash_equals(
+                        self::costCenterRevisionFingerprint($lockedCostCenter),
+                        $expectedRevision,
+                    )) {
+                    throw ValidationException::withMessages([
+                        'expected_revision' => 'اطلاعات مرکز هزینه پس از پیش‌نمایش تغییر کرده است؛ فهرست را دوباره بخوانید.',
+                    ]);
+                }
+            }
 
             if ($lockedCostCenter->is_active !== $isActive) {
                 $before = $lockedCostCenter->is_active;

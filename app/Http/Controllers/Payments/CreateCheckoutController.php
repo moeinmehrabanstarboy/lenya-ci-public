@@ -5,7 +5,6 @@ namespace App\Http\Controllers\Payments;
 use App\Http\Controllers\Controller;
 use App\Models\Plan;
 use App\Services\Payments\VandarCheckoutService;
-use App\Services\PlatformIntelligence\RecordPlatformIntelligenceEvent;
 use App\Services\Subscriptions\EntitlementService;
 use App\Support\Tenancy\CurrentTenant;
 use Illuminate\Http\RedirectResponse;
@@ -49,18 +48,6 @@ class CreateCheckoutController extends Controller
                 'plan' => 'برای تنزل پلن، از مسیر انتخاب فضاهای باقی‌مانده استفاده کنید.',
             ]);
         }
-
-        app(RecordPlatformIntelligenceEvent::class)->record(
-            eventName: 'checkout.started',
-            userId: (int) $request->user()->getAuthIdentifier(),
-            tenantId: (int) $tenant->getKey(),
-            workspaceId: null,
-            module: 'subscriptions',
-            properties: [
-                'plan_code' => (string) $plan->code,
-                'billing_interval' => $data['billing_interval'],
-            ],
-        );
 
         return redirect()->away(
             $checkout->create(

@@ -171,7 +171,7 @@ export default function PersonalFinanceReports({
             live
             actions={
                 <Button asChild variant="outline">
-                    <a href={'/personal-finance/reports/export?' + query} download>
+                    <a href={'/personal-finance/reports/export?' + query}>
                         <Download className="ms-2 size-4" /> خروجی CSV
                     </a>
                 </Button>

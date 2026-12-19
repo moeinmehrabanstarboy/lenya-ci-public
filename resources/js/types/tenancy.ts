@@ -44,7 +44,6 @@ export type WorkspaceSummary = {
     slug: string;
     branches_count: number;
     active_branches_count: number;
-    defaultBranchId?: number | null;
     isReadOnly: boolean;
     isArchived: boolean;
     canRestore: boolean;
@@ -53,16 +52,11 @@ export type WorkspaceSummary = {
     canViewMembers: boolean;
     canViewFinancialAccounts: boolean;
     canReadOperations: boolean;
-    canUseWorkspaceWideOperations?: boolean;
     canWriteOperations: boolean;
     canReadManufacturing: boolean;
     canWriteManufacturing: boolean;
     canReadProjects: boolean;
     canWriteProjects: boolean;
-    canReadPayroll: boolean;
-    canViewPayrollCompensation: boolean;
-    canManagePayroll: boolean;
-    canReadLoyalty: boolean;
     canReadRestaurant: boolean;
     canWriteRestaurant: boolean;
     canReadGaming: boolean;
@@ -97,15 +91,6 @@ export type SubscriptionSummary = {
     };
 };
 
-export type AccessibleWorkspaceSummary = {
-    id: number;
-    tenantId: number;
-    tenantName: string;
-    type: 'personal' | 'business';
-    name: string;
-    role: string;
-};
-
 export type WorkspaceOwnershipTransferSummary = {
     id: number;
     tenantId: number;
@@ -121,7 +106,6 @@ export type Tenancy = {
     tenants: TenantSummary[];
     personalWorkspace?: WorkspaceSummary | null;
     workspaces: WorkspaceSummary[];
-    availableWorkspaces?: AccessibleWorkspaceSummary[];
     archivedWorkspaces?: WorkspaceSummary[];
     currentWorkspaceId: number | null;
     currentWorkspace: {

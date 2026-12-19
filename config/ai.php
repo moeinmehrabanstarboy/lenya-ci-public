@@ -9,11 +9,12 @@ return [
     'max_context_chars' => (int) env('AI_MAX_CONTEXT_CHARS', 16000),
     'max_context_provider_chars' => (int) env('AI_MAX_CONTEXT_PROVIDER_CHARS', 8000),
     'max_history_chars' => (int) env('AI_MAX_HISTORY_CHARS', 24000),
-    'max_tool_definitions' => (int) env('AI_MAX_TOOL_DEFINITIONS', 32),
-    'max_tool_definitions_bytes' => (int) env('AI_MAX_TOOL_DEFINITIONS_BYTES', env('AI_MAX_TOOL_DEFINITIONS_CHARS', 24000)),
+    'max_tool_definitions' => (int) env('AI_MAX_TOOL_DEFINITIONS', 192),
+    'max_tool_definitions_bytes' => (int) env('AI_MAX_TOOL_DEFINITIONS_BYTES', env('AI_MAX_TOOL_DEFINITIONS_CHARS', 192000)),
 
     'orchestration' => [
-        'max_read_tool_calls' => (int) env('AI_MAX_READ_TOOL_CALLS', 3),
+        'max_read_tool_calls' => (int) env('AI_MAX_READ_TOOL_CALLS', 5),
+        'max_write_previews' => (int) env('AI_MAX_WRITE_PREVIEWS', 3),
     ],
 
     'rate_limit' => [

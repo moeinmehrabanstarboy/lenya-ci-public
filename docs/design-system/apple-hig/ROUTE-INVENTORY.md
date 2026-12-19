@@ -2,11 +2,9 @@
 
 ## دامنه استخراج
 - 29 فایل PHP زیر `routes/`
-- 132 صفحه React در `resources/js/pages/`
+- 131 صفحه React در `resources/js/pages/`
 - 545 اعلان مستقیم `Route::...` در اسکن متنی اولیه روی فایل‌های Route
 - این شمارش static است، نه جایگزین `php artisan route:list`. Prefix، middleware، group، macro و route registrar باید در runtime resolve شوند.
-- تطبیق کامل Tree شاخه مأموریت در 2026-12-17: **132 صفحه، 93 کامپوننت و 29 فایل Route**.
-- Laravel runtime `php artisan route:list --json` روی کد SHA `46bb243`: **592 Route و صفر مقصد Controller/Action نامعتبر**. این بررسی اثبات صحت Policy یا Tenant Isolation نیست.
 
 ## فایل‌های Route
 - `routes/advanced-finance.php`
@@ -122,7 +120,6 @@
 - `resources/js/pages/verticals/hospitality/live/index.tsx`
 - `resources/js/pages/verticals/hospitality/rates/index.tsx`
 - `resources/js/pages/verticals/hospitality/reports/index.tsx`
-- `resources/js/pages/verticals/hospitality/reservations/create.tsx`
 - `resources/js/pages/verticals/hospitality/reservations/index.tsx`
 - `resources/js/pages/verticals/hospitality/room-types/index.tsx`
 - `resources/js/pages/verticals/hospitality/rooms/index.tsx`

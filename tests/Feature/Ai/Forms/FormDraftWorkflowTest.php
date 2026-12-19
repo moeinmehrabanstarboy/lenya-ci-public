@@ -585,6 +585,32 @@ class FormDraftWorkflowTest extends TestCase
         $this->assertSame('تهران', $replayed->draft_data['city']);
     }
 
+    public function test_form_catalog_context_provider_returns_only_authorized_workspace_forms(): void
+    {
+        [, , , $context] = $this->createBusinessContext();
+        $context['conversation_scope'] = 'workspace';
+
+        $catalog = app(FormCatalogContextProvider::class)->buildContext($context);
+
+        $this->assertArrayHasKey('form_catalog', $catalog);
+        $forms = $catalog['form_catalog']['available_forms'];
+        $keys = array_column($forms, 'key');
+
+        $this->assertContains('workspace.branch.create', $keys);
+        $this->assertContains('workspace.branch.update', $keys);
+        $this->assertContains('projects.project.create', $keys);
+
+        foreach ($forms as $form) {
+            $this->assertIsString($form['title']);
+            $this->assertIsArray($form['fields']);
+            foreach ($form['fields'] as $field) {
+                $this->assertArrayHasKey('key', $field);
+                $this->assertArrayHasKey('label', $field);
+                $this->assertArrayHasKey('type', $field);
+            }
+        }
+    }
+
     private function createBusinessContext(): array
     {
         $owner = User::factory()->create();

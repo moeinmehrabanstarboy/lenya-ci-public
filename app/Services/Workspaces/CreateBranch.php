@@ -7,7 +7,6 @@ use App\Models\Organization;
 use App\Models\User;
 use App\Models\Workspace;
 use App\Services\Audit\RecordAuditEvent;
-use App\Services\PlatformIntelligence\RecordPlatformIntelligenceEvent;
 use App\Services\Subscriptions\EntitlementService;
 use App\Support\Tenancy\CurrentTenant;
 use App\Support\Workspaces\WorkspaceAuthorization;
@@ -167,15 +166,6 @@ class CreateBranch
                     'status' => $branch->status,
                     'is_main' => $branch->is_main,
                 ],
-            );
-
-            app(RecordPlatformIntelligenceEvent::class)->record(
-                eventName: 'feature.used',
-                userId: (int) $user->getKey(),
-                tenantId: (int) $tenant->getKey(),
-                workspaceId: (int) $lockedWorkspace->getKey(),
-                module: 'workspace',
-                properties: ['feature_key' => 'workspace.branch.create'],
             );
 
             return $branch;

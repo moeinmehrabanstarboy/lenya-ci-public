@@ -727,6 +727,95 @@ class FinancialDocumentService
         });
     }
 
+    /**
+     * Return a bounded, privacy-minimized view of supplier payables or customer
+     * receivables. Payroll-linked payables and all payment details are excluded.
+     *
+     * @param 'payables'|'receivables' $kind
+     * @param array<string, mixed> $filters
+     * @return array<string, mixed>
+     */
+    public function assistantFinancialDocumentsRead(
+        int $workspaceId,
+        User $actor,
+        string $kind,
+        array $filters = [],
+    ): array {
+        if (! in_array($kind, ['payables', 'receivables'], true)) {
+            throw ValidationException::withMessages(['kind' => 'نوع سند مالی معتبر نیست.']);
+        }
+
+        [$tenant, $workspace] = $this->workspace($workspaceId, $actor);
+        $branchScope = $this->financialBranchScope(
+            (int) $tenant->getKey(),
+            (int) $workspace->getKey(),
+            $actor,
+        );
+
+        $search = isset($filters['search']) ? trim((string) $filters['search']) : '';
+        if (mb_strlen($search) > 64) {
+            throw ValidationException::withMessages(['search' => 'عبارت جست‌وجوی شماره سند حداکثر ۶۴ نویسه است.']);
+        }
+
+        $status = isset($filters['status']) ? trim((string) $filters['status']) : '';
+        if (mb_strlen($status) > 20) {
+            throw ValidationException::withMessages(['status' => 'وضعیت سند معتبر نیست.']);
+        }
+
+        $limit = isset($filters['limit']) ? max(1, min(30, (int) $filters['limit'])) : 30;
+        $table = $kind === 'payables' ? 'financial_payables' : 'financial_receivables';
+        $settledColumn = $kind === 'payables' ? 'paid_amount' : 'received_amount';
+
+        $query = DB::table($table.' as documents')
+            ->where('documents.tenant_id', $tenant->getKey())
+            ->where('documents.workspace_id', $workspace->getKey())
+            ->when($branchScope !== null, fn ($builder) => $builder->whereIn('documents.branch_id', $branchScope))
+            ->when($kind === 'payables', fn ($builder) => $builder->whereNull('documents.payroll_slip_id'))
+            ->when($status !== '', fn ($builder) => $builder->where('documents.status', $status))
+            ->when($search !== '', fn ($builder) => $builder->where('documents.document_number', 'like', '%'.$search.'%'));
+
+        $total = (clone $query)->count();
+        $documents = $query
+            ->orderByRaw("CASE WHEN documents.status IN ('draft', 'open', 'partially_paid') THEN 0 ELSE 1 END")
+            ->orderBy('documents.due_date')
+            ->orderByDesc('documents.id')
+            ->limit($limit)
+            ->get([
+                'documents.document_number',
+                'documents.issue_date',
+                'documents.due_date',
+                'documents.currency',
+                'documents.total_amount',
+                'documents.'.$settledColumn.' as settled_amount',
+                'documents.status',
+            ])
+            ->map(static function (object $document): array {
+                return [
+                    'number' => mb_substr((string) $document->document_number, 0, 64, 'UTF-8'),
+                    'issue_date' => (string) $document->issue_date,
+                    'due_date' => (string) $document->due_date,
+                    'currency' => strtoupper((string) $document->currency),
+                    'total_amount' => Decimal::add('0.0000', (string) $document->total_amount),
+                    'settled_amount' => Decimal::add('0.0000', (string) $document->settled_amount),
+                    'remaining_amount' => Decimal::subtract(
+                        (string) $document->total_amount,
+                        (string) $document->settled_amount,
+                    ),
+                    'status' => mb_substr((string) $document->status, 0, 20, 'UTF-8'),
+                ];
+            })
+            ->values()
+            ->all();
+
+        return [
+            'kind' => $kind,
+            'total' => $total,
+            'returned' => count($documents),
+            'truncated' => $total > count($documents),
+            'documents' => $documents,
+        ];
+    }
+
     public function payablePageData(int $workspaceId, User $actor): array
     {
         [$tenant, $workspace] = $this->workspace($workspaceId, $actor);
@@ -2131,6 +2220,133 @@ class FinancialDocumentService
                     'accounts.code as account_code', 'accounts.name as account_name',
                 ]),
         ];
+    }
+
+    /**
+     * A privacy-preserving reconciliation overview for Flame. Individual
+     * bank statement rows, descriptions, references, match identities and
+     * internal ledger selectors are intentionally not returned.
+     *
+     * @param array<string, mixed> $filters
+     * @return array<string, mixed>
+     */
+    public function assistantBankReconciliationSummary(int $workspaceId, User $actor, array $filters = []): array
+    {
+        [$tenant, $workspace] = $this->workspace($workspaceId, $actor);
+        $branchScope = $this->financialBranchScope(
+            (int) $tenant->getKey(),
+            (int) $workspace->getKey(),
+            $actor,
+        );
+        $organization = $this->organization((int) $tenant->getKey(), (int) $workspace->getKey());
+        $timezone = (string) ($organization->timezone ?: config('app.timezone', 'UTC'));
+        $today = CarbonImmutable::now($timezone)->toDateString();
+
+        $from = $this->normalizeAssistantBankDate($filters['from'] ?? null, 'from', $timezone, $today);
+        $to = $this->normalizeAssistantBankDate($filters['to'] ?? null, 'to', $timezone, $today);
+        if ($from > $to || $to > $today) {
+            throw ValidationException::withMessages([
+                'to' => 'بازه گزارش تطبیق بانکی باید معتبر باشد و به تاریخ آینده نرسد.',
+            ]);
+        }
+
+        $fromDate = CarbonImmutable::parse($from, $timezone);
+        $toDate = CarbonImmutable::parse($to, $timezone);
+        if ($fromDate->diffInDays($toDate) >= 93) {
+            throw ValidationException::withMessages([
+                'to' => 'بازه گزارش تطبیق بانکی حداکثر ۹۳ روز است.',
+            ]);
+        }
+
+        $accountsQuery = DB::table('financial_accounts')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('type', 'bank')
+            ->when($branchScope !== null, fn ($query) => $query->whereIn('branch_id', $branchScope));
+        $accountId = isset($filters['account_id']) ? (int) $filters['account_id'] : null;
+        if ($accountId !== null) {
+            $accountExists = (clone $accountsQuery)->where('id', $accountId)->exists();
+            if (! $accountExists) {
+                throw new AuthorizationException('You are not authorized to view reconciliation data for this account.');
+            }
+            $accountsQuery->where('id', $accountId);
+        }
+
+        $accountIds = $accountsQuery->orderBy('id')->pluck('id')
+            ->map(static fn ($id): int => (int) $id)
+            ->all();
+
+        $query = DB::table('financial_bank_transactions as transactions')
+            ->where('transactions.tenant_id', $tenant->getKey())
+            ->where('transactions.workspace_id', $workspace->getKey())
+            ->whereIn('transactions.financial_account_id', $accountIds)
+            ->where('transactions.transaction_date', '>=', $from)
+            ->where('transactions.transaction_date', '<=', $to);
+
+        $statusRows = (clone $query)
+            ->select('transactions.status')
+            ->selectRaw('COUNT(*) AS transaction_count')
+            ->groupBy('transactions.status')
+            ->get()
+            ->keyBy('status');
+
+        $byStatus = collect(['unmatched', 'matched', 'ignored'])
+            ->map(static fn (string $status): array => [
+                'status' => $status,
+                'count' => (int) ($statusRows->get($status)?->transaction_count ?? 0),
+            ])
+            ->all();
+
+        $byCurrency = (clone $query)
+            ->select('transactions.currency')
+            ->selectRaw('COUNT(*) AS transaction_count')
+            ->selectRaw('SUM(ABS(transactions.amount)) AS absolute_amount')
+            ->groupBy('transactions.currency')
+            ->orderBy('transactions.currency')
+            ->get()
+            ->map(static fn (object $row): array => [
+                'currency' => strtoupper((string) $row->currency),
+                'count' => (int) $row->transaction_count,
+                'absolute_amount' => Decimal::add('0.0000', (string) ($row->absolute_amount ?? '0')),
+            ])
+            ->values()
+            ->all();
+
+        $total = array_sum(array_column($byStatus, 'count'));
+
+        return [
+            'from' => $from,
+            'to' => $to,
+            'timezone' => $timezone,
+            'total_transactions' => $total,
+            'by_status' => $byStatus,
+            'by_currency' => $byCurrency,
+        ];
+    }
+
+    private function normalizeAssistantBankDate(mixed $value, string $field, string $timezone, string $today): string
+    {
+        if ($value === null || $value === '') {
+            return $field === 'from'
+                ? CarbonImmutable::parse($today, $timezone)->subDays(30)->toDateString()
+                : $today;
+        }
+
+        if (! is_string($value) || preg_match('/^\d{4}-\d{2}-\d{2}$/', $value) !== 1) {
+            throw ValidationException::withMessages([$field => 'تاریخ باید به قالب سال-ماه-روز باشد.']);
+        }
+
+        try {
+            $date = CarbonImmutable::parse($value, $timezone);
+        } catch (\Throwable) {
+            throw ValidationException::withMessages([$field => 'تاریخ انتخاب‌شده معتبر نیست.']);
+        }
+
+        if ($date->toDateString() !== $value) {
+            throw ValidationException::withMessages([$field => 'تاریخ انتخاب‌شده معتبر نیست.']);
+        }
+
+        return $value;
     }
 
     public function bankPageData(int $workspaceId, User $actor, array $filters = []): array

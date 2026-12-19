@@ -168,6 +168,52 @@ final class WebhookService
         ];
     }
 
+    /**
+     * Return aggregate delivery-health counts for the last 30 days.
+     * Endpoint URLs, events, secrets, payloads, response codes, errors and
+     * per-delivery identifiers are intentionally excluded.
+     *
+     * @return array<string, mixed>
+     */
+    public function assistantDeliveryStatusSummary(int $workspaceId, User $actor): array
+    {
+        [$tenant, $workspace] = $this->context($workspaceId, $actor, false);
+        $from = now()->subDays(30);
+
+        $rows = DB::table('api_webhook_deliveries')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('created_at', '>=', $from)
+            ->select('status')
+            ->selectRaw('COUNT(*) AS delivery_count')
+            ->groupBy('status')
+            ->get()
+            ->keyBy('status');
+
+        $knownStatuses = ['queued', 'sending', 'retrying', 'delivered', 'failed'];
+        $byStatus = [];
+        foreach ($knownStatuses as $status) {
+            $byStatus[] = [
+                'status' => $status,
+                'count' => (int) ($rows->get($status)?->delivery_count ?? 0),
+            ];
+        }
+
+        $otherCount = $rows
+            ->reject(static fn (object $row, string $status): bool => in_array($status, $knownStatuses, true))
+            ->sum(static fn (object $row): int => (int) $row->delivery_count);
+        if ($otherCount > 0) {
+            $byStatus[] = ['status' => 'other', 'count' => $otherCount];
+        }
+
+        return [
+            'workspace_name' => mb_substr((string) $workspace->name, 0, 180, 'UTF-8'),
+            'period_days' => 30,
+            'total_deliveries' => array_sum(array_column($byStatus, 'count')),
+            'by_status' => $byStatus,
+        ];
+    }
+
     public function createEndpoint(int $workspaceId, User $actor, array $data): array
     {
         [$tenant, $workspace] = $this->context($workspaceId, $actor, true);

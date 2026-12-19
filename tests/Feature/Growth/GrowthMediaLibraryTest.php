@@ -87,28 +87,6 @@ class GrowthMediaLibraryTest extends TestCase
         ]);
     }
 
-    public function test_server_upload_quota_rejects_growth_media_before_writing_a_file(): void
-    {
-        Storage::fake('local');
-        $admin = User::factory()->create();
-        config([
-            'growth.platform_admin_ids' => [$admin->id],
-            'upload.server_quota_bytes' => 1,
-        ]);
-
-        $this->actingAs($admin)
-            ->post('/admin/growth/media', [
-                'file' => UploadedFile::fake()->image('quota-full.png'),
-                'alt_text' => 'آزمایش سهمیه',
-                'retention_days' => 365,
-            ])
-            ->assertSessionHasErrors('file');
-
-        $this->assertDatabaseCount('growth_media_assets', 0);
-        $this->assertDatabaseCount('growth_audit_logs', 0);
-        $this->assertSame([], Storage::disk('local')->allFiles('growth/media'));
-    }
-
     public function test_media_is_public_only_when_referenced_by_a_published_landing_page(): void
     {
         Storage::fake('local');

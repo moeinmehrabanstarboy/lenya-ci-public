@@ -19,7 +19,7 @@ async function openFixture(name, viewport = { width: 1365, height: 900 }) {
     page.on('pageerror', (error) => pageErrors.push(error.message));
     await page.goto(fixtureUrl + '?page=' + name);
     try {
-        await page.locator('#app > *').first().waitFor({
+        await page.locator('#app main').first().waitFor({
             state: 'visible',
             timeout: 15000,
         });
@@ -223,7 +223,7 @@ void describe('Fakap workspace dashboard and pricing browser QA', () => {
                 );
 
                 return (
-                    accountBar !== null &&
+                    accountBar?.classList.contains('is-dashboard-visible') &&
                     Number.parseFloat(
                         window.getComputedStyle(accountBar).opacity,
                     ) >= 0.999
@@ -234,123 +234,6 @@ void describe('Fakap workspace dashboard and pricing browser QA', () => {
         );
         await assertNoHorizontalOverflow();
         await assertNoSeriousAccessibilityViolations();
-    });
-
-    void it('supports a compact desktop workspace rail without losing navigation', async () => {
-        await openFixture('dashboard');
-
-        const sidebar = page.locator('.lenya-workspace-sidebar');
-        await page
-            .getByRole('navigation', { name: 'بخش‌های فضای کاری' })
-            .waitFor({ state: 'visible' });
-
-        const expandedWidth = await sidebar.evaluate(
-            (element) => element.getBoundingClientRect().width,
-        );
-        await page.getByRole('button', { name: 'جمع‌کردن ناوبری' }).click();
-        await page
-            .locator('.lenya-workspace-shell.is-sidebar-collapsed')
-            .waitFor();
-
-        await page.waitForFunction(() => {
-            const rail = document.querySelector('.lenya-workspace-sidebar');
-
-            return rail !== null && rail.getBoundingClientRect().width <= 80;
-        });
-
-        const collapsedWidth = await sidebar.evaluate(
-            (element) => element.getBoundingClientRect().width,
-        );
-        assert.ok(
-            collapsedWidth < expandedWidth,
-            'The desktop navigation should collapse to a compact icon rail.',
-        );
-        await assertNoHorizontalOverflow();
-    });
-
-    void it('opens the shared command center from the mobile navigation dock', async () => {
-        await openFixture('dashboard', { width: 375, height: 812 });
-
-        const mobileNavigation = page.getByRole('navigation', {
-            name: 'ناوبری سریع',
-        });
-        await mobileNavigation.waitFor({ state: 'visible' });
-        await mobileNavigation
-            .getByRole('button', { name: 'بازکردن همه بخش‌ها' })
-            .click();
-        await page
-            .getByRole('heading', { name: 'همه ابزارها، یک دسترسی' })
-            .waitFor({ state: 'visible' });
-    });
-
-    void it('visits internal routes through Inertia without reloading the document or remounting the shell', async () => {
-        await openFixture('dashboard');
-
-        await page.evaluate(() => {
-            window.__lenyaShellBeforeSpaVisit = document.querySelector(
-                '.lenya-workspace-shell',
-            );
-        });
-
-        const documentNavigations = [];
-        page.on('request', (request) => {
-            if (
-                request.isNavigationRequest() &&
-                request.frame() === page.mainFrame()
-            ) {
-                documentNavigations.push(request.url());
-            }
-        });
-
-        await page.route(
-            (url) =>
-                url.pathname === '/dashboard' &&
-                url.searchParams.get('spa-shell-test') === '1',
-            async (route) => {
-                const requestHeaders = route.request().headers();
-                assert.equal(
-                    requestHeaders['x-inertia'],
-                    'true',
-                    'Internal navigation should use the Inertia protocol.',
-                );
-
-                const initialPage = await page.evaluate(
-                    () => window.__LENYA_FAKAP_INITIAL_PAGE__,
-                );
-                await route.fulfill({
-                    status: 200,
-                    headers: {
-                        'Content-Type': 'application/json',
-                        'X-Inertia': 'true',
-                        Vary: 'Accept',
-                    },
-                    body: JSON.stringify({
-                        ...initialPage,
-                        url: '/dashboard?spa-shell-test=1',
-                    }),
-                });
-            },
-        );
-
-        await page.getByTestId('spa-navigation-probe').click();
-        await page.waitForURL(/spa-shell-test=1/);
-
-        const shellWasPreserved = await page.evaluate(
-            () =>
-                window.__lenyaShellBeforeSpaVisit ===
-                document.querySelector('.lenya-workspace-shell'),
-        );
-
-        assert.equal(
-            documentNavigations.length,
-            0,
-            'An Inertia route visit must not request a new HTML document.',
-        );
-        assert.equal(
-            shellWasPreserved,
-            true,
-            'The persistent application shell must stay mounted across route visits.',
-        );
     });
 
     void it('renders all four plan records and locks subscribed plan definitions', async () => {

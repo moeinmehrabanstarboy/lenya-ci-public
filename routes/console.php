@@ -11,7 +11,6 @@ use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Notification;
 use Illuminate\Support\Facades\Schedule;
-use Illuminate\Support\Facades\Schema;
 
 Artisan::command('inspire', function () {
     $this->comment(Inspiring::quote());
@@ -35,10 +34,10 @@ Artisan::command('tax-invoices:recover-dispatch-leases', function (): void {
                         ->lockForUpdate()
                         ->first();
 
-                    if ($submission === null || $submission->dispatch_lease_token === null
+                    if (! $submission || $submission->dispatch_lease_token === null
                         || $submission->dispatch_locked_until === null
                         || now()->lt($submission->dispatch_locked_until)
-                        || in_array((string) $submission->status, ['awaiting_provider', 'retry_scheduled'], true) === false) {
+                        || ! in_array((string) $submission->status, ['awaiting_provider', 'retry_scheduled'], true)) {
                         return;
                     }
 
@@ -50,12 +49,12 @@ Artisan::command('tax-invoices:recover-dispatch-leases', function (): void {
                         ->lockForUpdate()
                         ->first();
 
-                    if ($attempt === null || in_array((string) $attempt->status, ['claimed', 'dispatching'], true) === false) {
+                    if (! $attempt || ! in_array((string) $attempt->status, ['claimed', 'dispatching'], true)) {
                         return;
                     }
 
                     $uncertain = $attempt->status === 'dispatching';
-                    $dead = $uncertain === false && (int) $attempt->attempt_number >= (int) $submission->max_attempts;
+                    $dead = ! $uncertain && (int) $attempt->attempt_number >= (int) $submission->max_attempts;
                     $target = $uncertain
                         ? 'reconciliation_required'
                         : ($dead ? 'dead_letter' : 'retry_scheduled');
@@ -122,9 +121,9 @@ Artisan::command('tax-invoices:recover-dispatch-leases', function (): void {
 })->purpose('Recover expired tax invoice dispatch leases without sending invoices');
 
 Artisan::command('tax-invoices:dispatch-ready {--limit=50}', function (): void {
-    if ((bool) config('tax.self_tsp.enabled', false) === false
-        || (bool) config('tax.self_tsp.protocol_approved', false) === false
-        || filled(config('tax.self_tsp.username')) === false) {
+    if (! (bool) config('tax.self_tsp.enabled', false)
+        || ! (bool) config('tax.self_tsp.protocol_approved', false)
+        || ! filled(config('tax.self_tsp.username'))) {
         $this->comment('Self-TSP dispatch is disabled or not fully configured; no jobs were queued.');
 
         return;
@@ -190,9 +189,9 @@ Schedule::command('tax-invoices:dispatch-ready --limit=50')
     ->withoutOverlapping(2);
 
 Artisan::command('tax-invoices:inquire-pending {--limit=50}', function (): void {
-    if ((bool) config('tax.self_tsp.enabled', false) === false
-        || (bool) config('tax.self_tsp.protocol_approved', false) === false
-        || filled(config('tax.self_tsp.username')) === false) {
+    if (! (bool) config('tax.self_tsp.enabled', false)
+        || ! (bool) config('tax.self_tsp.protocol_approved', false)
+        || ! filled(config('tax.self_tsp.username'))) {
         $this->comment('Self-TSP inquiry is disabled or not fully configured; no jobs were queued.');
 
         return;
@@ -308,7 +307,7 @@ Artisan::command('hospitality:advance-stay-statuses {--limit=250}', function ():
                 ->lockForUpdate()
                 ->first();
 
-            if ($reservation === null || $reservation->status !== 'confirmed') {
+            if (! $reservation || $reservation->status !== 'confirmed') {
                 return false;
             }
 
@@ -435,7 +434,7 @@ Artisan::command('hospitality:advance-stay-statuses {--limit=250}', function ():
                 ->lockForUpdate()
                 ->first();
 
-            if ($reservation === null || $reservation->status !== 'checked_in') {
+            if (! $reservation || $reservation->status !== 'checked_in') {
                 return false;
             }
 
@@ -447,7 +446,7 @@ Artisan::command('hospitality:advance-stay-statuses {--limit=250}', function ():
                 ->lockForUpdate()
                 ->first();
 
-            if ($stay === null || in_array($stay->status, ['active', 'checkout_due', 'awaiting_settlement'], true) === false) {
+            if (! $stay || ! in_array($stay->status, ['active', 'checkout_due', 'awaiting_settlement'], true)) {
                 return false;
             }
 
@@ -460,7 +459,7 @@ Artisan::command('hospitality:advance-stay-statuses {--limit=250}', function ():
                 ->lockForUpdate()
                 ->first();
 
-            if ($room === null) {
+            if (! $room) {
                 return false;
             }
 
@@ -472,7 +471,7 @@ Artisan::command('hospitality:advance-stay-statuses {--limit=250}', function ():
                 ->lockForUpdate()
                 ->first();
 
-            if ($folio === null) {
+            if (! $folio) {
                 return false;
             }
 
@@ -665,35 +664,6 @@ Schedule::command('growth:media-prune --limit=100')
     ->dailyAt('03:20')
     ->withoutOverlapping(60);
 
-Artisan::command('articles:publish-scheduled', function (): void {
-    if (Schema::hasTable('platform_articles') === false) {
-        $this->info('Platform article storage is not installed.');
-
-        return;
-    }
-
-    $published = DB::table('platform_articles')
-        ->where('status', 'scheduled')
-        ->whereNotNull('scheduled_at')
-        ->where('scheduled_at', '<=', now())
-        ->update([
-            'status' => 'published',
-            'published_at' => DB::raw('scheduled_at'),
-            'scheduled_at' => null,
-            'updated_at' => now(),
-        ]);
-
-    $this->info("Published {$published} scheduled article(s).");
-})->purpose('Publish platform articles whose scheduled publication time has arrived');
-
-Schedule::command('articles:publish-scheduled')
-    ->everyMinute()
-    ->withoutOverlapping(2);
-
 Schedule::command('ai:knowledge-recover-stale --limit=100')
     ->everyFiveMinutes()
     ->withoutOverlapping(10);
-
-Schedule::command('intelligence:prune-events')
-    ->dailyAt('03:20')
-    ->withoutOverlapping();

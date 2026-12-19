@@ -1,11 +1,11 @@
 # Component Inventory
 
-مبنای فهرست: تطبیق Tree کامل شاخه اختصاصی مأموریت در 2026-12-17 (132 صفحه و 93 کامپوننت). 93 فایل کامپوننت React/TypeScript شناسایی شد. «ثبت‌شده» به معنی بررسی نهایی یا مهاجرت موفق نیست.
+مبنای فهرست: درخت Git شاخه development در شروع مأموریت. 86 فایل کامپوننت React/TypeScript شناسایی شد. «ثبت‌شده» به معنی بررسی نهایی یا مهاجرت موفق نیست.
 
 ## وضعیت
-- Inventoried: 93
-- Migration complete and accepted: 0/93
-- Behavior/accessibility audit complete: 0/93
+- Inventoried: 86
+- Migration complete and accepted: 0
+- Behavior/accessibility audit complete: 0
 - Breadcrumb and Skeleton: partial foundation only; visual and keyboard acceptance pending.
 - Shared UI primitives در `components/ui` اولویت پایه‌اند.
 - همه آیتم‌ها باید با حالت‌های default/hover/focus/active/disabled/loading/success/error/selected متناسب با ماهیتشان بررسی شوند.
@@ -20,7 +20,6 @@
 | `resources/js/components/ai/assistant-floating-panel.tsx` | ثبت‌شده؛ ارزیابی و مهاجرت در انتظار |
 | `resources/js/components/ai/assistant-host.tsx` | ثبت‌شده؛ ارزیابی و مهاجرت در انتظار |
 | `resources/js/components/ai/assistant-message.tsx` | ثبت‌شده؛ ارزیابی و مهاجرت در انتظار |
-| `resources/js/components/ai/flame-assistant-visual.tsx` | ثبت‌شده؛ ارزیابی و مهاجرت در انتظار |
 | `resources/js/components/ai/form-draft-card.tsx` | ثبت‌شده؛ ارزیابی و مهاجرت در انتظار |
 | `resources/js/components/ai/lenya-ai-experience.tsx` | ثبت‌شده؛ ارزیابی و مهاجرت در انتظار |
 | `resources/js/components/alert-error.tsx` | ثبت‌شده؛ ارزیابی و مهاجرت در انتظار |
@@ -48,7 +47,6 @@
 | `resources/js/components/passkey-register.tsx` | فرم نام‌گذاری و state فارسی؛ WebAuthn register حفظ؛ QA pending |
 | `resources/js/components/passkey-verify.tsx` | ثبت‌شده؛ ارزیابی و مهاجرت در انتظار |
 | `resources/js/components/password-input.tsx` | نام فارسی، aria-pressed و Tab keyboard access اصلاح شد؛ Browser Security test passed؛ full keyboard/screen-reader review pending |
-| `resources/js/components/pwa/pwa-status.tsx` | ثبت‌شده؛ ارزیابی و مهاجرت در انتظار |
 | `resources/js/components/text-link.tsx` | ثبت‌شده؛ ارزیابی و مهاجرت در انتظار |
 | `resources/js/components/two-factor-recovery-codes.tsx` | نمایش/تولید دوباره کدها فارسی؛ پنهان‌سازی و server action حفظ؛ QA pending |
 | `resources/js/components/two-factor-setup-modal.tsx` | QR/OTP/manual key فارسی و فیلدهای فنی LTR؛ server confirmation حفظ؛ QA pending |
@@ -86,13 +84,9 @@
 | `resources/js/components/verticals/personal-finance/finance-select.tsx` | ثبت‌شده؛ ارزیابی و مهاجرت در انتظار |
 | `resources/js/components/verticals/personal-finance/financial-category-picker.tsx` | ثبت‌شده؛ ارزیابی و مهاجرت در انتظار |
 | `resources/js/components/verticals/reports/operational-reports-page.tsx` | ثبت‌شده؛ ارزیابی و مهاجرت در انتظار |
-| `resources/js/components/verticals/vertical-home-link.tsx` | ثبت‌شده؛ ارزیابی و مهاجرت در انتظار |
+| `resources/js/components/workspaces/WorkflowReturnBanner.tsx` | ثبت‌شده؛ ارزیابی و مهاجرت در انتظار |
 | `resources/js/components/workspaces/core/BranchCard.tsx` | ثبت‌شده؛ ارزیابی و مهاجرت در انتظار |
-| `resources/js/components/workspaces/core/BusinessTaskCard.tsx` | ثبت‌شده؛ ارزیابی و مهاجرت در انتظار |
-| `resources/js/components/workspaces/core/BusinessTaskSection.tsx` | ثبت‌شده؛ ارزیابی و مهاجرت در انتظار |
-| `resources/js/components/workspaces/core/LiveElapsedTime.tsx` | ثبت‌شده؛ ارزیابی و مهاجرت در انتظار |
 | `resources/js/components/workspaces/core/OrganizationSection.tsx` | ثبت‌شده؛ ارزیابی و مهاجرت در انتظار |
-| `resources/js/components/workspaces/core/TaskDisclosure.tsx` | ثبت‌شده؛ ارزیابی و مهاجرت در انتظار |
 | `resources/js/components/workspaces/core/WorkspaceBranchSetupDialog.tsx` | ثبت‌شده؛ ارزیابی و مهاجرت در انتظار |
 | `resources/js/components/workspaces/core/WorkspaceBranchSwitcher.tsx` | ثبت‌شده؛ ارزیابی و مهاجرت در انتظار |
 | `resources/js/components/workspaces/core/WorkspaceCard.tsx` | ثبت‌شده؛ ارزیابی و مهاجرت در انتظار |
@@ -105,7 +99,6 @@
 | `resources/js/components/workspaces/manufacturing/prerequisite-guide-dialog.tsx` | ثبت‌شده؛ ارزیابی و مهاجرت در انتظار |
 | `resources/js/components/workspaces/operations/operations-kit.tsx` | ثبت‌شده؛ ارزیابی و مهاجرت در انتظار |
 | `resources/js/components/workspaces/operations/operations-live-page.tsx` | ثبت‌شده؛ ارزیابی و مهاجرت در انتظار |
-| `resources/js/components/workspaces/WorkflowReturnBanner.tsx` | ثبت‌شده؛ ارزیابی و مهاجرت در انتظار |
 
 ## گروه‌بندی و ترتیب بررسی
 1. Shell & Navigation: `app-shell`، `app-content`، `app-header`، `app-sidebar`، `app-top-navigation`، `breadcrumbs` و nav components.

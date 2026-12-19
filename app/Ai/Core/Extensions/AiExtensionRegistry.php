@@ -65,9 +65,10 @@ class AiExtensionRegistry
 
                 $contexts[$provider::class] = $provided;
                 $contextChars += $size;
-            } catch (Throwable) {
+            } catch (Throwable $exception) {
                 Log::notice('ai.context_provider.failed', [
                     'provider' => $provider::class,
+                    'exception' => $exception::class,
                     'request_id' => $trustedContext['request_id'] ?? null,
                 ]);
             }
@@ -89,8 +90,9 @@ class AiExtensionRegistry
         $definitions = [];
         $ambiguousKeys = [];
         $definitionBytes = 0;
-        $maximumDefinitions = max(1, (int) config('ai.max_tool_definitions', 32));
-        $maximumDefinitionBytes = max(1024, (int) config('ai.max_tool_definitions_bytes', 24000));
+        $omittedDefinitions = 0;
+        $maximumDefinitions = max(1, (int) config('ai.max_tool_definitions', 128));
+        $maximumDefinitionBytes = max(1024, (int) config('ai.max_tool_definitions_bytes', 96000));
 
         foreach ($this->tagged('lenya.ai.tool-providers') as $provider) {
             if (! $provider instanceof AiToolProvider) {
@@ -130,6 +132,7 @@ class AiExtensionRegistry
                     if (count($definitions) >= $maximumDefinitions
                         || ! is_string($encodedDefinition)
                         || $definitionBytes + strlen($encodedDefinition) > $maximumDefinitionBytes) {
+                        $omittedDefinitions++;
                         continue;
                     }
 
@@ -143,6 +146,16 @@ class AiExtensionRegistry
                     'exception' => $exception::class,
                 ]);
             }
+        }
+
+        if ($omittedDefinitions > 0) {
+            Log::notice('ai.tool_definition.catalog_limited', [
+                'included_count' => count($definitions),
+                'omitted_count' => $omittedDefinitions,
+                'definition_limit' => $maximumDefinitions,
+                'byte_limit' => $maximumDefinitionBytes,
+                'request_id' => $trustedContext['request_id'] ?? null,
+            ]);
         }
 
         return array_values($definitions);

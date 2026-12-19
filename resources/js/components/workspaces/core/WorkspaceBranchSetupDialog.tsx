@@ -1,4 +1,4 @@
-import { router } from '@inertiajs/react';
+import { Link } from '@inertiajs/react';
 import { Building2, CheckCircle2 } from 'lucide-react';
 
 import { Button } from '@/components/ui/button';
@@ -129,17 +129,8 @@ export default function WorkspaceBranchSetupDialog({
                         </Button>
                     </DialogClose>
                     {workspace.canViewBranches && (
-                        <Button
-                            type="button"
-                            onClick={() => {
-                                onOpenChange(false);
-                                router.visit(branchesUrl, {
-                                    preserveScroll: false,
-                                    preserveState: false,
-                                });
-                            }}
-                        >
-                            {branchActionLabel}
+                        <Button asChild>
+                            <Link href={branchesUrl}>{branchActionLabel}</Link>
                         </Button>
                     )}
                 </DialogFooter>

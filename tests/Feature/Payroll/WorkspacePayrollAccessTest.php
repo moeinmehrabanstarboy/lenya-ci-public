@@ -22,14 +22,12 @@ use App\Services\Payroll\CreatePayrollRuleSet;
 use App\Services\Payroll\CreatePayrollRun;
 use App\Services\Payroll\LockPayrollPeriod;
 use App\Services\Payroll\PayrollRunCorrectionService;
-use App\Services\Payroll\PayrollAuthorization;
 use App\Services\Payroll\PostPayrollRunToLedger;
 use App\Services\Tenancy\ProvisionPersonalTenant;
 use App\Services\Workspaces\CreateBranch;
 use App\Services\Workspaces\CreateBusinessWorkspace;
 use App\Support\Operations\Decimal;
 use App\Support\Tenancy\CurrentTenant;
-use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Crypt;
@@ -966,35 +964,6 @@ class WorkspacePayrollAccessTest extends TestCase
             'workspace_id' => $workspace->getKey(),
             'employee_code' => 'NO-BRANCH-ACCESS',
         ]);
-    }
-
-    public function test_inactive_tenant_member_cannot_access_payroll_with_stale_active_workspace_and_branch_memberships(): void
-    {
-        [$owner, $tenant, $workspace, $mainBranch] = $this->createPayrollScenario('Payroll inactive tenant membership');
-
-        $employee = $this->addWorkspaceMember(
-            $owner,
-            $tenant,
-            $workspace,
-            'payroll-viewer-inactive-tenant',
-            ['payroll.view'],
-            (int) $mainBranch->getKey(),
-        );
-
-        DB::table('tenant_user')
-            ->where('tenant_id', $tenant->getKey())
-            ->where('user_id', $employee->getKey())
-            ->update(['status' => 'inactive']);
-
-        app(CurrentTenant::class)->set($tenant);
-
-        $this->expectException(AuthorizationException::class);
-
-        app(PayrollAuthorization::class)->branchScope(
-            $workspace,
-            $employee,
-            'payroll.view',
-        );
     }
 
     /**

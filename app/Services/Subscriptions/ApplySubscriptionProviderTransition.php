@@ -4,7 +4,6 @@ namespace App\Services\Subscriptions;
 
 use App\Models\Plan;
 use App\Models\Subscription;
-use App\Services\PlatformIntelligence\RecordPlatformIntelligenceEvent;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
@@ -162,63 +161,6 @@ final class ApplySubscriptionProviderTransition
             'created_at' => $occurredAt,
             'updated_at' => $occurredAt,
         ]);
-
-        DB::afterCommit(function () use ($subscription, $before, $after): void {
-            $ownerId = DB::table('tenant_user')
-                ->where('tenant_id', $subscription->tenant_id)
-                ->where('role', 'owner')
-                ->value('user_id');
-
-            if (! is_numeric($ownerId)) {
-                return;
-            }
-
-            $eventName = null;
-            if ($before['status'] !== Subscription::STATUS_ACTIVE
-                && $after['status'] === Subscription::STATUS_ACTIVE) {
-                $eventName = 'subscription.activated';
-            } elseif ($before['status'] !== Subscription::STATUS_CANCELED
-                && $after['status'] === Subscription::STATUS_CANCELED) {
-                $eventName = 'subscription.cancelled';
-            } elseif ($before['plan_id'] !== null
-                && $after['plan_id'] !== null
-                && (int) $before['plan_id'] !== (int) $after['plan_id']) {
-                $fromPlan = Plan::query()->find((int) $before['plan_id']);
-                $toPlan = Plan::query()->find((int) $after['plan_id']);
-
-                if ($fromPlan !== null && $toPlan !== null
-                    && ! app(EntitlementService::class)->isPlanDowngrade($fromPlan, $toPlan)) {
-                    $eventName = 'subscription.upgraded';
-                }
-            }
-
-            if ($eventName === null) {
-                return;
-            }
-
-            $planCode = $after['plan_id'] === null
-                ? null
-                : Plan::query()->whereKey((int) $after['plan_id'])->value('code');
-
-            if (in_array($eventName, ['subscription.activated', 'subscription.upgraded'], true)
-                && (! is_string($planCode)
-                    || preg_match('/^[a-z][a-z0-9._-]{0,99}$/', $planCode) !== 1)) {
-                return;
-            }
-
-            $properties = is_string($planCode) && $planCode !== ''
-                ? ['plan_code' => $planCode]
-                : [];
-
-            app(RecordPlatformIntelligenceEvent::class)->record(
-                eventName: $eventName,
-                userId: (int) $ownerId,
-                tenantId: (int) $subscription->tenant_id,
-                workspaceId: null,
-                module: 'subscriptions',
-                properties: $properties,
-            );
-        });
 
         return true;
     }

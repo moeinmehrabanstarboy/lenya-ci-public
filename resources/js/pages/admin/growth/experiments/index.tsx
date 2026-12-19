@@ -1,5 +1,6 @@
 import { Head, Link, router, useForm } from '@inertiajs/react';
 import { useState } from 'react';
+import AppLayout from '@/layouts/app-layout';
 
 type Variant = { key: string; name: string; allocation: number };
 type Experiment = {
@@ -114,7 +115,12 @@ export default function GrowthExperiments({ experiments }: Props) {
     }
 
     return (
-        <>
+        <AppLayout
+            breadcrumbs={[
+                { title: 'رشد لنیا', href: '/admin/growth' },
+                { title: 'آزمایش A/B', href: '/admin/growth/experiments' },
+            ]}
+        >
             <Head title="آزمایش A/B | Lenya Growth" />
             <div
                 dir="rtl"
@@ -506,6 +512,6 @@ export default function GrowthExperiments({ experiments }: Props) {
                     </section>
                 )}
             </div>
-        </>
+        </AppLayout>
     );
 }

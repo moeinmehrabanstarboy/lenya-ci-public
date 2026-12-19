@@ -148,8 +148,6 @@ type FinancialAccount = {
     type: 'cash' | 'bank' | 'wallet' | 'other';
     currency: string;
     branch_id: number | null;
-    shared_account_id?: number | null;
-    account_scope?: 'workspace' | 'personal';
 };
 
 type PaymentConfigurationGuide = {
@@ -803,11 +801,11 @@ export default function GamingLiveOperations() {
         return {
             title: 'حساب دریافت وجه برای این صورتحساب آماده نیست',
             description:
-                'هنوز حسابی با ارز «' +
+                'یک حساب فعال با ارز «' +
                 (session.bill?.currency ?? 'صورتحساب') +
-                '» در دسترس نیست. با ثبت این پرداخت، حساب بانکی اصلی در فضای مالی شخصی ایجاد و به شعبه «' +
+                '» ایجاد کنید. حساب باید به شعبه «' +
                 branch.name +
-                '» پیوند داده می‌شود؛ درآمد آن نیز در نمای مالی یکپارچه شما ثبت خواهد شد.',
+                '» اختصاص داشته باشد یا به‌صورت مشترک در سطح فضای کاری تعریف شده باشد.',
             accountMissing: true,
             requiresSelection: false,
         };
@@ -825,9 +823,7 @@ export default function GamingLiveOperations() {
 
         if (
             !bill ||
-            (props.canManageFinance &&
-                paymentAccountOptions(session).length > 0 &&
-                !accountId) ||
+            (props.canManageFinance && !accountId) ||
             amountComparedToZero === null ||
             amountComparedToZero <= 0 ||
             amountComparedToRemaining === null ||
@@ -848,7 +844,7 @@ export default function GamingLiveOperations() {
                 bill.id +
                 '/payments',
             {
-                ...(props.canManageFinance && accountId
+                ...(props.canManageFinance
                     ? {
                           financial_account_id: Number(accountId),
                       }
@@ -3122,7 +3118,9 @@ export default function GamingLiveOperations() {
                                                                                 >
                                                                                     <Link
                                                                                         href={
-                                                                                            '/personal-finance/accounts'
+                                                                                            '/workspaces/' +
+                                                                                            workspace.id +
+                                                                                            '/financial-accounts'
                                                                                         }
                                                                                     >
                                                                                         مدیریت

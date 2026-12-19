@@ -10,7 +10,6 @@ use App\Support\Workspaces\WorkspacePermission;
 use App\Support\Workspaces\WorkspaceProfileCatalog;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Facades\Schema;
 use Inertia\Middleware;
 
 class HandleInertiaRequests extends Middleware
@@ -32,45 +31,6 @@ class HandleInertiaRequests extends Middleware
                 true,
             );
         $tenant = $user ? app(CurrentTenant::class)->get() : null;
-
-        // This cross-Tenant projection is deliberately membership-only: it lists
-        // a Workspace only when the authenticated user has both an active
-        // Workspace membership and a Tenant membership for that same Tenant.
-        $availableWorkspaces = $user
-            ? DB::table('workspaces')
-                ->join('workspace_user as workspace_membership', function ($join) use ($user): void {
-                    $join->on('workspace_membership.workspace_id', '=', 'workspaces.id')
-                        ->on('workspace_membership.tenant_id', '=', 'workspaces.tenant_id')
-                        ->where('workspace_membership.user_id', '=', $user->getKey())
-                        ->where('workspace_membership.status', '=', 'active');
-                })
-                ->join('tenant_user as tenant_membership', function ($join) use ($user): void {
-                    $join->on('tenant_membership.tenant_id', '=', 'workspaces.tenant_id')
-                        ->where('tenant_membership.user_id', '=', $user->getKey())
-                        ->where('tenant_membership.status', '=', 'active');
-                })
-                ->join('tenants', 'tenants.id', '=', 'workspaces.tenant_id')
-                ->whereNull('workspaces.archived_at')
-                ->orderBy('tenants.name')
-                ->orderBy('workspaces.type')
-                ->orderBy('workspaces.name')
-                ->get([
-                    'workspaces.id',
-                    'workspaces.tenant_id',
-                    'workspaces.type',
-                    'workspaces.name',
-                    'workspace_membership.role',
-                    'tenants.name as tenant_name',
-                ])
-                ->map(fn ($workspace) => [
-                    'id' => (int) $workspace->id,
-                    'tenantId' => (int) $workspace->tenant_id,
-                    'tenantName' => $workspace->tenant_name,
-                    'type' => $workspace->type,
-                    'name' => $workspace->name,
-                    'role' => $workspace->role,
-                ])->values()
-            : collect();
 
         $tenants = $user
             ? $user->tenants()->get(['tenants.id', 'tenants.name'])
@@ -136,7 +96,6 @@ class HandleInertiaRequests extends Middleware
                     'canInviteMembers' => false,
                     'canManageFinancialAccounts' => true,
                     'canReadOperations' => false,
-                    'canUseWorkspaceWideOperations' => false,
                     'canWriteOperations' => false,
                     'canReadManufacturing' => false,
                     'canWriteManufacturing' => false,
@@ -258,14 +217,7 @@ class HandleInertiaRequests extends Middleware
                 ->where('membership.user_id', $activeUserId)
                 ->where('membership.status', 'active')
                 ->where('branches.status', 'active')
-                ->orderByDesc('membership.is_default')
-                ->orderBy('membership.branch_id')
-                ->get([
-                    'membership.workspace_id',
-                    'membership.role',
-                    'membership.branch_id',
-                    'membership.is_default',
-                ])
+                ->get(['membership.workspace_id', 'membership.role'])
                 ->groupBy('workspace_id')
             : collect();
 
@@ -303,7 +255,6 @@ class HandleInertiaRequests extends Middleware
 
         $workspaceSummaries = collect($workspaces)
             ->map(function (array $workspace) use (
-                $activeTenantId,
                 $writableBusinessWorkspaceIds,
                 $personalFinanceEnabled,
                 $permissions,
@@ -371,35 +322,13 @@ class HandleInertiaRequests extends Middleware
                     && in_array('projects', $profileModules, true)
                     && $moduleIsLicensed('projects')
                     && $permissions->allows($workspace['role'], 'projects.manage', (int) $workspace['id']);
-                $branchMemberships = $branchMembershipRolesByWorkspace
-                    ->get($workspace['id'], collect());
-                $hasAnyBranchMembership = $branchMemberships->isNotEmpty();
-                $hasScopedBranchManagement = $branchMemberships->contains(
-                    fn ($membership): bool => in_array(
-                        $membership->role,
-                        ['branch_manager', 'organization_manager'],
-                        true,
-                    ),
+                $branchMembershipRoles = $branchMembershipRolesByWorkspace
+                    ->get($workspace['id'], collect())
+                    ->pluck('role');
+                $hasAnyBranchMembership = $branchMembershipRoles->isNotEmpty();
+                $hasScopedBranchManagement = $branchMembershipRoles->contains(
+                    fn ($role): bool => in_array($role, ['branch_manager', 'organization_manager'], true),
                 );
-
-                $hasPayrollBranchScope = $hasAnyBranchMembership
-                    || in_array($workspace['role'], ['owner', 'admin'], true);
-                $canReadPayroll = $isBusiness
-                    && ! $isArchived
-                    && $hasPayrollBranchScope
-                    && $permissions->allows($workspace['role'], 'payroll.view', (int) $workspace['id']);
-                $canViewPayrollCompensation = $canReadPayroll
-                    && $permissions->allows($workspace['role'], 'payroll.compensation.view', (int) $workspace['id']);
-                $canManagePayroll = $canReadPayroll
-                    && ! $isReadOnly
-                    && $permissions->allows($workspace['role'], 'payroll.manage', (int) $workspace['id']);
-                $canReadLoyalty = $isBusiness
-                    && ! $isArchived
-                    && $permissions->allows($workspace['role'], 'operations.view', (int) $workspace['id'])
-                    && (
-                        ! $hasAnyBranchMembership
-                        || in_array($workspace['role'], ['owner', 'admin', 'manager'], true)
-                    );
 
                 $workspace['workspaceProfileFamily'] = $profileFamily;
                 $workspace['isArchived'] = $isArchived;
@@ -429,13 +358,6 @@ class HandleInertiaRequests extends Middleware
                 $workspace['canReadOperations'] = $isBusiness
                     && ! $isArchived
                     && $canReadBusinessOperations;
-                $workspace['canUseWorkspaceWideOperations'] = $isBusiness
-                    && ! $isArchived
-                    && $canReadBusinessOperations
-                    && (
-                        in_array($workspace['role'], ['owner', 'admin', 'manager'], true)
-                        || ! $hasAnyBranchMembership
-                    );
                 $workspace['canWriteOperations'] = $isBusiness
                     && ! $isArchived
                     && $canWriteBusinessOperations
@@ -444,10 +366,6 @@ class HandleInertiaRequests extends Middleware
                 $workspace['canWriteManufacturing'] = $isBusiness && ! $isArchived && $canWriteManufacturing && ! $isReadOnly;
                 $workspace['canReadProjects'] = $isBusiness && ! $isArchived && $canReadProjects;
                 $workspace['canWriteProjects'] = $isBusiness && ! $isArchived && $canWriteProjects && ! $isReadOnly;
-                $workspace['canReadPayroll'] = $canReadPayroll;
-                $workspace['canViewPayrollCompensation'] = $canViewPayrollCompensation;
-                $workspace['canManagePayroll'] = $canManagePayroll;
-                $workspace['canReadLoyalty'] = $canReadLoyalty;
                 $workspace['canReadRestaurant'] = ! $isArchived
                     && $moduleIsLicensed('restaurant')
                     && in_array('restaurant', $profileModules, true)
@@ -505,30 +423,6 @@ class HandleInertiaRequests extends Middleware
                     && $moduleIsLicensed('reports')
                     && $permissions->allows($workspace['role'], 'reports.view', (int) $workspace['id']);
 
-                $selectedBranchMembership = $branchMemberships->firstWhere('is_default', true)
-                    ?? $branchMemberships->first();
-                $defaultBranchId = $selectedBranchMembership?->branch_id;
-
-                if (
-                    $defaultBranchId === null
-                    && (
-                        $workspace['canReadRestaurant']
-                        || $workspace['canReadGaming']
-                        || $workspace['canReadHospitality']
-                    )
-                ) {
-                    $defaultBranchId = DB::table('branches')
-                        ->where('tenant_id', $activeTenantId)
-                        ->where('workspace_id', $workspace['id'])
-                        ->where('is_main', true)
-                        ->where('status', 'active')
-                        ->value('id');
-                }
-
-                $workspace['defaultBranchId'] = $defaultBranchId === null
-                    ? null
-                    : (int) $defaultBranchId;
-
                 return $workspace;
             })
             ->values();
@@ -584,29 +478,13 @@ class HandleInertiaRequests extends Middleware
                 ])->values()
             : collect();
 
-        $announcementTablesReady = Schema::hasTable('platform_announcements')
-            && Schema::hasTable('platform_announcement_user');
-
         return [
             ...parent::share($request),
             'name' => config('app.name'),
             'auth' => ['user' => $user],
-            'userActivityTimezone' => $user && Schema::hasColumn('users', 'activity_timezone')
-                ? ($user->activity_timezone ?: config('app.timezone', 'UTC'))
-                : config('app.timezone', 'UTC'),
-            'intelligenceAnalyticsEnabled' => $user !== null
-                && $user->intelligence_analytics_consent_at !== null,
             'growth' => [
                 'isPlatformAdmin' => $isGrowthPlatformAdmin,
             ],
-            'announcements' => fn () => $user && $announcementTablesReady ? [
-                'unreadCount' => DB::table('platform_announcement_user')->where('user_id', $user->getKey())->whereNull('read_at')->count(),
-                'recent' => DB::table('platform_announcement_user as recipient')
-                    ->join('platform_announcements as announcement', 'announcement.id', '=', 'recipient.announcement_id')
-                    ->where('recipient.user_id', $user->getKey())
-                    ->select('announcement.id', 'announcement.title', 'announcement.body', 'announcement.created_at', 'recipient.read_at')
-                    ->orderByDesc('announcement.created_at')->limit(5)->get(),
-            ] : ['unreadCount' => 0, 'recent' => []],
             'tenancy' => [
                 'currentTenant' => $tenant
                     ? ['id' => $tenant->id, 'name' => $tenant->name]
@@ -614,7 +492,6 @@ class HandleInertiaRequests extends Middleware
                 'tenants' => $tenants,
                 'personalWorkspace' => $personalWorkspace,
                 'workspaces' => $workspaces,
-                'availableWorkspaces' => $availableWorkspaces,
                 'archivedWorkspaces' => $archivedWorkspaces,
                 'currentWorkspaceId' => $currentWorkspaceId,
                 'currentWorkspace' => $currentWorkspace ? [

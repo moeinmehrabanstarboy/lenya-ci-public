@@ -5,7 +5,6 @@ namespace App\Services\Workspaces;
 use App\Models\Organization;
 use App\Models\User;
 use App\Models\Workspace;
-use App\Services\PlatformIntelligence\RecordPlatformIntelligenceEvent;
 use App\Services\Subscriptions\EntitlementService;
 use App\Support\Tenancy\CurrentTenant;
 use App\Support\Workspaces\OrganizationBusinessType;
@@ -138,24 +137,6 @@ class CreateBusinessWorkspace
                 'role' => 'owner',
                 'status' => 'active',
             ]);
-
-            $intelligence = app(RecordPlatformIntelligenceEvent::class);
-            $intelligence->record(
-                eventName: 'workspace.created',
-                userId: (int) $owner->getKey(),
-                tenantId: (int) $tenant->getKey(),
-                workspaceId: (int) $workspace->getKey(),
-                module: 'workspace',
-                properties: ['workspace_type' => 'business'],
-            );
-            $intelligence->record(
-                eventName: 'feature.used',
-                userId: (int) $owner->getKey(),
-                tenantId: (int) $tenant->getKey(),
-                workspaceId: (int) $workspace->getKey(),
-                module: 'workspace',
-                properties: ['feature_key' => 'workspace.business.create'],
-            );
 
             return $workspace->load([
                 'organization',

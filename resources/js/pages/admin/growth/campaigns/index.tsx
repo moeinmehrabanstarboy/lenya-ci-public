@@ -1,5 +1,6 @@
 import { Head, Link, router, useForm } from '@inertiajs/react';
 import { useState } from 'react';
+import AppLayout from '@/layouts/app-layout';
 import { Input } from '@/components/ui/input';
 import { MoneyInput } from '@/components/ui/money-input';
 
@@ -169,7 +170,12 @@ export default function GrowthCampaigns({ campaigns, industries }: Props) {
     }
 
     return (
-        <>
+        <AppLayout
+            breadcrumbs={[
+                { title: 'رشد لنیا', href: '/admin/growth' },
+                { title: 'کمپین‌ها', href: '/admin/growth/campaigns' },
+            ]}
+        >
             <Head title="مدیریت کمپین‌ها | Lenya Growth" />
             <div
                 dir="rtl"
@@ -604,7 +610,6 @@ export default function GrowthCampaigns({ campaigns, industries }: Props) {
                                                                 href={
                                                                     receipt.download_url
                                                                 }
-                                                                download
                                                                 className="shrink-0 rounded-lg border px-3 py-2 font-bold"
                                                             >
                                                                 دریافت امن
@@ -953,6 +958,6 @@ export default function GrowthCampaigns({ campaigns, industries }: Props) {
                     </div>
                 </section>
             </div>
-        </>
+        </AppLayout>
     );
 }

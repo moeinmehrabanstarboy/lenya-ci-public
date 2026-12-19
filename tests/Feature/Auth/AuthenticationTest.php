@@ -32,54 +32,6 @@ class AuthenticationTest extends TestCase
         $response->assertRedirect(route('dashboard', absolute: false));
     }
 
-    public function test_platform_admins_land_on_the_global_admin_dashboard_after_login(): void
-    {
-        $admin = User::factory()->create();
-        config(['growth.platform_admin_ids' => [(int) $admin->getKey()]]);
-
-        $response = $this->post(route('login.store'), [
-            'email' => $admin->email,
-            'password' => 'password',
-        ]);
-
-        $this->assertAuthenticatedAs($admin);
-        $response->assertRedirect(route('admin.dashboard'));
-    }
-
-    public function test_platform_admin_login_ignores_a_stale_non_admin_intended_destination(): void
-    {
-        $admin = User::factory()->create();
-        config(['growth.platform_admin_ids' => [(int) $admin->getKey()]]);
-
-        $response = $this->withSession([
-            'url.intended' => 'http://127.0.0.1:8000/dashbord',
-        ])->post(route('login.store'), [
-            'email' => $admin->email,
-            'password' => 'password',
-        ]);
-
-        $this->assertAuthenticatedAs($admin);
-        $response->assertRedirect(route('admin.dashboard'));
-        $response->assertSessionMissing('url.intended');
-    }
-
-    public function test_platform_admin_login_lands_on_the_main_dashboard_even_when_an_admin_subpage_was_requested(): void
-    {
-        $admin = User::factory()->create();
-        config(['growth.platform_admin_ids' => [(int) $admin->getKey()]]);
-
-        $this->get('/admin/growth/announcements')
-            ->assertRedirect(route('login'));
-
-        $response = $this->post(route('login.store'), [
-            'email' => $admin->email,
-            'password' => 'password',
-        ]);
-
-        $this->assertAuthenticatedAs($admin);
-        $response->assertRedirect(route('admin.dashboard', absolute: false));
-    }
-
     /* @chisel-2fa */
     public function test_users_with_two_factor_enabled_are_redirected_to_two_factor_challenge()
     {

@@ -1,5 +1,6 @@
 import { Head, Link, router } from '@inertiajs/react';
 import { useState } from 'react';
+import AppLayout from '@/layouts/app-layout';
 import { Input } from '@/components/ui/input';
 
 type Campaign = {
@@ -111,7 +112,7 @@ export default function GrowthDashboard({
     }
 
     return (
-        <>
+        <AppLayout breadcrumbs={[{ title: 'رشد لنیا', href: '/admin/growth' }]}>
             <Head title="داشبورد رشد لنیا" />
             <div
                 dir="rtl"
@@ -529,6 +530,6 @@ export default function GrowthDashboard({
                     </div>
                 </section>
             </div>
-        </>
+        </AppLayout>
     );
 }

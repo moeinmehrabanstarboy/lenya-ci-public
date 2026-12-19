@@ -1,4 +1,5 @@
 import { Head, Link, useForm } from '@inertiajs/react';
+import AppLayout from '@/layouts/app-layout';
 
 type Props = {
     prompt: string;
@@ -21,7 +22,12 @@ export default function GrowthAgent({
     }
 
     return (
-        <>
+        <AppLayout
+            breadcrumbs={[
+                { title: 'رشد لنیا', href: '/admin/growth' },
+                { title: 'دستیار بازاریابی', href: '/admin/growth/agent' },
+            ]}
+        >
             <Head title="دستیار هوشمند رشد | Lenya Growth" />
             <div
                 dir="rtl"
@@ -151,6 +157,6 @@ export default function GrowthAgent({
                     </section>
                 )}
             </div>
-        </>
+        </AppLayout>
     );
 }

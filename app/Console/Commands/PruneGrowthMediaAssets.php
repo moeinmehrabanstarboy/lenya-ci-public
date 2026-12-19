@@ -5,11 +5,8 @@ namespace App\Console\Commands;
 use App\Models\Growth\GrowthAuditLog;
 use App\Models\Growth\GrowthLandingPage;
 use App\Models\Growth\GrowthMediaAsset;
-use App\Models\PlatformArticle;
-use App\Services\Storage\ServerUploadQuota;
 use Illuminate\Console\Command;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Facades\Storage;
 
 class PruneGrowthMediaAssets extends Command
@@ -18,7 +15,7 @@ class PruneGrowthMediaAssets extends Command
 
     protected $description = 'Delete expired private Growth media assets and record the retention audit.';
 
-    public function handle(ServerUploadQuota $uploadQuota): int
+    public function handle(): int
     {
         $limit = max(1, min(500, (int) $this->option('limit')));
         $assetIds = GrowthMediaAsset::query()
@@ -31,8 +28,7 @@ class PruneGrowthMediaAssets extends Command
         $pruned = 0;
 
         foreach ($assetIds as $assetId) {
-            DB::transaction(function () use ($assetId, &$pruned, $uploadQuota): void {
-                $uploadQuota->lockForMutation();
+            DB::transaction(function () use ($assetId, &$pruned): void {
                 $asset = GrowthMediaAsset::query()->lockForUpdate()->find($assetId);
                 if (! $asset || $asset->retention_until === null || $asset->retention_until->isFuture()) {
                     return;
@@ -48,23 +44,8 @@ class PruneGrowthMediaAssets extends Command
                             && (int) $section['media_asset_id'] === (int) $asset->id
                         ));
 
-                $isCurrentArticleReference = Schema::hasTable('platform_articles')
-                    && Schema::hasColumn('platform_articles', 'cover_media_asset_id')
-                    && PlatformArticle::query()
-                        ->where(function ($query) use ($asset): void {
-                            $query->where('cover_media_asset_id', $asset->id)
-                                ->orWhere('body', 'like', '%/growth/media/'.$asset->id.'/published-preview%');
-                        })
-                        ->exists();
-                $isRevisionReference = Schema::hasTable('platform_article_revision_media')
-                    && DB::table('platform_article_revision_media')
-                        ->where('media_asset_id', $asset->id)
-                        ->exists();
-
-                $isArticleReference = $isCurrentArticleReference || $isRevisionReference;
-
-                if ($isPublishedReference || $isArticleReference) {
-                    $this->warn("Skipped asset {$asset->id}: it is referenced by a published landing page or an article.");
+                if ($isPublishedReference) {
+                    $this->warn("Skipped asset {$asset->id}: it is referenced by a published landing page.");
 
                     return;
                 }

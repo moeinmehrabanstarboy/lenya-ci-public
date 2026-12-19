@@ -11,7 +11,6 @@ use App\Services\Financial\CreateFinancialCategory;
 use App\Services\Financial\EnsureDefaultFinancialCategories;
 use App\Services\Financial\RecordFinancialTransaction;
 use App\Services\Financial\ReverseFinancialTransaction;
-use App\Services\Financial\PersonalFinanceWorkspaceScope;
 use App\Support\Financial\FinancialAccountAuthorization;
 use App\Support\Tenancy\CurrentTenant;
 use Carbon\CarbonImmutable;
@@ -37,12 +36,10 @@ class PersonalFinanceTransactionController extends Controller
         CurrentTenant $currentTenant,
         FinancialAccountAuthorization $authorization,
         EnsureDefaultFinancialCategories $ensureCategories,
-        PersonalFinanceWorkspaceScope $workspaceScope,
     ): Response {
         [$tenant, $workspace] = $this->personalWorkspace($currentTenant);
         $authorization->assertCanManage($workspace, $tenant, $request->user());
         $ensureCategories->execute($workspace);
-        $scope = $workspaceScope->resolve($tenant, $request->user());
 
         $filters = $request->validate([
             'from' => ['nullable', 'date'],
@@ -65,12 +62,11 @@ class PersonalFinanceTransactionController extends Controller
 
         $entriesQuery = LedgerEntry::query()
             ->with([
-                'workspace:id,name',
                 'lines.financialAccount:id,name',
                 'lines.category:id,name',
                 'reversedBy:id,reversal_of_id',
             ])
-            ->whereIn('workspace_id', $scope['workspaceIds']);
+            ->where('workspace_id', $workspace->getKey());
 
         if ($fromUtc !== null) {
             $entriesQuery->where('occurred_at', '>=', $fromUtc);
@@ -105,7 +101,6 @@ class PersonalFinanceTransactionController extends Controller
                 'currency' => $entry->currency,
                 'description' => $entry->description,
                 'occurredAt' => $entry->occurred_at->toIso8601String(),
-                'workspaceName' => $entry->workspace?->name,
                 'accounts' => $entry->lines
                     ->map(fn (LedgerLine $line): ?string => $line->financialAccount?->name)
                     ->filter()
@@ -115,9 +110,7 @@ class PersonalFinanceTransactionController extends Controller
                     ->firstWhere('category_id', '!=', null)?->category?->name,
                 'reversalOfId' => $entry->reversal_of_id,
                 'reversedById' => $entry->reversedBy?->getKey(),
-                'canReverse' => (int) $entry->workspace_id === (int) $workspace->getKey()
-                    && $entry->type !== 'reversal'
-                    && $entry->reversedBy === null,
+                'canReverse' => $entry->type !== 'reversal' && $entry->reversedBy === null,
             ]);
 
         return Inertia::render('verticals/personal-finance/transactions/index', [

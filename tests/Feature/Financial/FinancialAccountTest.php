@@ -13,7 +13,6 @@ use App\Services\Financial\CreateFinancialAccount;
 use App\Services\Financial\CreateFinancialCategory;
 use App\Services\Financial\FinancialDocumentService;
 use App\Services\Financial\RecordFinancialTransaction;
-use App\Services\Financial\UpdateFinancialAccount;
 use App\Services\Operations\SharedOperationsService;
 use App\Services\Tenancy\ProvisionPersonalTenant;
 use App\Services\Workspaces\CreateBranch;
@@ -75,86 +74,6 @@ class FinancialAccountTest extends TestCase
             'name' => 'صندوق اصلی',
             'currency' => 'AZN',
         ]);
-    }
-
-    public function test_business_financial_account_can_be_linked_to_the_owners_existing_personal_account(): void
-    {
-        [$owner, $tenant, $workspace, $branch] = $this->createBusinessWorkspace('حساب مشترک شخصی و کسب‌وکار');
-        app(CurrentTenant::class)->set($tenant);
-
-        $personalWorkspace = $tenant->personalWorkspace()->firstOrFail();
-        $personalAccount = app(CreateFinancialAccount::class)->execute(
-            $personalWorkspace,
-            $owner,
-            [
-                'name' => 'بانک ملی شخصی',
-                'type' => 'bank',
-                'currency' => 'IRR',
-                'institution_name' => 'بانک ملی',
-                'reference_hint' => '4821',
-            ],
-        );
-        $businessAccount = app(CreateFinancialAccount::class)->execute(
-            $workspace,
-            $owner,
-            [
-                'name' => 'بانک ملی کسب‌وکار',
-                'type' => 'bank',
-                'currency' => 'IRR',
-                'institution_name' => 'بانک ملی',
-                'reference_hint' => '4821',
-                'branch_id' => $branch->getKey(),
-            ],
-        );
-
-        $this->assertSame(
-            (int) $personalAccount->getKey(),
-            (int) $personalAccount->shared_account_id,
-        );
-        $this->assertSame(
-            (int) $personalAccount->getKey(),
-            (int) $businessAccount->shared_account_id,
-            'An exact account match should be linked to the personal canonical account.',
-        );
-
-        $legacyAccount = app(CreateFinancialAccount::class)->execute(
-            $workspace,
-            $owner,
-            [
-                'name' => 'حساب قدیمی بدون شناسه',
-                'type' => 'bank',
-                'currency' => 'IRR',
-                'branch_id' => $branch->getKey(),
-            ],
-        );
-        $updated = app(UpdateFinancialAccount::class)->execute(
-            $workspace,
-            $legacyAccount,
-            $owner,
-            [
-                'name' => $legacyAccount->name,
-                'type' => $legacyAccount->type,
-                'currency' => $legacyAccount->currency,
-                'institution_name' => null,
-                'reference_hint' => null,
-                'branch_id' => $branch->getKey(),
-                'shared_account_id' => $personalAccount->getKey(),
-            ],
-        );
-
-        $this->assertSame(
-            (int) $personalAccount->getKey(),
-            (int) $updated->shared_account_id,
-            'An explicitly selected personal account should link a legacy business account.',
-        );
-
-        $this->actingAs($owner)
-            ->get(route('workspaces.financial-accounts.index', $workspace))
-            ->assertOk()
-            ->assertInertia(fn (Assert $page) => $page
-                ->where('sharedAccounts.0.id', $personalAccount->getKey())
-                ->where('accounts.0.sharedAccountId', $personalAccount->getKey())
-            );
     }
 
     public function test_account_cannot_be_attached_to_a_branch_from_another_workspace(): void

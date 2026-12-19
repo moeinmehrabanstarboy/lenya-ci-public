@@ -9,7 +9,6 @@ use App\Ai\Core\Runtime\LocalModelRuntime;
 use App\Ai\Core\Runtime\RuntimeChunk;
 use App\Models\AiConversation;
 use App\Models\Plan;
-use App\Models\PlatformIntelligenceEvent;
 use App\Models\Tenant;
 use App\Models\User;
 use App\Models\Workspace;
@@ -46,7 +45,6 @@ class ActionLifecycleTest extends TestCase
     public function test_write_tool_requires_explicit_approval_and_executes_idempotently(): void
     {
         [$owner, $tenant, $workspace, $context] = $this->createBusinessContext();
-        $owner->forceFill(['intelligence_analytics_consent_at' => now()])->save();
         $actions = app(ActionLifecycleService::class);
         $arguments = [
             'name' => 'شعبه هوشمند',
@@ -103,35 +101,6 @@ class ActionLifecycleTest extends TestCase
             'subject_id' => $completed->result['branch_id'],
         ]);
         $this->assertDatabaseCount('ai_action_events', 4);
-        $this->assertSame(
-            1,
-            PlatformIntelligenceEvent::query()
-                ->where('user_id', $owner->getKey())
-                ->where('event_name', 'workflow.started')
-                ->count(),
-        );
-        $this->assertSame(
-            1,
-            PlatformIntelligenceEvent::query()
-                ->where('user_id', $owner->getKey())
-                ->where('event_name', 'workflow.completed')
-                ->count(),
-        );
-        $this->assertSame(
-            1,
-            PlatformIntelligenceEvent::query()
-                ->where('user_id', $owner->getKey())
-                ->where('event_name', 'flame.action.completed')
-                ->count(),
-        );
-        $workflowEvent = PlatformIntelligenceEvent::query()
-            ->where('user_id', $owner->getKey())
-            ->where('event_name', 'workflow.completed')
-            ->sole();
-        $this->assertSame('flame.workspace.branch.create', $workflowEvent->properties['workflow_key']);
-        $this->assertSame('success', $workflowEvent->properties['outcome']);
-        $this->assertArrayNotHasKey('arguments', $workflowEvent->properties);
-        $this->assertArrayNotHasKey('result', $workflowEvent->properties);
     }
 
     public function test_chat_write_tool_creates_a_persisted_preview_and_executes_only_after_ui_approval(): void
@@ -221,7 +190,7 @@ class ActionLifecycleTest extends TestCase
             ->where('user_id', $owner->getKey())
             ->where('tool_key', 'workspace.branch.create')
             ->count());
-        $this->assertSame(1, $runtime->calls);
+        $this->assertSame(2, $runtime->calls);
 
         $this->postJson(
             '/api/ai/v1/actions/'.$action->public_id.'/approve',
@@ -252,6 +221,47 @@ class ActionLifecycleTest extends TestCase
         $this->assertDatabaseHas('ai_action_runs', [
             'public_id' => $action->public_id,
             'status' => 'completed',
+        ]);
+    }
+
+    public function test_chat_action_idempotency_allows_multiple_distinct_previews_in_one_request(): void
+    {
+        [, , , $context] = $this->createBusinessContext();
+        $chatContext = array_merge($context, [
+            'conversation_scope' => 'workspace',
+            'conversation_id' => 'workspace-conversation-multi-preview',
+            'request_id' => 'workspace-request-multi-preview',
+        ]);
+        $actions = app(ActionLifecycleService::class);
+
+        $branch = $actions->createForChat(
+            'workspace.branch.create',
+            ['name' => 'شعبه پیش‌نمایش اول'],
+            $chatContext,
+        );
+        $party = $actions->createForChat(
+            'operations.party.create',
+            ['name' => 'تأمین‌کننده پیش‌نمایش دوم', 'type' => 'supplier'],
+            $chatContext,
+        );
+        $branchRetry = $actions->createForChat(
+            'workspace.branch.create',
+            ['name' => 'شعبه پیش‌نمایش اول'],
+            $chatContext,
+        );
+
+        $this->assertNotSame($branch['id'], $party['id']);
+        $this->assertSame($branch['id'], $branchRetry['id']);
+        $this->assertSame('pending_approval', $branch['status']);
+        $this->assertSame('pending_approval', $party['status']);
+        $this->assertDatabaseCount('ai_action_runs', 2);
+        $this->assertDatabaseMissing('branches', [
+            'workspace_id' => $context['workspace']->getKey(),
+            'name' => 'شعبه پیش‌نمایش اول',
+        ]);
+        $this->assertDatabaseMissing('operations_parties', [
+            'workspace_id' => $context['workspace']->getKey(),
+            'name' => 'تأمین‌کننده پیش‌نمایش دوم',
         ]);
     }
 

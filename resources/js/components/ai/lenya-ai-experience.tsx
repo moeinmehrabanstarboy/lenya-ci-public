@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Head, Link } from '@inertiajs/react';
+import { Head } from '@inertiajs/react';
 import {
     AudioLines,
     Bot,
@@ -78,7 +78,7 @@ export default function LenyaAiExperience() {
                         className="lenya-ai-experience__sidebar"
                         aria-label="ناوبری Lenya"
                     >
-                        <Link href="/ai" prefetch className="lenya-ai-experience__brand">
+                        <a href="/ai" className="lenya-ai-experience__brand">
                             <span
                                 className="lenya-ai-experience__brand-mark"
                                 aria-hidden="true"
@@ -89,7 +89,7 @@ export default function LenyaAiExperience() {
                                 <strong>Lenya</strong>
                                 <small>Smart Assistant</small>
                             </span>
-                        </Link>
+                        </a>
 
                         <nav
                             className="lenya-ai-experience__navigation"
@@ -119,17 +119,16 @@ export default function LenyaAiExperience() {
                                 );
 
                                 return item.href ? (
-                                    <Link
+                                    <a
                                         key={item.key}
                                         href={item.href}
-                                        prefetch
                                         className={className}
                                         aria-current={
                                             isActive ? 'page' : undefined
                                         }
                                     >
                                         {content}
-                                    </Link>
+                                    </a>
                                 ) : (
                                     <button
                                         key={item.key}
@@ -148,9 +147,8 @@ export default function LenyaAiExperience() {
 
                         <div className="lenya-ai-experience__sidebar-spacer" />
 
-                        <Link
+                        <a
                             href="/settings/profile"
-                            prefetch
                             className="lenya-ai-experience__profile"
                         >
                             <span className="lenya-ai-experience__profile-avatar">
@@ -167,7 +165,7 @@ export default function LenyaAiExperience() {
                                 aria-hidden="true"
                                 className="lenya-ai-experience__profile-action"
                             />
-                        </Link>
+                        </a>
 
                         <div className="lenya-ai-experience__connection">
                             <span className="lenya-ai-experience__connection-indicator" />

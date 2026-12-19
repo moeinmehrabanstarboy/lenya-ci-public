@@ -58,7 +58,7 @@ class Workspace extends Model
             'tenant_id',
             'role',
             'status',
-        ])->wherePivot('status', 'active')->withTimestamps();
+        ])->withTimestamps();
     }
 
     public function isPersonal(): bool

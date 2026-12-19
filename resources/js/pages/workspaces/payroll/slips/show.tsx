@@ -137,7 +137,6 @@ export default function PayrollSlipShow({ workspace, slip }: Props) {
                                     slip.id +
                                     '/calculation-snapshot'
                                 }
-                                download
                                 className="inline-flex min-h-9 items-center gap-2 rounded-md border px-3 text-sm font-medium hover:bg-muted"
                             >
                                 <Download className="size-4" />

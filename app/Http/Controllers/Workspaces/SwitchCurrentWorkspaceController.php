@@ -22,9 +22,8 @@ class SwitchCurrentWorkspaceController extends Controller
 
         abort_unless($user instanceof User, 401);
 
-        $tenantChanged = $switchWorkspace->execute($user, (int) $validated['workspace_id'], $request);
+        $switchWorkspace->execute($user, (int) $validated['workspace_id'], $request);
 
-        return ($tenantChanged ? redirect()->route('dashboard') : back())
-            ->with('status', 'workspace-switched');
+        return back()->with('status', 'workspace-switched');
     }
 }

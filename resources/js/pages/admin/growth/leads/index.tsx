@@ -1,5 +1,6 @@
 import { Head, Link, router } from '@inertiajs/react';
 import { useState, type FormEvent } from 'react';
+import AppLayout from '@/layouts/app-layout';
 import { Input } from '@/components/ui/input';
 
 type Lead = {
@@ -433,7 +434,12 @@ export default function GrowthLeads({
     }
 
     return (
-        <>
+        <AppLayout
+            breadcrumbs={[
+                { title: 'رشد لنیا', href: '/admin/growth' },
+                { title: 'مدیریت سرنخ‌ها', href: '/admin/growth/leads' },
+            ]}
+        >
             <Head title="مدیریت سرنخ‌ها | Lenya Growth" />
             <div
                 dir="rtl"
@@ -1289,6 +1295,6 @@ export default function GrowthLeads({
                     </div>
                 )}
             </div>
-        </>
+        </AppLayout>
     );
 }

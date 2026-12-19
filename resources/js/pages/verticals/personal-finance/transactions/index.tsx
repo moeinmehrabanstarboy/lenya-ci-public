@@ -46,7 +46,6 @@ type Entry = {
     currency: string;
     description: string | null;
     occurredAt: string;
-    workspaceName?: string | null;
     accounts: string[];
     category: string | null;
     reversalOfId: number | null;
@@ -810,8 +809,6 @@ export default function PersonalFinanceTransactions({
                                                 .filter(Boolean)
                                                 .join(' · ') ||
                                                 'بدون دسته‌بندی'}{' '}
-                                            ·{' '}
-                                            {entry.workspaceName ?? 'فضای شخصی'}
                                             ·{' '}
                                             {formatDate(
                                                 entry.occurredAt,

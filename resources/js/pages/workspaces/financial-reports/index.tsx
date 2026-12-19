@@ -194,7 +194,6 @@ export default function WorkspaceFinancialReport({
                                     '/financial-reports/export?' +
                                     exportQuery
                                 }
-                                download
                                 className="inline-flex h-10 items-center justify-center rounded-md border px-4 text-sm font-medium transition-colors hover:bg-accent"
                             >
                                 دریافت CSV گزارش فعلی

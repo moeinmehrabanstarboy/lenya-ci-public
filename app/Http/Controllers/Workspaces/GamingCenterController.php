@@ -293,7 +293,7 @@ class GamingCenterController extends Controller
         GamingCenterService $gaming,
     ): RedirectResponse {
         $data = $request->validate([
-            'financial_account_id' => ['sometimes', 'nullable', 'integer', 'min:1'],
+            'financial_account_id' => ['required', 'integer', 'min:1'],
             'idempotency_key' => ['required', 'string', 'min:16', 'max:64', 'regex:/^[A-Za-z0-9._:-]+$/'],
         ]);
 
@@ -302,7 +302,7 @@ class GamingCenterController extends Controller
             $branch,
             $session,
             $request->user(),
-            isset($data['financial_account_id']) ? (int) $data['financial_account_id'] : null,
+            (int) $data['financial_account_id'],
             $data['idempotency_key'],
         );
 

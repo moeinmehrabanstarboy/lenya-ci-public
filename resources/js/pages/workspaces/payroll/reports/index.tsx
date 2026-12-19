@@ -1,4 +1,4 @@
-import { Form, Head, Link } from '@inertiajs/react';
+import { Head, Link } from '@inertiajs/react';
 import { ArrowRight, FileSpreadsheet, ShieldCheck } from 'lucide-react';
 
 import { formatCurrencyAmount } from '@/lib/finance';
@@ -104,10 +104,9 @@ export default function WorkspacePayrollReportsIndex({
                     title="فیلترهای گزارش حقوق"
                     description="بازه زمانی و نحوه تجمیع گزارش را مشخص کنید."
                 >
-                    <Form
+                    <form
                         method="get"
                         action={reportUrl}
-                        options={{ preserveScroll: true, preserveState: true }}
                         className="grid gap-4 sm:grid-cols-2 lg:grid-cols-5"
                     >
                         <label className="space-y-2 text-sm">
@@ -187,7 +186,7 @@ export default function WorkspacePayrollReportsIndex({
                                 پاک‌کردن فیلترها
                             </Link>
                         </div>
-                    </Form>
+                    </form>
                 </BusinessTaskSection>
 
                 {postedCorrectionsIncluded ? (

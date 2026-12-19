@@ -31,10 +31,6 @@ export default function Hero({ canRegister }: { canRegister: boolean }) {
                 )}
 
                 <Button asChild size="lg" variant="outline">
-                    <Link href="/pricing">مشاهده تعرفه‌ها</Link>
-                </Button>
-
-                <Button asChild size="lg" variant="ghost">
                     <a href="#features">مشاهده امکانات</a>
                 </Button>
             </div>

@@ -1,5 +1,22 @@
-.lenya-ai-experience {
+:root:has(.lenya-ai-experience) {
     color-scheme: dark;
+}
+
+html:has(.lenya-ai-experience),
+body:has(.lenya-ai-experience),
+body:has(.lenya-ai-experience) #app {
+    width: 100%;
+    min-width: 0;
+    height: 100%;
+    min-height: 100%;
+    margin: 0;
+}
+
+body:has(.lenya-ai-experience) {
+    overflow: hidden;
+}
+
+.lenya-ai-experience {
     --background: #071025;
     --foreground: #edf3ff;
     --card: #0b1733;
@@ -17,11 +34,12 @@
     --border: rgba(136, 158, 211, 0.2);
     --input: rgba(136, 158, 211, 0.26);
     --ring: #7960ff;
-    position: relative;
-    z-index: auto;
+    position: fixed;
+    inset: 0;
+    z-index: 1;
     width: 100%;
-    height: min(860px, calc(100dvh - 8.5rem));
-    min-height: 560px;
+    height: 100dvh;
+    min-height: 0;
     padding: 0;
     overflow: hidden;
     background:
@@ -51,8 +69,8 @@
     min-width: 0;
     min-height: 0;
     overflow: hidden;
-    border: 1px solid rgba(136, 158, 211, 0.16);
-    border-radius: 22px;
+    border: 0;
+    border-radius: 0;
     background: transparent;
     box-shadow: none;
 }
@@ -748,9 +766,8 @@
 }
 
 @media (max-width: 760px) {
-    .lenya-ai-experience {
-        height: calc(100dvh - 7.5rem);
-        min-height: 600px;
+    body:has(.lenya-ai-experience) {
+        overflow: hidden;
     }
 
     .lenya-ai-experience__frame {

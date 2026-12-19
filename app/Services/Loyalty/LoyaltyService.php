@@ -41,7 +41,6 @@ final class LoyaltyService
         $tenantMember = DB::table('tenant_user')
             ->where('tenant_id', $tenant->getKey())
             ->where('user_id', $actor->getKey())
-            ->where('status', 'active')
             ->exists();
 
         $membership = $tenantMember
@@ -459,6 +458,194 @@ final class LoyaltyService
 
             return $id;
         });
+    }
+
+
+    /**
+     * Return bounded loyalty program configuration and aggregate statistics without member records.
+     *
+     * @return array<string, mixed>
+     */
+    public function assistantOverview(int $workspaceId, User $actor): array
+    {
+        [$tenant, $workspace] = $this->context($workspaceId, $actor, false);
+        $scope = static fn ($query) => $query
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey());
+
+        $programRow = $scope(DB::table('loyalty_programs'))->first([
+            'name',
+            'points_per_base_amount',
+            'base_amount',
+            'currency',
+            'points_expire_days',
+            'is_active',
+        ]);
+
+        $tiersQuery = $scope(DB::table('loyalty_tiers'));
+        $totalTiers = (clone $tiersQuery)->count();
+        $tiers = (clone $tiersQuery)
+            ->orderBy('sort_order')
+            ->orderBy('id')
+            ->limit(100)
+            ->get(['code', 'name', 'minimum_points', 'sort_order', 'benefits', 'is_active'])
+            ->map(static function (object $tier): array {
+                $benefits = is_array($tier->benefits)
+                    ? $tier->benefits
+                    : (json_decode((string) $tier->benefits, true) ?: []);
+
+                return [
+                    'code' => mb_substr((string) $tier->code, 0, 24, 'UTF-8'),
+                    'name' => mb_substr((string) $tier->name, 0, 100, 'UTF-8'),
+                    'minimum_points' => (int) $tier->minimum_points,
+                    'sort_order' => (int) $tier->sort_order,
+                    'benefits' => array_values(array_filter(
+                        array_map(
+                            static fn ($benefit): string => mb_substr((string) $benefit, 0, 180, 'UTF-8'),
+                            is_array($benefits) ? $benefits : [],
+                        ),
+                        static fn (string $benefit): bool => $benefit !== '',
+                    )),
+                    'is_active' => (bool) $tier->is_active,
+                ];
+            })
+            ->values()
+            ->all();
+
+        $rewardsQuery = $scope(DB::table('loyalty_rewards'));
+        $totalRewards = (clone $rewardsQuery)->count();
+        $rewards = (clone $rewardsQuery)
+            ->orderBy('name')
+            ->orderBy('id')
+            ->limit(100)
+            ->get(['code', 'name', 'points_cost', 'currency', 'usage_limit', 'is_active', 'starts_at', 'ends_at'])
+            ->map(static fn (object $reward): array => [
+                'code' => mb_substr((string) $reward->code, 0, 24, 'UTF-8'),
+                'name' => mb_substr((string) $reward->name, 0, 120, 'UTF-8'),
+                'points_cost' => (int) $reward->points_cost,
+                'currency' => strtoupper(mb_substr((string) $reward->currency, 0, 3, 'UTF-8')),
+                'usage_limit' => $reward->usage_limit === null ? 0 : (int) $reward->usage_limit,
+                'is_active' => (bool) $reward->is_active,
+                'starts_at' => mb_substr((string) ($reward->starts_at ?? ''), 0, 40, 'UTF-8'),
+                'ends_at' => mb_substr((string) ($reward->ends_at ?? ''), 0, 40, 'UTF-8'),
+            ])
+            ->values()
+            ->all();
+
+        $campaignStats = $scope(DB::table('loyalty_points_ledger'))
+            ->where('source_type', 'campaign')
+            ->where('entry_type', 'campaign_bonus')
+            ->whereNotNull('source_id')
+            ->select('source_id')
+            ->selectRaw('COUNT(DISTINCT membership_id) as awarded_members')
+            ->selectRaw('COALESCE(SUM(points_delta), 0) as points_awarded')
+            ->groupBy('source_id')
+            ->get()
+            ->keyBy('source_id');
+
+        $campaignsQuery = $scope(DB::table('loyalty_campaigns'));
+        $totalCampaigns = (clone $campaignsQuery)->count();
+        $campaigns = (clone $campaignsQuery)
+            ->orderByDesc('id')
+            ->limit(50)
+            ->get(['id', 'name', 'status', 'bonus_points', 'starts_at', 'ends_at'])
+            ->map(static function (object $campaign) use ($campaignStats): array {
+                $stats = $campaignStats->get($campaign->id);
+
+                return [
+                    'name' => mb_substr((string) $campaign->name, 0, 120, 'UTF-8'),
+                    'status' => mb_substr((string) $campaign->status, 0, 32, 'UTF-8'),
+                    'bonus_points' => (int) $campaign->bonus_points,
+                    'starts_at' => mb_substr((string) ($campaign->starts_at ?? ''), 0, 40, 'UTF-8'),
+                    'ends_at' => mb_substr((string) ($campaign->ends_at ?? ''), 0, 40, 'UTF-8'),
+                    'awarded_members' => (int) ($stats->awarded_members ?? 0),
+                    'points_awarded' => (int) ($stats->points_awarded ?? 0),
+                ];
+            })
+            ->values()
+            ->all();
+
+        $activeMembers = $scope(DB::table('loyalty_memberships'))
+            ->where('status', 'active')
+            ->count();
+        $pointsEarned = (int) $scope(DB::table('loyalty_points_ledger'))
+            ->where('points_delta', '>', 0)
+            ->sum('points_delta');
+        $pointsSpent = (int) abs((int) $scope(DB::table('loyalty_points_ledger'))
+            ->whereIn('entry_type', ['redemption', 'expiry', 'return_reversal'])
+            ->sum('points_delta'));
+        $activeCampaignCount = $scope(DB::table('loyalty_campaigns'))
+            ->where('status', 'active')
+            ->count();
+
+        $tierDistribution = DB::table('loyalty_memberships')
+            ->where('loyalty_memberships.tenant_id', $tenant->getKey())
+            ->where('loyalty_memberships.workspace_id', $workspace->getKey())
+            ->leftJoin('loyalty_tiers', function ($join): void {
+                $join->on('loyalty_tiers.id', '=', 'loyalty_memberships.tier_id')
+                    ->on('loyalty_tiers.tenant_id', '=', 'loyalty_memberships.tenant_id')
+                    ->on('loyalty_tiers.workspace_id', '=', 'loyalty_memberships.workspace_id');
+            })
+            ->where('loyalty_memberships.status', 'active')
+            ->selectRaw("COALESCE(loyalty_tiers.name, 'بدون سطح') as tier_name")
+            ->selectRaw('COUNT(*) as members_count')
+            ->groupBy('loyalty_tiers.name')
+            ->orderByDesc('members_count')
+            ->limit(100)
+            ->get()
+            ->map(static fn (object $row): array => [
+                'tier_name' => mb_substr((string) $row->tier_name, 0, 100, 'UTF-8'),
+                'members_count' => (int) $row->members_count,
+            ])
+            ->values()
+            ->all();
+
+        $ledgerBreakdown = $scope(DB::table('loyalty_points_ledger'))
+            ->select('entry_type')
+            ->selectRaw('COUNT(*) as entries_count')
+            ->selectRaw('COALESCE(SUM(points_delta), 0) as points_total')
+            ->groupBy('entry_type')
+            ->orderBy('entry_type')
+            ->limit(50)
+            ->get()
+            ->map(static fn (object $row): array => [
+                'entry_type' => mb_substr((string) $row->entry_type, 0, 40, 'UTF-8'),
+                'entries_count' => (int) $row->entries_count,
+                'points_total' => (int) $row->points_total,
+            ])
+            ->values()
+            ->all();
+
+        return [
+            'workspace_name' => mb_substr((string) $workspace->name, 0, 180, 'UTF-8'),
+            'program_configured' => $programRow !== null,
+            'program' => [
+                'name' => mb_substr((string) ($programRow->name ?? ''), 0, 120, 'UTF-8'),
+                'points_per_base_amount' => (int) ($programRow->points_per_base_amount ?? 0),
+                'base_amount' => (string) ($programRow->base_amount ?? '0.0000'),
+                'currency' => strtoupper(mb_substr((string) ($programRow->currency ?? ''), 0, 3, 'UTF-8')),
+                'points_expire_days' => $programRow?->points_expire_days === null ? 0 : (int) $programRow->points_expire_days,
+                'is_active' => (bool) ($programRow->is_active ?? false),
+            ],
+            'tiers' => $tiers,
+            'rewards' => $rewards,
+            'campaigns' => $campaigns,
+            'tiers_truncated' => $totalTiers > count($tiers),
+            'rewards_truncated' => $totalRewards > count($rewards),
+            'campaigns_truncated' => $totalCampaigns > count($campaigns),
+            'summary' => [
+                'active_members' => $activeMembers,
+                'points_earned' => $pointsEarned,
+                'points_spent' => $pointsSpent,
+                'active_campaigns' => $activeCampaignCount,
+                'points_outstanding' => (int) $scope(DB::table('loyalty_memberships'))->sum('points_balance'),
+                'members_in_debt' => $scope(DB::table('loyalty_memberships'))->where('points_balance', '<', 0)->count(),
+            ],
+            'analytics' => [
+                'tier_distribution' => $tierDistribution,
+                'ledger_breakdown' => $ledgerBreakdown,
+            ],
+        ];
     }
 
     public function dashboard(int $workspaceId, User $actor): array

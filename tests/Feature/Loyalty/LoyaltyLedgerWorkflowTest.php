@@ -13,7 +13,6 @@ use App\Services\Subscriptions\ChangeSubscriptionPlan;
 use App\Services\Tenancy\ProvisionPersonalTenant;
 use App\Services\Workspaces\CreateBusinessWorkspace;
 use App\Support\Tenancy\CurrentTenant;
-use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Database\QueryException;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Crypt;
@@ -871,21 +870,4 @@ final class LoyaltyLedgerWorkflowTest extends TestCase
                 ->count(),
         );
     }
-    public function test_inactive_tenant_member_cannot_access_loyalty_with_stale_active_workspace_membership(): void
-    {
-        [$owner, $tenant, $workspace] = $this->business('Loyalty inactive tenant membership');
-
-        DB::table('tenant_user')
-            ->where('tenant_id', $tenant->getKey())
-            ->where('user_id', $owner->getKey())
-            ->update(['status' => 'inactive']);
-
-        $this->expectException(AuthorizationException::class);
-
-        app(LoyaltyService::class)->dashboard(
-            (int) $workspace->getKey(),
-            $owner,
-        );
-    }
-
 }

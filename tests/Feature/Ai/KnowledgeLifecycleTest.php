@@ -48,15 +48,6 @@ class KnowledgeLifecycleTest extends TestCase
 
         $this->assertSame('ready', $source->status);
         $this->assertSame(1, $source->metadata['chunk_count']);
-        $storedSize = Storage::disk('local')->size($source->storage_path);
-        $this->assertDatabaseHas('tenant_storage_files', [
-            'tenant_id' => $source->tenant_id,
-            'workspace_id' => $source->workspace_id,
-            'source_type' => 'ai_knowledge_source',
-            'source_id' => $source->getKey(),
-            'size_bytes' => $storedSize,
-            'status' => 'stored',
-        ]);
 
         $storedChunk = DB::table('ai_knowledge_chunks')->where('source_id', $source->getKey())->firstOrFail();
         $this->assertStringNotContainsString('signed delivery note', $storedChunk->content);
@@ -77,10 +68,6 @@ class KnowledgeLifecycleTest extends TestCase
             'status' => 'deleted',
         ]);
         $this->assertDatabaseMissing('ai_knowledge_chunks', ['source_id' => $source->getKey()]);
-        $this->assertDatabaseMissing('tenant_storage_files', [
-            'source_type' => 'ai_knowledge_source',
-            'source_id' => $source->getKey(),
-        ]);
         $this->assertSame([], app(KnowledgeRetrievalService::class)->query($owner, 'warehouse receiving procedure'));
     }
 

@@ -1,4 +1,4 @@
-import { Head, Link } from '@inertiajs/react';
+import { Head } from '@inertiajs/react';
 
 import { Button } from '@/components/ui/button';
 import { formatPersianDateTime } from '@/lib/persian-calendar';
@@ -82,11 +82,11 @@ export default function LoyaltyMember({
                             {member.email ?? 'بدون ایمیل'}
                         </p>
                     </div>
-                    <Button asChild type="button" variant="outline">
-                        <Link href={'/workspaces/' + workspace.id + '/loyalty'}>
+                    <a href={'/workspaces/' + workspace.id + '/loyalty'}>
+                        <Button type="button" variant="outline">
                             بازگشت به باشگاه
-                        </Link>
-                    </Button>
+                        </Button>
+                    </a>
                 </header>
 
                 <section className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
@@ -219,7 +219,7 @@ export default function LoyaltyMember({
                     >
                         {ledger.links.map((link, index) =>
                             link.url ? (
-                                <Link
+                                <a
                                     key={index}
                                     href={link.url}
                                     aria-current={

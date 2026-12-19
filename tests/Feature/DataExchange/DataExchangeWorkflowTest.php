@@ -193,50 +193,6 @@ final class DataExchangeWorkflowTest extends TestCase
         app(DataImportService::class)->confirm((int) $workspace->getKey(), $importId, $owner);
     }
 
-    public function test_expired_import_pruning_releases_the_tenant_storage_quota(): void
-    {
-        Storage::fake('local');
-
-        [$owner, $tenant, $workspace] = $this->business('Import storage quota cleanup');
-        $workspaceId = (int) $workspace->getKey();
-        $importId = $this->uploadPartyImport(
-            $owner,
-            $workspaceId,
-            'import-storage-quota-cleanup-0001',
-        );
-
-        $import = DB::table('data_imports')->where('id', $importId)->firstOrFail();
-        $storedSize = Storage::disk('local')->size($import->file_path);
-
-        $this->assertDatabaseHas('tenant_storage_files', [
-            'tenant_id' => $tenant->getKey(),
-            'workspace_id' => $workspaceId,
-            'source_type' => 'data_import',
-            'source_id' => $importId,
-            'size_bytes' => $storedSize,
-            'status' => 'stored',
-        ]);
-
-        DB::table('data_imports')
-            ->where('id', $importId)
-            ->update([
-                'completed_at' => null,
-                'updated_at' => now()->subDays(91),
-            ]);
-
-        $this->assertSame(1, app(DataImportService::class)->pruneExpired());
-        Storage::disk('local')->assertMissing($import->file_path);
-        $this->assertDatabaseMissing('tenant_storage_files', [
-            'source_type' => 'data_import',
-            'source_id' => $importId,
-        ]);
-        $this->assertDatabaseHas('data_imports', [
-            'id' => $importId,
-            'status' => 'expired',
-            'file_path' => null,
-        ]);
-    }
-
     public function test_export_download_expires_and_pruning_removes_only_the_private_export_file(): void
     {
         Storage::fake('local');

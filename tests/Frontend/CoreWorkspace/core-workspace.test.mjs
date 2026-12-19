@@ -543,14 +543,7 @@ await test('workspace member access changes require confirmation and expose muta
 await test('plans page distinguishes enabled entitlements and handles an empty plan catalog', () => {
     const source = compact('resources/js/pages/plans/index.tsx');
     assert.match(source, /plan\.personalFinanceEnabled \?/);
-    assert.match(
-        source,
-        /function businessWorkspaceText\(plan: Plan\): string/,
-    );
-    assert.match(source, /switch \(plan\.businessWorkspaceMode\)/);
-    for (const mode of ['none', 'limited', 'multi']) {
-        assert.ok(source.includes("case '" + mode + "'"));
-    }
+    assert.match(source, /plan\.businessWorkspaceMode === 'none' \?/);
     assert.match(source, /CircleX/);
     assert.match(source, /plans\.length > 0/);
     assert.match(source, /فعلاً پلنی برای نمایش در دسترس نیست/);
@@ -722,21 +715,17 @@ await test('workspace ledger renders event timestamps in the organization timezo
     );
 });
 
-await test('dashboard presents the personal profile and activity sections without replacing live tenancy contracts', () => {
+await test('dashboard presents the immersive control center without replacing live tenancy contracts', () => {
     const dashboard = read(pages.dashboard);
     const styles = read('resources/css/dashboard-experience.css');
-    const profileStyles = read('resources/css/dashboard-profile.css');
     const card = read(
         'resources/js/components/workspaces/core/WorkspaceCard.tsx',
     );
 
     for (const token of [
-        'function PersonalProfileCard',
-        'dashboard-profile-activity-grid',
-        'UserActivityCalendar',
-        'MostActiveWorkspaces',
-        'dashboardInsights',
-        'achievements',
+        'DashboardHero',
+        'dashboard-hero-copy',
+        'dashboard-hero-footer',
         'WorkspaceTenantSwitcher',
         'WorkspaceQuotaNotice',
         'WorkspaceOwnershipRequests',
@@ -750,8 +739,6 @@ await test('dashboard presents the personal profile and activity sections withou
         assert.ok(dashboard.includes(token), 'Dashboard is missing ' + token);
     }
 
-    assert.match(profileStyles, /\.dashboard-profile-activity-grid/);
-    assert.match(profileStyles, /\.dashboard-profile-card/);
     assert.match(styles, /@media \(prefers-reduced-motion: reduce\)/);
     assert.match(styles, /@media \(max-width: 767px\)/);
     assert.ok(card.includes('workspace.canViewFinancialAccounts'));
@@ -763,42 +750,21 @@ await test('dashboard presents the personal profile and activity sections withou
     );
 });
 
-await test('application shell keeps a persistent desktop rail and adaptive mobile dock', async () => {
+await test('application shell uses the responsive top navigation instead of a persistent sidebar', async () => {
     const layout = read('resources/js/layouts/app/app-sidebar-layout.tsx');
     const navigation = read('resources/js/components/app-top-navigation.tsx');
-    const workspaceNavigation = read(
-        'resources/js/components/app-workspace-navigation.tsx',
-    );
-    const mobileNavigation = read(
-        'resources/js/components/app-mobile-navigation.tsx',
-    );
 
     assert.match(layout, /AppShell variant="header"/);
-    assert.ok(layout.includes('<AppWorkspaceNavigation'));
-    assert.ok(layout.includes('collapsed={sidebarCollapsed}'));
-    assert.ok(layout.includes('commandOpen={commandOpen}'));
-    assert.ok(layout.includes('<AppMobileNavigation'));
+    assert.match(layout, /AppTopNavigation breadcrumbs=\{breadcrumbs\}/);
     assert.doesNotMatch(layout, /<AppSidebar\s*\/>|variant="sidebar"/);
-
-    assert.ok(navigation.includes('onCommandOpenChange'));
-    assert.ok(navigation.includes('controlledCommandOpen'));
-    assert.ok(navigation.includes('<Sheet'));
-    assert.ok(navigation.includes('SheetClose'));
-    assert.ok(navigation.includes('/tenant/switch'));
-    assert.ok(navigation.includes('WorkspaceSwitcher'));
-    assert.ok(navigation.includes('UserMenuContent'));
-
-    assert.ok(workspaceNavigation.includes('buildShortcutGroups'));
-    assert.ok(workspaceNavigation.includes('onToggleCollapsed'));
-    assert.match(workspaceNavigation, /function isActive\(href: string\)/);
-    assert.match(
-        workspaceNavigation,
-        /currentUrl === targetPath \|\| currentUrl\.startsWith\(sectionPath\)/,
-    );
-    assert.match(workspaceNavigation, /aria-current=\{/);
-    assert.ok(mobileNavigation.includes('buildShortcutGroups'));
-    assert.ok(mobileNavigation.includes('onOpenCommandCenter'));
+    assert.match(navigation, /aria-label="میانبرهای منتخب"/);
+    assert.match(navigation, /<Sheet\s/);
+    assert.match(navigation, /SheetClose\s+asChild/);
+    assert.match(navigation, /\/tenant\/switch/);
+    assert.match(navigation, /WorkspaceSwitcher/);
+    assert.match(navigation, /UserMenuContent/);
 });
+
 await test('top navigation is a searchable Lenya command center with capability-gated product shortcuts', () => {
     const navigation = read('resources/js/components/app-top-navigation.tsx');
     const styles = read('resources/css/app-navigation.css');
@@ -1000,25 +966,10 @@ await test('dashboard workspace family filters keep the personal entry pinned an
     const dashboard = compact(pages.dashboard);
     const styles = compact('resources/css/dashboard-experience.css');
 
-    assert.doesNotMatch(
-        dashboard,
-        /className="dashboard-workspace-section[^"]*is-dashboard-visible/,
-        'workspace groups must not bypass the viewport reveal state',
-    );
     assert.match(
         dashboard,
-        /className="dashboard-workspace-section[^"]*"[^>]*data-dashboard-reveal/,
+        /className="dashboard-workspace-section[^"]*is-dashboard-visible[^"]*"/,
         'filtered workspace sections must be visible immediately when remounted',
-    );
-    assert.match(
-        dashboard,
-        /new MutationObserver\(scheduleObserveNewItems\)/,
-        'newly mounted groups after filtering must be observed and revealed dynamically',
-    );
-    assert.match(
-        dashboard,
-        /observer\.observe\(item\.element\)/,
-        'new workspace sections must enter the intersection observer',
     );
     assert.match(
         dashboard,
@@ -1033,11 +984,6 @@ await test('dashboard workspace family filters keep the personal entry pinned an
     assert.match(
         dashboard,
         /personal:\s*filteredPersonal\.length\s*>\s*0\s*\|\|\s*!hasActiveWorkspaceFilters/,
-    );
-    assert.match(
-        styles,
-        /\.dashboard-motion-ready \[data-dashboard-reveal\]:not\(\.is-dashboard-visible\)\s*\{\s*opacity:\s*1;/,
-        'unrevealed workspace sections must remain visible before observer activation',
     );
     const visibleGroupCollections = {
         commercial: 'familyWorkspaces.commercial.length',
@@ -1161,13 +1107,4 @@ await test('branch management panel, live capacity and success toast keep their 
         /Inactive branches still count toward the limit/,
     );
     assert.match(entitlements, /Branch::withoutGlobalScopes\(\)/);
-});
-
-await test('dashboard content remains visible if reveal observation does not complete', () => {
-    const styles = compact('resources/css/dashboard-experience.css');
-    assert.doesNotMatch(
-        styles,
-        /\.dashboard-motion-ready \[data-dashboard-reveal\][^{]*\{ opacity: 0/,
-        'Dashboard reveal must never hide page content while waiting for an observer.',
-    );
 });

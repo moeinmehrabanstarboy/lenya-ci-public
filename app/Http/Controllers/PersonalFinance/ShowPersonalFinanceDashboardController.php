@@ -3,10 +3,11 @@
 namespace App\Http\Controllers\PersonalFinance;
 
 use App\Http\Controllers\Controller;
+use App\Models\FinancialAccount;
 use App\Models\LedgerEntry;
+use App\Models\Workspace;
 use App\Services\Financial\BuildFinancialReport;
 use App\Services\Financial\ListWorkspaceBudgets;
-use App\Services\Financial\PersonalFinanceWorkspaceScope;
 use App\Support\Calendar\PersianCalendar;
 use App\Support\Financial\FinancialAccountAuthorization;
 use App\Support\Tenancy\CurrentTenant;
@@ -25,14 +26,12 @@ class ShowPersonalFinanceDashboardController extends Controller
         FinancialAccountAuthorization $authorization,
         BuildFinancialReport $buildReport,
         ListWorkspaceBudgets $listBudgets,
-        PersonalFinanceWorkspaceScope $workspaceScope,
         PersianCalendar $persianCalendar,
     ): Response {
         $tenant = $currentTenant->require();
         $workspace = $tenant->personalWorkspace()->firstOrFail();
 
         $authorization->assertCanManage($workspace, $tenant, $request->user());
-        $scope = $workspaceScope->resolve($tenant, $request->user());
 
         $timezone = $workspace->organization?->timezone ?: (string) config('app.timezone', 'UTC');
         $today = now($timezone);
@@ -54,65 +53,36 @@ class ShowPersonalFinanceDashboardController extends Controller
                     ->on('accounts.id', '=', 'lines.financial_account_id');
             })
             ->where('lines.tenant_id', $tenant->getKey())
-            ->whereIn('lines.workspace_id', $scope['workspaceIds'])
+            ->where('lines.workspace_id', $workspace->getKey())
             ->whereNotNull('lines.financial_account_id')
-            ->selectRaw('COALESCE(accounts.shared_account_id, accounts.id) AS logical_account_id')
+            ->select('accounts.id')
             ->selectRaw("SUM(CASE WHEN lines.side = 'debit' THEN lines.amount ELSE -lines.amount END) AS balance")
-            ->groupByRaw('COALESCE(accounts.shared_account_id, accounts.id)')
-            ->pluck('balance', 'logical_account_id');
+            ->groupBy('accounts.id')
+            ->pluck('balance', 'accounts.id');
 
-        $accountRows = DB::table('financial_accounts')
-            ->where('tenant_id', $tenant->getKey())
-            ->whereIn('workspace_id', $scope['workspaceIds'])
+        $accounts = FinancialAccount::query()
+            ->where('workspace_id', $workspace->getKey())
             ->orderBy('name')
-            ->get([
-                'id',
-                'workspace_id',
-                'shared_account_id',
-                'name',
-                'type',
-                'currency',
-                'is_active',
-            ]);
-
-        $accounts = $accountRows
-            ->groupBy(static fn (object $account): int => (int) ($account->shared_account_id ?? $account->id))
-            ->map(function ($group, int|string $logicalId) use ($balances, $scope, $workspace): array {
-                $root = $group->first(
-                    static fn (object $account): bool => (int) $account->id === (int) $logicalId,
-                ) ?? $group->first();
-                $sourceWorkspaces = $group
-                    ->pluck('workspace_id')
-                    ->map(static fn ($id): int => (int) $id)
-                    ->unique()
-                    ->values()
-                    ->map(fn (int $id): string => $scope['nameById'][$id] ?? 'فضای کاری')
-                    ->all();
-
-                return [
-                    'id' => (int) $logicalId,
-                    'name' => (string) $root->name,
-                    'type' => (string) $root->type,
-                    'currency' => (string) $root->currency,
-                    'isActive' => (bool) $root->is_active,
-                    'balance' => (string) ($balances->get((int) $logicalId) ?? '0.0000'),
-                    'isShared' => $group->count() > 1,
-                    'sourceWorkspaces' => $sourceWorkspaces,
-                ];
-            })
-            ->sortBy('name')
+            ->get(['id', 'name', 'type', 'currency', 'is_active'])
+            ->map(fn (FinancialAccount $account): array => [
+                'id' => $account->getKey(),
+                'name' => $account->name,
+                'type' => $account->type,
+                'currency' => $account->currency,
+                'isActive' => $account->is_active,
+                'balance' => (string) ($balances->get($account->getKey()) ?? '0.0000'),
+            ])
             ->values();
 
         $recentTransactions = LedgerEntry::query()
             ->with([
-                'workspace:id,name',
                 'lines.financialAccount:id,name',
                 'lines.category:id,name',
             ])
-            ->whereIn('workspace_id', $scope['workspaceIds'])
+            ->where('workspace_id', $workspace->getKey())
             ->orderByDesc('occurred_at')
             ->orderByDesc('id')
-            ->limit(8)
+            ->limit(6)
             ->get()
             ->map(fn (LedgerEntry $entry): array => [
                 'id' => $entry->getKey(),
@@ -123,7 +93,6 @@ class ShowPersonalFinanceDashboardController extends Controller
                 'occurredAt' => $entry->occurred_at->toIso8601String(),
                 'categoryName' => $entry->lines->firstWhere('category_id', '!=', null)?->category?->name,
                 'accountName' => $entry->lines->firstWhere('financial_account_id', '!=', null)?->financialAccount?->name,
-                'workspaceName' => $entry->workspace?->name,
             ])
             ->values();
 
@@ -137,7 +106,6 @@ class ShowPersonalFinanceDashboardController extends Controller
                 'id' => $workspace->getKey(),
                 'name' => $workspace->name,
             ],
-            'includedWorkspaces' => $scope['workspaces'],
             'period' => $period,
             'summary' => $report['summary'],
             'accounts' => $accounts,

@@ -32,35 +32,6 @@ class WorkspaceFinancialAccountController extends Controller
         $authorization->assertCanView($workspace, $tenant, $request->user());
         $branchScope = $authorization->branchScope($workspace, $tenant, $request->user());
         $organization = $workspace->organization;
-        $personalWorkspace = $workspace->isBusiness()
-            ? $tenant->personalWorkspace()->first()
-            : null;
-        $personalMembershipRole = $personalWorkspace
-            ? DB::table('workspace_user')
-                ->where('tenant_id', $tenant->getKey())
-                ->where('workspace_id', $personalWorkspace->getKey())
-                ->where('user_id', $request->user()->getKey())
-                ->where('status', 'active')
-                ->value('role')
-            : null;
-        $canManagePersonalAccounts = $personalWorkspace !== null
-            && $personalMembershipRole !== null
-            && $authorization->canManage($personalWorkspace, $tenant, $request->user());
-        $sharedAccounts = $canManagePersonalAccounts
-            ? FinancialAccount::query()
-                ->where('tenant_id', $tenant->getKey())
-                ->where('workspace_id', $personalWorkspace->getKey())
-                ->where('is_active', true)
-                ->orderBy('name')
-                ->get(['id', 'name', 'type', 'currency'])
-                ->map(fn (FinancialAccount $account): array => [
-                    'id' => $account->getKey(),
-                    'name' => $account->name,
-                    'type' => $account->type,
-                    'currency' => $account->currency,
-                ])
-                ->values()
-            : collect();
 
         $balances = DB::table('ledger_lines as lines')
             ->join('ledger_entries as entries', function ($join): void {
@@ -114,7 +85,6 @@ class WorkspaceFinancialAccountController extends Controller
                 ->get([
                     'id',
                     'branch_id',
-                    'shared_account_id',
                     'name',
                     'type',
                     'currency',
@@ -131,14 +101,10 @@ class WorkspaceFinancialAccountController extends Controller
                     'referenceHint' => $account->reference_hint,
                     'branchName' => $account->branch?->name,
                     'branchId' => $account->branch_id,
-                    'sharedAccountId' => $account->shared_account_id,
-                    'isShared' => $account->shared_account_id !== null
-                        && (int) $account->shared_account_id !== (int) $account->getKey(),
                     'isActive' => $account->is_active,
                     'hasTransactions' => $balances->has($account->getKey()),
                     'balance' => DecimalAmount::format($balances->get($account->getKey())),
                 ]),
-            'sharedAccounts' => $sharedAccounts,
             'branches' => Branch::query()
                 ->where('tenant_id', $tenant->getKey())
                 ->where('workspace_id', $workspace->getKey())
@@ -182,7 +148,6 @@ class WorkspaceFinancialAccountController extends Controller
             'institution_name' => ['nullable', 'string', 'max:120'],
             'reference_hint' => ['nullable', 'string', 'max:32'],
             'branch_id' => ['nullable', 'integer', 'min:1'],
-            'shared_account_id' => ['nullable', 'integer', 'min:1'],
         ]);
 
         $updateAccount->execute(
@@ -207,7 +172,6 @@ class WorkspaceFinancialAccountController extends Controller
             'institution_name' => ['nullable', 'string', 'max:120'],
             'reference_hint' => ['nullable', 'string', 'max:32'],
             'branch_id' => ['nullable', 'integer', 'min:1'],
-            'shared_account_id' => ['nullable', 'integer', 'min:1'],
         ]);
 
         $returnTo = $this->reservationReturnUrl($request, $workspace);

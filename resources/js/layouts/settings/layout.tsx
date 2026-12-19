@@ -22,16 +22,6 @@ const sidebarNavItems: NavItem[] = [
         icon: null,
     },
     {
-        title: 'حریم خصوصی و داده‌ها',
-        href: '/settings/privacy',
-        icon: null,
-    },
-    {
-        title: 'بازخورد محصول',
-        href: '/settings/feedback',
-        icon: null,
-    },
-    {
         title: 'ظاهر',
         href: editAppearance(),
         icon: null,

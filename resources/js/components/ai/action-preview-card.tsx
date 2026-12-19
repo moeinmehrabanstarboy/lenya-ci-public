@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import {
     AlertTriangle,
     CheckCircle2,
@@ -8,6 +8,7 @@ import {
 
 import { AiApiError, aiClient } from '@/lib/ai/client';
 import type { AiActionPreview } from '@/lib/ai/types';
+import WorkflowSequenceCard from '@/components/ai/workflow-sequence-card';
 
 type UnknownRecord = Record<string, unknown>;
 
@@ -31,6 +32,7 @@ export default function ActionPreviewCard({
     const [busy, setBusy] = useState(false);
     const [result, setResult] = useState<string | null>(null);
     const [error, setError] = useState<string | null>(null);
+    const [workflowId, setWorkflowId] = useState<string | null>(null);
 
     const risk = (preview.risk ?? '').toLowerCase();
     const knownRisk =
@@ -45,6 +47,25 @@ export default function ActionPreviewCard({
         (typeof preview.id === 'string' || typeof preview.id === 'number') &&
         String(preview.id).trim() !== '' &&
         /^[a-f0-9]{64}$/.test(snapshotHash);
+    useEffect(() => {
+        if (preview.toolKey !== 'workflow.sequence.prepare' || !preview.id) {
+            return;
+        }
+
+        let active = true;
+        void aiClient.getAction<unknown>(String(preview.id))
+            .then((action) => {
+                if (active && responseStatus(action) === 'completed') {
+                    setWorkflowId(String(preview.id));
+                }
+            })
+            .catch(() => undefined);
+
+        return () => {
+            active = false;
+        };
+    }, [preview.id, preview.toolKey]);
+
     const canApprove =
         hasSnapshot &&
         preview.status === 'pending_approval' &&
@@ -86,6 +107,9 @@ export default function ActionPreviewCard({
             }
 
             setResult('عملیات با وضعیت تکمیل‌شده از سرور تأیید شد.');
+            if (preview.toolKey === 'workflow.sequence.prepare') {
+                setWorkflowId(String(preview.id));
+            }
         } catch (reason) {
             setError(
                 reason instanceof AiApiError
@@ -200,6 +224,7 @@ export default function ActionPreviewCard({
                 </>
             )}
 
+            {workflowId ? <WorkflowSequenceCard workflowId={workflowId} /> : null}
             {result ? (
                 <p
                     className="mt-3 text-sm text-emerald-700 dark:text-emerald-300"

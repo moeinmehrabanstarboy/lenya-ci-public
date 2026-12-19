@@ -45,7 +45,6 @@ class WorkspaceAuthorization
         $tenantMembershipExists = DB::table('tenant_user')
             ->where('tenant_id', $tenant->getKey())
             ->where('user_id', $user->getKey())
-            ->where('status', 'active')
             ->exists();
 
         if (! $tenantMembershipExists) {

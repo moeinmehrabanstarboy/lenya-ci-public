@@ -6,7 +6,6 @@ use App\Ai\Knowledge\Models\AiKnowledgeChunk;
 use App\Ai\Knowledge\Models\AiKnowledgeSource;
 use App\Ai\Memory\Models\AiPrivateMemory;
 use App\Ai\Memory\Models\AiWorkspaceMemory;
-use App\Services\Storage\TenantStorageQuotaService;
 use Illuminate\Console\Command;
 use Illuminate\Support\Facades\Storage;
 
@@ -52,12 +51,6 @@ class PruneExpiredAiKnowledge extends Command
                         'deleted_at' => now(),
                         'storage_path' => '',
                     ])->save();
-
-                    app(TenantStorageQuotaService::class)->releaseStoredFile(
-                        (int) $source->tenant_id,
-                        'ai_knowledge_source',
-                        (int) $source->getKey(),
-                    );
 
                     $sourceCount++;
                 }

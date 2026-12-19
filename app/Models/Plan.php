@@ -4,22 +4,10 @@ namespace App\Models;
 
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\HasMany;
-use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Facades\Schema;
 use Illuminate\Validation\ValidationException;
 
 class Plan extends Model
 {
-    private const DEFAULT_STORAGE_QUOTAS = [
-        'personal' => 200 * 1024 * 1024,
-        'start' => 300 * 1024 * 1024,
-        'growth_3' => 500 * 1024 * 1024,
-        'professional' => 1024 * 1024 * 1024,
-        'enterprise' => null,
-        'business' => 300 * 1024 * 1024,
-        'growth' => 500 * 1024 * 1024,
-    ];
-
     protected $fillable = [
         'code',
         'name',
@@ -53,51 +41,21 @@ class Plan extends Model
 
     protected static function booted(): void
     {
-        static::created(function (Plan $plan): void {
-            if (! Schema::hasTable('plan_storage_quotas')
-                || ! array_key_exists($plan->code, self::DEFAULT_STORAGE_QUOTAS)) {
-                return;
-            }
-
-            DB::table('plan_storage_quotas')->insertOrIgnore([
-                'plan_id' => (int) $plan->getKey(),
-                'quota_bytes' => self::DEFAULT_STORAGE_QUOTAS[$plan->code],
-                'created_at' => now(),
-                'updated_at' => now(),
-            ]);
-        });
-
         static::updating(function (Plan $plan): void {
-            $planId = (int) $plan->getKey();
-            $semanticFields = [
+            if (! $plan->isDirty([
                 'code',
                 'name',
                 'tagline',
                 'description',
                 'level',
                 'sort_order',
-            ];
-            $billingFields = [
-                'price_amount',
-                'yearly_price_amount',
-                'price_currency',
-                'billing_interval',
-                'stripe_price_id',
-                'stripe_yearly_price_id',
-                'tax_inclusive',
-            ];
-
-            if ($plan->isDirty($semanticFields)
-                && static::hasCurrentSubscribers($planId)) {
-                throw ValidationException::withMessages([
-                    'plan' => 'مشخصات پلنی که اشتراک فعال دارد قابل تغییر نیست؛ ابتدا اشتراک‌های آن را تعیین تکلیف کنید.',
-                ]);
+            ])) {
+                return;
             }
 
-            if ($plan->isDirty($billingFields)
-                && (static::hasCurrentSubscribers($planId) || static::hasUnresolvedPayments($planId))) {
+            if (static::hasCurrentSubscribers((int) $plan->getKey())) {
                 throw ValidationException::withMessages([
-                    'plan' => 'قیمت و تنظیمات صورتحساب تا پایان اشتراک‌های فعال و تعیین تکلیف پرداخت‌های در جریان قفل است.',
+                    'plan' => 'مشخصات پلنی که اشتراک فعال دارد قابل تغییر نیست؛ ابتدا اشتراک‌های آن را تعیین تکلیف کنید.',
                 ]);
             }
         });
@@ -132,14 +90,6 @@ class Plan extends Model
                 $query->whereNull('ends_at')
                     ->orWhere('ends_at', '>', now());
             })
-            ->exists();
-    }
-
-    private static function hasUnresolvedPayments(int $planId): bool
-    {
-        return Payment::query()
-            ->where('plan_id', $planId)
-            ->whereIn('status', ['pending', 'gateway_unknown', 'refund_pending'])
             ->exists();
     }
 

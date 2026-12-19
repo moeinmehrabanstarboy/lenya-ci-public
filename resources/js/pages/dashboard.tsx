@@ -4,26 +4,21 @@ import {
     Activity,
     Archive,
     ArrowLeft,
-    ArrowUpLeft,
     Building2,
-    CalendarDays,
-    Clock3,
     CircleUserRound,
+    Plus,
     Search,
     ShieldCheck,
+    Sparkles,
     Factory,
     FolderKanban,
     Users,
     Store,
-    Trophy,
     Wallet,
     Workflow,
 } from 'lucide-react';
 
 import '../../css/dashboard-experience.css';
-import '../../css/dashboard-profile.css';
-
-import UserActivityCalendar from '@/components/UserActivityCalendar';
 
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
@@ -32,49 +27,9 @@ import WorkspaceEmptyState from '@/components/workspaces/core/WorkspaceEmptyStat
 import WorkspaceQuotaNotice from '@/components/workspaces/core/WorkspaceQuotaNotice';
 import WorkspaceOwnershipRequests from '@/components/workspaces/core/WorkspaceOwnershipRequests';
 import WorkspaceTenantSwitcher from '@/components/workspaces/core/WorkspaceTenantSwitcher';
-import {
-    buildShortcutGroups,
-    type ShortcutItem,
-} from '@/components/app-top-navigation';
-import type { User } from '@/types/auth';
 import type { Tenancy, WorkspaceSummary } from '@/types';
 
-type DashboardAchievement = {
-    id: number;
-    title: string;
-    description: string;
-    category: string;
-    points: number;
-    completedAt: string | null;
-};
-
-type MostActiveWorkspace = {
-    id: number;
-    name: string;
-    family: string;
-    profileName: string;
-    icon: string;
-    href: string;
-    activityCount: number;
-    activeDays: number;
-    lastActivityAt: string;
-};
-
-type DashboardInsights = {
-    businessWorkspaces: number;
-    recentActivities: number;
-    activeDays: number;
-    completedMissions: number;
-};
-
-type DashboardProps = {
-    tenancy: Tenancy;
-    auth: { user: User };
-    userActivityTimezone?: string;
-    achievements: DashboardAchievement[];
-    mostActiveWorkspaces: MostActiveWorkspace[];
-    dashboardInsights: DashboardInsights;
-};
+type DashboardProps = { tenancy: Tenancy };
 type WorkspaceFilter =
     | 'all'
     | 'commercial'
@@ -146,7 +101,7 @@ function WorkspaceGroup({
 }) {
     return (
         <section
-            className="dashboard-workspace-section space-y-4"
+            className="dashboard-workspace-section is-dashboard-visible space-y-4"
             data-dashboard-reveal
             aria-labelledby={kind + '-workspaces-title'}
         >
@@ -207,7 +162,6 @@ function WorkspaceGroup({
                     {workspaces.map((workspace) => (
                         <div
                             className="dashboard-workspace-card"
-                            data-dashboard-reveal
                             key={workspace.id}
                         >
                             <WorkspaceCard workspace={workspace} />
@@ -219,479 +173,166 @@ function WorkspaceGroup({
     );
 }
 
-function formatProfileDate(
-    value: string | null | undefined,
-    timezone: string,
-): string {
-    if (!value) return '—';
-
-    const date = new Date(value);
-    if (Number.isNaN(date.getTime())) return '—';
-
-    return new Intl.DateTimeFormat('fa-IR', {
-        timeZone: timezone,
-        year: 'numeric',
-        month: 'long',
-        day: 'numeric',
-    }).format(date);
-}
-
-function profileInitials(name: string): string {
-    return (
-        name
-            .trim()
-            .split(/\s+/)
-            .slice(0, 2)
-            .map((part) => part.slice(0, 1))
-            .join('') || 'L'
-    );
-}
-
-function PersonalProfileCard({
-    user,
-    timezone,
-    achievements,
+function DashboardHero({
+    tenancy,
+    canCreate,
+    workspaceCount,
+    businessCount,
+    branchCount,
 }: {
-    user: User;
-    timezone: string;
-    achievements: DashboardAchievement[];
+    tenancy: Tenancy;
+    canCreate: boolean;
+    workspaceCount: number;
+    businessCount: number;
+    branchCount: number;
 }) {
-    const [clock, setClock] = useState(() => new Date());
-    const [selectedAchievementId, setSelectedAchievementId] = useState<
-        number | null
-    >(null);
-
-    useEffect(() => {
-        const interval = window.setInterval(() => setClock(new Date()), 60_000);
-        return () => window.clearInterval(interval);
-    }, []);
-
-    const localTime = new Intl.DateTimeFormat('fa-IR', {
-        timeZone: timezone,
-        hour: '2-digit',
-        minute: '2-digit',
-    }).format(clock);
-    const selectedAchievement = achievements.find(
-        (achievement) => achievement.id === selectedAchievementId,
-    );
+    const activeWorkspace = tenancy.currentWorkspace;
+    const activeTenant = tenancy.currentTenant;
+    const activeContext =
+        activeWorkspace?.name ??
+        activeTenant?.name ??
+        'هنوز فضای فعالی انتخاب نشده است';
+    const currentPlan =
+        tenancy.subscription?.plan.name ?? 'اطلاعات پلن در دسترس نیست';
 
     return (
         <section
-            className="dashboard-profile-card"
-            aria-labelledby="dashboard-profile-title"
+            className="dashboard-hero"
             data-dashboard-reveal
+            aria-labelledby="dashboard-title"
         >
-            <div className="dashboard-profile-heading">
-                <span className="dashboard-profile-kicker">
-                    <CircleUserRound aria-hidden="true" className="size-4" />
-                    پروفایل شخصی
-                </span>
-                <span className="dashboard-period-label">حساب من</span>
-            </div>
-
-            <div className="dashboard-profile-identity">
-                <div className="dashboard-profile-avatar" aria-hidden="true">
-                    {user.avatar ? (
-                        <img src={user.avatar} alt="" loading="lazy" />
-                    ) : (
-                        profileInitials(user.name)
-                    )}
-                </div>
-                <div className="min-w-0">
-                    <h1
-                        id="dashboard-profile-title"
-                        className="dashboard-profile-name"
-                    >
-                        {user.name}
+            <div className="dashboard-hero-grid">
+                <div className="dashboard-hero-copy">
+                    <span className="dashboard-hero-eyebrow">
+                        <Sparkles aria-hidden="true" className="size-3.5" />
+                        مرکز فرمان فضای کاری لنیا
+                    </span>
+                    <p className="dashboard-hero-overline">
+                        YOUR WORKSPACE, IN ONE PLACE
+                    </p>
+                    <h1 id="dashboard-title">
+                        همه‌چیز،
+                        <span>در یک نگاه.</span>
                     </h1>
-                    <p className="dashboard-profile-subtitle">
-                        نمای شخصی شما در اکوسیستم لنیا
+                    <p className="dashboard-hero-description">
+                        از فضای شخصی تا کسب‌وکارها؛ وضعیت حساب، فضاها و شعب را در
+                        یک نمای شفاف ببین و مستقیم سراغ کاری برو که برایت مهم
+                        است.
                     </p>
-                </div>
-            </div>
 
-            <dl className="dashboard-profile-details">
-                <div className="dashboard-profile-detail">
-                    <dt>ایمیل حساب</dt>
-                    <dd>
-                        {user.email_verified_at
-                            ? user.email
-                            : 'ایمیل هنوز تأیید نشده است'}
-                    </dd>
-                </div>
-                <div className="dashboard-profile-detail">
-                    <dt>عضویت از</dt>
-                    <dd>{formatProfileDate(user.created_at, timezone)}</dd>
-                </div>
-                <div className="dashboard-profile-detail">
-                    <dt>زمان محلی</dt>
-                    <dd className="dashboard-profile-time">
-                        <Clock3 aria-hidden="true" className="size-3.5" />
-                        <time dateTime={clock.toISOString()}>{localTime}</time>
-                        <span dir="ltr">{timezone}</span>
-                    </dd>
-                </div>
-            </dl>
-
-            <Link href="/settings/profile" className="dashboard-profile-edit">
-                <CircleUserRound aria-hidden="true" className="size-4" />
-                ویرایش پروفایل
-                <ArrowUpLeft aria-hidden="true" className="size-4" />
-            </Link>
-
-            <div className="dashboard-achievements">
-                <div className="dashboard-achievements-heading">
-                    <h2>دستاوردهای کسب‌شده</h2>
-                    <Link href="/missions">همه مأموریت‌ها</Link>
-                </div>
-
-                {achievements.length > 0 ? (
-                    <>
-                        <div className="dashboard-achievement-grid">
-                            {achievements.map((achievement) => (
-                                <button
-                                    key={achievement.id}
-                                    type="button"
-                                    className="dashboard-achievement"
-                                    title={
-                                        achievement.description ||
-                                        achievement.title
-                                    }
-                                    aria-label={
-                                        'نمایش دستاورد ' + achievement.title
-                                    }
-                                    aria-pressed={
-                                        selectedAchievementId === achievement.id
-                                    }
-                                    onClick={() =>
-                                        setSelectedAchievementId((current) =>
-                                            current === achievement.id
-                                                ? null
-                                                : achievement.id,
-                                        )
-                                    }
-                                >
-                                    <span className="dashboard-achievement-icon">
-                                        <Trophy
-                                            aria-hidden="true"
-                                            className="size-4"
-                                        />
-                                    </span>
-                                    <span className="dashboard-achievement-copy">
-                                        <strong>{achievement.title}</strong>
-                                        <small>
-                                            {achievement.points > 0
-                                                ? achievement.points.toLocaleString(
-                                                      'fa-IR',
-                                                  ) + ' امتیاز'
-                                                : 'تکمیل‌شده'}
-                                        </small>
-                                    </span>
-                                </button>
-                            ))}
-                        </div>
-                        {selectedAchievement && (
-                            <div
-                                className="dashboard-achievement-detail"
-                                aria-live="polite"
+                    <div className="dashboard-hero-actions">
+                        <Button asChild className="dashboard-primary-action">
+                            <Link
+                                href={
+                                    canCreate
+                                        ? '/workspaces/business'
+                                        : '/plans'
+                                }
                             >
-                                <strong>{selectedAchievement.title}</strong>
-                                <p>
-                                    {selectedAchievement.description ||
-                                        'این مأموریت با موفقیت تکمیل شده است.'}
-                                </p>
-                                <span>
-                                    تاریخ تکمیل:{' '}
-                                    {formatProfileDate(
-                                        selectedAchievement.completedAt,
-                                        timezone,
-                                    )}
-                                    {selectedAchievement.points > 0
-                                        ? ' · ' +
-                                          selectedAchievement.points.toLocaleString(
-                                              'fa-IR',
-                                          ) +
-                                          ' امتیاز'
-                                        : ''}
-                                </span>
-                            </div>
-                        )}
-                    </>
-                ) : (
-                    <div className="dashboard-achievements-empty" role="status">
-                        هنوز دستاورد تأییدشده‌ای در حساب شما ثبت نشده است. با
-                        تکمیل مأموریت‌های لنیا، نشان‌های واقعی شما در این بخش
-                        نمایش داده می‌شوند.
-                    </div>
-                )}
-            </div>
-        </section>
-    );
-}
-
-function MostActiveWorkspaces({
-    workspaces,
-    timezone,
-}: {
-    workspaces: MostActiveWorkspace[];
-    timezone: string;
-}) {
-    return (
-        <section
-            className="dashboard-most-active"
-            aria-labelledby="most-active-workspaces-title"
-            data-dashboard-reveal
-        >
-            <div className="dashboard-section-heading">
-                <div>
-                    <span className="dashboard-section-kicker">
-                        <Activity aria-hidden="true" className="size-4" />
-                        تمرکز فعالیت‌ها
-                    </span>
-                    <h2 id="most-active-workspaces-title">
-                        فعال‌ترین فضاهای کسب‌وکار من
-                    </h2>
-                    <p>بر پایه اقدام‌های واقعی و موفق شما در ۳۰ روز گذشته.</p>
-                </div>
-                <span className="dashboard-period-label">۳۰ روز اخیر</span>
-            </div>
-
-            {workspaces.length > 0 ? (
-                <div className="dashboard-active-workspace-grid">
-                    {workspaces.map((workspace) => {
-                        const Icon =
-                            workspace.family === 'industrial'
-                                ? Factory
-                                : workspace.family === 'contracting'
-                                  ? FolderKanban
-                                  : Store;
-
-                        return (
-                            <article
-                                className="dashboard-active-workspace"
-                                key={workspace.id}
-                            >
-                                <div className="dashboard-active-workspace-top">
-                                    <span className="dashboard-active-workspace-icon">
-                                        <Icon
-                                            aria-hidden="true"
-                                            className="size-5"
-                                        />
-                                    </span>
-                                    <div className="dashboard-active-workspace-copy">
-                                        <h3>{workspace.name}</h3>
-                                        <p>{workspace.profileName}</p>
-                                    </div>
-                                </div>
-                                <div className="dashboard-active-workspace-stats">
-                                    <div className="dashboard-active-workspace-stat">
-                                        <span>فعالیت معتبر</span>
-                                        <strong>
-                                            {workspace.activityCount.toLocaleString(
-                                                'fa-IR',
-                                            )}
-                                        </strong>
-                                    </div>
-                                    <div className="dashboard-active-workspace-stat">
-                                        <span>روز فعال</span>
-                                        <strong>
-                                            {workspace.activeDays.toLocaleString(
-                                                'fa-IR',
-                                            )}
-                                        </strong>
-                                    </div>
-                                </div>
-                                <p className="dashboard-active-workspace-last">
-                                    آخرین فعالیت:{' '}
-                                    {formatProfileDate(
-                                        workspace.lastActivityAt,
-                                        timezone,
-                                    )}
-                                </p>
-                                <Link
-                                    href={workspace.href}
-                                    className="dashboard-active-workspace-link"
-                                >
-                                    ورود به فضای کسب‌وکار
-                                    <ArrowLeft
-                                        aria-hidden="true"
-                                        className="size-4"
-                                    />
-                                </Link>
-                            </article>
-                        );
-                    })}
-                </div>
-            ) : (
-                <div className="dashboard-active-workspace-empty" role="status">
-                    <Building2
-                        aria-hidden="true"
-                        className="mx-auto size-7 text-muted-foreground"
-                    />
-                    <strong>هنوز فعالیتی برای رتبه‌بندی ثبت نشده است</strong>
-                    <p>
-                        پس از انجام اقدام‌های معتبر در فضاهای کسب‌وکاری که به آن‌ها
-                        دسترسی دارید، فعال‌ترین فضاها در این قسمت نمایش داده
-                        می‌شوند.
-                    </p>
-                </div>
-            )}
-        </section>
-    );
-}
-
-function DashboardInsights({ insights }: { insights: DashboardInsights }) {
-    return (
-        <section
-            className="space-y-4"
-            aria-labelledby="dashboard-insights-title"
-            data-dashboard-reveal
-        >
-            <div className="dashboard-section-heading">
-                <div>
-                    <span className="dashboard-section-kicker">
-                        <Activity aria-hidden="true" className="size-4" />
-                        نمای عملکرد
-                    </span>
-                    <h2 id="dashboard-insights-title">بینش‌های حساب من</h2>
-                </div>
-                <span className="dashboard-period-label">
-                    فعالیت ۳۰ روز اخیر
-                </span>
-            </div>
-            <div className="grid gap-3 sm:grid-cols-2 2xl:grid-cols-4">
-                <StatCard
-                    title="فضاهای کسب‌وکار مجاز"
-                    value={insights.businessWorkspaces}
-                    caption="فضاهای فعال با دسترسی معتبر"
-                    tone="blue"
-                    icon={<Building2 aria-hidden="true" className="size-5" />}
-                />
-                <StatCard
-                    title="اقدام‌های معتبر"
-                    value={insights.recentActivities}
-                    caption="اقدام‌های ثبت‌شده توسط شما"
-                    tone="mint"
-                    icon={<Activity aria-hidden="true" className="size-5" />}
-                />
-                <StatCard
-                    title="روزهای فعال"
-                    value={insights.activeDays}
-                    caption="روزهای دارای اقدام معتبر"
-                    tone="violet"
-                    icon={
-                        <CalendarDays aria-hidden="true" className="size-5" />
-                    }
-                />
-                <StatCard
-                    title="مأموریت تکمیل‌شده"
-                    value={insights.completedMissions}
-                    caption="تکمیل‌های ثبت‌شده در حساب"
-                    tone="amber"
-                    icon={<Trophy aria-hidden="true" className="size-5" />}
-                />
-            </div>
-        </section>
-    );
-}
-
-function QuickAccess({
-    workspace,
-    canCreateWorkspace,
-}: {
-    workspace: WorkspaceSummary | null;
-    canCreateWorkspace: boolean;
-}) {
-    const groups = buildShortcutGroups(workspace, canCreateWorkspace);
-    const allItems = groups.flatMap((group) => group.items);
-    const globalPaths = [
-        '/dashboard',
-        '/ai',
-        '/missions',
-        '/settings/profile',
-        '/settings/security',
-        '/settings/appearance',
-        '/plans',
-        '/pricing',
-        '/announcements',
-        '/workspaces/business',
-    ];
-    const workspaceItems = allItems.filter(
-        (item) =>
-            !globalPaths.includes(item.href) &&
-            (!item.requiresActiveBranch ||
-                (workspace?.active_branches_count ?? 0) > 0),
-    );
-    const globalPriority = [
-        '/ai',
-        '/missions',
-        '/settings/profile',
-        '/plans',
-        '/workspaces/business',
-    ];
-    const globalItems = globalPriority
-        .map((href) => allItems.find((item) => item.href === href))
-        .filter((item): item is ShortcutItem => item !== undefined);
-    const uniqueItems = [...workspaceItems, ...globalItems].filter(
-        (item, index, collection) =>
-            collection.findIndex(
-                (candidate) => candidate.href === item.href,
-            ) === index,
-    );
-    const items = uniqueItems.slice(0, 9);
-
-    return (
-        <section
-            className="dashboard-quick-access"
-            aria-labelledby="dashboard-quick-access-title"
-            data-dashboard-reveal
-        >
-            <div className="dashboard-section-heading">
-                <div>
-                    <span className="dashboard-section-kicker">
-                        <Workflow aria-hidden="true" className="size-4" />
-                        ابزارهای در دسترس
-                    </span>
-                    <h2 id="dashboard-quick-access-title">دسترسی سریع</h2>
-                    <p>
-                        میانبرها بر اساس مجوزهای فضای کاری فعال انتخاب شده‌اند.
-                    </p>
-                </div>
-            </div>
-            <div className="dashboard-quick-link-grid">
-                {items.map((item) => {
-                    const Icon = item.icon;
-
-                    return (
-                        <Link
-                            className="dashboard-quick-link"
-                            href={item.href}
-                            key={item.href}
+                                <Plus
+                                    aria-hidden="true"
+                                    className="ml-2 size-4"
+                                />
+                                {canCreate
+                                    ? 'ایجاد فضای کسب‌وکار'
+                                    : 'بررسی پلن‌ها'}
+                                <ArrowLeft
+                                    aria-hidden="true"
+                                    className="mr-2 size-4"
+                                />
+                            </Link>
+                        </Button>
+                        <Button
+                            asChild
+                            variant="outline"
+                            className="dashboard-secondary-action"
                         >
-                            <span className="dashboard-quick-link-icon">
-                                <Icon aria-hidden="true" className="size-4" />
+                            <Link href="#workspaces">رفتن به فضاهای من</Link>
+                        </Button>
+                    </div>
+
+                    <div className="dashboard-hero-context" aria-live="polite">
+                        <span
+                            className="dashboard-context-dot"
+                            aria-hidden="true"
+                        />
+                        <span>فضای انتخاب‌شده: {activeContext}</span>
+                    </div>
+                </div>
+
+                <aside
+                    className="dashboard-hero-showcase"
+                    aria-label="خلاصه وضعیت حساب"
+                >
+                    <div className="dashboard-hero-orbit" aria-hidden="true">
+                        <span className="dashboard-hero-orbit-core" />
+                        <span className="dashboard-hero-orbit-node dashboard-hero-orbit-node--top" />
+                        <span className="dashboard-hero-orbit-node dashboard-hero-orbit-node--side" />
+                    </div>
+
+                    <div className="dashboard-overview-card">
+                        <div className="dashboard-overview-head">
+                            <span className="dashboard-overview-label">
+                                نمای کلی حساب
                             </span>
-                            <span className="dashboard-quick-link-copy">
-                                <strong>{item.title}</strong>
-                                <small>{item.description}</small>
+                            <span className="dashboard-overview-status">
+                                <span aria-hidden="true" />
+                                فعال
                             </span>
-                        </Link>
-                    );
-                })}
+                        </div>
+
+                        <div className="dashboard-overview-total">
+                            <strong>
+                                {workspaceCount.toLocaleString('fa-IR')}
+                            </strong>
+                            <span>فضای کاری در دسترس</span>
+                        </div>
+
+                        <div
+                            className="dashboard-overview-metrics"
+                            aria-label="آمار فضاهای کسب‌وکاری و شعب"
+                        >
+                            <div className="dashboard-overview-metric dashboard-overview-metric--business">
+                                <span>کسب‌وکارها</span>
+                                <strong>
+                                    {businessCount.toLocaleString('fa-IR')}
+                                </strong>
+                            </div>
+                            <div className="dashboard-overview-metric dashboard-overview-metric--branches">
+                                <span>مجموع شعب</span>
+                                <strong>
+                                    {branchCount.toLocaleString('fa-IR')}
+                                </strong>
+                            </div>
+                        </div>
+                    </div>
+                </aside>
+            </div>
+
+            <div className="dashboard-hero-footer">
+                <div>
+                    <span>فضای حساب</span>
+                    <strong title={activeTenant?.name ?? 'انتخاب نشده'}>
+                        {activeTenant?.name ?? 'انتخاب نشده'}
+                    </strong>
+                </div>
+                <div>
+                    <span>فضای کاری فعال</span>
+                    <strong title={activeWorkspace?.name ?? 'انتخاب نشده'}>
+                        {activeWorkspace?.name ?? 'انتخاب نشده'}
+                    </strong>
+                </div>
+                <div>
+                    <span>پلن فعلی</span>
+                    <strong title={currentPlan}>{currentPlan}</strong>
+                </div>
             </div>
         </section>
     );
 }
 
 export default function Dashboard() {
-    const {
-        tenancy,
-        userActivityTimezone,
-        auth,
-        achievements,
-        mostActiveWorkspaces,
-        dashboardInsights,
-    } = usePage<DashboardProps>().props;
+    const { tenancy } = usePage<DashboardProps>().props;
     const [workspaceFilter, setWorkspaceFilter] =
         useState<WorkspaceFilter>('all');
     const [workspaceSearch, setWorkspaceSearch] = useState('');
@@ -801,6 +442,10 @@ export default function Dashboard() {
         }),
         [filteredBusiness],
     );
+    const totalBranches = business.reduce(
+        (total, workspace) => total + workspace.branches_count,
+        0,
+    );
     const totalWorkspaceCount = personal.length + business.length;
     const hasActiveWorkspaceFilters =
         workspaceFilter !== 'all' || normalizedWorkspaceSearch.length > 0;
@@ -809,134 +454,60 @@ export default function Dashboard() {
         filteredBusiness.length +
         (workspaceFilter === 'all' ? filteredSharedBusiness.length : 0);
     const canCreate = quota?.canCreate ?? false;
-    const activeWorkspace =
-        tenancy.workspaces.find(
-            (workspace) => workspace.id === tenancy.currentWorkspaceId,
-        ) ?? null;
 
     useEffect(() => {
-        const root = document.querySelector<HTMLElement>(
-            '.dashboard-experience',
+        const elements = Array.from(
+            document.querySelectorAll<HTMLElement>(
+                '[data-dashboard-reveal]:not(.is-dashboard-visible)',
+            ),
         );
         const motionPreference = window.matchMedia(
             '(prefers-reduced-motion: reduce)',
         );
 
         const showAll = () => {
-            root?.querySelectorAll<HTMLElement>(
-                '[data-dashboard-reveal]',
-            ).forEach((element) => {
-                element.classList.add('is-dashboard-visible');
-            });
+            document
+                .querySelectorAll<HTMLElement>('[data-dashboard-reveal]')
+                .forEach((element) => {
+                    element.classList.add('is-dashboard-visible');
+                });
         };
 
-        if (
-            !root ||
-            motionPreference.matches ||
-            !('IntersectionObserver' in window)
-        ) {
+        if (motionPreference.matches || !('IntersectionObserver' in window)) {
             showAll();
             return;
         }
 
-        const tracked = new WeakSet<HTMLElement>();
-        let scheduledFrame = 0;
+        document.documentElement.classList.add('dashboard-motion-ready');
 
         const observer = new IntersectionObserver(
             (entries, currentObserver) => {
                 entries.forEach((entry) => {
                     if (!entry.isIntersecting) return;
+
                     entry.target.classList.add('is-dashboard-visible');
                     currentObserver.unobserve(entry.target);
                 });
             },
             {
-                threshold: 0.08,
-                rootMargin: '0px 0px 420px 0px',
+                threshold: 0.1,
+                rootMargin: '0px 0px -24px 0px',
             },
         );
 
-        const observeNewItems = () => {
-            scheduledFrame = 0;
-            const pending = Array.from(
-                root.querySelectorAll<HTMLElement>(
-                    '[data-dashboard-reveal]:not(.is-dashboard-visible)',
-                ),
-            ).filter((element) => !tracked.has(element));
-
-            if (pending.length === 0) return;
-
-            const rtl = window.getComputedStyle(root).direction === 'rtl';
-            const positioned = pending
-                .map((element) => {
-                    const rect = element.getBoundingClientRect();
-                    return {
-                        element,
-                        top: rect.top + window.scrollY,
-                        left: rect.left + window.scrollX,
-                        right: rect.right + window.scrollX,
-                        height: rect.height,
-                    };
-                })
-                .filter((item) => item.height > 0)
-                .sort((a, b) => a.top - b.top);
-
-            const rows: (typeof positioned)[] = [];
-            for (const item of positioned) {
-                const currentRow = rows[rows.length - 1];
-                const anchor = currentRow?.[0];
-                const tolerance = anchor
-                    ? Math.max(
-                          22,
-                          Math.min(
-                              46,
-                              Math.min(anchor.height, item.height) * 0.28,
-                          ),
-                      )
-                    : 22;
-
-                if (!currentRow || item.top - anchor!.top > tolerance) {
-                    rows.push([item]);
-                } else {
-                    currentRow.push(item);
-                }
-            }
-
-            rows.forEach((row, rowIndex) => {
-                row.sort((a, b) => (rtl ? b.right - a.right : a.left - b.left));
-                row.forEach((item, columnIndex) => {
-                    tracked.add(item.element);
-                    item.element.style.setProperty(
-                        '--dashboard-reveal-delay',
-                        Math.min(rowIndex * 96 + columnIndex * 52, 620) + 'ms',
-                    );
-                    observer.observe(item.element);
-                });
-            });
-        };
-
-        const scheduleObserveNewItems = () => {
-            if (scheduledFrame !== 0) return;
-            scheduledFrame = window.requestAnimationFrame(observeNewItems);
-        };
-
-        document.documentElement.classList.add('dashboard-motion-ready');
-        observeNewItems();
-
-        // Filters, search and pagination can create new cards after the first
-        // render. Observe those nodes too, instead of freezing the initial count.
-        const mutations = new MutationObserver(scheduleObserveNewItems);
-        mutations.observe(root, { childList: true, subtree: true });
+        elements.forEach((element, index) => {
+            element.style.setProperty(
+                '--dashboard-reveal-delay',
+                String((index % 3) * 35) + 'ms',
+            );
+            observer.observe(element);
+        });
 
         const handleMotionChange = (event: MediaQueryListEvent) => {
             if (!event.matches) return;
+
             document.documentElement.classList.remove('dashboard-motion-ready');
             observer.disconnect();
-            mutations.disconnect();
-            if (scheduledFrame !== 0) {
-                window.cancelAnimationFrame(scheduledFrame);
-                scheduledFrame = 0;
-            }
             showAll();
         };
 
@@ -944,10 +515,6 @@ export default function Dashboard() {
 
         return () => {
             observer.disconnect();
-            mutations.disconnect();
-            if (scheduledFrame !== 0) {
-                window.cancelAnimationFrame(scheduledFrame);
-            }
             motionPreference.removeEventListener?.(
                 'change',
                 handleMotionChange,
@@ -1035,39 +602,14 @@ export default function Dashboard() {
                 dir="rtl"
                 className="dashboard-experience space-y-8 p-4 sm:p-6 lg:p-8"
             >
-                <section
-                    className="dashboard-profile-activity-grid"
-                    aria-label="پروفایل شخصی و تقویم فعالیت"
-                >
-                    <PersonalProfileCard
-                        user={auth.user}
-                        timezone={userActivityTimezone ?? 'UTC'}
-                        achievements={achievements ?? []}
-                    />
-                    <UserActivityCalendar
-                        key={tenancy.currentTenant?.id ?? 'none'}
-                        initialTimezone={userActivityTimezone ?? 'UTC'}
-                    />
-                </section>
+                <DashboardHero
+                    tenancy={tenancy}
+                    canCreate={canCreate}
+                    workspaceCount={totalWorkspaceCount}
+                    businessCount={business.length}
+                    branchCount={totalBranches}
+                />
 
-                <MostActiveWorkspaces
-                    workspaces={mostActiveWorkspaces ?? []}
-                    timezone={userActivityTimezone ?? 'UTC'}
-                />
-                <DashboardInsights
-                    insights={
-                        dashboardInsights ?? {
-                            businessWorkspaces: 0,
-                            recentActivities: 0,
-                            activeDays: 0,
-                            completedMissions: 0,
-                        }
-                    }
-                />
-                <QuickAccess
-                    workspace={activeWorkspace}
-                    canCreateWorkspace={canCreate}
-                />
                 <section
                     className="dashboard-account-bar"
                     aria-label="تنظیمات فضای حساب و اشتراک"
@@ -1110,6 +652,50 @@ export default function Dashboard() {
                             <ArrowLeft aria-hidden="true" className="size-4" />
                         </Link>
                     </div>
+                </section>
+
+                <section
+                    aria-label="خلاصه فضاهای کاری"
+                    className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4"
+                    data-dashboard-reveal
+                >
+                    <StatCard
+                        title="فضاهای کاری فعال"
+                        value={totalWorkspaceCount}
+                        caption="فضاهای قابل استفاده در حساب"
+                        tone="blue"
+                        icon={
+                            <Building2 aria-hidden="true" className="size-5" />
+                        }
+                    />
+                    <StatCard
+                        title="فضاهای شخصی"
+                        value={personal.length}
+                        caption="مدیریت امور شخصی"
+                        tone="mint"
+                        icon={
+                            <CircleUserRound
+                                aria-hidden="true"
+                                className="size-5"
+                            />
+                        }
+                    />
+                    <StatCard
+                        title="کسب‌وکارها"
+                        value={business.length}
+                        caption="فضاهای سازمانی"
+                        tone="violet"
+                        icon={<Store aria-hidden="true" className="size-5" />}
+                    />
+                    <StatCard
+                        title="مجموع شعب"
+                        value={totalBranches}
+                        caption="شعب ثبت‌شده در فضاها"
+                        tone="amber"
+                        icon={
+                            <Activity aria-hidden="true" className="size-5" />
+                        }
+                    />
                 </section>
 
                 <WorkspaceQuotaNotice

@@ -9,7 +9,6 @@ use App\Models\Tenant;
 use App\Models\User;
 use App\Models\Workspace;
 use App\Services\Operations\SharedOperationsService;
-use App\Services\Storage\TenantStorageQuotaService;
 use App\Services\Subscriptions\EntitlementService;
 use App\Support\Tenancy\CurrentTenant;
 use App\Support\Workspaces\WorkspacePermission;
@@ -49,7 +48,6 @@ final class DataImportService
         private readonly SpreadsheetWriter $writer,
         private readonly SharedOperationsService $operations,
         private readonly WorkspaceWideAccess $workspaceWideAccess,
-        private readonly TenantStorageQuotaService $storageQuota,
     ) {}
 
     private function context(int $workspaceId, User $actor, bool $write = true): array
@@ -281,12 +279,6 @@ final class DataImportService
                     continue;
                 }
 
-                $this->storageQuota->releaseStoredFile(
-                    (int) $claimed->tenant_id,
-                    'data_import',
-                    (int) $claimed->id,
-                );
-
                 $this->audit(
                     (int) $claimed->tenant_id,
                     (int) $claimed->workspace_id,
@@ -383,34 +375,14 @@ final class DataImportService
         $disk = 'local';
         $directory = 'data-exchange/'.$tenant->getKey().'/'.$workspace->getKey().'/imports';
         $fileName = bin2hex(random_bytes(16)).'.'.$format;
-        $expectedPath = $directory.'/'.$fileName;
-        $fileSize = (int) $file->getSize();
-        $reservationId = $this->storageQuota->reserve(
-            (int) $tenant->getKey(),
-            (int) $workspace->getKey(),
-            (int) $actor->getKey(),
-            $disk,
-            $expectedPath,
-            $fileSize,
-        );
+        $storedPath = Storage::disk($disk)->putFileAs($directory, $file, $fileName);
 
-        try {
-            $storedPath = Storage::disk($disk)->putFileAs($directory, $file, $fileName);
-            if (! is_string($storedPath) || $storedPath !== $expectedPath) {
-                throw ValidationException::withMessages(['file' => 'ذخیره امن فایل ناموفق بود.']);
-            }
-
-            $storedSize = (int) Storage::disk($disk)->size($storedPath);
-            if ($storedSize < 1 || $storedSize !== $fileSize) {
-                throw ValidationException::withMessages(['file' => 'اندازه فایل ذخیره‌شده قابل تأیید نیست.']);
-            }
-        } catch (Throwable $exception) {
-            $this->storageQuota->releaseReservation($reservationId);
-            throw $exception;
+        if (! is_string($storedPath)) {
+            throw ValidationException::withMessages(['file' => 'ذخیره امن فایل ناموفق بود.']);
         }
 
         try {
-            $result = DB::transaction(function () use ($tenant, $workspace, $adapter, $format, $disk, $storedPath, $storedSize, $file, $hash, $idempotencyKey, $resourceKey, $actor, $reservationId): array {
+            $result = DB::transaction(function () use ($tenant, $workspace, $adapter, $format, $disk, $storedPath, $file, $hash, $idempotencyKey, $resourceKey, $actor): array {
                 // Lock the workspace row so concurrent uploads cannot both pass
                 // the same-file and idempotency checks before inserting.
                 $workspaceLock = DB::table('workspaces')
@@ -472,13 +444,6 @@ final class DataImportService
                     'updated_at' => now(),
                 ]);
 
-                $this->storageQuota->commitReservation(
-                    $reservationId,
-                    'data_import',
-                    $id,
-                    $storedSize,
-                );
-
                 $this->audit($tenant->getKey(), $workspace->getKey(), $actor->getKey(), 'data.import.uploaded', $id, [
                     'resource_key' => $resourceKey,
                     'format' => $format,
@@ -491,13 +456,11 @@ final class DataImportService
 
             if (! $result['created']) {
                 Storage::disk($disk)->delete($storedPath);
-                $this->storageQuota->releaseReservation($reservationId);
             }
 
             return (int) $result['id'];
         } catch (QueryException $exception) {
             Storage::disk($disk)->delete($storedPath);
-            $this->storageQuota->releaseReservation($reservationId);
 
             // Do not depend on database-specific unique-index error text.
             // If another transaction won the same idempotency key, return its row.
@@ -521,7 +484,6 @@ final class DataImportService
             throw $exception;
         } catch (Throwable $exception) {
             Storage::disk($disk)->delete($storedPath);
-            $this->storageQuota->releaseReservation($reservationId);
             throw $exception;
         }
     }

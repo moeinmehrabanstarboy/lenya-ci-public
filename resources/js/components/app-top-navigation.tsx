@@ -12,30 +12,23 @@ import {
     ClipboardList,
     Command,
     CreditCard,
-    Database,
     Factory,
     FileText,
-    Flame,
     FolderKanban,
     Gamepad2,
     GitBranch,
-    KeyRound,
     LayoutDashboard,
-    MessageSquare,
-    Monitor,
     Package,
     PieChart,
     Plus,
     Repeat,
     Search,
     Settings,
-    ShieldCheck,
     ShoppingBag,
     ShoppingCart,
     Store,
     Target,
     Utensils,
-    UserRound,
     Users,
     Wallet,
     Zap,
@@ -46,7 +39,6 @@ import { useEffect, useMemo, useState, type MouseEvent } from 'react';
 import '../../css/app-navigation.css';
 
 import AppLogo from '@/components/app-logo';
-import { NotificationCenter } from '@/components/notification-center';
 import { Breadcrumbs } from '@/components/breadcrumbs';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -74,7 +66,7 @@ import WorkspaceBranchSetupDialog from '@/components/workspaces/core/WorkspaceBr
 import { useCurrentUrl } from '@/hooks/use-current-url';
 import type { BreadcrumbItem, Tenancy, User, WorkspaceSummary } from '@/types';
 
-export type ShortcutItem = {
+type ShortcutItem = {
     title: string;
     description: string;
     href: string;
@@ -83,18 +75,14 @@ export type ShortcutItem = {
     requiresActiveBranch?: boolean;
 };
 
-export type ShortcutGroup = {
+type ShortcutGroup = {
     id: string;
     title: string;
     description: string;
     items: ShortcutItem[];
 };
 
-type Props = {
-    breadcrumbs?: BreadcrumbItem[];
-    commandOpen?: boolean;
-    onCommandOpenChange?: (open: boolean) => void;
-};
+type Props = { breadcrumbs?: BreadcrumbItem[] };
 
 function shortcut(
     title: string,
@@ -106,7 +94,7 @@ function shortcut(
     return { title, description, href, icon, keywords };
 }
 
-export function buildShortcutGroups(
+function buildShortcutGroups(
     workspace: WorkspaceSummary | null,
     canCreateWorkspace: boolean,
 ): ShortcutGroup[] {
@@ -122,13 +110,6 @@ export function buildShortcutGroups(
                     '/dashboard',
                     LayoutDashboard,
                     'خانه نمای اصلی',
-                ),
-                shortcut(
-                    'دستیار هوشمند',
-                    'گفت‌وگو، تحلیل و اجرای کارهای هوشمند لنیا',
-                    '/ai',
-                    Flame,
-                    'هوش مصنوعی شعله دستیار',
                 ),
                 ...(canCreateWorkspace
                     ? [
@@ -148,68 +129,15 @@ export function buildShortcutGroups(
                     CreditCard,
                     'اشتراک تعرفه پرداخت',
                 ),
-                shortcut(
-                    'مقایسه پلن‌ها',
-                    'مقایسه امکانات، ظرفیت‌ها و قیمت اشتراک‌ها',
-                    '/pricing',
-                    PieChart,
-                    'قیمت تعرفه مقایسه اشتراک',
-                ),
-                shortcut(
-                    'اعلانات',
-                    'اطلاعیه‌ها و پیام‌های مهم حساب',
-                    '/announcements',
-                    FileText,
-                    'اعلان خبر پیام',
-                ),
-                shortcut(
-                    'ماموریت‌ها و پاداش‌ها',
-                    'ماموریت‌های فعال و پیشرفت امتیازها',
-                    '/missions',
-                    Target,
-                    'ماموریت جایزه امتیاز',
-                ),
             ],
         },
     ];
-
-    groups.push({
-        id: 'account',
-        title: 'حساب کاربری',
-        description: 'مدیریت پروفایل، امنیت و ظاهر برنامه',
-        items: [
-            shortcut(
-                'پروفایل من',
-                'ویرایش مشخصات و اطلاعات حساب',
-                '/settings/profile',
-                UserRound,
-            ),
-            shortcut(
-                'امنیت حساب',
-                'رمز عبور، نشست‌ها و روش‌های ورود',
-                '/settings/security',
-                ShieldCheck,
-            ),
-            shortcut(
-                'ظاهر برنامه',
-                'تنظیمات نمایش و پوسته لنیا',
-                '/settings/appearance',
-                Monitor,
-            ),
-        ],
-    });
 
     if (!workspace || workspace.isArchived) {
         return groups;
     }
 
     const workspaceBase = '/workspaces/' + workspace.id;
-    const branchBase = workspace.defaultBranchId
-        ? workspaceBase + '/branches/' + workspace.defaultBranchId
-        : null;
-    const branchManagementBase = workspace.defaultBranchId
-        ? '/branches/' + workspace.defaultBranchId
-        : null;
 
     if (workspace.type === 'personal') {
         if (workspace.canViewFinancialAccounts) {
@@ -328,44 +256,6 @@ export function buildShortcutGroups(
             });
         }
 
-        if (workspace.canUseWorkspaceWideOperations) {
-            groups.push({
-                id: 'integrations',
-                title: 'یکپارچه‌سازی‌ها',
-                description: 'تبادل امن داده و ارتباط با مخاطبان',
-                items: [
-                    shortcut(
-                        'توکن‌های API',
-                        'مدیریت دسترسی برنامه‌ها و اتصال‌های خارجی',
-                        workspaceBase + '/api-tokens',
-                        KeyRound,
-                        'API token کلید اتصال',
-                    ),
-                    shortcut(
-                        'وب‌هوک‌ها',
-                        'مدیریت رویدادها و تحویل‌های خودکار',
-                        workspaceBase + '/webhooks',
-                        Zap,
-                        'Webhook رویداد اتصال خودکار',
-                    ),
-                    shortcut(
-                        'تبادل داده‌ها',
-                        'ورود و خروج کنترل‌شده اطلاعات فضای کاری',
-                        workspaceBase + '/data-exchange',
-                        Database,
-                        'درون‌ریزی برون‌ریزی فایل اکسل CSV',
-                    ),
-                    shortcut(
-                        'سامانه پیامک',
-                        'مدیریت پیامک‌ها، قالب‌ها و رضایت مخاطبان',
-                        workspaceBase + '/sms',
-                        MessageSquare,
-                        'پیامک ارسال پیام رسانی',
-                    ),
-                ],
-            });
-        }
-
         if (workspace.canAccessStore) {
             groups.push({
                 id: 'store',
@@ -426,22 +316,6 @@ export function buildShortcutGroups(
                         workspaceBase + '/store-catalog',
                         ClipboardList,
                     ),
-                    shortcut(
-                        'پرداخت خریدها',
-                        'ثبت و پیگیری پرداخت سفارش‌های خرید',
-                        workspaceBase + '/store/purchase-payments',
-                        CreditCard,
-                    ),
-                    ...(workspace.canViewReports
-                        ? [
-                              shortcut(
-                                  'گزارش‌های فروشگاه',
-                                  'گزارش‌های تحلیلی فروش و موجودی',
-                                  workspaceBase + '/store/reports',
-                                  BarChart3,
-                              ),
-                          ]
-                        : []),
                 ],
             });
         }
@@ -535,12 +409,6 @@ export function buildShortcutGroups(
                     Building2,
                 ),
                 shortcut(
-                    'حافظه مالیاتی',
-                    'مشاهده حافظه و وضعیت ثبت صورتحساب‌ها',
-                    workspaceBase + '/tax-invoices/fiscal-memories',
-                    FileText,
-                ),
-                shortcut(
                     'پرداختنی‌ها',
                     'تعهدات، بدهی‌ها و پرداخت به طرف حساب‌ها',
                     workspaceBase + '/financial-payables',
@@ -593,83 +461,6 @@ export function buildShortcutGroups(
 
         const businessType = workspace.organization?.business_type;
 
-        if (workspace.canReadLoyalty) {
-            groups.push({
-                id: 'loyalty',
-                title: 'باشگاه مشتریان',
-                description: 'وفادارسازی مشتریان، امتیازها و پاداش‌ها',
-                items: [
-                    shortcut(
-                        'مرکز باشگاه مشتریان',
-                        'مدیریت برنامه وفاداری، اعضا، سطوح و کمپین‌ها',
-                        workspaceBase + '/loyalty',
-                        Users,
-                    ),
-                ],
-            });
-        }
-
-        if (workspace.canReadPayroll) {
-            const payrollItems = [
-                shortcut(
-                    'مرکز حقوق و دستمزد',
-                    'پرسنل، قراردادها و چرخه حقوق',
-                    workspaceBase + '/payroll',
-                    Wallet,
-                ),
-                shortcut(
-                    'اجزای حقوق',
-                    'اقلام پایه، مزایا و کسورات حقوق',
-                    workspaceBase + '/payroll/components',
-                    ClipboardList,
-                ),
-                shortcut(
-                    'کارکرد پرسنل',
-                    'ورود و مرور کارکرد و حضور پرسنل',
-                    workspaceBase + '/payroll/time-entries',
-                    CalendarDays,
-                ),
-            ];
-
-            if (workspace.canViewPayrollCompensation) {
-                payrollItems.push(
-                    shortcut(
-                        'گزارش حقوق',
-                        'گزارش محاسبات و مبالغ حقوق',
-                        workspaceBase + '/payroll/reports',
-                        BarChart3,
-                    ),
-                    shortcut(
-                        'اصلاحات حقوق',
-                        'بازبینی اصلاحات و تعدیلات حقوق',
-                        workspaceBase + '/payroll/corrections',
-                        Activity,
-                    ),
-                );
-            }
-
-            if (
-                workspace.canManagePayroll &&
-                workspace.canViewPayrollCompensation
-            ) {
-                payrollItems.push(
-                    shortcut(
-                        'بازنگری قراردادها',
-                        'سوابق و تغییرات قراردادهای پرسنل',
-                        workspaceBase + '/payroll/contract-revisions',
-                        FileText,
-                    ),
-                );
-            }
-
-            groups.push({
-                id: 'payroll',
-                title: 'حقوق و دستمزد',
-                description: 'پرونده پرسنل، قرارداد، کارکرد و پرداخت',
-                items: payrollItems,
-            });
-        }
-
         if (
             workspace.canReadRestaurant &&
             (businessType === 'restaurant' || businessType === 'cafe')
@@ -686,57 +477,11 @@ export function buildShortcutGroups(
                         workspaceBase + '/restaurant',
                         Utensils,
                     ),
-                    ...(branchBase
-                        ? [
-                              shortcut(
-                                  'منوی غذا و نوشیدنی',
-                                  'مدیریت دسته‌ها و آیتم‌های منو',
-                                  branchBase + '/restaurant/menu',
-                                  ClipboardList,
-                              ),
-                              shortcut(
-                                  'سالن و میزها',
-                                  'نمای سالن، میزها و وضعیت سرویس',
-                                  branchBase + '/restaurant/floor',
-                                  Utensils,
-                              ),
-                              shortcut(
-                                  'صندوق و صورتحساب',
-                                  'صورتحساب میزها و تسویه سفارش‌ها',
-                                  branchBase + '/restaurant/billing',
-                                  CreditCard,
-                              ),
-                              shortcut(
-                                  'صف آشپزخانه',
-                                  'سفارش‌های در حال آماده‌سازی',
-                                  branchBase + '/restaurant/kitchen/queue',
-                                  Activity,
-                              ),
-                              shortcut(
-                                  'سفارش‌های رستوران',
-                                  'پیگیری سفارش‌های ثبت‌شده',
-                                  branchBase + '/restaurant/orders',
-                                  ShoppingBag,
-                              ),
-                              shortcut(
-                                  'رزرو میز',
-                                  'مدیریت رزروها و درخواست‌های مشتریان',
-                                  branchBase + '/restaurant/reservations',
-                                  CalendarDays,
-                              ),
-                              shortcut(
-                                  'گزارش‌های رستوران',
-                                  'عملکرد فروش و عملیات رستوران',
-                                  branchBase + '/restaurant/reports',
-                                  BarChart3,
-                              ),
-                          ]
-                        : []),
                 ],
             });
         }
 
-        if (workspace.canReadGaming && businessType === 'gaming_center') {
+        if (businessType === 'gaming_center') {
             groups.push({
                 id: 'gaming',
                 title: 'مدیریت گیم‌سنتر',
@@ -748,54 +493,11 @@ export function buildShortcutGroups(
                         workspaceBase + '/gaming',
                         Gamepad2,
                     ),
-                    ...(branchBase
-                        ? [
-                              shortcut(
-                                  'نشست‌های بازی',
-                                  'مدیریت نشست‌های فعال و پایان‌یافته',
-                                  branchBase + '/gaming/sessions',
-                                  Gamepad2,
-                              ),
-                              shortcut(
-                                  'ایستگاه‌ها',
-                                  'وضعیت و مدیریت ایستگاه‌های بازی',
-                                  branchBase + '/gaming/stations',
-                                  Boxes,
-                              ),
-                              shortcut(
-                                  'تعرفه‌ها',
-                                  'تنظیم تعرفه و بسته‌های زمانی',
-                                  branchBase + '/gaming/tariffs',
-                                  CreditCard,
-                              ),
-                              shortcut(
-                                  'رزروها',
-                                  'مدیریت رزرو ایستگاه‌ها',
-                                  branchBase + '/gaming/reservations',
-                                  CalendarDays,
-                              ),
-                              shortcut(
-                                  'صف انتظار',
-                                  'مدیریت مشتریان در صف',
-                                  branchBase + '/gaming/waitlist',
-                                  Users,
-                              ),
-                              shortcut(
-                                  'گزارش‌های گیم‌سنتر',
-                                  'تحلیل نشست‌ها و عملکرد ایستگاه‌ها',
-                                  branchBase + '/gaming/reports',
-                                  BarChart3,
-                              ),
-                          ]
-                        : []),
                 ],
             });
         }
 
-        if (
-            workspace.canReadHospitality &&
-            (businessType === 'hotel' || businessType === 'guest_house')
-        ) {
+        if (businessType === 'hotel' || businessType === 'guest_house') {
             groups.push({
                 id: 'hospitality',
                 title: 'مدیریت اقامتگاه',
@@ -807,77 +509,6 @@ export function buildShortcutGroups(
                         workspaceBase + '/hospitality',
                         BedDouble,
                     ),
-                    ...(branchBase
-                        ? [
-                              shortcut(
-                                  'ظرفیت و دسترس‌پذیری',
-                                  'بررسی اتاق‌های آزاد و ظرفیت',
-                                  branchBase + '/hospitality/availability',
-                                  CalendarDays,
-                              ),
-                              shortcut(
-                                  'تقویم ظرفیت',
-                                  'نمای تقویمی رزرو و ظرفیت',
-                                  branchBase +
-                                      '/hospitality/availability/calendar',
-                                  CalendarDays,
-                              ),
-                              shortcut(
-                                  'رزروها',
-                                  'مدیریت رزروهای اقامتگاه',
-                                  branchBase + '/hospitality/reservations',
-                                  ClipboardList,
-                              ),
-                              shortcut(
-                                  'ثبت رزرو جدید',
-                                  'ایجاد رزرو برای مهمان',
-                                  branchBase + '/hospitality/reservations/new',
-                                  Plus,
-                              ),
-                              shortcut(
-                                  'اتاق‌ها',
-                                  'فهرست و وضعیت اتاق‌ها',
-                                  branchBase + '/hospitality/rooms',
-                                  BedDouble,
-                              ),
-                              shortcut(
-                                  'انواع اتاق',
-                                  'مدیریت دسته‌بندی اتاق‌ها',
-                                  branchBase + '/hospitality/room-types',
-                                  Boxes,
-                              ),
-                              shortcut(
-                                  'نرخ‌ها',
-                                  'مدیریت نرخ‌های اقامت',
-                                  branchBase + '/hospitality/rates',
-                                  CreditCard,
-                              ),
-                              shortcut(
-                                  'ورود مهمان',
-                                  'فرایند پذیرش و ورود مهمان',
-                                  branchBase + '/hospitality/check-in',
-                                  Users,
-                              ),
-                              shortcut(
-                                  'صندوق و پرونده مهمان',
-                                  'صورتحساب و خدمات مهمان',
-                                  branchBase + '/hospitality/folio',
-                                  FileText,
-                              ),
-                              shortcut(
-                                  'خانه‌داری',
-                                  'کارها و وضعیت آماده‌سازی اتاق‌ها',
-                                  branchBase + '/hospitality/housekeeping',
-                                  ClipboardList,
-                              ),
-                              shortcut(
-                                  'گزارش‌های اقامتگاه',
-                                  'تحلیل رزرو، اشغال و درآمد',
-                                  branchBase + '/hospitality/reports',
-                                  BarChart3,
-                              ),
-                          ]
-                        : []),
                 ],
             });
         }
@@ -919,28 +550,6 @@ export function buildShortcutGroups(
                     'اعضای فضا، دعوت‌ها و نقش‌ها',
                     workspaceBase + '/members',
                     Users,
-                ),
-            );
-
-            if (branchManagementBase) {
-                administration.push(
-                    shortcut(
-                        'اعضای شعبه',
-                        'مدیریت کارمندان و دسترسی همان شعبه',
-                        branchManagementBase + '/members',
-                        Users,
-                    ),
-                );
-            }
-        }
-
-        if (workspace.canReadOperations && branchManagementBase) {
-            administration.push(
-                shortcut(
-                    'انتقال بین شعب',
-                    'مشاهده و پیگیری انتقال کالا میان شعب',
-                    branchManagementBase + '/transfers',
-                    Boxes,
                 ),
             );
         }
@@ -985,19 +594,13 @@ export function buildShortcutGroups(
         }));
 }
 
-export function AppTopNavigation({
-    breadcrumbs = [],
-    commandOpen: controlledCommandOpen,
-    onCommandOpenChange,
-}: Props) {
+export function AppTopNavigation({ breadcrumbs = [] }: Props) {
     const { tenancy, auth } = usePage<{
         tenancy: Tenancy;
         auth: { user: User | null };
     }>().props;
     const { isCurrentUrl } = useCurrentUrl();
-    const [localCommandOpen, setLocalCommandOpen] = useState(false);
-    const commandOpen = controlledCommandOpen ?? localCommandOpen;
-    const setCommandOpen = onCommandOpenChange ?? setLocalCommandOpen;
+    const [commandOpen, setCommandOpen] = useState(false);
     const [branchGuideOpen, setBranchGuideOpen] = useState(false);
     const [search, setSearch] = useState('');
     const currentTenant = tenancy.currentTenant;
@@ -1041,6 +644,11 @@ export function AppTopNavigation({
         (total, group) => total + group.items.length,
         0,
     );
+    const featuredShortcuts = shortcutGroups
+        .filter((group) => group.id !== 'core')
+        .map((group) => group.items[0])
+        .filter((item): item is ShortcutItem => Boolean(item))
+        .slice(0, 3);
 
     useEffect(() => {
         const handleShortcut = (event: KeyboardEvent) => {
@@ -1096,6 +704,55 @@ export function AppTopNavigation({
                     <AppLogo />
                 </Link>
 
+                <nav
+                    aria-label="میانبرهای منتخب"
+                    className="lenya-app-nav-links hidden min-w-0 flex-1 items-center gap-1 xl:flex"
+                >
+                    <Link
+                        href="/dashboard"
+                        prefetch
+                        aria-current={
+                            isCurrentUrl('/dashboard') ? 'page' : undefined
+                        }
+                        className={
+                            'lenya-app-nav-link ' +
+                            (isCurrentUrl('/dashboard') ? 'is-active' : '')
+                        }
+                    >
+                        <LayoutDashboard className="size-4" />
+                        داشبورد
+                    </Link>
+                    {featuredShortcuts.map((item) => {
+                        const Icon = item.icon;
+                        const active = isCurrentUrl(item.href);
+
+                        return (
+                            <Link
+                                key={item.href}
+                                href={item.href}
+                                prefetch={
+                                    !item.requiresActiveBranch ||
+                                    (activeWorkspace?.active_branches_count ??
+                                        0) > 0
+                                }
+                                onClick={(event) =>
+                                    handleShortcutClick(event, item)
+                                }
+                                aria-current={active ? 'page' : undefined}
+                                className={
+                                    'lenya-app-nav-link ' +
+                                    (active ? 'is-active' : '')
+                                }
+                            >
+                                <Icon className="size-4" />
+                                <span className="max-w-28 truncate">
+                                    {item.title}
+                                </span>
+                            </Link>
+                        );
+                    })}
+                </nav>
+
                 <div className="mr-auto flex min-w-0 shrink-0 items-center gap-2 sm:gap-3">
                     <Button
                         type="button"
@@ -1104,7 +761,7 @@ export function AppTopNavigation({
                         aria-haspopup="dialog"
                         aria-expanded={commandOpen}
                         aria-label="جست‌وجو و باز کردن میانبرهای لنیا"
-                        className="lenya-command-trigger hidden h-11 gap-2 rounded-xl px-3 xl:inline-flex"
+                        className="lenya-command-trigger h-11 gap-2 rounded-xl px-3"
                     >
                         <Search className="size-4" />
                         <span className="hidden text-sm font-semibold sm:inline">
@@ -1114,8 +771,6 @@ export function AppTopNavigation({
                             <Command className="size-3" /> K
                         </kbd>
                     </Button>
-
-                    <NotificationCenter />
 
                     {currentTenant && (
                         <DropdownMenu>

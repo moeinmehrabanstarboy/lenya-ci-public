@@ -293,7 +293,6 @@ export default function TaxInvoiceSubmissionHistoryPage() {
                                 item.id +
                                 '/internal-snapshot'
                             }
-                            download
                             className="inline-flex rounded-md border px-3 py-2 text-sm hover:bg-muted"
                         >
                             دریافت Snapshot داخلی JSON
