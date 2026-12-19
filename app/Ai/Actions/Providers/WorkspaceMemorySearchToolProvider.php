@@ -188,6 +188,15 @@ final class WorkspaceMemorySearchToolProvider implements ExecutableAiToolProvide
         ];
     }
 
+    /** @param array<string, mixed> $arguments
+     * @param array<string, mixed> $trustedContext
+     * @return array<string, mixed>
+     */
+    public function execute(string $toolKey, array $arguments, array $trustedContext): array
+    {
+        throw new AuthorizationException('Workspace memory search is read-only.');
+    }
+
     /** @param array<string, mixed> $trustedContext
      * @return array{0: User, 1: Tenant, 2: Workspace}|null
      */
