@@ -5576,3 +5576,28 @@ All validation below ran against feature HEAD `41df52134434a293a272a589d7be479c1
 - Current CI before the documentation/prompt follow-on has not yet been reviewed on the newest test head. Exact-head test/MySQL/security/browser results must be inspected after the final commits; no successful test claim is made here. Local PHP/PHPUnit was not run in this GitHub editing session.
 - Next: inspect the latest test and MySQL workflow results, fix any failure on the feature branch, then continue with remaining Payroll reports and other Finance/Projects/Store/Growth/Admin/page gaps. Keep payroll calculations, approvals, corrections, posting, disbursement, and contract lifecycle writes human/reviewer-controlled.
 - Branch safety: keep `main` and `development` untouched; do not merge PR #166 or reconcile branch divergence automatically.
+
+
+## Flame continuation — Fix SQLite Payroll reader regressions — 2026-12-19
+
+- Start-of-fix feature head: `64f03823462db6fa8c126d78d0047cd60469220a`. Latest feature head after fixes: `e7d2d53470a436e73b50012ae82f683600606823`.
+- Exact SQLite CI run `50417022855` on commit `9bc277bb6bef97a575c82dbfd31a362636494e57` ran 1,379 tests / 13,002 assertions, 13 skipped, with 1 error and 3 failures:
+  1. `PayrollActionToolProvider` referenced the DB facade without importing it (`Class App\\Ai\\Actions\\Providers\\DB not found`, around line 431).
+  2. `PayrollActionToolProviderTest::test_employee_reads_are_limited_to_the_payroll_reader_branch_scope` and `PayrollTimeEntrySummaryReadToolTest::test_payroll_run_amounts_are_returned_only_with_compensation_permission_and_branch_scope` both assumed that CreateBusinessWorkspace seeded a main branch. The fixture does not guarantee one; those tests now create their own explicit branches using `CreateBranch`.
+  3. `PromptComposerVerticalGuidanceTest` still asserted the former wording for Payroll access; it now matches the complete employee/contract/payslip/run branch-scope statement.
+- Fix commits on the same feature branch:
+  - `b96556d78e5151e35cbccbf2efeb64279dec19dc` — import `Illuminate\\Support\\Facades\\DB`.
+  - `8a33f90da03e196153495c1ec192fd8e314c6ac3` — explicitly create primary and secondary branches in the employee scope fixture.
+  - `d8480339b0f74daa56a16a9d4990aad3204a07b0` — explicitly create the run-reader test branch and use its model key in scope/membership fields.
+  - `e7d2d53470a436e73b50012ae82f683600606823` — align the prompt unit assertion.
+- Updated source/test files in this fix tranche:
+  - `app/Ai/Actions/Providers/PayrollActionToolProvider.php`
+  - `tests/Feature/Ai/Actions/PayrollActionToolProviderTest.php`
+  - `tests/Feature/Ai/Actions/PayrollTimeEntrySummaryReadToolTest.php`
+  - `tests/Unit/Ai/Core/Orchestration/PromptComposerVerticalGuidanceTest.php`
+- The earlier MySQL 8.4 run `50417022799` completed migration execution successfully, but its full Laravel suite was still running when later commits superseded it; no MySQL suite pass is claimed.
+- New exact-head CI for `e7d2d53470a436e73b50012ae82f683600606823`: tests run `50417581394` pending; MySQL run `50417581412` pending; Security Audit run `50417581387` queued. Browser run `50417564141` is in progress on the earlier code-only commit `b96556d...`. None is a final pass yet.
+- PR #166 remains OPEN / Draft / unmerged, based on `development`. Current refs at checkpoint preparation: `main` `0339f608ea3055254128e7008210a1311838a14d`; `development` `a52d37cfcad70f1915b0bcdd3d650f72fdc31982`. No changes were made to either branch. No merge, rebase or cherry-pick was performed.
+- Local PHP/PHPUnit was not run in this GitHub editing session. Do not claim verification until exact-head SQLite, MySQL 8.4, migration rollback/reapply, static/frontend, browser/accessibility and security jobs finish.
+- Next: inspect the new exact-head tests and MySQL run, correct any new failure on this feature branch, then continue with the Payroll issued-slip aggregate report through a reusable Decimal-safe service rather than introducing SQL floating-point sums. After that continue remaining Finance, Projects, Store, Growth/Admin and page-specific gaps.
+- Branch safety: keep `main` and `development` untouched; do not merge PR #166 or reconcile its divergence automatically.
