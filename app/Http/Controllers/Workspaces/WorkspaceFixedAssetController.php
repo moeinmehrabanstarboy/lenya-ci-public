@@ -65,6 +65,7 @@ final class WorkspaceFixedAssetController extends Controller
                 'branchId' => $asset->branch_id,
                 'branchName' => $asset->branch?->name,
                 'location' => $asset->location,
+                'notes' => $asset->notes,
                 'custodianUserId' => $asset->custodian_user_id,
                 'custodianName' => $asset->custodian?->name,
                 'status' => $asset->status,
