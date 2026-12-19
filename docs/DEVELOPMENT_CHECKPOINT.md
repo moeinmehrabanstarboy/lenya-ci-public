@@ -1782,3 +1782,18 @@
 - Current Development parent for this checkpoint update: `4cbfd644b1412632d29b69ab093e4ba7a520defa`; Main remains `0339f608ea3055254128e7008210a1311838a14d`, unchanged.
 - The APK is a debug-signed test build intended for direct installation; it is not a Play Store release. No public Release was published and no merge or PR was performed.
 - Next: install and manually test on a physical Android device; refine original character illustrations and coloring interactions based on feedback. Keep working only on `development`.
+
+
+## Lenya Industry Pack continuation handoff — 2026-12-19
+
+- This is a handoff note on `development` only. No application code from the separate mission branch was merged, cherry-picked, rebased or copied into this branch.
+- The previous session's active mission branch was `feature/lenya-industry-pack-platform`. Its observed HEAD during this continuation is `d02dac4c5bad9626ae5a0616634f06e4bc2e2df2`; at verification it was 55 commits ahead and 15 behind `development`. This divergent history must not be reconciled without explicit authorization.
+- Added on the mission branch (not yet integrated): optional `branches` module selection with persisted `enabled_modules`, immutable configuration events, settings schema registry with strict enum/boolean validation, persisted reporting preferences, manager UI and routes, bounded semantic-version dependency ranges, and module enforcement on all branch-related web routes.
+- Added regression coverage for optional-module access (including direct branch URLs), installation/configuration lifecycle, settings validation, manifest dependency ranges and workspace manager routes.
+- Exact-head security audit for mission HEAD `d02dac4c5bad9626ae5a0616634f06e4bc2e2df2`: **success** (run `50535477515`).
+- Exact-head MySQL 8.4 run `50535477530`: migrations passed; full Laravel suite was still in progress at checkpoint time.
+- Exact-head test run `50535477517`: full SQLite PHPUnit suite was still in progress at checkpoint time. Do not claim either full suite green until terminal success is observed on this exact SHA.
+- Previous SQLite run on parent `699b23acea823557034f9763a2d55751424e8e02` exposed three test errors and one outdated assertion. The causes were: Inertia collection assertion used `in_array`, tests queried tenant-scoped models after HTTP requests without restoring CurrentTenant, and workspace creation preview tests still expected branches to be required. These were corrected in the later mission commit `d02dac4c5bad9626ae5a0616634f06e4bc2e2df2`; verify via exact-head CI.
+- `development` before this handoff note: `509d29f64eb01c2ac112a4fc832494fa960ce25f`. `main` remains `0339f608ea3055254128e7008210a1311838a14d`, unchanged.
+- No local WAMP/browser visual test was run.
+- Next: verify terminal CI results for mission HEAD `d02dac4c5bad9626ae5a0616634f06e4bc2e2df2`. Follow the standing rule to make all further source development on `development`; do not merge/rebase/cherry-pick the diverged mission branch or touch `main` without explicit authorization.
