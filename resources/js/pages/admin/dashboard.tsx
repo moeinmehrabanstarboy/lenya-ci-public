@@ -142,7 +142,10 @@ export default function PlatformAdminDashboard({
                                 className="admin-console-primary-action"
                             >
                                 ورود به مرکز هوشمندی
-                                <BrainCircuit aria-hidden="true" className="size-4" />
+                                <BrainCircuit
+                                    aria-hidden="true"
+                                    className="size-4"
+                                />
                             </Link>
                             <Link
                                 href="/admin/growth"

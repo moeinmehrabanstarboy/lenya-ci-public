@@ -60,9 +60,9 @@ export default function AppLayout({
     const resolvedBreadcrumbs =
         breadcrumbs.length > 0
             ? breadcrumbs
-            : (pathname.startsWith('/admin/intelligence')
-                  ? GROWTH_PAGE_BREADCRUMBS['/admin/intelligence']
-                  : (GROWTH_PAGE_BREADCRUMBS[pathname] ?? []));
+            : pathname.startsWith('/admin/intelligence')
+              ? GROWTH_PAGE_BREADCRUMBS['/admin/intelligence']
+              : (GROWTH_PAGE_BREADCRUMBS[pathname] ?? []);
 
     return (
         <>

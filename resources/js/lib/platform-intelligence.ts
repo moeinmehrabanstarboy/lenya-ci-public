@@ -54,7 +54,9 @@ let analyticsEnabled = false;
 let currentModule: PlatformModule | null = null;
 let initialized = false;
 
-export function resolvePlatformIntelligenceModule(component: string): PlatformModule | null {
+export function resolvePlatformIntelligenceModule(
+    component: string,
+): PlatformModule | null {
     const name = component.trim().toLowerCase().replace(/^\/+/, '');
 
     if (name === 'dashboard' || name.startsWith('dashboard/')) {
@@ -62,7 +64,11 @@ export function resolvePlatformIntelligenceModule(component: string): PlatformMo
     }
 
     // Platform administration is not customer-product behavior.
-    if (name.startsWith('admin/') || name.startsWith('auth/') || name.startsWith('articles/')) {
+    if (
+        name.startsWith('admin/') ||
+        name.startsWith('auth/') ||
+        name.startsWith('articles/')
+    ) {
         return null;
     }
 
@@ -79,12 +85,22 @@ export function resolvePlatformIntelligenceModule(component: string): PlatformMo
     return null;
 }
 
-function postEvent(eventName: PlatformEventName, module: PlatformModule, feature?: string): void {
-    if (!analyticsEnabled || typeof document === 'undefined' || typeof fetch !== 'function') {
+function postEvent(
+    eventName: PlatformEventName,
+    module: PlatformModule,
+    feature?: string,
+): void {
+    if (
+        !analyticsEnabled ||
+        typeof document === 'undefined' ||
+        typeof fetch !== 'function'
+    ) {
         return;
     }
 
-    const csrfToken = document.querySelector<HTMLMetaElement>('meta[name="csrf-token"]')?.content;
+    const csrfToken = document.querySelector<HTMLMetaElement>(
+        'meta[name="csrf-token"]',
+    )?.content;
     const eventUuid = globalThis.crypto?.randomUUID?.();
 
     if (!csrfToken || !eventUuid) {
@@ -124,7 +140,10 @@ function postEvent(eventName: PlatformEventName, module: PlatformModule, feature
  * Record a deliberately annotated product interaction.
  * Callers supply only a stable module and feature key, never free-form labels.
  */
-export function recordPlatformFeatureUse(module: PlatformModule, feature: string): void {
+export function recordPlatformFeatureUse(
+    module: PlatformModule,
+    feature: string,
+): void {
     if (!/^[a-z][a-z0-9._-]{0,79}$/.test(feature)) {
         return;
     }
@@ -133,9 +152,10 @@ export function recordPlatformFeatureUse(module: PlatformModule, feature: string
 }
 
 function applyPageSnapshot(page: InertiaPageSnapshot): void {
-    analyticsEnabled = page.props.intelligenceAnalyticsEnabled === true
-        && page.props.auth?.user !== null
-        && page.props.auth?.user !== undefined;
+    analyticsEnabled =
+        page.props.intelligenceAnalyticsEnabled === true &&
+        page.props.auth?.user !== null &&
+        page.props.auth?.user !== undefined;
 
     currentModule = analyticsEnabled
         ? resolvePlatformIntelligenceModule(page.component)
@@ -168,16 +188,26 @@ export function initializePlatformIntelligenceTracking(): void {
         applyPageSnapshot(event.detail.page as unknown as InertiaPageSnapshot);
     });
 
-    document.addEventListener('click', (event) => {
-        if (!analyticsEnabled || currentModule === null || !(event.target instanceof Element)) {
-            return;
-        }
+    document.addEventListener(
+        'click',
+        (event) => {
+            if (
+                !analyticsEnabled ||
+                currentModule === null ||
+                !(event.target instanceof Element)
+            ) {
+                return;
+            }
 
-        const target = event.target.closest<HTMLElement>('[data-intelligence-feature]');
-        const feature = target?.dataset.intelligenceFeature;
+            const target = event.target.closest<HTMLElement>(
+                '[data-intelligence-feature]',
+            );
+            const feature = target?.dataset.intelligenceFeature;
 
-        if (feature) {
-            recordPlatformFeatureUse(currentModule, feature);
-        }
-    }, true);
+            if (feature) {
+                recordPlatformFeatureUse(currentModule, feature);
+            }
+        },
+        true,
+    );
 }

@@ -108,7 +108,8 @@ export function AppContent({
                 String(visit.url),
                 window.location.origin,
             );
-            const { currentPath, component: currentComponent } = navigationContext.current;
+            const { currentPath, component: currentComponent } =
+                navigationContext.current;
             if (
                 destination.origin !== window.location.origin ||
                 destination.pathname === currentPath ||
@@ -269,4 +270,3 @@ export function AppContent({
         </main>
     );
 }
-

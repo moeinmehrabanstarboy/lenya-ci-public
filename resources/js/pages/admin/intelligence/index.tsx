@@ -50,19 +50,83 @@ type FeatureUsageMetric = { feature_key: string; uses: number; users: number };
 type EventMetric = { event_name: string; total: number };
 type StatusMetric = { status: string; total: number };
 type SubscriptionEventMetric = { event_type: string; total: number };
-type FunnelMetric = { event_name: string; event_count: number; unique_visitors: number };
+type FunnelMetric = {
+    event_name: string;
+    event_count: number;
+    unique_visitors: number;
+};
 type ConversionTypeMetric = { conversion_type: string; total: number };
 type LeadPipelineMetric = { stage: string; status: string; total: number };
 type ToolUsageMetric = { tool_key: string; total: number };
-type HealthCustomer = { name: string; email_hint: string | null; score: number; status: 'healthy' | 'watch' | 'at_risk'; last_active_at: string | null; tracked_events_30d: number; feature_uses_30d: number; active_subscriptions: number; active_workspaces: number };
-type OpportunityMetric = { workspace_id: number; workspace_name: string; profile_name: string; eligible_members: number; unused_licensed_modules: string[]; unused_module_count: number };
-type FeedbackCategoryMetric = { category: string; total: number; average_rating: number };
-type FeedbackModuleMetric = { module: string; total: number; average_rating: number };
-type FeedbackItem = { rating: number; category: string; module: string | null; feature_key: string | null; submitted_at: string };
-type ReportedNeedMetric = { module: string | null; feature_key: string | null; reports: number; users: number };
-type ExperimentVariantMetric = { key: string; name: string; allocation_basis_points: number; assigned: number; conversions: number; conversion_rate: number | null; confidence_interval_95: { lower: number; upper: number } | null; sample_size_status: string; minimum_sample_target: number };
-type ExperimentMetric = { id: number; name: string; goal_event: string; status: string; traffic_allocation: number; created_at: string; variants: ExperimentVariantMetric[]; assigned_total: number; conversion_total: number };
-type ActivityItem = { event_name: string; module: string | null; occurred_at: string };
+type HealthCustomer = {
+    name: string;
+    email_hint: string | null;
+    score: number;
+    status: 'healthy' | 'watch' | 'at_risk';
+    last_active_at: string | null;
+    tracked_events_30d: number;
+    feature_uses_30d: number;
+    active_subscriptions: number;
+    active_workspaces: number;
+};
+type OpportunityMetric = {
+    workspace_id: number;
+    workspace_name: string;
+    profile_name: string;
+    eligible_members: number;
+    unused_licensed_modules: string[];
+    unused_module_count: number;
+};
+type FeedbackCategoryMetric = {
+    category: string;
+    total: number;
+    average_rating: number;
+};
+type FeedbackModuleMetric = {
+    module: string;
+    total: number;
+    average_rating: number;
+};
+type FeedbackItem = {
+    rating: number;
+    category: string;
+    module: string | null;
+    feature_key: string | null;
+    submitted_at: string;
+};
+type ReportedNeedMetric = {
+    module: string | null;
+    feature_key: string | null;
+    reports: number;
+    users: number;
+};
+type ExperimentVariantMetric = {
+    key: string;
+    name: string;
+    allocation_basis_points: number;
+    assigned: number;
+    conversions: number;
+    conversion_rate: number | null;
+    confidence_interval_95: { lower: number; upper: number } | null;
+    sample_size_status: string;
+    minimum_sample_target: number;
+};
+type ExperimentMetric = {
+    id: number;
+    name: string;
+    goal_event: string;
+    status: string;
+    traffic_allocation: number;
+    created_at: string;
+    variants: ExperimentVariantMetric[];
+    assigned_total: number;
+    conversion_total: number;
+};
+type ActivityItem = {
+    event_name: string;
+    module: string | null;
+    occurred_at: string;
+};
 type Customer = {
     id: number;
     name: string;
@@ -177,12 +241,12 @@ const labels: Record<string, string> = {
 };
 
 const eventLabels: Record<string, string> = {
-    'page_view': 'بازدید صفحه',
-    'cta_click': 'کلیک فراخوان',
-    'lead_submit': 'ارسال درخواست',
-    'demo_request': 'درخواست دمو',
-    'trial_activation': 'فعال‌سازی آزمایشی',
-    'purchase': 'خرید',
+    page_view: 'بازدید صفحه',
+    cta_click: 'کلیک فراخوان',
+    lead_submit: 'ارسال درخواست',
+    demo_request: 'درخواست دمو',
+    trial_activation: 'فعال‌سازی آزمایشی',
+    purchase: 'خرید',
     'module.viewed': 'مشاهده ماژول',
     'feature.used': 'استفاده از قابلیت',
     'workflow.started': 'شروع گردش‌کار',
@@ -198,13 +262,23 @@ const eventLabels: Record<string, string> = {
     'support.requested': 'درخواست پشتیبانی',
 };
 
-const formatNumber = (value: number | undefined) => (value ?? 0).toLocaleString('fa-IR');
+const formatNumber = (value: number | undefined) =>
+    (value ?? 0).toLocaleString('fa-IR');
 const formatDate = (value: string | null | undefined) =>
     value
-        ? new Date(value).toLocaleDateString('fa-IR', { year: 'numeric', month: 'short', day: 'numeric' })
+        ? new Date(value).toLocaleDateString('fa-IR', {
+              year: 'numeric',
+              month: 'short',
+              day: 'numeric',
+          })
         : '—';
 const formatDateTime = (value: string) =>
-    new Date(value).toLocaleString('fa-IR', { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' });
+    new Date(value).toLocaleString('fa-IR', {
+        month: 'short',
+        day: 'numeric',
+        hour: '2-digit',
+        minute: '2-digit',
+    });
 
 function Metric({
     title,
@@ -224,7 +298,9 @@ function Metric({
             <span className="intelligence-metric-icon">{icon}</span>
             <div className="min-w-0">
                 <p className="intelligence-muted">{title}</p>
-                <p className="intelligence-metric-value">{formatNumber(value)}</p>
+                <p className="intelligence-metric-value">
+                    {formatNumber(value)}
+                </p>
                 <p className="intelligence-metric-note">{note}</p>
             </div>
         </article>
@@ -234,14 +310,36 @@ function Metric({
 function TrendChart({ points }: { points: TrendPoint[] }) {
     const max = Math.max(0, ...points.map((point) => point.count));
     if (max === 0) {
-        return <div className="intelligence-empty-inline">هنوز رویدادی در بازه انتخاب‌شده ثبت نشده است.</div>;
+        return (
+            <div className="intelligence-empty-inline">
+                هنوز رویدادی در بازه انتخاب‌شده ثبت نشده است.
+            </div>
+        );
     }
 
     return (
-        <div className="intelligence-trend-chart" role="img" aria-label="تعداد رویدادهای ثبت‌شده در روزهای بازه انتخاب‌شده">
+        <div
+            className="intelligence-trend-chart"
+            role="img"
+            aria-label="تعداد رویدادهای ثبت‌شده در روزهای بازه انتخاب‌شده"
+        >
             {points.map((point) => (
-                <div key={point.date} className="intelligence-trend-column" title={formatDate(point.date) + ' · ' + formatNumber(point.count)}>
-                    <span className="intelligence-trend-bar" style={{ height: Math.max(3, (point.count / max) * 100) + '%' }} />
+                <div
+                    key={point.date}
+                    className="intelligence-trend-column"
+                    title={
+                        formatDate(point.date) +
+                        ' · ' +
+                        formatNumber(point.count)
+                    }
+                >
+                    <span
+                        className="intelligence-trend-bar"
+                        style={{
+                            height:
+                                Math.max(3, (point.count / max) * 100) + '%',
+                        }}
+                    />
                 </div>
             ))}
         </div>
@@ -251,7 +349,11 @@ function TrendChart({ points }: { points: TrendPoint[] }) {
 function ModuleList({ modules }: { modules: ModuleMetric[] }) {
     const max = Math.max(1, ...modules.map((item) => item.views));
     if (modules.length === 0) {
-        return <div className="intelligence-empty-inline">داده کافی برای مقایسه ماژول‌ها وجود ندارد.</div>;
+        return (
+            <div className="intelligence-empty-inline">
+                داده کافی برای مقایسه ماژول‌ها وجود ندارد.
+            </div>
+        );
     }
 
     return (
@@ -260,10 +362,18 @@ function ModuleList({ modules }: { modules: ModuleMetric[] }) {
                 <div className="intelligence-ranking-row" key={item.module}>
                     <div className="intelligence-ranking-label">
                         <strong>{labels[item.module] ?? item.module}</strong>
-                        <span>{formatNumber(item.views)} مشاهده · {formatNumber(item.users)} کاربر</span>
+                        <span>
+                            {formatNumber(item.views)} مشاهده ·{' '}
+                            {formatNumber(item.users)} کاربر
+                        </span>
                     </div>
-                    <div className="intelligence-ranking-track" aria-label={formatNumber(item.views) + ' مشاهده'}>
-                        <span style={{ width: (item.views / max) * 100 + '%' }} />
+                    <div
+                        className="intelligence-ranking-track"
+                        aria-label={formatNumber(item.views) + ' مشاهده'}
+                    >
+                        <span
+                            style={{ width: (item.views / max) * 100 + '%' }}
+                        />
                     </div>
                 </div>
             ))}
@@ -274,8 +384,17 @@ function ModuleList({ modules }: { modules: ModuleMetric[] }) {
 function StatusLine({ status }: { status: string }) {
     const available = status === 'available';
     return (
-        <span className={'intelligence-status' + (available ? ' is-available' : ' is-limited')}>
-            {available ? <CircleCheck aria-hidden="true" /> : <CircleAlert aria-hidden="true" />}
+        <span
+            className={
+                'intelligence-status' +
+                (available ? ' is-available' : ' is-limited')
+            }
+        >
+            {available ? (
+                <CircleCheck aria-hidden="true" />
+            ) : (
+                <CircleAlert aria-hidden="true" />
+            )}
             {available ? 'داده ثبت‌شده' : 'داده کافی وجود ندارد'}
         </span>
     );
@@ -284,11 +403,15 @@ function StatusLine({ status }: { status: string }) {
 function EmptySection({ title, message }: { title: string; message: string }) {
     return (
         <section className="intelligence-empty-state">
-            <span className="intelligence-empty-icon"><BrainCircuit aria-hidden="true" /></span>
+            <span className="intelligence-empty-icon">
+                <BrainCircuit aria-hidden="true" />
+            </span>
             <StatusLine status="insufficient_data" />
             <h2>{title}</h2>
             <p>{message}</p>
-            <span className="intelligence-empty-footnote">هیچ مقدار نمونه یا تخمینی به‌جای داده واقعی نمایش داده نمی‌شود.</span>
+            <span className="intelligence-empty-footnote">
+                هیچ مقدار نمونه یا تخمینی به‌جای داده واقعی نمایش داده نمی‌شود.
+            </span>
         </section>
     );
 }
@@ -303,9 +426,15 @@ export default function LenyaIntelligenceCenter({
 }: Props) {
     const isOverview = section === 'overview' || section === 'reports';
     const isBehavior = section === 'behavior' || section === 'trends';
-    const action = section === 'overview' ? '/admin/intelligence' : '/admin/intelligence/' + section;
+    const action =
+        section === 'overview'
+            ? '/admin/intelligence'
+            : '/admin/intelligence/' + section;
     const exportAction = '/admin/intelligence/' + section + '/export';
-    const exportHref = exportAction + '?' + new URLSearchParams({ from: filters.from, to: filters.to }).toString();
+    const exportHref =
+        exportAction +
+        '?' +
+        new URLSearchParams({ from: filters.from, to: filters.to }).toString();
 
     return (
         <>
@@ -313,18 +442,33 @@ export default function LenyaIntelligenceCenter({
             <main className="lenya-intelligence" dir="rtl">
                 <header className="intelligence-hero">
                     <div className="intelligence-hero-copy">
-                        <span className="intelligence-eyebrow"><Sparkles aria-hidden="true" /> LENYA INTELLIGENCE CENTER</span>
+                        <span className="intelligence-eyebrow">
+                            <Sparkles aria-hidden="true" /> LENYA INTELLIGENCE
+                            CENTER
+                        </span>
                         <h1>مرکز هوشمندی لنیا</h1>
-                        <p>شناخت مبتنی بر داده از مشتریان، رفتار محصول و فرصت‌های رشد؛ بدون حدس، داده نمایشی یا ورود به محتوای خصوصی کاربران.</p>
+                        <p>
+                            شناخت مبتنی بر داده از مشتریان، رفتار محصول و
+                            فرصت‌های رشد؛ بدون حدس، داده نمایشی یا ورود به محتوای
+                            خصوصی کاربران.
+                        </p>
                         <div className="intelligence-hero-meta">
-                            <span><ShieldCheck aria-hidden="true" /> دسترسی مدیریت پلتفرم</span>
-                            <span><Clock3 aria-hidden="true" /> به‌روزرسانی {formatDate(generatedAt)}</span>
+                            <span>
+                                <ShieldCheck aria-hidden="true" /> دسترسی مدیریت
+                                پلتفرم
+                            </span>
+                            <span>
+                                <Clock3 aria-hidden="true" /> به‌روزرسانی{' '}
+                                {formatDate(generatedAt)}
+                            </span>
                         </div>
                     </div>
                     <div className="intelligence-hero-art" aria-hidden="true">
                         <div className="intelligence-orbit intelligence-orbit--one" />
                         <div className="intelligence-orbit intelligence-orbit--two" />
-                        <span className="intelligence-orbit-core"><BrainCircuit /></span>
+                        <span className="intelligence-orbit-core">
+                            <BrainCircuit />
+                        </span>
                         <span className="intelligence-orbit-node intelligence-orbit-node--one" />
                         <span className="intelligence-orbit-node intelligence-orbit-node--two" />
                         <span className="intelligence-orbit-node intelligence-orbit-node--three" />
@@ -332,7 +476,10 @@ export default function LenyaIntelligenceCenter({
                 </header>
 
                 <div className="intelligence-layout">
-                    <aside className="intelligence-sidebar" aria-label="بخش‌های مرکز هوشمندی">
+                    <aside
+                        className="intelligence-sidebar"
+                        aria-label="بخش‌های مرکز هوشمندی"
+                    >
                         <div className="intelligence-sidebar-heading">
                             <span>INTELLIGENCE</span>
                             <strong>ناوبری تحلیلی</strong>
@@ -341,9 +488,22 @@ export default function LenyaIntelligenceCenter({
                             {navigation.map((item) => (
                                 <Link
                                     key={item.key}
-                                    href={item.key === 'overview' ? '/admin/intelligence' : '/admin/intelligence/' + item.key}
-                                    className={'intelligence-nav-link' + (section === item.key ? ' is-active' : '')}
-                                    aria-current={section === item.key ? 'page' : undefined}
+                                    href={
+                                        item.key === 'overview'
+                                            ? '/admin/intelligence'
+                                            : '/admin/intelligence/' + item.key
+                                    }
+                                    className={
+                                        'intelligence-nav-link' +
+                                        (section === item.key
+                                            ? ' is-active'
+                                            : '')
+                                    }
+                                    aria-current={
+                                        section === item.key
+                                            ? 'page'
+                                            : undefined
+                                    }
                                 >
                                     <span>{item.label}</span>
                                     <ArrowDownLeft aria-hidden="true" />
@@ -352,92 +512,236 @@ export default function LenyaIntelligenceCenter({
                         </nav>
                         <div className="intelligence-privacy-note">
                             <LockKeyhole aria-hidden="true" />
-                            <p>فقط داده‌های ضروری و ساختاریافته ذخیره می‌شوند. متن مکالمات شعله و محتوای آزاد کاربران وارد تحلیل بازاریابی نمی‌شود.</p>
+                            <p>
+                                فقط داده‌های ضروری و ساختاریافته ذخیره می‌شوند.
+                                متن مکالمات شعله و محتوای آزاد کاربران وارد
+                                تحلیل بازاریابی نمی‌شود.
+                            </p>
                         </div>
                     </aside>
 
                     <section className="intelligence-content">
                         <div className="intelligence-content-heading">
                             <div>
-                                <span className="intelligence-kicker">PLATFORM INTELLIGENCE</span>
+                                <span className="intelligence-kicker">
+                                    PLATFORM INTELLIGENCE
+                                </span>
                                 <h2>{sectionLabel}</h2>
                             </div>
                             <StatusLine status={data.status} />
                         </div>
 
-                        <form className="intelligence-filters" method="get" action={action}>
+                        <form
+                            className="intelligence-filters"
+                            method="get"
+                            action={action}
+                        >
                             {section === 'customers' ? (
                                 <label className="intelligence-search">
                                     <Search aria-hidden="true" />
-                                    <input name="search" type="search" defaultValue={filters.search} placeholder="جست‌وجوی نام یا ایمیل مشتری" />
+                                    <input
+                                        name="search"
+                                        type="search"
+                                        defaultValue={filters.search}
+                                        placeholder="جست‌وجوی نام یا ایمیل مشتری"
+                                    />
                                 </label>
                             ) : (
                                 <div className="intelligence-date-filters">
-                                    <label><span>از تاریخ</span><Input name="from" type="date" defaultValue={filters.from} /></label>
-                                    <label><span>تا تاریخ</span><Input name="to" type="date" defaultValue={filters.to} /></label>
+                                    <label>
+                                        <span>از تاریخ</span>
+                                        <Input
+                                            name="from"
+                                            type="date"
+                                            defaultValue={filters.from}
+                                        />
+                                    </label>
+                                    <label>
+                                        <span>تا تاریخ</span>
+                                        <Input
+                                            name="to"
+                                            type="date"
+                                            defaultValue={filters.to}
+                                        />
+                                    </label>
                                 </div>
                             )}
                             <button type="submit">اعمال فیلتر</button>
-                            {section !== 'customers' && section !== 'privacy' && (
-                                <a
-                                    href={exportHref}
-                                    download
-                                    className="intelligence-export-button"
-                                    aria-label="دریافت خروجی تجمیعی CSV"
-                                    title="خروجی فقط شامل شاخص‌های تجمیعی و غیرهویتی است."
-                                >
-                                    <Download aria-hidden="true" />
-                                    دریافت CSV
-                                </a>
-                            )}
+                            {section !== 'customers' &&
+                                section !== 'privacy' && (
+                                    <a
+                                        href={exportHref}
+                                        download
+                                        className="intelligence-export-button"
+                                        aria-label="دریافت خروجی تجمیعی CSV"
+                                        title="خروجی فقط شامل شاخص‌های تجمیعی و غیرهویتی است."
+                                    >
+                                        <Download aria-hidden="true" />
+                                        دریافت CSV
+                                    </a>
+                                )}
                         </form>
 
                         {isOverview && data.summary ? (
                             <>
                                 <div className="intelligence-metrics-grid">
-                                    <Metric title="کاربران ثبت‌شده" value={data.summary.users} note="حساب‌های فعال موجود در سامانه" icon={<Users />} tone="blue" />
-                                    <Metric title="فضاهای کاری فعال" value={data.summary.workspaces} note="فضاهای بایگانی‌نشده" icon={<Layers3 />} tone="mint" />
-                                    <Metric title="سازمان‌ها" value={data.summary.tenants} note="Tenantهای ثبت‌شده" icon={<Building2 />} tone="violet" />
-                                    <Metric title="رویدادهای رفتاری" value={data.summary.tracked_events} note="در بازه انتخاب‌شده" icon={<Activity />} tone="amber" />
-                                    <Metric title="اشتراک‌ها" value={data.summary.subscriptions} note="رکوردهای اشتراک موجود" icon={<ChartNoAxesCombined />} tone="slate" />
+                                    <Metric
+                                        title="کاربران ثبت‌شده"
+                                        value={data.summary.users}
+                                        note="حساب‌های فعال موجود در سامانه"
+                                        icon={<Users />}
+                                        tone="blue"
+                                    />
+                                    <Metric
+                                        title="فضاهای کاری فعال"
+                                        value={data.summary.workspaces}
+                                        note="فضاهای بایگانی‌نشده"
+                                        icon={<Layers3 />}
+                                        tone="mint"
+                                    />
+                                    <Metric
+                                        title="سازمان‌ها"
+                                        value={data.summary.tenants}
+                                        note="Tenantهای ثبت‌شده"
+                                        icon={<Building2 />}
+                                        tone="violet"
+                                    />
+                                    <Metric
+                                        title="رویدادهای رفتاری"
+                                        value={data.summary.tracked_events}
+                                        note="در بازه انتخاب‌شده"
+                                        icon={<Activity />}
+                                        tone="amber"
+                                    />
+                                    <Metric
+                                        title="اشتراک‌ها"
+                                        value={data.summary.subscriptions}
+                                        note="رکوردهای اشتراک موجود"
+                                        icon={<ChartNoAxesCombined />}
+                                        tone="slate"
+                                    />
                                 </div>
                                 <div className="intelligence-panel-grid">
                                     <article className="intelligence-panel intelligence-panel--wide">
                                         <div className="intelligence-panel-heading">
-                                            <div><span className="intelligence-kicker">ACTIVITY TREND</span><h3>روند فعالیت ثبت‌شده</h3></div>
-                                            <span className="intelligence-panel-caption">{formatNumber(data.summary.active_users)} کاربر فعال در داده‌های ثبت‌شده</span>
+                                            <div>
+                                                <span className="intelligence-kicker">
+                                                    ACTIVITY TREND
+                                                </span>
+                                                <h3>روند فعالیت ثبت‌شده</h3>
+                                            </div>
+                                            <span className="intelligence-panel-caption">
+                                                {formatNumber(
+                                                    data.summary.active_users,
+                                                )}{' '}
+                                                کاربر فعال در داده‌های ثبت‌شده
+                                            </span>
                                         </div>
                                         <TrendChart points={data.trend ?? []} />
                                     </article>
                                     <article className="intelligence-panel">
-                                        <div className="intelligence-panel-heading"><div><span className="intelligence-kicker">MODULE USAGE</span><h3>ماژول‌های پرتردد</h3></div></div>
-                                        <ModuleList modules={data.modules ?? []} />
+                                        <div className="intelligence-panel-heading">
+                                            <div>
+                                                <span className="intelligence-kicker">
+                                                    MODULE USAGE
+                                                </span>
+                                                <h3>ماژول‌های پرتردد</h3>
+                                            </div>
+                                        </div>
+                                        <ModuleList
+                                            modules={data.modules ?? []}
+                                        />
                                     </article>
                                 </div>
                                 <div className="intelligence-panel-grid">
                                     <article className="intelligence-panel">
-                                        <div className="intelligence-panel-heading"><div><span className="intelligence-kicker">LATEST SIGNALS</span><h3>آخرین رویدادهای ثبت‌شده</h3></div></div>
-                                        {(data.recent_activity ?? []).length === 0 ? (
-                                            <div className="intelligence-empty-inline">رویدادی در این بازه ثبت نشده است.</div>
+                                        <div className="intelligence-panel-heading">
+                                            <div>
+                                                <span className="intelligence-kicker">
+                                                    LATEST SIGNALS
+                                                </span>
+                                                <h3>آخرین رویدادهای ثبت‌شده</h3>
+                                            </div>
+                                        </div>
+                                        {(data.recent_activity ?? []).length ===
+                                        0 ? (
+                                            <div className="intelligence-empty-inline">
+                                                رویدادی در این بازه ثبت نشده
+                                                است.
+                                            </div>
                                         ) : (
                                             <div className="intelligence-activity-list">
-                                                {data.recent_activity?.map((item, index) => (
-                                                    <div className="intelligence-activity-row" key={item.event_name + item.occurred_at + index}>
-                                                        <span className="intelligence-activity-dot" />
-                                                        <div><strong>{eventLabels[item.event_name] ?? item.event_name}</strong><span>{item.module ? labels[item.module] ?? item.module : 'بدون ماژول'}</span></div>
-                                                        <time>{formatDateTime(item.occurred_at)}</time>
-                                                    </div>
-                                                ))}
+                                                {data.recent_activity?.map(
+                                                    (item, index) => (
+                                                        <div
+                                                            className="intelligence-activity-row"
+                                                            key={
+                                                                item.event_name +
+                                                                item.occurred_at +
+                                                                index
+                                                            }
+                                                        >
+                                                            <span className="intelligence-activity-dot" />
+                                                            <div>
+                                                                <strong>
+                                                                    {eventLabels[
+                                                                        item
+                                                                            .event_name
+                                                                    ] ??
+                                                                        item.event_name}
+                                                                </strong>
+                                                                <span>
+                                                                    {item.module
+                                                                        ? (labels[
+                                                                              item
+                                                                                  .module
+                                                                          ] ??
+                                                                          item.module)
+                                                                        : 'بدون ماژول'}
+                                                                </span>
+                                                            </div>
+                                                            <time>
+                                                                {formatDateTime(
+                                                                    item.occurred_at,
+                                                                )}
+                                                            </time>
+                                                        </div>
+                                                    ),
+                                                )}
                                             </div>
                                         )}
                                     </article>
                                     <article className="intelligence-panel">
-                                        <div className="intelligence-panel-heading"><div><span className="intelligence-kicker">SUBSCRIPTION HEALTH</span><h3>وضعیت اشتراک‌ها</h3></div></div>
-                                        {(data.subscription_statuses ?? []).length === 0 ? (
-                                            <div className="intelligence-empty-inline">داده‌ای برای وضعیت اشتراک‌ها وجود ندارد.</div>
+                                        <div className="intelligence-panel-heading">
+                                            <div>
+                                                <span className="intelligence-kicker">
+                                                    SUBSCRIPTION HEALTH
+                                                </span>
+                                                <h3>وضعیت اشتراک‌ها</h3>
+                                            </div>
+                                        </div>
+                                        {(data.subscription_statuses ?? [])
+                                            .length === 0 ? (
+                                            <div className="intelligence-empty-inline">
+                                                داده‌ای برای وضعیت اشتراک‌ها وجود
+                                                ندارد.
+                                            </div>
                                         ) : (
                                             <div className="intelligence-status-list">
-                                                {data.subscription_statuses?.map((item) => <div key={item.status}><span>{item.status}</span><strong>{formatNumber(item.total)}</strong></div>)}
+                                                {data.subscription_statuses?.map(
+                                                    (item) => (
+                                                        <div key={item.status}>
+                                                            <span>
+                                                                {item.status}
+                                                            </span>
+                                                            <strong>
+                                                                {formatNumber(
+                                                                    item.total,
+                                                                )}
+                                                            </strong>
+                                                        </div>
+                                                    ),
+                                                )}
                                             </div>
                                         )}
                                     </article>
@@ -446,68 +750,226 @@ export default function LenyaIntelligenceCenter({
                         ) : section === 'customers' ? (
                             <>
                                 <div className="intelligence-metrics-grid intelligence-metrics-grid--two">
-                                    <Metric title="کل کاربران" value={data.summary?.users} note="از جدول اصلی کاربران" icon={<Users />} tone="blue" />
-                                    <Metric title="کاربران دارای رویداد" value={data.summary?.tracked_users} note="فقط بر اساس رویدادهای ثبت‌شده" icon={<Activity />} tone="mint" />
+                                    <Metric
+                                        title="کل کاربران"
+                                        value={data.summary?.users}
+                                        note="از جدول اصلی کاربران"
+                                        icon={<Users />}
+                                        tone="blue"
+                                    />
+                                    <Metric
+                                        title="کاربران دارای رویداد"
+                                        value={data.summary?.tracked_users}
+                                        note="فقط بر اساس رویدادهای ثبت‌شده"
+                                        icon={<Activity />}
+                                        tone="mint"
+                                    />
                                 </div>
                                 <article className="intelligence-panel">
                                     <div className="intelligence-panel-heading">
-                                        <div><span className="intelligence-kicker">CUSTOMER 360</span><h3>نمای حساب‌ها و فضای کاری</h3></div>
-                                        <span className="intelligence-panel-caption">حداکثر ۵۰ نتیجه</span>
+                                        <div>
+                                            <span className="intelligence-kicker">
+                                                CUSTOMER 360
+                                            </span>
+                                            <h3>نمای حساب‌ها و فضای کاری</h3>
+                                        </div>
+                                        <span className="intelligence-panel-caption">
+                                            حداکثر ۵۰ نتیجه
+                                        </span>
                                     </div>
                                     {(data.customers ?? []).length === 0 ? (
-                                        <div className="intelligence-empty-inline">مشتری‌ای مطابق جست‌وجو پیدا نشد.</div>
+                                        <div className="intelligence-empty-inline">
+                                            مشتری‌ای مطابق جست‌وجو پیدا نشد.
+                                        </div>
                                     ) : (
                                         <div className="intelligence-table-wrap">
                                             <table className="intelligence-table">
-                                                <thead><tr><th>مشتری</th><th>فضاها</th><th>سازمان‌ها</th><th>رویدادها</th><th>آخرین فعالیت</th></tr></thead>
+                                                <thead>
+                                                    <tr>
+                                                        <th>مشتری</th>
+                                                        <th>فضاها</th>
+                                                        <th>سازمان‌ها</th>
+                                                        <th>رویدادها</th>
+                                                        <th>آخرین فعالیت</th>
+                                                    </tr>
+                                                </thead>
                                                 <tbody>
-                                                    {data.customers?.map((customer) => (
-                                                        <tr key={customer.id}>
-                                                            <td><strong>{customer.name}</strong><span>{customer.email_hint ?? 'ایمیل ثبت نشده'}</span><Link className="intelligence-customer-link" href={'/admin/intelligence/customers/' + customer.id}>نمایه کامل مشتری</Link></td>
-                                                            <td>{formatNumber(customer.workspace_count)}</td>
-                                                            <td>{formatNumber(customer.tenant_count)}</td>
-                                                            <td>{formatNumber(customer.event_count)}</td>
-                                                            <td>{formatDate(customer.last_active_at)}</td>
-                                                        </tr>
-                                                    ))}
+                                                    {data.customers?.map(
+                                                        (customer) => (
+                                                            <tr
+                                                                key={
+                                                                    customer.id
+                                                                }
+                                                            >
+                                                                <td>
+                                                                    <strong>
+                                                                        {
+                                                                            customer.name
+                                                                        }
+                                                                    </strong>
+                                                                    <span>
+                                                                        {customer.email_hint ??
+                                                                            'ایمیل ثبت نشده'}
+                                                                    </span>
+                                                                    <Link
+                                                                        className="intelligence-customer-link"
+                                                                        href={
+                                                                            '/admin/intelligence/customers/' +
+                                                                            customer.id
+                                                                        }
+                                                                    >
+                                                                        نمایه
+                                                                        کامل
+                                                                        مشتری
+                                                                    </Link>
+                                                                </td>
+                                                                <td>
+                                                                    {formatNumber(
+                                                                        customer.workspace_count,
+                                                                    )}
+                                                                </td>
+                                                                <td>
+                                                                    {formatNumber(
+                                                                        customer.tenant_count,
+                                                                    )}
+                                                                </td>
+                                                                <td>
+                                                                    {formatNumber(
+                                                                        customer.event_count,
+                                                                    )}
+                                                                </td>
+                                                                <td>
+                                                                    {formatDate(
+                                                                        customer.last_active_at,
+                                                                    )}
+                                                                </td>
+                                                            </tr>
+                                                        ),
+                                                    )}
                                                 </tbody>
                                             </table>
                                         </div>
                                     )}
                                 </article>
-                                {data.activity_status !== 'available' ? <p className="intelligence-inline-note">اطلاعات حساب و عضویت‌ها موجود است، اما برای تحلیل تعامل هر مشتری هنوز رویداد کافی ثبت نشده است.</p> : null}
+                                {data.activity_status !== 'available' ? (
+                                    <p className="intelligence-inline-note">
+                                        اطلاعات حساب و عضویت‌ها موجود است، اما
+                                        برای تحلیل تعامل هر مشتری هنوز رویداد
+                                        کافی ثبت نشده است.
+                                    </p>
+                                ) : null}
                             </>
                         ) : isBehavior && data.summary ? (
                             <>
                                 <div className="intelligence-metrics-grid intelligence-metrics-grid--three">
-                                    <Metric title="رویدادها" value={data.summary.events} note="در بازه انتخاب‌شده" icon={<Activity />} tone="blue" />
-                                    <Metric title="کاربران فعال" value={data.summary.active_users} note="شناسه‌های کاربری یکتا" icon={<Users />} tone="mint" />
-                                    <Metric title="فضاهای فعال" value={data.summary.active_workspaces} note="دارای رویداد" icon={<Layers3 />} tone="violet" />
+                                    <Metric
+                                        title="رویدادها"
+                                        value={data.summary.events}
+                                        note="در بازه انتخاب‌شده"
+                                        icon={<Activity />}
+                                        tone="blue"
+                                    />
+                                    <Metric
+                                        title="کاربران فعال"
+                                        value={data.summary.active_users}
+                                        note="شناسه‌های کاربری یکتا"
+                                        icon={<Users />}
+                                        tone="mint"
+                                    />
+                                    <Metric
+                                        title="فضاهای فعال"
+                                        value={data.summary.active_workspaces}
+                                        note="دارای رویداد"
+                                        icon={<Layers3 />}
+                                        tone="violet"
+                                    />
                                 </div>
                                 <div className="intelligence-panel-grid">
                                     <article className="intelligence-panel intelligence-panel--wide">
-                                        <div className="intelligence-panel-heading"><div><span className="intelligence-kicker">DAILY SIGNALS</span><h3>تغییرات روزانه</h3></div></div>
+                                        <div className="intelligence-panel-heading">
+                                            <div>
+                                                <span className="intelligence-kicker">
+                                                    DAILY SIGNALS
+                                                </span>
+                                                <h3>تغییرات روزانه</h3>
+                                            </div>
+                                        </div>
                                         <TrendChart points={data.trend ?? []} />
                                     </article>
                                     <article className="intelligence-panel">
-                                        <div className="intelligence-panel-heading"><div><span className="intelligence-kicker">EVENT TYPES</span><h3>ترکیب رویدادها</h3></div></div>
+                                        <div className="intelligence-panel-heading">
+                                            <div>
+                                                <span className="intelligence-kicker">
+                                                    EVENT TYPES
+                                                </span>
+                                                <h3>ترکیب رویدادها</h3>
+                                            </div>
+                                        </div>
                                         <div className="intelligence-status-list">
-                                            {(data.event_breakdown ?? []).map((item) => <div key={item.event_name}><span>{eventLabels[item.event_name] ?? item.event_name}</span><strong>{formatNumber(item.total)}</strong></div>)}
+                                            {(data.event_breakdown ?? []).map(
+                                                (item) => (
+                                                    <div key={item.event_name}>
+                                                        <span>
+                                                            {eventLabels[
+                                                                item.event_name
+                                                            ] ??
+                                                                item.event_name}
+                                                        </span>
+                                                        <strong>
+                                                            {formatNumber(
+                                                                item.total,
+                                                            )}
+                                                        </strong>
+                                                    </div>
+                                                ),
+                                            )}
                                         </div>
                                     </article>
                                 </div>
                                 <article className="intelligence-panel">
-                                    <div className="intelligence-panel-heading"><div><span className="intelligence-kicker">MODULE DISTRIBUTION</span><h3>توزیع فعالیت در ماژول‌ها</h3></div></div>
+                                    <div className="intelligence-panel-heading">
+                                        <div>
+                                            <span className="intelligence-kicker">
+                                                MODULE DISTRIBUTION
+                                            </span>
+                                            <h3>توزیع فعالیت در ماژول‌ها</h3>
+                                        </div>
+                                    </div>
                                     <ModuleList modules={data.modules ?? []} />
                                 </article>
                                 <article className="intelligence-panel">
                                     <div className="intelligence-panel-heading">
-                                        <div><span className="intelligence-kicker">FEATURE ADOPTION</span><h3>استفاده واقعی از قابلیت‌ها</h3></div>
+                                        <div>
+                                            <span className="intelligence-kicker">
+                                                FEATURE ADOPTION
+                                            </span>
+                                            <h3>استفاده واقعی از قابلیت‌ها</h3>
+                                        </div>
                                     </div>
                                     {(data.feature_usage ?? []).length === 0 ? (
-                                        <div className="intelligence-empty-inline">هنوز استفاده ساختاریافته از قابلیت ثبت نشده است.</div>
+                                        <div className="intelligence-empty-inline">
+                                            هنوز استفاده ساختاریافته از قابلیت
+                                            ثبت نشده است.
+                                        </div>
                                     ) : (
-                                        <div className="intelligence-status-list">{data.feature_usage?.map((item) => <div key={item.feature_key}><span>{item.feature_key} · {formatNumber(item.users)} کاربر</span><strong>{formatNumber(item.uses)}</strong></div>)}</div>
+                                        <div className="intelligence-status-list">
+                                            {data.feature_usage?.map((item) => (
+                                                <div key={item.feature_key}>
+                                                    <span>
+                                                        {item.feature_key} ·{' '}
+                                                        {formatNumber(
+                                                            item.users,
+                                                        )}{' '}
+                                                        کاربر
+                                                    </span>
+                                                    <strong>
+                                                        {formatNumber(
+                                                            item.uses,
+                                                        )}
+                                                    </strong>
+                                                </div>
+                                            ))}
+                                        </div>
                                     )}
                                 </article>
                             </>
@@ -515,344 +977,1317 @@ export default function LenyaIntelligenceCenter({
                             <>
                                 <div className="intelligence-panel-grid">
                                     <article className="intelligence-panel">
-                                        <div className="intelligence-panel-heading"><div><span className="intelligence-kicker">MODULE VIEWS</span><h3>بازدید ماژول‌ها</h3></div></div>
-                                        <ModuleList modules={data.modules ?? []} />
+                                        <div className="intelligence-panel-heading">
+                                            <div>
+                                                <span className="intelligence-kicker">
+                                                    MODULE VIEWS
+                                                </span>
+                                                <h3>بازدید ماژول‌ها</h3>
+                                            </div>
+                                        </div>
+                                        <ModuleList
+                                            modules={data.modules ?? []}
+                                        />
                                     </article>
                                     <article className="intelligence-panel">
-                                        <div className="intelligence-panel-heading"><div><span className="intelligence-kicker">FEATURE ADOPTION</span><h3>استفاده واقعی از قابلیت‌ها</h3></div></div>
-                                        {(data.feature_usage ?? []).length === 0 ? (
-                                            <div className="intelligence-empty-inline">هنوز رویداد استفاده از قابلیت ثبت نشده است.</div>
+                                        <div className="intelligence-panel-heading">
+                                            <div>
+                                                <span className="intelligence-kicker">
+                                                    FEATURE ADOPTION
+                                                </span>
+                                                <h3>
+                                                    استفاده واقعی از قابلیت‌ها
+                                                </h3>
+                                            </div>
+                                        </div>
+                                        {(data.feature_usage ?? []).length ===
+                                        0 ? (
+                                            <div className="intelligence-empty-inline">
+                                                هنوز رویداد استفاده از قابلیت
+                                                ثبت نشده است.
+                                            </div>
                                         ) : (
-                                            <div className="intelligence-status-list">{data.feature_usage?.map((item) => <div key={item.feature_key}><span>{item.feature_key} · {formatNumber(item.users)} کاربر</span><strong>{formatNumber(item.uses)}</strong></div>)}</div>
+                                            <div className="intelligence-status-list">
+                                                {data.feature_usage?.map(
+                                                    (item) => (
+                                                        <div
+                                                            key={
+                                                                item.feature_key
+                                                            }
+                                                        >
+                                                            <span>
+                                                                {
+                                                                    item.feature_key
+                                                                }{' '}
+                                                                ·{' '}
+                                                                {formatNumber(
+                                                                    item.users,
+                                                                )}{' '}
+                                                                کاربر
+                                                            </span>
+                                                            <strong>
+                                                                {formatNumber(
+                                                                    item.uses,
+                                                                )}
+                                                            </strong>
+                                                        </div>
+                                                    ),
+                                                )}
+                                            </div>
                                         )}
                                     </article>
                                 </div>
-                                <p className="intelligence-inline-note">{data.measurement_note}</p>
+                                <p className="intelligence-inline-note">
+                                    {data.measurement_note}
+                                </p>
                             </>
                         ) : section === 'flame' ? (
                             <>
                                 <div className="intelligence-metrics-grid intelligence-metrics-grid--three">
-                                    <Metric title="درخواست‌های شعله" value={data.summary?.requests} note="در بازه انتخاب‌شده" icon={<Flame />} tone="blue" />
-                                    <Metric title="کاربران درخواست‌دهنده" value={data.summary?.request_users} note="حساب‌های یکتای دارای درخواست" icon={<Users />} tone="mint" />
-                                    <Metric title="اجرای ابزارها" value={data.summary?.actions} note="عملیات ساختاریافته ثبت‌شده" icon={<Workflow />} tone="violet" />
+                                    <Metric
+                                        title="درخواست‌های شعله"
+                                        value={data.summary?.requests}
+                                        note="در بازه انتخاب‌شده"
+                                        icon={<Flame />}
+                                        tone="blue"
+                                    />
+                                    <Metric
+                                        title="کاربران درخواست‌دهنده"
+                                        value={data.summary?.request_users}
+                                        note="حساب‌های یکتای دارای درخواست"
+                                        icon={<Users />}
+                                        tone="mint"
+                                    />
+                                    <Metric
+                                        title="اجرای ابزارها"
+                                        value={data.summary?.actions}
+                                        note="عملیات ساختاریافته ثبت‌شده"
+                                        icon={<Workflow />}
+                                        tone="violet"
+                                    />
                                 </div>
                                 <div className="intelligence-metrics-grid intelligence-metrics-grid--two">
-                                    <Metric title="کاربران ابزارها" value={data.summary?.action_users} note="حساب‌های یکتای دارای اجرای ابزار" icon={<Users />} tone="amber" />
-                                    {(data.summary?.latency_sample_size ?? 0) > 0 ? (
-                                        <Metric title="میانگین زمان پاسخ" value={data.summary?.average_response_ms} note={formatNumber(data.summary?.latency_sample_size) + " نمونه · میلی‌ثانیه"} icon={<Clock3 />} tone="slate" />
+                                    <Metric
+                                        title="کاربران ابزارها"
+                                        value={data.summary?.action_users}
+                                        note="حساب‌های یکتای دارای اجرای ابزار"
+                                        icon={<Users />}
+                                        tone="amber"
+                                    />
+                                    {(data.summary?.latency_sample_size ?? 0) >
+                                    0 ? (
+                                        <Metric
+                                            title="میانگین زمان پاسخ"
+                                            value={
+                                                data.summary
+                                                    ?.average_response_ms
+                                            }
+                                            note={
+                                                formatNumber(
+                                                    data.summary
+                                                        ?.latency_sample_size,
+                                                ) + ' نمونه · میلی‌ثانیه'
+                                            }
+                                            icon={<Clock3 />}
+                                            tone="slate"
+                                        />
                                     ) : (
-                                        <article className="intelligence-metric"><span className="intelligence-metric-icon"><Clock3 /></span><div><p className="intelligence-muted">زمان پاسخ</p><p className="intelligence-metric-value">—</p><p className="intelligence-metric-note">داده زمانی کافی وجود ندارد</p></div></article>
+                                        <article className="intelligence-metric">
+                                            <span className="intelligence-metric-icon">
+                                                <Clock3 />
+                                            </span>
+                                            <div>
+                                                <p className="intelligence-muted">
+                                                    زمان پاسخ
+                                                </p>
+                                                <p className="intelligence-metric-value">
+                                                    —
+                                                </p>
+                                                <p className="intelligence-metric-note">
+                                                    داده زمانی کافی وجود ندارد
+                                                </p>
+                                            </div>
+                                        </article>
                                     )}
                                 </div>
                                 <div className="intelligence-panel-grid">
                                     <article className="intelligence-panel">
-                                        <div className="intelligence-panel-heading"><div><span className="intelligence-kicker">REQUEST STATUS</span><h3>وضعیت درخواست‌ها</h3></div></div>
-                                        {(data.request_statuses ?? []).length === 0 ? (
-                                            <div className="intelligence-empty-inline">درخواستی در این بازه ثبت نشده است.</div>
+                                        <div className="intelligence-panel-heading">
+                                            <div>
+                                                <span className="intelligence-kicker">
+                                                    REQUEST STATUS
+                                                </span>
+                                                <h3>وضعیت درخواست‌ها</h3>
+                                            </div>
+                                        </div>
+                                        {(data.request_statuses ?? [])
+                                            .length === 0 ? (
+                                            <div className="intelligence-empty-inline">
+                                                درخواستی در این بازه ثبت نشده
+                                                است.
+                                            </div>
                                         ) : (
-                                            <div className="intelligence-status-list">{data.request_statuses?.map((item) => <div key={item.status}><span>{item.status}</span><strong>{formatNumber(item.total)}</strong></div>)}</div>
+                                            <div className="intelligence-status-list">
+                                                {data.request_statuses?.map(
+                                                    (item) => (
+                                                        <div key={item.status}>
+                                                            <span>
+                                                                {item.status}
+                                                            </span>
+                                                            <strong>
+                                                                {formatNumber(
+                                                                    item.total,
+                                                                )}
+                                                            </strong>
+                                                        </div>
+                                                    ),
+                                                )}
+                                            </div>
                                         )}
                                     </article>
                                     <article className="intelligence-panel">
-                                        <div className="intelligence-panel-heading"><div><span className="intelligence-kicker">ACTION STATUS</span><h3>نتیجه اجرای ابزارها</h3></div></div>
-                                        {(data.action_statuses ?? []).length === 0 ? (
-                                            <div className="intelligence-empty-inline">اجرای ابزاری در این بازه ثبت نشده است.</div>
+                                        <div className="intelligence-panel-heading">
+                                            <div>
+                                                <span className="intelligence-kicker">
+                                                    ACTION STATUS
+                                                </span>
+                                                <h3>نتیجه اجرای ابزارها</h3>
+                                            </div>
+                                        </div>
+                                        {(data.action_statuses ?? []).length ===
+                                        0 ? (
+                                            <div className="intelligence-empty-inline">
+                                                اجرای ابزاری در این بازه ثبت
+                                                نشده است.
+                                            </div>
                                         ) : (
-                                            <div className="intelligence-status-list">{data.action_statuses?.map((item) => <div key={item.status}><span>{item.status}</span><strong>{formatNumber(item.total)}</strong></div>)}</div>
+                                            <div className="intelligence-status-list">
+                                                {data.action_statuses?.map(
+                                                    (item) => (
+                                                        <div key={item.status}>
+                                                            <span>
+                                                                {item.status}
+                                                            </span>
+                                                            <strong>
+                                                                {formatNumber(
+                                                                    item.total,
+                                                                )}
+                                                            </strong>
+                                                        </div>
+                                                    ),
+                                                )}
+                                            </div>
                                         )}
                                     </article>
                                 </div>
                                 <article className="intelligence-panel">
-                                    <div className="intelligence-panel-heading"><div><span className="intelligence-kicker">STRUCTURED TOOL USAGE</span><h3>ابزارهای پرکاربرد</h3></div></div>
+                                    <div className="intelligence-panel-heading">
+                                        <div>
+                                            <span className="intelligence-kicker">
+                                                STRUCTURED TOOL USAGE
+                                            </span>
+                                            <h3>ابزارهای پرکاربرد</h3>
+                                        </div>
+                                    </div>
                                     {(data.tool_usage ?? []).length === 0 ? (
-                                        <div className="intelligence-empty-inline">داده کافی برای رتبه‌بندی ابزارها وجود ندارد.</div>
+                                        <div className="intelligence-empty-inline">
+                                            داده کافی برای رتبه‌بندی ابزارها وجود
+                                            ندارد.
+                                        </div>
                                     ) : (
-                                        <div className="intelligence-status-list">{data.tool_usage?.map((item) => <div key={item.tool_key}><span>{item.tool_key}</span><strong>{formatNumber(item.total)}</strong></div>)}</div>
+                                        <div className="intelligence-status-list">
+                                            {data.tool_usage?.map((item) => (
+                                                <div key={item.tool_key}>
+                                                    <span>{item.tool_key}</span>
+                                                    <strong>
+                                                        {formatNumber(
+                                                            item.total,
+                                                        )}
+                                                    </strong>
+                                                </div>
+                                            ))}
+                                        </div>
                                     )}
-                                    <p className="intelligence-inline-note">{data.measurement_note}</p>
+                                    <p className="intelligence-inline-note">
+                                        {data.measurement_note}
+                                    </p>
                                 </article>
                             </>
                         ) : section === 'health' ? (
                             <>
                                 <div className="intelligence-metrics-grid">
-                                    <Metric title="حساب‌های قابل‌اندازه‌گیری" value={data.summary?.measured_users} note="فقط کاربران دارای رضایت تحلیلی" icon={<Users />} tone="blue" />
-                                    <Metric title="وضعیت پایدار" value={data.summary?.healthy} note="امتیاز ۷۵ تا ۱۰۰" icon={<CircleCheck />} tone="mint" />
-                                    <Metric title="نیازمند توجه" value={data.summary?.watch} note="امتیاز ۴۵ تا ۷۴" icon={<CircleAlert />} tone="amber" />
-                                    <Metric title="ریسک تعامل پایین" value={data.summary?.at_risk} note="امتیاز کمتر از ۴۵" icon={<Activity />} tone="violet" />
+                                    <Metric
+                                        title="حساب‌های قابل‌اندازه‌گیری"
+                                        value={data.summary?.measured_users}
+                                        note="فقط کاربران دارای رضایت تحلیلی"
+                                        icon={<Users />}
+                                        tone="blue"
+                                    />
+                                    <Metric
+                                        title="وضعیت پایدار"
+                                        value={data.summary?.healthy}
+                                        note="امتیاز ۷۵ تا ۱۰۰"
+                                        icon={<CircleCheck />}
+                                        tone="mint"
+                                    />
+                                    <Metric
+                                        title="نیازمند توجه"
+                                        value={data.summary?.watch}
+                                        note="امتیاز ۴۵ تا ۷۴"
+                                        icon={<CircleAlert />}
+                                        tone="amber"
+                                    />
+                                    <Metric
+                                        title="ریسک تعامل پایین"
+                                        value={data.summary?.at_risk}
+                                        note="امتیاز کمتر از ۴۵"
+                                        icon={<Activity />}
+                                        tone="violet"
+                                    />
                                 </div>
                                 {(data.health_customers ?? []).length === 0 ? (
-                                    <EmptySection title="داده سلامت کافی نیست" message={data.measurement_note ?? "برای این بازه حساب رضایت‌داده‌ای با رویداد کافی وجود ندارد."} />
+                                    <EmptySection
+                                        title="داده سلامت کافی نیست"
+                                        message={
+                                            data.measurement_note ??
+                                            'برای این بازه حساب رضایت‌داده‌ای با رویداد کافی وجود ندارد.'
+                                        }
+                                    />
                                 ) : (
                                     <article className="intelligence-panel">
-                                        <div className="intelligence-panel-heading"><div><span className="intelligence-kicker">CONSENTED CUSTOMER HEALTH</span><h3>شاخص سلامت حساب‌ها</h3></div></div>
-                                        <div className="intelligence-status-list">
-                                            {data.health_customers?.map((customer, index) => (
-                                                <div key={customer.email_hint ?? customer.name + index}>
-                                                    <span>
-                                                        <strong>{customer.name}</strong>
-                                                        <small className="block text-xs text-muted-foreground">{customer.email_hint ?? 'ایمیل ثبت نشده'} · {customer.last_active_at ? formatDate(customer.last_active_at) : 'بدون فعالیت ثبت‌شده'}</small>
-                                                    </span>
-                                                    <strong>{formatNumber(customer.score)} / ۱۰۰ · {customer.status === 'healthy' ? 'پایدار' : customer.status === 'watch' ? 'نیازمند توجه' : 'تعامل پایین'}</strong>
-                                                </div>
-                                            ))}
+                                        <div className="intelligence-panel-heading">
+                                            <div>
+                                                <span className="intelligence-kicker">
+                                                    CONSENTED CUSTOMER HEALTH
+                                                </span>
+                                                <h3>شاخص سلامت حساب‌ها</h3>
+                                            </div>
                                         </div>
-                                        <p className="intelligence-inline-note">{data.measurement_note}</p>
+                                        <div className="intelligence-status-list">
+                                            {data.health_customers?.map(
+                                                (customer, index) => (
+                                                    <div
+                                                        key={
+                                                            customer.email_hint ??
+                                                            customer.name +
+                                                                index
+                                                        }
+                                                    >
+                                                        <span>
+                                                            <strong>
+                                                                {customer.name}
+                                                            </strong>
+                                                            <small className="block text-xs text-muted-foreground">
+                                                                {customer.email_hint ??
+                                                                    'ایمیل ثبت نشده'}{' '}
+                                                                ·{' '}
+                                                                {customer.last_active_at
+                                                                    ? formatDate(
+                                                                          customer.last_active_at,
+                                                                      )
+                                                                    : 'بدون فعالیت ثبت‌شده'}
+                                                            </small>
+                                                        </span>
+                                                        <strong>
+                                                            {formatNumber(
+                                                                customer.score,
+                                                            )}{' '}
+                                                            / ۱۰۰ ·{' '}
+                                                            {customer.status ===
+                                                            'healthy'
+                                                                ? 'پایدار'
+                                                                : customer.status ===
+                                                                    'watch'
+                                                                  ? 'نیازمند توجه'
+                                                                  : 'تعامل پایین'}
+                                                        </strong>
+                                                    </div>
+                                                ),
+                                            )}
+                                        </div>
+                                        <p className="intelligence-inline-note">
+                                            {data.measurement_note}
+                                        </p>
                                     </article>
                                 )}
                             </>
                         ) : section === 'needs' ? (
                             <>
                                 <div className="intelligence-metrics-grid intelligence-metrics-grid--two">
-                                    <Metric title="ماژول‌های مشاهده‌شده توسط چند کاربر" value={data.summary?.observed_modules} note="حداقل دو کاربر رضایت‌داده" icon={<Layers3 />} tone="blue" />
-                                    <Metric title="قابلیت‌های پرتکرار" value={data.summary?.repeated_feature_signals} note="حداقل دو کاربر رضایت‌داده" icon={<Sparkles />} tone="mint" />
+                                    <Metric
+                                        title="ماژول‌های مشاهده‌شده توسط چند کاربر"
+                                        value={data.summary?.observed_modules}
+                                        note="حداقل دو کاربر رضایت‌داده"
+                                        icon={<Layers3 />}
+                                        tone="blue"
+                                    />
+                                    <Metric
+                                        title="قابلیت‌های پرتکرار"
+                                        value={
+                                            data.summary
+                                                ?.repeated_feature_signals
+                                        }
+                                        note="حداقل دو کاربر رضایت‌داده"
+                                        icon={<Sparkles />}
+                                        tone="mint"
+                                    />
                                 </div>
                                 <div className="intelligence-panel-grid">
                                     <article className="intelligence-panel">
-                                        <div className="intelligence-panel-heading"><div><span className="intelligence-kicker">OBSERVED INTEREST</span><h3>ماژول‌های مورد توجه</h3></div></div>
-                                        <ModuleList modules={data.observed_modules ?? []} />
+                                        <div className="intelligence-panel-heading">
+                                            <div>
+                                                <span className="intelligence-kicker">
+                                                    OBSERVED INTEREST
+                                                </span>
+                                                <h3>ماژول‌های مورد توجه</h3>
+                                            </div>
+                                        </div>
+                                        <ModuleList
+                                            modules={
+                                                data.observed_modules ?? []
+                                            }
+                                        />
                                     </article>
                                     <article className="intelligence-panel">
-                                        <div className="intelligence-panel-heading"><div><span className="intelligence-kicker">REPEATED FEATURE USE</span><h3>قابلیت‌های پرتکرار</h3></div></div>
-                                        {(data.repeated_features ?? []).length === 0 ? (
-                                            <div className="intelligence-empty-inline">هنوز استفاده پرتکرار میان چند کاربر ثبت نشده است.</div>
+                                        <div className="intelligence-panel-heading">
+                                            <div>
+                                                <span className="intelligence-kicker">
+                                                    REPEATED FEATURE USE
+                                                </span>
+                                                <h3>قابلیت‌های پرتکرار</h3>
+                                            </div>
+                                        </div>
+                                        {(data.repeated_features ?? [])
+                                            .length === 0 ? (
+                                            <div className="intelligence-empty-inline">
+                                                هنوز استفاده پرتکرار میان چند
+                                                کاربر ثبت نشده است.
+                                            </div>
                                         ) : (
-                                            <div className="intelligence-status-list">{data.repeated_features?.map((item) => <div key={item.feature_key}><span>{item.feature_key} · {formatNumber(item.users)} کاربر</span><strong>{formatNumber(item.uses)}</strong></div>)}</div>
+                                            <div className="intelligence-status-list">
+                                                {data.repeated_features?.map(
+                                                    (item) => (
+                                                        <div
+                                                            key={
+                                                                item.feature_key
+                                                            }
+                                                        >
+                                                            <span>
+                                                                {
+                                                                    item.feature_key
+                                                                }{' '}
+                                                                ·{' '}
+                                                                {formatNumber(
+                                                                    item.users,
+                                                                )}{' '}
+                                                                کاربر
+                                                            </span>
+                                                            <strong>
+                                                                {formatNumber(
+                                                                    item.uses,
+                                                                )}
+                                                            </strong>
+                                                        </div>
+                                                    ),
+                                                )}
+                                            </div>
                                         )}
                                     </article>
                                 </div>
                                 <article className="intelligence-panel">
-                                    <div className="intelligence-panel-heading"><div><span className="intelligence-kicker">EXPLICIT FEATURE REQUESTS</span><h3>درخواست‌های صریح قابلیت</h3></div></div>
-                                    {(data.reported_needs ?? []).length === 0 ? (
-                                        <div className="intelligence-empty-inline">درخواست صریحی برای قابلیت جدید در این بازه ثبت نشده است.</div>
+                                    <div className="intelligence-panel-heading">
+                                        <div>
+                                            <span className="intelligence-kicker">
+                                                EXPLICIT FEATURE REQUESTS
+                                            </span>
+                                            <h3>درخواست‌های صریح قابلیت</h3>
+                                        </div>
+                                    </div>
+                                    {(data.reported_needs ?? []).length ===
+                                    0 ? (
+                                        <div className="intelligence-empty-inline">
+                                            درخواست صریحی برای قابلیت جدید در
+                                            این بازه ثبت نشده است.
+                                        </div>
                                     ) : (
-                                        <div className="intelligence-status-list">{data.reported_needs?.map((item, index) => <div key={(item.module ?? 'general') + (item.feature_key ?? index)}><span>{item.module ?? 'عمومی'} · {item.feature_key ?? 'قابلیت مشخص‌نشده'} · {formatNumber(item.users)} کاربر</span><strong>{formatNumber(item.reports)}</strong></div>)}</div>
+                                        <div className="intelligence-status-list">
+                                            {data.reported_needs?.map(
+                                                (item, index) => (
+                                                    <div
+                                                        key={
+                                                            (item.module ??
+                                                                'general') +
+                                                            (item.feature_key ??
+                                                                index)
+                                                        }
+                                                    >
+                                                        <span>
+                                                            {item.module ??
+                                                                'عمومی'}{' '}
+                                                            ·{' '}
+                                                            {item.feature_key ??
+                                                                'قابلیت مشخص‌نشده'}{' '}
+                                                            ·{' '}
+                                                            {formatNumber(
+                                                                item.users,
+                                                            )}{' '}
+                                                            کاربر
+                                                        </span>
+                                                        <strong>
+                                                            {formatNumber(
+                                                                item.reports,
+                                                            )}
+                                                        </strong>
+                                                    </div>
+                                                ),
+                                            )}
+                                        </div>
                                     )}
                                 </article>
-                                <p className="intelligence-inline-note">{data.measurement_note}</p>
+                                <p className="intelligence-inline-note">
+                                    {data.measurement_note}
+                                </p>
                             </>
                         ) : section === 'opportunities' ? (
                             <>
                                 <div className="intelligence-metrics-grid">
-                                    <Metric title="فضاهای واجد شرایط" value={data.summary?.eligible_workspaces} note="حداقل یک عضو رضایت‌داده" icon={<Building2 />} tone="blue" />
-                                    <Metric title="فضاهای دارای ماژول بدون بازدید" value={data.summary?.workspaces_with_unused_licensed_modules} note="در بازه انتخابی" icon={<Layers3 />} tone="mint" />
-                                    <Metric title="ماژول‌های استفاده‌نشده" value={data.summary?.unused_module_slots} note="مجاز در پروفایل و پلن" icon={<Sparkles />} tone="violet" />
+                                    <Metric
+                                        title="فضاهای واجد شرایط"
+                                        value={
+                                            data.summary?.eligible_workspaces
+                                        }
+                                        note="حداقل یک عضو رضایت‌داده"
+                                        icon={<Building2 />}
+                                        tone="blue"
+                                    />
+                                    <Metric
+                                        title="فضاهای دارای ماژول بدون بازدید"
+                                        value={
+                                            data.summary
+                                                ?.workspaces_with_unused_licensed_modules
+                                        }
+                                        note="در بازه انتخابی"
+                                        icon={<Layers3 />}
+                                        tone="mint"
+                                    />
+                                    <Metric
+                                        title="ماژول‌های استفاده‌نشده"
+                                        value={
+                                            data.summary?.unused_module_slots
+                                        }
+                                        note="مجاز در پروفایل و پلن"
+                                        icon={<Sparkles />}
+                                        tone="violet"
+                                    />
                                 </div>
                                 {(data.opportunities ?? []).length === 0 ? (
-                                    <EmptySection title="فرصت قابل‌مشاهده‌ای وجود ندارد" message={data.measurement_note ?? "فضای واجد شرایط با مجوز ماژول و داده فعالیت کافی پیدا نشد."} />
+                                    <EmptySection
+                                        title="فرصت قابل‌مشاهده‌ای وجود ندارد"
+                                        message={
+                                            data.measurement_note ??
+                                            'فضای واجد شرایط با مجوز ماژول و داده فعالیت کافی پیدا نشد.'
+                                        }
+                                    />
                                 ) : (
                                     <div className="intelligence-profile-stack">
                                         {data.opportunities?.map((item) => (
-                                            <article className="intelligence-panel" key={item.workspace_id}>
+                                            <article
+                                                className="intelligence-panel"
+                                                key={item.workspace_id}
+                                            >
                                                 <div className="intelligence-panel-heading">
-                                                    <div><span className="intelligence-kicker">LICENSED MODULE GAP</span><h3>{item.workspace_name}</h3></div>
-                                                    <span className="intelligence-panel-caption">{formatNumber(item.eligible_members)} عضو رضایت‌داده</span>
+                                                    <div>
+                                                        <span className="intelligence-kicker">
+                                                            LICENSED MODULE GAP
+                                                        </span>
+                                                        <h3>
+                                                            {
+                                                                item.workspace_name
+                                                            }
+                                                        </h3>
+                                                    </div>
+                                                    <span className="intelligence-panel-caption">
+                                                        {formatNumber(
+                                                            item.eligible_members,
+                                                        )}{' '}
+                                                        عضو رضایت‌داده
+                                                    </span>
                                                 </div>
-                                                <p className="intelligence-muted">{item.profile_name}</p>
-                                                <div className="intelligence-profile-chips">{item.unused_licensed_modules.map((module) => <span key={module}>{module}</span>)}</div>
+                                                <p className="intelligence-muted">
+                                                    {item.profile_name}
+                                                </p>
+                                                <div className="intelligence-profile-chips">
+                                                    {item.unused_licensed_modules.map(
+                                                        (module) => (
+                                                            <span key={module}>
+                                                                {module}
+                                                            </span>
+                                                        ),
+                                                    )}
+                                                </div>
                                             </article>
                                         ))}
                                     </div>
                                 )}
-                                <p className="intelligence-inline-note">{data.measurement_note}</p>
+                                <p className="intelligence-inline-note">
+                                    {data.measurement_note}
+                                </p>
                             </>
                         ) : section === 'personalization' ? (
                             <>
                                 <div className="intelligence-panel-grid">
                                     <article className="intelligence-panel">
-                                        <div className="intelligence-panel-heading"><div><span className="intelligence-kicker">CONSENTED MODULE INTEREST</span><h3>علاقه‌های تجمیعی به ماژول‌ها</h3></div></div>
-                                        <ModuleList modules={data.module_interests ?? []} />
+                                        <div className="intelligence-panel-heading">
+                                            <div>
+                                                <span className="intelligence-kicker">
+                                                    CONSENTED MODULE INTEREST
+                                                </span>
+                                                <h3>
+                                                    علاقه‌های تجمیعی به ماژول‌ها
+                                                </h3>
+                                            </div>
+                                        </div>
+                                        <ModuleList
+                                            modules={
+                                                data.module_interests ?? []
+                                            }
+                                        />
                                     </article>
                                     <article className="intelligence-panel">
-                                        <div className="intelligence-panel-heading"><div><span className="intelligence-kicker">FEATURE INTEREST</span><h3>قابلیت‌های مورد استفاده</h3></div></div>
-                                        {(data.feature_interests ?? []).length === 0 ? (
-                                            <div className="intelligence-empty-inline">داده کافی برای تحلیل علاقه به قابلیت‌ها وجود ندارد.</div>
+                                        <div className="intelligence-panel-heading">
+                                            <div>
+                                                <span className="intelligence-kicker">
+                                                    FEATURE INTEREST
+                                                </span>
+                                                <h3>قابلیت‌های مورد استفاده</h3>
+                                            </div>
+                                        </div>
+                                        {(data.feature_interests ?? [])
+                                            .length === 0 ? (
+                                            <div className="intelligence-empty-inline">
+                                                داده کافی برای تحلیل علاقه به
+                                                قابلیت‌ها وجود ندارد.
+                                            </div>
                                         ) : (
-                                            <div className="intelligence-status-list">{data.feature_interests?.map((item) => <div key={item.feature_key}><span>{item.feature_key} · {formatNumber(item.users)} کاربر</span><strong>{formatNumber(item.uses)}</strong></div>)}</div>
+                                            <div className="intelligence-status-list">
+                                                {data.feature_interests?.map(
+                                                    (item) => (
+                                                        <div
+                                                            key={
+                                                                item.feature_key
+                                                            }
+                                                        >
+                                                            <span>
+                                                                {
+                                                                    item.feature_key
+                                                                }{' '}
+                                                                ·{' '}
+                                                                {formatNumber(
+                                                                    item.users,
+                                                                )}{' '}
+                                                                کاربر
+                                                            </span>
+                                                            <strong>
+                                                                {formatNumber(
+                                                                    item.uses,
+                                                                )}
+                                                            </strong>
+                                                        </div>
+                                                    ),
+                                                )}
+                                            </div>
                                         )}
                                     </article>
                                 </div>
-                                <p className="intelligence-inline-note">{data.measurement_note}</p>
+                                <p className="intelligence-inline-note">
+                                    {data.measurement_note}
+                                </p>
                             </>
                         ) : section === 'growth' ? (
                             <>
                                 <div className="intelligence-metrics-grid">
-                                    <Metric title="اشتراک‌ها" value={data.summary?.subscriptions} note="تعداد فعلی رکوردهای اشتراک" icon={<ChartNoAxesCombined />} tone="blue" />
-                                    <Metric title="بازدید صفحه قیمت" value={data.summary?.pricing_views} note={formatNumber(data.summary?.pricing_visitors) + " بازدیدکننده مستعار"} icon={<Activity />} tone="mint" />
-                                    <Metric title="پرداخت‌ها" value={data.summary?.payments} note="رکوردهای ایجادشده در بازه" icon={<Layers3 />} tone="violet" />
-                                    <Metric title="سرنخ‌ها" value={data.summary?.leads} note="رکوردهای ایجادشده در بازه" icon={<Users />} tone="amber" />
-                                    <Metric title="تبدیل‌ها" value={data.summary?.conversions} note="تبدیل‌های ثبت‌شده در دفتر Growth" icon={<CircleCheck />} tone="slate" />
+                                    <Metric
+                                        title="اشتراک‌ها"
+                                        value={data.summary?.subscriptions}
+                                        note="تعداد فعلی رکوردهای اشتراک"
+                                        icon={<ChartNoAxesCombined />}
+                                        tone="blue"
+                                    />
+                                    <Metric
+                                        title="بازدید صفحه قیمت"
+                                        value={data.summary?.pricing_views}
+                                        note={
+                                            formatNumber(
+                                                data.summary?.pricing_visitors,
+                                            ) + ' بازدیدکننده مستعار'
+                                        }
+                                        icon={<Activity />}
+                                        tone="mint"
+                                    />
+                                    <Metric
+                                        title="پرداخت‌ها"
+                                        value={data.summary?.payments}
+                                        note="رکوردهای ایجادشده در بازه"
+                                        icon={<Layers3 />}
+                                        tone="violet"
+                                    />
+                                    <Metric
+                                        title="سرنخ‌ها"
+                                        value={data.summary?.leads}
+                                        note="رکوردهای ایجادشده در بازه"
+                                        icon={<Users />}
+                                        tone="amber"
+                                    />
+                                    <Metric
+                                        title="تبدیل‌ها"
+                                        value={data.summary?.conversions}
+                                        note="تبدیل‌های ثبت‌شده در دفتر Growth"
+                                        icon={<CircleCheck />}
+                                        tone="slate"
+                                    />
                                 </div>
                                 <div className="intelligence-panel-grid">
                                     <article className="intelligence-panel">
-                                        <div className="intelligence-panel-heading"><div><span className="intelligence-kicker">SUBSCRIPTION MIX</span><h3>وضعیت فعلی اشتراک‌ها</h3></div></div>
-                                        {(data.subscription_statuses ?? []).length === 0 ? (
-                                            <div className="intelligence-empty-inline">اشتراکی در منبع ثبت نشده است.</div>
+                                        <div className="intelligence-panel-heading">
+                                            <div>
+                                                <span className="intelligence-kicker">
+                                                    SUBSCRIPTION MIX
+                                                </span>
+                                                <h3>وضعیت فعلی اشتراک‌ها</h3>
+                                            </div>
+                                        </div>
+                                        {(data.subscription_statuses ?? [])
+                                            .length === 0 ? (
+                                            <div className="intelligence-empty-inline">
+                                                اشتراکی در منبع ثبت نشده است.
+                                            </div>
                                         ) : (
-                                            <div className="intelligence-status-list">{data.subscription_statuses?.map((item) => <div key={item.status}><span>{item.status}</span><strong>{formatNumber(item.total)}</strong></div>)}</div>
+                                            <div className="intelligence-status-list">
+                                                {data.subscription_statuses?.map(
+                                                    (item) => (
+                                                        <div key={item.status}>
+                                                            <span>
+                                                                {item.status}
+                                                            </span>
+                                                            <strong>
+                                                                {formatNumber(
+                                                                    item.total,
+                                                                )}
+                                                            </strong>
+                                                        </div>
+                                                    ),
+                                                )}
+                                            </div>
                                         )}
                                     </article>
                                     <article className="intelligence-panel">
-                                        <div className="intelligence-panel-heading"><div><span className="intelligence-kicker">PAYMENT STATES</span><h3>وضعیت پرداخت‌ها در بازه</h3></div></div>
-                                        {(data.payment_statuses ?? []).length === 0 ? (
-                                            <div className="intelligence-empty-inline">پرداختی در این بازه ثبت نشده است.</div>
+                                        <div className="intelligence-panel-heading">
+                                            <div>
+                                                <span className="intelligence-kicker">
+                                                    PAYMENT STATES
+                                                </span>
+                                                <h3>وضعیت پرداخت‌ها در بازه</h3>
+                                            </div>
+                                        </div>
+                                        {(data.payment_statuses ?? [])
+                                            .length === 0 ? (
+                                            <div className="intelligence-empty-inline">
+                                                پرداختی در این بازه ثبت نشده
+                                                است.
+                                            </div>
                                         ) : (
-                                            <div className="intelligence-status-list">{data.payment_statuses?.map((item) => <div key={item.status}><span>{item.status}</span><strong>{formatNumber(item.total)}</strong></div>)}</div>
+                                            <div className="intelligence-status-list">
+                                                {data.payment_statuses?.map(
+                                                    (item) => (
+                                                        <div key={item.status}>
+                                                            <span>
+                                                                {item.status}
+                                                            </span>
+                                                            <strong>
+                                                                {formatNumber(
+                                                                    item.total,
+                                                                )}
+                                                            </strong>
+                                                        </div>
+                                                    ),
+                                                )}
+                                            </div>
                                         )}
                                     </article>
                                 </div>
                                 <div className="intelligence-panel-grid">
                                     <article className="intelligence-panel">
-                                        <div className="intelligence-panel-heading"><div><span className="intelligence-kicker">PUBLIC ACQUISITION EVENTS</span><h3>مراحل مستقل جذب</h3></div></div>
-                                        {(data.public_funnel ?? []).length === 0 ? (
-                                            <div className="intelligence-empty-inline">رویداد جذب عمومی در این بازه ثبت نشده است.</div>
+                                        <div className="intelligence-panel-heading">
+                                            <div>
+                                                <span className="intelligence-kicker">
+                                                    PUBLIC ACQUISITION EVENTS
+                                                </span>
+                                                <h3>مراحل مستقل جذب</h3>
+                                            </div>
+                                        </div>
+                                        {(data.public_funnel ?? []).length ===
+                                        0 ? (
+                                            <div className="intelligence-empty-inline">
+                                                رویداد جذب عمومی در این بازه ثبت
+                                                نشده است.
+                                            </div>
                                         ) : (
-                                            <div className="intelligence-status-list">{data.public_funnel?.map((item) => <div key={item.event_name}><span>{eventLabels[item.event_name] ?? item.event_name} · {formatNumber(item.unique_visitors)} بازدیدکننده یکتا</span><strong>{formatNumber(item.event_count)}</strong></div>)}</div>
+                                            <div className="intelligence-status-list">
+                                                {data.public_funnel?.map(
+                                                    (item) => (
+                                                        <div
+                                                            key={
+                                                                item.event_name
+                                                            }
+                                                        >
+                                                            <span>
+                                                                {eventLabels[
+                                                                    item
+                                                                        .event_name
+                                                                ] ??
+                                                                    item.event_name}{' '}
+                                                                ·{' '}
+                                                                {formatNumber(
+                                                                    item.unique_visitors,
+                                                                )}{' '}
+                                                                بازدیدکننده یکتا
+                                                            </span>
+                                                            <strong>
+                                                                {formatNumber(
+                                                                    item.event_count,
+                                                                )}
+                                                            </strong>
+                                                        </div>
+                                                    ),
+                                                )}
+                                            </div>
                                         )}
-                                        <p className="intelligence-inline-note">این مقادیر شمارش مستقل رویدادها هستند، نه نرخ تبدیل انتساب‌یافته بین مراحل.</p>
+                                        <p className="intelligence-inline-note">
+                                            این مقادیر شمارش مستقل رویدادها
+                                            هستند، نه نرخ تبدیل انتساب‌یافته بین
+                                            مراحل.
+                                        </p>
                                     </article>
                                     <article className="intelligence-panel">
-                                        <div className="intelligence-panel-heading"><div><span className="intelligence-kicker">LEAD PIPELINE</span><h3>ترکیب سرنخ‌ها</h3></div></div>
-                                        {(data.lead_pipeline ?? []).length === 0 ? (
-                                            <div className="intelligence-empty-inline">سرنخی در این بازه ثبت نشده است.</div>
+                                        <div className="intelligence-panel-heading">
+                                            <div>
+                                                <span className="intelligence-kicker">
+                                                    LEAD PIPELINE
+                                                </span>
+                                                <h3>ترکیب سرنخ‌ها</h3>
+                                            </div>
+                                        </div>
+                                        {(data.lead_pipeline ?? []).length ===
+                                        0 ? (
+                                            <div className="intelligence-empty-inline">
+                                                سرنخی در این بازه ثبت نشده است.
+                                            </div>
                                         ) : (
-                                            <div className="intelligence-status-list">{data.lead_pipeline?.map((item) => <div key={item.stage + item.status}><span>{item.stage} · {item.status}</span><strong>{formatNumber(item.total)}</strong></div>)}</div>
+                                            <div className="intelligence-status-list">
+                                                {data.lead_pipeline?.map(
+                                                    (item) => (
+                                                        <div
+                                                            key={
+                                                                item.stage +
+                                                                item.status
+                                                            }
+                                                        >
+                                                            <span>
+                                                                {item.stage} ·{' '}
+                                                                {item.status}
+                                                            </span>
+                                                            <strong>
+                                                                {formatNumber(
+                                                                    item.total,
+                                                                )}
+                                                            </strong>
+                                                        </div>
+                                                    ),
+                                                )}
+                                            </div>
                                         )}
                                     </article>
                                 </div>
                                 <div className="intelligence-panel-grid">
                                     <article className="intelligence-panel">
-                                        <div className="intelligence-panel-heading"><div><span className="intelligence-kicker">CONVERSION LEDGER</span><h3>تبدیل‌های ثبت‌شده</h3></div></div>
-                                        {(data.conversion_types ?? []).length === 0 ? (
-                                            <div className="intelligence-empty-inline">تبدیلی در دفتر Growth ثبت نشده است.</div>
+                                        <div className="intelligence-panel-heading">
+                                            <div>
+                                                <span className="intelligence-kicker">
+                                                    CONVERSION LEDGER
+                                                </span>
+                                                <h3>تبدیل‌های ثبت‌شده</h3>
+                                            </div>
+                                        </div>
+                                        {(data.conversion_types ?? [])
+                                            .length === 0 ? (
+                                            <div className="intelligence-empty-inline">
+                                                تبدیلی در دفتر Growth ثبت نشده
+                                                است.
+                                            </div>
                                         ) : (
-                                            <div className="intelligence-status-list">{data.conversion_types?.map((item) => <div key={item.conversion_type}><span>{item.conversion_type}</span><strong>{formatNumber(item.total)}</strong></div>)}</div>
+                                            <div className="intelligence-status-list">
+                                                {data.conversion_types?.map(
+                                                    (item) => (
+                                                        <div
+                                                            key={
+                                                                item.conversion_type
+                                                            }
+                                                        >
+                                                            <span>
+                                                                {
+                                                                    item.conversion_type
+                                                                }
+                                                            </span>
+                                                            <strong>
+                                                                {formatNumber(
+                                                                    item.total,
+                                                                )}
+                                                            </strong>
+                                                        </div>
+                                                    ),
+                                                )}
+                                            </div>
                                         )}
                                     </article>
                                     <article className="intelligence-panel">
-                                        <div className="intelligence-panel-heading"><div><span className="intelligence-kicker">SUBSCRIPTION LIFECYCLE</span><h3>رویدادهای چرخه اشتراک</h3></div></div>
-                                        {(data.subscription_events ?? []).length === 0 ? (
-                                            <div className="intelligence-empty-inline">رویداد چرخه اشتراکی در این بازه ثبت نشده است.</div>
+                                        <div className="intelligence-panel-heading">
+                                            <div>
+                                                <span className="intelligence-kicker">
+                                                    SUBSCRIPTION LIFECYCLE
+                                                </span>
+                                                <h3>رویدادهای چرخه اشتراک</h3>
+                                            </div>
+                                        </div>
+                                        {(data.subscription_events ?? [])
+                                            .length === 0 ? (
+                                            <div className="intelligence-empty-inline">
+                                                رویداد چرخه اشتراکی در این بازه
+                                                ثبت نشده است.
+                                            </div>
                                         ) : (
-                                            <div className="intelligence-status-list">{data.subscription_events?.map((item) => <div key={item.event_type}><span>{item.event_type}</span><strong>{formatNumber(item.total)}</strong></div>)}</div>
+                                            <div className="intelligence-status-list">
+                                                {data.subscription_events?.map(
+                                                    (item) => (
+                                                        <div
+                                                            key={
+                                                                item.event_type
+                                                            }
+                                                        >
+                                                            <span>
+                                                                {
+                                                                    item.event_type
+                                                                }
+                                                            </span>
+                                                            <strong>
+                                                                {formatNumber(
+                                                                    item.total,
+                                                                )}
+                                                            </strong>
+                                                        </div>
+                                                    ),
+                                                )}
+                                            </div>
                                         )}
                                     </article>
                                 </div>
-                                <p className="intelligence-inline-note">{data.measurement_note}</p>
+                                <p className="intelligence-inline-note">
+                                    {data.measurement_note}
+                                </p>
                             </>
                         ) : section === 'feedback' ? (
                             <>
                                 <div className="intelligence-metrics-grid">
-                                    <Metric title="بازخوردهای ثبت‌شده" value={data.summary?.total_feedback} note="ارسال‌های آگاهانه کاربران" icon={<MessageSquareText />} tone="blue" />
-                                    <Metric title="کاربران بازخورددهنده" value={data.summary?.unique_users} note="حساب‌های یکتای ارسال‌کننده" icon={<Users />} tone="mint" />
-                                    <Metric title="میانگین رضایت" value={data.summary?.average_rating} note="از ۵ امتیاز" icon={<Star />} tone="violet" />
+                                    <Metric
+                                        title="بازخوردهای ثبت‌شده"
+                                        value={data.summary?.total_feedback}
+                                        note="ارسال‌های آگاهانه کاربران"
+                                        icon={<MessageSquareText />}
+                                        tone="blue"
+                                    />
+                                    <Metric
+                                        title="کاربران بازخورددهنده"
+                                        value={data.summary?.unique_users}
+                                        note="حساب‌های یکتای ارسال‌کننده"
+                                        icon={<Users />}
+                                        tone="mint"
+                                    />
+                                    <Metric
+                                        title="میانگین رضایت"
+                                        value={data.summary?.average_rating}
+                                        note="از ۵ امتیاز"
+                                        icon={<Star />}
+                                        tone="violet"
+                                    />
                                 </div>
                                 <div className="intelligence-panel-grid">
                                     <article className="intelligence-panel">
-                                        <div className="intelligence-panel-heading"><div><span className="intelligence-kicker">FEEDBACK CATEGORIES</span><h3>موضوع‌های پرتکرار</h3></div></div>
-                                        {(data.categories ?? []).length === 0 ? (
-                                            <div className="intelligence-empty-inline">بازخوردی در این بازه ثبت نشده است.</div>
+                                        <div className="intelligence-panel-heading">
+                                            <div>
+                                                <span className="intelligence-kicker">
+                                                    FEEDBACK CATEGORIES
+                                                </span>
+                                                <h3>موضوع‌های پرتکرار</h3>
+                                            </div>
+                                        </div>
+                                        {(data.categories ?? []).length ===
+                                        0 ? (
+                                            <div className="intelligence-empty-inline">
+                                                بازخوردی در این بازه ثبت نشده
+                                                است.
+                                            </div>
                                         ) : (
-                                            <div className="intelligence-status-list">{data.categories?.map((item) => <div key={item.category}><span>{item.category} · میانگین {item.average_rating.toLocaleString('fa-IR')}</span><strong>{formatNumber(item.total)}</strong></div>)}</div>
+                                            <div className="intelligence-status-list">
+                                                {data.categories?.map(
+                                                    (item) => (
+                                                        <div
+                                                            key={item.category}
+                                                        >
+                                                            <span>
+                                                                {item.category}{' '}
+                                                                · میانگین{' '}
+                                                                {item.average_rating.toLocaleString(
+                                                                    'fa-IR',
+                                                                )}
+                                                            </span>
+                                                            <strong>
+                                                                {formatNumber(
+                                                                    item.total,
+                                                                )}
+                                                            </strong>
+                                                        </div>
+                                                    ),
+                                                )}
+                                            </div>
                                         )}
                                     </article>
                                     <article className="intelligence-panel">
-                                        <div className="intelligence-panel-heading"><div><span className="intelligence-kicker">MODULE FEEDBACK</span><h3>بازخورد بر اساس ماژول</h3></div></div>
-                                        {(data.feedback_modules ?? []).length === 0 ? (
-                                            <div className="intelligence-empty-inline">ماژول مشخصی در بازخوردها انتخاب نشده است.</div>
+                                        <div className="intelligence-panel-heading">
+                                            <div>
+                                                <span className="intelligence-kicker">
+                                                    MODULE FEEDBACK
+                                                </span>
+                                                <h3>بازخورد بر اساس ماژول</h3>
+                                            </div>
+                                        </div>
+                                        {(data.feedback_modules ?? [])
+                                            .length === 0 ? (
+                                            <div className="intelligence-empty-inline">
+                                                ماژول مشخصی در بازخوردها انتخاب
+                                                نشده است.
+                                            </div>
                                         ) : (
-                                            <div className="intelligence-status-list">{data.feedback_modules?.map((item) => <div key={item.module}><span>{labels[item.module] ?? item.module} · میانگین {item.average_rating.toLocaleString('fa-IR')}</span><strong>{formatNumber(item.total)}</strong></div>)}</div>
+                                            <div className="intelligence-status-list">
+                                                {data.feedback_modules?.map(
+                                                    (item) => (
+                                                        <div key={item.module}>
+                                                            <span>
+                                                                {labels[
+                                                                    item.module
+                                                                ] ??
+                                                                    item.module}{' '}
+                                                                · میانگین{' '}
+                                                                {item.average_rating.toLocaleString(
+                                                                    'fa-IR',
+                                                                )}
+                                                            </span>
+                                                            <strong>
+                                                                {formatNumber(
+                                                                    item.total,
+                                                                )}
+                                                            </strong>
+                                                        </div>
+                                                    ),
+                                                )}
+                                            </div>
                                         )}
                                     </article>
                                 </div>
                                 <article className="intelligence-panel">
-                                    <div className="intelligence-panel-heading"><div><span className="intelligence-kicker">RECENT STRUCTURED FEEDBACK</span><h3>آخرین بازخوردها</h3></div></div>
-                                    {(data.recent_feedback ?? []).length === 0 ? (
-                                        <div className="intelligence-empty-inline">هنوز بازخوردی ثبت نشده است.</div>
+                                    <div className="intelligence-panel-heading">
+                                        <div>
+                                            <span className="intelligence-kicker">
+                                                RECENT STRUCTURED FEEDBACK
+                                            </span>
+                                            <h3>آخرین بازخوردها</h3>
+                                        </div>
+                                    </div>
+                                    {(data.recent_feedback ?? []).length ===
+                                    0 ? (
+                                        <div className="intelligence-empty-inline">
+                                            هنوز بازخوردی ثبت نشده است.
+                                        </div>
                                     ) : (
-                                        <div className="intelligence-status-list">{data.recent_feedback?.map((item, index) => <div key={item.submitted_at + item.category + index}><span><strong>{item.category}</strong><small className="block text-xs text-muted-foreground">{item.module ? labels[item.module] ?? item.module : 'بدون ماژول'} · {item.feature_key ?? 'قابلیت مشخص‌نشده'} · {formatDate(item.submitted_at)}</small></span><strong>{formatNumber(item.rating)} / ۵</strong></div>)}</div>
+                                        <div className="intelligence-status-list">
+                                            {data.recent_feedback?.map(
+                                                (item, index) => (
+                                                    <div
+                                                        key={
+                                                            item.submitted_at +
+                                                            item.category +
+                                                            index
+                                                        }
+                                                    >
+                                                        <span>
+                                                            <strong>
+                                                                {item.category}
+                                                            </strong>
+                                                            <small className="block text-xs text-muted-foreground">
+                                                                {item.module
+                                                                    ? (labels[
+                                                                          item
+                                                                              .module
+                                                                      ] ??
+                                                                      item.module)
+                                                                    : 'بدون ماژول'}{' '}
+                                                                ·{' '}
+                                                                {item.feature_key ??
+                                                                    'قابلیت مشخص‌نشده'}{' '}
+                                                                ·{' '}
+                                                                {formatDate(
+                                                                    item.submitted_at,
+                                                                )}
+                                                            </small>
+                                                        </span>
+                                                        <strong>
+                                                            {formatNumber(
+                                                                item.rating,
+                                                            )}{' '}
+                                                            / ۵
+                                                        </strong>
+                                                    </div>
+                                                ),
+                                            )}
+                                        </div>
                                     )}
                                 </article>
-                                <p className="intelligence-inline-note">{data.measurement_note}</p>
+                                <p className="intelligence-inline-note">
+                                    {data.measurement_note}
+                                </p>
                             </>
                         ) : section === 'privacy' ? (
                             <article className="intelligence-panel">
                                 <div className="intelligence-panel-heading">
-                                    <div><span className="intelligence-kicker">DATA GOVERNANCE</span><h3>سیاست نگهداری و حداقل‌سازی</h3></div>
+                                    <div>
+                                        <span className="intelligence-kicker">
+                                            DATA GOVERNANCE
+                                        </span>
+                                        <h3>سیاست نگهداری و حداقل‌سازی</h3>
+                                    </div>
                                     <LockKeyhole aria-hidden="true" />
                                 </div>
-                                <Metric title="مدت نگهداری رویدادها" value={data.retention_days} note="روز؛ پس از آن پاک‌سازی زمان‌بندی‌شده انجام می‌شود" icon={<Database />} tone="blue" />
+                                <Metric
+                                    title="مدت نگهداری رویدادها"
+                                    value={data.retention_days}
+                                    note="روز؛ پس از آن پاک‌سازی زمان‌بندی‌شده انجام می‌شود"
+                                    icon={<Database />}
+                                    tone="blue"
+                                />
                                 <div className="intelligence-privacy-columns">
-                                    <div><strong>فیلدهای مجاز ذخیره‌شده</strong><ul>{data.stored_fields?.map((field) => <li key={field}>{field}</li>)}</ul></div>
-                                    <div><strong>اطلاعات خارج از دامنه</strong><ul>{data.excluded_fields?.map((field) => <li key={field}>{field}</li>)}</ul></div>
+                                    <div>
+                                        <strong>فیلدهای مجاز ذخیره‌شده</strong>
+                                        <ul>
+                                            {data.stored_fields?.map(
+                                                (field) => (
+                                                    <li key={field}>{field}</li>
+                                                ),
+                                            )}
+                                        </ul>
+                                    </div>
+                                    <div>
+                                        <strong>اطلاعات خارج از دامنه</strong>
+                                        <ul>
+                                            {data.excluded_fields?.map(
+                                                (field) => (
+                                                    <li key={field}>{field}</li>
+                                                ),
+                                            )}
+                                        </ul>
+                                    </div>
                                 </div>
-                                <p className="intelligence-inline-note">{data.message}</p>
+                                <p className="intelligence-inline-note">
+                                    {data.message}
+                                </p>
                             </article>
                         ) : section === 'experiments' ? (
                             <>
                                 <div className="intelligence-metrics-grid intelligence-metrics-grid--three">
-                                    <Metric title="آزمایش‌های ثبت‌شده" value={data.summary?.experiments} note="از مخزن آزمایش‌های Growth" icon={<Workflow />} tone="blue" />
-                                    <Metric title="آزمایش‌های در حال اجرا" value={data.summary?.running} note="وضعیت فعلی آزمایش‌ها" icon={<Activity />} tone="mint" />
-                                    <Metric title="تخصیص‌ها در بازه" value={data.summary?.assignments} note="بازدیدکنندگان مستعار یکتا در هر آزمایش" icon={<Users />} tone="violet" />
+                                    <Metric
+                                        title="آزمایش‌های ثبت‌شده"
+                                        value={data.summary?.experiments}
+                                        note="از مخزن آزمایش‌های Growth"
+                                        icon={<Workflow />}
+                                        tone="blue"
+                                    />
+                                    <Metric
+                                        title="آزمایش‌های در حال اجرا"
+                                        value={data.summary?.running}
+                                        note="وضعیت فعلی آزمایش‌ها"
+                                        icon={<Activity />}
+                                        tone="mint"
+                                    />
+                                    <Metric
+                                        title="تخصیص‌ها در بازه"
+                                        value={data.summary?.assignments}
+                                        note="بازدیدکنندگان مستعار یکتا در هر آزمایش"
+                                        icon={<Users />}
+                                        tone="violet"
+                                    />
                                 </div>
                                 {(data.experiments ?? []).length === 0 ? (
-                                    <EmptySection title="آزمایشی ثبت نشده است" message="در منبع آزمایش‌های Growth رکوردی وجود ندارد." />
+                                    <EmptySection
+                                        title="آزمایشی ثبت نشده است"
+                                        message="در منبع آزمایش‌های Growth رکوردی وجود ندارد."
+                                    />
                                 ) : (
                                     <div className="intelligence-profile-stack">
                                         {data.experiments?.map((experiment) => (
-                                            <article className="intelligence-panel" key={experiment.id}>
+                                            <article
+                                                className="intelligence-panel"
+                                                key={experiment.id}
+                                            >
                                                 <div className="intelligence-panel-heading">
                                                     <div>
-                                                        <span className="intelligence-kicker">A/B EXPERIMENT · {experiment.status.toUpperCase()}</span>
-                                                        <h3>{experiment.name}</h3>
+                                                        <span className="intelligence-kicker">
+                                                            A/B EXPERIMENT ·{' '}
+                                                            {experiment.status.toUpperCase()}
+                                                        </span>
+                                                        <h3>
+                                                            {experiment.name}
+                                                        </h3>
                                                     </div>
                                                     <span className="intelligence-panel-caption">
-                                                        هدف: {eventLabels[experiment.goal_event] ?? experiment.goal_event}
+                                                        هدف:{' '}
+                                                        {eventLabels[
+                                                            experiment
+                                                                .goal_event
+                                                        ] ??
+                                                            experiment.goal_event}
                                                     </span>
                                                 </div>
                                                 <div className="intelligence-panel-caption">
-                                                    {formatNumber(experiment.assigned_total)} تخصیص · {formatNumber(experiment.conversion_total)} تبدیل یکتا · سهم ترافیک {formatNumber(experiment.traffic_allocation / 100)}٪
+                                                    {formatNumber(
+                                                        experiment.assigned_total,
+                                                    )}{' '}
+                                                    تخصیص ·{' '}
+                                                    {formatNumber(
+                                                        experiment.conversion_total,
+                                                    )}{' '}
+                                                    تبدیل یکتا · سهم ترافیک{' '}
+                                                    {formatNumber(
+                                                        experiment.traffic_allocation /
+                                                            100,
+                                                    )}
+                                                    ٪
                                                 </div>
-                                                {experiment.variants.length === 0 ? (
-                                                    <div className="intelligence-empty-inline">برای این آزمایش نسخه‌ای ثبت نشده است.</div>
+                                                {experiment.variants.length ===
+                                                0 ? (
+                                                    <div className="intelligence-empty-inline">
+                                                        برای این آزمایش نسخه‌ای
+                                                        ثبت نشده است.
+                                                    </div>
                                                 ) : (
                                                     <div className="intelligence-experiment-grid">
-                                                        {experiment.variants.map((variant) => (
-                                                            <div className="intelligence-experiment-variant" key={variant.key}>
-                                                                <div className="intelligence-profile-item-heading">
-                                                                    <strong>{variant.name}</strong>
-                                                                    <span>{formatNumber(variant.allocation_basis_points / 100)}٪ تخصیص</span>
+                                                        {experiment.variants.map(
+                                                            (variant) => (
+                                                                <div
+                                                                    className="intelligence-experiment-variant"
+                                                                    key={
+                                                                        variant.key
+                                                                    }
+                                                                >
+                                                                    <div className="intelligence-profile-item-heading">
+                                                                        <strong>
+                                                                            {
+                                                                                variant.name
+                                                                            }
+                                                                        </strong>
+                                                                        <span>
+                                                                            {formatNumber(
+                                                                                variant.allocation_basis_points /
+                                                                                    100,
+                                                                            )}
+                                                                            ٪
+                                                                            تخصیص
+                                                                        </span>
+                                                                    </div>
+                                                                    <div className="intelligence-experiment-rate">
+                                                                        {variant.conversion_rate ===
+                                                                        null
+                                                                            ? '—'
+                                                                            : variant.conversion_rate.toLocaleString(
+                                                                                  'fa-IR',
+                                                                              ) +
+                                                                              '٪'}
+                                                                    </div>
+                                                                    <div className="intelligence-profile-facts">
+                                                                        <span>
+                                                                            {formatNumber(
+                                                                                variant.assigned,
+                                                                            )}{' '}
+                                                                            تخصیص
+                                                                        </span>
+                                                                        <span>
+                                                                            {formatNumber(
+                                                                                variant.conversions,
+                                                                            )}{' '}
+                                                                            تبدیل
+                                                                        </span>
+                                                                    </div>
+                                                                    <div className="intelligence-profile-state">
+                                                                        {variant.sample_size_status ===
+                                                                        'insufficient'
+                                                                            ? 'نمونه ناکافی · هدف حداقل ۱۰۰ تخصیص'
+                                                                            : 'نمونه جهت‌دار؛ نیازمند ارزیابی آماری کامل'}
+                                                                    </div>
+                                                                    {variant.confidence_interval_95 ? (
+                                                                        <p className="intelligence-inline-note">
+                                                                            بازه
+                                                                            اطمینان
+                                                                            ۹۵٪
+                                                                            ویلسون:{' '}
+                                                                            {variant.confidence_interval_95.lower.toLocaleString(
+                                                                                'fa-IR',
+                                                                            )}
+                                                                            ٪ تا{' '}
+                                                                            {variant.confidence_interval_95.upper.toLocaleString(
+                                                                                'fa-IR',
+                                                                            )}
+                                                                            ٪
+                                                                        </p>
+                                                                    ) : (
+                                                                        <p className="intelligence-inline-note">
+                                                                            برای
+                                                                            محاسبه
+                                                                            نرخ
+                                                                            تبدیل،
+                                                                            تخصیصی
+                                                                            در
+                                                                            بازه
+                                                                            وجود
+                                                                            ندارد.
+                                                                        </p>
+                                                                    )}
                                                                 </div>
-                                                                <div className="intelligence-experiment-rate">
-                                                                    {variant.conversion_rate === null ? '—' : variant.conversion_rate.toLocaleString('fa-IR') + '٪'}
-                                                                </div>
-                                                                <div className="intelligence-profile-facts">
-                                                                    <span>{formatNumber(variant.assigned)} تخصیص</span>
-                                                                    <span>{formatNumber(variant.conversions)} تبدیل</span>
-                                                                </div>
-                                                                <div className="intelligence-profile-state">
-                                                                    {variant.sample_size_status === 'insufficient'
-                                                                        ? 'نمونه ناکافی · هدف حداقل ۱۰۰ تخصیص'
-                                                                        : 'نمونه جهت‌دار؛ نیازمند ارزیابی آماری کامل'}
-                                                                </div>
-                                                                {variant.confidence_interval_95 ? (
-                                                                    <p className="intelligence-inline-note">
-                                                                        بازه اطمینان ۹۵٪ ویلسون: {variant.confidence_interval_95.lower.toLocaleString('fa-IR')}٪ تا {variant.confidence_interval_95.upper.toLocaleString('fa-IR')}٪
-                                                                    </p>
-                                                                ) : (
-                                                                    <p className="intelligence-inline-note">برای محاسبه نرخ تبدیل، تخصیصی در بازه وجود ندارد.</p>
-                                                                )}
-                                                            </div>
-                                                        ))}
+                                                            ),
+                                                        )}
                                                     </div>
                                                 )}
                                             </article>
                                         ))}
                                     </div>
                                 )}
-                                <p className="intelligence-inline-note">{data.measurement_note}</p>
+                                <p className="intelligence-inline-note">
+                                    {data.measurement_note}
+                                </p>
                             </>
                         ) : (
-                            <EmptySection title={sectionLabel} message={data.message ?? 'این بخش تا زمان اتصال منبع داده واقعی و آزمون‌های امنیتی، فعال اعلام نمی‌شود.'} />
+                            <EmptySection
+                                title={sectionLabel}
+                                message={
+                                    data.message ??
+                                    'این بخش تا زمان اتصال منبع داده واقعی و آزمون‌های امنیتی، فعال اعلام نمی‌شود.'
+                                }
+                            />
                         )}
                     </section>
                 </div>

@@ -40,7 +40,8 @@ function PlatformEventTracker() {
 
     useEffect(() => {
         const path = url.split(/[?#]/, 1)[0] || '/';
-        if (path === '/' || path === '/admin' || path.startsWith('/admin/')) return;
+        if (path === '/' || path === '/admin' || path.startsWith('/admin/'))
+            return;
         if (!props.intelligenceAnalyticsEnabled) return;
 
         const firstSegment = path.split('/').filter(Boolean)[0];
@@ -48,7 +49,9 @@ function PlatformEventTracker() {
         if (!module || lastPath.current === path) return;
 
         lastPath.current = path;
-        const csrfToken = document.querySelector('meta[name="csrf-token"]')?.getAttribute('content');
+        const csrfToken = document
+            .querySelector('meta[name="csrf-token"]')
+            ?.getAttribute('content');
         if (!csrfToken || !window.crypto?.randomUUID) return;
 
         void fetch('/intelligence/events', {
@@ -81,21 +84,41 @@ export default function AppSidebarLayout({
     return (
         <AppShell variant="header">
             <PlatformEventTracker />
-            <div className={'lenya-workspace-shell' + (sidebarCollapsed ? ' is-sidebar-collapsed' : '')} dir="rtl">
-                <aside className="lenya-workspace-sidebar" aria-label="ناوبری فضای کاری">
+            <div
+                className={
+                    'lenya-workspace-shell' +
+                    (sidebarCollapsed ? ' is-sidebar-collapsed' : '')
+                }
+                dir="rtl"
+            >
+                <aside
+                    className="lenya-workspace-sidebar"
+                    aria-label="ناوبری فضای کاری"
+                >
                     <AppWorkspaceNavigation
                         collapsed={sidebarCollapsed}
-                        onToggleCollapsed={() => setSidebarCollapsed((current) => !current)}
+                        onToggleCollapsed={() =>
+                            setSidebarCollapsed((current) => !current)
+                        }
                         onOpenCommandCenter={() => setCommandOpen(true)}
                     />
                 </aside>
                 <div className="lenya-workspace-main">
-                    <AppTopNavigation breadcrumbs={breadcrumbs} commandOpen={commandOpen} onCommandOpenChange={setCommandOpen} />
-                    <AppContent variant="header" className="min-w-0 overflow-x-clip px-4 py-6 sm:px-6 lg:px-8">
+                    <AppTopNavigation
+                        breadcrumbs={breadcrumbs}
+                        commandOpen={commandOpen}
+                        onCommandOpenChange={setCommandOpen}
+                    />
+                    <AppContent
+                        variant="header"
+                        className="min-w-0 overflow-x-clip px-4 py-6 sm:px-6 lg:px-8"
+                    >
                         {children}
                     </AppContent>
                 </div>
-                <AppMobileNavigation onOpenCommandCenter={() => setCommandOpen(true)} />
+                <AppMobileNavigation
+                    onOpenCommandCenter={() => setCommandOpen(true)}
+                />
             </div>
         </AppShell>
     );

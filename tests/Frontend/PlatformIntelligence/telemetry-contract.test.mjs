@@ -9,7 +9,9 @@ void test('browser product telemetry is consent-gated and sends only coarse allo
     const client = read('resources/js/lib/platform-intelligence.ts');
     const app = read('resources/js/app.tsx');
     const middleware = read('app/Http/Middleware/HandleInertiaRequests.php');
-    const controller = read('app/Http/Controllers/PlatformAdmin/PlatformIntelligenceEventController.php');
+    const controller = read(
+        'app/Http/Controllers/PlatformAdmin/PlatformIntelligenceEventController.php',
+    );
 
     assert.ok(app.includes('initializePlatformIntelligenceTracking'));
     assert.ok(client.includes('intelligenceAnalyticsEnabled'));
@@ -22,8 +24,18 @@ void test('browser product telemetry is consent-gated and sends only coarse allo
     assert.ok(middleware.includes("'intelligenceAnalyticsEnabled'"));
     assert.ok(controller.includes("'flame'"));
 
-    for (const forbidden of ['page_path', 'referrer', 'session_id', 'textContent', 'innerText']) {
-        assert.equal(client.includes(forbidden), false, forbidden + ' must not be sent or collected');
+    for (const forbidden of [
+        'page_path',
+        'referrer',
+        'session_id',
+        'textContent',
+        'innerText',
+    ]) {
+        assert.equal(
+            client.includes(forbidden),
+            false,
+            forbidden + ' must not be sent or collected',
+        );
     }
 });
 
