@@ -38,7 +38,7 @@ final class PlatformIntelligenceMetrics
         return [
             'status' => $summary['events'] > 0 ? 'available' : 'insufficient_data',
             'summary' => $summary,
-            'event_breakdown' => DB::table('platform_intelligence_events')
+            'event_breakdown' => $this->consentedEvents()
                 ->whereBetween('occurred_at', [$from, $to])
                 ->select('event_name')
                 ->selectRaw('COUNT(*) as total')
@@ -58,7 +58,7 @@ final class PlatformIntelligenceMetrics
 
     public function customers(?string $search = null): array
     {
-        $activity = DB::table('platform_intelligence_events')
+        $activity = $this->consentedEvents()
             ->select('user_id')
             ->selectRaw('COUNT(*) as event_count, MAX(occurred_at) as last_active_at')
             ->whereNotNull('user_id')
@@ -116,7 +116,7 @@ final class PlatformIntelligenceMetrics
                 'workspace_count' => (int) $row->workspace_count,
             ])->all();
 
-        $trackedUsers = DB::table('platform_intelligence_events')
+        $trackedUsers = $this->consentedEvents()
             ->whereNotNull('user_id')
             ->distinct()
             ->count('user_id');
@@ -142,10 +142,270 @@ final class PlatformIntelligenceMetrics
             'status' => $modules === [] && $features === [] ? 'insufficient_data' : 'available',
             'modules' => $modules,
             'feature_usage' => $features,
-            'tracked_events' => DB::table('platform_intelligence_events')
+            'tracked_events' => $this->consentedEvents()
                 ->whereBetween('occurred_at', [$from, $to])
                 ->count(),
             'measurement_note' => 'بازدید ماژول‌ها و استفاده از قابلیت‌های ساختاریافته جداگانه شمرده می‌شوند. تکمیل گردش‌کار هنوز به همه ماژول‌ها متصل نشده است.',
+        ];
+    }
+
+    public function health(CarbonImmutable $from, CarbonImmutable $to): array
+    {
+        $windowFrom = $to->subDays(29)->startOfDay();
+
+        $activity = $this->consentedEvents()
+            ->whereBetween('occurred_at', [$windowFrom, $to])
+            ->whereNotNull('user_id')
+            ->select('user_id')
+            ->selectRaw('COUNT(*) as tracked_events')
+            ->selectRaw("SUM(CASE WHEN event_name = 'feature.used' THEN 1 ELSE 0 END) as feature_uses")
+            ->selectRaw('MAX(occurred_at) as last_active_at')
+            ->groupBy('user_id');
+
+        $activeSubscriptions = DB::table('tenant_user as memberships')
+            ->join('subscriptions', 'subscriptions.tenant_id', '=', 'memberships.tenant_id')
+            ->where('memberships.status', 'active')
+            ->where('subscriptions.status', 'active')
+            ->where('subscriptions.starts_at', '<=', $to)
+            ->where(function ($query) use ($to): void {
+                $query->whereNull('subscriptions.ends_at')
+                    ->orWhere('subscriptions.ends_at', '>', $to);
+            })
+            ->select('memberships.user_id')
+            ->selectRaw('COUNT(DISTINCT subscriptions.id) as active_subscriptions')
+            ->groupBy('memberships.user_id');
+
+        $activeWorkspaces = DB::table('workspace_user')
+            ->where('status', 'active')
+            ->select('user_id')
+            ->selectRaw('COUNT(DISTINCT workspace_id) as active_workspaces')
+            ->groupBy('user_id');
+
+        $rows = DB::table('users')
+            ->leftJoinSub($activity, 'activity', 'activity.user_id', '=', 'users.id')
+            ->leftJoinSub($activeSubscriptions, 'subscription_stats', 'subscription_stats.user_id', '=', 'users.id')
+            ->leftJoinSub($activeWorkspaces, 'workspace_stats', 'workspace_stats.user_id', '=', 'users.id')
+            ->whereNull('users.disabled_at')
+            ->whereNotNull('users.intelligence_analytics_consent_at')
+            ->select([
+                'users.id',
+                'users.name',
+                'users.email',
+                'users.created_at',
+                'activity.last_active_at',
+            ])
+            ->selectRaw('COALESCE(activity.tracked_events, 0) as tracked_events')
+            ->selectRaw('COALESCE(activity.feature_uses, 0) as feature_uses')
+            ->selectRaw('COALESCE(subscription_stats.active_subscriptions, 0) as active_subscriptions')
+            ->selectRaw('COALESCE(workspace_stats.active_workspaces, 0) as active_workspaces')
+            ->orderByDesc('activity.last_active_at')
+            ->orderByDesc('users.created_at')
+            ->limit(100)
+            ->get();
+
+        $customers = $rows->map(function (object $row) use ($to): array {
+            $activityDays = $row->last_active_at === null
+                ? null
+                : CarbonImmutable::parse((string) $row->last_active_at)->diffInDays($to);
+            $activityScore = $activityDays === null
+                ? 0
+                : ($activityDays <= 7 ? 30 : ($activityDays <= 30 ? 20 : 0));
+            $featureScore = (int) $row->feature_uses > 0 ? 20 : 0;
+            $subscriptionScore = (int) $row->active_subscriptions > 0 ? 25 : 0;
+            $workspaceScore = (int) $row->active_workspaces > 0 ? 25 : 0;
+            $score = $activityScore + $featureScore + $subscriptionScore + $workspaceScore;
+            $healthStatus = $score >= 75 ? 'healthy' : ($score >= 45 ? 'watch' : 'at_risk');
+
+            return [
+                'name' => (string) $row->name,
+                'email_hint' => $this->maskEmail((string) $row->email),
+                'score' => $score,
+                'status' => $healthStatus,
+                'last_active_at' => $row->last_active_at,
+                'activity_days_ago' => $activityDays,
+                'tracked_events_30d' => (int) $row->tracked_events,
+                'feature_uses_30d' => (int) $row->feature_uses,
+                'active_subscriptions' => (int) $row->active_subscriptions,
+                'active_workspaces' => (int) $row->active_workspaces,
+            ];
+        })->all();
+
+        $summary = [
+            'measured_users' => count($customers),
+            'healthy' => count(array_filter($customers, static fn (array $customer): bool => $customer['status'] === 'healthy')),
+            'watch' => count(array_filter($customers, static fn (array $customer): bool => $customer['status'] === 'watch')),
+            'at_risk' => count(array_filter($customers, static fn (array $customer): bool => $customer['status'] === 'at_risk')),
+        ];
+
+        return [
+            'status' => $summary['measured_users'] > 0 ? 'available' : 'insufficient_data',
+            'summary' => $summary,
+            'customers' => $customers,
+            'measurement_note' => 'امتیاز یک شاخص عملیاتی و شفاف از تازگی فعالیت، استفاده از قابلیت، اشتراک فعال و فضای کاری فعال است؛ پیش‌بینی قطعی ریزش یا ارزیابی فردی نیست. فقط حساب‌های دارای رضایت تحلیلی وارد محاسبه می‌شوند.',
+        ];
+    }
+
+    public function needs(CarbonImmutable $from, CarbonImmutable $to): array
+    {
+        $modules = $this->moduleBreakdown($from, $to);
+        $features = $this->featureBreakdown($from, $to);
+
+        $repeatedFeatures = array_values(array_filter(
+            $features,
+            static fn (array $feature): bool => $feature['users'] >= 2,
+        ));
+
+        $interestModules = array_values(array_filter(
+            $modules,
+            static fn (array $module): bool => $module['users'] >= 2,
+        ));
+
+        $hasSignals = $modules !== [] || $features !== [];
+
+        return [
+            'status' => $hasSignals ? 'available' : 'insufficient_data',
+            'summary' => [
+                'observed_modules' => count($modules),
+                'repeated_feature_signals' => count($repeatedFeatures),
+            ],
+            'observed_modules' => $interestModules,
+            'repeated_features' => $repeatedFeatures,
+            'reported_needs' => [],
+            'measurement_note' => 'این بخش الگوهای تکرارشونده استفاده را به‌عنوان سیگنال احتمالی نیاز نشان می‌دهد، نه درخواست صریح مشتری. تا زمان وجود منبع بازخورد/درخواست ساختاریافته، نیاز اعلام‌شده گزارش نمی‌شود. فقط داده کاربران دارای رضایت تحلیل می‌شود.',
+        ];
+    }
+
+    public function opportunities(CarbonImmutable $from, CarbonImmutable $to): array
+    {
+        $moduleViews = $this->consentedEvents()
+            ->whereBetween('occurred_at', [$from, $to])
+            ->where('event_name', 'module.viewed')
+            ->whereNotNull('workspace_id')
+            ->select('workspace_id', 'module')
+            ->selectRaw('COUNT(*) as views')
+            ->groupBy('workspace_id', 'module')
+            ->get()
+            ->groupBy('workspace_id');
+
+        $workspaceRows = DB::table('workspaces as workspaces')
+            ->join('workspace_user as workspace_memberships', function ($join): void {
+                $join->on('workspace_memberships.workspace_id', '=', 'workspaces.id')
+                    ->on('workspace_memberships.tenant_id', '=', 'workspaces.tenant_id')
+                    ->where('workspace_memberships.status', '=', 'active');
+            })
+            ->join('tenant_user as tenant_memberships', function ($join): void {
+                $join->on('tenant_memberships.tenant_id', '=', 'workspaces.tenant_id')
+                    ->on('tenant_memberships.user_id', '=', 'workspace_memberships.user_id')
+                    ->where('tenant_memberships.status', '=', 'active');
+            })
+            ->join('users as consenting_users', function ($join): void {
+                $join->on('consenting_users.id', '=', 'workspace_memberships.user_id')
+                    ->whereNotNull('consenting_users.intelligence_analytics_consent_at');
+            })
+            ->join('subscriptions as subscriptions', function ($join) use ($to): void {
+                $join->on('subscriptions.tenant_id', '=', 'workspaces.tenant_id')
+                    ->where('subscriptions.status', '=', 'active')
+                    ->where('subscriptions.starts_at', '<=', $to)
+                    ->where(function ($query) use ($to): void {
+                        $query->whereNull('subscriptions.ends_at')
+                            ->orWhere('subscriptions.ends_at', '>', $to);
+                    });
+            })
+            ->join('plan_entitlements as entitlements', function ($join): void {
+                $join->on('entitlements.plan_id', '=', 'subscriptions.plan_id')
+                    ->where('entitlements.feature_key', '=', 'workspace_modules');
+            })
+            ->leftJoin('organizations as organizations', function ($join): void {
+                $join->on('organizations.workspace_id', '=', 'workspaces.id')
+                    ->on('organizations.tenant_id', '=', 'workspaces.tenant_id');
+            })
+            ->where('workspaces.type', 'business')
+            ->whereNull('workspaces.archived_at')
+            ->select([
+                'workspaces.id as workspace_id',
+                'workspaces.name as workspace_name',
+                'workspaces.workspace_profile',
+                'organizations.business_type',
+                'entitlements.value as entitlement_value',
+                'consenting_users.id as consenting_user_id',
+            ])
+            ->get();
+
+        $moduleLabels = collect(WorkspaceProfileCatalog::moduleOptions())
+            ->mapWithKeys(static fn (array $module): array => [$module['key'] => $module['label']]);
+        $opportunities = [];
+
+        foreach ($workspaceRows->groupBy('workspace_id') as $workspaceId => $memberships) {
+            $first = $memberships->first();
+            $profile = $first->workspace_profile !== null
+                ? WorkspaceProfileCatalog::find((string) $first->workspace_profile)
+                : null;
+
+            if ($profile === null && $first->business_type !== null) {
+                $profile = WorkspaceProfileCatalog::find(
+                    WorkspaceProfileCatalog::profileForBusinessType((string) $first->business_type),
+                );
+            }
+
+            $entitlementValue = is_array($first->entitlement_value)
+                ? $first->entitlement_value
+                : json_decode((string) $first->entitlement_value, true);
+            $licensedModules = is_array($entitlementValue)
+                && is_array($entitlementValue['modules'] ?? null)
+                ? array_values(array_intersect(WorkspaceProfileCatalog::moduleIds(), $entitlementValue['modules']))
+                : [];
+
+            $profileModules = is_array($profile) ? ($profile['modules'] ?? []) : [];
+            $eligibleModules = array_values(array_intersect($profileModules, $licensedModules));
+            $eligibleModules = array_values(array_intersect($eligibleModules, WorkspaceProfileCatalog::moduleIds()));
+
+            $viewedModules = ($moduleViews->get($workspaceId) ?? collect())
+                ->pluck('module')
+                ->map(static fn ($module): string => (string) $module)
+                ->all();
+            $unusedModules = array_values(array_diff($eligibleModules, $viewedModules));
+
+            if ($unusedModules === []) {
+                continue;
+            }
+
+            $opportunities[] = [
+                'workspace_id' => (int) $workspaceId,
+                'workspace_name' => (string) $first->workspace_name,
+                'profile_name' => $profile['name'] ?? 'پروفایل ثبت‌نشده',
+                'eligible_members' => $memberships->pluck('consenting_user_id')->unique()->count(),
+                'unused_licensed_modules' => array_map(
+                    static fn (string $key): string => (string) $moduleLabels->get($key, $key),
+                    $unusedModules,
+                ),
+                'unused_module_count' => count($unusedModules),
+            ];
+        }
+
+        usort($opportunities, static fn (array $a, array $b): int => $b['unused_module_count'] <=> $a['unused_module_count']);
+
+        return [
+            'status' => $workspaceRows->isEmpty() ? 'insufficient_data' : 'available',
+            'summary' => [
+                'eligible_workspaces' => $workspaceRows->pluck('workspace_id')->unique()->count(),
+                'workspaces_with_unused_licensed_modules' => count($opportunities),
+                'unused_module_slots' => array_sum(array_column($opportunities, 'unused_module_count')),
+            ],
+            'opportunities' => array_slice($opportunities, 0, 50),
+            'measurement_note' => 'این موارد فقط ماژول‌های مجاز در پروفایل و پلن هستند که در بازه انتخابی بازدید ثبت‌شده ندارند؛ فرصت فروش یا نیاز قطعی مشتری محسوب نمی‌شوند. عضویت و رضایت حداقل یک عضو باید فعال باشد.',
+        ];
+    }
+
+    public function personalization(CarbonImmutable $from, CarbonImmutable $to): array
+    {
+        $modules = $this->moduleBreakdown($from, $to);
+        $features = $this->featureBreakdown($from, $to);
+
+        return [
+            'status' => $modules === [] && $features === [] ? 'insufficient_data' : 'available',
+            'module_interests' => $modules,
+            'feature_interests' => $features,
+            'measurement_note' => 'این خروجی فقط گرایش‌های تجمیعی استفاده در میان حساب‌های دارای رضایت را نشان می‌دهد. هنوز برای هیچ کاربری محتوای خودکار، قیمت یا پیشنهاد تجاری تغییر نمی‌کند.',
         ];
     }
 
@@ -634,12 +894,12 @@ final class PlatformIntelligenceMetrics
             'cancel_at_period_end' => (bool) $tenant->cancel_at_period_end,
         ])->all();
 
-        $activity = DB::table('platform_intelligence_events')
+        $activity = $this->consentedEvents()
             ->where('user_id', $userId)
             ->selectRaw('COUNT(*) as event_count, MAX(occurred_at) as last_active_at')
             ->first();
 
-        $recentActivity = DB::table('platform_intelligence_events')
+        $recentActivity = $this->consentedEvents()
             ->where('user_id', $userId)
             ->orderByDesc('occurred_at')
             ->orderByDesc('id')
@@ -679,7 +939,7 @@ final class PlatformIntelligenceMetrics
 
     private function eventSummary(CarbonImmutable $from, CarbonImmutable $to): array
     {
-        $row = DB::table('platform_intelligence_events')
+        $row = $this->consentedEvents()
             ->whereBetween('occurred_at', [$from, $to])
             ->selectRaw('COUNT(*) as events')
             ->selectRaw('COUNT(DISTINCT user_id) as active_users')
@@ -695,7 +955,7 @@ final class PlatformIntelligenceMetrics
 
     private function moduleBreakdown(CarbonImmutable $from, CarbonImmutable $to): array
     {
-        return DB::table('platform_intelligence_events')
+        return $this->consentedEvents()
             ->whereBetween('occurred_at', [$from, $to])
             ->where('event_name', 'module.viewed')
             ->whereNotNull('module')
@@ -717,7 +977,7 @@ final class PlatformIntelligenceMetrics
      */
     private function featureBreakdown(CarbonImmutable $from, CarbonImmutable $to): array
     {
-        return DB::table('platform_intelligence_events')
+        return $this->consentedEvents()
             ->whereBetween('occurred_at', [$from, $to])
             ->where('event_name', 'feature.used')
             ->whereNotNull('feature_key')
@@ -736,7 +996,7 @@ final class PlatformIntelligenceMetrics
 
     private function dailyTrend(CarbonImmutable $from, CarbonImmutable $to): array
     {
-        $counts = DB::table('platform_intelligence_events')
+        $counts = $this->consentedEvents()
             ->whereBetween('occurred_at', [$from, $to])
             ->selectRaw('DATE(occurred_at) as day, COUNT(*) as total')
             ->groupByRaw('DATE(occurred_at)')
@@ -756,7 +1016,7 @@ final class PlatformIntelligenceMetrics
 
     private function recentActivity(CarbonImmutable $from, CarbonImmutable $to): array
     {
-        return DB::table('platform_intelligence_events')
+        return $this->consentedEvents()
             ->whereBetween('occurred_at', [$from, $to])
             ->orderByDesc('occurred_at')
             ->orderByDesc('id')
@@ -782,6 +1042,17 @@ final class PlatformIntelligenceMetrics
                 'status' => (string) $row->status,
                 'total' => (int) $row->total,
             ])->all();
+    }
+
+    private function consentedEvents()
+    {
+        return DB::table('platform_intelligence_events')
+            ->whereExists(function ($query): void {
+                $query->selectRaw('1')
+                    ->from('users')
+                    ->whereColumn('users.id', 'platform_intelligence_events.user_id')
+                    ->whereNotNull('users.intelligence_analytics_consent_at');
+            });
     }
 
     private function maskEmail(string $email): ?string
