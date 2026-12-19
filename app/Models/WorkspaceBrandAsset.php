@@ -5,6 +5,7 @@ namespace App\Models;
 use App\Models\Concerns\HasTenantScope;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use LogicException;
 
 class WorkspaceBrandAsset extends Model
 {
@@ -25,6 +26,17 @@ class WorkspaceBrandAsset extends Model
         'height',
         'created_by',
     ];
+
+    protected static function booted(): void
+    {
+        static::updating(static function (): never {
+            throw new LogicException('Workspace brand assets are immutable.');
+        });
+
+        static::deleting(static function (): never {
+            throw new LogicException('Workspace brand assets are immutable.');
+        });
+    }
 
     protected function casts(): array
     {

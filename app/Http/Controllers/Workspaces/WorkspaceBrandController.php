@@ -142,7 +142,13 @@ final class WorkspaceBrandController extends Controller
         WorkspaceAuthorization $authorization,
     ) {
         $tenant = $currentTenant->require();
-        $authorization->assertCanManage($workspace, $tenant, $request->user());
+        $authorization->assertCanManage(
+            $workspace,
+            $tenant,
+            $request->user(),
+            false,
+            'workspace.view',
+        );
 
         abort_unless(
             (int) $asset->tenant_id === (int) $tenant->getKey()

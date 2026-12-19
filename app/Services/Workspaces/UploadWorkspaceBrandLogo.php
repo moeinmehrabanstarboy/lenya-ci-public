@@ -201,18 +201,38 @@ final class UploadWorkspaceBrandLogo
             ]);
         }
 
-        if (! function_exists('imagecreatefromstring') || ! function_exists('imagecreatetruecolor')) {
-            throw ValidationException::withMessages([
-                'file' => 'پردازش امن تصویر روی این سرور در دسترس نیست.',
-            ]);
-        }
+        $encoderAvailable = match ($mime) {
+            'image/jpeg' => function_exists('imagejpeg'),
+            'image/png' => function_exists('imagepng'),
+            'image/webp' => function_exists('imagewebp'),
+        };
+        $gdAvailable = function_exists('imagecreatefromstring')
+            && function_exists('imagecreatetruecolor')
+            && function_exists('imagecopyresampled')
+            && function_exists('imagealphablending')
+            && function_exists('imagesavealpha')
+            && $encoderAvailable;
 
-        $sourceBytes = file_get_contents($realPath);
-
-        if (! is_string($sourceBytes)) {
-            throw ValidationException::withMessages([
-                'file' => 'خواندن تصویر ناموفق بود.',
-            ]);
+        // Some supported PHP deployments do not ship GD. The bytes are still
+        // accepted only after finfo + image-header + dimension validation,
+        // restricted to inert raster formats, stored privately and streamed
+        // with nosniff + a sandbox CSP. GD deployments additionally re-encode
+        // files to strip metadata and normalize their dimensions.
+        if (! $gdAvailable) {
+            return [
+                'contents' => $sourceBytes,
+                'size_bytes' => strlen($sourceBytes),
+                'mime_type' => $mime,
+                'extension' => match ($mime) {
+                    'image/jpeg' => 'jpg',
+                    'image/png' => 'png',
+                    'image/webp' => 'webp',
+                },
+                'sha256' => hash('sha256', $sourceBytes),
+                'width' => $width,
+                'height' => $height,
+                'original_name' => $file->getClientOriginalName(),
+            ];
         }
 
         $source = @imagecreatefromstring($sourceBytes);
