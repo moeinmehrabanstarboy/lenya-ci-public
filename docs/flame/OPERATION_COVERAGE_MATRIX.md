@@ -742,3 +742,8 @@ The `workspaces/settings/edit.tsx` page now has the read-only `workspace.setting
 ## Organization settings page — privacy-filtered summary — 2026-12-19
 
 The `workspaces/organization/edit.tsx` page now has the read-only `workspace.organization.summary.read` capability for active Workspace managers. It reuses `WorkspaceAuthorization` and resolves the organization by Tenant + Workspace. Only display name, business type, country code, timezone, base currency and status are returned. Legal name, registration/tax identifiers, contact details, website, exact address, postal code and internal IDs stay excluded. A separate `workspace.organization.name.update` permits only display-name changes through the explicit approval/idempotency lifecycle and existing `UpdateOrganization` service; stale previews reset approval. Other organization edits remain human-operated.
+
+
+## Restaurant menu configuration updates — 2026-12-19
+
+The Restaurant menu page now supports approval-gated updates for menu categories, modifier groups and modifiers via `restaurant.menu_category.update`, `restaurant.modifier_group.update` and `restaurant.modifier.update`. They reuse `RestaurantService::updateMenuEntity`, resolve exact Workspace records, require expected revisions and preserve existing modifier-group constraints and modifier parent assignment. The menu-domain service rechecks the revision under lock, persists an idempotency event and writes an audit event. Category updates are name/sort-order only; group updates are name-only; modifier updates are name/price-delta only. Delete, detach, parent reassignment and all order/billing/payment operations remain unavailable.
