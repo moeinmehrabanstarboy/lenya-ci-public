@@ -224,6 +224,38 @@ final class IndustryPackRegistryTest extends TestCase
     }
 
     #[Test]
+    public function manifest_accepts_role_permission_order_without_changing_the_permission_set(): void
+    {
+        $manifest = app(IndustryPackRegistry::class)
+            ->forProfile('commercial.retail')
+            ->toArray();
+
+        foreach ($manifest['role_permissions'] as $role => $permissions) {
+            $manifest['role_permissions'][$role] = array_reverse($permissions);
+        }
+
+        $validated = IndustryPackManifest::fromArray($manifest);
+
+        $this->assertSame(
+            $manifest['role_permissions']['member'],
+            $validated->toArray()['role_permissions']['member'],
+        );
+    }
+
+    #[Test]
+    public function manifest_rejects_role_permissions_outside_the_server_owned_role_matrix(): void
+    {
+        $manifest = app(IndustryPackRegistry::class)
+            ->forProfile('commercial.retail')
+            ->toArray();
+        $manifest['role_permissions']['member'][] = 'store.manage';
+
+        $this->expectException(InvalidArgumentException::class);
+
+        IndustryPackManifest::fromArray($manifest);
+    }
+
+    #[Test]
     public function every_manifest_route_contribution_resolves_to_an_existing_named_route(): void
     {
         $routeNames = collect(app(IndustryPackRegistry::class)->all())

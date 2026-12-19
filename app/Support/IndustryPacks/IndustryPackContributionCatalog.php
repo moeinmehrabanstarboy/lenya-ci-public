@@ -282,11 +282,34 @@ final class IndustryPackContributionCatalog
         $actualRolePermissions = $manifest['role_permissions'] ?? null;
 
         if (! is_array($actualRolePermissions)
-            || array_keys($actualRolePermissions) !== array_keys($expected['role_permissions'])
-            || $actualRolePermissions !== $expected['role_permissions']) {
+            || array_keys($actualRolePermissions) !== array_keys($expected['role_permissions'])) {
             throw new InvalidArgumentException(
                 'Industry pack role permissions do not match the server-owned Workspace role matrix.'
             );
+        }
+
+        foreach ($expected['role_permissions'] as $role => $expectedPermissions) {
+            $actualPermissions = $actualRolePermissions[$role] ?? null;
+
+            if (! is_array($actualPermissions)
+                || ! array_is_list($actualPermissions)
+                || count($actualPermissions) !== count(array_unique($actualPermissions))
+                || count(array_filter($actualPermissions, 'is_string')) !== count($actualPermissions)) {
+                throw new InvalidArgumentException(
+                    'Industry pack role permissions must be unique lists of permission identifiers.'
+                );
+            }
+
+            $actualSorted = $actualPermissions;
+            $expectedSorted = $expectedPermissions;
+            sort($actualSorted, SORT_STRING);
+            sort($expectedSorted, SORT_STRING);
+
+            if ($actualSorted !== $expectedSorted) {
+                throw new InvalidArgumentException(
+                    'Industry pack role permissions do not match the server-owned Workspace role matrix.'
+                );
+            }
         }
     }
 }
