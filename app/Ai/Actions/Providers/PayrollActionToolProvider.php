@@ -6,11 +6,13 @@ use App\Ai\Actions\Contracts\ExecutableAiToolProvider;
 use App\Models\PayrollComponent;
 use App\Models\PayrollContract;
 use App\Models\PayrollEmployee;
+use App\Models\PayrollSlip;
 use App\Models\Tenant;
 use App\Models\User;
 use App\Models\Workspace;
 use App\Services\Payroll\PayrollAuthorization;
 use App\Services\Payroll\PayrollTimeEntryService;
+use App\Support\Operations\Decimal;
 use App\Support\Tenancy\CurrentTenant;
 use App\Support\Workspaces\CurrentWorkspace;
 use Illuminate\Auth\Access\AuthorizationException;
@@ -129,6 +131,28 @@ final class PayrollActionToolProvider implements ExecutableAiToolProvider
             ],
             'output_schema' => $this->employeeDirectoryOutputSchema(),
         ], [
+            'key' => 'workspace.payroll.employee.slips.read',
+            'version' => '1.0.0',
+            'title' => 'فیش‌ها و مبالغ حقوق کارکن',
+            'description' => 'Read a bounded list of one employee’s payroll slips by employee_code. Requires payroll.compensation.view and the exact authorized Payroll branch scope. Include original amounts, currency-separated effective totals after posted corrections, bounded payslip lines and aggregate attendance minutes. Never return calculation snapshots, hashes, correction reasons, employee contact/identity data, journal IDs or internal row IDs.',
+            'operation' => 'read',
+            'permissions' => ['payroll.compensation.view'],
+            'scope' => 'workspace',
+            'sensitivity' => 'payroll_sensitive',
+            'requires_approval' => false,
+            'timeout_ms' => 12_000,
+            'rate_limit_per_minute' => 8,
+            'idempotency' => 'not_required',
+            'input_schema' => [
+                'type' => 'object',
+                'additionalProperties' => false,
+                'required' => ['employee_code'],
+                'properties' => [
+                    'employee_code' => ['type' => 'string', 'minLength' => 1, 'maxLength' => 48],
+                ],
+            ],
+            'output_schema' => $this->employeeSlipsOutputSchema(),
+        ], [
             'key' => 'workspace.payroll.employee.details.read',
             'version' => '1.0.0',
             'title' => 'جزئیات کارکن و قراردادها',
@@ -187,6 +211,18 @@ final class PayrollActionToolProvider implements ExecutableAiToolProvider
             return $this->previewEmployeeDetails(trim($employeeCode), $trustedContext);
         }
 
+        if ($toolKey === 'workspace.payroll.employee.slips.read') {
+            $employeeCode = $arguments['employee_code'] ?? null;
+            if (array_keys($arguments) !== ['employee_code']
+                || ! is_string($employeeCode)
+                || trim($employeeCode) === ''
+                || mb_strlen(trim($employeeCode)) > 48) {
+                throw ValidationException::withMessages(['employee_code' => 'یک کد پرسنلی معتبر لازم است.']);
+            }
+
+            return $this->previewEmployeeSlips(trim($employeeCode), $trustedContext);
+        }
+
         if ($toolKey !== 'payroll.time_entry.create') {
             throw new AuthorizationException('The requested payroll action is unavailable.');
         }
@@ -237,6 +273,277 @@ final class PayrollActionToolProvider implements ExecutableAiToolProvider
         ];
     }
 
+
+    /** @param array<string, mixed> $trustedContext
+     * @return array<string, mixed>
+     */
+    private function previewEmployeeSlips(string $employeeCode, array $trustedContext): array
+    {
+        [$actor, , $workspace] = $this->workspaceScopeOrFail($trustedContext);
+        $branchScope = $this->payrollAuthorization->branchScope(
+            $workspace,
+            $actor,
+            'payroll.compensation.view',
+        );
+
+        $employee = PayrollEmployee::query()
+            ->where('tenant_id', $workspace->tenant_id)
+            ->where('workspace_id', $workspace->getKey())
+            ->where('employee_code', $employeeCode)
+            ->when($branchScope !== null, fn ($builder) => $builder->whereIn('branch_id', $branchScope))
+            ->firstOrFail(['id', 'employee_code']);
+
+        $slipsQuery = PayrollSlip::query()
+            ->where('tenant_id', $workspace->tenant_id)
+            ->where('workspace_id', $workspace->getKey())
+            ->where('employee_id', $employee->getKey())
+            ->when($branchScope !== null, fn ($builder) => $builder->whereIn('branch_id', $branchScope))
+            ->whereHas('run', fn ($run) => $run->whereIn('status', ['calculated', 'approved', 'posted', 'locked']))
+            ->with([
+                'run:id,tenant_id,workspace_id,period_id,revision,status',
+                'run.period:id,tenant_id,workspace_id,period_code,title,starts_on,ends_on',
+                'contract:id,contract_number,job_title',
+            ]);
+
+        $total = (clone $slipsQuery)->count();
+        $slips = $slipsQuery
+            ->orderByDesc('created_at')
+            ->orderByDesc('id')
+            ->limit(21)
+            ->get([
+                'id', 'tenant_id', 'workspace_id', 'run_id', 'employee_id',
+                'contract_id', 'branch_id', 'currency', 'gross_amount',
+                'deduction_amount', 'tax_amount', 'employee_insurance_amount',
+                'employer_insurance_amount', 'net_amount', 'status', 'issued_at', 'created_at',
+            ])
+            ->take(20);
+
+        $items = $slips->map(function (PayrollSlip $slip) use ($workspace): array {
+            $impactRows = DB::table('payroll_run_correction_lines as lines')
+                ->join('payroll_run_corrections as corrections', function ($join): void {
+                    $join->on('corrections.id', '=', 'lines.correction_id')
+                        ->on('corrections.tenant_id', '=', 'lines.tenant_id')
+                        ->on('corrections.workspace_id', '=', 'lines.workspace_id');
+                })
+                ->where('lines.tenant_id', $workspace->tenant_id)
+                ->where('lines.workspace_id', $workspace->getKey())
+                ->where('lines.original_slip_id', $slip->getKey())
+                ->where('corrections.status', 'posted')
+                ->select('lines.correction_type')
+                ->selectRaw('SUM(lines.amount_delta) AS amount')
+                ->groupBy('lines.correction_type')
+                ->get()
+                ->keyBy('correction_type');
+
+            $impact = static fn (string $type): string => (string) ($impactRows->get($type)->amount ?? '0.0000');
+            $earning = $impact('earning');
+            $deduction = $impact('deduction');
+            $tax = $impact('tax');
+            $employeeInsurance = $impact('insurance');
+            $employerInsurance = $impact('employer_insurance');
+
+            $effectiveNet = Decimal::add((string) $slip->net_amount, $earning);
+            foreach ([$deduction, $tax, $employeeInsurance] as $decrease) {
+                $effectiveNet = Decimal::add($effectiveNet, Decimal::multiply($decrease, '-1'));
+            }
+
+            $lineQuery = DB::table('payroll_slip_lines')
+                ->where('tenant_id', $workspace->tenant_id)
+                ->where('workspace_id', $workspace->getKey())
+                ->where('slip_id', $slip->getKey());
+            $linesTotal = (clone $lineQuery)->count();
+            $lines = $lineQuery
+                ->orderBy('display_order')
+                ->orderBy('id')
+                ->limit(51)
+                ->get([
+                    'component_code', 'line_type', 'description',
+                    'quantity', 'unit_rate', 'amount', 'is_employer_cost',
+                ])
+                ->take(50)
+                ->map(static fn (object $line): array => [
+                    'component_code' => (string) $line->component_code,
+                    'line_type' => (string) $line->line_type,
+                    'description' => mb_substr((string) $line->description, 0, 180, 'UTF-8'),
+                    'quantity' => (string) $line->quantity,
+                    'unit_rate' => (string) $line->unit_rate,
+                    'amount' => (string) $line->amount,
+                    'is_employer_cost' => (bool) $line->is_employer_cost,
+                ])
+                ->values()
+                ->all();
+
+            $timeSummary = DB::table('payroll_slip_time_summaries')
+                ->where('tenant_id', $workspace->tenant_id)
+                ->where('workspace_id', $workspace->getKey())
+                ->where('slip_id', $slip->getKey())
+                ->first([
+                    'attendance_minutes', 'attendance_days', 'paid_leave_minutes',
+                    'unpaid_leave_minutes', 'overtime_minutes', 'approved_entry_count',
+                ]);
+
+            return [
+                'period_code' => (string) ($slip->run?->period?->period_code ?? ''),
+                'period_title' => mb_substr((string) ($slip->run?->period?->title ?? ''), 0, 120, 'UTF-8'),
+                'period_starts_on' => $slip->run?->period?->starts_on?->toDateString() ?? '',
+                'period_ends_on' => $slip->run?->period?->ends_on?->toDateString() ?? '',
+                'contract_number' => (string) ($slip->contract?->contract_number ?? ''),
+                'job_title' => mb_substr((string) ($slip->contract?->job_title ?? ''), 0, 140, 'UTF-8'),
+                'revision' => max(0, (int) ($slip->run?->revision ?? 0)),
+                'run_status' => (string) ($slip->run?->status ?? ''),
+                'slip_status' => (string) $slip->status,
+                'currency' => strtoupper((string) $slip->currency),
+                'gross_amount' => (string) $slip->gross_amount,
+                'deduction_amount' => (string) $slip->deduction_amount,
+                'tax_amount' => (string) $slip->tax_amount,
+                'employee_insurance_amount' => (string) $slip->employee_insurance_amount,
+                'employer_insurance_amount' => (string) $slip->employer_insurance_amount,
+                'net_amount' => (string) $slip->net_amount,
+                'effective_totals' => [
+                    'gross_amount' => Decimal::add((string) $slip->gross_amount, $earning),
+                    'deduction_amount' => Decimal::add((string) $slip->deduction_amount, $deduction),
+                    'tax_amount' => Decimal::add((string) $slip->tax_amount, $tax),
+                    'employee_insurance_amount' => Decimal::add((string) $slip->employee_insurance_amount, $employeeInsurance),
+                    'employer_insurance_amount' => Decimal::add((string) $slip->employer_insurance_amount, $employerInsurance),
+                    'net_amount' => $effectiveNet,
+                ],
+                'adjustments' => [
+                    'earning' => $earning,
+                    'deduction' => $deduction,
+                    'tax' => $tax,
+                    'employee_insurance' => $employeeInsurance,
+                    'employer_insurance' => $employerInsurance,
+                ],
+                'issued_at' => $slip->issued_at?->toIso8601String() ?? '',
+                'lines_total' => $linesTotal,
+                'lines_truncated' => $linesTotal > count($lines),
+                'lines' => $lines,
+                'time_summary' => [
+                    'attendance_minutes' => (int) ($timeSummary->attendance_minutes ?? 0),
+                    'attendance_days' => (string) ($timeSummary->attendance_days ?? '0'),
+                    'paid_leave_minutes' => (int) ($timeSummary->paid_leave_minutes ?? 0),
+                    'unpaid_leave_minutes' => (int) ($timeSummary->unpaid_leave_minutes ?? 0),
+                    'overtime_minutes' => (int) ($timeSummary->overtime_minutes ?? 0),
+                    'approved_entry_count' => (int) ($timeSummary->approved_entry_count ?? 0),
+                ],
+            ];
+        })->values()->all();
+
+        return [
+            'employee_code' => (string) $employee->employee_code,
+            'total' => $total,
+            'truncated' => $total > count($items),
+            'slips' => $items,
+        ];
+    }
+
+    /** @return array<string, mixed> */
+    private function employeeSlipsOutputSchema(): array
+    {
+        $totals = [
+            'gross_amount' => ['type' => 'string', 'maxLength' => 40],
+            'deduction_amount' => ['type' => 'string', 'maxLength' => 40],
+            'tax_amount' => ['type' => 'string', 'maxLength' => 40],
+            'employee_insurance_amount' => ['type' => 'string', 'maxLength' => 40],
+            'employer_insurance_amount' => ['type' => 'string', 'maxLength' => 40],
+            'net_amount' => ['type' => 'string', 'maxLength' => 40],
+        ];
+
+        return [
+            'type' => 'object',
+            'additionalProperties' => false,
+            'required' => ['employee_code', 'total', 'truncated', 'slips'],
+            'properties' => [
+                'employee_code' => ['type' => 'string', 'maxLength' => 48],
+                'total' => ['type' => 'integer', 'minimum' => 0],
+                'truncated' => ['type' => 'boolean'],
+                'slips' => [
+                    'type' => 'array',
+                    'maxItems' => 20,
+                    'items' => [
+                        'type' => 'object',
+                        'additionalProperties' => false,
+                        'required' => [
+                            'period_code', 'period_title', 'period_starts_on', 'period_ends_on',
+                            'contract_number', 'job_title', 'revision', 'run_status', 'slip_status',
+                            'currency', 'gross_amount', 'deduction_amount', 'tax_amount',
+                            'employee_insurance_amount', 'employer_insurance_amount', 'net_amount',
+                            'effective_totals', 'adjustments', 'issued_at', 'lines_total',
+                            'lines_truncated', 'lines', 'time_summary',
+                        ],
+                        'properties' => [
+                            'period_code' => ['type' => 'string', 'maxLength' => 40],
+                            'period_title' => ['type' => 'string', 'maxLength' => 120],
+                            'period_starts_on' => ['type' => 'string', 'maxLength' => 10],
+                            'period_ends_on' => ['type' => 'string', 'maxLength' => 10],
+                            'contract_number' => ['type' => 'string', 'maxLength' => 64],
+                            'job_title' => ['type' => 'string', 'maxLength' => 140],
+                            'revision' => ['type' => 'integer', 'minimum' => 0],
+                            'run_status' => ['type' => 'string', 'maxLength' => 16],
+                            'slip_status' => ['type' => 'string', 'maxLength' => 16],
+                            'currency' => ['type' => 'string', 'maxLength' => 3],
+                            ...$totals,
+                            'effective_totals' => [
+                                'type' => 'object',
+                                'additionalProperties' => false,
+                                'required' => array_keys($totals),
+                                'properties' => $totals,
+                            ],
+                            'adjustments' => [
+                                'type' => 'object',
+                                'additionalProperties' => false,
+                                'required' => ['earning', 'deduction', 'tax', 'employee_insurance', 'employer_insurance'],
+                                'properties' => [
+                                    'earning' => ['type' => 'string', 'maxLength' => 40],
+                                    'deduction' => ['type' => 'string', 'maxLength' => 40],
+                                    'tax' => ['type' => 'string', 'maxLength' => 40],
+                                    'employee_insurance' => ['type' => 'string', 'maxLength' => 40],
+                                    'employer_insurance' => ['type' => 'string', 'maxLength' => 40],
+                                ],
+                            ],
+                            'issued_at' => ['type' => 'string', 'maxLength' => 40],
+                            'lines_total' => ['type' => 'integer', 'minimum' => 0],
+                            'lines_truncated' => ['type' => 'boolean'],
+                            'lines' => [
+                                'type' => 'array',
+                                'maxItems' => 50,
+                                'items' => [
+                                    'type' => 'object',
+                                    'additionalProperties' => false,
+                                    'required' => ['component_code', 'line_type', 'description', 'quantity', 'unit_rate', 'amount', 'is_employer_cost'],
+                                    'properties' => [
+                                        'component_code' => ['type' => 'string', 'maxLength' => 48],
+                                        'line_type' => ['type' => 'string', 'maxLength' => 24],
+                                        'description' => ['type' => 'string', 'maxLength' => 180],
+                                        'quantity' => ['type' => 'string', 'maxLength' => 40],
+                                        'unit_rate' => ['type' => 'string', 'maxLength' => 40],
+                                        'amount' => ['type' => 'string', 'maxLength' => 40],
+                                        'is_employer_cost' => ['type' => 'boolean'],
+                                    ],
+                                ],
+                            ],
+                            'time_summary' => [
+                                'type' => 'object',
+                                'additionalProperties' => false,
+                                'required' => [
+                                    'attendance_minutes', 'attendance_days', 'paid_leave_minutes',
+                                    'unpaid_leave_minutes', 'overtime_minutes', 'approved_entry_count',
+                                ],
+                                'properties' => [
+                                    'attendance_minutes' => ['type' => 'integer', 'minimum' => 0],
+                                    'attendance_days' => ['type' => 'string', 'maxLength' => 40],
+                                    'paid_leave_minutes' => ['type' => 'integer', 'minimum' => 0],
+                                    'unpaid_leave_minutes' => ['type' => 'integer', 'minimum' => 0],
+                                    'overtime_minutes' => ['type' => 'integer', 'minimum' => 0],
+                                    'approved_entry_count' => ['type' => 'integer', 'minimum' => 0],
+                                ],
+                            ],
+                        ],
+                    ],
+                ],
+            ],
+        ];
+    }
 
     /** @param array<string, mixed> $trustedContext
      * @return array<string, mixed>
