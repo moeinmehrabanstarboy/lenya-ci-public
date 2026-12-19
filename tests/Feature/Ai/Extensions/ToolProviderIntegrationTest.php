@@ -3,6 +3,7 @@
 namespace Tests\Feature\Ai\Extensions;
 
 use App\Ai\Core\Extensions\AiExtensionRegistry;
+use App\Ai\Knowledge\ApplicationCapabilityContextProvider;
 use App\Models\AiConversation;
 use App\Models\Plan;
 use App\Models\User;
@@ -57,12 +58,11 @@ final class ToolProviderIntegrationTest extends TestCase
         $keys = array_column($extensions->toolDefinitions($context), 'key');
 
         $privateContexts = $extensions->context($context);
-        $privateApplicationContext = $privateContexts[\App\Ai\Knowledge\ApplicationCapabilityContextProvider::class]['application_context'] ?? [];
+        $privateApplicationContext = $privateContexts[ApplicationCapabilityContextProvider::class]['application_context'] ?? [];
         $privatePageKeys = array_column($privateApplicationContext['available_pages'] ?? [], 'key');
         $this->assertSame('private', $privateApplicationContext['scope'] ?? null);
         $this->assertContains('personal.finance.accounts', $privatePageKeys);
         $this->assertNotContains('workspace.store', $privatePageKeys);
-
 
         $this->assertContains('personal.finance.summary.read', $keys);
         $this->assertContains('navigation.open', $keys);
@@ -82,7 +82,6 @@ final class ToolProviderIntegrationTest extends TestCase
         $this->assertNull(app(CurrentTenant::class)->id());
         $this->assertNull(app(CurrentWorkspace::class)->id());
     }
-
 
     public function test_store_variants_read_tool_returns_only_safe_variant_catalog_fields(): void
     {
@@ -343,13 +342,12 @@ final class ToolProviderIntegrationTest extends TestCase
         $keys = array_column($extensions->toolDefinitions($context), 'key');
 
         $workspaceContexts = $extensions->context($context);
-        $workspaceApplicationContext = $workspaceContexts[\App\Ai\Knowledge\ApplicationCapabilityContextProvider::class]['application_context'] ?? [];
+        $workspaceApplicationContext = $workspaceContexts[ApplicationCapabilityContextProvider::class]['application_context'] ?? [];
         $workspacePageKeys = array_column($workspaceApplicationContext['available_pages'] ?? [], 'key');
         $this->assertSame('workspace', $workspaceApplicationContext['scope'] ?? null);
         $this->assertSame($workspace->name, $workspaceApplicationContext['workspace']['name'] ?? null);
         $this->assertContains('workspace.hospitality', $workspacePageKeys);
         $this->assertNotContains('personal.finance.accounts', $workspacePageKeys);
-
 
         $this->assertContains('hospitality.overview.read', $keys);
         $this->assertContains('subscription.current.summary.read', $keys);
