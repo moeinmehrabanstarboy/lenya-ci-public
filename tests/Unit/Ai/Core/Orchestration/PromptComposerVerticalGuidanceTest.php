@@ -105,4 +105,3 @@ final class PromptComposerVerticalGuidanceTest extends TestCase
         self::assertStringContainsString('Every employee, contract, payslip and run read is rechecked against the active Tenant, Workspace and exact PayrollAuthorization branch scope', $system);
     }
 }
-

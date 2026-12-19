@@ -4159,7 +4159,6 @@ final class ActionsToolProvider implements ExecutableAiToolProvider
     }
 
     /** @param array<string, mixed> $arguments
-     * @return FinancialAccount
      */
     private function resolveFinancialAccount(array $arguments, Tenant $tenant, Workspace $workspace): FinancialAccount
     {
@@ -5299,7 +5298,7 @@ final class ActionsToolProvider implements ExecutableAiToolProvider
         );
 
         $paginator = data_get($directory, 'records.parties');
-        if (! $paginator instanceof \Illuminate\Pagination\LengthAwarePaginator) {
+        if (! $paginator instanceof LengthAwarePaginator) {
             throw new \LogicException('The party directory returned an invalid pagination result.');
         }
 
@@ -6371,8 +6370,8 @@ final class ActionsToolProvider implements ExecutableAiToolProvider
     /**
      * Load one project using the same scoped domain service used by the project page.
      *
-     * @param array<string, mixed> $arguments
-     * @param array<string, mixed> $trustedContext
+     * @param  array<string, mixed>  $1
+     * @param  array<string, mixed>  $1
      * @return array{workspace: Workspace, details: array<string, mixed>, project: object}
      */
     private function projectReadContext(array $arguments, array $trustedContext): array
@@ -6400,7 +6399,7 @@ final class ActionsToolProvider implements ExecutableAiToolProvider
         return ['workspace' => $workspace, 'details' => $details, 'project' => $project];
     }
 
-    /** @param array<string, mixed> $arguments */
+    /** @param  array<string, mixed>  $1 */
     private function projectReadLimit(array $arguments): int
     {
         $limit = (int) ($arguments['limit'] ?? 50);
@@ -6413,12 +6412,12 @@ final class ActionsToolProvider implements ExecutableAiToolProvider
         return $limit;
     }
 
-    /** @param array<string, mixed> $arguments
-     * @param array<string, mixed> $trustedContext
+    /** @param  array<string, mixed>  $1
+     * @param  array<string, mixed>  $1
      * @return array<string, mixed>
      */
-    /** @param array<string, mixed> $arguments
-     * @param array<string, mixed> $trustedContext
+    /** @param  array<string, mixed>  $1
+     * @param  array<string, mixed>  $1
      * @return array<string, mixed>
      */
     private function previewProjectProgressReportDetails(array $arguments, array $trustedContext): array
@@ -6490,8 +6489,8 @@ final class ActionsToolProvider implements ExecutableAiToolProvider
         ];
     }
 
-    /** @param array<string, mixed> $arguments
-     * @param array<string, mixed> $trustedContext
+    /** @param  array<string, mixed>  $1
+     * @param  array<string, mixed>  $1
      * @return array<string, mixed>
      */
     private function previewProjectProgressReports(array $arguments, array $trustedContext): array
@@ -6536,8 +6535,8 @@ final class ActionsToolProvider implements ExecutableAiToolProvider
         ];
     }
 
-    /** @param array<string, mixed> $arguments
-     * @param array<string, mixed> $trustedContext
+    /** @param  array<string, mixed>  $1
+     * @param  array<string, mixed>  $1
      * @return array<string, mixed>
      */
     private function previewProjectContracts(array $arguments, array $trustedContext): array
@@ -6585,8 +6584,8 @@ final class ActionsToolProvider implements ExecutableAiToolProvider
         ];
     }
 
-    /** @param array<string, mixed> $arguments
-     * @param array<string, mixed> $trustedContext
+    /** @param  array<string, mixed>  $1
+     * @param  array<string, mixed>  $1
      * @return array<string, mixed>
      */
     private function previewProjectValuations(array $arguments, array $trustedContext): array
@@ -6624,8 +6623,8 @@ final class ActionsToolProvider implements ExecutableAiToolProvider
         ];
     }
 
-    /** @param array<string, mixed> $arguments
-     * @param array<string, mixed> $trustedContext
+    /** @param  array<string, mixed>  $1
+     * @param  array<string, mixed>  $1
      * @return array<string, mixed>
      */
     private function previewProjectDocuments(array $arguments, array $trustedContext): array
@@ -6657,8 +6656,8 @@ final class ActionsToolProvider implements ExecutableAiToolProvider
         ];
     }
 
-    /** @param array<string, mixed> $arguments
-     * @param array<string, mixed> $trustedContext
+    /** @param  array<string, mixed>  $1
+     * @param  array<string, mixed>  $1
      * @return array<string, mixed>
      */
     private function previewProjectWbs(array $arguments, array $trustedContext): array
@@ -6718,8 +6717,8 @@ final class ActionsToolProvider implements ExecutableAiToolProvider
         ];
     }
 
-    /** @param array<string, mixed> $arguments
-     * @param array<string, mixed> $trustedContext
+    /** @param  array<string, mixed>  $1
+     * @param  array<string, mixed>  $1
      * @return array<string, mixed>
      */
     private function previewManufacturingReferenceData(array $trustedContext): array
@@ -6941,7 +6940,7 @@ final class ActionsToolProvider implements ExecutableAiToolProvider
         ];
     }
 
-    /** @param array<string, mixed> $arguments
+    /** @param  array<string, mixed>  $1
      * @param  array<string, mixed>  $trustedContext
      * @return array<string, mixed>
      */
@@ -7122,7 +7121,7 @@ final class ActionsToolProvider implements ExecutableAiToolProvider
         return $sign.$whole.'.'.$fraction;
     }
 
-    /** @param array<string, mixed> $trustedContext
+    /** @param  array<string, mixed>  $1
      * @return array{0: User, 1: Tenant, 2: Workspace}
      */
     private function trustedModels(array $trustedContext): array
@@ -7158,4 +7157,3 @@ final class ActionsToolProvider implements ExecutableAiToolProvider
         };
     }
 }
-
