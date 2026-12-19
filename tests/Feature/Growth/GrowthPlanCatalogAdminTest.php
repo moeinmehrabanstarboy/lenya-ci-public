@@ -256,4 +256,173 @@ class GrowthPlanCatalogAdminTest extends TestCase
             ])
             ->assertNotFound();
     }
+
+    public function test_platform_admin_can_configure_plan_prices_provider_prices_and_publication_without_enabling_a_gateway(): void
+    {
+        $admin = User::factory()->create();
+        $plan = Plan::query()->where('code', 'start')->firstOrFail();
+        config(['growth.platform_admin_ids' => [$admin->getKey()]]);
+
+        $this->actingAs($admin)
+            ->get(route('admin.growth.plans.index'))
+            ->assertOk()
+            ->assertInertia(fn ($page) => $page
+                ->component('admin/growth/plans/index')
+                ->where('plans.0.monthlyPriceAmount', null)
+                ->where('plans.0.yearlyPriceAmount', null)
+                ->where('plans.0.priceCurrency', 'IRR')
+                ->where('plans.0.isPublished', true)
+            );
+
+        $this->actingAs($admin)
+            ->patch(route('admin.growth.plans.commercial.update', $plan), [
+                'monthly_price_amount' => 1_500_000,
+                'yearly_price_amount' => 15_000_000,
+                'price_currency' => 'IRR',
+                'stripe_monthly_price_id' => 'price_test_start_month',
+                'stripe_yearly_price_id' => 'price_test_start_year',
+                'tax_inclusive' => true,
+                'is_active' => true,
+                'is_published' => true,
+            ])
+            ->assertRedirect();
+
+        $plan->refresh();
+
+        $this->assertSame(1_500_000, $plan->price_amount);
+        $this->assertSame(15_000_000, $plan->yearly_price_amount);
+        $this->assertSame('IRR', $plan->price_currency);
+        $this->assertSame('price_test_start_month', $plan->stripe_price_id);
+        $this->assertSame('price_test_start_year', $plan->stripe_yearly_price_id);
+        $this->assertTrue($plan->tax_inclusive);
+        $this->assertTrue($plan->is_active);
+        $this->assertTrue($plan->is_published);
+        $this->assertFalse((bool) config('services.vandar.checkout_enabled'));
+        $this->assertFalse((bool) config('services.stripe.checkout_enabled'));
+    }
+
+    public function test_plan_prices_cannot_be_changed_while_an_active_subscription_exists(): void
+    {
+        $owner = User::factory()->create();
+        $tenant = app(ProvisionPersonalTenant::class)->execute($owner);
+        $plan = Plan::query()->where('code', 'start')->firstOrFail();
+        $admin = User::factory()->create();
+        config(['growth.platform_admin_ids' => [$admin->getKey()]]);
+
+        DB::table('subscriptions')
+            ->where('tenant_id', $tenant->getKey())
+            ->update([
+                'plan_id' => $plan->getKey(),
+                'status' => 'active',
+                'starts_at' => now(),
+                'ends_at' => null,
+            ]);
+
+        $this->actingAs($admin)
+            ->from(route('admin.growth.plans.index'))
+            ->patch(route('admin.growth.plans.commercial.update', $plan), [
+                'monthly_price_amount' => 1_500_000,
+                'yearly_price_amount' => 15_000_000,
+                'price_currency' => 'IRR',
+                'stripe_monthly_price_id' => null,
+                'stripe_yearly_price_id' => null,
+                'tax_inclusive' => false,
+                'is_active' => true,
+                'is_published' => true,
+            ])
+            ->assertRedirect(route('admin.growth.plans.index'))
+            ->assertSessionHasErrors('commercial');
+
+        $this->assertNull($plan->fresh()->price_amount);
+    }
+
+    public function test_admin_can_unpublish_a_plan_with_active_subscribers_without_changing_their_billing_terms(): void
+    {
+        $owner = User::factory()->create();
+        $tenant = app(ProvisionPersonalTenant::class)->execute($owner);
+        $plan = Plan::query()->where('code', 'start')->firstOrFail();
+        $admin = User::factory()->create();
+        config(['growth.platform_admin_ids' => [$admin->getKey()]]);
+
+        DB::table('subscriptions')
+            ->where('tenant_id', $tenant->getKey())
+            ->update([
+                'plan_id' => $plan->getKey(),
+                'status' => 'active',
+                'starts_at' => now(),
+                'ends_at' => null,
+            ]);
+
+        $this->actingAs($admin)
+            ->patch(route('admin.growth.plans.commercial.update', $plan), [
+                'monthly_price_amount' => null,
+                'yearly_price_amount' => null,
+                'price_currency' => 'IRR',
+                'stripe_monthly_price_id' => null,
+                'stripe_yearly_price_id' => null,
+                'tax_inclusive' => false,
+                'is_active' => false,
+                'is_published' => false,
+            ])
+            ->assertRedirect();
+
+        $this->assertFalse($plan->fresh()->is_active);
+        $this->assertFalse($plan->fresh()->is_published);
+        $this->assertDatabaseHas('subscriptions', [
+            'tenant_id' => $tenant->getKey(),
+            'plan_id' => $plan->getKey(),
+            'status' => 'active',
+        ]);
+    }
+
+    public function test_database_rejects_direct_price_changes_for_plans_with_active_subscribers(): void
+    {
+        $owner = User::factory()->create();
+        $tenant = app(ProvisionPersonalTenant::class)->execute($owner);
+        $plan = Plan::query()->where('code', 'start')->firstOrFail();
+
+        DB::table('subscriptions')
+            ->where('tenant_id', $tenant->getKey())
+            ->update([
+                'plan_id' => $plan->getKey(),
+                'status' => 'active',
+                'starts_at' => now(),
+                'ends_at' => null,
+            ]);
+
+        try {
+            DB::table('plans')
+                ->where('id', $plan->getKey())
+                ->update(['price_amount' => 2_000_000]);
+
+            $this->fail('The database must reject billing-term changes for active plans.');
+        } catch (\\Illuminate\\Database\\QueryException) {
+            $this->assertNull($plan->fresh()->price_amount);
+        }
+    }
+
+    public function test_commercial_configuration_rejects_inactive_published_plans_and_invalid_rial_prices(): void
+    {
+        $admin = User::factory()->create();
+        $plan = Plan::query()->where('code', 'start')->firstOrFail();
+        config(['growth.platform_admin_ids' => [$admin->getKey()]]);
+
+        $this->actingAs($admin)
+            ->from(route('admin.growth.plans.index'))
+            ->patch(route('admin.growth.plans.commercial.update', $plan), [
+                'monthly_price_amount' => 999,
+                'yearly_price_amount' => 15_000_000,
+                'price_currency' => 'IRR',
+                'stripe_monthly_price_id' => null,
+                'stripe_yearly_price_id' => null,
+                'tax_inclusive' => false,
+                'is_active' => false,
+                'is_published' => true,
+            ])
+            ->assertRedirect(route('admin.growth.plans.index'))
+            ->assertSessionHasErrors(['monthly_price_amount', 'is_published']);
+
+        $this->assertNull($plan->fresh()->price_amount);
+    }
+
 }
