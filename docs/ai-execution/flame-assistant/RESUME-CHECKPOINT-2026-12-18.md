@@ -414,3 +414,16 @@ The interim 61/131 audit note above is superseded by the completed inventory map
 - Next: verify static on the import-order correction and finish exact-head MySQL/browser runs; then continue finance-gated project portfolio dashboard metrics.
 - \`main\` unchanged; \`development\` is not being edited; PR #166 stays open/draft/unmerged.
 
+
+
+## Resume update — exact code-head verification and continuation — 2026-12-19
+
+- Current work branch: `feature/flame-full-application-intelligence`.
+- Branch HEAD before this checkpoint update: `22e14ef1eed471e958eff1f6e247d0bd9a99a025` (documentation reconciliation after code commit `6fa801959a596b388b82e60d5297519e43f68467`).
+- Exact code-head CI for `6fa801959a596b388b82e60d5297519e43f68467`: Tests `50449967444` **success**; MySQL 8.4 `50449967494` **success**; browser/API validation `50449967496` **success**; security audit `50449967491` **success**. These results validate that exact code SHA, not later code changes (there are no later code changes recorded at this checkpoint).
+- Latest protected refs read directly: `development` = `0c2484fb40fef359d19cd140d3d295929734a107`; `main` = `0339f608ea3055254128e7008210a1311838a14d`. Main remains unchanged from its prior observed SHA.
+- Feature branch and development remain diverged from merge base `0339f608ea3055254128e7008210a1311838a14d`; comparison reports 1,136 commits ahead and 847 behind. PR #166 remains OPEN / Draft / unmerged, with base `development` still pointing at the older merge-base snapshot. Do not merge, rebase, cherry-pick, force-push, or retarget without explicit owner direction; no protected branch was modified.
+- Verified current inventory: 126 model-facing tool keys, 81 approval-gated business writes, 41 core Workspace tools (29 read / 12 write), 35 profile-scoped vertical write definitions, and 131 mapped React page modules. These are inventory counts, not a 100% page-operation completion claim.
+- Implemented and documented through this code head: Workspace/branch-scoped reads and approval-gated configuration/operations across Workspace, Store, Restaurant, Gaming, Hospitality, Manufacturing, Projects, Payroll, Loyalty and private Personal Finance; persisted sequential workflow preparation/execution with per-step approvals; privacy-minimized reports and status summaries.
+- Remaining implementation/acceptance gaps: service-level reconciliation for every operation in all 131 pages; runtime `php artisan route:list` export; additional safe page-level reads/configuration writes where a real domain service and regression test justify them; owner-scoped Personal Finance write lifecycle (must remain unavailable until independently designed); final local WAMP acceptance by the owner. Payments, refunds, settlement, ledger posting/reversal, payroll-sensitive actions, credentials/security changes, destructive actions and irreversible external effects remain human-controlled unless a separate high-risk authorization design is approved.
+- Next: continue the page-operation audit from the existing inventories, choose the next bounded low-risk capability, implement through the existing domain service and permission/scope checks, add tenant/branch/privacy/revision/idempotency regressions, reconcile all three inventories, then run exact-head CI again. Preserve PR Draft/unmerged and both protected branches.
