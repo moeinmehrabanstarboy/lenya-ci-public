@@ -175,6 +175,11 @@ class CoreChatApiTest extends TestCase
         $this->assertSame(1, $provider->previewCalls);
         $this->assertSame(1, AiRequest::query()->count());
         $this->assertSame(1, $runtime->calls);
+        $this->assertDatabaseHas('ai_usage_counters', [
+            'user_id' => $user->getKey(),
+            'meter_key' => 'personal_flame_requests',
+            'used_count' => 1,
+        ]);
     }
 
     public function test_read_only_tools_are_chained_across_business_domains_before_the_final_answer(): void
