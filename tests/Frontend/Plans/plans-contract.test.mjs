@@ -38,6 +38,13 @@ void test('customer plan comparison exposes licensed modules, quotas and tax pre
     assert.ok(page.includes('plan.taxInclusive'));
     assert.ok(page.includes('plan.memberLimit === null'));
     assert.ok(page.includes('plan.branchLimit === null'));
+    assert.ok(page.includes('annualDiscountPercent'));
+    assert.ok(page.includes('معادل ماهانه'));
+    assert.ok(page.includes('قیمت توافقی'));
+    assert.ok(page.includes('۳۰ درخواست Flame'));
+    assert.ok(page.includes('پشتیبانی برخط'));
+    assert.ok(page.includes('تمام نقش‌ها و سطح‌های دسترسی فعال'));
+    assert.ok(controller.includes("->orWhere('code', 'enterprise')"));
 });
 
 void test('platform administrators can safely configure commercial plan terms separately from payment activation', () => {
