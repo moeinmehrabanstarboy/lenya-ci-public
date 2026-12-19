@@ -50,7 +50,7 @@ final class PersonalFinancePageReadToolProvider implements AiToolProvider
 
         $definitions = [];
         foreach ([
-            ['personal.finance.accounts.read', 'Read the authenticated owner’s personal financial account directory. Return names, types, currencies, active state and posted ledger balance per account; keep every balance associated with its currency and never combine currencies. Do not expose institution names or reference hints.'],
+            ['personal.finance.accounts.read', 'Read the authenticated owner’s personal financial account directory. Return names, types, currencies, active state, posted ledger balance and an opaque expected_revision concurrency token per account; keep every balance associated with its currency and never combine currencies. The selector and revision are model-only and must never be shown. Do not expose institution names or reference hints.'],
             ['personal.finance.transactions.read', 'Read a bounded list of the authenticated owner’s posted personal ledger transactions. Return amount, currency, type, date, description and the display name of the linked personal account. Never expose account IDs, bank details or reference hints, and never edit or reverse a ledger entry through this read tool.'],
             ['personal.finance.budgets.read', 'Read the authenticated owner’s personal budgets and actuals, keeping currencies separate. Also returns active expense-category selectors and available currencies for a separately previewed budget creation; category selectors are model-only.'],
             ['personal.finance.goals.read', 'Read the authenticated owner’s personal savings goals and progress. Also returns eligible unused personal-account selectors for a separately previewed savings-goal creation; account selectors are model-only.'],
@@ -236,9 +236,10 @@ final class PersonalFinancePageReadToolProvider implements AiToolProvider
             ->where('workspace_id', $workspace->getKey())
             ->orderBy('name')
             ->limit(100)
-            ->get(['id', 'name', 'type', 'currency', 'is_active'])
+            ->get(['id', 'name', 'type', 'currency', 'is_active', 'institution_name', 'reference_hint', 'updated_at'])
             ->map(static fn (FinancialAccount $account): array => [
                 'selector_id' => (int) $account->getKey(),
+                'expected_revision' => $account->revisionFingerprint(),
                 'name' => (string) $account->name,
                 'type' => (string) $account->type,
                 'currency' => (string) $account->currency,
