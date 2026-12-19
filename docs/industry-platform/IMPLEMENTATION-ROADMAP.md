@@ -74,8 +74,10 @@ Each vertical needs a written domain model, workflow state machine, roles, finan
 - [x] Confirm full PHPUnit feature/unit suite, SQLite and MySQL 8.4, migration rollback/reapply, frontend contracts, static quality/format, OpenAPI lint and production build on the earlier verified source HEAD f7d7e88825767a3468ae5ce5999e275e09f3712f.
 - [ ] Re-run SQLite and MySQL 8.4, frontend contracts, static quality/format, OpenAPI lint and production build on the latest mission HEAD after the optional-module, schema, adoption and role-matrix changes.
 - [x] Add and run authorization, tenant-isolation and Workspace media-isolation tests for the implemented pack/branding operations.
-- [ ] Implement and test a Workspace-scoped fixed-asset register with controlled depreciation, transfers, impairment/disposal and immutable journals.
-- [ ] Extend existing purchase orders with department requisition, approval, supplier evaluation, budget reservations and receiving workflows.
+- [x] Define the dedicated fixed-asset register, lifecycle, branch security and acceptance boundary in `FIXED-ASSET-DOMAIN-SPEC.md`.
+- [ ] Implement Version 1: register, identity, acquisition facts, custody/location, branch transfer, maintenance/idle/disposal status and immutable event history.
+- [ ] Obtain and approve depreciation, capitalization, tax-book and disposal-journal policy before implementing any calculation or automatic posting.
+- [ ] Define and implement departmental procurement requisitions, approval, supplier evaluation, budget reservations and receiving workflows by extending existing purchase orders.
 - [ ] Expand abuse/race testing across all future vertical operations and large media uploads.
 - [ ] Confirm real-browser RTL, responsive, keyboard and accessibility checks; GitHub frontend build/contract tests do not replace visual browser acceptance.
 - [ ] Update both checkpoint files after every meaningful stage.

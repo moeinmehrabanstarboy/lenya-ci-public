@@ -24,5 +24,9 @@
 | Localization | RTL, supported calendar and currency precision behave correctly | Frontend and domain tests |
 | Accessibility | Keyboard, labels, focus, contrast and status feedback pass supported checks | Browser accessibility tests |
 | External integration | Real provider sandbox/live contract is verified and failures are recoverable | Provider contract and integration tests |
+## Fixed Asset v1 acceptance
+
+Detailed entity, lifecycle and security requirements are in [FIXED-ASSET-DOMAIN-SPEC.md](FIXED-ASSET-DOMAIN-SPEC.md). Do not mark the domain passed until register creation, duplicate code rejection, branch/custodian ownership, permitted status transitions, immutable event history, cross-Tenant IDOR rejection and no automatic journal-posting behavior are all covered by tests. Depreciation is explicitly not part of v1 until an approved policy exists.
+
 
 No row should be marked Passed until the exact implementation and its tests exist on the mission branch and the relevant test result has been observed.

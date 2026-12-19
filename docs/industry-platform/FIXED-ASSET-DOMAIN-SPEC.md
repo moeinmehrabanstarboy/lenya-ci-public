@@ -1,0 +1,175 @@
+# Fixed Asset Management — Domain Specification
+
+**Mission:** Lenya Industry Pack Platform  
+**Status:** Approved for implementation planning. Depreciation and disposal journal formulas are intentionally not approved by this specification.  
+**Source baseline:** Spad fixed-assets product page, refreshed 2026-12-19.  
+**Primary source:** https://spad.ir/product/نرم-افزار-دارایی-ثابت-اموال/
+
+## 1. Purpose and scope
+
+Deliver a dedicated, Workspace-scoped fixed-asset register and lifecycle. This is not a relabelled chart-of-accounts entry. An asset record must have its own identity, location, custodian, branch scope, status, audit history and reporting surface.
+
+The inspected Spad page advertises asset classification, identifiers/plates, locations, custodianship, asset audit/maintenance, insurance details, transfers, retirement/disposal, depreciation and stocktake support. Public marketing material is sufficient to justify a fixed-asset domain, but not to invent the exact local depreciation formula, capitalization threshold, tax treatment or posting policy.
+
+### Version 1 — register and operational lifecycle
+
+- Asset identity: code, display name, category, serial/plate, manufacturer and model.
+- Acquisition facts: acquisition date, acquisition cost, currency and optional purchase reference.
+- Organization scope: Tenant, Workspace, optional Branch, location and custodian.
+- Operational status: active, idle, under maintenance, disposed.
+- Actions: register, update descriptive details, transfer branch/location/custodian, begin/end maintenance, mark idle/active, dispose with mandatory reason and date.
+- Immutable event history with actor, revision, before/after status and relevant scope changes.
+- Workspace/branch-scoped list, search and operational summary.
+
+### Explicitly excluded from Version 1
+
+Do not calculate or post depreciation until the accounting owner confirms the required rule set and relevant official/manual evidence has been obtained. In particular, do not infer:
+- straight-line, declining-balance, units-of-production or tax-specific formulas;
+- useful-life defaults, residual value, capitalization thresholds or partial-period conventions;
+- revaluation, impairment, currency remeasurement or tax-book reconciliation;
+- disposal gain/loss journal treatment or automatic reversal of the original acquisition entry.
+
+Do not create a second asset-acquisition journal if a purchase receipt/payment already posted the acquisition. Version 1 records the operational asset and its source reference; accounting linkage must be added by a separate idempotent and audited posting service.
+
+## 2. Domain model
+
+### FixedAsset
+
+Required ownership keys:
+- `tenant_id`
+- `workspace_id`
+- nullable `branch_id`
+
+Business identity:
+- immutable Workspace-unique `asset_code`
+- `name`
+- `category`
+- optional `manufacturer`, `model`, `serial_number`
+
+Custody/location:
+- optional `location`
+- optional `custodian_user_id`, restricted to an active member of the same Tenant and Workspace
+
+Acquisition reference:
+- `acquired_on`
+- non-negative decimal `acquisition_cost` with four decimal places
+- three-letter `currency`
+- optional source purchase/reference identifier
+
+Lifecycle:
+- `status`: active | idle | maintenance | disposed
+- `disposed_at` and mandatory `disposed_reason` when status is disposed
+- monotonic `revision`
+- `created_by`, timestamps
+- optional notes that do not replace structured fields
+
+No hard delete is provided for registered assets.
+
+### FixedAssetEvent
+
+Append-only event record:
+- `tenant_id`, `workspace_id`, `fixed_asset_id`
+- revision, event type, actor and timestamp
+- previous/new status and branch identifiers where relevant
+- a restricted JSON payload containing changed field names, transition reason and source references
+- unique idempotency key and unique asset/revision constraint
+
+Events must reject model updates and deletes. Asset updates and event insertion must occur in the same database transaction.
+
+## 3. Lifecycle and transition rules
+
+| Current state | Allowed next state | Required evidence |
+|---|---|---|
+| active | idle | status-change reason |
+| active | maintenance | maintenance reason / work reference |
+| active | disposed | disposal date and reason; finance write permission |
+| idle | active | reactivation reason |
+| idle | maintenance | maintenance reason / work reference |
+| idle | disposed | disposal date and reason; finance write permission |
+| maintenance | active | maintenance completion reason |
+| maintenance | idle | maintenance completion reason |
+| maintenance | disposed | disposal date and reason; finance write permission |
+| disposed | none in Version 1 | terminal; preserve all record and event history |
+
+Do not silently re-activate a disposed asset. A correction requires a separate, reviewed adjustment operation that preserves the original disposal event.
+
+Transfers are distinct events. A transfer changes branch, location and/or custodian without changing asset identity or resetting acquisition data. Branch-scoped users can only read/write assets in assigned branches; they cannot create or move Workspace-wide assets.
+
+## 4. Authorization and isolation
+
+- Use the existing finance access boundary for Version 1: `finance.view` for read, `finance.manage` for mutations.
+- Reuse `FinancialAccountAuthorization` for active Workspace membership, Tenant equality, branch scope and writable-workspace entitlement.
+- Asset category is only a display/classification field in Version 1; it must not be used as an authorization control.
+- Validate `branch_id` belongs to the exact Tenant + Workspace and is active.
+- Validate custodian is an active Tenant member and active Workspace member in the exact same Tenant + Workspace.
+- Every lookup for mutation must constrain Tenant and Workspace before locking the asset row.
+- Composite foreign keys must bind asset, branch and event to the same Tenant + Workspace.
+- Do not expose assets to another Workspace through nested route-model binding or a caller-provided identifier.
+- Store only operational data needed for asset management in event payloads; do not copy private employee or financial details into generic logs.
+
+## 5. Accounting integration boundary
+
+Version 1 does not post journal entries automatically. It may keep an optional source purchase reference and acquisition facts, but a future accounting bridge must:
+1. obtain a reviewed capitalization/expense policy;
+2. identify the correct asset account and offset account mapping;
+3. post balanced immutable journal entries through the existing financial journal service;
+4. be idempotent by source event;
+5. capture the journal reference on the asset event;
+6. support audited reversals, never destructive journal edits;
+7. apply the confirmed currency and rounding policy.
+
+Depreciation, revaluation, impairment, disposals and tax book require a separate policy document and acceptance suite before activation.
+
+## 6. User experience
+
+A dedicated Workspace page should include:
+- summary counts by state;
+- register list with search by code/name/serial and filters by category, branch and status;
+- register form with required identity and acquisition fields;
+- edit descriptive details without mutating immutable asset identity;
+- transfer action with branch/location/custodian fields;
+- maintenance start/completion and active/idle transitions;
+- disposal action with explicit confirmation and a mandatory reason;
+- revision/event timeline showing actor and timestamp;
+- branch-scoped data and action availability that match server authorization;
+- Persian RTL, current Lenya form components, semantic tokens, keyboard access and reduced motion.
+
+Do not add an independent design system or copy the Spad UI.
+
+## 7. API and route contract
+
+Proposed route names:
+- `workspaces.fixed-assets.index`
+- `workspaces.fixed-assets.store`
+- `workspaces.fixed-assets.update`
+- `workspaces.fixed-assets.transfer`
+- `workspaces.fixed-assets.transition`
+
+All mutations should use throttles and server-side authorization. Routes are part of the finance Industry Pack contribution only for profiles whose trusted manifest includes the finance module.
+
+## 8. Acceptance matrix
+
+| Area | Acceptance requirement | Required test |
+|---|---|---|
+| Register | Owner can register an asset with unique code and valid acquisition facts | Feature create/list test |
+| Validation | Invalid currency, negative cost, malformed date and duplicate code are rejected | Validation tests |
+| Tenant isolation | A second Tenant cannot read, update or move the asset | IDOR / tenant security test |
+| Workspace isolation | Same Tenant cannot mutate asset through another Workspace route | Workspace-boundary test |
+| Branch scope | Branch member sees and updates only assigned branch assets | Branch security tests |
+| Custodian | Inactive/non-member/other-tenant user cannot be assigned | Membership tests |
+| Lifecycle | Allowed transitions persist status and immutable events | State-machine tests |
+| Disposal | Disposal needs reason/date and asset record is retained | Disposal / no-delete tests |
+| Audit | Event update and delete are rejected; one event per revision | Immutable event tests |
+| Idempotency | Replayed transition does not create duplicate state or events | Replay test |
+| Ledger boundary | Version 1 creates no duplicate financial journal entry | No-posting test |
+| UI | RTL, filters, keyboard controls and validation feedback work | Frontend contract and browser tests |
+
+## 9. Implementation sequence
+
+1. Migration and Tenant/Workspace-bound models with immutable event records.
+2. Register/list/update and branch-aware authorization services.
+3. Transfer and state-transition services with row locking and idempotent events.
+4. Controller/routes and finance contribution catalogue entries.
+5. Inertia page and a link in the existing financial navigation surface.
+6. Feature tests for access boundaries, validation, transition history and no-delete/no-post behavior.
+7. Only after v1 CI is green: write the local depreciation/accounting policy based on authoritative source rules and then implement the posting bridge.

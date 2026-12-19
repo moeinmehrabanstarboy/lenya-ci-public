@@ -39,6 +39,7 @@ These categories must not be collapsed into one universal feature list. A featur
 
 - [Holoo source catalogue](HOLoo-SOURCE-CATALOG.md)
 - [Spad capability map](SPAD-CAPABILITY-MAP.md)
+- [Fixed Asset domain specification](FIXED-ASSET-DOMAIN-SPEC.md)
 - [Feature inventory](FEATURE-INVENTORY.md)
 - [Lenya current coverage](LENYA-CURRENT-COVERAGE.md)
 - [Feature gap matrix](FEATURE-GAP-MATRIX.md)
@@ -59,6 +60,10 @@ The latest official navigation refresh is recorded in the source catalogue. The 
 ## Spad comparison status
 
 The detailed Spad-to-Lenya comparison is recorded in [SPAD-CAPABILITY-MAP.md](SPAD-CAPABILITY-MAP.md). It distinguishes substantial existing domains (accounting, treasury, payroll, inventory/trade and manufacturing) from the dedicated fixed-assets and organization-procurement workflows that still require implementation. Spad product-page claims are not treated as automatic proof of parity or live integration.
+
+## Fixed Asset delivery boundary
+
+The first dedicated new domain is specified in [FIXED-ASSET-DOMAIN-SPEC.md](FIXED-ASSET-DOMAIN-SPEC.md). Version 1 focuses on the register, custody/location, branch-aware transfers, lifecycle and immutable audit. Depreciation and automatic journal posting remain gated behind a reviewed accounting policy; the system will not invent formulas or duplicate existing purchase postings.
 
 ## Decision rule
 

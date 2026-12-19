@@ -55,7 +55,7 @@
 
 ## Recommended implementation order
 
-1. **Fixed asset register**: the clearest dedicated domain absent from the inspected Lenya tree. Start with asset identity, ownership/location, lifecycle and audit; then depreciation accounting and disposal.
+1. **Fixed asset register**: the clearest dedicated domain absent from the inspected Lenya tree. The v1 boundary and acceptance criteria are in [FIXED-ASSET-DOMAIN-SPEC.md](FIXED-ASSET-DOMAIN-SPEC.md); implement register, ownership/location, lifecycle and audit first, then depreciation accounting only after its policy is approved.
 2. **Organizational procurement workflow**: extend current purchasing rather than replace it. Introduce requisitions, departmental approval, supplier quotation/evaluation, budgets and controlled handoff to existing purchase orders/receipts.
 3. **Inventory traceability and method gap**: compare serial, lots, expiry and flexible units. Handle valuation-method divergence as a policy decision; keep existing WAC history intact.
 4. **Treasury coverage**: verify cash drawer/petty cash, lending facilities and approval queues; strengthen only where tests show a real gap.
