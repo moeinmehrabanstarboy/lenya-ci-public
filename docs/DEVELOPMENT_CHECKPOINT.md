@@ -1786,3 +1786,44 @@
 4. Implement missing occupational domains in independently tested slices. Clinical/beauty workflows remain gated behind privacy and legal/security design.
 5. Run a real browser review for RTL, light/dark logos, responsive layouts, keyboard operation and tenant isolation; then test the branch in the owner's WAMP environment.
 6. Plan explicit reconciliation with the 15 newer commits on `development`. Do not merge, rebase or rewrite history until an explicit integration instruction is received.
+
+## Industry Pack mission continuation — 2026-12-19 (latest checkpoint)
+
+- Repository: `moeinmehrabanstarboy/lenya-ci-public`.
+- Active mission branch: `feature/lenya-industry-pack-platform`.
+- Latest code HEAD: `4a077c3c5bc8a21c2624e6b7bb6c753b4defffd7`.
+- Current `development`: `da090896ae49c07d472dd3ad81214db5a6338152`.
+- Current `main`: `0339f608ea3055254128e7008210a1311838a14d`.
+- Compare with `development`: 69 ahead / 17 behind, diverged; merge base `5025b7206f11cd52b054680de421aea2e1bd0200`.
+- No development/main commits, branch integration, merge, rebase or force update were performed.
+
+### Delivered after the earlier green baseline
+- Manifest now includes a server-derived built-in role permission matrix. It uses the existing WorkspacePermission policy and intersects grants with each pack's own server-owned permission contribution set.
+- Manifest validation checks role keys, permission identifier lists, duplicates, and exact permission-set membership independent of list order.
+- Added tests for role-specific grants, read-only member access, permission injection rejection and order-independent matching.
+- Workspace onboarding now exposes optional modules declared by the selected Industry Pack. The selected values are checked against the selected server-owned manifest and flow into the same transaction that creates the Workspace and installs its pack.
+- The onboarding review step displays the selected optional modules. Legacy clients that omit the optional_modules field retain the previous default-enabled option behaviour.
+- Added tests for explicit empty selection, valid installation state, rejected unregistered module IDs, and legacy request compatibility.
+- Corrected the legacy Workspace adoption migration's platform-version capture and added an idempotency test.
+- Refreshed Holoo/Spad source notes and the APEX category discovery backlog. Newly discovered category labels remain research-only until product-level manuals confirm domain workflows.
+
+### Exact-head validation
+- Earlier verified full-green baseline remains `f7d7e88825767a3468ae5ce5999e275e09f3712f`; its prior test, MySQL 8.4 and dependency-audit successes do not automatically apply to newer code.
+- Candidate `279ebc6b4d0cfa1eceb33e43b68b398a542e5ec6`: tests failed because Registry did not pass the new `role_permissions` field into manifest creation. This caused manifest-loading HTTP 500s across the suite.
+- Candidate `848b0b1f2795c71f0c096d1318f461c250a400ea`: the Registry field was added, but tests still failed because strict comparison treated role permission list ordering as semantically significant. The cause was module ordering changing when optional modules were moved after required modules.
+- Fixed role permission validation to compare sorted, unique string-permission sets while retaining strict role-key, list, type and membership validation; added tests for order variation and unregistered grants. The string-type check now runs before uniqueness checks.
+- Latest exact-head runs for `4a077c3c5bc8a21c2624e6b7bb6c753b4defffd7` at checkpoint time:
+  - Tests run `50552217267`: pending.
+  - Security audit run `50552217256`: in progress.
+  - MySQL 8.4 run `50552217294`: queued.
+- Do not claim green CI until all latest exact-head workflows finish successfully. No local WAMP migration, production build outside CI, real-browser review or visual acceptance is claimed.
+
+### Remaining work
+1. Poll the exact latest-head test, MySQL 8.4 and security-audit runs; fix only evidence-backed failures.
+2. Finish product-level Holoo catalogue pagination, each relevant software-level/kit matrix and detailed Spad/Help manual review.
+3. Complete the requirements-to-route/role/permission/workflow/ledger matrix; current vertical coverage remains incomplete.
+4. Implement missing occupational domain workflows only from verified requirements. Auto-service public order-page options currently evidence general accounting/inventory kits, not a fully specified repair-order lifecycle. Clinical/beauty records remain gated behind privacy and legal/security design.
+5. Add industry-specific optional modules beyond the currently populated branches option only after source and entitlement review.
+6. Run browser RTL, responsive, keyboard, accessibility and branded-theme acceptance, then test on the owner's WAMP environment.
+7. Reconcile the 17 newer Development commits only through an explicit, reviewed plan; do not merge or rebase without permission.
+

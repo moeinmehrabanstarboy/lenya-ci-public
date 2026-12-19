@@ -106,6 +106,16 @@ A live refresh of the vendor's official pages confirms the following scope and l
 
 **Evidence rule:** keep these menu/category names at "research required" until the relevant product page, software level, option set and official manual are inspected. Do not copy kit eligibility from one product to another.
 
+## Auto-service product page inspection — 2026-12-19
+
+- Official Store product: "پنل تخصصی اتو سرویس", product code `WP-PRODUCT-47821`.
+- The order page requires the buyer to choose a software level first; it states that only kits for that level are displayed and that multiple kits may be selected together.
+- The publicly rendered option list contains accounting, invoice, inventory, serial-number, barcode-adjacent, commission, warehouse-transfer, reporting, formula-production and related add-on choices.
+- The page does **not** document a complete vehicle-maintenance or repair-order lifecycle in the inspected public HTML. In particular, intake, vehicle history, inspection, technician assignment, labor tracking, parts consumption per repair, customer approval and repair-state transitions remain unverified.
+- Reuse Lenya's existing store/inventory/finance primitives, but do not claim those primitives constitute a complete auto-service domain. Obtain the official manual or a validated product workflow before adding dedicated repair entities and ledger postings.
+
+Source: [Official Holoo Store auto-service product page](https://holoostore.com/product/نرم-افزار-حسابداری-اتوسرویس-هلو).
+
 ## Research backlog
 
 1. Crawl all pages of the 60-result catalogue and save a dated product list with canonical product URLs.
