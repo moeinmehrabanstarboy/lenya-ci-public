@@ -405,12 +405,11 @@ final class KnowledgeSourceManager
     }
 
     /**
-     * Update only the human-readable source title after validating its current lifecycle revision.
-     *
-     * @return array{source_id: int, title: string, status: string}
-     */
-    /**
      * Replace the content of a ready text source after exact revision revalidation.
+     *
+     * @return array{source_id: int, title: string, status: string, chunk_count: int, cleanup_pending: bool}
+     */
+
      *
      * @return array{source_id: int, title: string, status: string, chunk_count: int, cleanup_pending: bool}
      */
@@ -649,6 +648,11 @@ final class KnowledgeSourceManager
         }
     }
 
+    /**
+     * Update only the human-readable source title after validating its current lifecycle revision.
+     *
+     * @return array{source_id: int, title: string, status: string}
+     */
     public function updateTitleIfRevision(
         User $user,
         int $sourceId,
