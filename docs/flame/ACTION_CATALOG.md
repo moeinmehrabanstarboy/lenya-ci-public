@@ -898,3 +898,12 @@ The existing `hospitality.reports.read` now returns currency-separated gross rec
 - The summary is computed from an allowlisted aggregate query. Invitee email addresses, inviter/recipient identities, invitation IDs, token hashes, acceptance URLs and delivery details are never returned.
 - This is strictly read-only. Creating, resending, accepting, declining and revoking invitations remain in their existing human-controlled flows.
 - Regression tests cover the five lifecycle counts, field minimization, ordinary-member denial and mismatched active Workspace context.
+
+
+## Workspace ownership transfer status
+
+- `workspace.ownership.transfers.summary.read` returns the exact active Workspace's aggregate total, pending, accepted, declined, cancelled and expired ownership-transfer counts, plus the number pending expiry within 24 hours.
+- It is restricted to the active Workspace owner through `allowed_roles: ['owner']` and `workspace.manage`. The domain service rechecks active membership and owner role through `WorkspaceAuthorization`.
+- The query is scoped by Tenant and Workspace and exposes only status counts plus the Workspace display name. Sender/recipient names, email addresses, user IDs, transfer IDs and individual transfer data are excluded.
+- This is strictly read-only. Requesting, accepting, declining and cancelling an ownership transfer remain user-controlled and retain password confirmation and recipient verification.
+- Regression tests cover state aggregation, pending expiry, Tenant/Workspace isolation, owner-only visibility and field minimization.
