@@ -32,6 +32,7 @@ return new class extends Migration
         Schema::create('user_activity_events', function (Blueprint $table): void {
             $table->id();
             $table->foreignId('user_id')->constrained()->cascadeOnDelete();
+            $table->foreignId('tenant_id')->constrained()->cascadeOnDelete();
             $table->foreignId('source_audit_event_id')
                 ->constrained('audit_events')
                 ->restrictOnDelete();
@@ -44,8 +45,8 @@ return new class extends Migration
 
             $table->unique('source_audit_event_id', 'user_activity_source_audit_unique');
             $table->unique('dedupe_key', 'user_activity_dedupe_unique');
-            $table->index(['user_id', 'activity_date', 'id'], 'user_activity_user_day_idx');
-            $table->index(['user_id', 'event_key', 'activity_date'], 'user_activity_user_type_day_idx');
+            $table->index(['user_id', 'tenant_id', 'activity_date', 'id'], 'user_activity_user_tenant_day_idx');
+            $table->index(['user_id', 'tenant_id', 'event_key', 'activity_date'], 'user_activity_user_tenant_type_day_idx');
         });
 
         $this->backfillHistoricalEvents();
@@ -74,6 +75,7 @@ return new class extends Migration
             ->select([
                 'audit.id as source_audit_event_id',
                 'audit.actor_user_id as user_id',
+                'audit.tenant_id',
                 'audit.event_key',
                 'audit.subject_type',
                 'audit.subject_id',
@@ -96,6 +98,7 @@ return new class extends Migration
 
                     $dedupeKey = hash('sha256', implode('|', [
                         (string) $event->user_id,
+                        (string) $event->tenant_id,
                         (string) $event->event_key,
                         (string) $event->subject_type,
                         (string) $event->subject_id,
@@ -104,6 +107,7 @@ return new class extends Migration
 
                     $rows[] = [
                         'user_id' => (int) $event->user_id,
+                        'tenant_id' => (int) $event->tenant_id,
                         'source_audit_event_id' => (int) $event->source_audit_event_id,
                         'event_key' => (string) $event->event_key,
                         'timezone' => $timezone,

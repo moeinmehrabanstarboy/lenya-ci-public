@@ -29,6 +29,7 @@ final class RecordUserActivityEvent
 
     public function execute(
         User $actor,
+        int $tenantId,
         int $sourceAuditEventId,
         string $eventKey,
         string $subjectType,
@@ -36,7 +37,8 @@ final class RecordUserActivityEvent
         \DateTimeInterface $occurredAt,
     ): void {
         if (
-            $sourceAuditEventId < 1
+            $tenantId < 1
+            || $sourceAuditEventId < 1
             || $subjectId < 1
             || in_array($eventKey, self::IGNORED_EVENT_KEYS, true)
             || ! Schema::hasTable('user_activity_events')
@@ -49,6 +51,7 @@ final class RecordUserActivityEvent
         $activityDate = $instant->setTimezone($timezone)->toDateString();
         $dedupeKey = hash('sha256', implode('|', [
             (string) $actor->getKey(),
+            (string) $tenantId,
             $eventKey,
             $subjectType,
             (string) $subjectId,
@@ -57,6 +60,7 @@ final class RecordUserActivityEvent
 
         DB::table('user_activity_events')->insertOrIgnore([
             'user_id' => $actor->getKey(),
+            'tenant_id' => $tenantId,
             'source_audit_event_id' => $sourceAuditEventId,
             'event_key' => $eventKey,
             'timezone' => $timezone,

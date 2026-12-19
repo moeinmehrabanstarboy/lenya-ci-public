@@ -49,8 +49,16 @@ await test('activity details do not expose audit subject IDs, metadata or money 
     const controller = read('app/Http/Controllers/UserActivity/UserActivityController.php');
     const timezoneController = read('app/Http/Controllers/UserActivity/UpdateUserActivityTimezoneController.php');
     const streakCalculator = read('app/Services/UserActivity/ActivityStreakCalculator.php');
+    const calendarService = read('app/Services/UserActivity/BuildUserActivityCalendar.php');
+    const activityRecorder = read('app/Services/UserActivity/RecordUserActivityEvent.php');
+    const migration = read('database/migrations/2026_12_19_010000_create_user_activity_events_table.php');
 
     assert.match(controller, /where\('user_id', \$user->getKey\(\)\)/);
+    assert.match(controller, /currentTenant->id\(\)/);
+    assert.match(controller, /where\('tenant_id', \$tenantId\)/);
+    assert.match(calendarService, /where\('tenant_id', \$tenantId\)/);
+    assert.match(activityRecorder, /'tenant_id' => \$tenantId/);
+    assert.match(migration, /foreignId\('tenant_id'\)/);
     assert.match(controller, /get\(\['event_key', 'occurred_at', 'timezone'\]\)/);
     assert.doesNotMatch(controller, /subject_id|metadata|amount|customer|email/);
     assert.match(timezoneController, /\\DateTimeZone::ALL_WITH_BC/);

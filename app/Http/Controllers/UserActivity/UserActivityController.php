@@ -5,6 +5,7 @@ namespace App\Http\Controllers\UserActivity;
 use App\Http\Controllers\Controller;
 use App\Models\User;
 use App\Services\UserActivity\BuildUserActivityCalendar;
+use App\Support\Tenancy\CurrentTenant;
 use Carbon\CarbonImmutable;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -17,9 +18,12 @@ final class UserActivityController extends Controller
     public function index(
         Request $request,
         BuildUserActivityCalendar $calendar,
+        CurrentTenant $currentTenant,
     ): JsonResponse {
         $user = $request->user();
         abort_unless($user instanceof User, 403);
+        $tenantId = $currentTenant->id();
+        abort_unless($tenantId !== null, 403);
 
         $timezone = $this->timezone($user->activity_timezone);
         $today = CarbonImmutable::now($timezone)->startOfDay();
@@ -62,7 +66,7 @@ final class UserActivityController extends Controller
             'timezone' => $timezone,
             'from' => $from->toDateString(),
             'to' => $to->toDateString(),
-            ...$calendar->execute($user, $from, $to, $timezone),
+            ...$calendar->execute($user, $tenantId, $from, $to, $timezone),
         ])->header('Cache-Control', 'private, no-store');
     }
 
@@ -70,6 +74,8 @@ final class UserActivityController extends Controller
     {
         $user = $request->user();
         abort_unless($user instanceof User, 403);
+        $tenantId = $currentTenant->id();
+        abort_unless($tenantId !== null, 403);
 
         $timezone = $this->timezone($user->activity_timezone);
         $validated = $request->validate([
@@ -82,6 +88,7 @@ final class UserActivityController extends Controller
 
         $events = DB::table('user_activity_events')
             ->where('user_id', $user->getKey())
+            ->where('tenant_id', $tenantId)
             ->where('activity_date', $validated['date'])
             ->orderBy('occurred_at')
             ->orderBy('id')

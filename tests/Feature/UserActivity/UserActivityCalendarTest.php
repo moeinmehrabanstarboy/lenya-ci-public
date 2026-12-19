@@ -272,6 +272,7 @@ class UserActivityCalendarTest extends TestCase
             $recorder->execute(
                 $owner,
                 1,
+                1,
                 $eventKey,
                 'Workspace',
                 1,
@@ -280,6 +281,74 @@ class UserActivityCalendarTest extends TestCase
         }
 
         $this->assertDatabaseCount('user_activity_events', 0);
+    }
+
+    public function test_activity_history_is_scoped_to_the_active_tenant_for_multi_tenant_users(): void
+    {
+        [$owner, $tenantA, $workspaceA] = $this->createWorkspace();
+        [$tenantOwnerB, $tenantB, $workspaceB] = $this->createWorkspace();
+
+        $tenantB->users()->attach($owner->getKey(), ['role' => 'member']);
+        $workspaceB->users()->attach($owner->getKey(), [
+            'tenant_id' => $tenantB->getKey(),
+            'role' => 'member',
+            'status' => 'active',
+        ]);
+        $this->clearActivity($owner);
+
+        $instant = CarbonImmutable::parse('2026-12-18 12:00:00', 'UTC');
+        Carbon::setTestNow($instant);
+        CarbonImmutable::setTestNow($instant);
+
+        try {
+            app(RecordAuditEvent::class)->execute(
+                $tenantA,
+                $workspaceA,
+                $owner,
+                'workspace.updated',
+                (int) $workspaceA->getKey(),
+                ['changed_fields' => ['name']],
+            );
+            app(RecordAuditEvent::class)->execute(
+                $tenantB,
+                $workspaceB,
+                $owner,
+                'workspace.updated',
+                (int) $workspaceB->getKey(),
+                ['changed_fields' => ['name']],
+            );
+
+            $this->actingAs($owner)
+                ->withSession(['current_tenant_id' => $tenantA->getKey()])
+                ->getJson('/dashboard/activity?from=2026-12-18&to=2026-12-18')
+                ->assertOk()
+                ->assertJsonPath('summary.totalActivities', 1)
+                ->assertJsonPath('summary.activeDays', 1)
+                ->assertJsonCount(1, 'days');
+
+            $this->actingAs($owner)
+                ->withSession(['current_tenant_id' => $tenantA->getKey()])
+                ->getJson('/dashboard/activity/day?date=2026-12-18')
+                ->assertOk()
+                ->assertJsonCount(1, 'events');
+
+            $this->actingAs($owner)
+                ->withSession(['current_tenant_id' => $tenantB->getKey()])
+                ->getJson('/dashboard/activity?from=2026-12-18&to=2026-12-18')
+                ->assertOk()
+                ->assertJsonPath('summary.totalActivities', 1)
+                ->assertJsonPath('summary.activeDays', 1)
+                ->assertJsonCount(1, 'days');
+
+            $this->actingAs($owner)
+                ->withSession(['current_tenant_id' => $tenantB->getKey()])
+                ->getJson('/dashboard/activity/day?date=2026-12-18')
+                ->assertOk()
+                ->assertJsonCount(1, 'events');
+        } finally {
+            Carbon::setTestNow();
+            CarbonImmutable::setTestNow();
+        }
     }
 
     public function test_calendar_api_requires_authentication(): void

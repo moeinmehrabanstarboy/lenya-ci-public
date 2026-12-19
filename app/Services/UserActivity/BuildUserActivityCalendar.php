@@ -20,6 +20,7 @@ final class BuildUserActivityCalendar
      */
     public function execute(
         User $user,
+        int $tenantId,
         CarbonImmutable $from,
         CarbonImmutable $to,
         string $timezone,
@@ -31,6 +32,7 @@ final class BuildUserActivityCalendar
 
         $dailyRows = DB::table('user_activity_events')
             ->where('user_id', $userId)
+            ->where('tenant_id', $tenantId)
             ->whereBetween('activity_date', [$fromDate, $toDate])
             ->selectRaw('activity_date, event_key, COUNT(*) as activity_count')
             ->groupBy('activity_date', 'event_key')
@@ -57,6 +59,7 @@ final class BuildUserActivityCalendar
 
         $allActivityDates = DB::table('user_activity_events')
             ->where('user_id', $userId)
+            ->where('tenant_id', $tenantId)
             ->where('activity_date', '<=', $today)
             ->distinct()
             ->orderBy('activity_date')
@@ -68,6 +71,7 @@ final class BuildUserActivityCalendar
         $monthStart = CarbonImmutable::now($timezone)->startOfMonth()->toDateString();
         $currentMonthActivities = (int) DB::table('user_activity_events')
             ->where('user_id', $userId)
+            ->where('tenant_id', $tenantId)
             ->whereBetween('activity_date', [$monthStart, $today])
             ->count();
 

@@ -923,6 +923,7 @@ class RecordAuditEvent
             if ($actor !== null) {
                 app(RecordUserActivityEvent::class)->execute(
                     $actor,
+                    (int) $tenant->getKey(),
                     $auditEventId,
                     $eventKey,
                     $subjectType,
