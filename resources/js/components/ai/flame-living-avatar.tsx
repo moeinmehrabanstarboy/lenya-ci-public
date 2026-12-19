@@ -21,7 +21,7 @@ import type { ResolvedAppearance } from '@/hooks/use-appearance';
 import './flame-living-avatar.css';
 
 type AvatarRuntime = {
-    Visi: typeof import('visi-react')['Visi'];
+    Visi: (typeof import('visi-react'))['Visi'];
     store: VisiStore;
 };
 
@@ -136,8 +136,7 @@ export default function FlameLivingAvatar({
     const voiceId = useId().replace(/:/g, '');
     const [runtime, setRuntime] = useState<AvatarRuntime | null>(null);
     const [fallbackReason, setFallbackReason] = useState<string | null>(null);
-    const [settings, setSettings] =
-        useState<AvatarSettings>(DEFAULT_SETTINGS);
+    const [settings, setSettings] = useState<AvatarSettings>(DEFAULT_SETTINGS);
     const [settingsReady, setSettingsReady] = useState(false);
     const [settingsOpen, setSettingsOpen] = useState(false);
     const microphoneBusy = [
@@ -229,11 +228,7 @@ export default function FlameLivingAvatar({
     }, [active, status, runtime, fallbackReason]);
 
     useEffect(() => {
-        controllerRef.current?.setVoice(
-            status,
-            audioLevel,
-            settings.voiceSync,
-        );
+        controllerRef.current?.setVoice(status, audioLevel, settings.voiceSync);
     }, [audioLevel, settings.voiceSync, status, runtime, fallbackReason]);
 
     useEffect(() => {
@@ -303,8 +298,7 @@ export default function FlameLivingAvatar({
     }
 
     const VisiComponent = runtime?.Visi;
-    const reducedMotion =
-        settings.reducedMotion || settings.lowPerformance;
+    const reducedMotion = settings.reducedMotion || settings.lowPerformance;
     const rootClassName = [
         'flame-assistant-visual',
         'flame-living-avatar',
@@ -518,7 +512,7 @@ export default function FlameLivingAvatar({
                                         setSettings((current) => ({
                                             ...current,
                                             lowPerformance:
-                                event.target.checked,
+                                                event.target.checked,
                                         }))
                                     }
                                 />

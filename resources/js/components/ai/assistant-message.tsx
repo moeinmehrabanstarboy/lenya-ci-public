@@ -20,10 +20,7 @@ export default function AssistantMessage({
     displayMode?: 'text' | 'audio' | 'hidden';
     conversationId?: string | null;
     onAudioLevel?: (level: number) => void;
-    onPlaybackChange?: (
-        messageId: string,
-        speaking: boolean,
-    ) => void;
+    onPlaybackChange?: (messageId: string, speaking: boolean) => void;
 }) {
     const isUser = message.role === 'user';
     const navigationTarget = message.navigationTargetId

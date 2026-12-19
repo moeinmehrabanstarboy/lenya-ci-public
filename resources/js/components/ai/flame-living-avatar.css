@@ -181,8 +181,7 @@
 
 .flame-living-avatar[data-theme='light'] .flame-assistant-visual__voice-button {
     color: #783b1d;
-    filter:
-        drop-shadow(0 0 5px rgb(240 135 48 / 55%))
+    filter: drop-shadow(0 0 5px rgb(240 135 48 / 55%))
         drop-shadow(0 0 13px rgb(210 96 35 / 35%));
 }
 
@@ -201,9 +200,11 @@
 }
 
 .flame-living-avatar[data-theme='light']
-    .flame-living-avatar__settings input[type='checkbox'],
+    .flame-living-avatar__settings
+    input[type='checkbox'],
 .flame-living-avatar[data-theme='light']
-    .flame-living-avatar__settings input[type='range'] {
+    .flame-living-avatar__settings
+    input[type='range'] {
     accent-color: #b65b21;
 }
 
