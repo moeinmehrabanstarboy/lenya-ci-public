@@ -232,3 +232,10 @@
 - The exact-head SQLite suite found one failing assertion in the new health integration scenario: the metrics service returned the per-user list as \`customers\`, while the controller/UI/test contract is \`health_customers\`.
 - Renamed the response key to the agreed \`health_customers\` contract; the test remains unchanged. Clarified the UI measurement note that the ranking is capped at 100 accounts.
 - The previous exact run completed 1,388 tests with 1 failure (this key mismatch) and 13 skipped. MySQL 8.4 had migrations successful and its full suite was still running when the SQLite failure was inspected. New exact-head CI is required to validate the correction.
+
+
+## Needs summary threshold correction
+
+- The next exact-head SQLite run exposed a summary mismatch: \`observed_modules\` displayed the raw module count even when the per-module list correctly required at least two distinct consenting users.
+- The summary now counts only \`interestModules\`, matching the two-user threshold used by the list. The test remains strict and unchanged.
+- Exact-head CI is pending; the prior SQLite run completed 1,388 tests with only this one needs-summary assertion failing.

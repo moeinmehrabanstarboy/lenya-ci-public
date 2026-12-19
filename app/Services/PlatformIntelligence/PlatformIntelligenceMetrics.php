@@ -282,7 +282,7 @@ final class PlatformIntelligenceMetrics
         return [
             'status' => $hasSignals ? 'available' : 'insufficient_data',
             'summary' => [
-                'observed_modules' => count($modules),
+                'observed_modules' => count($interestModules),
                 'repeated_feature_signals' => count($repeatedFeatures),
             ],
             'observed_modules' => $interestModules,
