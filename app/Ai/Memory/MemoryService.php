@@ -45,6 +45,32 @@ final class MemoryService
         return ['scope' => $scope, 'items' => $items];
     }
 
+    public function find(User $user, int $memoryId, string $scope): array
+    {
+        $this->assertScope($scope);
+
+        if ($scope === 'private') {
+            $memory = AiPrivateMemory::query()
+                ->where('user_id', $user->getKey())
+                ->where('expires_at', '>', now())
+                ->findOrFail($memoryId);
+        } else {
+            $workspace = $this->access->assertCanView($user);
+            $query = AiWorkspaceMemory::query()
+                ->where('tenant_id', $workspace->tenant_id)
+                ->where('workspace_id', $workspace->getKey())
+                ->where('expires_at', '>', now());
+
+            if (! $this->access->canManage($user)) {
+                $query->where('sensitivity', 'normal');
+            }
+
+            $memory = $query->findOrFail($memoryId);
+        }
+
+        return $this->present($memory, $scope);
+    }
+
     /** @param array<string, mixed> $data
      * @return array<string, mixed>
      */
