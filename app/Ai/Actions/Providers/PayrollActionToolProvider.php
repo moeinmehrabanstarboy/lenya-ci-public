@@ -253,6 +253,61 @@ final class PayrollActionToolProvider implements ExecutableAiToolProvider
                 ],
             ],
             'output_schema' => $this->employeeDetailsOutputSchema(),
+        ], [
+            'key' => 'workspace.payroll.time.entries.read',
+            'version' => '1.0.0',
+            'title' => 'جزئیات ثبت کارکرد کارکنان',
+            'description' => 'Read up to 100 recent payroll time-entry summaries using PayrollTimeEntryService and the reader’s exact payroll branch scope. Requires payroll.view. Return employee code/name, branch label, entry type/date, minutes, leave classification/pay status, entry status and source only. Never return private entry/reviewer notes, internal IDs, contact data or compensation amounts.',
+            'operation' => 'read',
+            'permissions' => ['payroll.view'],
+            'scope' => 'workspace',
+            'sensitivity' => 'payroll_operational',
+            'requires_approval' => false,
+            'timeout_ms' => 15_000,
+            'rate_limit_per_minute' => 8,
+            'idempotency' => 'not_required',
+            'input_schema' => [
+                'type' => 'object',
+                'additionalProperties' => false,
+                'required' => [],
+                'properties' => [],
+            ],
+            'output_schema' => [
+                'type' => 'object',
+                'additionalProperties' => false,
+                'required' => ['workspace_name', 'sampled_entries', 'truncated', 'entries'],
+                'properties' => [
+                    'workspace_name' => ['type' => 'string', 'maxLength' => 180],
+                    'sampled_entries' => ['type' => 'integer', 'minimum' => 0, 'maximum' => 250],
+                    'truncated' => ['type' => 'boolean'],
+                    'entries' => [
+                        'type' => 'array',
+                        'maxItems' => 100,
+                        'items' => [
+                            'type' => 'object',
+                            'additionalProperties' => false,
+                            'required' => [
+                                'employee_code', 'employee_name', 'branch_name', 'entry_type',
+                                'entry_date', 'minutes', 'leave_type', 'leave_pay_status',
+                                'status', 'source', 'reviewed_at',
+                            ],
+                            'properties' => [
+                                'employee_code' => ['type' => 'string', 'maxLength' => 48],
+                                'employee_name' => ['type' => 'string', 'maxLength' => 180],
+                                'branch_name' => ['type' => 'string', 'maxLength' => 150],
+                                'entry_type' => ['type' => 'string', 'enum' => ['attendance', 'leave', 'absence', 'overtime']],
+                                'entry_date' => ['type' => 'string', 'maxLength' => 10],
+                                'minutes' => ['type' => 'integer', 'minimum' => 1, 'maximum' => 1440],
+                                'leave_type' => ['type' => 'string', 'maxLength' => 24],
+                                'leave_pay_status' => ['type' => 'string', 'enum' => ['paid', 'unpaid', 'not_applicable']],
+                                'status' => ['type' => 'string', 'maxLength' => 16],
+                                'source' => ['type' => 'string', 'maxLength' => 16],
+                                'reviewed_at' => ['type' => 'string', 'maxLength' => 40],
+                            ],
+                        ],
+                    ],
+                ],
+            ],
         ]];
     }
 
@@ -262,6 +317,14 @@ final class PayrollActionToolProvider implements ExecutableAiToolProvider
      */
     public function preview(string $toolKey, array $arguments, array $trustedContext): array
     {
+        if ($toolKey === 'workspace.payroll.time.entries.read') {
+            if ($arguments !== []) {
+                throw ValidationException::withMessages(['arguments' => 'Payroll time-entry reads do not accept custom filters.']);
+            }
+
+            return $this->previewTimeEntries($trustedContext);
+        }
+
         if ($toolKey === 'workspace.payroll.components.read') {
             if ($arguments !== []) {
                 throw ValidationException::withMessages(['arguments' => 'Payroll component reads do not accept custom filters.']);
@@ -1113,6 +1176,42 @@ final class PayrollActionToolProvider implements ExecutableAiToolProvider
             'total' => $total,
             'truncated' => $total > count($components),
             'components' => $components,
+        ];
+    }
+
+    /** @param array<string, mixed> $trustedContext
+     * @return array<string, mixed>
+     */
+    private function previewTimeEntries(array $trustedContext): array
+    {
+        [$actor, , $workspace] = $this->workspaceScopeOrFail($trustedContext);
+        $data = $this->timeEntries->pageData($workspace, $actor);
+        $sourceEntries = array_values(is_array($data['entries'] ?? null) ? $data['entries'] : []);
+        $sample = array_slice($sourceEntries, 0, 100);
+
+        $entries = array_map(static function (array $entry): array {
+            $paid = $entry['isPaid'] ?? null;
+
+            return [
+                'employee_code' => mb_substr(trim((string) ($entry['employeeCode'] ?? '')), 0, 48, 'UTF-8'),
+                'employee_name' => mb_substr(trim((string) ($entry['employeeName'] ?? '')), 0, 180, 'UTF-8'),
+                'branch_name' => mb_substr(trim((string) ($entry['branchName'] ?? '')), 0, 150, 'UTF-8'),
+                'entry_type' => (string) ($entry['type'] ?? 'attendance'),
+                'entry_date' => mb_substr((string) ($entry['date'] ?? ''), 0, 10, 'UTF-8'),
+                'minutes' => max(1, min(1440, (int) ($entry['minutes'] ?? 1))),
+                'leave_type' => mb_substr(trim((string) ($entry['leaveType'] ?? '')), 0, 24, 'UTF-8'),
+                'leave_pay_status' => $paid === null ? 'not_applicable' : ($paid ? 'paid' : 'unpaid'),
+                'status' => mb_substr(trim((string) ($entry['status'] ?? '')), 0, 16, 'UTF-8'),
+                'source' => mb_substr(trim((string) ($entry['source'] ?? '')), 0, 16, 'UTF-8'),
+                'reviewed_at' => mb_substr(trim((string) ($entry['reviewedAt'] ?? '')), 0, 40, 'UTF-8'),
+            ];
+        }, $sample);
+
+        return [
+            'workspace_name' => mb_substr((string) $workspace->name, 0, 180, 'UTF-8'),
+            'sampled_entries' => count($sourceEntries),
+            'truncated' => count($sourceEntries) > count($entries) || count($sourceEntries) >= 250,
+            'entries' => $entries,
         ];
     }
 

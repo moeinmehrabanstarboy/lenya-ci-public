@@ -5,11 +5,13 @@ namespace Tests\Feature\Ai\Actions;
 use App\Ai\Actions\ActionsServiceProvider;
 use App\Ai\Actions\ToolRegistry;
 use App\Models\Plan;
+use App\Models\PayrollEmployee;
 use App\Models\PayrollPeriod;
 use App\Models\PayrollRun;
 use App\Models\WorkspaceRole;
 use App\Models\User;
 use App\Services\Tenancy\ProvisionPersonalTenant;
+use App\Services\Payroll\PayrollTimeEntryService;
 use App\Services\Workspaces\CreateBranch;
 use App\Support\Operations\Decimal;
 use App\Services\Workspaces\CreateBusinessWorkspace;
@@ -54,6 +56,128 @@ final class PayrollTimeEntrySummaryReadToolTest extends TestCase
         $this->assertArrayNotHasKey('employees', $result);
         $this->assertArrayNotHasKey('entries', $result);
         $this->assertArrayNotHasKey('employee_name', $result);
+    }
+
+    public function test_payroll_time_entry_details_are_branch_scoped_and_exclude_private_notes_and_ids(): void
+    {
+        [$owner, $tenant, $workspace, $ownerContext] = $this->createBusinessContext();
+        $branchA = app(CreateBranch::class)->execute($workspace, $owner, [
+            'name' => 'شعبه مجاز کارکرد',
+            'status' => 'active',
+        ]);
+        $branchB = app(CreateBranch::class)->execute($workspace, $owner, [
+            'name' => 'شعبه خارج از دسترس',
+            'status' => 'active',
+        ]);
+
+        $period = PayrollPeriod::query()->create([
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $workspace->getKey(),
+            'period_code' => 'TIME-READ-2026-01',
+            'title' => 'دوره آزمایشی کارکرد',
+            'starts_on' => '2026-01-01',
+            'ends_on' => '2026-01-31',
+            'pay_frequency' => 'monthly',
+            'payable_on' => '2026-02-05',
+            'status' => 'draft',
+            'created_by' => $owner->getKey(),
+        ]);
+
+        $createEmployee = function (int $branchId, string $code, string $name, string $nationalId) use ($tenant, $workspace, $owner): PayrollEmployee {
+            return PayrollEmployee::query()->create([
+                'tenant_id' => $tenant->getKey(),
+                'workspace_id' => $workspace->getKey(),
+                'branch_id' => $branchId,
+                'cost_center_id' => null,
+                'employee_code' => $code,
+                'full_name' => $name,
+                'national_id' => $nationalId,
+                'mobile_phone' => '+989120000001',
+                'work_email' => $code.'@example.test',
+                'birth_date' => '1990-04-12',
+                'hired_at' => '2025-01-15',
+                'terminated_at' => null,
+                'employment_status' => 'active',
+                'created_by' => $owner->getKey(),
+            ]);
+        };
+        $employeeA = $createEmployee((int) $branchA->getKey(), 'EMP-BRANCH-A', 'کارمند شعبه مجاز', '1234567890');
+        $employeeB = $createEmployee((int) $branchB->getKey(), 'EMP-BRANCH-B', 'کارمند شعبه دیگر', '1234567891');
+
+        $timeEntries = app(PayrollTimeEntryService::class);
+        $timeEntries->create($workspace, $owner, [
+            'period_id' => (int) $period->getKey(),
+            'employee_id' => (int) $employeeA->getKey(),
+            'entry_type' => 'attendance',
+            'entry_date' => '2026-01-12',
+            'minutes' => 480,
+            'note' => 'PRIVATE_ENTRY_NOTE_SHOULD_NOT_LEAK',
+            'idempotency_key' => 'flame-time-entry-read-branch-a',
+        ]);
+        $timeEntries->create($workspace, $owner, [
+            'period_id' => (int) $period->getKey(),
+            'employee_id' => (int) $employeeB->getKey(),
+            'entry_type' => 'overtime',
+            'entry_date' => '2026-01-13',
+            'minutes' => 60,
+            'note' => 'PRIVATE_BRANCH_B_NOTE',
+            'idempotency_key' => 'flame-time-entry-read-branch-b',
+        ]);
+
+        $reader = User::factory()->create();
+        $tenant->users()->attach($reader->getKey(), ['role' => 'member']);
+        WorkspaceRole::query()->create([
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $workspace->getKey(),
+            'role_key' => 'payroll-time-entry-reader',
+            'name' => 'مشاهده‌گر کارکرد شعبه',
+            'permissions' => ['payroll.view'],
+            'created_by' => $owner->getKey(),
+        ]);
+        $workspace->users()->attach($reader->getKey(), [
+            'tenant_id' => $tenant->getKey(),
+            'role' => 'payroll-time-entry-reader',
+            'status' => 'active',
+        ]);
+        DB::table('branch_memberships')->insert([
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $workspace->getKey(),
+            'branch_id' => $branchA->getKey(),
+            'user_id' => $reader->getKey(),
+            'role' => 'employee',
+            'status' => 'active',
+            'is_default' => true,
+            'created_at' => now(),
+            'updated_at' => now(),
+        ]);
+
+        $readerContext = [...$ownerContext, 'user' => $reader];
+        $keys = array_column(app(ToolRegistry::class)->availableTo($readerContext), 'key');
+        $this->assertContains('workspace.payroll.time.entries.read', $keys);
+        $result = app(ToolRegistry::class)->preview('workspace.payroll.time.entries.read', [], $readerContext);
+
+        $this->assertSame($workspace->name, $result['workspace_name']);
+        $this->assertSame(1, $result['sampled_entries']);
+        $this->assertFalse($result['truncated']);
+        $this->assertCount(1, $result['entries']);
+        $entry = $result['entries'][0];
+        $this->assertSame('EMP-BRANCH-A', $entry['employee_code']);
+        $this->assertSame('کارمند شعبه مجاز', $entry['employee_name']);
+        $this->assertSame('شعبه مجاز کارکرد', $entry['branch_name']);
+        $this->assertSame('attendance', $entry['entry_type']);
+        $this->assertSame('2026-01-12', $entry['entry_date']);
+        $this->assertSame(480, $entry['minutes']);
+        $this->assertSame('not_applicable', $entry['leave_pay_status']);
+        $this->assertSame('submitted', $entry['status']);
+        $this->assertSame('manual', $entry['source']);
+
+        foreach (['id', 'employee_id', 'period_id', 'branch_id', 'note', 'review_note'] as $field) {
+            $this->assertArrayNotHasKey($field, $entry);
+        }
+        $encoded = json_encode($result, JSON_THROW_ON_ERROR | JSON_UNESCAPED_UNICODE);
+        foreach (['EMP-BRANCH-B', 'کارمند شعبه دیگر', 'PRIVATE_ENTRY_NOTE_SHOULD_NOT_LEAK', 'PRIVATE_BRANCH_B_NOTE'] as $privateValue) {
+            $this->assertStringNotContainsString($privateValue, $encoded);
+        }
     }
 
     public function test_payroll_run_amounts_are_returned_only_with_compensation_permission_and_branch_scope(): void

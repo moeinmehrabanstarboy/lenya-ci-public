@@ -47,10 +47,11 @@ final class PayrollActionToolProviderTest extends TestCase
         $provider = app(PayrollActionToolProvider::class);
         $definitions = $provider->definitions($context);
 
-        $this->assertCount(7, $definitions);
+        $this->assertCount(8, $definitions);
         $this->assertSame('payroll.time_entry.create', $definitions[0]['key']);
         $registryKeys = array_column(app(ToolRegistry::class)->availableTo($context), 'key');
         $this->assertContains('payroll.time_entry.create', $registryKeys);
+        $this->assertContains('workspace.payroll.time.entries.read', $registryKeys);
         $this->assertSame(['payroll.manage'], $definitions[0]['permissions']);
         $this->assertSame('payroll_sensitive', $definitions[0]['sensitivity']);
         $this->assertTrue($definitions[0]['requires_approval']);

@@ -97,6 +97,9 @@ final class PromptComposerVerticalGuidanceTest extends TestCase
         self::assertStringContainsString('workspace.payroll.employees.read', $system);
         self::assertStringContainsString('workspace.payroll.employee.details.read', $system);
         self::assertStringContainsString('workspace.payroll.employee.slips.read', $system);
+        self::assertStringContainsString('workspace.payroll.time.entries.read', $system);
+        self::assertStringContainsString('at most 100 records', $system);
+        self::assertStringContainsString('private entry notes and reviewer notes', $system);
         self::assertStringContainsString('workspace.payroll.periods.read', $system);
         self::assertStringContainsString('workspace.payroll.finalized.report.read', $system);
         self::assertStringContainsString('it reuses the Payroll report page’s Decimal-safe grouping and includes posted corrections', $system);
