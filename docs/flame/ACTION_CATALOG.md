@@ -835,3 +835,11 @@ The existing `hospitality.reports.read` now returns currency-separated gross rec
 - The report builder remains authoritative for `finance.view`/`finance.manage`, the exact accessible branch and the inclusive date window (maximum 93 days). If it denies financial visibility, the DTO returns `financial_details_available=false` and an empty financial totals collection.
 - Authorized financial output contains only recorded settlement amount and count grouped by currency, normalized to four decimal places. It is not described as recognized revenue or profit, and unlike currencies are never combined.
 - Guest names/contacts, order contents, bill rows, settlement/payment rows, notes, account identifiers and ledger descriptions remain excluded. Billing, settlement, payment and order-completion writes remain human-operated.
+
+
+## Workspace settings summary read
+
+- `workspace.settings.summary.read` is a read-only, active-Workspace summary for users who pass the existing `WorkspaceAuthorization::assertCanManage` check (`workspace.manage`).
+- It returns only the Workspace display name, slug, type and an owner-only `can_archive` boolean, matching the existing settings page's access boundary.
+- It does not return organization identity/legal/tax details, contacts, addresses, billing data or internal IDs. It cannot rename, archive or restore a Workspace.
+- The provider revalidates trusted Workspace conversation scope and active Tenant/Workspace context before every preview. Feature regressions cover owner access, ordinary-member denial, cross-Workspace context mismatch and output minimization.
