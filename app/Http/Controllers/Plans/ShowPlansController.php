@@ -276,7 +276,8 @@ class ShowPlansController extends Controller
 
                 return [
                     'code' => $plan->code,
-                    'isDowngrade' => $currentPlan !== null
+                    'isDowngrade' => $plan->code !== 'enterprise'
+                        && $currentPlan !== null
                         && $entitlements->isPlanDowngrade($currentPlan, $plan),
                     'name' => $presentation['name'],
                     'tagline' => $presentation['tagline'],
