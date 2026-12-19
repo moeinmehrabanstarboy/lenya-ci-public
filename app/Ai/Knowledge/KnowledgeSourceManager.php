@@ -472,6 +472,9 @@ final class KnowledgeSourceManager
         }
 
         $workspace = $this->access->assertCanManage($user);
+        if (! $workspace->isBusiness() || $workspace->isArchived()) {
+            throw ValidationException::withMessages(['workspace' => 'Document versioning requires an active business Workspace.']);
+        }
         $tenantId = (int) $workspace->tenant_id;
         $workspaceId = (int) $workspace->getKey();
         $lock = Cache::lock('ai-knowledge-version:'.$tenantId.':'.$workspaceId.':'.$sourceId, 180);

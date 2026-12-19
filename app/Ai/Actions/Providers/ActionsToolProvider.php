@@ -4,6 +4,7 @@ namespace App\Ai\Actions\Providers;
 
 use App\Ai\Actions\Contracts\ExecutableAiToolProvider;
 use App\Ai\Knowledge\KnowledgeSourceManager;
+use App\Ai\Knowledge\Models\AiKnowledgeSource;
 use App\Ai\Actions\ToolPermissionGuard;
 use App\Models\Branch;
 use App\Models\Tenant;
@@ -1498,6 +1499,7 @@ final class ActionsToolProvider implements ExecutableAiToolProvider
                         ],
                     ],
                 ],
+            ],
             [
                 'key' => 'workspace.knowledge.sources.manage.read',
                 'version' => '1.0.0',
@@ -1614,10 +1616,6 @@ final class ActionsToolProvider implements ExecutableAiToolProvider
                     ],
                 ],
             ],
-            ],
-        ];
-
-        return $trustedContext === []            ],
         ];
 
         return $trustedContext === []
@@ -2887,6 +2885,9 @@ final class ActionsToolProvider implements ExecutableAiToolProvider
         }
 
         $data = $this->validatedKnowledgeVersionArguments($arguments);
+        if ($data['source_id'] === $data['candidate_source_id']) {
+            throw ValidationException::withMessages(['candidate_source_id' => 'Choose a different uploaded document as the new version.']);
+        }
         if (! $data['confirm_promote']) {
             throw ValidationException::withMessages([
                 'confirm_promote' => 'Explicit confirmation is required before promoting a new document version.',
@@ -2940,7 +2941,6 @@ final class ActionsToolProvider implements ExecutableAiToolProvider
 
         return [
             'operation' => 'document.version.promote',
-            'workspace_name' => mb_substr((string) $workspace->name, 0, 180, 'UTF-8'),
             'source_id' => (int) $current->getKey(),
             'source_title' => mb_substr((string) $current->title, 0, 180, 'UTF-8'),
             'current_version' => $currentVersion,
