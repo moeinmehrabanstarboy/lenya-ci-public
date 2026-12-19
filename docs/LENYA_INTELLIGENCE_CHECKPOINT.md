@@ -70,3 +70,11 @@
 7. Complete experiment evaluation, consent/retention controls, authorized exports and admin audit events.
 8. Add browser/accessibility, Tenant isolation, privacy, performance and exact-commit CI coverage.
 9. Keep all work on this feature branch; do not modify development or main; no merge without explicit authorization.
+
+
+## Exact-head formatting correction
+
+- Starting code HEAD: 74a0b3d1b82f9537ce57edd0f23fa9322147a939.
+- The first CI cycle verified MySQL 8.4 migrations and rollback/reapply, including the new telemetry migration. The tests workflow stopped in changed-PHP static formatting before the full suite: import ordering / redundant blank lines in routes/growth.php and an extra blank line in routes/console.php.
+- Corrected only those reported formatting issues. No behavior changes.
+- Next: rerun exact-head static quality, full test suite, frontend checks/build and MySQL workflow; then implement lifecycle telemetry with real application event sources.

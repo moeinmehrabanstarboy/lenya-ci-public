@@ -3,9 +3,6 @@
 use App\Http\Controllers\Growth\GrowthCampaignController;
 use App\Http\Controllers\Growth\GrowthContentController;
 use App\Http\Controllers\Growth\GrowthDashboardController;
-use App\Http\Controllers\PlatformAdmin\PlatformAdminDashboardController;
-use App\Http\Controllers\PlatformAdmin\PlatformIntelligenceController;
-use App\Http\Controllers\PlatformAdmin\PlatformIntelligenceEventController;
 use App\Http\Controllers\Growth\GrowthDemoController;
 use App\Http\Controllers\Growth\GrowthExperimentAssignmentController;
 use App\Http\Controllers\Growth\GrowthExperimentController;
@@ -18,10 +15,13 @@ use App\Http\Controllers\Growth\GrowthMarketingAgentController;
 use App\Http\Controllers\Growth\GrowthMediaController;
 use App\Http\Controllers\Growth\GrowthPlanCatalogController;
 use App\Http\Controllers\Growth\GrowthTrackingController;
-use App\Http\Controllers\Growth\PlatformArticleAdminController;
-use App\Http\Controllers\Growth\PublicArticleController;
 use App\Http\Controllers\Growth\PlatformAnnouncementController;
+use App\Http\Controllers\Growth\PlatformArticleAdminController;
 use App\Http\Controllers\Growth\PlatformMissionsAdminController;
+use App\Http\Controllers\Growth\PublicArticleController;
+use App\Http\Controllers\PlatformAdmin\PlatformAdminDashboardController;
+use App\Http\Controllers\PlatformAdmin\PlatformIntelligenceController;
+use App\Http\Controllers\PlatformAdmin\PlatformIntelligenceEventController;
 use App\Http\Middleware\EnsureGrowthPlatformAdmin;
 use Illuminate\Support\Facades\Route;
 use Inertia\Inertia;
@@ -89,7 +89,6 @@ Route::prefix('admin/growth')
         Route::patch('/articles/{article}/autosave', [PlatformArticleAdminController::class, 'autosaveDraft'])->whereNumber('article')->middleware('throttle:60,1')->name('articles.autosave');
         Route::patch('/articles/{article}/status', [PlatformArticleAdminController::class, 'updateStatus'])->whereNumber('article')->middleware('throttle:20,1')->name('articles.status');
         Route::patch('/articles/{article}', [PlatformArticleAdminController::class, 'update'])->whereNumber('article')->middleware('throttle:10,1')->name('articles.update');
-
 
         Route::post('/announcements', [PlatformAnnouncementController::class, 'store'])->middleware('throttle:5,1')->name('announcements.store');
 
