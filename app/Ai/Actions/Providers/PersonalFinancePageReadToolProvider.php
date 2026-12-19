@@ -5,6 +5,7 @@ namespace App\Ai\Actions\Providers;
 use App\Ai\Contracts\AiToolProvider;
 use App\Models\FinancialAccount;
 use App\Models\FinancialBudget;
+use App\Models\FinancialCategory;
 use App\Models\LedgerEntry;
 use App\Models\LedgerLine;
 use App\Models\PersonalSavingGoal;
@@ -51,8 +52,8 @@ final class PersonalFinancePageReadToolProvider implements AiToolProvider
         foreach ([
             ['personal.finance.accounts.read', 'Read the authenticated owner’s personal financial account directory. Return names, types, currencies, active state and posted ledger balance per account; keep every balance associated with its currency and never combine currencies. Do not expose institution names or reference hints.'],
             ['personal.finance.transactions.read', 'Read a bounded list of the authenticated owner’s posted personal ledger transactions. Return amount, currency, type, date, description and the display name of the linked personal account. Never expose account IDs, bank details or reference hints, and never edit or reverse a ledger entry through this read tool.'],
-            ['personal.finance.budgets.read', 'Read the authenticated owner’s personal budgets and actuals, keeping currencies separate.'],
-            ['personal.finance.goals.read', 'Read the authenticated owner’s personal savings goals and progress.'],
+            ['personal.finance.budgets.read', 'Read the authenticated owner’s personal budgets and actuals, keeping currencies separate. Also returns active expense-category selectors and available currencies for a separately previewed budget creation; category selectors are model-only.'],
+            ['personal.finance.goals.read', 'Read the authenticated owner’s personal savings goals and progress. Also returns eligible unused personal-account selectors for a separately previewed savings-goal creation; account selectors are model-only.'],
             ['personal.finance.recurring.read', 'Read the authenticated owner’s personal recurring reminders. These are reminder-only and do not trigger automatic payments or ledger postings.'],
             ['personal.finance.calendar.read', 'Read a bounded month of the authenticated owner’s personal-finance calendar events, including posted transactions, savings-goal target dates and budget boundaries.'],
         ] as [$key, $description]) {
