@@ -26,22 +26,38 @@ async function openDocs(
     page.on('pageerror', (error) => pageErrors.push(error.message));
     page.on('request', (request) => {
         if (['POST', 'PUT', 'PATCH', 'DELETE'].includes(request.method())) {
-            mutatingRequests.push({ method: request.method(), url: request.url() });
+            mutatingRequests.push({
+                method: request.method(),
+                url: request.url(),
+            });
         }
     });
 
-    await page.addInitScript((mode) => localStorage.setItem('appearance', mode), appearance);
+    await page.addInitScript(
+        (mode) => localStorage.setItem('appearance', mode),
+        appearance,
+    );
     await page.goto(baseUrl + path, { waitUntil: 'domcontentloaded' });
-    await page.locator('.lenya-docs').waitFor({ state: 'visible', timeout: 30000 });
+    await page
+        .locator('.lenya-docs')
+        .waitFor({
+            state: 'visible',
+            timeout: 30000,
+        });
     return page;
 }
 
 async function assertNoHorizontalOverflow() {
     const overflow = await page.evaluate(
-        () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
+        () =>
+            document.documentElement.scrollWidth -
+            document.documentElement.clientWidth,
     );
 
-    assert.ok(overflow <= 1, 'Docs viewport has horizontal overflow of ' + overflow + 'px');
+    assert.ok(
+        overflow <= 1,
+        'Docs viewport has horizontal overflow of ' + overflow + 'px',
+    );
 }
 
 async function assertNoSeriousAccessibilityViolations() {
@@ -49,7 +65,8 @@ async function assertNoSeriousAccessibilityViolations() {
         .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa'])
         .analyze();
     const serious = results.violations.filter(
-        (violation) => violation.impact === 'serious' || violation.impact === 'critical',
+        (violation) =>
+            violation.impact === 'serious' || violation.impact === 'critical',
     );
 
     assert.deepEqual(
@@ -65,7 +82,10 @@ async function assertNoSeriousAccessibilityViolations() {
 
 void describe('Lenya Docs public browser, responsive and accessibility QA', () => {
     before(async () => {
-        browser = await chromium.launch({ headless: true, args: ['--no-sandbox'] });
+        browser = await chromium.launch({
+            headless: true,
+            args: ['--no-sandbox'],
+        });
         await mkdir(screenshotDirectory, { recursive: true });
     });
 
@@ -82,11 +102,18 @@ void describe('Lenya Docs public browser, responsive and accessibility QA', () =
 
     afterEach(async () => {
         if (page) {
-            assert.deepEqual(pageErrors, [], 'Lenya Docs raised an uncaught browser error.');
+            assert.deepEqual(
+                pageErrors,
+                [],
+                'Lenya Docs raised an uncaught browser error.',
+            );
             if (allowFeedbackSubmission) {
                 assert.equal(mutatingRequests.length, 1);
                 assert.equal(mutatingRequests[0].method, 'POST');
-                assert.match(mutatingRequests[0].url, /\/docs\/flame-assistant\/feedback$/);
+                assert.match(
+                    mutatingRequests[0].url,
+                    /\/docs\/flame-assistant\/feedback$/,
+                );
             } else {
                 assert.deepEqual(
                     mutatingRequests,
@@ -106,7 +133,9 @@ void describe('Lenya Docs public browser, responsive and accessibility QA', () =
 
         const shell = page.locator('.lenya-docs');
         assert.equal(await shell.getAttribute('dir'), 'rtl');
-        await page.getByRole('heading', { name: /هر چیزی که برای کار با لنیا/ }).waitFor();
+        await page
+            .getByRole('heading', { name: /هر چیزی که برای کار با لنیا/ })
+            .waitFor();
         await page.getByRole('search').waitFor();
         await assertNoHorizontalOverflow();
         await assertNoSeriousAccessibilityViolations();
@@ -134,10 +163,15 @@ void describe('Lenya Docs public browser, responsive and accessibility QA', () =
     void it('supports Arabic/Persian search variants, keyboard focus and a shareable query URL', async () => {
         await openDocs();
 
-        const search = page.getByRole('textbox', { name: 'جست‌وجو در مستندات لنیا' });
+        const search = page.getByRole('textbox', {
+            name: 'جست‌وجو در مستندات لنیا',
+        });
         await page.locator('.lenya-docs-hero h1').click();
         await page.keyboard.press('Control+k');
-        assert.equal(await search.evaluate((element) => element === document.activeElement), true);
+        assert.equal(
+            await search.evaluate((element) => element === document.activeElement),
+            true,
+        );
 
         await search.fill('مشتري');
         const result = page.locator('.lenya-docs-result');
@@ -161,7 +195,9 @@ void describe('Lenya Docs public browser, responsive and accessibility QA', () =
     void it('opens a public article with a generated table of contents and working section links', async () => {
         await openDocs('/docs/flame-assistant');
 
-        await page.getByRole('heading', { name: 'آشنایی با دستیار Flame' }).waitFor();
+        await page
+            .getByRole('heading', { name: 'آشنایی با دستیار Flame' })
+            .waitFor();
         const toc = page.locator('.lenya-docs-toc nav a');
         assert.ok(
             (await toc.count()) > 0,
@@ -209,7 +245,10 @@ void describe('Lenya Docs public browser, responsive and accessibility QA', () =
         const summary = mobileNavigation.locator('summary');
         await summary.waitFor({ state: 'visible' });
         await summary.click();
-        assert.equal(await mobileNavigation.evaluate((element) => element.open), true);
+        assert.equal(
+            await mobileNavigation.evaluate((element) => element.open),
+            true,
+        );
         assert.equal(await page.locator('.lenya-docs-toc').isVisible(), false);
         await assertNoHorizontalOverflow();
 
