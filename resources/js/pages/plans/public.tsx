@@ -1,6 +1,14 @@
 import { Head, Link } from '@inertiajs/react';
 import { useState } from 'react';
-import { ArrowLeft, Check, ChevronDown, Headset, ShieldCheck, Sparkles, Workflow } from 'lucide-react';
+import {
+    ArrowLeft,
+    Check,
+    ChevronDown,
+    Headset,
+    ShieldCheck,
+    Sparkles,
+    Workflow,
+} from 'lucide-react';
 
 type Plan = {
     code: string;
@@ -41,7 +49,10 @@ function formatPrice(amount: number | null, currency: string): string {
     }).format(amount / 100);
 }
 
-function getAnnualDiscount(monthly: number | null, yearly: number | null): number | null {
+function getAnnualDiscount(
+    monthly: number | null,
+    yearly: number | null,
+): number | null {
     if (monthly === null || yearly === null || monthly <= 0) return null;
 
     const saving = monthly * 12 - yearly;
@@ -65,12 +76,11 @@ function PlanAction({
         );
     }
 
-    const href =
-        isAuthenticated
-            ? '/plans'
-            : canRegister
-              ? '/register'
-              : '/login';
+    const href = isAuthenticated
+        ? '/plans'
+        : canRegister
+          ? '/register'
+          : '/login';
     const label =
         code === 'personal'
             ? 'ایجاد حساب رایگان'
@@ -85,8 +95,8 @@ function PlanAction({
             href={href}
             className={
                 code === 'growth_3'
-                    ? 'inline-flex min-h-12 w-full items-center justify-center gap-2 rounded-xl bg-primary px-4 py-3 text-sm font-bold text-primary-foreground shadow-sm transition hover:opacity-90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2'
-                    : 'inline-flex min-h-12 w-full items-center justify-center gap-2 rounded-xl border bg-background px-4 py-3 text-sm font-semibold transition hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2'
+                    ? 'inline-flex min-h-12 w-full items-center justify-center gap-2 rounded-xl bg-primary px-4 py-3 text-sm font-bold text-primary-foreground shadow-sm transition hover:opacity-90 focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:outline-none'
+                    : 'inline-flex min-h-12 w-full items-center justify-center gap-2 rounded-xl border bg-background px-4 py-3 text-sm font-semibold transition hover:bg-muted focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:outline-none'
             }
         >
             {label}
@@ -100,7 +110,8 @@ export default function PublicPlans({
     canRegister,
     isAuthenticated,
 }: Props) {
-    const [billingInterval, setBillingInterval] = useState<BillingInterval>('month');
+    const [billingInterval, setBillingInterval] =
+        useState<BillingInterval>('month');
     const startMonthly =
         plans.find((plan) => plan.code === 'start')?.monthlyPriceAmount ?? null;
 
@@ -113,10 +124,16 @@ export default function PublicPlans({
                 />
             </Head>
 
-            <main dir="rtl" className="min-h-screen bg-background text-foreground">
-                <div className="mx-auto max-w-7xl px-4 pb-20 pt-8 sm:px-6 lg:px-8">
+            <main
+                dir="rtl"
+                className="min-h-screen bg-background text-foreground"
+            >
+                <div className="mx-auto max-w-7xl px-4 pt-8 pb-20 sm:px-6 lg:px-8">
                     <header className="flex flex-wrap items-center justify-between gap-4">
-                        <Link href="/" className="text-xl font-black tracking-tight">
+                        <Link
+                            href="/"
+                            className="text-xl font-black tracking-tight"
+                        >
                             لنیا
                         </Link>
                         <div className="flex items-center gap-2">
@@ -147,41 +164,69 @@ export default function PublicPlans({
                     <section className="relative mt-10 overflow-hidden rounded-[2rem] border bg-gradient-to-br from-primary/10 via-background to-emerald-500/5 px-5 py-10 sm:px-10 sm:py-14">
                         <div className="relative z-10 max-w-3xl">
                             <div className="inline-flex items-center gap-2 rounded-full border bg-background/80 px-3 py-1.5 text-xs font-semibold text-muted-foreground">
-                                <Sparkles aria-hidden="true" className="size-3.5 text-primary" />
+                                <Sparkles
+                                    aria-hidden="true"
+                                    className="size-3.5 text-primary"
+                                />
                                 پلن‌هایی برای هر مرحله از رشد
                             </div>
-                            <h1 className="mt-5 text-3xl font-black leading-tight tracking-tight sm:text-5xl">
+                            <h1 className="mt-5 text-3xl leading-tight font-black tracking-tight sm:text-5xl">
                                 از مدیریت شخصی تا اداره چند کسب‌وکار؛
-                                <span className="block text-primary">همه در یک فضای منسجم</span>
+                                <span className="block text-primary">
+                                    همه در یک فضای منسجم
+                                </span>
                             </h1>
                             <p className="mt-5 max-w-2xl text-sm leading-8 text-muted-foreground sm:text-base">
-                                با فضای شخصی رایگان شروع کنید و هر زمان که تیم یا کسب‌وکارتان
-                                گسترش یافت، ظرفیت بیشتری به دست آورید. امکانات اصلی، نقش‌ها،
-                                گزارش‌های پیشرفته و پشتیبانی برخط در تمام پلن‌های تجاری همراه شماست.
+                                با فضای شخصی رایگان شروع کنید و هر زمان که تیم
+                                یا کسب‌وکارتان گسترش یافت، ظرفیت بیشتری به دست
+                                آورید. امکانات اصلی، نقش‌ها، گزارش‌های پیشرفته و
+                                پشتیبانی برخط در تمام پلن‌های تجاری همراه شماست.
                             </p>
                             <div className="mt-7 flex flex-wrap gap-2 text-xs font-semibold">
-                                <span className="rounded-full border bg-background/80 px-3 py-2">فضای شخصی رایگان و دائمی</span>
-                                <span className="rounded-full border bg-background/80 px-3 py-2">۱۳ ماژول پایه در پلن‌های تجاری</span>
-                                <span className="rounded-full border bg-background/80 px-3 py-2">بدون سقف پلنی برای تراکنش و اسناد</span>
-                                <span className="rounded-full border bg-background/80 px-3 py-2">پشتیبانی برخط در همه پلن‌ها</span>
+                                <span className="rounded-full border bg-background/80 px-3 py-2">
+                                    فضای شخصی رایگان و دائمی
+                                </span>
+                                <span className="rounded-full border bg-background/80 px-3 py-2">
+                                    ۱۳ ماژول پایه در پلن‌های تجاری
+                                </span>
+                                <span className="rounded-full border bg-background/80 px-3 py-2">
+                                    بدون سقف پلنی برای تراکنش و اسناد
+                                </span>
+                                <span className="rounded-full border bg-background/80 px-3 py-2">
+                                    پشتیبانی برخط در همه پلن‌ها
+                                </span>
                             </div>
                         </div>
-                        <div className="pointer-events-none absolute -left-20 -top-20 size-72 rounded-full bg-primary/10 blur-3xl" />
-                        <div className="pointer-events-none absolute -bottom-28 right-1/3 size-64 rounded-full bg-emerald-500/10 blur-3xl" />
+                        <div className="pointer-events-none absolute -top-20 -left-20 size-72 rounded-full bg-primary/10 blur-3xl" />
+                        <div className="pointer-events-none absolute right-1/3 -bottom-28 size-64 rounded-full bg-emerald-500/10 blur-3xl" />
                     </section>
 
-                    <section className="mt-12" aria-labelledby="plan-catalog-title">
+                    <section
+                        className="mt-12"
+                        aria-labelledby="plan-catalog-title"
+                    >
                         <div className="flex flex-col gap-5 lg:flex-row lg:items-end lg:justify-between">
                             <div>
-                                <p className="text-sm font-bold text-primary">تعرفه‌های شفاف</p>
-                                <h2 id="plan-catalog-title" className="mt-2 text-2xl font-black sm:text-3xl">
+                                <p className="text-sm font-bold text-primary">
+                                    تعرفه‌های شفاف
+                                </p>
+                                <h2
+                                    id="plan-catalog-title"
+                                    className="mt-2 text-2xl font-black sm:text-3xl"
+                                >
                                     پلن مناسب کسب‌وکارتان را انتخاب کنید
                                 </h2>
                                 <p className="mt-3 max-w-2xl text-sm leading-7 text-muted-foreground">
-                                    قیمت سالانه یک‌جا پرداخت می‌شود. معادل ماهانه فقط برای مقایسه است و به معنای پرداخت قسطی نیست.
+                                    قیمت سالانه یک‌جا پرداخت می‌شود. معادل ماهانه
+                                    فقط برای مقایسه است و به معنای پرداخت قسطی
+                                    نیست.
                                 </p>
                             </div>
-                            <div className="inline-flex w-fit rounded-xl border bg-muted/50 p-1" role="group" aria-label="انتخاب دوره پرداخت">
+                            <div
+                                className="inline-flex w-fit rounded-xl border bg-muted/50 p-1"
+                                role="group"
+                                aria-label="انتخاب دوره پرداخت"
+                            >
                                 <button
                                     type="button"
                                     onClick={() => setBillingInterval('month')}
@@ -226,22 +271,32 @@ export default function PublicPlans({
                                 const monthlySavings =
                                     plan.monthlyPriceAmount !== null &&
                                     plan.yearlyPriceAmount !== null
-                                        ? plan.monthlyPriceAmount * 12 - plan.yearlyPriceAmount
+                                        ? plan.monthlyPriceAmount * 12 -
+                                          plan.yearlyPriceAmount
                                         : null;
-                                const workspaceCount = plan.businessWorkspaceLimit ?? 0;
+                                const workspaceCount =
+                                    plan.businessWorkspaceLimit ?? 0;
                                 const perWorkspaceMonthly =
                                     !isPersonal &&
                                     !isEnterprise &&
                                     plan.monthlyPriceAmount !== null &&
                                     workspaceCount > 0
-                                        ? Math.round(plan.monthlyPriceAmount / workspaceCount)
+                                        ? Math.round(
+                                              plan.monthlyPriceAmount /
+                                                  workspaceCount,
+                                          )
                                         : null;
                                 const workspaceAdvantage =
                                     perWorkspaceMonthly !== null &&
                                     startMonthly !== null &&
                                     startMonthly > 0 &&
                                     plan.code !== 'start'
-                                        ? Math.round((1 - perWorkspaceMonthly / startMonthly) * 100)
+                                        ? Math.round(
+                                              (1 -
+                                                  perWorkspaceMonthly /
+                                                      startMonthly) *
+                                                  100,
+                                          )
                                         : null;
 
                                 return (
@@ -266,17 +321,29 @@ export default function PublicPlans({
                                                             ? 'برای استفاده فردی'
                                                             : isEnterprise
                                                               ? 'برای سازمان‌ها و گروه‌های حسابداری'
-                                                              : 'پلن تجاری سطح ' + plan.level.toLocaleString('fa-IR')}
+                                                              : 'پلن تجاری سطح ' +
+                                                                plan.level.toLocaleString(
+                                                                    'fa-IR',
+                                                                )}
                                                     </p>
-                                                    <h3 className="mt-2 text-2xl font-black">{plan.name}</h3>
+                                                    <h3 className="mt-2 text-2xl font-black">
+                                                        {plan.name}
+                                                    </h3>
                                                 </div>
                                                 {isPersonal ? (
-                                                    <span className="rounded-full bg-emerald-500/10 px-3 py-1.5 text-xs font-bold text-emerald-700 dark:text-emerald-300">رایگان</span>
+                                                    <span className="rounded-full bg-emerald-500/10 px-3 py-1.5 text-xs font-bold text-emerald-700 dark:text-emerald-300">
+                                                        رایگان
+                                                    </span>
                                                 ) : isEnterprise ? (
-                                                    <span className="rounded-full border px-3 py-1.5 text-xs font-semibold">اختصاصی</span>
+                                                    <span className="rounded-full border px-3 py-1.5 text-xs font-semibold">
+                                                        اختصاصی
+                                                    </span>
                                                 ) : (
                                                     <span className="rounded-full bg-muted px-3 py-1.5 text-xs font-semibold">
-                                                        {plan.businessWorkspaceLimit?.toLocaleString('fa-IR')} فضا
+                                                        {plan.businessWorkspaceLimit?.toLocaleString(
+                                                            'fa-IR',
+                                                        )}{' '}
+                                                        فضا
                                                     </span>
                                                 )}
                                             </div>
@@ -291,75 +358,202 @@ export default function PublicPlans({
                                                         ? 'رایگان'
                                                         : isEnterprise
                                                           ? 'قیمت توافقی'
-                                                          : formatPrice(selectedPrice, plan.priceCurrency)}
+                                                          : formatPrice(
+                                                                selectedPrice,
+                                                                plan.priceCurrency,
+                                                            )}
                                                 </p>
                                                 <p className="mt-1 text-xs text-muted-foreground">
                                                     {isPersonal
                                                         ? 'دائمی؛ به‌صورت پیش‌فرض پس از ثبت‌نام فعال می‌شود'
                                                         : isEnterprise
                                                           ? 'بر اساس ظرفیت و خدمات موردنیاز سازمان'
-                                                          : billingInterval === 'year'
+                                                          : billingInterval ===
+                                                              'year'
                                                             ? 'مبلغ کل قابل پرداخت برای یک سال'
                                                             : 'به‌ازای هر ماه'}
                                                 </p>
-                                                {billingInterval === 'year' && !isPersonal && !isEnterprise && plan.yearlyPriceAmount !== null && (
-                                                    <p className="mt-2 text-xs text-muted-foreground">
-                                                        معادل ماهانه {formatPrice(Math.round(plan.yearlyPriceAmount / 12), plan.priceCurrency)}
-                                                    </p>
-                                                )}
-                                                {billingInterval === 'year' && savingsPercent !== null && monthlySavings !== null && (
-                                                    <div className="mt-3 rounded-lg border border-emerald-500/25 bg-emerald-500/5 p-3 text-xs text-emerald-800 dark:text-emerald-300">
-                                                        <p className="font-bold">{savingsPercent.toLocaleString('fa-IR')}٪ تخفیف سالانه</p>
-                                                        <p className="mt-1">صرفه‌جویی {formatPrice(monthlySavings, plan.priceCurrency)} نسبت به ۱۲ پرداخت ماهانه</p>
-                                                    </div>
-                                                )}
-                                                {perWorkspaceMonthly !== null && (
-                                                    <div className="mt-3 border-t pt-3 text-xs leading-6 text-muted-foreground">
-                                                        هزینه میانگین ماهانه هر فضای کاری:
-                                                        <p className="font-bold text-foreground">{formatPrice(perWorkspaceMonthly, plan.priceCurrency)}</p>
-                                                        {workspaceAdvantage !== null && workspaceAdvantage > 0 && (
-                                                            <p className="font-semibold text-emerald-700 dark:text-emerald-300">
-                                                                {workspaceAdvantage.toLocaleString('fa-IR')}٪ اقتصادی‌تر از شروع، به‌ازای هر فضا
+                                                {billingInterval === 'year' &&
+                                                    !isPersonal &&
+                                                    !isEnterprise &&
+                                                    plan.yearlyPriceAmount !==
+                                                        null && (
+                                                        <p className="mt-2 text-xs text-muted-foreground">
+                                                            معادل ماهانه{' '}
+                                                            {formatPrice(
+                                                                Math.round(
+                                                                    plan.yearlyPriceAmount /
+                                                                        12,
+                                                                ),
+                                                                plan.priceCurrency,
+                                                            )}
+                                                        </p>
+                                                    )}
+                                                {billingInterval === 'year' &&
+                                                    savingsPercent !== null &&
+                                                    monthlySavings !== null && (
+                                                        <div className="mt-3 rounded-lg border border-emerald-500/25 bg-emerald-500/5 p-3 text-xs text-emerald-800 dark:text-emerald-300">
+                                                            <p className="font-bold">
+                                                                {savingsPercent.toLocaleString(
+                                                                    'fa-IR',
+                                                                )}
+                                                                ٪ تخفیف سالانه
                                                             </p>
-                                                        )}
+                                                            <p className="mt-1">
+                                                                صرفه‌جویی{' '}
+                                                                {formatPrice(
+                                                                    monthlySavings,
+                                                                    plan.priceCurrency,
+                                                                )}{' '}
+                                                                نسبت به ۱۲
+                                                                پرداخت ماهانه
+                                                            </p>
+                                                        </div>
+                                                    )}
+                                                {perWorkspaceMonthly !==
+                                                    null && (
+                                                    <div className="mt-3 border-t pt-3 text-xs leading-6 text-muted-foreground">
+                                                        هزینه میانگین ماهانه هر
+                                                        فضای کاری:
+                                                        <p className="font-bold text-foreground">
+                                                            {formatPrice(
+                                                                perWorkspaceMonthly,
+                                                                plan.priceCurrency,
+                                                            )}
+                                                        </p>
+                                                        {workspaceAdvantage !==
+                                                            null &&
+                                                            workspaceAdvantage >
+                                                                0 && (
+                                                                <p className="font-semibold text-emerald-700 dark:text-emerald-300">
+                                                                    {workspaceAdvantage.toLocaleString(
+                                                                        'fa-IR',
+                                                                    )}
+                                                                    ٪ اقتصادی‌تر
+                                                                    از شروع،
+                                                                    به‌ازای هر
+                                                                    فضا
+                                                                </p>
+                                                            )}
                                                     </div>
                                                 )}
-                                                {!isPersonal && !isEnterprise && (
-                                                    <p className="mt-3 text-xs text-muted-foreground">
-                                                        {plan.taxInclusive
-                                                            ? 'قیمت شامل مالیات است.'
-                                                            : 'مالیات احتمالی مطابق مقررات در صورتحساب مشخص می‌شود.'}
-                                                    </p>
-                                                )}
+                                                {!isPersonal &&
+                                                    !isEnterprise && (
+                                                        <p className="mt-3 text-xs text-muted-foreground">
+                                                            {plan.taxInclusive
+                                                                ? 'قیمت شامل مالیات است.'
+                                                                : 'مالیات احتمالی مطابق مقررات در صورتحساب مشخص می‌شود.'}
+                                                        </p>
+                                                    )}
                                             </div>
 
                                             <div className="mt-5 space-y-3">
-                                                <p className="text-sm font-bold">ظرفیت‌های پلن</p>
+                                                <p className="text-sm font-bold">
+                                                    ظرفیت‌های پلن
+                                                </p>
                                                 {isPersonal ? (
                                                     <ul className="space-y-2 text-sm leading-6">
-                                                        <li className="flex gap-2"><Check className="mt-1 size-4 shrink-0 text-emerald-600" />یک فضای شخصی مستقل، بدون فضای کاری تجاری</li>
-                                                        <li className="flex gap-2"><Check className="mt-1 size-4 shrink-0 text-emerald-600" />۳۰ درخواست اولیه Flame برای حساب</li>
-                                                        <li className="flex gap-2"><Check className="mt-1 size-4 shrink-0 text-emerald-600" />ثبت تراکنش و گردش مالی شخصی بدون سقف پلنی</li>
-                                                        <li className="flex gap-2"><Check className="mt-1 size-4 shrink-0 text-emerald-600" />پشتیبانی برخط</li>
+                                                        <li className="flex gap-2">
+                                                            <Check className="mt-1 size-4 shrink-0 text-emerald-600" />
+                                                            یک فضای شخصی مستقل،
+                                                            بدون فضای کاری تجاری
+                                                        </li>
+                                                        <li className="flex gap-2">
+                                                            <Check className="mt-1 size-4 shrink-0 text-emerald-600" />
+                                                            ۳۰ درخواست اولیه
+                                                            Flame برای حساب
+                                                        </li>
+                                                        <li className="flex gap-2">
+                                                            <Check className="mt-1 size-4 shrink-0 text-emerald-600" />
+                                                            ثبت تراکنش و گردش
+                                                            مالی شخصی بدون سقف
+                                                            پلنی
+                                                        </li>
+                                                        <li className="flex gap-2">
+                                                            <Check className="mt-1 size-4 shrink-0 text-emerald-600" />
+                                                            پشتیبانی برخط
+                                                        </li>
                                                     </ul>
                                                 ) : isEnterprise ? (
                                                     <ul className="space-y-2 text-sm leading-6">
-                                                        <li className="flex gap-2"><Check className="mt-1 size-4 shrink-0 text-primary" />تعداد فضای کاری، اعضا و شعب سفارشی</li>
-                                                        <li className="flex gap-2"><Check className="mt-1 size-4 shrink-0 text-primary" />انتخاب و پیکربندی ماژول‌ها بر اساس نیاز</li>
-                                                        <li className="flex gap-2"><Check className="mt-1 size-4 shrink-0 text-primary" />ظرفیت ذخیره‌سازی و خدمات توافقی</li>
-                                                        <li className="flex gap-2"><Check className="mt-1 size-4 shrink-0 text-primary" />مناسب سازمان‌ها و گروه‌های حسابداری</li>
+                                                        <li className="flex gap-2">
+                                                            <Check className="mt-1 size-4 shrink-0 text-primary" />
+                                                            تعداد فضای کاری،
+                                                            اعضا و شعب سفارشی
+                                                        </li>
+                                                        <li className="flex gap-2">
+                                                            <Check className="mt-1 size-4 shrink-0 text-primary" />
+                                                            انتخاب و پیکربندی
+                                                            ماژول‌ها بر اساس نیاز
+                                                        </li>
+                                                        <li className="flex gap-2">
+                                                            <Check className="mt-1 size-4 shrink-0 text-primary" />
+                                                            ظرفیت ذخیره‌سازی و
+                                                            خدمات توافقی
+                                                        </li>
+                                                        <li className="flex gap-2">
+                                                            <Check className="mt-1 size-4 shrink-0 text-primary" />
+                                                            مناسب سازمان‌ها و
+                                                            گروه‌های حسابداری
+                                                        </li>
                                                     </ul>
                                                 ) : (
                                                     <ul className="space-y-2 text-sm leading-6">
-                                                        <li className="flex gap-2"><Check className="mt-1 size-4 shrink-0 text-primary" />{plan.businessWorkspaceLimit?.toLocaleString('fa-IR')} فضای کاری مستقل</li>
-                                                        <li className="flex gap-2"><Check className="mt-1 size-4 shrink-0 text-primary" />تا {plan.memberLimit?.toLocaleString('fa-IR')} عضو در هر فضای کاری</li>
-                                                        <li className="flex gap-2"><Check className="mt-1 size-4 shrink-0 text-primary" />تا {plan.branchLimit?.toLocaleString('fa-IR')} شعبه در هر فضای کاری</li>
-                                                        <li className="flex gap-2"><Check className="mt-1 size-4 shrink-0 text-primary" />تمام نقش‌ها و سطح‌های دسترسی فعال</li>
-                                                        <li className="flex gap-2"><Check className="mt-1 size-4 shrink-0 text-primary" />گزارش‌های پیشرفته و ۱۳ ماژول پایه</li>
-                                                        <li className="flex gap-2"><Check className="mt-1 size-4 shrink-0 text-primary" />بدون سقف پلنی برای اسناد، رسیدها، چک‌ها و تراکنش‌ها</li>
-                                                        <li className="flex gap-2"><Check className="mt-1 size-4 shrink-0 text-primary" />بدون سقف پلنی برای گردش مالی و عملیات روزانه</li>
-                                                        <li className="flex gap-2"><Check className="mt-1 size-4 shrink-0 text-primary" />Flame بدون سقف اشتراکی در سیاست فعلی</li>
-                                                        <li className="flex gap-2"><Check className="mt-1 size-4 shrink-0 text-primary" />پشتیبانی برخط</li>
+                                                        <li className="flex gap-2">
+                                                            <Check className="mt-1 size-4 shrink-0 text-primary" />
+                                                            {plan.businessWorkspaceLimit?.toLocaleString(
+                                                                'fa-IR',
+                                                            )}{' '}
+                                                            فضای کاری مستقل
+                                                        </li>
+                                                        <li className="flex gap-2">
+                                                            <Check className="mt-1 size-4 shrink-0 text-primary" />
+                                                            تا{' '}
+                                                            {plan.memberLimit?.toLocaleString(
+                                                                'fa-IR',
+                                                            )}{' '}
+                                                            عضو در هر فضای کاری
+                                                        </li>
+                                                        <li className="flex gap-2">
+                                                            <Check className="mt-1 size-4 shrink-0 text-primary" />
+                                                            تا{' '}
+                                                            {plan.branchLimit?.toLocaleString(
+                                                                'fa-IR',
+                                                            )}{' '}
+                                                            شعبه در هر فضای کاری
+                                                        </li>
+                                                        <li className="flex gap-2">
+                                                            <Check className="mt-1 size-4 shrink-0 text-primary" />
+                                                            تمام نقش‌ها و سطح‌های
+                                                            دسترسی فعال
+                                                        </li>
+                                                        <li className="flex gap-2">
+                                                            <Check className="mt-1 size-4 shrink-0 text-primary" />
+                                                            گزارش‌های پیشرفته و
+                                                            ۱۳ ماژول پایه
+                                                        </li>
+                                                        <li className="flex gap-2">
+                                                            <Check className="mt-1 size-4 shrink-0 text-primary" />
+                                                            بدون سقف پلنی برای
+                                                            اسناد، رسیدها، چک‌ها
+                                                            و تراکنش‌ها
+                                                        </li>
+                                                        <li className="flex gap-2">
+                                                            <Check className="mt-1 size-4 shrink-0 text-primary" />
+                                                            بدون سقف پلنی برای
+                                                            گردش مالی و عملیات
+                                                            روزانه
+                                                        </li>
+                                                        <li className="flex gap-2">
+                                                            <Check className="mt-1 size-4 shrink-0 text-primary" />
+                                                            Flame بدون سقف
+                                                            اشتراکی در سیاست
+                                                            فعلی
+                                                        </li>
+                                                        <li className="flex gap-2">
+                                                            <Check className="mt-1 size-4 shrink-0 text-primary" />
+                                                            پشتیبانی برخط
+                                                        </li>
                                                     </ul>
                                                 )}
                                             </div>
@@ -368,14 +562,26 @@ export default function PublicPlans({
                                                 <details className="mt-5 rounded-xl border p-3">
                                                     <summary className="flex cursor-pointer list-none items-center justify-between gap-2 text-sm font-semibold">
                                                         مشاهده ۱۳ ماژول پایه
-                                                        <ChevronDown aria-hidden="true" className="size-4 text-muted-foreground" />
+                                                        <ChevronDown
+                                                            aria-hidden="true"
+                                                            className="size-4 text-muted-foreground"
+                                                        />
                                                     </summary>
                                                     <div className="mt-3 flex flex-wrap gap-2">
-                                                        {plan.workspaceModules.map((module) => (
-                                                            <span key={module.key} className="rounded-full bg-muted px-2.5 py-1.5 text-xs">
-                                                                {module.label}
-                                                            </span>
-                                                        ))}
+                                                        {plan.workspaceModules.map(
+                                                            (module) => (
+                                                                <span
+                                                                    key={
+                                                                        module.key
+                                                                    }
+                                                                    className="rounded-full bg-muted px-2.5 py-1.5 text-xs"
+                                                                >
+                                                                    {
+                                                                        module.label
+                                                                    }
+                                                                </span>
+                                                            ),
+                                                        )}
                                                     </div>
                                                 </details>
                                             )}
@@ -383,7 +589,9 @@ export default function PublicPlans({
                                             <div className="mt-auto pt-6">
                                                 <PlanAction
                                                     code={plan.code}
-                                                    isAuthenticated={isAuthenticated}
+                                                    isAuthenticated={
+                                                        isAuthenticated
+                                                    }
                                                     canRegister={canRegister}
                                                 />
                                             </div>
@@ -396,42 +604,76 @@ export default function PublicPlans({
 
                     <section className="mt-12 grid gap-4 md:grid-cols-3">
                         <div className="rounded-2xl border p-5">
-                            <ShieldCheck className="size-6 text-primary" aria-hidden="true" />
-                            <h2 className="mt-3 font-bold">دسترسی امن و مشخص</h2>
+                            <ShieldCheck
+                                className="size-6 text-primary"
+                                aria-hidden="true"
+                            />
+                            <h2 className="mt-3 font-bold">
+                                دسترسی امن و مشخص
+                            </h2>
                             <p className="mt-2 text-sm leading-7 text-muted-foreground">
-                                دسترسی اعضا و نقش‌ها در هر فضای کاری مدیریت می‌شود و اطلاعات فضاها از یکدیگر جدا می‌مانند.
+                                دسترسی اعضا و نقش‌ها در هر فضای کاری مدیریت می‌شود
+                                و اطلاعات فضاها از یکدیگر جدا می‌مانند.
                             </p>
                         </div>
                         <div className="rounded-2xl border p-5">
-                            <Workflow className="size-6 text-primary" aria-hidden="true" />
+                            <Workflow
+                                className="size-6 text-primary"
+                                aria-hidden="true"
+                            />
                             <h2 className="mt-3 font-bold">رشد بدون پیچیدگی</h2>
                             <p className="mt-2 text-sm leading-7 text-muted-foreground">
-                                با تغییر نیاز کسب‌وکار، ظرفیت فضاهای کاری را متناسب با پلن خود افزایش دهید.
+                                با تغییر نیاز کسب‌وکار، ظرفیت فضاهای کاری را
+                                متناسب با پلن خود افزایش دهید.
                             </p>
                         </div>
                         <div className="rounded-2xl border p-5">
-                            <Headset className="size-6 text-primary" aria-hidden="true" />
+                            <Headset
+                                className="size-6 text-primary"
+                                aria-hidden="true"
+                            />
                             <h2 className="mt-3 font-bold">پشتیبانی برخط</h2>
                             <p className="mt-2 text-sm leading-7 text-muted-foreground">
-                                پشتیبانی در تمام سطوح اشتراک همراه شماست؛ شرایط پاسخ‌گویی اختصاصی سازمانی در قرارداد مشخص می‌شود.
+                                پشتیبانی در تمام سطوح اشتراک همراه شماست؛ شرایط
+                                پاسخ‌گویی اختصاصی سازمانی در قرارداد مشخص می‌شود.
                             </p>
                         </div>
                     </section>
 
                     <section className="mt-12 rounded-2xl border bg-muted/30 p-5 sm:p-7">
-                        <h2 className="text-lg font-black">چند نکته درباره تعرفه‌ها</h2>
+                        <h2 className="text-lg font-black">
+                            چند نکته درباره تعرفه‌ها
+                        </h2>
                         <ul className="mt-4 space-y-2 text-sm leading-7 text-muted-foreground">
-                            <li>• فضای شخصی رایگان مستقل از ظرفیت فضاهای کاری تجاری شماست.</li>
-                            <li>• سقف اعضا و شعب برای هر فضای کاری جداگانه محاسبه می‌شود.</li>
-                            <li>• «بدون سقف پلنی» به معنی حذف کنترل‌های امنیتی، نرخ درخواست یا محدودیت‌های فنی سامانه نیست.</li>
-                            <li>• مبلغ سالانه به‌صورت یک‌جا دریافت می‌شود؛ رقم ماهانه در حالت سالانه فقط برای مقایسه است.</li>
-                            <li>• ۳۰ درخواست Flame پلن شخصی، سهمیه اولیه حساب است و به‌صورت دوره‌ای بازنشانی نمی‌شود.</li>
+                            <li>
+                                • فضای شخصی رایگان مستقل از ظرفیت فضاهای کاری
+                                تجاری شماست.
+                            </li>
+                            <li>
+                                • سقف اعضا و شعب برای هر فضای کاری جداگانه
+                                محاسبه می‌شود.
+                            </li>
+                            <li>
+                                • «بدون سقف پلنی» به معنی حذف کنترل‌های امنیتی،
+                                نرخ درخواست یا محدودیت‌های فنی سامانه نیست.
+                            </li>
+                            <li>
+                                • مبلغ سالانه به‌صورت یک‌جا دریافت می‌شود؛ رقم
+                                ماهانه در حالت سالانه فقط برای مقایسه است.
+                            </li>
+                            <li>
+                                • ۳۰ درخواست Flame پلن شخصی، سهمیه اولیه حساب
+                                است و به‌صورت دوره‌ای بازنشانی نمی‌شود.
+                            </li>
                         </ul>
                     </section>
 
                     <footer className="mt-10 flex flex-wrap items-center justify-between gap-4 border-t pt-6 text-xs text-muted-foreground">
                         <span>لنیا؛ مدیریت یکپارچه امور مالی و کسب‌وکار</span>
-                        <Link href="/" className="font-semibold text-foreground hover:text-primary">
+                        <Link
+                            href="/"
+                            className="font-semibold text-foreground hover:text-primary"
+                        >
                             بازگشت به صفحه اصلی
                         </Link>
                     </footer>
