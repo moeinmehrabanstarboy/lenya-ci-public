@@ -182,6 +182,8 @@ void describe('Lenya Docs public browser, responsive and accessibility QA', () =
         const response = await responsePromise;
         assert.ok(response.status() >= 200 && response.status() < 400);
         await page.getByText('ممنون از بازخوردت').waitFor({ state: 'visible' });
+        await page.reload();
+        await page.getByText('ممنون از بازخوردت').waitFor({ state: 'visible' });
         await assertNoSeriousAccessibilityViolations();
     });
 

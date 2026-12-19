@@ -920,6 +920,7 @@
 }
 .lenya-docs-feedback {
     display: flex;
+    flex-wrap: wrap;
     align-items: center;
     justify-content: space-between;
     gap: 1rem;
@@ -959,6 +960,12 @@
 .lenya-docs-feedback-actions button:hover {
     color: #26774b;
     border-color: #8fbd9c;
+}
+.lenya-docs-feedback-error {
+    flex-basis: 100%;
+    margin: 0;
+    color: var(--destructive);
+    font-size: 0.68rem;
 }
 .lenya-docs-feedback-thanks {
     display: inline-flex;

@@ -14,7 +14,7 @@
 - config/docs.php contains slugs, titles, excerpts, category membership, tags, related links and publication metadata.
 - Markdown files contain the instructional body.
 - The catalog uses repository-defined filenames; a route slug is validated and matched against known metadata before a file is opened.
-- No new database tables or admin CMS are introduced in this first release.
+- No admin CMS is introduced in this first release. A small database table stores privacy-preserving article helpfulness feedback.
 
 ## Public visibility and authorization
 
