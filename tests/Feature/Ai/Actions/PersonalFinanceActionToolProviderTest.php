@@ -379,6 +379,82 @@ final class PersonalFinanceActionToolProviderTest extends TestCase
             ->count());
     }
 
+    public function test_recurring_reminder_updates_require_owner_approval_and_revision_match(): void
+    {
+        [$owner, $tenant, $workspace, , $context, $categoryId] = $this->createPersonalContext();
+
+        app(CurrentTenant::class)->set($tenant);
+        app(CurrentWorkspace::class)->set($workspace);
+        $account = app(CreateFinancialAccount::class)->execute($workspace, $owner, [
+            'name' => 'حساب ویرایش یادآور',
+            'type' => 'bank',
+            'currency' => 'IRR',
+        ]);
+        $ruleId = app(\App\Services\Financial\PersonalFinanceRecurringService::class)->create($owner, [
+            'idempotency_key' => Str::random(32),
+            'title' => 'یادآور اولیه',
+            'type' => 'expense',
+            'amount' => '1000.0000',
+            'currency' => 'IRR',
+            'cadence' => 'monthly',
+            'start_date' => now()->addDay()->toDateString(),
+            'timezone' => 'Europe/Berlin',
+            'financial_account_id' => (int) $account->getKey(),
+            'category_id' => (int) $categoryId,
+        ]);
+        app(CurrentWorkspace::class)->set(null);
+        app(CurrentTenant::class)->set(null);
+
+        $modelCatalogKeys = array_column(
+            app(AiExtensionRegistry::class)->toolDefinitions($context),
+            'key',
+        );
+        $this->assertContains('personal.finance.recurring.update', $modelCatalogKeys);
+
+        $ledgerCountBefore = DB::table('ledger_entries')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->count();
+        $lifecycle = app(ActionLifecycleService::class);
+        $context['request_id'] = (string) Str::uuid();
+        $preview = $lifecycle->createForChat('personal.finance.recurring.update', [
+            'rule_selector_id' => $ruleId,
+            'expected_revision' => 1,
+            'title' => 'یادآور ماهانه ویرایش‌شده',
+            'amount' => '8750.0000',
+            'cadence' => 'weekly',
+            'description' => 'توضیح جدید یادآور',
+        ], $context);
+
+        $this->assertSame('pending_approval', $preview['status']);
+        $this->assertStringContainsString('یادآور ماهانه ویرایش‌شده', $preview['summary']);
+        $this->assertSame('یادآور اولیه', DB::table('personal_finance_recurring_rules')->where('id', $ruleId)->value('title'));
+        $this->assertSame('1000.0000', (string) DB::table('personal_finance_recurring_rules')->where('id', $ruleId)->value('amount'));
+
+        $approvalContext = $this->approvalContext($owner, $preview['id']);
+        $lifecycle->approve($preview['id'], $preview['snapshot_hash'], $approvalContext);
+        $completed = $lifecycle->execute($preview['id'], $preview['snapshot_hash'], $approvalContext);
+
+        $this->assertSame('completed', $completed->status);
+        $this->assertSame('updated', $completed->result['status']);
+        $this->assertSame('یادآور ماهانه ویرایش‌شده', $completed->result['title']);
+        $this->assertSame('8750.0000', $completed->result['amount']);
+        $this->assertSame('weekly', $completed->result['cadence']);
+        $this->assertFalse($completed->result['automatic_payment_enabled']);
+        $this->assertFalse($completed->result['ledger_entry_created']);
+
+        $updatedRule = DB::table('personal_finance_recurring_rules')->where('id', $ruleId)->first();
+        $this->assertSame('یادآور ماهانه ویرایش‌شده', $updatedRule->title);
+        $this->assertSame('8750.0000', (string) $updatedRule->amount);
+        $this->assertSame('weekly', $updatedRule->cadence);
+        $this->assertSame('توضیح جدید یادآور', $updatedRule->description);
+        $this->assertSame(2, (int) $updatedRule->revision);
+        $this->assertSame($ledgerCountBefore, DB::table('ledger_entries')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->count());
+    }
+
     public function test_private_finance_action_definitions_are_not_exposed_in_workspace_or_foreign_owner_context(): void
     {
         [$owner, $tenant, $workspace, $conversation, $context] = $this->createPersonalContext();
