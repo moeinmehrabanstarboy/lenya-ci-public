@@ -1,0 +1,435 @@
+import { Head, Link } from '@inertiajs/react';
+import { useState } from 'react';
+import { ArrowLeft, Check, ChevronDown, Headset, ShieldCheck, Sparkles, Workflow } from 'lucide-react';
+
+type Plan = {
+    code: string;
+    name: string;
+    tagline: string;
+    description: string | null;
+    level: number;
+    monthlyPriceAmount: number | null;
+    yearlyPriceAmount: number | null;
+    priceCurrency: string;
+    taxInclusive: boolean;
+    workspaceModules: { key: string; label: string }[];
+    personalFinanceEnabled: boolean;
+    businessWorkspaceMode: 'none' | 'limited' | 'multi';
+    businessWorkspaceLimit: number | null;
+    memberLimit: number | null;
+    branchLimit: number | null;
+};
+
+type Props = {
+    plans: Plan[];
+    canRegister: boolean;
+    isAuthenticated: boolean;
+};
+
+type BillingInterval = 'month' | 'year';
+
+function formatPrice(amount: number | null, currency: string): string {
+    if (amount === null) return 'قیمت توافقی';
+
+    if (currency.toUpperCase() === 'IRR') {
+        return new Intl.NumberFormat('fa-IR').format(amount / 10) + ' تومان';
+    }
+
+    return new Intl.NumberFormat('fa-IR', {
+        style: 'currency',
+        currency: currency.toUpperCase(),
+    }).format(amount / 100);
+}
+
+function getAnnualDiscount(monthly: number | null, yearly: number | null): number | null {
+    if (monthly === null || yearly === null || monthly <= 0) return null;
+
+    const saving = monthly * 12 - yearly;
+    return saving > 0 ? Math.round((saving / (monthly * 12)) * 100) : null;
+}
+
+function PlanAction({
+    code,
+    isAuthenticated,
+    canRegister,
+}: {
+    code: string;
+    isAuthenticated: boolean;
+    canRegister: boolean;
+}) {
+    if (code === 'personal') {
+        return (
+            <div className="rounded-xl border border-emerald-500/25 bg-emerald-500/5 px-4 py-3 text-center text-sm font-semibold text-emerald-800 dark:text-emerald-300">
+                رایگان و به‌صورت پیش‌فرض فعال
+            </div>
+        );
+    }
+
+    const href = isAuthenticated ? '/plans' : canRegister ? '/register' : '/login';
+    const label =
+        code === 'enterprise'
+            ? 'ورود برای ارتباط با فروش سازمانی'
+            : isAuthenticated
+              ? 'ادامه و مدیریت اشتراک'
+              : 'شروع با این پلن';
+
+    return (
+        <Link
+            href={href}
+            className={
+                code === 'growth_3'
+                    ? 'inline-flex min-h-12 w-full items-center justify-center gap-2 rounded-xl bg-primary px-4 py-3 text-sm font-bold text-primary-foreground shadow-sm transition hover:opacity-90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2'
+                    : 'inline-flex min-h-12 w-full items-center justify-center gap-2 rounded-xl border bg-background px-4 py-3 text-sm font-semibold transition hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2'
+            }
+        >
+            {label}
+            <ArrowLeft aria-hidden="true" className="size-4" />
+        </Link>
+    );
+}
+
+export default function PublicPlans({
+    plans,
+    canRegister,
+    isAuthenticated,
+}: Props) {
+    const [billingInterval, setBillingInterval] = useState<BillingInterval>('month');
+    const startMonthly =
+        plans.find((plan) => plan.code === 'start')?.monthlyPriceAmount ?? null;
+
+    return (
+        <>
+            <Head title="تعرفه و پلن‌های لنیا">
+                <meta
+                    name="description"
+                    content="پلن‌های اشتراک لنیا را مقایسه کنید؛ فضای شخصی رایگان، ظرفیت چند فضای کاری، گزارش‌های پیشرفته و پشتیبانی برخط."
+                />
+            </Head>
+
+            <main dir="rtl" className="min-h-screen bg-background text-foreground">
+                <div className="mx-auto max-w-7xl px-4 pb-20 pt-8 sm:px-6 lg:px-8">
+                    <header className="flex flex-wrap items-center justify-between gap-4">
+                        <Link href="/" className="text-xl font-black tracking-tight">
+                            لنیا
+                        </Link>
+                        <div className="flex items-center gap-2">
+                            <Link
+                                href="/"
+                                className="rounded-lg px-3 py-2 text-sm text-muted-foreground transition hover:bg-muted hover:text-foreground"
+                            >
+                                صفحه اصلی
+                            </Link>
+                            {isAuthenticated ? (
+                                <Link
+                                    href="/plans"
+                                    className="rounded-lg bg-primary px-4 py-2.5 text-sm font-semibold text-primary-foreground"
+                                >
+                                    مدیریت اشتراک
+                                </Link>
+                            ) : (
+                                <Link
+                                    href="/login"
+                                    className="rounded-lg border px-4 py-2.5 text-sm font-semibold transition hover:bg-muted"
+                                >
+                                    ورود
+                                </Link>
+                            )}
+                        </div>
+                    </header>
+
+                    <section className="relative mt-10 overflow-hidden rounded-[2rem] border bg-gradient-to-br from-primary/10 via-background to-emerald-500/5 px-5 py-10 sm:px-10 sm:py-14">
+                        <div className="relative z-10 max-w-3xl">
+                            <div className="inline-flex items-center gap-2 rounded-full border bg-background/80 px-3 py-1.5 text-xs font-semibold text-muted-foreground">
+                                <Sparkles aria-hidden="true" className="size-3.5 text-primary" />
+                                پلن‌هایی برای هر مرحله از رشد
+                            </div>
+                            <h1 className="mt-5 text-3xl font-black leading-tight tracking-tight sm:text-5xl">
+                                از مدیریت شخصی تا اداره چند کسب‌وکار؛
+                                <span className="block text-primary">همه در یک فضای منسجم</span>
+                            </h1>
+                            <p className="mt-5 max-w-2xl text-sm leading-8 text-muted-foreground sm:text-base">
+                                با فضای شخصی رایگان شروع کنید و هر زمان که تیم یا کسب‌وکارتان
+                                گسترش یافت، ظرفیت بیشتری به دست آورید. امکانات اصلی، نقش‌ها،
+                                گزارش‌های پیشرفته و پشتیبانی برخط در تمام پلن‌های تجاری همراه شماست.
+                            </p>
+                            <div className="mt-7 flex flex-wrap gap-2 text-xs font-semibold">
+                                <span className="rounded-full border bg-background/80 px-3 py-2">فضای شخصی رایگان و دائمی</span>
+                                <span className="rounded-full border bg-background/80 px-3 py-2">۱۳ ماژول پایه در پلن‌های تجاری</span>
+                                <span className="rounded-full border bg-background/80 px-3 py-2">بدون سقف پلنی برای تراکنش و اسناد</span>
+                                <span className="rounded-full border bg-background/80 px-3 py-2">پشتیبانی برخط در همه پلن‌ها</span>
+                            </div>
+                        </div>
+                        <div className="pointer-events-none absolute -left-20 -top-20 size-72 rounded-full bg-primary/10 blur-3xl" />
+                        <div className="pointer-events-none absolute -bottom-28 right-1/3 size-64 rounded-full bg-emerald-500/10 blur-3xl" />
+                    </section>
+
+                    <section className="mt-12" aria-labelledby="plan-catalog-title">
+                        <div className="flex flex-col gap-5 lg:flex-row lg:items-end lg:justify-between">
+                            <div>
+                                <p className="text-sm font-bold text-primary">تعرفه‌های شفاف</p>
+                                <h2 id="plan-catalog-title" className="mt-2 text-2xl font-black sm:text-3xl">
+                                    پلن مناسب کسب‌وکارتان را انتخاب کنید
+                                </h2>
+                                <p className="mt-3 max-w-2xl text-sm leading-7 text-muted-foreground">
+                                    قیمت سالانه یک‌جا پرداخت می‌شود. معادل ماهانه فقط برای مقایسه است و به معنای پرداخت قسطی نیست.
+                                </p>
+                            </div>
+                            <div className="inline-flex w-fit rounded-xl border bg-muted/50 p-1" role="group" aria-label="دوره پرداخت">
+                                <button
+                                    type="button"
+                                    onClick={() => setBillingInterval('month')}
+                                    aria-pressed={billingInterval === 'month'}
+                                    className={
+                                        billingInterval === 'month'
+                                            ? 'rounded-lg bg-background px-4 py-2.5 text-sm font-semibold text-foreground shadow-sm'
+                                            : 'rounded-lg px-4 py-2.5 text-sm font-semibold text-muted-foreground transition hover:text-foreground'
+                                    }
+                                >
+                                    ماهانه
+                                </button>
+                                <button
+                                    type="button"
+                                    onClick={() => setBillingInterval('year')}
+                                    aria-pressed={billingInterval === 'year'}
+                                    className={
+                                        billingInterval === 'year'
+                                            ? 'rounded-lg bg-background px-4 py-2.5 text-sm font-semibold text-foreground shadow-sm'
+                                            : 'rounded-lg px-4 py-2.5 text-sm font-semibold text-muted-foreground transition hover:text-foreground'
+                                    }
+                                >
+                                    سالانه
+                                </button>
+                            </div>
+                        </div>
+
+                        <div className="mt-7 grid gap-5 md:grid-cols-2 xl:grid-cols-3">
+                            {plans.map((plan) => {
+                                const isPersonal = plan.code === 'personal';
+                                const isEnterprise = plan.code === 'enterprise';
+                                const isGrowth = plan.code === 'growth_3';
+                                const selectedPrice = isPersonal
+                                    ? 0
+                                    : billingInterval === 'year'
+                                      ? plan.yearlyPriceAmount
+                                      : plan.monthlyPriceAmount;
+                                const savingsPercent = getAnnualDiscount(
+                                    plan.monthlyPriceAmount,
+                                    plan.yearlyPriceAmount,
+                                );
+                                const monthlySavings =
+                                    plan.monthlyPriceAmount !== null &&
+                                    plan.yearlyPriceAmount !== null
+                                        ? plan.monthlyPriceAmount * 12 - plan.yearlyPriceAmount
+                                        : null;
+                                const workspaceCount = plan.businessWorkspaceLimit ?? 0;
+                                const perWorkspaceMonthly =
+                                    !isPersonal &&
+                                    !isEnterprise &&
+                                    plan.monthlyPriceAmount !== null &&
+                                    workspaceCount > 0
+                                        ? Math.round(plan.monthlyPriceAmount / workspaceCount)
+                                        : null;
+                                const workspaceAdvantage =
+                                    perWorkspaceMonthly !== null &&
+                                    startMonthly !== null &&
+                                    startMonthly > 0 &&
+                                    plan.code !== 'start'
+                                        ? Math.round((1 - perWorkspaceMonthly / startMonthly) * 100)
+                                        : null;
+
+                                return (
+                                    <article
+                                        key={plan.code}
+                                        className={
+                                            isGrowth
+                                                ? 'relative flex h-full flex-col overflow-hidden rounded-2xl border border-primary/50 bg-card shadow-md shadow-primary/5 transition duration-200 hover:-translate-y-0.5 hover:shadow-lg'
+                                                : 'relative flex h-full flex-col overflow-hidden rounded-2xl border bg-card shadow-sm transition duration-200 hover:-translate-y-0.5 hover:shadow-lg'
+                                        }
+                                    >
+                                        {isGrowth && (
+                                            <div className="bg-primary px-5 py-2 text-center text-xs font-bold text-primary-foreground">
+                                                انتخاب متعادل برای چند فضای کاری
+                                            </div>
+                                        )}
+                                        <div className="flex flex-1 flex-col p-5 sm:p-6">
+                                            <div className="flex items-start justify-between gap-3">
+                                                <div>
+                                                    <p className="text-xs font-semibold text-muted-foreground">
+                                                        {isPersonal
+                                                            ? 'برای استفاده فردی'
+                                                            : isEnterprise
+                                                              ? 'برای سازمان‌ها و گروه‌های حسابداری'
+                                                              : 'پلن تجاری سطح ' + plan.level.toLocaleString('fa-IR')}
+                                                    </p>
+                                                    <h3 className="mt-2 text-2xl font-black">{plan.name}</h3>
+                                                </div>
+                                                {isPersonal ? (
+                                                    <span className="rounded-full bg-emerald-500/10 px-3 py-1.5 text-xs font-bold text-emerald-700 dark:text-emerald-300">رایگان</span>
+                                                ) : isEnterprise ? (
+                                                    <span className="rounded-full border px-3 py-1.5 text-xs font-semibold">اختصاصی</span>
+                                                ) : (
+                                                    <span className="rounded-full bg-muted px-3 py-1.5 text-xs font-semibold">
+                                                        {plan.businessWorkspaceLimit?.toLocaleString('fa-IR')} فضا
+                                                    </span>
+                                                )}
+                                            </div>
+
+                                            <p className="mt-3 min-h-14 text-sm leading-7 text-muted-foreground">
+                                                {plan.tagline}
+                                            </p>
+
+                                            <div className="mt-5 rounded-xl bg-muted/50 p-4">
+                                                <p className="text-2xl font-black tabular-nums">
+                                                    {isPersonal
+                                                        ? 'رایگان'
+                                                        : isEnterprise
+                                                          ? 'قیمت توافقی'
+                                                          : formatPrice(selectedPrice, plan.priceCurrency)}
+                                                </p>
+                                                <p className="mt-1 text-xs text-muted-foreground">
+                                                    {isPersonal
+                                                        ? 'دائمی؛ به‌صورت پیش‌فرض پس از ثبت‌نام فعال می‌شود'
+                                                        : isEnterprise
+                                                          ? 'بر اساس ظرفیت و خدمات موردنیاز سازمان'
+                                                          : billingInterval === 'year'
+                                                            ? 'مبلغ کل قابل پرداخت برای یک سال'
+                                                            : 'به‌ازای هر ماه'}
+                                                </p>
+                                                {billingInterval === 'year' && !isPersonal && !isEnterprise && plan.yearlyPriceAmount !== null && (
+                                                    <p className="mt-2 text-xs text-muted-foreground">
+                                                        معادل ماهانه {formatPrice(Math.round(plan.yearlyPriceAmount / 12), plan.priceCurrency)}
+                                                    </p>
+                                                )}
+                                                {billingInterval === 'year' && savingsPercent !== null && monthlySavings !== null && (
+                                                    <div className="mt-3 rounded-lg border border-emerald-500/25 bg-emerald-500/5 p-3 text-xs text-emerald-800 dark:text-emerald-300">
+                                                        <p className="font-bold">{savingsPercent.toLocaleString('fa-IR')}٪ تخفیف سالانه</p>
+                                                        <p className="mt-1">صرفه‌جویی {formatPrice(monthlySavings, plan.priceCurrency)} نسبت به ۱۲ پرداخت ماهانه</p>
+                                                    </div>
+                                                )}
+                                                {perWorkspaceMonthly !== null && (
+                                                    <div className="mt-3 border-t pt-3 text-xs leading-6 text-muted-foreground">
+                                                        هزینه میانگین ماهانه هر فضای کاری:
+                                                        <p className="font-bold text-foreground">{formatPrice(perWorkspaceMonthly, plan.priceCurrency)}</p>
+                                                        {workspaceAdvantage !== null && workspaceAdvantage > 0 && (
+                                                            <p className="font-semibold text-emerald-700 dark:text-emerald-300">
+                                                                {workspaceAdvantage.toLocaleString('fa-IR')}٪ اقتصادی‌تر از شروع، به‌ازای هر فضا
+                                                            </p>
+                                                        )}
+                                                    </div>
+                                                )}
+                                                {!isPersonal && !isEnterprise && (
+                                                    <p className="mt-3 text-xs text-muted-foreground">
+                                                        {plan.taxInclusive
+                                                            ? 'قیمت شامل مالیات است.'
+                                                            : 'مالیات احتمالی مطابق مقررات در صورتحساب مشخص می‌شود.'}
+                                                    </p>
+                                                )}
+                                            </div>
+
+                                            <div className="mt-5 space-y-3">
+                                                <p className="text-sm font-bold">ظرفیت‌های پلن</p>
+                                                {isPersonal ? (
+                                                    <ul className="space-y-2 text-sm leading-6">
+                                                        <li className="flex gap-2"><Check className="mt-1 size-4 shrink-0 text-emerald-600" />یک فضای شخصی مستقل</li>
+                                                        <li className="flex gap-2"><Check className="mt-1 size-4 shrink-0 text-emerald-600" />۳۰ درخواست Flame</li>
+                                                        <li className="flex gap-2"><Check className="mt-1 size-4 shrink-0 text-emerald-600" />ثبت تراکنش و گردش مالی شخصی بدون سقف پلنی</li>
+                                                        <li className="flex gap-2"><Check className="mt-1 size-4 shrink-0 text-emerald-600" />پشتیبانی برخط</li>
+                                                    </ul>
+                                                ) : isEnterprise ? (
+                                                    <ul className="space-y-2 text-sm leading-6">
+                                                        <li className="flex gap-2"><Check className="mt-1 size-4 shrink-0 text-primary" />تعداد فضای کاری، اعضا و شعب سفارشی</li>
+                                                        <li className="flex gap-2"><Check className="mt-1 size-4 shrink-0 text-primary" />انتخاب و پیکربندی ماژول‌ها بر اساس نیاز</li>
+                                                        <li className="flex gap-2"><Check className="mt-1 size-4 shrink-0 text-primary" />ظرفیت ذخیره‌سازی و خدمات توافقی</li>
+                                                        <li className="flex gap-2"><Check className="mt-1 size-4 shrink-0 text-primary" />مناسب سازمان‌ها و گروه‌های حسابداری</li>
+                                                    </ul>
+                                                ) : (
+                                                    <ul className="space-y-2 text-sm leading-6">
+                                                        <li className="flex gap-2"><Check className="mt-1 size-4 shrink-0 text-primary" />{plan.businessWorkspaceLimit?.toLocaleString('fa-IR')} فضای کاری مستقل</li>
+                                                        <li className="flex gap-2"><Check className="mt-1 size-4 shrink-0 text-primary" />تا {plan.memberLimit?.toLocaleString('fa-IR')} عضو در هر فضای کاری</li>
+                                                        <li className="flex gap-2"><Check className="mt-1 size-4 shrink-0 text-primary" />تا {plan.branchLimit?.toLocaleString('fa-IR')} شعبه در هر فضای کاری</li>
+                                                        <li className="flex gap-2"><Check className="mt-1 size-4 shrink-0 text-primary" />تمام نقش‌ها و سطح‌های دسترسی فعال</li>
+                                                        <li className="flex gap-2"><Check className="mt-1 size-4 shrink-0 text-primary" />گزارش‌های پیشرفته و ۱۳ ماژول پایه</li>
+                                                        <li className="flex gap-2"><Check className="mt-1 size-4 shrink-0 text-primary" />بدون سقف پلنی برای اسناد، رسیدها، چک‌ها و تراکنش‌ها</li>
+                                                        <li className="flex gap-2"><Check className="mt-1 size-4 shrink-0 text-primary" />بدون سقف پلنی برای گردش مالی و عملیات روزانه</li>
+                                                        <li className="flex gap-2"><Check className="mt-1 size-4 shrink-0 text-primary" />Flame بدون سقف اشتراکی در سیاست فعلی</li>
+                                                        <li className="flex gap-2"><Check className="mt-1 size-4 shrink-0 text-primary" />پشتیبانی برخط</li>
+                                                    </ul>
+                                                )}
+                                            </div>
+
+                                            {!isPersonal && !isEnterprise && (
+                                                <details className="mt-5 rounded-xl border p-3">
+                                                    <summary className="flex cursor-pointer list-none items-center justify-between gap-2 text-sm font-semibold">
+                                                        مشاهده ۱۳ ماژول پایه
+                                                        <ChevronDown aria-hidden="true" className="size-4 text-muted-foreground" />
+                                                    </summary>
+                                                    <div className="mt-3 flex flex-wrap gap-2">
+                                                        {plan.workspaceModules.map((module) => (
+                                                            <span key={module.key} className="rounded-full bg-muted px-2.5 py-1.5 text-xs">
+                                                                {module.label}
+                                                            </span>
+                                                        ))}
+                                                    </div>
+                                                </details>
+                                            )}
+
+                                            <div className="mt-auto pt-6">
+                                                <PlanAction
+                                                    code={plan.code}
+                                                    isAuthenticated={isAuthenticated}
+                                                    canRegister={canRegister}
+                                                />
+                                            </div>
+                                        </div>
+                                    </article>
+                                );
+                            })}
+                        </div>
+                    </section>
+
+                    <section className="mt-12 grid gap-4 md:grid-cols-3">
+                        <div className="rounded-2xl border p-5">
+                            <ShieldCheck className="size-6 text-primary" aria-hidden="true" />
+                            <h2 className="mt-3 font-bold">دسترسی امن و مشخص</h2>
+                            <p className="mt-2 text-sm leading-7 text-muted-foreground">
+                                دسترسی اعضا و نقش‌ها در هر فضای کاری مدیریت می‌شود و اطلاعات فضاها از یکدیگر جدا می‌مانند.
+                            </p>
+                        </div>
+                        <div className="rounded-2xl border p-5">
+                            <Workflow className="size-6 text-primary" aria-hidden="true" />
+                            <h2 className="mt-3 font-bold">رشد بدون پیچیدگی</h2>
+                            <p className="mt-2 text-sm leading-7 text-muted-foreground">
+                                با تغییر نیاز کسب‌وکار، ظرفیت فضاهای کاری را متناسب با پلن خود افزایش دهید.
+                            </p>
+                        </div>
+                        <div className="rounded-2xl border p-5">
+                            <Headset className="size-6 text-primary" aria-hidden="true" />
+                            <h2 className="mt-3 font-bold">پشتیبانی برخط</h2>
+                            <p className="mt-2 text-sm leading-7 text-muted-foreground">
+                                پشتیبانی در تمام سطوح اشتراک همراه شماست؛ شرایط پاسخ‌گویی اختصاصی سازمانی در قرارداد مشخص می‌شود.
+                            </p>
+                        </div>
+                    </section>
+
+                    <section className="mt-12 rounded-2xl border bg-muted/30 p-5 sm:p-7">
+                        <h2 className="text-lg font-black">چند نکته درباره تعرفه‌ها</h2>
+                        <ul className="mt-4 space-y-2 text-sm leading-7 text-muted-foreground">
+                            <li>• فضای شخصی رایگان مستقل از ظرفیت فضاهای کاری تجاری شماست.</li>
+                            <li>• سقف اعضا و شعب برای هر فضای کاری جداگانه محاسبه می‌شود.</li>
+                            <li>• «بدون سقف پلنی» به معنی حذف کنترل‌های امنیتی، نرخ درخواست یا محدودیت‌های فنی سامانه نیست.</li>
+                            <li>• مبلغ سالانه به‌صورت یک‌جا دریافت می‌شود؛ رقم ماهانه در حالت سالانه فقط برای مقایسه است.</li>
+                            <li>• دوره بازنشانی ۳۰ درخواست Flame در پلن شخصی در این صفحه به‌صورت ماهانه فرض نشده است.</li>
+                        </ul>
+                    </section>
+
+                    <footer className="mt-10 flex flex-wrap items-center justify-between gap-4 border-t pt-6 text-xs text-muted-foreground">
+                        <span>لنیا؛ مدیریت یکپارچه امور مالی و کسب‌وکار</span>
+                        <Link href="/" className="font-semibold text-foreground hover:text-primary">
+                            بازگشت به صفحه اصلی
+                        </Link>
+                    </footer>
+                </div>
+            </main>
+        </>
+    );
+}
