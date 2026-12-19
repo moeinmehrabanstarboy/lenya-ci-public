@@ -7,7 +7,7 @@
 
 ## Model-facing catalog and context limits
 
-- The model-facing catalog is permission/profile filtered by the current conversation and now allows up to 192 tool definitions / 192,000 bytes by default, while the provider source inventory contains 202 unique keys; the registry logs included/omitted counts because a conversation may not receive every key. The registry logs included/omitted counts when the definition or byte limit is reached. Do not raise limits without measuring model context and latency.
+- The model-facing catalog is permission/profile filtered by the current conversation and now allows up to 192 tool definitions / 192,000 bytes by default, while the provider source inventory contains 205 unique keys; the registry logs included/omitted counts because a conversation may not receive every key. The registry logs included/omitted counts when the definition or byte limit is reached. Do not raise limits without measuring model context and latency.
 - The sequential orchestration budget is five distinct read-only calls per turn. The model is instructed to issue one tool call per model response and wait for its result before selecting another.
 - The bounded write-planning budget is up to three independent action previews per turn (`AI_MAX_WRITE_PREVIEWS`). Every preview remains pending and requires its own explicit approval; dependent steps must wait for the preceding action to be approved/executed. A preview is never execution.
 - Current registered tool definitions are the source of truth for the capabilities the model may invoke. No unrestricted route, SQL, shell or arbitrary URL executor is added.
@@ -28,9 +28,10 @@ This catalog records the tool definitions found in the current provider source f
 - `WorkspaceSubscriptionReadToolProvider`: **2** owner-only read definitions.
 - `WorkspaceCostCenterToolProvider`: **3** definitions (1 read, 2 approval-gated writes).
 - `WorkflowSequenceToolProvider`: **1** approval-gated sequence-planning write.
+- **PersonalFinanceActionToolProvider**: **2** owner-only private approval-gated planning writes (`personal.finance.budget.create`, `personal.finance.goal.create`). They create planning records only and never post ledger entries or move money.
 - Other read-only providers: VerticalOperationsReadToolProvider **15** (3 module summaries and 12 availability/report/record/setting reads); PersonalFinancePageReadToolProvider **6**; PersonalFinanceReadToolProvider **1**; WorkspaceLedgerReadToolProvider **2**; WorkspaceFinancialDocumentsReadToolProvider **2**; WorkspaceInvitationSummaryReadToolProvider **1**; WorkspaceOwnershipTransferSummaryReadToolProvider **1**; WorkspaceDataExchangeStatusReadToolProvider **1**; WorkspaceWebhookStatusReadToolProvider **1**; WorkspaceSmsStatusReadToolProvider **1**; WorkspaceApiTokenStatusReadToolProvider **1**; LoyaltyReadToolProvider **1**; GrowthPlatformAdminToolProvider **1**; PersonalProfileReadToolProvider **1**.
 - Core non-business helpers: FormsToolProvider **1** temporary form-draft tool and NavigationToolProvider **1** authorized page-navigation tool.
-- **Current source inventory: 203 unique keys across 27 tagged providers — 89 read-only tools, 111 approval-gated business-write definitions, 1 temporary form-draft tool and 1 authorized navigation tool.** This is a source-level count, not the number visible in one conversation. Every provider still filters by authenticated context, Tenant/Workspace membership, role, profile, branch and permission. The default `AiExtensionRegistry` catalog limit remains 192 definitions / 192,000 bytes; it logs included/omitted counts if a particular conversation exceeds either bound. Keep this distinction explicit; do not claim that all 202 keys are simultaneously available to one user.
+- **Current source inventory: 205 unique keys across 28 tagged providers — 90 read-only tools, 113 approval-gated business-write definitions, 1 temporary form-draft tool and 1 authorized navigation tool.** This is a source-level count, not the number visible in one conversation. Every provider still filters by authenticated context, Tenant/Workspace membership, role, profile, branch and permission. The default `AiExtensionRegistry` catalog limit remains 192 definitions / 192,000 bytes; it logs included/omitted counts if a particular conversation exceeds either bound. Keep this distinction explicit; do not claim that all 205 keys are simultaneously available to one user.
 - `ToolRegistry` is the validated lifecycle registry for executable tools. `AiExtensionRegistry` supplies the broader model-facing catalog, including read-only, navigation and form-draft providers. They serve different parts of the runtime and should not be treated as interchangeable.
 
 ## Workspace ActionProvider definitions
@@ -925,7 +926,15 @@ The change follows the normal Preview → explicit Approval → snapshot revalid
 
 ## Personal profile summary read — 2026-12-19
 
-- \`personal.profile.summary.read\` is available only in the authenticated owner’s private conversation and returns the owner’s display name plus a boolean email-verification state.
+- `personal.profile.summary.read` is available only in the authenticated owner’s private conversation and returns the owner’s display name plus a boolean email-verification state.
 - It does not expose the email address, password, account/user identifiers, security settings, sessions, account-deletion eligibility or other profile fields.
 - It is strictly read-only. Profile updates, verification-email resends, password changes, passkey/2FA/session operations and account deletion remain user-authenticated and are not executable through Flame.
 - The provider fails closed whenever Tenant/Workspace identifiers or objects are present in trusted context, or either active tenancy context is set. Regression tests cover private-only visibility, output minimization, verification state and rejection of unexpected arguments.
+
+
+## Private Personal Finance planning writes — 2026-12-19
+
+- `personal.finance.budget.create` creates one expense-category budget in the authenticated owner’s private Personal Finance workspace.
+- `personal.finance.goal.create` creates one savings-goal planning record against an active, unused, workspace-wide personal financial account.
+- Both tools are available only in the authenticated owner’s private conversation, require a trusted personal Tenant/Workspace scope, applicable finance-management permission and active Personal Finance entitlement, and use the standard Preview → explicit Approval → snapshot revalidation → Execute lifecycle.
+- These operations do not post ledger transactions, transfer or reserve money, pay bills, create deposits or change account balances. Account and transaction CRUD, recurring-rule writes, payment/settlement and all external money movement remain unavailable through Flame.
