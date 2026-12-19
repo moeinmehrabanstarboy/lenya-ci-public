@@ -6091,3 +6091,9 @@ All validation below ran against feature HEAD `41df52134434a293a272a589d7be479c1
 - Cause: test's simulated concurrent update wrote a Tenant-scoped FinancialBudget while CurrentTenant was null. The model correctly denied the save.
 - Fix: set the test owner's Personal Finance Tenant only for the fixture write, then restore the empty request context before exercising ActionLifecycleService. No production authorization was relaxed.
 - Parent branch HEAD: ec49a19f0818e36b29470563453c03282ecb86d2. Exact corrected-head CI must rerun.
+
+## Tenant-scoped assertion correction — 2026-12-19
+
+- Follow-up fixture review found the private budget/goal lifecycle test also needed its Personal Finance Tenant active for LedgerEntry baseline queries and Eloquent `fresh()` assertions; otherwise TenantScope intentionally returns no row when CurrentTenant is null.
+- The test now activates the authenticated owner's personal Tenant/Workspace after private tool read-back, retains that test context through scoped assertions, and performs the concurrent fixture write inside that same scope. The AI action still receives the unmodified private conversation context with null tenant/workspace markers; no production authorization changes.
+- Previous exact-head test on 96302517de257d8cbff6db72928a9411376e1963 was still running when this test-only correction was prepared; new exact-head SQLite/MySQL/security CI will be the acceptance source.

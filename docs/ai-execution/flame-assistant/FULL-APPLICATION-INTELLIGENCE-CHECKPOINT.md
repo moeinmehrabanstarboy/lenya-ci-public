@@ -2278,3 +2278,9 @@ Each action uses strict input schemas, requires expected revision and reason, pr
 - Root cause was test setup only: the concurrent-edit fixture saved a tenant-scoped FinancialBudget after intentionally clearing CurrentTenant, triggering the model's active-tenant guard before the action lifecycle ran. The fixture now temporarily sets the correct personal Tenant for that write and restores the context immediately afterward. Production authorization behavior was not weakened.
 - MySQL 8.4 exact-head run was still executing at the time of this correction; it may report the same fixture error. Re-run SQLite and MySQL on the corrected commit; do not claim a pass based on the earlier SHA.
 - Security audit on f544ae08137240b0d60294bd7f3479a3c1c0dd66 passed. Live inference/voice were skipped by secret-gated workflow conditions; WAMP acceptance remains owner-side.
+
+## Tenant-scoped assertion correction — 2026-12-19
+
+- Follow-up fixture review found the private budget/goal lifecycle test also needed its Personal Finance Tenant active for LedgerEntry baseline queries and Eloquent `fresh()` assertions; otherwise TenantScope intentionally returns no row when CurrentTenant is null.
+- The test now activates the authenticated owner's personal Tenant/Workspace after private tool read-back, retains that test context through scoped assertions, and performs the concurrent fixture write inside that same scope. The AI action still receives the unmodified private conversation context with null tenant/workspace markers; no production authorization changes.
+- Previous exact-head test on 96302517de257d8cbff6db72928a9411376e1963 was still running when this test-only correction was prepared; new exact-head SQLite/MySQL/security CI will be the acceptance source.
