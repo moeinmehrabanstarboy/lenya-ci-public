@@ -409,10 +409,6 @@ final class KnowledgeSourceManager
      *
      * @return array{source_id: int, title: string, status: string, chunk_count: int, cleanup_pending: bool}
      */
-
-     *
-     * @return array{source_id: int, title: string, status: string, chunk_count: int, cleanup_pending: bool}
-     */
     public function replaceTextIfRevision(
         User $user,
         int $sourceId,
