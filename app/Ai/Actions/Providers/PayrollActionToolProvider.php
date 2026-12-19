@@ -4,6 +4,8 @@ namespace App\Ai\Actions\Providers;
 
 use App\Ai\Actions\Contracts\ExecutableAiToolProvider;
 use App\Models\PayrollComponent;
+use App\Models\PayrollContract;
+use App\Models\PayrollEmployee;
 use App\Models\Tenant;
 use App\Models\User;
 use App\Models\Workspace;
@@ -106,6 +108,48 @@ final class PayrollActionToolProvider implements ExecutableAiToolProvider
                     ],
                 ],
             ],
+        ], [
+            'key' => 'workspace.payroll.employees.read',
+            'version' => '1.0.0',
+            'title' => 'فهرست کارکنان',
+            'description' => 'Read a bounded directory of employees in the active Workspace and only the branches authorized by PayrollAuthorization. Return employee code, name, employment status, hire/termination dates and branch/cost-center labels. Never return salary, national identity numbers, contact data or internal database IDs.',
+            'operation' => 'read',
+            'permissions' => ['payroll.view'],
+            'scope' => 'workspace',
+            'sensitivity' => 'payroll_operational',
+            'requires_approval' => false,
+            'timeout_ms' => 10_000,
+            'rate_limit_per_minute' => 10,
+            'idempotency' => 'not_required',
+            'input_schema' => [
+                'type' => 'object',
+                'additionalProperties' => false,
+                'required' => [],
+                'properties' => [],
+            ],
+            'output_schema' => $this->employeeDirectoryOutputSchema(),
+        ], [
+            'key' => 'workspace.payroll.employee.details.read',
+            'version' => '1.0.0',
+            'title' => 'جزئیات کارکن و قراردادها',
+            'description' => 'Read one employee and bounded contract history using the exact employee_code returned by workspace.payroll.employees.read. The employee must belong to this Tenant/Workspace and an authorized branch. Base fields require payroll.view; optional compensation requires payroll.compensation.view; optional contact details require payroll.manage. Never return a full national identity number, internal IDs, payroll calculation snapshots or journal links.',
+            'operation' => 'read',
+            'permissions' => ['payroll.view'],
+            'scope' => 'workspace',
+            'sensitivity' => 'payroll_sensitive',
+            'requires_approval' => false,
+            'timeout_ms' => 10_000,
+            'rate_limit_per_minute' => 10,
+            'idempotency' => 'not_required',
+            'input_schema' => [
+                'type' => 'object',
+                'additionalProperties' => false,
+                'required' => ['employee_code'],
+                'properties' => [
+                    'employee_code' => ['type' => 'string', 'minLength' => 1, 'maxLength' => 48],
+                ],
+            ],
+            'output_schema' => $this->employeeDetailsOutputSchema(),
         ]];
     }
 
@@ -121,6 +165,26 @@ final class PayrollActionToolProvider implements ExecutableAiToolProvider
             }
 
             return $this->previewComponents($trustedContext);
+        }
+
+        if ($toolKey === 'workspace.payroll.employees.read') {
+            if ($arguments !== []) {
+                throw ValidationException::withMessages(['arguments' => 'Employee directory reads do not accept custom filters.']);
+            }
+
+            return $this->previewEmployeeDirectory($trustedContext);
+        }
+
+        if ($toolKey === 'workspace.payroll.employee.details.read') {
+            $employeeCode = $arguments['employee_code'] ?? null;
+            if (array_keys($arguments) !== ['employee_code']
+                || ! is_string($employeeCode)
+                || trim($employeeCode) === ''
+                || mb_strlen(trim($employeeCode)) > 48) {
+                throw ValidationException::withMessages(['employee_code' => 'یک کد پرسنلی معتبر لازم است.']);
+            }
+
+            return $this->previewEmployeeDetails(trim($employeeCode), $trustedContext);
         }
 
         if ($toolKey !== 'payroll.time_entry.create') {
@@ -173,6 +237,313 @@ final class PayrollActionToolProvider implements ExecutableAiToolProvider
         ];
     }
 
+
+    /** @param array<string, mixed> $trustedContext
+     * @return array<string, mixed>
+     */
+    private function previewEmployeeDirectory(array $trustedContext): array
+    {
+        [$actor, , $workspace] = $this->workspaceScopeOrFail($trustedContext);
+        $branchScope = $this->payrollAuthorization->branchScope(
+            $workspace,
+            $actor,
+            'payroll.view',
+        );
+
+        $query = PayrollEmployee::query()
+            ->where('tenant_id', $workspace->tenant_id)
+            ->where('workspace_id', $workspace->getKey())
+            ->when($branchScope !== null, fn ($builder) => $builder->whereIn('branch_id', $branchScope));
+
+        $total = (clone $query)->count();
+        $employees = $query
+            ->with(['branch:id,name', 'costCenter:id,name'])
+            ->orderBy('employee_code')
+            ->limit(101)
+            ->get([
+                'id', 'tenant_id', 'workspace_id', 'branch_id', 'cost_center_id',
+                'employee_code', 'full_name', 'hired_at', 'terminated_at', 'employment_status',
+            ])
+            ->take(100)
+            ->map(static fn (PayrollEmployee $employee): array => [
+                'employee_code' => (string) $employee->employee_code,
+                'name' => mb_substr((string) $employee->full_name, 0, 180, 'UTF-8'),
+                'employment_status' => (string) $employee->employment_status,
+                'hired_at' => $employee->hired_at?->toDateString() ?? '',
+                'terminated_at' => $employee->terminated_at?->toDateString() ?? '',
+                'branch_name' => mb_substr((string) ($employee->branch?->name ?? 'بدون شعبه'), 0, 150, 'UTF-8'),
+                'cost_center_name' => mb_substr((string) ($employee->costCenter?->name ?? ''), 0, 150, 'UTF-8'),
+            ])
+            ->values()
+            ->all();
+
+        return [
+            'total' => $total,
+            'truncated' => $total > count($employees),
+            'employees' => $employees,
+        ];
+    }
+
+    /** @param array<string, mixed> $trustedContext
+     * @return array<string, mixed>
+     */
+    private function previewEmployeeDetails(string $employeeCode, array $trustedContext): array
+    {
+        [$actor, , $workspace] = $this->workspaceScopeOrFail($trustedContext);
+        $branchScope = $this->payrollAuthorization->branchScope(
+            $workspace,
+            $actor,
+            'payroll.view',
+        );
+
+        $employee = PayrollEmployee::query()
+            ->where('tenant_id', $workspace->tenant_id)
+            ->where('workspace_id', $workspace->getKey())
+            ->where('employee_code', $employeeCode)
+            ->when($branchScope !== null, fn ($builder) => $builder->whereIn('branch_id', $branchScope))
+            ->with(['branch:id,name', 'costCenter:id,name'])
+            ->firstOrFail([
+                'id', 'tenant_id', 'workspace_id', 'branch_id', 'cost_center_id',
+                'employee_code', 'full_name', 'hired_at', 'terminated_at', 'employment_status',
+            ]);
+
+        $contractsQuery = PayrollContract::query()
+            ->where('tenant_id', $workspace->tenant_id)
+            ->where('workspace_id', $workspace->getKey())
+            ->where('employee_id', $employee->getKey())
+            ->when($branchScope !== null, fn ($builder) => $builder->whereIn('branch_id', $branchScope));
+
+        $contractsTotal = (clone $contractsQuery)->count();
+        $contracts = $contractsQuery
+            ->with('branch:id,name')
+            ->orderByDesc('starts_on')
+            ->orderByDesc('id')
+            ->limit(41)
+            ->get([
+                'id', 'tenant_id', 'workspace_id', 'employee_id', 'branch_id',
+                'contract_number', 'employment_type', 'job_title', 'department_name',
+                'starts_on', 'ends_on', 'status',
+            ])
+            ->take(40)
+            ->map(static fn (PayrollContract $contract): array => [
+                'contract_number' => (string) $contract->contract_number,
+                'employment_type' => (string) $contract->employment_type,
+                'job_title' => mb_substr((string) $contract->job_title, 0, 140, 'UTF-8'),
+                'department_name' => mb_substr((string) ($contract->department_name ?? ''), 0, 140, 'UTF-8'),
+                'starts_on' => $contract->starts_on?->toDateString() ?? '',
+                'ends_on' => $contract->ends_on?->toDateString() ?? '',
+                'status' => (string) $contract->status,
+                'branch_name' => mb_substr((string) ($contract->branch?->name ?? 'بدون شعبه'), 0, 150, 'UTF-8'),
+            ])
+            ->values()
+            ->all();
+
+        $result = [
+            'employee' => [
+                'employee_code' => (string) $employee->employee_code,
+                'name' => mb_substr((string) $employee->full_name, 0, 180, 'UTF-8'),
+                'employment_status' => (string) $employee->employment_status,
+                'hired_at' => $employee->hired_at?->toDateString() ?? '',
+                'terminated_at' => $employee->terminated_at?->toDateString() ?? '',
+                'branch_name' => mb_substr((string) ($employee->branch?->name ?? 'بدون شعبه'), 0, 150, 'UTF-8'),
+                'cost_center_name' => mb_substr((string) ($employee->costCenter?->name ?? ''), 0, 150, 'UTF-8'),
+            ],
+            'contracts_total' => $contractsTotal,
+            'contracts_truncated' => $contractsTotal > count($contracts),
+            'contracts' => $contracts,
+        ];
+
+        // Compensation is an independent permission and branch scope. Do not
+        // infer it from payroll.view or from the ability to manage employee data.
+        try {
+            $compensationScope = $this->payrollAuthorization->branchScope(
+                $workspace,
+                $actor,
+                'payroll.compensation.view',
+            );
+            $employeeBranchId = $employee->branch_id === null ? null : (int) $employee->branch_id;
+            if ($compensationScope === null
+                || ($employeeBranchId !== null && in_array($employeeBranchId, $compensationScope, true))) {
+                $compensationQuery = PayrollContract::query()
+                    ->where('tenant_id', $workspace->tenant_id)
+                    ->where('workspace_id', $workspace->getKey())
+                    ->where('employee_id', $employee->getKey())
+                    ->when($compensationScope !== null, fn ($builder) => $builder->whereIn('branch_id', $compensationScope));
+
+                $result['compensation'] = [
+                    'contracts' => $compensationQuery
+                        ->orderByDesc('starts_on')
+                        ->orderByDesc('id')
+                        ->limit(40)
+                        ->get(['contract_number', 'pay_frequency', 'base_salary', 'currency', 'weekly_working_hours'])
+                        ->map(static fn (PayrollContract $contract): array => [
+                            'contract_number' => (string) $contract->contract_number,
+                            'pay_frequency' => (string) $contract->pay_frequency,
+                            'base_salary' => (string) $contract->base_salary,
+                            'currency' => strtoupper((string) $contract->currency),
+                            'weekly_working_hours' => $contract->weekly_working_hours === null
+                                ? ''
+                                : (string) $contract->weekly_working_hours,
+                        ])
+                        ->values()
+                        ->all(),
+                ];
+            }
+        } catch (AuthorizationException) {
+            // Compensation remains absent without payroll.compensation.view.
+        }
+
+        // Personal contact details require payroll.manage and the exact same
+        // branch scope; the full national identity number is never returned.
+        try {
+            $personalScope = $this->payrollAuthorization->branchScope(
+                $workspace,
+                $actor,
+                'payroll.manage',
+            );
+            $employeeBranchId = $employee->branch_id === null ? null : (int) $employee->branch_id;
+            if ($personalScope === null
+                || ($employeeBranchId !== null && in_array($employeeBranchId, $personalScope, true))) {
+                $personal = PayrollEmployee::query()
+                    ->where('tenant_id', $workspace->tenant_id)
+                    ->where('workspace_id', $workspace->getKey())
+                    ->whereKey($employee->getKey())
+                    ->first(['id', 'national_id', 'mobile_phone', 'work_email', 'birth_date']);
+
+                $result['personal'] = [
+                    'has_national_id' => filled($personal?->national_id),
+                    'mobile_phone' => mb_substr((string) ($personal?->mobile_phone ?? ''), 0, 64, 'UTF-8'),
+                    'work_email' => mb_substr((string) ($personal?->work_email ?? ''), 0, 180, 'UTF-8'),
+                    'birth_date' => $personal?->birth_date?->toDateString() ?? '',
+                ];
+            }
+        } catch (AuthorizationException) {
+            // Contact details remain absent without payroll.manage.
+        }
+
+        return $result;
+    }
+
+    /** @return array<string, mixed> */
+    private function employeeDirectoryOutputSchema(): array
+    {
+        return [
+            'type' => 'object',
+            'additionalProperties' => false,
+            'required' => ['total', 'truncated', 'employees'],
+            'properties' => [
+                'total' => ['type' => 'integer', 'minimum' => 0],
+                'truncated' => ['type' => 'boolean'],
+                'employees' => [
+                    'type' => 'array',
+                    'maxItems' => 100,
+                    'items' => [
+                        'type' => 'object',
+                        'additionalProperties' => false,
+                        'required' => [
+                            'employee_code', 'name', 'employment_status', 'hired_at',
+                            'terminated_at', 'branch_name', 'cost_center_name',
+                        ],
+                        'properties' => [
+                            'employee_code' => ['type' => 'string', 'maxLength' => 48],
+                            'name' => ['type' => 'string', 'maxLength' => 180],
+                            'employment_status' => ['type' => 'string', 'maxLength' => 20],
+                            'hired_at' => ['type' => 'string', 'maxLength' => 10],
+                            'terminated_at' => ['type' => 'string', 'maxLength' => 10],
+                            'branch_name' => ['type' => 'string', 'maxLength' => 150],
+                            'cost_center_name' => ['type' => 'string', 'maxLength' => 150],
+                        ],
+                    ],
+                ],
+            ],
+        ];
+    }
+
+    /** @return array<string, mixed> */
+    private function employeeDetailsOutputSchema(): array
+    {
+        $contractProperties = [
+            'contract_number' => ['type' => 'string', 'maxLength' => 64],
+            'employment_type' => ['type' => 'string', 'maxLength' => 24],
+            'job_title' => ['type' => 'string', 'maxLength' => 140],
+            'department_name' => ['type' => 'string', 'maxLength' => 140],
+            'starts_on' => ['type' => 'string', 'maxLength' => 10],
+            'ends_on' => ['type' => 'string', 'maxLength' => 10],
+            'status' => ['type' => 'string', 'maxLength' => 20],
+            'branch_name' => ['type' => 'string', 'maxLength' => 150],
+        ];
+
+        return [
+            'type' => 'object',
+            'additionalProperties' => false,
+            'required' => ['employee', 'contracts_total', 'contracts_truncated', 'contracts'],
+            'properties' => [
+                'employee' => [
+                    'type' => 'object',
+                    'additionalProperties' => false,
+                    'required' => [
+                        'employee_code', 'name', 'employment_status', 'hired_at',
+                        'terminated_at', 'branch_name', 'cost_center_name',
+                    ],
+                    'properties' => [
+                        'employee_code' => ['type' => 'string', 'maxLength' => 48],
+                        'name' => ['type' => 'string', 'maxLength' => 180],
+                        'employment_status' => ['type' => 'string', 'maxLength' => 20],
+                        'hired_at' => ['type' => 'string', 'maxLength' => 10],
+                        'terminated_at' => ['type' => 'string', 'maxLength' => 10],
+                        'branch_name' => ['type' => 'string', 'maxLength' => 150],
+                        'cost_center_name' => ['type' => 'string', 'maxLength' => 150],
+                    ],
+                ],
+                'contracts_total' => ['type' => 'integer', 'minimum' => 0],
+                'contracts_truncated' => ['type' => 'boolean'],
+                'contracts' => [
+                    'type' => 'array',
+                    'maxItems' => 40,
+                    'items' => [
+                        'type' => 'object',
+                        'additionalProperties' => false,
+                        'required' => array_keys($contractProperties),
+                        'properties' => $contractProperties,
+                    ],
+                ],
+                'compensation' => [
+                    'type' => 'object',
+                    'additionalProperties' => false,
+                    'required' => ['contracts'],
+                    'properties' => [
+                        'contracts' => [
+                            'type' => 'array',
+                            'maxItems' => 40,
+                            'items' => [
+                                'type' => 'object',
+                                'additionalProperties' => false,
+                                'required' => ['contract_number', 'pay_frequency', 'base_salary', 'currency', 'weekly_working_hours'],
+                                'properties' => [
+                                    'contract_number' => ['type' => 'string', 'maxLength' => 64],
+                                    'pay_frequency' => ['type' => 'string', 'maxLength' => 16],
+                                    'base_salary' => ['type' => 'string', 'maxLength' => 40],
+                                    'currency' => ['type' => 'string', 'maxLength' => 3],
+                                    'weekly_working_hours' => ['type' => 'string', 'maxLength' => 40],
+                                ],
+                            ],
+                        ],
+                    ],
+                ],
+                'personal' => [
+                    'type' => 'object',
+                    'additionalProperties' => false,
+                    'required' => ['has_national_id', 'mobile_phone', 'work_email', 'birth_date'],
+                    'properties' => [
+                        'has_national_id' => ['type' => 'boolean'],
+                        'mobile_phone' => ['type' => 'string', 'maxLength' => 64],
+                        'work_email' => ['type' => 'string', 'maxLength' => 180],
+                        'birth_date' => ['type' => 'string', 'maxLength' => 10],
+                    ],
+                ],
+            ],
+        ];
+    }
 
     /** @param array<string, mixed> $trustedContext
      *  @return array<string, mixed>
