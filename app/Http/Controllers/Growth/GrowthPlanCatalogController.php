@@ -68,6 +68,12 @@ final class GrowthPlanCatalogController extends Controller
                 'name' => $plan->name,
                 'isActive' => (bool) $plan->is_active,
                 'isPublished' => (bool) $plan->is_published,
+                'monthlyPriceAmount' => $plan->price_amount,
+                'yearlyPriceAmount' => $plan->yearly_price_amount,
+                'priceCurrency' => strtoupper((string) ($plan->price_currency ?: 'IRR')),
+                'stripeMonthlyPriceId' => $plan->stripe_price_id,
+                'stripeYearlyPriceId' => $plan->stripe_yearly_price_id,
+                'taxInclusive' => (bool) $plan->tax_inclusive,
                 'businessWorkspaceLimit' => is_array($businessWorkspaceValue)
                     && is_int($businessWorkspaceValue['limit'] ?? null)
                     ? $businessWorkspaceValue['limit']
@@ -165,6 +171,133 @@ final class GrowthPlanCatalogController extends Controller
         ]);
 
         return back()->with('status', 'plan-quotas-updated');
+    }
+
+    public function updateCommercial(Request $request, Plan $plan): RedirectResponse
+    {
+        abort_unless(in_array($plan->code, self::MANAGED_PLAN_CODES, true), 404);
+
+        $validated = $request->validate([
+            'monthly_price_amount' => ['nullable', 'integer', 'min:1', 'max:999999999999'],
+            'yearly_price_amount' => ['nullable', 'integer', 'min:1', 'max:999999999999'],
+            'price_currency' => ['required', 'string', 'size:3', 'regex:/^[A-Z]{3}$/'],
+            'stripe_monthly_price_id' => [
+                'nullable',
+                'string',
+                'max:255',
+                'regex:/^price_[A-Za-z0-9_]+$/',
+                Rule::unique('plans', 'stripe_price_id')->ignore($plan->getKey()),
+            ],
+            'stripe_yearly_price_id' => [
+                'nullable',
+                'string',
+                'max:255',
+                'regex:/^price_[A-Za-z0-9_]+$/',
+                Rule::unique('plans', 'stripe_yearly_price_id')->ignore($plan->getKey()),
+            ],
+            'tax_inclusive' => ['required', 'boolean'],
+            'is_active' => ['required', 'boolean'],
+            'is_published' => ['required', 'boolean'],
+        ]);
+
+        if ($validated['price_currency'] === 'IRR') {
+            foreach (['monthly_price_amount', 'yearly_price_amount'] as $field) {
+                if (($validated[$field] ?? null) !== null && (int) $validated[$field] < 1000) {
+                    throw ValidationException::withMessages([
+                        $field => 'مبلغ ریالی باید دست‌کم ۱٬۰۰۰ ریال باشد.',
+                    ]);
+                }
+            }
+        }
+
+        if ($validated['is_published'] && ! $validated['is_active']) {
+            throw ValidationException::withMessages([
+                'is_published' => 'برای انتشار عمومی، پلن باید فعال باشد.',
+            ]);
+        }
+
+        $change = DB::transaction(function () use ($validated, $plan): array {
+            $lockedPlan = Plan::query()
+                ->whereKey($plan->getKey())
+                ->lockForUpdate()
+                ->firstOrFail();
+
+            abort_unless(in_array($lockedPlan->code, self::MANAGED_PLAN_CODES, true), 404);
+
+            $this->assertPlanBillingTermsCanChange($lockedPlan);
+            $before = $this->currentCommercialConfiguration($lockedPlan);
+
+            $lockedPlan->forceFill([
+                'price_amount' => $validated['monthly_price_amount'] ?? null,
+                'yearly_price_amount' => $validated['yearly_price_amount'] ?? null,
+                'price_currency' => $validated['price_currency'],
+                'stripe_price_id' => $validated['stripe_monthly_price_id'] ?? null,
+                'stripe_yearly_price_id' => $validated['stripe_yearly_price_id'] ?? null,
+                'tax_inclusive' => (bool) $validated['tax_inclusive'],
+                'is_active' => (bool) $validated['is_active'],
+                'is_published' => (bool) $validated['is_published'],
+            ])->save();
+
+            return [
+                'before' => $before,
+                'after' => $this->currentCommercialConfiguration($lockedPlan->fresh()),
+            ];
+        });
+
+        Log::notice('billing.plan_commercial_configuration_updated', [
+            'admin_user_id' => $request->user()?->getAuthIdentifier(),
+            'plan_id' => $plan->getKey(),
+            'plan_code' => $plan->code,
+            'before' => $change['before'],
+            'after' => $change['after'],
+            'ip_address' => $request->ip(),
+        ]);
+
+        return back()->with('status', 'plan-commercial-updated');
+    }
+
+    private function assertPlanBillingTermsCanChange(Plan $plan): void
+    {
+        $now = now();
+
+        $activeSubscription = DB::table('subscriptions')
+            ->where('plan_id', $plan->getKey())
+            ->where('status', 'active')
+            ->where('starts_at', '<=', $now)
+            ->where(function (Builder $query) use ($now): void {
+                $query->whereNull('ends_at')->orWhere('ends_at', '>', $now);
+            })
+            ->lockForUpdate()
+            ->first();
+
+        $pendingPayment = DB::table('payments')
+            ->where('plan_id', $plan->getKey())
+            ->whereIn('status', ['pending', 'gateway_unknown', 'refund_pending'])
+            ->lockForUpdate()
+            ->first();
+
+        if ($activeSubscription !== null || $pendingPayment !== null) {
+            throw ValidationException::withMessages([
+                'commercial' => 'تا پایان اشتراک‌های فعال و تعیین تکلیف پرداخت‌های در جریان، قیمت و تنظیمات صورتحساب این پلن قابل تغییر نیست.',
+            ]);
+        }
+    }
+
+    /**
+     * @return array<string, int|string|bool|null>
+     */
+    private function currentCommercialConfiguration(Plan $plan): array
+    {
+        return [
+            'monthly_price_amount' => $plan->price_amount,
+            'yearly_price_amount' => $plan->yearly_price_amount,
+            'price_currency' => strtoupper((string) ($plan->price_currency ?: 'IRR')),
+            'stripe_monthly_price_id' => $plan->stripe_price_id,
+            'stripe_yearly_price_id' => $plan->stripe_yearly_price_id,
+            'tax_inclusive' => (bool) $plan->tax_inclusive,
+            'is_active' => (bool) $plan->is_active,
+            'is_published' => (bool) $plan->is_published,
+        ];
     }
 
     private function assertPlanDefinitionCanChange(Plan $plan): void
