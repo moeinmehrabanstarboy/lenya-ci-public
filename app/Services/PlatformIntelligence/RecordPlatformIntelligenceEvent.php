@@ -97,12 +97,14 @@ final class RecordPlatformIntelligenceEvent
                 && is_string($value)
                 && preg_match('/^[a-z][a-z0-9._-]{0,79}$/', $value) === 1) {
                 $featureKey = $value;
+
                 continue;
             }
 
             if ($key === 'workspace_type'
                 && in_array($value, ['personal', 'business'], true)) {
                 $safeProperties[$key] = $value;
+
                 continue;
             }
 
@@ -160,36 +162,36 @@ final class RecordPlatformIntelligenceEvent
                 $eventUuid,
                 $eventOccurredAt,
             ): bool {
-            // Lock in the same order used by consent withdrawal: user first, then events.
-            $consent = DB::table('users')
-                ->where('id', $userId)
-                ->lockForUpdate()
-                ->first(['intelligence_analytics_consent_at']);
+                // Lock in the same order used by consent withdrawal: user first, then events.
+                $consent = DB::table('users')
+                    ->where('id', $userId)
+                    ->lockForUpdate()
+                    ->first(['intelligence_analytics_consent_at']);
 
-            if ($consent === null || $consent->intelligence_analytics_consent_at === null) {
-                return false;
-            }
+                if ($consent === null || $consent->intelligence_analytics_consent_at === null) {
+                    return false;
+                }
 
-            DB::table('platform_intelligence_events')->insertOrIgnore([
-                'event_uuid' => strtolower($eventUuid ?? (string) Str::uuid()),
-                'event_name' => $eventName,
-                'user_id' => $userId,
-                'tenant_id' => $tenantId,
-                'workspace_id' => $workspaceId,
-                'module' => $module,
-                'feature_key' => $featureKey,
-                'source' => $source,
-                'session_fingerprint' => $sessionFingerprint,
-                'properties' => $safeProperties === []
-                    ? null
-                    : json_encode($safeProperties, JSON_THROW_ON_ERROR | JSON_UNESCAPED_UNICODE),
-                'schema_version' => 1,
-                'occurred_at' => $eventOccurredAt,
-                'created_at' => $eventOccurredAt,
-                'updated_at' => $eventOccurredAt,
-            ]);
+                DB::table('platform_intelligence_events')->insertOrIgnore([
+                    'event_uuid' => strtolower($eventUuid ?? (string) Str::uuid()),
+                    'event_name' => $eventName,
+                    'user_id' => $userId,
+                    'tenant_id' => $tenantId,
+                    'workspace_id' => $workspaceId,
+                    'module' => $module,
+                    'feature_key' => $featureKey,
+                    'source' => $source,
+                    'session_fingerprint' => $sessionFingerprint,
+                    'properties' => $safeProperties === []
+                        ? null
+                        : json_encode($safeProperties, JSON_THROW_ON_ERROR | JSON_UNESCAPED_UNICODE),
+                    'schema_version' => 1,
+                    'occurred_at' => $eventOccurredAt,
+                    'created_at' => $eventOccurredAt,
+                    'updated_at' => $eventOccurredAt,
+                ]);
 
-            return true;
+                return true;
             });
         } catch (\Throwable $exception) {
             Log::warning('Platform intelligence event persistence failed.', [
