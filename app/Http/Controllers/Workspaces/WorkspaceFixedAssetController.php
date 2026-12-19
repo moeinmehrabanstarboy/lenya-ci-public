@@ -110,6 +110,24 @@ final class WorkspaceFixedAssetController extends Controller
             ->where('workspace_members.workspace_id', $workspace->getKey())
             ->where('workspace_members.status', 'active')
             ->whereNull('users.disabled_at')
+            ->when($branchScope !== null, function ($query) use ($branchScope, $tenant, $workspace): void {
+                if ($branchScope === []) {
+                    $query->whereRaw('1 = 0');
+
+                    return;
+                }
+
+                $query->whereExists(function ($memberships) use ($branchScope, $tenant, $workspace): void {
+                    $memberships->selectRaw('1')
+                        ->from('branch_memberships')
+                        ->whereColumn('branch_memberships.tenant_id', 'tenant_members.tenant_id')
+                        ->whereColumn('branch_memberships.user_id', 'tenant_members.user_id')
+                        ->where('branch_memberships.tenant_id', $tenant->getKey())
+                        ->where('branch_memberships.workspace_id', $workspace->getKey())
+                        ->whereIn('branch_memberships.branch_id', $branchScope)
+                        ->where('branch_memberships.status', 'active');
+                });
+            })
             ->orderBy('users.name')
             ->get(['users.id', 'users.name'])
             ->unique('id')
