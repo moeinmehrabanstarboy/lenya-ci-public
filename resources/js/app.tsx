@@ -1,4 +1,5 @@
 import { createInertiaApp } from '@inertiajs/react';
+import { initializePlatformIntelligenceTracking } from '@/lib/platform-intelligence';
 import { Toaster } from '@/components/ui/sonner';
 import { TooltipProvider } from '@/components/ui/tooltip';
 import { AssistantShell } from '@/components/ai/assistant-host';
@@ -43,3 +44,4 @@ void createInertiaApp({
 
 initializeTheme();
 registerPwa();
+initializePlatformIntelligenceTracking();

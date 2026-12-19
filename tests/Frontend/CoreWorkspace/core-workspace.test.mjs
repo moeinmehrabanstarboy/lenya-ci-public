@@ -1001,6 +1001,11 @@ await test('dashboard workspace family filters keep the personal entry pinned an
     );
     assert.match(
         dashboard,
+        /className="dashboard-workspace-section[^"]*"[^>]*data-dashboard-reveal/,
+        'filtered workspace sections must be visible immediately when remounted',
+    );
+    assert.match(
+        dashboard,
         /new MutationObserver\(scheduleObserveNewItems\)/,
         'newly mounted groups after filtering must be observed and revealed dynamically',
     );
@@ -1022,6 +1027,11 @@ await test('dashboard workspace family filters keep the personal entry pinned an
     assert.match(
         dashboard,
         /personal:\s*filteredPersonal\.length\s*>\s*0\s*\|\|\s*!hasActiveWorkspaceFilters/,
+    );
+    assert.match(
+        styles,
+        /\.dashboard-motion-ready \[data-dashboard-reveal\]:not\(\.is-dashboard-visible\)\s*\{\s*opacity:\s*1;/,
+        'unrevealed workspace sections must remain visible before observer activation',
     );
     const visibleGroupCollections = {
         commercial: 'familyWorkspaces.commercial.length',

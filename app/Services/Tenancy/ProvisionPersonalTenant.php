@@ -7,6 +7,7 @@ use App\Models\Subscription;
 use App\Models\Tenant;
 use App\Models\User;
 use App\Models\Workspace;
+use App\Services\PlatformIntelligence\RecordPlatformIntelligenceEvent;
 use App\Services\PlatformMissions\MissionEvaluator;
 use App\Support\Tenancy\CurrentTenant;
 use Illuminate\Support\Facades\DB;
@@ -99,6 +100,24 @@ class ProvisionPersonalTenant
                 'status' => 'active',
             ]);
 
+            $intelligence = app(RecordPlatformIntelligenceEvent::class);
+            $intelligence->record(
+                eventName: 'workspace.created',
+                userId: (int) $lockedUser->getKey(),
+                tenantId: (int) $tenant->getKey(),
+                workspaceId: (int) $workspace->getKey(),
+                module: 'workspace',
+                properties: ['workspace_type' => 'personal'],
+            );
+            $intelligence->record(
+                eventName: 'feature.used',
+                userId: (int) $lockedUser->getKey(),
+                tenantId: (int) $tenant->getKey(),
+                workspaceId: (int) $workspace->getKey(),
+                module: 'workspace',
+                properties: ['feature_key' => 'workspace.personal.provision'],
+            );
+
             $this->ensurePersonalSubscription($tenant, $lockedUser);
 
             return $tenant;
@@ -136,5 +155,16 @@ class ProvisionPersonalTenant
             'metadata' => ['source' => 'registration'],
             'occurred_at' => now(),
         ]);
+
+        DB::afterCommit(static function () use ($tenant, $owner, $personalPlan): void {
+            app(RecordPlatformIntelligenceEvent::class)->record(
+                eventName: 'subscription.activated',
+                userId: (int) $owner->getKey(),
+                tenantId: (int) $tenant->getKey(),
+                workspaceId: null,
+                module: 'subscriptions',
+                properties: ['plan_code' => (string) $personalPlan->code],
+            );
+        });
     }
 }

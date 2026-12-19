@@ -108,11 +108,11 @@ export function AppContent({
                 String(visit.url),
                 window.location.origin,
             );
-            const context = navigationContext.current;
+            const { currentPath, component: currentComponent } = navigationContext.current;
             if (
                 destination.origin !== window.location.origin ||
-                destination.pathname === context.currentPath ||
-                context.component.startsWith('ai/') ||
+                destination.pathname === currentPath ||
+                currentComponent.startsWith('ai/') ||
                 destination.pathname === '/ai' ||
                 destination.pathname.startsWith('/ai/')
             ) {

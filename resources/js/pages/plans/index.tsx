@@ -525,8 +525,7 @@ export default function PlansIndex({
                                                         className="text-xs leading-6 text-muted-foreground"
                                                     >
                                                         اشتراک اکنون قطع نمی‌شود.
-                                                        دسترسی شما تا پایان دوره
-                                                        فعلی (
+                                                        دسترسی شما تا پایان دوره فعلی (
                                                         {formatHistoryDate(
                                                             currentSubscription.endsAt,
                                                         )}
