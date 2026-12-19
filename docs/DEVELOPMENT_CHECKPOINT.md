@@ -1313,3 +1313,15 @@
 - Exact commit workflows at initial inspection: tests `50426607581`, MySQL operations `50426607542`, security audit `50426607649` were pending. No passing CI result is claimed yet; the user must pull the next commit before the local retry.
 - Next: collect exact-commit CI results, then the user fast-forwards `development` and retries `php artisan lenya:seed-business-cohort --reset`. Expected behavior is that Tenant 10 remains intact while only the legacy review account's membership is retired. If another active non-cohort member is found inside one of the ten review-owned workspaces, the command still aborts and preserves everything.
 - The assistant did not access or modify the user's WAMP database. Keep work on `development`; leave `main` untouched; no merge.
+
+## Shared server upload storage quota — 2026-12-18
+
+- Implementation commit: `af124380c4b0f1f1862ef6124c0ce57e9bd73683` on `development`; latest branch HEAD after the repository frontend formatter: `dde0fa7812fa49c6d95d8efb24777dda85ec941a`.
+- Added a configurable shared server-wide quota with a default of 200 MiB (`209715200` bytes). Persisted private Project documents and Growth media share the same capacity; this is not a per-file or per-Tenant quota.
+- Added a singleton lock row and `ServerUploadQuota`. Project uploads, Growth uploads, Growth media deletion and scheduled media pruning acquire the same row lock inside a database transaction. Usage is summed from persisted `size_bytes` metadata while the lock is held, serializing concurrent mutations.
+- The existing per-file caps remain: Project documents 20 MiB and Growth media 10 MiB. Existing MIME/type restrictions and private local-disk behavior remain in place. The Growth media library now displays used, available and total server storage.
+- Added `ServerUploadQuotaTest` to verify combined Project+Growth accounting and rejection beyond remaining capacity; added a Growth endpoint test confirming rejection occurs before file or audit-record persistence.
+- Code files: `app/Services/Storage/ServerUploadQuota.php`, `config/upload.php`, `database/migrations/2026_12_18_235500_create_server_upload_quota_locks_table.php`, ProjectAccountingService, GrowthMediaController, PruneGrowthMediaAssets, `ServerUploadQuotaTest`, GrowthMediaLibraryTest and `resources/js/pages/admin/growth/media/index.tsx`.
+- Exact-head CI for code commit `af12438...`: Growth backend tests and Growth dependency security audit passed. Main SQLite PHPUnit suite was still running. Growth TypeScript and MySQL Growth migrations/tests were still running. The initial operations-MySQL and dependency-audit workflows were cancelled when the frontend formatter produced `dde0fa7...`; the formatter workflow succeeded. These outcomes do not constitute a complete green run for the current HEAD.
+- Next: trigger/collect exact-head CI on `dde0fa7...`, fix any real failure and rerun. Then continue the remaining Flame dashboard/domain-read gaps. No local PHP/PHPUnit run is claimed.
+- Branch safety: development only; `main` remains `0339f608ea3055254128e7008210a1311838a14d` and was not changed. No merge or PR operation was performed.
