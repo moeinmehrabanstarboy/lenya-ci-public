@@ -9,6 +9,7 @@ return new class extends Migration
 {
     public function up(): void
     {
+        $platformVersion = (string) config('industry-packs.platform_version', '1.0.0');
         $registry = new IndustryPackRegistry();
 
         DB::table('workspaces')
