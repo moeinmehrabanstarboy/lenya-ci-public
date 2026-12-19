@@ -28,6 +28,7 @@ use App\Ai\Actions\Providers\WorkspaceInvitationSummaryReadToolProvider;
 use App\Ai\Actions\Providers\WorkspaceKnowledgeSearchToolProvider;
 use App\Ai\Actions\Providers\WorkspaceKnowledgeSourcesReadToolProvider;
 use App\Ai\Actions\Providers\WorkspaceLedgerReadToolProvider;
+use App\Ai\Actions\Providers\WorkspaceMemoryActionToolProvider;
 use App\Ai\Actions\Providers\WorkspaceOwnershipTransferSummaryReadToolProvider;
 use App\Ai\Actions\Providers\WorkspaceSettingsReadToolProvider;
 use App\Ai\Actions\Providers\WorkspaceSmsStatusReadToolProvider;
@@ -83,6 +84,7 @@ final class ActionsServiceProvider extends ServiceProvider
         $this->app->singleton(WorkspaceApiTokenStatusReadToolProvider::class);
         $this->app->singleton(WorkspaceSettingsReadToolProvider::class);
         $this->app->singleton(WorkspaceKnowledgeSourcesReadToolProvider::class);
+        $this->app->singleton(WorkspaceMemoryActionToolProvider::class);
         $this->app->singleton(WorkspaceKnowledgeSearchToolProvider::class);
         $this->app->singleton(PersonalMemoryActionToolProvider::class);
         $this->app->singleton(PersonalMemorySearchToolProvider::class);
@@ -94,7 +96,7 @@ final class ActionsServiceProvider extends ServiceProvider
         // Navigation is a core assistant capability; register it before optional business tools
         // so bounded model tool catalogs do not silently omit safe page navigation.
         $this->app->tag(
-            [NavigationToolProvider::class, WorkspaceKnowledgeSourcesReadToolProvider::class, WorkspaceKnowledgeSearchToolProvider::class, PersonalMemoryActionToolProvider::class, PersonalMemorySearchToolProvider::class],
+            [NavigationToolProvider::class, WorkspaceKnowledgeSourcesReadToolProvider::class, WorkspaceKnowledgeSearchToolProvider::class, PersonalMemoryActionToolProvider::class, WorkspaceMemoryActionToolProvider::class, PersonalMemorySearchToolProvider::class],
             ToolRegistry::PROVIDER_TAG,
         );
         $this->app->tag(
