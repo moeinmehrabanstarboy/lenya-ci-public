@@ -6222,3 +6222,17 @@ All validation below ran against feature HEAD `41df52134434a293a272a589d7be479c1
 - Protected refs are unchanged: `development` `da090896ae49c07d472dd3ad81214db5a6338152`; `main` `0339f608ea3055254128e7008210a1311838a14d`. Branch comparison remains diverged at 1,510 ahead / 1,060 behind development. PR #166 is OPEN / Draft / unmerged. Do not merge or rebase.
 - Windows/WAMP local acceptance and live Qwen/Piper/Faster-Whisper acceptance remain unverified.
 - Next: inspect the exact-head test, MySQL and security runs; address any failure on this feature branch and record the actual results before proceeding to content replacement or additional page capabilities.
+
+
+## Flame PromptComposer syntax correction — 2026-12-19
+
+- Latest code/test commit: `86159f8b11b9f833ef622e1809cc0e02d7b9a362` on `feature/flame-full-application-intelligence`.
+- The first exact-head SQLite run for the preceding code/test commit `8edd0fb0cd2cd551de88f656dc99d3e9e0c136e9` failed because the newly inserted PromptComposer system-prompt string was missing a comma before the next array element. The CI log showed PHP ParseError in `app/Ai/Core/Orchestration/PromptComposer.php:19`; the downstream route/test errors were cascade effects of that parse failure. The run reported 1,467 tests / 13,694 assertions / 4 errors / 25 failures / 13 skipped, so this run is not green.
+- Corrective commit `86159f8b11b9f833ef622e1809cc0e02d7b9a362` adds the missing comma between the two adjacent prompt strings. No other code was changed in this correction.
+- Exact-head workflows for `86159f8b11b9f833ef622e1809cc0e02d7b9a362` at last poll: tests `50550796197` **queued/in progress** (quality job installing PHP dependencies; full suite not yet started), MySQL 8.4 `50550796192` **pending** (job list not yet returned), AI browser/API `50550796209` **in progress** (dependency/bootstrap stage), security audit `50550796185` **in progress**. Do not mark the branch green until all required jobs complete successfully.
+- The earlier security audit `50550527704` for `8edd0fb0...` was successful. The e9 MySQL run `50550527710` was still in progress at the last poll and is superseded by the corrected run; do not use it as final validation.
+- Knowledge-source plain-text ingestion remains manager-only, active Workspace-scoped, explicitly confirmed and separately approval-gated; 2,400-character / 9,600-byte bound respects the common schema validator limits; action arguments and stored source remain encrypted; preview and chat response exclude content.
+- Current provider inventory remains 233 unique keys / 37 providers (96 read, 135 approval-gated business writes, one form-draft, one navigation helper); this is not full CRUD parity across all 131 page modules.
+- Protected refs remained unchanged at last verification: `development` `da090896ae49c07d472dd3ad81214db5a6338152`; `main` `0339f608ea3055254128e7008210a1311838a14d`. PR #166 remains OPEN / Draft / unmerged. Branch divergence: 1,510 ahead / 1,060 behind development. Do not merge or rebase.
+- Windows/WAMP local acceptance and live Qwen/Piper/Faster-Whisper acceptance remain unverified.
+- Next: verify every exact-head job for `86159f8b11b9f833ef622e1809cc0e02d7b9a362`; fix any actual failures on the feature branch; once green, continue the bounded read-only knowledge retrieval guidance and remaining audited page gaps.

@@ -2528,3 +2528,13 @@ Each action uses strict input schemas, requires expected revision and reason, pr
 - Inventory: 233 keys / 37 providers (96 reads, 135 approval-gated writes, 1 draft helper, 1 navigation helper). The 131-page inventory is not full CRUD parity.
 - development `da090896ae49c07d472dd3ad81214db5a6338152` and main `0339f608ea3055254128e7008210a1311838a14d` remain untouched; PR #166 open/draft/unmerged; branch divergence 1,510 ahead / 1,060 behind. No merge or rebase.
 - WAMP and live voice/model acceptance remain pending. Next: verify this exact commit's CI and resolve failures, then continue remaining audited gaps.
+
+
+## Flame PromptComposer syntax fix handoff — 2026-12-19
+
+- Current code/test commit: `86159f8b11b9f833ef622e1809cc0e02d7b9a362`.
+- Previous exact-head test commit `8edd0fb0...` failed because PromptComposer had a missing comma between adjacent system-prompt array strings; CI reported PHP ParseError at line 19 with cascading test failures. Do not represent that run as green.
+- `86159f8b11b9f833ef622e1809cc0e02d7b9a362` adds the missing comma. Its exact-head CI was queued/in progress at last poll: tests `50550796197`; MySQL `50550796192`; browser/API `50550796209`; security `50550796185`. Wait for these exact runs before marking success.
+- Text ingest implementation stays manager-only, approval-gated, encrypted, preview-content-free, capped at 2,400 chars / 9,600 bytes. Inventory 233 keys /37 providers, not full CRUD parity.
+- development `da090896ae49c07d472dd3ad81214db5a6338152` and main `0339f608ea3055254128e7008210a1311838a14d` unchanged. PR #166 open/draft/unmerged. Divergence 1,510 ahead /1,060 behind. No merge/rebase.
+- WAMP and live voice/model acceptance pending. Next: verify exact-head CI then continue knowledge read guidance/page gaps.
