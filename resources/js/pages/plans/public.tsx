@@ -41,14 +41,18 @@ function formatStorageQuota(bytes: number | null, code: string): string {
     if (code === 'enterprise') return 'توافقی';
     if (bytes === null) return 'پیکربندی‌نشده';
     if (bytes >= 1024 * 1024 * 1024) {
-        return new Intl.NumberFormat('fa-IR', { maximumFractionDigits: 1 }).format(
-            bytes / (1024 * 1024 * 1024),
-        ) + ' گیگابایت';
+        return (
+            new Intl.NumberFormat('fa-IR', { maximumFractionDigits: 1 }).format(
+                bytes / (1024 * 1024 * 1024),
+            ) + ' گیگابایت'
+        );
     }
 
-    return new Intl.NumberFormat('fa-IR').format(
-        Math.round(bytes / (1024 * 1024)),
-    ) + ' مگابایت';
+    return (
+        new Intl.NumberFormat('fa-IR').format(
+            Math.round(bytes / (1024 * 1024)),
+        ) + ' مگابایت'
+    );
 }
 
 function formatPrice(amount: number | null, currency: string): string {
@@ -191,7 +195,8 @@ export default function PublicPlans({
         },
         {
             label: 'فضای ذخیره‌سازی مشترک حساب',
-            value: (plan) => formatStorageQuota(plan.storageLimitBytes, plan.code),
+            value: (plan) =>
+                formatStorageQuota(plan.storageLimitBytes, plan.code),
         },
         {
             label: 'تمام نقش‌ها و سطوح دسترسی',
@@ -725,7 +730,8 @@ export default function PublicPlans({
                                                         </li>
                                                         <li className="flex gap-2">
                                                             <Check className="mt-1 size-4 shrink-0 text-emerald-600" />
-                                                            ۲۰۰ مگابایت فضای ذخیره‌سازی فایل
+                                                            ۲۰۰ مگابایت فضای
+                                                            ذخیره‌سازی فایل
                                                         </li>
                                                         <li className="flex gap-2">
                                                             <Check className="mt-1 size-4 shrink-0 text-emerald-600" />
@@ -757,7 +763,11 @@ export default function PublicPlans({
                                                         </li>
                                                         <li className="flex gap-2">
                                                             <Check className="mt-1 size-4 shrink-0 text-primary" />
-                                                            {formatStorageQuota(plan.storageLimitBytes, plan.code)} فضای ذخیره‌سازی و
+                                                            {formatStorageQuota(
+                                                                plan.storageLimitBytes,
+                                                                plan.code,
+                                                            )}{' '}
+                                                            فضای ذخیره‌سازی و
                                                             خدمات توافقی
                                                         </li>
                                                         <li className="flex gap-2">
@@ -793,7 +803,11 @@ export default function PublicPlans({
                                                         </li>
                                                         <li className="flex gap-2">
                                                             <Check className="mt-1 size-4 shrink-0 text-primary" />
-                                                            {formatStorageQuota(plan.storageLimitBytes, plan.code)} فضای ذخیره‌سازی فایل
+                                                            {formatStorageQuota(
+                                                                plan.storageLimitBytes,
+                                                                plan.code,
+                                                            )}{' '}
+                                                            فضای ذخیره‌سازی فایل
                                                         </li>
                                                         <li className="flex gap-2">
                                                             <Check className="mt-1 size-4 shrink-0 text-primary" />

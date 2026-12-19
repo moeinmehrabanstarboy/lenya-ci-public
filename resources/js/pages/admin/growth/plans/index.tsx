@@ -43,14 +43,18 @@ type Props = {
 
 function formatAdminStorage(bytes: number): string {
     if (bytes >= 1024 * 1024 * 1024) {
-        return new Intl.NumberFormat('fa-IR', { maximumFractionDigits: 1 }).format(
-            bytes / (1024 * 1024 * 1024),
-        ) + ' گیگابایت';
+        return (
+            new Intl.NumberFormat('fa-IR', { maximumFractionDigits: 1 }).format(
+                bytes / (1024 * 1024 * 1024),
+            ) + ' گیگابایت'
+        );
     }
 
-    return new Intl.NumberFormat('fa-IR', { maximumFractionDigits: 0 }).format(
-        bytes / (1024 * 1024),
-    ) + ' مگابایت';
+    return (
+        new Intl.NumberFormat('fa-IR', { maximumFractionDigits: 0 }).format(
+            bytes / (1024 * 1024),
+        ) + ' مگابایت'
+    );
 }
 
 function PlanQuotaCard({
@@ -103,7 +107,12 @@ function PlanQuotaCard({
 
     function submitStorage(event: FormEvent<HTMLFormElement>) {
         event.preventDefault();
-        if (plan.code !== 'enterprise' || plan.storageQuotaLocked || storageForm.processing) return;
+        if (
+            plan.code !== 'enterprise' ||
+            plan.storageQuotaLocked ||
+            storageForm.processing
+        )
+            return;
 
         storageForm.patch('/admin/growth/plans/' + plan.id + '/storage', {
             preserveScroll: true,
@@ -205,7 +214,8 @@ function PlanQuotaCard({
                             className="h-11 rounded-lg border bg-background px-3 tabular-nums disabled:opacity-60"
                         />
                         <span className="text-xs font-normal text-muted-foreground">
-                            تعداد اعضای مجاز در هر فضای کاری؛ مالک نیز در این ظرفیت محاسبه می‌شود
+                            تعداد اعضای مجاز در هر فضای کاری؛ مالک نیز در این
+                            ظرفیت محاسبه می‌شود
                         </span>
                         {form.errors.workspace_members_limit && (
                             <span className="text-xs text-destructive">
@@ -314,9 +324,13 @@ function PlanQuotaCard({
                 >
                     <div className="flex flex-wrap items-start justify-between gap-3">
                         <div>
-                            <h3 className="text-base font-black">ظرفیت ذخیره‌سازی سازمانی</h3>
+                            <h3 className="text-base font-black">
+                                ظرفیت ذخیره‌سازی سازمانی
+                            </h3>
                             <p className="mt-1 text-xs leading-6 text-muted-foreground">
-                                سهمیه کل فایل‌های حساب سازمانی بر حسب مگابایت؛ تا زمان تخصیص اولیه، بارگذاری فایل برای این پلن بسته می‌ماند.
+                                سهمیه کل فایل‌های حساب سازمانی بر حسب مگابایت؛ تا
+                                زمان تخصیص اولیه، بارگذاری فایل برای این پلن
+                                بسته می‌ماند.
                             </p>
                         </div>
                         <span className="rounded-full border px-3 py-1 text-xs">
@@ -336,7 +350,12 @@ function PlanQuotaCard({
                             placeholder="مثلاً 5120 برای ۵ گیگابایت"
                             value={storageForm.data.storage_quota_mb}
                             disabled={plan.storageQuotaLocked}
-                            onChange={(event) => storageForm.setData('storage_quota_mb', event.target.value)}
+                            onChange={(event) =>
+                                storageForm.setData(
+                                    'storage_quota_mb',
+                                    event.target.value,
+                                )
+                            }
                             className="h-11 rounded-lg border bg-background px-3 tabular-nums disabled:opacity-60"
                         />
                         {storageForm.errors.storage_quota_mb && (
@@ -347,21 +366,31 @@ function PlanQuotaCard({
                     </label>
 
                     {plan.storageQuotaLocked && (
-                        <p className="rounded-lg border border-amber-500/30 bg-amber-500/5 p-3 text-xs leading-6 text-amber-800 dark:text-amber-200" role="status">
-                            این ظرفیت به اشتراک فعال یا پرداخت در جریان متصل است و برای حفظ قرارداد قابل تغییر نیست.
+                        <p
+                            className="rounded-lg border border-amber-500/30 bg-amber-500/5 p-3 text-xs leading-6 text-amber-800 dark:text-amber-200"
+                            role="status"
+                        >
+                            این ظرفیت به اشتراک فعال یا پرداخت در جریان متصل است
+                            و برای حفظ قرارداد قابل تغییر نیست.
                         </p>
                     )}
 
                     <footer className="flex flex-wrap items-center justify-between gap-3 border-t pt-4">
                         <p className="text-xs leading-6 text-muted-foreground">
-                            ظرفیت به‌صورت مشترک میان فضای شخصی و تمام فضاهای کاری حساب مصرف می‌شود.
+                            ظرفیت به‌صورت مشترک میان فضای شخصی و تمام فضاهای کاری
+                            حساب مصرف می‌شود.
                         </p>
                         <button
                             type="submit"
-                            disabled={plan.storageQuotaLocked || storageForm.processing}
+                            disabled={
+                                plan.storageQuotaLocked ||
+                                storageForm.processing
+                            }
                             className="rounded-lg bg-primary px-5 py-2.5 text-sm font-bold text-primary-foreground disabled:cursor-not-allowed disabled:opacity-50"
                         >
-                            {storageForm.processing ? 'در حال ذخیره…' : 'ذخیره ظرفیت سازمانی'}
+                            {storageForm.processing
+                                ? 'در حال ذخیره…'
+                                : 'ذخیره ظرفیت سازمانی'}
                         </button>
                     </footer>
                 </form>
@@ -373,14 +402,19 @@ function PlanQuotaCard({
             >
                 <div className="flex flex-wrap items-start justify-between gap-3">
                     <div>
-                        <h3 className="text-base font-black">قیمت‌گذاری و انتشار</h3>
+                        <h3 className="text-base font-black">
+                            قیمت‌گذاری و انتشار
+                        </h3>
                         <p className="mt-1 text-xs leading-6 text-muted-foreground">
-                            مبلغ‌ها را فقط پس از تصویب تجاری ثبت کنید. شناسه‌های Stripe از داشبورد پذیرنده
-                            خوانده می‌شوند؛ این فرم هیچ درگاه یا پرداخت زنده‌ای را فعال نمی‌کند.
+                            مبلغ‌ها را فقط پس از تصویب تجاری ثبت کنید. شناسه‌های
+                            Stripe از داشبورد پذیرنده خوانده می‌شوند؛ این فرم هیچ
+                            درگاه یا پرداخت زنده‌ای را فعال نمی‌کند.
                         </p>
                     </div>
                     <span className="rounded-full border px-3 py-1 text-xs">
-                        {commercialForm.data.is_published ? 'نمایش در کاتالوگ' : 'پیش‌نویس'}
+                        {commercialForm.data.is_published
+                            ? 'نمایش در کاتالوگ'
+                            : 'پیش‌نویس'}
                     </span>
                 </div>
 
@@ -394,11 +428,18 @@ function PlanQuotaCard({
                             inputMode="numeric"
                             value={commercialForm.data.monthly_price_amount}
                             disabled={plan.isProtected}
-                            onChange={(event) => commercialForm.setData('monthly_price_amount', event.target.value)}
+                            onChange={(event) =>
+                                commercialForm.setData(
+                                    'monthly_price_amount',
+                                    event.target.value,
+                                )
+                            }
                             className="h-11 rounded-lg border bg-background px-3 tabular-nums disabled:opacity-60"
                         />
                         {commercialForm.errors.monthly_price_amount && (
-                            <span className="text-xs text-destructive">{commercialForm.errors.monthly_price_amount}</span>
+                            <span className="text-xs text-destructive">
+                                {commercialForm.errors.monthly_price_amount}
+                            </span>
                         )}
                     </label>
                     <label className="grid gap-2 text-sm font-medium">
@@ -410,11 +451,18 @@ function PlanQuotaCard({
                             inputMode="numeric"
                             value={commercialForm.data.yearly_price_amount}
                             disabled={plan.isProtected}
-                            onChange={(event) => commercialForm.setData('yearly_price_amount', event.target.value)}
+                            onChange={(event) =>
+                                commercialForm.setData(
+                                    'yearly_price_amount',
+                                    event.target.value,
+                                )
+                            }
                             className="h-11 rounded-lg border bg-background px-3 tabular-nums disabled:opacity-60"
                         />
                         {commercialForm.errors.yearly_price_amount && (
-                            <span className="text-xs text-destructive">{commercialForm.errors.yearly_price_amount}</span>
+                            <span className="text-xs text-destructive">
+                                {commercialForm.errors.yearly_price_amount}
+                            </span>
                         )}
                     </label>
                     <label className="grid gap-2 text-sm font-medium">
@@ -426,11 +474,18 @@ function PlanQuotaCard({
                             autoCapitalize="characters"
                             value={commercialForm.data.price_currency}
                             disabled={plan.isProtected}
-                            onChange={(event) => commercialForm.setData('price_currency', event.target.value.toUpperCase())}
+                            onChange={(event) =>
+                                commercialForm.setData(
+                                    'price_currency',
+                                    event.target.value.toUpperCase(),
+                                )
+                            }
                             className="h-11 rounded-lg border bg-background px-3 uppercase disabled:opacity-60"
                         />
                         {commercialForm.errors.price_currency && (
-                            <span className="text-xs text-destructive">{commercialForm.errors.price_currency}</span>
+                            <span className="text-xs text-destructive">
+                                {commercialForm.errors.price_currency}
+                            </span>
                         )}
                     </label>
                 </div>
@@ -444,11 +499,18 @@ function PlanQuotaCard({
                             placeholder="price_..."
                             value={commercialForm.data.stripe_monthly_price_id}
                             disabled={plan.isProtected}
-                            onChange={(event) => commercialForm.setData('stripe_monthly_price_id', event.target.value.trim())}
+                            onChange={(event) =>
+                                commercialForm.setData(
+                                    'stripe_monthly_price_id',
+                                    event.target.value.trim(),
+                                )
+                            }
                             className="h-11 rounded-lg border bg-background px-3 font-mono text-xs disabled:opacity-60"
                         />
                         {commercialForm.errors.stripe_monthly_price_id && (
-                            <span className="text-xs text-destructive">{commercialForm.errors.stripe_monthly_price_id}</span>
+                            <span className="text-xs text-destructive">
+                                {commercialForm.errors.stripe_monthly_price_id}
+                            </span>
                         )}
                     </label>
                     <label className="grid gap-2 text-sm font-medium">
@@ -459,23 +521,37 @@ function PlanQuotaCard({
                             placeholder="price_..."
                             value={commercialForm.data.stripe_yearly_price_id}
                             disabled={plan.isProtected}
-                            onChange={(event) => commercialForm.setData('stripe_yearly_price_id', event.target.value.trim())}
+                            onChange={(event) =>
+                                commercialForm.setData(
+                                    'stripe_yearly_price_id',
+                                    event.target.value.trim(),
+                                )
+                            }
                             className="h-11 rounded-lg border bg-background px-3 font-mono text-xs disabled:opacity-60"
                         />
                         {commercialForm.errors.stripe_yearly_price_id && (
-                            <span className="text-xs text-destructive">{commercialForm.errors.stripe_yearly_price_id}</span>
+                            <span className="text-xs text-destructive">
+                                {commercialForm.errors.stripe_yearly_price_id}
+                            </span>
                         )}
                     </label>
                 </div>
 
                 <fieldset className="grid gap-3 rounded-xl border p-4 text-sm sm:grid-cols-3">
-                    <legend className="px-1 text-xs font-bold text-muted-foreground">وضعیت پلن</legend>
+                    <legend className="px-1 text-xs font-bold text-muted-foreground">
+                        وضعیت پلن
+                    </legend>
                     <label className="flex items-center gap-2">
                         <input
                             type="checkbox"
                             checked={commercialForm.data.tax_inclusive}
                             disabled={plan.isProtected}
-                            onChange={(event) => commercialForm.setData('tax_inclusive', event.target.checked)}
+                            onChange={(event) =>
+                                commercialForm.setData(
+                                    'tax_inclusive',
+                                    event.target.checked,
+                                )
+                            }
                         />
                         قیمت شامل مالیات است
                     </label>
@@ -483,7 +559,12 @@ function PlanQuotaCard({
                         <input
                             type="checkbox"
                             checked={commercialForm.data.is_active}
-                            onChange={(event) => commercialForm.setData('is_active', event.target.checked)}
+                            onChange={(event) =>
+                                commercialForm.setData(
+                                    'is_active',
+                                    event.target.checked,
+                                )
+                            }
                         />
                         فعال برای انتخاب جدید
                     </label>
@@ -491,34 +572,58 @@ function PlanQuotaCard({
                         <input
                             type="checkbox"
                             checked={commercialForm.data.is_published}
-                            onChange={(event) => commercialForm.setData('is_published', event.target.checked)}
+                            onChange={(event) =>
+                                commercialForm.setData(
+                                    'is_published',
+                                    event.target.checked,
+                                )
+                            }
                         />
                         انتشار در صفحه پلن‌ها
                     </label>
                 </fieldset>
 
-                {(commercialForm.errors as Record<string, string | undefined>).commercial && (
+                {(commercialForm.errors as Record<string, string | undefined>)
+                    .commercial && (
                     <p className="rounded-lg border border-destructive/30 p-3 text-sm text-destructive">
-                        {(commercialForm.errors as Record<string, string | undefined>).commercial}
+                        {
+                            (
+                                commercialForm.errors as Record<
+                                    string,
+                                    string | undefined
+                                >
+                            ).commercial
+                        }
                     </p>
                 )}
-                {(commercialForm.errors as Record<string, string | undefined>).is_published && (
+                {(commercialForm.errors as Record<string, string | undefined>)
+                    .is_published && (
                     <p className="rounded-lg border border-destructive/30 p-3 text-sm text-destructive">
-                        {(commercialForm.errors as Record<string, string | undefined>).is_published}
+                        {
+                            (
+                                commercialForm.errors as Record<
+                                    string,
+                                    string | undefined
+                                >
+                            ).is_published
+                        }
                     </p>
                 )}
 
                 <footer className="flex flex-wrap items-center justify-between gap-3 border-t pt-4">
                     <p className="text-xs leading-6 text-muted-foreground">
-                        واحد IRR ریال است؛ قیمت سایر ارزها در کوچک‌ترین واحد همان ارز ذخیره می‌شود.
-                        انتشار به‌تنهایی به‌معنای فعال بودن پرداخت نیست.
+                        واحد IRR ریال است؛ قیمت سایر ارزها در کوچک‌ترین واحد همان
+                        ارز ذخیره می‌شود. انتشار به‌تنهایی به‌معنای فعال بودن
+                        پرداخت نیست.
                     </p>
                     <button
                         type="submit"
                         disabled={commercialForm.processing}
                         className="rounded-lg bg-primary px-5 py-2.5 text-sm font-bold text-primary-foreground disabled:cursor-not-allowed disabled:opacity-50"
                     >
-                        {commercialForm.processing ? 'در حال ذخیره…' : 'ذخیره قیمت و وضعیت انتشار'}
+                        {commercialForm.processing
+                            ? 'در حال ذخیره…'
+                            : 'ذخیره قیمت و وضعیت انتشار'}
                     </button>
                 </footer>
             </form>
@@ -526,7 +631,11 @@ function PlanQuotaCard({
     );
 }
 
-function EnterpriseTenantStorageCard({ tenant }: { tenant: EnterpriseTenantStorage }) {
+function EnterpriseTenantStorageCard({
+    tenant,
+}: {
+    tenant: EnterpriseTenantStorage;
+}) {
     const form = useForm({
         storage_quota_mb:
             tenant.storageLimitBytes === null
@@ -538,14 +647,23 @@ function EnterpriseTenantStorageCard({ tenant }: { tenant: EnterpriseTenantStora
         event.preventDefault();
         if (tenant.storageQuotaLocked || form.processing) return;
 
-        form.patch('/admin/growth/plans/tenants/' + tenant.tenantId + '/storage', {
-            preserveScroll: true,
-        });
+        form.patch(
+            '/admin/growth/plans/tenants/' + tenant.tenantId + '/storage',
+            {
+                preserveScroll: true,
+            },
+        );
     }
 
-    const usagePercent = tenant.storageLimitBytes !== null && tenant.storageLimitBytes > 0
-        ? Math.min(100, Math.ceil((tenant.usedBytes / tenant.storageLimitBytes) * 100))
-        : 0;
+    const usagePercent =
+        tenant.storageLimitBytes !== null && tenant.storageLimitBytes > 0
+            ? Math.min(
+                  100,
+                  Math.ceil(
+                      (tenant.usedBytes / tenant.storageLimitBytes) * 100,
+                  ),
+              )
+            : 0;
 
     return (
         <article className="space-y-4 rounded-2xl border bg-card p-5 shadow-sm">
@@ -558,7 +676,9 @@ function EnterpriseTenantStorageCard({ tenant }: { tenant: EnterpriseTenantStora
                     </p>
                 </div>
                 <span className="rounded-full border px-3 py-1 text-xs">
-                    {tenant.hasCustomQuota ? 'سهمیه اختصاصی قرارداد' : 'استفاده از ظرفیت پیش‌فرض سازمانی'}
+                    {tenant.hasCustomQuota
+                        ? 'سهمیه اختصاصی قرارداد'
+                        : 'استفاده از ظرفیت پیش‌فرض سازمانی'}
                 </span>
             </header>
 
@@ -571,7 +691,8 @@ function EnterpriseTenantStorageCard({ tenant }: { tenant: EnterpriseTenantStora
                         ? 'ظرفیت هنوز تخصیص نیافته'
                         : tenant.remainingBytes === 0
                           ? 'فضای باقی‌مانده: صفر'
-                          : formatAdminStorage(tenant.remainingBytes ?? 0) + ' باقی‌مانده'}
+                          : formatAdminStorage(tenant.remainingBytes ?? 0) +
+                            ' باقی‌مانده'}
                 </p>
             </div>
 
@@ -584,11 +705,17 @@ function EnterpriseTenantStorageCard({ tenant }: { tenant: EnterpriseTenantStora
                     aria-valuemax={100}
                     aria-valuenow={usagePercent}
                 >
-                    <div className="h-full rounded-full bg-primary" style={{ width: usagePercent + '%' }} />
+                    <div
+                        className="h-full rounded-full bg-primary"
+                        style={{ width: usagePercent + '%' }}
+                    />
                 </div>
             )}
 
-            <form onSubmit={submit} className="grid gap-3 sm:grid-cols-[minmax(0,1fr)_auto] sm:items-end">
+            <form
+                onSubmit={submit}
+                className="grid gap-3 sm:grid-cols-[minmax(0,1fr)_auto] sm:items-end"
+            >
                 <label className="grid gap-2 text-sm font-medium">
                     سهمیه قراردادی این حساب (مگابایت)
                     <input
@@ -600,11 +727,15 @@ function EnterpriseTenantStorageCard({ tenant }: { tenant: EnterpriseTenantStora
                         placeholder="مثلاً 5120 برای ۵ گیگابایت"
                         value={form.data.storage_quota_mb}
                         disabled={tenant.storageQuotaLocked}
-                        onChange={(event) => form.setData('storage_quota_mb', event.target.value)}
+                        onChange={(event) =>
+                            form.setData('storage_quota_mb', event.target.value)
+                        }
                         className="h-11 rounded-lg border bg-background px-3 tabular-nums disabled:opacity-60"
                     />
                     {form.errors.storage_quota_mb && (
-                        <span className="text-xs text-destructive">{form.errors.storage_quota_mb}</span>
+                        <span className="text-xs text-destructive">
+                            {form.errors.storage_quota_mb}
+                        </span>
                     )}
                 </label>
                 <button
@@ -617,15 +748,23 @@ function EnterpriseTenantStorageCard({ tenant }: { tenant: EnterpriseTenantStora
             </form>
 
             {tenant.storageQuotaLocked && (
-                <p className="rounded-lg border border-amber-500/30 bg-amber-500/5 p-3 text-xs leading-6 text-amber-800 dark:text-amber-200" role="status">
-                    سهمیه اختصاصی به قرارداد فعال متصل است و برای حفظ مفاد قرارداد قابل تغییر نیست.
+                <p
+                    className="rounded-lg border border-amber-500/30 bg-amber-500/5 p-3 text-xs leading-6 text-amber-800 dark:text-amber-200"
+                    role="status"
+                >
+                    سهمیه اختصاصی به قرارداد فعال متصل است و برای حفظ مفاد
+                    قرارداد قابل تغییر نیست.
                 </p>
             )}
         </article>
     );
 }
 
-export default function GrowthPlans({ plans, availableModules, enterpriseTenants }: Props) {
+export default function GrowthPlans({
+    plans,
+    availableModules,
+    enterpriseTenants,
+}: Props) {
     return (
         <>
             <Head title="مدیریت ظرفیت پلن‌ها | Lenya" />
@@ -674,21 +813,32 @@ export default function GrowthPlans({ plans, availableModules, enterpriseTenants
                     ))}
                 </section>
 
-                <section className="space-y-4" aria-label="سهمیه ذخیره‌سازی قراردادهای سازمانی">
+                <section
+                    className="space-y-4"
+                    aria-label="سهمیه ذخیره‌سازی قراردادهای سازمانی"
+                >
                     <div>
-                        <h2 className="text-xl font-black">ظرفیت ذخیره‌سازی قراردادهای سازمانی</h2>
+                        <h2 className="text-xl font-black">
+                            ظرفیت ذخیره‌سازی قراردادهای سازمانی
+                        </h2>
                         <p className="mt-1 text-sm leading-7 text-muted-foreground">
-                            هر حساب Enterprise می‌تواند سهمیه قراردادی مستقل داشته باشد. مقدار پیش‌فرض پلن فقط برای حساب‌هایی استفاده می‌شود که سهمیه اختصاصی ندارند.
+                            هر حساب Enterprise می‌تواند سهمیه قراردادی مستقل
+                            داشته باشد. مقدار پیش‌فرض پلن فقط برای حساب‌هایی
+                            استفاده می‌شود که سهمیه اختصاصی ندارند.
                         </p>
                     </div>
                     {enterpriseTenants.length === 0 ? (
                         <p className="rounded-xl border border-dashed p-5 text-sm text-muted-foreground">
-                            در حال حاضر حسابی با قرارداد سازمانی فعال وجود ندارد.
+                            در حال حاضر حسابی با قرارداد سازمانی فعال وجود
+                            ندارد.
                         </p>
                     ) : (
                         <div className="grid gap-4 xl:grid-cols-2">
                             {enterpriseTenants.map((tenant) => (
-                                <EnterpriseTenantStorageCard key={tenant.tenantId} tenant={tenant} />
+                                <EnterpriseTenantStorageCard
+                                    key={tenant.tenantId}
+                                    tenant={tenant}
+                                />
                             ))}
                         </div>
                     )}

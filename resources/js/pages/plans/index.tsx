@@ -115,14 +115,18 @@ type Props = {
 
 function formatStorageBytes(bytes: number): string {
     if (bytes >= 1024 * 1024 * 1024) {
-        return new Intl.NumberFormat('fa-IR', { maximumFractionDigits: 1 }).format(
-            bytes / (1024 * 1024 * 1024),
-        ) + ' گیگابایت';
+        return (
+            new Intl.NumberFormat('fa-IR', { maximumFractionDigits: 1 }).format(
+                bytes / (1024 * 1024 * 1024),
+            ) + ' گیگابایت'
+        );
     }
 
-    return new Intl.NumberFormat('fa-IR', { maximumFractionDigits: 0 }).format(
-        bytes / (1024 * 1024),
-    ) + ' مگابایت';
+    return (
+        new Intl.NumberFormat('fa-IR', { maximumFractionDigits: 0 }).format(
+            bytes / (1024 * 1024),
+        ) + ' مگابایت'
+    );
 }
 
 function formatPlanPrice(amount: number | null, currency: string): string {
@@ -663,7 +667,8 @@ export default function PlansIndex({
                         <CardHeader>
                             <CardTitle>فضای ذخیره‌سازی فایل‌ها</CardTitle>
                             <CardDescription>
-                                ظرفیت میان فضای شخصی و تمام فضاهای کاری این حساب مشترک است.
+                                ظرفیت میان فضای شخصی و تمام فضاهای کاری این حساب
+                                مشترک است.
                             </CardDescription>
                         </CardHeader>
                         <CardContent className="space-y-4">
@@ -672,15 +677,27 @@ export default function PlansIndex({
                                 <>
                                     <div className="flex items-end justify-between gap-3">
                                         <p className="text-2xl font-bold tabular-nums">
-                                            {formatStorageBytes(currentSubscription.storage.usedBytes)}
+                                            {formatStorageBytes(
+                                                currentSubscription.storage
+                                                    .usedBytes,
+                                            )}
                                             <span className="mr-1 text-sm font-normal text-muted-foreground">
-                                                از {formatStorageBytes(currentSubscription.storage.limitBytes)}
+                                                از{' '}
+                                                {formatStorageBytes(
+                                                    currentSubscription.storage
+                                                        .limitBytes,
+                                                )}
                                             </span>
                                         </p>
                                         <span className="text-xs text-muted-foreground">
-                                            {currentSubscription.storage.remainingBytes === 0
+                                            {currentSubscription.storage
+                                                .remainingBytes === 0
                                                 ? 'ظرفیت تکمیل شده'
-                                                : formatStorageBytes(currentSubscription.storage.remainingBytes ?? 0) + ' باقی‌مانده'}
+                                                : formatStorageBytes(
+                                                      currentSubscription
+                                                          .storage
+                                                          .remainingBytes ?? 0,
+                                                  ) + ' باقی‌مانده'}
                                         </span>
                                     </div>
                                     <div
@@ -689,22 +706,39 @@ export default function PlansIndex({
                                         aria-label="درصد مصرف فضای ذخیره‌سازی فایل‌های حساب"
                                         aria-valuemin={0}
                                         aria-valuemax={100}
-                                        aria-valuenow={currentSubscription.storage.percentUsed ?? 0}
+                                        aria-valuenow={
+                                            currentSubscription.storage
+                                                .percentUsed ?? 0
+                                        }
                                     >
                                         <div
                                             className="h-full rounded-full bg-primary transition-[width]"
-                                            style={{ width: (currentSubscription.storage.percentUsed ?? 0) + '%' }}
+                                            style={{
+                                                width:
+                                                    (currentSubscription.storage
+                                                        .percentUsed ?? 0) +
+                                                    '%',
+                                            }}
                                         />
                                     </div>
-                                    {currentSubscription.storage.usedBytes > currentSubscription.storage.limitBytes && (
-                                        <p className="rounded-lg border border-amber-500/30 bg-amber-500/5 p-3 text-xs leading-6 text-amber-800 dark:text-amber-200" role="status">
-                                            مصرف فعلی از سهمیه پلن بیشتر است. فایل‌های قبلی حذف نمی‌شوند؛ بارگذاری جدید تا آزادشدن فضا یا ارتقای پلن متوقف خواهد بود.
+                                    {currentSubscription.storage.usedBytes >
+                                        currentSubscription.storage
+                                            .limitBytes && (
+                                        <p
+                                            className="rounded-lg border border-amber-500/30 bg-amber-500/5 p-3 text-xs leading-6 text-amber-800 dark:text-amber-200"
+                                            role="status"
+                                        >
+                                            مصرف فعلی از سهمیه پلن بیشتر است.
+                                            فایل‌های قبلی حذف نمی‌شوند؛ بارگذاری
+                                            جدید تا آزادشدن فضا یا ارتقای پلن
+                                            متوقف خواهد بود.
                                         </p>
                                     )}
                                 </>
                             ) : (
                                 <p className="rounded-lg border border-dashed p-4 text-sm leading-7 text-muted-foreground">
-                                    {currentSubscription.storage.planCode === 'enterprise'
+                                    {currentSubscription.storage.planCode ===
+                                    'enterprise'
                                         ? 'ظرفیت ذخیره‌سازی سازمانی پس از تنظیم قرارداد توسط مدیر لنیا فعال می‌شود.'
                                         : 'برای مشاهده ظرفیت ذخیره‌سازی، ابتدا یک اشتراک فعال و دارای سهمیه انتخاب کنید.'}
                                 </p>
@@ -1141,14 +1175,19 @@ export default function PlansIndex({
                                                               )}
                                                     </span>
                                                 </div>
-                                                {plan.storageLimitBytes !== null && (
+                                                {plan.storageLimitBytes !==
+                                                    null && (
                                                     <div className="flex items-start gap-2">
                                                         <Check
                                                             aria-hidden="true"
                                                             className="mt-0.5 size-4 shrink-0 text-primary"
                                                         />
                                                         <span>
-                                                            {formatStorageBytes(plan.storageLimitBytes)} فضای ذخیره‌سازی مشترک فایل‌های حساب
+                                                            {formatStorageBytes(
+                                                                plan.storageLimitBytes,
+                                                            )}{' '}
+                                                            فضای ذخیره‌سازی مشترک
+                                                            فایل‌های حساب
                                                         </span>
                                                     </div>
                                                 )}
