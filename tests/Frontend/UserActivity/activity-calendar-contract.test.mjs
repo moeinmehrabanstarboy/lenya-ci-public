@@ -27,6 +27,9 @@ await test('activity graph renders five levels, Persian calendar labels and acce
         assert.match(css, new RegExp("data-level='" + level + "'"));
     }
     assert.match(component, /fa-IR-u-ca-persian/);
+    assert.match(component, /activityIntensityLabel/);
+    assert.match(controller, /limit\(100\)/);
+    assert.match(controller, /private, no-store/);
     assert.match(component, /en-u-ca-persian/);
     assert.match(component, /title=\{day\.inRange/);
     assert.match(component, /dir="ltr"/);

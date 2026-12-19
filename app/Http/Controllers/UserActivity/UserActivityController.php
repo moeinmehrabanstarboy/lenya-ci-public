@@ -31,7 +31,7 @@ final class UserActivityController extends Controller
                 'timezone' => $timezone,
                 'days' => [],
                 'summary' => $this->emptySummary(),
-            ]);
+            ])->header('Cache-Control', 'private, no-store');
         }
 
         $validated = $request->validate([
@@ -64,7 +64,7 @@ final class UserActivityController extends Controller
             'from' => $from->toDateString(),
             'to' => $to->toDateString(),
             ...$calendar->execute($user, $from, $to, $timezone),
-        ]);
+        ])->header('Cache-Control', 'private, no-store');
     }
 
     public function showDay(Request $request): JsonResponse
@@ -86,6 +86,7 @@ final class UserActivityController extends Controller
             ->where('activity_date', $validated['date'])
             ->orderBy('occurred_at')
             ->orderBy('id')
+            ->limit(100)
             ->get(['event_key', 'occurred_at'])
             ->map(static fn (object $event): array => [
                 'type' => (string) $event->event_key,
@@ -99,7 +100,7 @@ final class UserActivityController extends Controller
             'date' => $validated['date'],
             'timezone' => $timezone,
             'events' => $events,
-        ]);
+        ])->header('Cache-Control', 'private, no-store');
     }
 
     private function timezone(?string $timezone): string

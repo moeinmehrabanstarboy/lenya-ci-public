@@ -149,6 +149,10 @@ function calendarLevel(count: number, max: number): number {
     return Math.max(1, Math.min(4, Math.ceil((count / max) * 4)));
 }
 
+function activityIntensityLabel(level: number): string {
+    return ['بدون فعالیت', 'کم', 'متوسط', 'زیاد', 'بسیار زیاد'][level] ?? 'بدون فعالیت';
+}
+
 function buildWeeks(from: string, to: string, byDate: Map<string, ActivityDay>) {
     const start = shiftIsoDate(from, -weekdayRow(from));
     const end = shiftIsoDate(to, 6 - weekdayRow(to));
@@ -437,10 +441,10 @@ export default function UserActivityCalendar({ initialTimezone }: { initialTimez
                                                     disabled={!day.inRange || calendar?.setupRequired === true}
                                                     aria-pressed={selectedDate === day.date}
                                                     aria-label={day.inRange
-                                                        ? persianDateLabel(day.date, timezone) + '، ' + numberFormatter.format(day.count) + ' فعالیت، ' + (day.types.map((item) => eventLabel(item.key)).join('، ') || 'بدون فعالیت')
+                                                        ? persianDateLabel(day.date, timezone) + '، ' + numberFormatter.format(day.count) + ' فعالیت، شدت ' + activityIntensityLabel(day.level) + '، ' + (day.types.map((item) => eventLabel(item.key)).join('، ') || 'بدون فعالیت')
                                                         : 'خارج از بازه انتخاب‌شده'}
                                                     title={day.inRange
-                                                        ? persianDateLabel(day.date, timezone) + ' · ' + numberFormatter.format(day.count) + ' فعالیت · ' + (day.types.map((item) => eventLabel(item.key)).join('، ') || 'بدون فعالیت')
+                                                        ? persianDateLabel(day.date, timezone) + ' · ' + numberFormatter.format(day.count) + ' فعالیت · شدت ' + activityIntensityLabel(day.level) + ' · ' + (day.types.map((item) => eventLabel(item.key)).join('، ') || 'بدون فعالیت')
                                                         : undefined}
                                                     onClick={() => setSelectedDate(day.date)}
                                                 />
