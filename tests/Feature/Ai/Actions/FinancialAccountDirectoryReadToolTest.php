@@ -7,14 +7,17 @@ use App\Ai\Actions\ToolRegistry;
 use App\Models\AiConversation;
 use App\Models\Plan;
 use App\Models\User;
+use App\Models\WorkspaceRole;
 use App\Services\Financial\CreateFinancialAccount;
 use App\Services\Financial\CreateFinancialCategory;
 use App\Services\Financial\RecordFinancialTransaction;
 use App\Services\Tenancy\ProvisionPersonalTenant;
+use App\Services\Workspaces\CreateBranch;
 use App\Services\Workspaces\CreateBusinessWorkspace;
 use App\Support\Tenancy\CurrentTenant;
 use App\Support\Workspaces\CurrentWorkspace;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 use Tests\TestCase;
 
@@ -28,6 +31,138 @@ final class FinancialAccountDirectoryReadToolTest extends TestCase
         app()->instance(CurrentTenant::class, new CurrentTenant);
         app()->instance(CurrentWorkspace::class, new CurrentWorkspace);
         app()->register(ActionsServiceProvider::class);
+    }
+
+    public function test_financial_account_balances_are_limited_to_the_readers_assigned_branches(): void
+    {
+        $owner = User::factory()->create();
+        $tenant = app(ProvisionPersonalTenant::class)->execute($owner);
+        app(CurrentTenant::class)->set($tenant);
+        $tenant->subscription()->firstOrFail()->update([
+            'plan_id' => Plan::query()->where('code', 'growth')->value('id'),
+        ]);
+        $workspace = app(CreateBusinessWorkspace::class)->execute(
+            $owner,
+            ['name' => 'فضای کاری محدوده شعب حساب'],
+            ['name' => 'سازمان محدوده شعب حساب', 'business_type' => 'retail'],
+        );
+        app(CurrentWorkspace::class)->set($workspace);
+
+        $branchA = app(CreateBranch::class)->execute($workspace, $owner, [
+            'name' => 'شعبه مجاز حساب',
+            'status' => 'active',
+        ]);
+        $branchB = app(CreateBranch::class)->execute($workspace, $owner, [
+            'name' => 'شعبه غیرمجاز حساب',
+            'status' => 'active',
+        ]);
+
+        $accountA = app(CreateFinancialAccount::class)->execute($workspace, $owner, [
+            'name' => 'حساب شعبه مجاز',
+            'type' => 'bank',
+            'currency' => 'USD',
+            'branch_id' => $branchA->getKey(),
+        ]);
+        app(CreateFinancialAccount::class)->execute($workspace, $owner, [
+            'name' => 'حساب شعبه غیرمجاز',
+            'type' => 'bank',
+            'currency' => 'USD',
+            'branch_id' => $branchB->getKey(),
+        ]);
+        app(CreateFinancialAccount::class)->execute($workspace, $owner, [
+            'name' => 'حساب سراسری مدیر',
+            'type' => 'cash',
+            'currency' => 'USD',
+        ]);
+
+        $category = app(CreateFinancialCategory::class)->execute($workspace, $owner, 'income', 'درآمد شعبه');
+        app(RecordFinancialTransaction::class)->execute($workspace, $owner, [
+            'type' => 'income',
+            'amount' => '50.0000',
+            'currency' => 'USD',
+            'branch_id' => $branchA->getKey(),
+            'financial_account_id' => $accountA->getKey(),
+            'category_id' => $category->getKey(),
+            'idempotency_key' => 'branch-finance-account-read-a',
+            'occurred_at' => now()->toDateTimeString(),
+        ]);
+
+        $accountB = \App\Models\FinancialAccount::query()
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('branch_id', $branchB->getKey())
+            ->firstOrFail();
+        app(RecordFinancialTransaction::class)->execute($workspace, $owner, [
+            'type' => 'income',
+            'amount' => '900.0000',
+            'currency' => 'USD',
+            'branch_id' => $branchB->getKey(),
+            'financial_account_id' => $accountB->getKey(),
+            'category_id' => $category->getKey(),
+            'idempotency_key' => 'branch-finance-account-read-b',
+            'occurred_at' => now()->toDateTimeString(),
+        ]);
+
+        $reader = User::factory()->create();
+        $tenant->users()->attach($reader->getKey(), ['role' => 'member']);
+        WorkspaceRole::query()->create([
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $workspace->getKey(),
+            'role_key' => 'finance-branch-reader',
+            'name' => 'مشاهده‌گر مالی شعبه',
+            'permissions' => ['finance.view'],
+            'created_by' => $owner->getKey(),
+        ]);
+        $workspace->users()->attach($reader->getKey(), [
+            'tenant_id' => $tenant->getKey(),
+            'role' => 'finance-branch-reader',
+            'status' => 'active',
+        ]);
+        DB::table('branch_memberships')->insert([
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $workspace->getKey(),
+            'branch_id' => $branchA->getKey(),
+            'user_id' => $reader->getKey(),
+            'role' => 'employee',
+            'status' => 'active',
+            'is_default' => true,
+            'created_at' => now(),
+            'updated_at' => now(),
+        ]);
+
+        $conversation = AiConversation::query()->create([
+            'user_id' => $reader->getKey(),
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $workspace->getKey(),
+            'scope' => 'workspace',
+            'title' => 'Branch financial account directory integration',
+        ]);
+        $context = [
+            'request_id' => (string) Str::uuid(),
+            'user_id' => (int) $reader->getKey(),
+            'tenant_id' => (int) $tenant->getKey(),
+            'workspace_id' => (int) $workspace->getKey(),
+            'conversation_tenant_id' => (int) $tenant->getKey(),
+            'conversation_workspace_id' => (int) $workspace->getKey(),
+            'conversation_id' => (int) $conversation->getKey(),
+            'conversation_scope' => 'workspace',
+            'user' => $reader,
+            'tenant' => $tenant,
+            'workspace' => $workspace,
+        ];
+
+        $registry = app(ToolRegistry::class);
+        $this->assertContains('finance.accounts.read', array_column($registry->availableTo($context), 'key'));
+        $result = $registry->preview('finance.accounts.read', [], $context);
+
+        $this->assertSame(1, $result['total']);
+        $this->assertCount(1, $result['accounts']);
+        $this->assertSame('حساب شعبه مجاز', $result['accounts'][0]['name']);
+        $this->assertSame('50.0000', $result['accounts'][0]['balance']);
+        $this->assertSame('USD', $result['accounts'][0]['currency']);
+        $this->assertStringNotContainsString('حساب شعبه غیرمجاز', json_encode($result, JSON_THROW_ON_ERROR | JSON_UNESCAPED_UNICODE));
+        $this->assertStringNotContainsString('حساب سراسری مدیر', json_encode($result, JSON_THROW_ON_ERROR | JSON_UNESCAPED_UNICODE));
+        $this->assertStringNotContainsString('900.0000', json_encode($result, JSON_THROW_ON_ERROR | JSON_UNESCAPED_UNICODE));
     }
 
     public function test_financial_account_directory_is_bounded_and_excludes_bank_reference_fields(): void
