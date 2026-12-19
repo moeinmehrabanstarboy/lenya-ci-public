@@ -2,10 +2,10 @@
 
 1. Complete the role, permission, entitlement and per-plan limit matrix from authorization code and live application behavior.
 2. Complete the customer CRM experience guide only after verifying whether activity timeline, follow-ups, segmentation and customer-level history are exposed in this release; do not infer them from the party directory.
-3. Expand manufacturing and project-accounting task guides with specific approval, costing, valuation and ledger workflows after route/controller/UI verification.
-4. Verify every import/export file format, schema rule, validation report and size limit before documenting exact values.
-5. Add approved screenshots and diagrams after visual QA, with customer information removed and no secrets in captured content.
-6. Finish latest-head CI checks: MySQL 8.4 complete suite, TypeScript, formatter, frontend contracts, production build and Docs browser accessibility run.
+3. Add approved screenshots and diagrams after visual QA, with customer information removed and no secrets in captured content.
+4. Verify every remaining import/export resource schema, file format, field rule and storage-quota interaction against its registered adapter and UI.
+5. Review reporting, payables/receivables, cheque and bank-reconciliation flows with authorized business roles in a live workspace.
+6. Finish latest-head CI checks: SQLite suite, MySQL 8.4 suite, TypeScript, formatter, frontend contracts, production build and Docs browser accessibility run.
 7. Run a complete broken-link scan and confirm all TOC, previous/next, related-article and query-URL behavior.
 8. Review public-route throttling, Markdown link handling and the public/private content boundary.
 9. Complete owner-side local WAMP smoke testing; the remote GitHub session cannot claim it was performed.
