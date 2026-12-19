@@ -32,7 +32,7 @@ final class WorkspaceKnowledgeSourcesReadToolTest extends TestCase
         Storage::fake('local');
     }
 
-    public function test_workspace_member_can_read_a_bounded_metadata_only_knowledge_catalog(): void
+    public function test_workspace_owner_can_read_a_bounded_metadata_only_knowledge_catalog(): void
     {
         [$owner, $tenant, $workspace] = $this->createWorkspace();
         $source = app(KnowledgeSourceManager::class)->ingest(
@@ -75,7 +75,7 @@ final class WorkspaceKnowledgeSourcesReadToolTest extends TestCase
             $this->assertArrayNotHasKey($forbiddenKey, $result['sources'][0]);
         }
 
-        $this->assertSame((int) $source->getKey(), (int) $source->fresh()->getKey());
+        $this->assertSame('ready', $source->fresh()->status);
     }
 
     public function test_catalog_rejects_non_workspace_or_mismatched_active_context(): void
