@@ -58,12 +58,13 @@ final class RecordPlatformIntelligenceEvent
         }
 
         $safeProperties = [];
+        $featureKey = null;
 
         foreach ($properties as $key => $value) {
             if ($key === 'feature_key'
                 && is_string($value)
                 && preg_match('/^[a-z][a-z0-9._-]{0,79}$/', $value) === 1) {
-                $safeProperties[$key] = $value;
+                $featureKey = $value;
                 continue;
             }
 
@@ -94,6 +95,7 @@ final class RecordPlatformIntelligenceEvent
             'tenant_id' => $tenantId,
             'workspace_id' => $workspaceId,
             'module' => $module,
+            'feature_key' => $featureKey,
             'source' => $source,
             'session_fingerprint' => $sessionFingerprint,
             'properties' => $safeProperties === []

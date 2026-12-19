@@ -24,6 +24,7 @@ final class PlatformIntelligenceMetrics
             ],
             'trend' => $this->dailyTrend($from, $to),
             'modules' => $this->moduleBreakdown($from, $to),
+            'feature_usage' => $this->featureBreakdown($from, $to),
             'recent_activity' => $this->recentActivity($from, $to),
             'subscription_statuses' => $this->subscriptionStatuses(),
             'event_data_status' => $events['events'] > 0 ? 'available' : 'insufficient_data',
@@ -49,6 +50,7 @@ final class PlatformIntelligenceMetrics
                     'total' => (int) $row->total,
                 ])->all(),
             'modules' => $this->moduleBreakdown($from, $to),
+            'feature_usage' => $this->featureBreakdown($from, $to),
             'trend' => $this->dailyTrend($from, $to),
             'recent_activity' => $this->recentActivity($from, $to),
         ];
@@ -138,10 +140,11 @@ final class PlatformIntelligenceMetrics
         return [
             'status' => $modules === [] ? 'insufficient_data' : 'available',
             'modules' => $modules,
+            'feature_usage' => $this->featureBreakdown($from, $to),
             'tracked_events' => DB::table('platform_intelligence_events')
                 ->whereBetween('occurred_at', [$from, $to])
                 ->count(),
-            'measurement_note' => 'این آمار فعلاً بازدید ماژول‌ها را می‌سنجد؛ استفاده از قابلیت و تکمیل گردش‌کار هنوز به رویدادهای اختصاصی متصل نشده است.',
+            'measurement_note' => 'بازدید ماژول‌ها و استفاده از قابلیت‌های ساختاریافته جداگانه شمرده می‌شوند. تکمیل گردش‌کار هنوز به همه ماژول‌ها متصل نشده است.',
         ];
     }
 
@@ -691,6 +694,7 @@ final class PlatformIntelligenceMetrics
     {
         return DB::table('platform_intelligence_events')
             ->whereBetween('occurred_at', [$from, $to])
+            ->where('event_name', 'module.viewed')
             ->whereNotNull('module')
             ->select('module')
             ->selectRaw('COUNT(*) as views, COUNT(DISTINCT user_id) as users')
@@ -701,6 +705,28 @@ final class PlatformIntelligenceMetrics
             ->map(fn (object $row): array => [
                 'module' => (string) $row->module,
                 'views' => (int) $row->views,
+                'users' => (int) $row->users,
+            ])->all();
+    }
+
+    /**
+     * @return list<array{feature_key: string, uses: int, users: int}>
+     */
+    private function featureBreakdown(CarbonImmutable $from, CarbonImmutable $to): array
+    {
+        return DB::table('platform_intelligence_events')
+            ->whereBetween('occurred_at', [$from, $to])
+            ->where('event_name', 'feature.used')
+            ->whereNotNull('feature_key')
+            ->select('feature_key')
+            ->selectRaw('COUNT(*) as uses, COUNT(DISTINCT user_id) as users')
+            ->groupBy('feature_key')
+            ->orderByDesc('uses')
+            ->limit(20)
+            ->get()
+            ->map(fn (object $row): array => [
+                'feature_key' => (string) $row->feature_key,
+                'uses' => (int) $row->uses,
                 'users' => (int) $row->users,
             ])->all();
     }

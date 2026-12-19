@@ -14,6 +14,7 @@ final class PlatformIntelligenceEvent extends Model
         'tenant_id',
         'workspace_id',
         'module',
+        'feature_key',
         'source',
         'session_fingerprint',
         'properties',
