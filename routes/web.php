@@ -11,6 +11,7 @@ use App\Http\Controllers\PersonalFinance\PersonalFinanceSavingGoalController;
 use App\Http\Controllers\PersonalFinance\PersonalFinanceTransactionController;
 use App\Http\Controllers\PersonalFinance\ShowPersonalFinanceDashboardController;
 use App\Http\Controllers\Plans\ShowPlansController;
+use App\Http\Controllers\Plans\ShowPublicPlansController;
 use App\Http\Controllers\PlatformMissionsController;
 use App\Http\Controllers\Subscriptions\DowngradeSubscriptionController;
 use App\Http\Controllers\Subscriptions\ShowCurrentSubscriptionController;
@@ -38,6 +39,7 @@ use App\Http\Controllers\Workspaces\WorkspaceSettingsController;
 use Illuminate\Support\Facades\Route;
 
 Route::get('/', LandingController::class)->name('home');
+Route::get('/pricing', ShowPublicPlansController::class)->name('pricing.index');
 
 $dashboardMiddleware = ['auth'];
 
