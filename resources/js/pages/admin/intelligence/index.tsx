@@ -305,6 +305,7 @@ export default function LenyaIntelligenceCenter({
     const isBehavior = section === 'behavior' || section === 'trends';
     const action = section === 'overview' ? '/admin/intelligence' : '/admin/intelligence/' + section;
     const exportAction = '/admin/intelligence/' + section + '/export';
+    const exportHref = exportAction + '?' + new URLSearchParams({ from: filters.from, to: filters.to }).toString();
 
     return (
         <>
@@ -378,22 +379,16 @@ export default function LenyaIntelligenceCenter({
                             )}
                             <button type="submit">اعمال فیلتر</button>
                             {section !== 'customers' && section !== 'privacy' && (
-                                <button
-                                    type="button"
+                                <a
+                                    href={exportHref}
+                                    download
                                     className="intelligence-export-button"
                                     aria-label="دریافت خروجی تجمیعی CSV"
                                     title="خروجی فقط شامل شاخص‌های تجمیعی و غیرهویتی است."
-                                    onClick={() => {
-                                        const query = new URLSearchParams({
-                                            from: filters.from,
-                                            to: filters.to,
-                                        });
-                                        window.location.assign(exportAction + '?' + query.toString());
-                                    }}
                                 >
                                     <Download aria-hidden="true" />
                                     دریافت CSV
-                                </button>
+                                </a>
                             )}
                         </form>
 

@@ -722,17 +722,21 @@ await test('workspace ledger renders event timestamps in the organization timezo
     );
 });
 
-await test('dashboard presents the immersive control center without replacing live tenancy contracts', () => {
+await test('dashboard presents the personal profile and activity sections without replacing live tenancy contracts', () => {
     const dashboard = read(pages.dashboard);
     const styles = read('resources/css/dashboard-experience.css');
+    const profileStyles = read('resources/css/dashboard-profile.css');
     const card = read(
         'resources/js/components/workspaces/core/WorkspaceCard.tsx',
     );
 
     for (const token of [
-        'DashboardHero',
-        'dashboard-hero-copy',
-        'dashboard-hero-footer',
+        'function PersonalProfileCard',
+        'dashboard-profile-activity-grid',
+        'UserActivityCalendar',
+        'MostActiveWorkspaces',
+        'dashboardInsights',
+        'achievements',
         'WorkspaceTenantSwitcher',
         'WorkspaceQuotaNotice',
         'WorkspaceOwnershipRequests',
@@ -746,6 +750,8 @@ await test('dashboard presents the immersive control center without replacing li
         assert.ok(dashboard.includes(token), 'Dashboard is missing ' + token);
     }
 
+    assert.match(profileStyles, /\.dashboard-profile-activity-grid/);
+    assert.match(profileStyles, /\.dashboard-profile-card/);
     assert.match(styles, /@media \(prefers-reduced-motion: reduce\)/);
     assert.match(styles, /@media \(max-width: 767px\)/);
     assert.ok(card.includes('workspace.canViewFinancialAccounts'));
