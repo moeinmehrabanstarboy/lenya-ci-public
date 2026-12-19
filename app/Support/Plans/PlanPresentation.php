@@ -61,9 +61,9 @@ final class PlanPresentation
         $fallback = self::CATALOG[$plan->code] ?? [];
 
         return [
-            'name' => $fallback['name'] ?? $plan->name,
-            'tagline' => $fallback['tagline'] ?? $plan->tagline,
-            'description' => $fallback['description'] ?? $plan->description,
+            'name' => self::resolveField($plan->name, $fallback['name'] ?? null) ?? $plan->name,
+            'tagline' => self::resolveField($plan->tagline, $fallback['tagline'] ?? null) ?? $plan->tagline,
+            'description' => self::resolveField($plan->description, $fallback['description'] ?? null),
         ];
     }
 
