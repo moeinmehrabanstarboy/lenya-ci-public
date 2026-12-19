@@ -85,6 +85,7 @@ final class WorkspaceSettingsReadToolTest extends TestCase
             ['name' => 'فضای کاری دیگر', 'workspace_profile' => 'commercial.retail'],
             ['name' => 'سازمان دیگر', 'business_type' => 'retail'],
         );
+        app(CurrentWorkspace::class)->set($workspace);
 
         $context = $this->trustedContext($owner, $tenant, $otherWorkspace);
 
