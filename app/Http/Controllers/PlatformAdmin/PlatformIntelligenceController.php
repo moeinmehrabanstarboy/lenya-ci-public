@@ -38,7 +38,6 @@ final class PlatformIntelligenceController extends Controller
         'reports' => 'گزارش‌ها',
     ];
 
-
     /**
      * Only aggregate, non-identifying datasets may leave the Intelligence Center.
      * Customer rows, individual workspaces, recent activity and private AI content
@@ -162,7 +161,6 @@ final class PlatformIntelligenceController extends Controller
             'generatedAt' => now()->toIso8601String(),
         ]);
     }
-
 
     /**
      * Stream an audited CSV containing aggregate metrics only.
@@ -370,6 +368,4 @@ final class PlatformIntelligenceController extends Controller
             'generatedAt' => now()->toIso8601String(),
         ]);
     }
-
-
 }

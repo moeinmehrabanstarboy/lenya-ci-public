@@ -569,7 +569,6 @@ final class PlatformIntelligenceAccessTest extends TestCase
                 ->missing('data.private-lead@example.test'));
     }
 
-
     public function test_intelligence_csv_exports_are_platform_admin_only_aggregate_and_audited(): void
     {
         $admin = User::factory()->create();

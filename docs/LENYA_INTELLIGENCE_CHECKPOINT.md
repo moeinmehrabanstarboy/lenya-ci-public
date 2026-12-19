@@ -346,3 +346,11 @@
 - Provider subscription telemetry is deferred until the enclosing transaction commits and resolves an active tenant owner; this avoids recording rolled-back transitions or reversing the user-before-event lock order used by consent withdrawal.
 - Telemetry is written only through the existing consent-checking recorder. Operational subscription and AI action audit records remain the source of truth when consent is absent.
 - Added a feature test for the internal event schema and a regression ensuring clients cannot submit server-owned checkout events. Exact-head test / static / MySQL validation remains pending.
+
+
+## CI formatting repair — 2026-12-19
+
+- GitHub Actions run `50449210324` on commit `5669a775e4b312baa5b5f0a9093e9f90cef1f820`: full SQLite PHPUnit, purchase receipt integrity, workflow regression, and migration rollback/reapply all completed successfully. Frontend contract, build, OpenAPI and loyalty stages were skipped because the static-quality step stopped the pipeline.
+- The only failing step was Laravel Pint changed-file formatting, reporting extra blank lines in `PlatformIntelligenceController.php` and `PlatformIntelligenceAccessTest.php`. No PHP tests failed.
+- Removed only the extra blank lines; application behavior and assertions remain unchanged.
+- Commit `056b34fc3f2b9fa6e694d6beea037fcf69c025bb` has a fresh CI run `50449758239` pending/in progress at checkpoint time; results are not inferred.
