@@ -153,16 +153,23 @@ final class PersonalFinanceActionLifecycleTest extends TestCase
 
     public function test_private_personal_finance_action_cannot_be_approved_by_another_user(): void
     {
-        [$owner, , $workspace, , $context] = $this->createPrivateOwnerContext();
+        [$owner, $tenant, $workspace, , $context] = $this->createPrivateOwnerContext();
+        app(CurrentTenant::class)->set($tenant);
+        app(CurrentWorkspace::class)->set($workspace);
+        $category = app(CreateFinancialCategory::class)->execute(
+            $workspace,
+            $owner,
+            'expense',
+            'دسته تست مجوز شخصی',
+        );
         app(CurrentTenant::class)->set(null);
         app(CurrentWorkspace::class)->set(null);
 
-        // A non-owner cannot create a Personal Finance preview even with a copied private context.
         $preview = app(ActionLifecycleService::class)->createForChat(
             'personal.finance.budget.create',
             [
-                'name' => 'بودجه بدون دسته',
-                'category_id' => 999999,
+                'name' => 'بودجه تست مجوز شخصی',
+                'category_id' => (int) $category->getKey(),
                 'target_amount' => '10.0000',
                 'currency' => 'EUR',
                 'starts_on' => '2026-01-01',
