@@ -15,7 +15,7 @@ return new class extends Migration
         DB::table('workspaces')
             ->where('type', 'business')
             ->orderBy('id')
-            ->chunkById(100, function ($workspaces) use ($registry): void {
+            ->chunkById(100, function ($workspaces) use ($registry, $platformVersion): void {
                 foreach ($workspaces as $workspace) {
                     $actorId = DB::table('workspace_user as workspace_member')
                         ->join('tenant_user as tenant_member', function ($join): void {
