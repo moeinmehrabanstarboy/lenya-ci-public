@@ -23,9 +23,9 @@ This catalog records the tool definitions found in the current provider source f
 - `ProjectAccountingActionToolProvider`: **3** approved draft/create writes (the fourth project create action is registered in ActionsToolProvider).
 - `ManufacturingActionToolProvider`: **12** approved configuration, draft and production-order workflow writes.
 - `LoyaltyActionToolProvider`: **4** approved tier/reward/draft-campaign writes.
-- `PayrollActionToolProvider`: **2** definitions (1 read, 1 approved write).
+- `PayrollActionToolProvider`: **4** definitions (3 read, 1 approved write).
 - Read/context providers add 3 profile-scoped vertical module summaries, 1 generic vertical-record read, 7 private personal-finance reads, 5 bounded Workspace financial reads (posted ledger details, bank reconciliation aggregates, privacy-minimized payables/receivables summaries, and cost-center directory), 1 scoped Data Exchange status read, 1 Webhook delivery summary read, 1 SMS delivery summary read, 1 API-token lifecycle summary read, 1 scoped branch report read (VerticalOperationsReadToolProvider), 1 Store aggregate report read (VerticalOperationsReadToolProvider), 1 Loyalty aggregate read, 1 bounded Gaming reports read, 1 Gaming station availability read, 1 Hospitality availability read, 1 Hospitality calendar availability read, 1 Restaurant table availability read, 1 Hospitality reports read, 1 Restaurant reports read, 1 private platform-admin Growth dashboard read (GrowthPlatformAdminToolProvider), 1 form-draft tool and 1 navigation tool.
-- Total distinct source-level model-facing keys after the private Growth platform-admin dashboard tranche: **158**; 94 are approval-gated business write definitions. The configured default catalog cap is 192 definitions / 192,000 bytes; actual per-user lists remain permission/profile filtered. `forms.draft.create` is a temporary data-collection draft, not an executable business write. The conversation-level list is filtered dynamically and the model tool list has a configurable maximum.
+- Total distinct source-level model-facing keys after the private Growth platform-admin dashboard and Payroll employee-read tranches: **160**; 94 are approval-gated business write definitions. The configured default catalog cap is 192 definitions / 192,000 bytes; actual per-user lists remain permission/profile filtered. `forms.draft.create` is a temporary data-collection draft, not an executable business write. The conversation-level list is filtered dynamically and the model tool list has a configurable maximum.
 - `ToolRegistry` is the validated lifecycle registry for executable tools. `AiExtensionRegistry` supplies the broader model-facing catalog, including read-only, navigation and form-draft providers. They serve different parts of the runtime and should not be treated as interchangeable.
 
 ## Workspace ActionProvider definitions
@@ -77,6 +77,8 @@ This catalog records the tool definitions found in the current provider source f
 | `workspace.tax.submissions.read` | خواندن | `tax_invoices.view` | هر نقش دارای مجوز | tax_operations | — | خیر |
 | `workspace.payroll.runs.read` | خواندن | `payroll.view` | هر نقش دارای مجوز | payroll_operational | — | خیر |
 | `workspace.payroll.time.entries.summary.read` | خواندن | `payroll.view` | هر نقش دارای مجوز | payroll_operational | — | خیر |
+| `workspace.payroll.employees.read` | خواندن | `payroll.view` | هر نقش دارای مجوز و محدوده شعب | payroll_operational | — | خیر |
+| `workspace.payroll.employee.details.read` | خواندن | `payroll.view`؛ مبالغ با `payroll.compensation.view`؛ تماس با `payroll.manage` | هر نقش دارای مجوز و محدوده شعب | payroll_sensitive | — | خیر |
 | `workspace.branch.update` | نوشتن | `branches.manage` | هر نقش دارای مجوز | business_write | medium | بله |
 | `workspace.branches.read` | خواندن | `branches.view` | هر نقش دارای مجوز | workspace_directory | — | خیر |
 | `workspace.branch.staff.read` | خواندن | `branches.view` | هر نقش دارای مجوز | workspace_member_directory | — | خیر |
@@ -696,3 +698,13 @@ The read-only tool `integrations.sms.delivery.summary.read` calls `SmsService::a
 - The tool is implemented by `GrowthPlatformAdminToolProvider` and delegates metrics to the existing `GrowthDashboardMetrics` service.
 - It is intentionally not exposed in Workspace conversations, even when the user has a platform-admin ID. Tenant/workspace membership cannot grant this platform-wide scope.
 - Revenue/CAC values remain separated by currency and are explicitly labeled as minor units. The tool cannot assign leads, create campaigns, record spend, convert leads, publish content or manage media.
+
+
+## Payroll employee and contract reads — 2026-12-19
+
+- `workspace.payroll.employees.read` returns up to 100 employees with employee code, decrypted display name, employment status, hire/termination dates and branch/cost-center labels. It requires `payroll.view` and uses `PayrollAuthorization::branchScope`; no salary, contact data, national identity or internal numeric IDs are returned.
+- `workspace.payroll.employee.details.read` accepts the exact human-facing employee code and returns bounded employee and contract metadata (contract number, job title, department, employment type, start/end dates, status and branch label).
+- An optional `compensation` section is appended only after a separate `payroll.compensation.view` check and compatible branch scope. It contains per-contract base salary, currency, pay frequency and weekly working hours. Amounts remain associated with their own currency and must not be added across currencies.
+- An optional `personal` section is appended only after a separate `payroll.manage` check and compatible branch scope. It contains contact fields, birth date and a boolean indicating whether an identity number exists; the full identity number and its fingerprint are never returned.
+- Both tools pin active Tenant/Workspace records and apply the existing PayrollAuthorization branch scope on each call. Out-of-scope employee codes resolve as not found. Read permissions do not authorize any employee, contract, payroll or payment mutation.
+- Added feature coverage for owner-level employee/contract/compensation reads, private-field minimization, custom branch-reader isolation, and users without `payroll.view`. Test results are pending for the exact latest branch head; earlier CI results do not validate this tranche.
