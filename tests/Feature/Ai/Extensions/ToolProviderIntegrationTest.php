@@ -288,6 +288,76 @@ final class ToolProviderIntegrationTest extends TestCase
         }
     }
 
+    public function test_restaurant_workspace_exposes_default_inventory_warehouse_reader(): void
+    {
+        $owner = User::factory()->create();
+        $tenant = app(ProvisionPersonalTenant::class)->execute($owner);
+        app(CurrentTenant::class)->set($tenant);
+
+        $growthPlan = Plan::query()->where('code', 'growth')->firstOrFail();
+        $tenant->subscription()->firstOrFail()->update([
+            'plan_id' => $growthPlan->getKey(),
+        ]);
+
+        $workspace = app(CreateBusinessWorkspace::class)->execute(
+            $owner,
+            ['name' => 'فضای کاری تنظیم انبار رستوران'],
+            [
+                'name' => 'سازمان تنظیم انبار رستوران',
+                'business_type' => 'restaurant',
+            ],
+        );
+        app(CurrentWorkspace::class)->set($workspace);
+
+        $branch = app(CreateBranch::class)->execute($workspace, $owner, [
+            'name' => 'شعبه رستوران ابزار',
+            'city' => 'تهران',
+            'is_main' => true,
+        ]);
+
+        $conversation = AiConversation::query()->create([
+            'user_id' => $owner->getKey(),
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $workspace->getKey(),
+            'scope' => 'workspace',
+            'title' => 'Restaurant inventory settings tool-provider integration',
+        ]);
+
+        $context = [
+            'request_id' => (string) Str::uuid(),
+            'user_id' => (int) $owner->getKey(),
+            'tenant_id' => (int) $tenant->getKey(),
+            'workspace_id' => (int) $workspace->getKey(),
+            'conversation_tenant_id' => (int) $tenant->getKey(),
+            'conversation_workspace_id' => (int) $workspace->getKey(),
+            'conversation_id' => (int) $conversation->getKey(),
+            'conversation_scope' => 'workspace',
+            'user' => $owner,
+            'tenant' => $tenant,
+            'workspace' => $workspace,
+            'user_message' => 'انبار پیش‌فرض مواد اولیه این شعبه را بررسی کن.',
+        ];
+
+        $extensions = app(AiExtensionRegistry::class);
+        $keys = array_column($extensions->toolDefinitions($context), 'key');
+
+        $this->assertContains('restaurant.overview.read', $keys);
+        $this->assertContains('restaurant.inventory.settings.read', $keys);
+        $this->assertNotContains('hospitality.overview.read', $keys);
+        $this->assertNotContains('gaming.overview.read', $keys);
+
+        $preview = $extensions->preview(
+            'restaurant.inventory.settings.read',
+            [],
+            $context,
+        );
+
+        $this->assertSame($workspace->name, $preview['result']['workspace_name']);
+        $this->assertSame($branch->name, $preview['result']['branch_name']);
+        $this->assertSame('', $preview['result']['current_warehouse_name']);
+        $this->assertSame(0, $preview['result']['setting_revision']);
+    }
+
     public function test_workspace_conversation_exposes_only_the_active_vertical_read_tool(): void
     {
         $owner = User::factory()->create();
