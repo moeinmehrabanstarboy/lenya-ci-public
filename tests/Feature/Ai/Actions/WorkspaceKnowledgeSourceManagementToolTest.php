@@ -379,6 +379,95 @@ final class WorkspaceKnowledgeSourceManagementToolTest extends TestCase
         }
     }
 
+    public function test_manager_can_update_a_source_title_after_approval_without_touching_document_bytes(): void
+    {
+        [$owner, $tenant, $workspace, $context] = $this->createWorkspaceContext();
+        $source = app(KnowledgeSourceManager::class)->ingest(
+            $owner,
+            UploadedFile::fake()->createWithContent('delivery-policy.txt', 'The original document content must remain unchanged.'),
+            'Original source title',
+            true,
+        );
+
+        $manager = app(KnowledgeSourceManager::class);
+        $snapshot = $manager->findForManagement($owner, (int) $source->getKey());
+        $originalChecksum = (string) $snapshot->checksum;
+        $originalStoragePath = (string) $snapshot->storage_path;
+        $originalChunkCount = AiKnowledgeChunk::query()->where('source_id', $source->getKey())->count();
+
+        $arguments = [
+            'source_id' => (int) $source->getKey(),
+            'expected_updated_at' => $snapshot->updated_at->toISOString(),
+            'expected_revision' => $manager->managementRevision($snapshot),
+            'title' => 'Updated delivery policy',
+        ];
+
+        $keys = array_column(app(ToolRegistry::class)->availableTo($context), 'key');
+        $this->assertContains('workspace.knowledge.source.title.update', $keys);
+
+        $actions = app(ActionLifecycleService::class);
+        $pending = $actions->createForChat(
+            'workspace.knowledge.source.title.update',
+            $arguments,
+            $context,
+        );
+        $this->assertSame('pending_approval', $pending['status']);
+        $this->assertSame('Original source title', $source->fresh()->title);
+
+        $approval = $this->ownerActionContext($owner, $tenant, $workspace, $pending['id']);
+        $actions->approve($pending['id'], $pending['snapshot_hash'], $approval);
+        $completed = $actions->execute($pending['id'], $pending['snapshot_hash'], $approval);
+
+        $this->assertSame('completed', $completed->status);
+        $this->assertSame('updated', $completed->result['status']);
+        $this->assertSame('Updated delivery policy', $completed->result['source_title']);
+        $this->assertSame('Updated delivery policy', $source->fresh()->title);
+        $this->assertSame($originalChecksum, $source->fresh()->checksum);
+        $this->assertSame($originalStoragePath, $source->fresh()->storage_path);
+        $this->assertSame(
+            $originalChunkCount,
+            AiKnowledgeChunk::query()->where('source_id', $source->getKey())->count(),
+        );
+        Storage::disk('local')->assertExists($originalStoragePath);
+    }
+
+    public function test_title_update_preview_is_invalidated_by_a_changed_source_revision(): void
+    {
+        [$owner, $tenant, $workspace, $context] = $this->createWorkspaceContext();
+        $source = app(KnowledgeSourceManager::class)->ingest(
+            $owner,
+            UploadedFile::fake()->createWithContent('immutable-source.txt', 'The original searchable text.'),
+            'Initial title',
+            true,
+        );
+
+        $manager = app(KnowledgeSourceManager::class);
+        $snapshot = $manager->findForManagement($owner, (int) $source->getKey());
+        $pending = app(ActionLifecycleService::class)->createForChat(
+            'workspace.knowledge.source.title.update',
+            [
+                'source_id' => (int) $source->getKey(),
+                'expected_updated_at' => $snapshot->updated_at->toISOString(),
+                'expected_revision' => $manager->managementRevision($snapshot),
+                'title' => 'Stale title update',
+            ],
+            $context,
+        );
+
+        $actions = app(ActionLifecycleService::class);
+        $approval = $this->ownerActionContext($owner, $tenant, $workspace, $pending['id']);
+        $actions->approve($pending['id'], $pending['snapshot_hash'], $approval);
+
+        $source->forceFill(['title' => 'Changed by another authorized manager'])->save();
+
+        try {
+            $actions->execute($pending['id'], $pending['snapshot_hash'], $approval);
+            $this->fail('A stale approved title update must not overwrite newer metadata.');
+        } catch (ValidationException) {
+            $this->assertSame('Changed by another authorized manager', $source->fresh()->title);
+        }
+    }
+
     public function test_delete_preview_is_invalidated_by_a_changed_source_revision(): void
     {
         [$owner, $tenant, $workspace, $context] = $this->createWorkspaceContext();
