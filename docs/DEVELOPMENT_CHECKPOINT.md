@@ -1477,3 +1477,14 @@
 - Exact GitHub profile HTML could not be retrieved by the web viewer. The design uses the recognizable profile identity + contribution-calendar arrangement, and does not import profile README, repositories or GitHub project activity.
 - Not yet verified: completion of exact-head SQLite/frontend contracts/production build; full MySQL Laravel suite and rollback/reapply; browser/mobile visual QA. The local WAMP browser smoke test also remains unperformed from this remote session.
 - No branches or PRs were created. No merge or force push was performed. main remains untouched.
+
+## Personal dashboard — latest exact CI results — 2026-12-19
+
+- Current application source candidate remains 8c0b982a2d3e7f80706a70d47ba61d344783d48b; the following development commit 44e43624dd034ae3d1b177ea879fe334cc0083cb updates only this checkpoint. There were no intervening application-code changes.
+- MySQL 8.4 workflow run [50480202645](https://github.com/moeinmehrabanstarboy/lenya-ci-public/actions/runs/50480202645) completed successfully on 8c0b982: schema migrations passed, the complete Laravel test suite passed, and latest migration rollback/reapply passed. All job cleanup steps passed.
+- Dependency security audit [50480202652](https://github.com/moeinmehrabanstarboy/lenya-ci-public/actions/runs/50480202652) completed successfully on 8c0b982.
+- Oxfmt/frontend formatter run [50480077370](https://github.com/moeinmehrabanstarboy/lenya-ci-public/actions/runs/50480077370) completed successfully for the latest frontend source change at 449f911. The subsequent 8c0b982 change is backend controller + checkpoint only.
+- Main SQLite/frontend workflow [50480202649](https://github.com/moeinmehrabanstarboy/lenya-ci-public/actions/runs/50480202649) is still pending with no jobs assigned; it is not counted as passed. No exact-head browser/mobile run has completed after the migration warning correction.
+- Application review: user activity calendar component blob is unchanged (acd9000992402a576d1840d8db1cd9ea5f6b49a5); dashboard mission data and activity summary are user-scoped, workspace queries are tenant/membership/permission/entitlement constrained, and the unconfigured timezone path now safely falls back to app timezone/UTC.
+- Remaining verification: obtain SQLite + frontend contracts + TypeScript + Vite build workflow result, then run browser visual review and the user-side WAMP smoke test. Do not claim completion until these pass.
+- Latest branch refs at time of this entry: development 44e43624dd034ae3d1b177ea879fe334cc0083cb; main 0339f608ea3055254128e7008210a1311838a14d. No PR/merge/force push or main change.
