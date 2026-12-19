@@ -275,6 +275,44 @@ void test('workspace navigation is a contextual, keyboard-accessible information
     );
 });
 
+void test('workspace shortcut catalog includes branch-scoped pages only for the active authorized branch', () => {
+    assert.match(appTopNavigation, /defaultBranchId/);
+    assert.match(appTopNavigation, /workspace\.canReadGaming && businessType === 'gaming_center'/);
+    assert.match(appTopNavigation, /workspace\.canReadHospitality/);
+    for (const path of [
+        '/restaurant/menu',
+        '/restaurant/floor',
+        '/restaurant/billing',
+        '/restaurant/kitchen/queue',
+        '/restaurant/orders',
+        '/restaurant/reservations',
+        '/restaurant/reports',
+        '/gaming/sessions',
+        '/gaming/stations',
+        '/gaming/tariffs',
+        '/gaming/reservations',
+        '/gaming/waitlist',
+        '/gaming/reports',
+        '/hospitality/availability',
+        '/hospitality/availability/calendar',
+        '/hospitality/reservations',
+        '/hospitality/reservations/new',
+        '/hospitality/rooms',
+        '/hospitality/room-types',
+        '/hospitality/rates',
+        '/hospitality/check-in',
+        '/hospitality/folio',
+        '/hospitality/housekeeping',
+        '/hospitality/reports',
+        '/store/purchase-payments',
+        '/store/reports',
+    ]) {
+        assert.ok(appTopNavigation.includes(path), `Missing shortcut path: ${path}`);
+    }
+    assert.ok(appTopNavigation.includes("'/announcements'"));
+    assert.ok(appTopNavigation.includes("'/missions'"));
+});
+
 void test('workspace sidebar lists only membership-approved workspaces and switches them through the guarded route', () => {
     assert.match(workspaceNavigation, /availableWorkspaces/);
     assert.match(workspaceNavigation, /lenya-workspace-access-section/);

@@ -44,6 +44,7 @@ export type WorkspaceSummary = {
     slug: string;
     branches_count: number;
     active_branches_count: number;
+    defaultBranchId?: number | null;
     isReadOnly: boolean;
     isArchived: boolean;
     canRestore: boolean;

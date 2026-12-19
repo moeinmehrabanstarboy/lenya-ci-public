@@ -134,6 +134,20 @@ export function buildShortcutGroups(
                     CreditCard,
                     'اشتراک تعرفه پرداخت',
                 ),
+                shortcut(
+                    'اعلانات',
+                    'اطلاعیه‌ها و پیام‌های مهم حساب',
+                    '/announcements',
+                    FileText,
+                    'اعلان خبر پیام',
+                ),
+                shortcut(
+                    'ماموریت‌ها و پاداش‌ها',
+                    'ماموریت‌های فعال و پیشرفت امتیازها',
+                    '/missions',
+                    Target,
+                    'ماموریت جایزه امتیاز',
+                ),
             ],
         },
     ];
@@ -143,6 +157,12 @@ export function buildShortcutGroups(
     }
 
     const workspaceBase = '/workspaces/' + workspace.id;
+    const branchBase = workspace.defaultBranchId
+        ? workspaceBase + '/branches/' + workspace.defaultBranchId
+        : null;
+    const branchManagementBase = workspace.defaultBranchId
+        ? '/branches/' + workspace.defaultBranchId
+        : null;
 
     if (workspace.type === 'personal') {
         if (workspace.canViewFinancialAccounts) {
@@ -321,6 +341,22 @@ export function buildShortcutGroups(
                         workspaceBase + '/store-catalog',
                         ClipboardList,
                     ),
+                    shortcut(
+                        'پرداخت خریدها',
+                        'ثبت و پیگیری پرداخت سفارش‌های خرید',
+                        workspaceBase + '/store/purchase-payments',
+                        CreditCard,
+                    ),
+                    ...(workspace.canViewReports
+                        ? [
+                              shortcut(
+                                  'گزارش‌های فروشگاه',
+                                  'گزارش‌های تحلیلی فروش و موجودی',
+                                  workspaceBase + '/store/reports',
+                                  BarChart3,
+                              ),
+                          ]
+                        : []),
                 ],
             });
         }
@@ -482,11 +518,22 @@ export function buildShortcutGroups(
                         workspaceBase + '/restaurant',
                         Utensils,
                     ),
+                    ...(branchBase
+                        ? [
+                              shortcut('منوی غذا و نوشیدنی', 'مدیریت دسته‌ها و آیتم‌های منو', branchBase + '/restaurant/menu', ClipboardList),
+                              shortcut('سالن و میزها', 'نمای سالن، میزها و وضعیت سرویس', branchBase + '/restaurant/floor', Utensils),
+                              shortcut('صندوق و صورتحساب', 'صورتحساب میزها و تسویه سفارش‌ها', branchBase + '/restaurant/billing', CreditCard),
+                              shortcut('صف آشپزخانه', 'سفارش‌های در حال آماده‌سازی', branchBase + '/restaurant/kitchen/queue', Activity),
+                              shortcut('سفارش‌های رستوران', 'پیگیری سفارش‌های ثبت‌شده', branchBase + '/restaurant/orders', ShoppingBag),
+                              shortcut('رزرو میز', 'مدیریت رزروها و درخواست‌های مشتریان', branchBase + '/restaurant/reservations', CalendarDays),
+                              shortcut('گزارش‌های رستوران', 'عملکرد فروش و عملیات رستوران', branchBase + '/restaurant/reports', BarChart3),
+                          ]
+                        : []),
                 ],
             });
         }
 
-        if (businessType === 'gaming_center') {
+        if (workspace.canReadGaming && businessType === 'gaming_center') {
             groups.push({
                 id: 'gaming',
                 title: 'مدیریت گیم‌سنتر',
@@ -498,11 +545,24 @@ export function buildShortcutGroups(
                         workspaceBase + '/gaming',
                         Gamepad2,
                     ),
+                    ...(branchBase
+                        ? [
+                              shortcut('نشست‌های بازی', 'مدیریت نشست‌های فعال و پایان‌یافته', branchBase + '/gaming/sessions', Gamepad2),
+                              shortcut('ایستگاه‌ها', 'وضعیت و مدیریت ایستگاه‌های بازی', branchBase + '/gaming/stations', Boxes),
+                              shortcut('تعرفه‌ها', 'تنظیم تعرفه و بسته‌های زمانی', branchBase + '/gaming/tariffs', CreditCard),
+                              shortcut('رزروها', 'مدیریت رزرو ایستگاه‌ها', branchBase + '/gaming/reservations', CalendarDays),
+                              shortcut('صف انتظار', 'مدیریت مشتریان در صف', branchBase + '/gaming/waitlist', Users),
+                              shortcut('گزارش‌های گیم‌سنتر', 'تحلیل نشست‌ها و عملکرد ایستگاه‌ها', branchBase + '/gaming/reports', BarChart3),
+                          ]
+                        : []),
                 ],
             });
         }
 
-        if (businessType === 'hotel' || businessType === 'guest_house') {
+        if (
+            workspace.canReadHospitality &&
+            (businessType === 'hotel' || businessType === 'guest_house')
+        ) {
             groups.push({
                 id: 'hospitality',
                 title: 'مدیریت اقامتگاه',
@@ -514,6 +574,21 @@ export function buildShortcutGroups(
                         workspaceBase + '/hospitality',
                         BedDouble,
                     ),
+                    ...(branchBase
+                        ? [
+                              shortcut('ظرفیت و دسترس‌پذیری', 'بررسی اتاق‌های آزاد و ظرفیت', branchBase + '/hospitality/availability', CalendarDays),
+                              shortcut('تقویم ظرفیت', 'نمای تقویمی رزرو و ظرفیت', branchBase + '/hospitality/availability/calendar', CalendarDays),
+                              shortcut('رزروها', 'مدیریت رزروهای اقامتگاه', branchBase + '/hospitality/reservations', ClipboardList),
+                              shortcut('ثبت رزرو جدید', 'ایجاد رزرو برای مهمان', branchBase + '/hospitality/reservations/new', Plus),
+                              shortcut('اتاق‌ها', 'فهرست و وضعیت اتاق‌ها', branchBase + '/hospitality/rooms', BedDouble),
+                              shortcut('انواع اتاق', 'مدیریت دسته‌بندی اتاق‌ها', branchBase + '/hospitality/room-types', Boxes),
+                              shortcut('نرخ‌ها', 'مدیریت نرخ‌های اقامت', branchBase + '/hospitality/rates', CreditCard),
+                              shortcut('ورود مهمان', 'فرایند پذیرش و ورود مهمان', branchBase + '/hospitality/check-in', Users),
+                              shortcut('صندوق و پرونده مهمان', 'صورتحساب و خدمات مهمان', branchBase + '/hospitality/folio', FileText),
+                              shortcut('خانه‌داری', 'کارها و وضعیت آماده‌سازی اتاق‌ها', branchBase + '/hospitality/housekeeping', ClipboardList),
+                              shortcut('گزارش‌های اقامتگاه', 'تحلیل رزرو، اشغال و درآمد', branchBase + '/hospitality/reports', BarChart3),
+                          ]
+                        : []),
                 ],
             });
         }
@@ -555,6 +630,28 @@ export function buildShortcutGroups(
                     'اعضای فضا، دعوت‌ها و نقش‌ها',
                     workspaceBase + '/members',
                     Users,
+                ),
+            );
+
+            if (branchManagementBase) {
+                administration.push(
+                    shortcut(
+                        'اعضای شعبه',
+                        'مدیریت کارمندان و دسترسی همان شعبه',
+                        branchManagementBase + '/members',
+                        Users,
+                    ),
+                );
+            }
+        }
+
+        if (workspace.canReadOperations && branchManagementBase) {
+            administration.push(
+                shortcut(
+                    'انتقال بین شعب',
+                    'مشاهده و پیگیری انتقال کالا میان شعب',
+                    branchManagementBase + '/transfers',
+                    Boxes,
                 ),
             );
         }

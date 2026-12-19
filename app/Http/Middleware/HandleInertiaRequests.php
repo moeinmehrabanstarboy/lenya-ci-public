@@ -257,7 +257,14 @@ class HandleInertiaRequests extends Middleware
                 ->where('membership.user_id', $activeUserId)
                 ->where('membership.status', 'active')
                 ->where('branches.status', 'active')
-                ->get(['membership.workspace_id', 'membership.role'])
+                ->orderByDesc('membership.is_default')
+                ->orderBy('membership.branch_id')
+                ->get([
+                    'membership.workspace_id',
+                    'membership.role',
+                    'membership.branch_id',
+                    'membership.is_default',
+                ])
                 ->groupBy('workspace_id')
             : collect();
 
@@ -362,12 +369,15 @@ class HandleInertiaRequests extends Middleware
                     && in_array('projects', $profileModules, true)
                     && $moduleIsLicensed('projects')
                     && $permissions->allows($workspace['role'], 'projects.manage', (int) $workspace['id']);
-                $branchMembershipRoles = $branchMembershipRolesByWorkspace
-                    ->get($workspace['id'], collect())
-                    ->pluck('role');
-                $hasAnyBranchMembership = $branchMembershipRoles->isNotEmpty();
-                $hasScopedBranchManagement = $branchMembershipRoles->contains(
-                    fn ($role): bool => in_array($role, ['branch_manager', 'organization_manager'], true),
+                $branchMemberships = $branchMembershipRolesByWorkspace
+                    ->get($workspace['id'], collect());
+                $hasAnyBranchMembership = $branchMemberships->isNotEmpty();
+                $hasScopedBranchManagement = $branchMemberships->contains(
+                    fn ($membership): bool => in_array(
+                        $membership->role,
+                        ['branch_manager', 'organization_manager'],
+                        true,
+                    ),
                 );
 
                 $workspace['workspaceProfileFamily'] = $profileFamily;
@@ -462,6 +472,30 @@ class HandleInertiaRequests extends Middleware
                     && in_array('reports', $profileModules, true)
                     && $moduleIsLicensed('reports')
                     && $permissions->allows($workspace['role'], 'reports.view', (int) $workspace['id']);
+
+                $selectedBranchMembership = $branchMemberships->firstWhere('is_default', true)
+                    ?? $branchMemberships->first();
+                $defaultBranchId = $selectedBranchMembership?->branch_id;
+
+                if (
+                    $defaultBranchId === null
+                    && (
+                        $workspace['canReadRestaurant']
+                        || $workspace['canReadGaming']
+                        || $workspace['canReadHospitality']
+                    )
+                ) {
+                    $defaultBranchId = DB::table('branches')
+                        ->where('tenant_id', $activeTenantId)
+                        ->where('workspace_id', $workspace['id'])
+                        ->where('is_main', true)
+                        ->where('status', 'active')
+                        ->value('id');
+                }
+
+                $workspace['defaultBranchId'] = $defaultBranchId === null
+                    ? null
+                    : (int) $defaultBranchId;
 
                 return $workspace;
             })
