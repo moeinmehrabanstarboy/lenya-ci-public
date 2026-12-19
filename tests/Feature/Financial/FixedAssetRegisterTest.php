@@ -9,6 +9,7 @@ use App\Models\User;
 use App\Services\Tenancy\ProvisionPersonalTenant;
 use App\Services\Workspaces\CreateBranch;
 use App\Services\Workspaces\CreateBusinessWorkspace;
+use App\Services\FixedAssets\WorkspaceFixedAssetService;
 use App\Support\Tenancy\CurrentTenant;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
@@ -223,6 +224,89 @@ class FixedAssetRegisterTest extends TestCase
             ->where('tenant_id', $foreignTenant->getKey())
             ->where('workspace_id', $foreignWorkspace->getKey())
             ->count());
+    }
+
+    public function test_branch_scoped_manager_only_sees_and_assigns_assets_within_their_branch(): void
+    {
+        [$owner, $tenant, $workspace, $mainBranch] = $this->createFixedAssetWorkspace();
+        $otherBranch = app(CreateBranch::class)->execute(
+            $workspace,
+            $owner,
+            ['name' => 'شعبه دوم', 'code' => 'ASSET-SECONDARY', 'is_main' => false],
+        );
+
+        app(CurrentTenant::class)->set($tenant);
+        $service = app(WorkspaceFixedAssetService::class);
+        $visibleAsset = $service->create($workspace, $owner, [
+            ...$this->assetData($mainBranch),
+            'asset_code' => 'MAIN-ASSET',
+        ]);
+        $hiddenAsset = $service->create($workspace, $owner, [
+            ...$this->assetData($otherBranch),
+            'asset_code' => 'OTHER-ASSET',
+        ]);
+
+        $manager = User::factory()->create();
+        $tenant->users()->attach($manager->getKey(), ['role' => 'member']);
+        $workspace->users()->attach($manager->getKey(), [
+            'tenant_id' => $tenant->getKey(),
+            'role' => 'manager',
+            'status' => 'active',
+        ]);
+        DB::table('branch_memberships')->insert([
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $workspace->getKey(),
+            'branch_id' => $mainBranch->getKey(),
+            'user_id' => $manager->getKey(),
+            'role' => 'member',
+            'status' => 'active',
+            'created_at' => now(),
+            'updated_at' => now(),
+        ]);
+
+        $this->actingAs($manager)
+            ->withSession(['current_tenant_id' => $tenant->getKey()])
+            ->get(route('workspaces.fixed-assets.index', $workspace))
+            ->assertOk()
+            ->assertInertia(fn (Assert $page) => $page
+                ->where('canManage', true)
+                ->where('canManageWorkspaceWide', false)
+                ->has('assets', 1)
+                ->where('assets.0.id', (int) $visibleAsset->getKey())
+                ->has('branches', 1)
+                ->where('branches.0.id', (int) $mainBranch->getKey())
+                ->has('custodians', 1)
+                ->where('custodians.0.id', (int) $manager->getKey()));
+
+        $this->actingAs($manager)
+            ->withSession(['current_tenant_id' => $tenant->getKey()])
+            ->post(route('workspaces.fixed-assets.store', $workspace), [
+                ...$this->assetData($otherBranch),
+                'asset_code' => 'DENIED-ASSET',
+            ])
+            ->assertForbidden();
+
+        $this->actingAs($manager)
+            ->withSession(['current_tenant_id' => $tenant->getKey()])
+            ->post(route('workspaces.fixed-assets.store', $workspace), [
+                ...$this->assetData($mainBranch),
+                'asset_code' => 'OWN-BRANCH-ASSET',
+                'custodian_user_id' => $manager->getKey(),
+            ])
+            ->assertRedirect()
+            ->assertSessionHasNoErrors();
+
+        $this->assertDatabaseHas('fixed_assets', [
+            'id' => $hiddenAsset->getKey(),
+            'branch_id' => $otherBranch->getKey(),
+            'asset_code' => 'OTHER-ASSET',
+        ]);
+        $this->assertDatabaseHas('fixed_assets', [
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $workspace->getKey(),
+            'asset_code' => 'OWN-BRANCH-ASSET',
+            'custodian_user_id' => $manager->getKey(),
+        ]);
     }
 
     public function test_foreign_tenant_cannot_update_an_asset_from_another_workspace(): void
