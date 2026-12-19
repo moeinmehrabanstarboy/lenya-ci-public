@@ -275,6 +275,20 @@ class HandleInertiaRequests extends Middleware
             ->map(static fn ($id): int => (int) $id)
             ->all();
 
+        // Keep Workspace entry points aligned with the authoritative pack
+        // installation state. Missing rows remain compatible with older
+        // workspaces; disabled or broken installations fail closed in the UI.
+        $industryPackStatuses = $tenant && $workspaceIds !== [] && Schema::hasTable('industry_pack_installations')
+            ? DB::table('industry_pack_installations')
+                ->where('tenant_id', $tenant->getKey())
+                ->whereIn('workspace_id', $workspaceIds)
+                ->get(['workspace_id', 'pack_id', 'status'])
+                ->mapWithKeys(static fn ($installation): array => [
+                    $installation->workspace_id.':'.$installation->pack_id => $installation->status,
+                ])
+                ->all()
+            : [];
+
         // Resolve only the actual owner membership for the business spaces
         // already scoped to the current Tenant. No personal workspace or
         // foreign Tenant owner identity is exposed through this projection.
@@ -309,12 +323,20 @@ class HandleInertiaRequests extends Middleware
                 $permissions,
                 $branchMembershipRolesByWorkspace,
                 $moduleIsLicensed,
+                $industryPackStatuses,
             ): array {
                 $isBusiness = $workspace['type'] === 'business';
                 $isArchived = $workspace['archivedAt'] !== null;
                 $profileFamily = $workspace['workspaceProfile']['family']
                     ?? ($isBusiness ? 'commercial' : null);
                 $profileModules = $workspace['workspaceProfile']['modules'] ?? [];
+                $profileId = $workspace['workspaceProfile']['id'] ?? null;
+                $packStatusKey = is_string($profileId)
+                    ? $workspace['id'].':'.$profileId
+                    : null;
+                $industryPackActive = ! $isBusiness
+                    || $packStatusKey === null
+                    || ($industryPackStatuses[$packStatusKey] ?? 'active') === 'active';
                 $isReadOnly = $isBusiness
                     && (
                         $isArchived
@@ -332,42 +354,52 @@ class HandleInertiaRequests extends Middleware
                 $isWorkspaceManager = $isBusiness
                     && ! $isArchived
                     && $permissions->allows($workspace['role'], 'workspace.manage', (int) $workspace['id']);
-                $canViewFinanceRole = (! $isBusiness || $moduleIsLicensed('finance'))
+                $canViewFinanceRole = (! $isBusiness || ($industryPackActive && $moduleIsLicensed('finance')))
                     && $permissions->allows($workspace['role'], 'finance.view', (int) $workspace['id']);
-                $canManageFinanceRole = (! $isBusiness || $moduleIsLicensed('finance'))
+                $canManageFinanceRole = (! $isBusiness || ($industryPackActive && $moduleIsLicensed('finance')))
                     && $permissions->allows($workspace['role'], 'finance.manage', (int) $workspace['id']);
                 $canViewBranchesRole = $isBusiness
+                    && $industryPackActive
                     && $moduleIsLicensed('branches')
                     && $permissions->allows($workspace['role'], 'branches.view', (int) $workspace['id']);
                 $canManageBranchesRole = $isBusiness
+                    && $industryPackActive
                     && $moduleIsLicensed('branches')
                     && $permissions->allows($workspace['role'], 'branches.manage', (int) $workspace['id']);
                 $canViewMembersRole = $isBusiness
+                    && $industryPackActive
                     && $moduleIsLicensed('members')
                     && $permissions->allows($workspace['role'], 'members.view', (int) $workspace['id']);
                 $canManageMembersRole = $isBusiness
+                    && $industryPackActive
                     && $moduleIsLicensed('members')
                     && $permissions->allows($workspace['role'], 'members.manage', (int) $workspace['id']);
                 $operationsPermission = $isStore ? 'store' : 'operations';
-                $canReadBusinessOperations = in_array('operations', $profileModules, true)
+                $canReadBusinessOperations = $industryPackActive
+                    && in_array('operations', $profileModules, true)
                     && $moduleIsLicensed($operationsPermission)
                     && $permissions->allows($workspace['role'], $operationsPermission.'.view', (int) $workspace['id']);
-                $canWriteBusinessOperations = in_array('operations', $profileModules, true)
+                $canWriteBusinessOperations = $industryPackActive
+                    && in_array('operations', $profileModules, true)
                     && $moduleIsLicensed($operationsPermission)
                     && $permissions->allows($workspace['role'], $operationsPermission.'.manage', (int) $workspace['id']);
-                $canReadManufacturing = $profileFamily === 'industrial'
+                $canReadManufacturing = $industryPackActive
+                    && $profileFamily === 'industrial'
                     && in_array('manufacturing', $profileModules, true)
                     && $moduleIsLicensed('manufacturing')
                     && $permissions->allows($workspace['role'], 'manufacturing.view', (int) $workspace['id']);
-                $canWriteManufacturing = $profileFamily === 'industrial'
+                $canWriteManufacturing = $industryPackActive
+                    && $profileFamily === 'industrial'
                     && in_array('manufacturing', $profileModules, true)
                     && $moduleIsLicensed('manufacturing')
                     && $permissions->allows($workspace['role'], 'manufacturing.manage', (int) $workspace['id']);
-                $canReadProjects = $profileFamily === 'contracting'
+                $canReadProjects = $industryPackActive
+                    && $profileFamily === 'contracting'
                     && in_array('projects', $profileModules, true)
                     && $moduleIsLicensed('projects')
                     && $permissions->allows($workspace['role'], 'projects.view', (int) $workspace['id']);
-                $canWriteProjects = $profileFamily === 'contracting'
+                $canWriteProjects = $industryPackActive
+                    && $profileFamily === 'contracting'
                     && in_array('projects', $profileModules, true)
                     && $moduleIsLicensed('projects')
                     && $permissions->allows($workspace['role'], 'projects.manage', (int) $workspace['id']);
@@ -385,6 +417,7 @@ class HandleInertiaRequests extends Middleware
                 $hasPayrollBranchScope = $hasAnyBranchMembership
                     || in_array($workspace['role'], ['owner', 'admin'], true);
                 $canReadPayroll = $isBusiness
+                    && $industryPackActive
                     && ! $isArchived
                     && $hasPayrollBranchScope
                     && $permissions->allows($workspace['role'], 'payroll.view', (int) $workspace['id']);
@@ -394,6 +427,7 @@ class HandleInertiaRequests extends Middleware
                     && ! $isReadOnly
                     && $permissions->allows($workspace['role'], 'payroll.manage', (int) $workspace['id']);
                 $canReadLoyalty = $isBusiness
+                    && $industryPackActive
                     && ! $isArchived
                     && $permissions->allows($workspace['role'], 'operations.view', (int) $workspace['id'])
                     && (
@@ -448,59 +482,59 @@ class HandleInertiaRequests extends Middleware
                 $workspace['canViewPayrollCompensation'] = $canViewPayrollCompensation;
                 $workspace['canManagePayroll'] = $canManagePayroll;
                 $workspace['canReadLoyalty'] = $canReadLoyalty;
-                $workspace['canReadRestaurant'] = ! $isArchived
+                $workspace['canReadRestaurant'] = $industryPackActive && ! $isArchived
                     && $moduleIsLicensed('restaurant')
                     && in_array('restaurant', $profileModules, true)
                     && $isRestaurant
                     && ($permissions->allows($workspace['role'], 'restaurant.view', (int) $workspace['id'])
                         || $hasAnyBranchMembership);
-                $workspace['canWriteRestaurant'] = ! $isArchived
+                $workspace['canWriteRestaurant'] = $industryPackActive && ! $isArchived
                     && $moduleIsLicensed('restaurant')
                     && in_array('restaurant', $profileModules, true)
                     && $isRestaurant
                     && ($permissions->allows($workspace['role'], 'restaurant.manage', (int) $workspace['id'])
                         || $hasScopedBranchManagement)
                     && ! $isReadOnly;
-                $workspace['canReadStore'] = ! $isArchived
+                $workspace['canReadStore'] = $industryPackActive && ! $isArchived
                     && $moduleIsLicensed('store')
                     && in_array('store', $profileModules, true)
                     && $isStore
                     && $permissions->allows($workspace['role'], 'store.view', (int) $workspace['id']);
                 $workspace['canAccessStore'] = $workspace['canReadStore'];
-                $workspace['canWriteStore'] = ! $isArchived
+                $workspace['canWriteStore'] = $industryPackActive && ! $isArchived
                     && $moduleIsLicensed('store')
                     && in_array('store', $profileModules, true)
                     && $isStore
                     && ($permissions->allows($workspace['role'], 'store.manage', (int) $workspace['id'])
                         || $hasScopedBranchManagement)
                     && ! $isReadOnly;
-                $workspace['canReadGaming'] = ! $isArchived
+                $workspace['canReadGaming'] = $industryPackActive && ! $isArchived
                     && $moduleIsLicensed('gaming')
                     && in_array('gaming', $profileModules, true)
                     && $isGaming
                     && ($permissions->allows($workspace['role'], 'gaming.view', (int) $workspace['id'])
                         || $hasAnyBranchMembership);
-                $workspace['canWriteGaming'] = ! $isArchived
+                $workspace['canWriteGaming'] = $industryPackActive && ! $isArchived
                     && $moduleIsLicensed('gaming')
                     && in_array('gaming', $profileModules, true)
                     && $isGaming
                     && ($permissions->allows($workspace['role'], 'gaming.manage', (int) $workspace['id'])
                         || $hasScopedBranchManagement)
                     && ! $isReadOnly;
-                $workspace['canReadHospitality'] = ! $isArchived
+                $workspace['canReadHospitality'] = $industryPackActive && ! $isArchived
                     && $moduleIsLicensed('hospitality')
                     && in_array('hospitality', $profileModules, true)
                     && $isHospitality
                     && ($permissions->allows($workspace['role'], 'hospitality.view', (int) $workspace['id'])
                         || $hasAnyBranchMembership);
-                $workspace['canWriteHospitality'] = ! $isArchived
+                $workspace['canWriteHospitality'] = $industryPackActive && ! $isArchived
                     && $moduleIsLicensed('hospitality')
                     && in_array('hospitality', $profileModules, true)
                     && $isHospitality
                     && ($permissions->allows($workspace['role'], 'hospitality.manage', (int) $workspace['id'])
                         || $hasScopedBranchManagement)
                     && ! $isReadOnly;
-                $workspace['canViewReports'] = ! $isArchived
+                $workspace['canViewReports'] = $industryPackActive && ! $isArchived
                     && in_array('reports', $profileModules, true)
                     && $moduleIsLicensed('reports')
                     && $permissions->allows($workspace['role'], 'reports.view', (int) $workspace['id']);

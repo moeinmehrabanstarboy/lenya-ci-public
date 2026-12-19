@@ -12,6 +12,7 @@ use App\Support\Workspaces\WorkspaceProfileAccess;
 use App\Support\Tenancy\CurrentTenant;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Inertia\Testing\AssertableInertia as Assert;
 use LogicException;
 use Tests\TestCase;
 
@@ -53,6 +54,40 @@ final class IndustryPackInstallationTest extends TestCase
             'to_version' => '1.0.0',
             'actor_id' => $owner->getKey(),
         ]);
+    }
+
+
+    public function test_dashboard_hides_disabled_pack_modules_but_keeps_workspace_management_available(): void
+    {
+        [$owner, $tenant] = $this->createOwnerTenant();
+
+        $workspace = app(CreateBusinessWorkspace::class)->execute(
+            $owner,
+            [
+                'name' => 'فروشگاه در حالت نگه‌داری',
+                'workspace_profile' => 'commercial.retail',
+            ],
+            [
+                'name' => 'سازمان فروشگاه در حالت نگه‌داری',
+                'business_type' => 'retail',
+            ],
+        );
+
+        app(InstallWorkspaceIndustryPack::class)->disable($workspace, $owner);
+
+        $this->actingAs($owner)
+            ->withSession([
+                'current_tenant_id' => $tenant->getKey(),
+                'current_workspace_id' => $workspace->getKey(),
+            ])
+            ->get(route('dashboard'))
+            ->assertOk()
+            ->assertInertia(fn (Assert $page) => $page
+                ->where('tenancy.workspaces.0.canReadOperations', false)
+                ->where('tenancy.workspaces.0.canAccessStore', false)
+                ->where('tenancy.workspaces.0.canViewFinancialAccounts', false)
+                ->where('tenancy.workspaces.0.canManageWorkspaceSettings', true)
+            );
     }
 
     public function test_install_is_idempotent_and_disable_preserves_the_installation_history(): void
