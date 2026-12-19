@@ -105,14 +105,28 @@ jobs:
           git push origin HEAD:refs/heads/feature/lenya-intelligence-platform
           echo "changed=true" >> "$GITHUB_OUTPUT"
 
-      - name: Dispatch exact-head validation
-        if: steps.commit.outputs.changed == 'true'
+      - name: Remove the one-time formatter from the feature
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$GITHUB_REF" = "refs/heads/feature/lenya-intelligence-platform"
+          remote_head="$(git ls-remote origin refs/heads/feature/lenya-intelligence-platform | awk '{print $1}')"
+          test "$remote_head" = "$(git rev-parse HEAD)"
+          git rm .github/workflows/lenya-intelligence-format-once.yml
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit -m "chore(ci): remove temporary formatter workflow"
+          git push origin HEAD:refs/heads/feature/lenya-intelligence-platform
+
+      - name: Dispatch final exact-head validation
         env:
           GH_TOKEN: ${{ github.token }}
           GITHUB_REPOSITORY: ${{ github.repository }}
         shell: bash
         run: |
           set -euo pipefail
-          for workflow in tests.yml operations-mysql.yml security-audit.yml payment-gateway.yml fakap-workspace-browser.yml settings-browser.yml ai-browser-validation.yml; do
+          for workflow in tests.yml operations-mysql.yml security-audit.yml payment-gateway.yml fakap-workspace-browser.yml settings-browser.yml ai-browser-validation.yml ai-document-intelligence.yml assistant2-validation.yml assistant3-memory-rag.yml assistant4-validation.yml assistant1-core-validation.yml assistant1-non-moadian-review.yml faki-ai-experience.yml juliet-ai-experience.yml; do
             gh workflow run "$workflow" --repo "$GITHUB_REPOSITORY" --ref feature/lenya-intelligence-platform
           done
