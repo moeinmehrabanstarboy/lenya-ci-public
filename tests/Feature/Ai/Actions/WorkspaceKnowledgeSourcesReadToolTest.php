@@ -121,6 +121,9 @@ final class WorkspaceKnowledgeSourcesReadToolTest extends TestCase
         $outsider = User::factory()->create();
         $outsiderContext = $this->trustedContext($outsider, $tenant, $workspace);
 
+        $provider = app(\\App\\Ai\\Actions\\Providers\\WorkspaceKnowledgeSourcesReadToolProvider::class);
+        $this->assertSame([], $provider->definitions($outsiderContext));
+
         $this->assertNotContains(
             'workspace.knowledge.sources.read',
             array_column($registry->availableTo($outsiderContext), 'key'),
