@@ -1286,3 +1286,13 @@ The focused mission checkpoint is now maintained at \`docs/ai-execution/flame-as
 - `development` HEAD remains `5025b7206f11cd52b054680de421aea2e1bd0200`; `main` HEAD remains `0339f608ea3055254128e7008210a1311838a14d`. Neither branch was changed.
 - PR #166 remains OPEN / Draft / unmerged. Branch comparison remains highly divergent from development (ahead 1,375 / behind 1,043); do not merge or rebase without explicit owner authorization.
 - Next: continue closing low-risk gaps in the route/page capability inventory and expand dedicated regression coverage. Full CRUD parity across all 131 inventoried pages is not claimed.
+
+## Flame plain-text knowledge ingestion handoff — 2026-12-19
+
+- Feature branch code/test commit: `e6adad39aeaa49fd3469d79ed0be95e01c13b3d5`; branch: `feature/flame-full-application-intelligence`.
+- Added `workspace.knowledge.source.create_text`: manager-only active business Workspace, `workspace.manage`, explicit `confirm_ingest=true`, separate approval, content-free preview, 2,400 Unicode characters / 9,600 UTF-8 bytes, encrypted action arguments and encrypted knowledge-source storage with searchable chunk indexing.
+- Added feature tests for approval gating, manager-only access, preview privacy, encrypted storage/indexing and size/confirmation failures; added PromptComposer contract assertions. Exact-head tests and four GitHub Actions jobs were still in progress at the last check: tests `50550380427`, MySQL `50550380682`, security `50550380450`, browser/API `50550380477`. No passing claim until results complete.
+- Inventory: 233 keys / 37 providers (96 reads, 135 approved writes, one form draft, one navigation helper). Not full CRUD parity.
+- Protected refs unchanged: development `da090896ae49c07d472dd3ad81214db5a6338152`; main `0339f608ea3055254128e7008210a1311838a14d`. PR #166 open/draft/unmerged. Divergence: 1,510 ahead / 1,060 behind development. Do not merge or rebase.
+- Local WAMP and live voice/model acceptance remain pending.
+- Next: validate exact-head Actions results; fix failures, then continue closing audited capability gaps.
