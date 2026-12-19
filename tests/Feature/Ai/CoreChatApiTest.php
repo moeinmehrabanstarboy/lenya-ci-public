@@ -1400,6 +1400,7 @@ class CoreChatApiTest extends TestCase
         $this->app->instance(LocalModelRuntime::class, $runtime);
 
         $user = User::factory()->create();
+        app(ProvisionPersonalTenant::class)->execute($user);
         $this->actingAs($user);
 
         $conversation = AiConversation::query()->create([
