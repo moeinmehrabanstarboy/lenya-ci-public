@@ -7,7 +7,7 @@
 
 ## Model-facing catalog and context limits
 
-- The model-facing catalog is permission/profile filtered by the current conversation and now allows up to 192 tool definitions / 192,000 bytes by default, while the provider source inventory contains 231 unique keys; the registry logs included/omitted counts because a conversation may not receive every key. The registry logs included/omitted counts when the definition or byte limit is reached. Do not raise limits without measuring model context and latency.
+- The model-facing catalog is permission/profile filtered by the current conversation and now allows up to 192 tool definitions / 192,000 bytes by default, while the provider source inventory contains 232 unique keys; the registry logs included/omitted counts because a conversation may not receive every key. The registry logs included/omitted counts when the definition or byte limit is reached. Do not raise limits without measuring model context and latency.
 - The sequential orchestration budget is five distinct read-only calls per turn. The model is instructed to issue one tool call per model response and wait for its result before selecting another.
 - The bounded write-planning budget is up to three independent action previews per turn (`AI_MAX_WRITE_PREVIEWS`). Every preview remains pending and requires its own explicit approval; dependent steps must wait for the preceding action to be approved/executed. A preview is never execution.
 - Current registered tool definitions are the source of truth for the capabilities the model may invoke. No unrestricted route, SQL, shell or arbitrary URL executor is added.
@@ -24,7 +24,7 @@ This catalog records the tool definitions found in the current provider source f
 - `ManufacturingActionToolProvider`: **12** approval-gated manufacturing writes.
 - `LoyaltyActionToolProvider`: **4** approval-gated tier/reward/campaign writes.
 - `PayrollActionToolProvider`: **8** definitions (7 reads, 1 approval-gated write).
-- `WorkspaceSettingsReadToolProvider`: **4** definitions (2 reads, 2 approval-gated display-name updates).
+- `WorkspaceSettingsReadToolProvider`: **5** definitions (3 reads, 2 approval-gated display-name updates), including `workspace.ai.configuration.read` for sanitized local runtime/voice diagnostics (driver, model-selection mode, safe token limits and configured flags only; no endpoints, hosts, paths or secrets).
 - `WorkspaceSubscriptionReadToolProvider`: **2** owner-only read definitions.
 - `WorkspaceCostCenterToolProvider`: **3** definitions (1 read, 2 approval-gated writes).
 - `WorkflowSequenceToolProvider`: **1** approval-gated sequence-planning write.
@@ -36,7 +36,7 @@ This catalog records the tool definitions found in the current provider source f
 - Private owner-only Personal Finance writes use the existing ActionLifecycleService preview, approval, execution, revision snapshot and idempotency lifecycle. The action context resolves the actor's personal Tenant/Workspace from authenticated ownership, never from model-supplied tenant/workspace selectors; approval/cancel/execute endpoints re-resolve the exact action for its owner. Budget and goal selectors are read from `personal.finance.budgets.read` / `personal.finance.goals.read` and stay model-only.
 - Other read-only providers: WorkspaceKnowledgeSourcesReadToolProvider **1** (metadata/status only, active Workspace scope); WorkspaceKnowledgeSearchToolProvider **1** (short, source-attributed excerpts from retained Workspace knowledge); PersonalMemorySearchToolProvider **1** (owner-only private memory search); VerticalOperationsReadToolProvider **15** (3 module summaries and 12 availability/report/record/setting reads); PersonalFinancePageReadToolProvider **6**; PersonalFinanceReadToolProvider **1**; WorkspaceLedgerReadToolProvider **2**; WorkspaceFinancialDocumentsReadToolProvider **2**; WorkspaceInvitationSummaryReadToolProvider **1**; WorkspaceOwnershipTransferSummaryReadToolProvider **1**; WorkspaceDataExchangeStatusReadToolProvider **1**; WorkspaceWebhookStatusReadToolProvider **1**; WorkspaceSmsStatusReadToolProvider **1**; WorkspaceApiTokenStatusReadToolProvider **1**; LoyaltyReadToolProvider **1**; GrowthPlatformAdminToolProvider **1**; PersonalProfileReadToolProvider **1**.
 - Core non-business helpers: FormsToolProvider **1** temporary form-draft tool and NavigationToolProvider **1** authorized page-navigation tool.
-- **Current source inventory: 231 unique keys across 37 tagged providers — 95 read-only tools, 134 approval-gated business-write definitions, 1 temporary form-draft tool and 1 authorized navigation tool.** This is a source-level count, not the number visible in one conversation. Every provider still filters by authenticated context, Tenant/Workspace membership, role, profile, branch and permission. The default `AiExtensionRegistry` catalog limit remains 192 definitions / 192,000 bytes; it logs included/omitted counts if a particular conversation exceeds either bound. Keep this distinction explicit; do not claim that all 231 keys are simultaneously available to one user.
+- **Current source inventory: 232 unique keys across 37 tagged providers — 96 read-only tools, 134 approval-gated business-write definitions, 1 temporary form-draft tool and 1 authorized navigation tool.** This is a source-level count, not the number visible in one conversation. Every provider still filters by authenticated context, Tenant/Workspace membership, role, profile, branch and permission. The default `AiExtensionRegistry` catalog limit remains 192 definitions / 192,000 bytes; it logs included/omitted counts if a particular conversation exceeds either bound. Keep this distinction explicit; do not claim that all 232 keys are simultaneously available to one user.
 - `ToolRegistry` is the validated lifecycle registry for executable tools. `AiExtensionRegistry` supplies the broader model-facing catalog, including read-only, navigation and form-draft providers. They serve different parts of the runtime and should not be treated as interchangeable.
 
 ## Workspace ActionProvider definitions
@@ -864,6 +864,13 @@ The existing `hospitality.reports.read` now returns currency-separated gross rec
 - Execution delegates to `UpdateBusinessWorkspace`, which locks the Workspace, rechecks authorization and write entitlement, regenerates the slug, rejects duplicates and records the existing audit event. No organization legal/tax/contact details, archive/restore or hard-delete capability is exposed.
 - Feature coverage includes owner approval and successful rename, stale-preview reset after an external concurrent change, ordinary-member denial, cross-Workspace context denial and minimized read output.
 
+
+## Sanitized AI runtime configuration read
+
+- `workspace.ai.configuration.read` is read-only and available to active Workspace managers through the existing `WorkspaceAuthorization::assertCanManage` guard.
+- It exposes only the local runtime driver, configured model or automatic-selection mode, model-discovery flag, bounded output/context token limits, and boolean readiness flags for ASR, TTS, live voice and the document sandbox.
+- It never returns runtime/voice URLs, hostnames, file paths, tokens, API keys, stream secrets, raw headers or environment values. The test configures fake private endpoints and a fake live-voice secret and asserts none of those values appear in tool output.
+- The provider rejects execution of this read-only key; it cannot change runtime, voice or sandbox configuration. Environment-level changes remain a separate operator task.
 
 ## Workspace organization summary read
 
