@@ -9,6 +9,7 @@ on:
             - 'resources/js/components/ai/flame-living-avatar.css'
             - 'resources/js/components/ai/flame-living-avatar.tsx'
             - 'tests/Frontend/AI/flame-living-avatar-contract.test.mjs'
+            - '.github/workflows/flame-visi-branch-formatter.yml'
 
 permissions:
     contents: write
