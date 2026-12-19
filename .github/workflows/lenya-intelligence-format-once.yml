@@ -26,7 +26,7 @@ concurrency:
 
 jobs:
   format:
-    if: \${{ github.ref == 'refs/heads/feature/lenya-intelligence-platform' && !contains(github.event.head_commit.message || '', '[intelligence-format]') }}
+    if: ${{ github.ref == 'refs/heads/feature/lenya-intelligence-platform' && !contains(github.event.head_commit.message || '', '[intelligence-format]') }}
     runs-on: ubuntu-latest
     timeout-minutes: 12
     steps:
@@ -47,7 +47,7 @@ jobs:
 
       - name: Verify the assigned feature ref
         env:
-          EXPECTED_HEAD: \${{ github.sha }}
+          EXPECTED_HEAD: ${{ github.sha }}
         shell: bash
         run: |
           set -euo pipefail
@@ -71,14 +71,15 @@ jobs:
             resources/js/pages/settings/privacy.tsx
             tests/Frontend/PlatformIntelligence/telemetry-contract.test.mjs
           )
-          ./node_modules/.bin/vp fmt "\${files[@]}"
-          ./node_modules/.bin/vp fmt --check "\${files[@]}"
+          ./node_modules/.bin/vp fmt "${files[@]}"
+          ./node_modules/.bin/vp fmt --check "${files[@]}"
           git diff --check
 
       - name: Commit only formatter output to this feature
         id: commit
         env:
-          GH_TOKEN: \${{ github.token }}
+          GH_TOKEN: ${{ github.token }}
+          EXPECTED_HEAD: ${{ github.sha }}
         shell: bash
         run: |
           set -euo pipefail
@@ -107,8 +108,8 @@ jobs:
       - name: Dispatch exact-head validation
         if: steps.commit.outputs.changed == 'true'
         env:
-          GH_TOKEN: \${{ github.token }}
-          GITHUB_REPOSITORY: \${{ github.repository }}
+          GH_TOKEN: ${{ github.token }}
+          GITHUB_REPOSITORY: ${{ github.repository }}
         shell: bash
         run: |
           set -euo pipefail
