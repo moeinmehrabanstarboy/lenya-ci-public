@@ -22,6 +22,7 @@ use Laravel\Fortify\TwoFactorAuthenticatable;
  * @property string $name
  * @property string $email
  * @property Carbon|null $email_verified_at
+ * @property Carbon|null $disabled_at
  * @property string $password
  * @property string|null $two_factor_secret
  * @property string|null $two_factor_recovery_codes
@@ -40,6 +41,7 @@ class User extends Authenticatable implements MustVerifyEmail, PasskeyUser
     {
         return [
             'email_verified_at' => 'datetime',
+            'disabled_at' => 'datetime',
             'password' => 'hashed',
             'two_factor_confirmed_at' => 'datetime',
         ];
@@ -61,7 +63,9 @@ class User extends Authenticatable implements MustVerifyEmail, PasskeyUser
             'tenant_user',
             'user_id',
             'tenant_id'
-        )->withPivot(['id', 'role'])->withTimestamps();
+        )->withPivot(['id', 'role', 'status'])
+            ->wherePivot('status', 'active')
+            ->withTimestamps();
     }
 
     public function createdTenants(): HasMany
@@ -101,6 +105,8 @@ class User extends Authenticatable implements MustVerifyEmail, PasskeyUser
             'workspace_user',
             'user_id',
             'workspace_id'
-        )->withPivot(['id', 'tenant_id', 'role', 'status'])->withTimestamps();
+        )->withPivot(['id', 'tenant_id', 'role', 'status'])
+            ->wherePivot('status', 'active')
+            ->withTimestamps();
     }
 }

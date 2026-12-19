@@ -27,7 +27,8 @@ class SwitchCurrentWorkspace
             })
             ->join('tenant_user as tenant_membership', function ($join) use ($user): void {
                 $join->on('tenant_membership.tenant_id', '=', 'workspaces.tenant_id')
-                    ->where('tenant_membership.user_id', '=', $user->getKey());
+                    ->where('tenant_membership.user_id', '=', $user->getKey())
+                    ->where('tenant_membership.status', '=', 'active');
             })
             ->where('workspaces.id', $workspaceId)
             ->whereNull('workspaces.archived_at')

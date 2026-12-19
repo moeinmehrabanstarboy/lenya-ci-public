@@ -46,7 +46,8 @@ class HandleInertiaRequests extends Middleware
                 })
                 ->join('tenant_user as tenant_membership', function ($join) use ($user): void {
                     $join->on('tenant_membership.tenant_id', '=', 'workspaces.tenant_id')
-                        ->where('tenant_membership.user_id', '=', $user->getKey());
+                        ->where('tenant_membership.user_id', '=', $user->getKey())
+                        ->where('tenant_membership.status', '=', 'active');
                 })
                 ->join('tenants', 'tenants.id', '=', 'workspaces.tenant_id')
                 ->whereNull('workspaces.archived_at')

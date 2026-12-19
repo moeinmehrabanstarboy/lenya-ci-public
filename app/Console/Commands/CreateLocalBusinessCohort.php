@@ -371,7 +371,7 @@ class CreateLocalBusinessCohort extends Command
             DB::table('tenant_user')
                 ->whereIn('tenant_id', $tenantIds)
                 ->whereIn('user_id', $userIds)
-                ->delete();
+                ->update(['status' => 'inactive']);
 
         }
 
@@ -406,6 +406,7 @@ class CreateLocalBusinessCohort extends Command
             $user->email = "retired-review-{$userId}@lenya.invalid";
             $user->password = Str::random(128);
             $user->email_verified_at = null;
+            $user->disabled_at = now();
             $user->remember_token = Str::random(60);
             $user->two_factor_secret = null;
             $user->two_factor_recovery_codes = null;
@@ -422,6 +423,7 @@ class CreateLocalBusinessCohort extends Command
         $user->name = $name;
         $user->password = $password;
         $user->email_verified_at ??= now();
+        $user->disabled_at = null;
         $user->save();
 
         return $user->refresh();

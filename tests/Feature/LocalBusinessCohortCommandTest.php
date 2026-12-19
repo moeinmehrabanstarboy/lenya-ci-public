@@ -67,6 +67,7 @@ class LocalBusinessCohortCommandTest extends TestCase
             foreach ([$owner, $employee] as $user) {
                 $this->assertTrue(Hash::check($password, $user->password));
                 $this->assertNotNull($user->email_verified_at);
+                $this->assertNull($user->disabled_at);
                 $this->assertDatabaseHas('tenants', [
                     'personal_owner_id' => $user->getKey(),
                 ]);
@@ -196,6 +197,7 @@ class LocalBusinessCohortCommandTest extends TestCase
         $retiredOwner = User::query()->findOrFail($oldOwnerId);
         $this->assertSame("retired-review-{$oldOwnerId}@lenya.invalid", $retiredOwner->email);
         $this->assertNull($retiredOwner->email_verified_at);
+        $this->assertNotNull($retiredOwner->disabled_at);
         $this->assertFalse(Hash::check($firstPassword, $retiredOwner->password));
         $this->assertNotNull(Workspace::withoutGlobalScopes()->findOrFail($oldWorkspace->getKey())->archived_at);
         $this->assertDatabaseHas('workspace_user', [
@@ -209,10 +211,25 @@ class LocalBusinessCohortCommandTest extends TestCase
             ->where('workspace_id', $oldWorkspace->getKey())
             ->where('user_id', $oldEmployeeId)
             ->value('status'));
-        $this->assertDatabaseMissing('tenant_user', [
+        $this->assertDatabaseHas('tenant_user', [
             'tenant_id' => $oldTenant->getKey(),
             'user_id' => $oldOwnerId,
+            'status' => 'inactive',
         ]);
+        $this->assertSame(0, $retiredOwner->tenants()->count());
+        $this->assertSame(0, $retiredOwner->workspaces()->count());
+        $this->assertFalse($oldTenant->users()->whereKey($oldOwnerId)->exists());
+
+        $this->actingAs($retiredOwner)
+            ->withSession([
+                'current_tenant_id' => $oldTenant->getKey(),
+                'current_workspace_id' => $oldWorkspace->getKey(),
+            ])
+            ->get(route('dashboard'))
+            ->assertRedirect(route('login'))
+            ->assertSessionMissing('current_tenant_id')
+            ->assertSessionMissing('current_workspace_id');
+
         $this->assertSame(
             $oldAuditCount,
             DB::table('audit_events')
