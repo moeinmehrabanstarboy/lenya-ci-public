@@ -11,7 +11,6 @@ use App\Ai\Core\Extensions\AiExtensionRegistry;
 use App\Models\AiConversation;
 use App\Models\FinancialAccount;
 use App\Models\FinancialBudget;
-use App\Models\FinancialCategory;
 use App\Models\LedgerEntry;
 use App\Models\PersonalSavingGoal;
 use App\Models\Tenant;

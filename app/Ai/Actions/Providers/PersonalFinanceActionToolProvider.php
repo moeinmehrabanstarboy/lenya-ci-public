@@ -24,7 +24,6 @@ use Carbon\CarbonImmutable;
 use DateTimeZone;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Database\Eloquent\ModelNotFoundException;
-use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
 
@@ -45,6 +44,7 @@ final class PersonalFinanceActionToolProvider implements ExecutableAiToolProvide
     private const RECURRING_STATUS_UPDATE = 'personal.finance.recurring.status.update';
 
     private const RECURRING_OCCURRENCE_REVIEW = 'personal.finance.recurring.occurrence.review';
+
     private const RECURRING_UPDATE = 'personal.finance.recurring.update';
 
     public function __construct(
@@ -60,7 +60,7 @@ final class PersonalFinanceActionToolProvider implements ExecutableAiToolProvide
         private readonly CurrentWorkspace $currentWorkspace,
     ) {}
 
-    /** @param array<string, mixed> $trustedContext
+    /** @param  array<string, mixed>  $trustedContext
      * @return list<array<string, mixed>>
      */
     public function definitions(array $trustedContext = []): array
@@ -84,8 +84,8 @@ final class PersonalFinanceActionToolProvider implements ExecutableAiToolProvide
         }
     }
 
-    /** @param array<string, mixed> $arguments
-     * @param array<string, mixed> $trustedContext
+    /** @param  array<string, mixed>  $arguments
+     * @param  array<string, mixed>  $trustedContext
      * @return array<string, mixed>
      */
     public function preview(string $toolKey, array $arguments, array $trustedContext): array
@@ -106,8 +106,8 @@ final class PersonalFinanceActionToolProvider implements ExecutableAiToolProvide
         };
     }
 
-    /** @param array<string, mixed> $arguments
-     * @param array<string, mixed> $trustedContext
+    /** @param  array<string, mixed>  $arguments
+     * @param  array<string, mixed>  $trustedContext
      * @return array<string, mixed>
      */
     public function execute(string $toolKey, array $arguments, array $trustedContext): array
@@ -447,7 +447,7 @@ final class PersonalFinanceActionToolProvider implements ExecutableAiToolProvide
         return $definitions;
     }
 
-    /** @param array<string, mixed> $trustedContext
+    /** @param  array<string, mixed>  $trustedContext
      * @return array{0: User, 1: Tenant, 2: Workspace}
      */
     private function privateConversationScope(array $trustedContext): array
@@ -509,7 +509,7 @@ final class PersonalFinanceActionToolProvider implements ExecutableAiToolProvide
         return [$actor, $tenant, $workspace];
     }
 
-    /** @param array<string, mixed> $trustedContext
+    /** @param  array<string, mixed>  $trustedContext
      * @return array{0: User, 1: Tenant, 2: Workspace}
      */
     private function privateActionScope(array $trustedContext): array
@@ -536,7 +536,7 @@ final class PersonalFinanceActionToolProvider implements ExecutableAiToolProvide
         return [$actor, $tenant, $workspace];
     }
 
-    /** @param array<string, mixed> $arguments
+    /** @param  array<string, mixed>  $arguments
      * @return array<string, mixed>
      */
     private function previewCategoryCreate(Tenant $tenant, Workspace $workspace, array $arguments): array
@@ -570,7 +570,7 @@ final class PersonalFinanceActionToolProvider implements ExecutableAiToolProvide
         ];
     }
 
-    /** @param array<string, mixed> $arguments
+    /** @param  array<string, mixed>  $arguments
      * @return array<string, mixed>
      */
     private function previewBudgetCreate(Tenant $tenant, Workspace $workspace, array $arguments): array
@@ -631,7 +631,7 @@ final class PersonalFinanceActionToolProvider implements ExecutableAiToolProvide
         ];
     }
 
-    /** @param array<string, mixed> $arguments
+    /** @param  array<string, mixed>  $arguments
      * @return array<string, mixed>
      */
     private function previewGoalCreate(Tenant $tenant, Workspace $workspace, array $arguments): array
@@ -681,7 +681,7 @@ final class PersonalFinanceActionToolProvider implements ExecutableAiToolProvide
         ];
     }
 
-    /** @param array<string, mixed> $arguments
+    /** @param  array<string, mixed>  $arguments
      * @return array<string, mixed>
      */
     private function executeCategoryCreate(User $actor, Workspace $workspace, array $arguments): array
@@ -700,7 +700,7 @@ final class PersonalFinanceActionToolProvider implements ExecutableAiToolProvide
         ];
     }
 
-    /** @param array<string, mixed> $arguments
+    /** @param  array<string, mixed>  $arguments
      * @return array<string, mixed>
      */
     private function executeBudgetCreate(User $actor, Tenant $tenant, Workspace $workspace, array $arguments): array
@@ -719,7 +719,7 @@ final class PersonalFinanceActionToolProvider implements ExecutableAiToolProvide
         ];
     }
 
-    /** @param array<string, mixed> $arguments
+    /** @param  array<string, mixed>  $arguments
      * @return array<string, mixed>
      */
     private function executeGoalCreate(User $actor, Tenant $tenant, Workspace $workspace, array $arguments): array
@@ -742,11 +742,10 @@ final class PersonalFinanceActionToolProvider implements ExecutableAiToolProvide
         return $result;
     }
 
-
-    /** @param array<string, mixed> $arguments
+    /** @param  array<string, mixed>  $arguments
      * @return array<string, mixed>
      */
-    /** @param array<string, mixed> $arguments
+    /** @param  array<string, mixed>  $arguments
      * @return array<string, mixed>
      */
     private function previewBudgetStatus(Tenant $tenant, Workspace $workspace, array $arguments): array
@@ -792,7 +791,7 @@ final class PersonalFinanceActionToolProvider implements ExecutableAiToolProvide
         ];
     }
 
-    /** @param array<string, mixed> $arguments
+    /** @param  array<string, mixed>  $arguments
      * @return array<string, mixed>
      */
     private function previewGoalStatus(Tenant $tenant, Workspace $workspace, array $arguments): array
@@ -837,7 +836,7 @@ final class PersonalFinanceActionToolProvider implements ExecutableAiToolProvide
         ];
     }
 
-    /** @param array<string, mixed> $arguments
+    /** @param  array<string, mixed>  $arguments
      * @return array<string, mixed>
      */
     private function executeBudgetStatus(User $actor, Tenant $tenant, Workspace $workspace, array $arguments): array
@@ -864,7 +863,7 @@ final class PersonalFinanceActionToolProvider implements ExecutableAiToolProvide
         ];
     }
 
-    /** @param array<string, mixed> $arguments
+    /** @param  array<string, mixed>  $arguments
      * @return array<string, mixed>
      */
     private function executeGoalStatus(User $actor, Tenant $tenant, Workspace $workspace, array $arguments): array
@@ -972,7 +971,7 @@ final class PersonalFinanceActionToolProvider implements ExecutableAiToolProvide
         ];
     }
 
-    /** @param array<string, mixed> $arguments
+    /** @param  array<string, mixed>  $arguments
      * @return array<string, mixed>
      */
     private function previewRecurringStatus(User $actor, array $arguments): array
@@ -1012,7 +1011,7 @@ final class PersonalFinanceActionToolProvider implements ExecutableAiToolProvide
         ];
     }
 
-    /** @param array<string, mixed> $arguments
+    /** @param  array<string, mixed>  $arguments
      * @return array<string, mixed>
      */
     private function previewRecurringOccurrence(User $actor, array $arguments): array
@@ -1045,8 +1044,8 @@ final class PersonalFinanceActionToolProvider implements ExecutableAiToolProvide
         ];
     }
 
-    /** @param array<string, mixed> $arguments
-     * @param array<string, mixed> $trustedContext
+    /** @param  array<string, mixed>  $arguments
+     * @param  array<string, mixed>  $trustedContext
      * @return array<string, mixed>
      */
     private function executeRecurringCreate(User $actor, array $arguments, array $trustedContext): array
@@ -1071,8 +1070,8 @@ final class PersonalFinanceActionToolProvider implements ExecutableAiToolProvide
         ];
     }
 
-    /** @param array<string, mixed> $arguments
-     * @param array<string, mixed> $trustedContext
+    /** @param  array<string, mixed>  $arguments
+     * @param  array<string, mixed>  $trustedContext
      * @return array<string, mixed>
      */
     private function executeRecurringStatus(User $actor, array $arguments, array $trustedContext): array
@@ -1100,8 +1099,8 @@ final class PersonalFinanceActionToolProvider implements ExecutableAiToolProvide
         return $result;
     }
 
-    /** @param array<string, mixed> $arguments
-     * @param array<string, mixed> $trustedContext
+    /** @param  array<string, mixed>  $arguments
+     * @param  array<string, mixed>  $trustedContext
      * @return array<string, mixed>
      */
     private function executeRecurringOccurrence(User $actor, array $arguments, array $trustedContext): array
@@ -1132,9 +1131,9 @@ final class PersonalFinanceActionToolProvider implements ExecutableAiToolProvide
         return $result;
     }
 
-    /** @param array<string, mixed> $trustedContext */
+    /** @param  array<string, mixed>  $trustedContext */
 
-    /** @param array<string, mixed> $arguments
+    /** @param  array<string, mixed>  $arguments
      * @return array<string, mixed>
      */
     private function previewRecurringUpdate(User $actor, array $arguments): array
@@ -1170,6 +1169,7 @@ final class PersonalFinanceActionToolProvider implements ExecutableAiToolProvide
         $oldTitle = mb_substr((string) ($rule['title'] ?? ''), 0, 120, 'UTF-8');
         $currency = (string) ($rule['currency'] ?? '');
         $oldAmount = (string) ($rule['amount'] ?? '');
+
         return [
             'operation' => self::RECURRING_UPDATE,
             'workspace_name' => 'فضای مالی شخصی',
@@ -1183,8 +1183,8 @@ final class PersonalFinanceActionToolProvider implements ExecutableAiToolProvide
         ];
     }
 
-    /** @param array<string, mixed> $arguments
-     * @param array<string, mixed> $trustedContext
+    /** @param  array<string, mixed>  $arguments
+     * @param  array<string, mixed>  $trustedContext
      * @return array<string, mixed>
      */
     private function executeRecurringUpdate(User $actor, array $arguments, array $trustedContext): array
@@ -1305,7 +1305,7 @@ final class PersonalFinanceActionToolProvider implements ExecutableAiToolProvide
     }
 
     /** @template T
-     * @param callable(): T $callback
+     * @param  callable(): T  $callback
      * @return T
      */
     private function withActiveScope(Tenant $tenant, Workspace $workspace, callable $callback): mixed

@@ -6124,3 +6124,9 @@ All validation below ran against feature HEAD `41df52134434a293a272a589d7be479c1
 - Inventory becomes 217 unique keys / 30 providers: 90 read-only, 125 approval-gated writes, one form-draft and one navigation helper. Runtime cap stays 192 definitions / 192,000 bytes.
 - Exact-head CI for this new operation is pending. Previous 572c26d baseline: SQLite suite 1,435 tests / 13,795 assertions / 13 skipped, Pint/static, OpenAPI, frontend contract/build and Loyalty passed; security audit passed. MySQL 8.4 had migrations passed and Laravel suite still running at last poll.
 - `development` and `main` untouched; PR #166 open/Draft/unmerged. Do not merge or rebase.
+
+## Category creation static-quality correction — 2026-12-19
+
+- The category lifecycle regression completed successfully in the exact-head SQLite run for `3b419d3592082a7624933d0b938c6a87c6a0725f`; static quality then failed only on Pint formatting in the touched provider and one unused test import.
+- Applied the Pint-reported import/PHPDoc/spacing corrections, removed the unused FinancialCategory test import, and added explicit PromptComposer guidance plus unit assertions for owner-approved metadata-only category creation.
+- This is a formatting/prompt-contract correction; the category domain service, scope checks, duplicate policy and action execution remain unchanged. Exact-head tests/static/security/MySQL must rerun.
