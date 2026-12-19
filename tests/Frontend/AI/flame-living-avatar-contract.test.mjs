@@ -165,7 +165,7 @@ void test('assistant text is mapped to a distinct safe visual reaction when no e
     ]) {
         assert.ok(state.includes(`gesture: '${gesture}'`));
     }
-    assert.match(chat, /latestAssistantMessage\\?\\.status === 'complete'/);
-    assert.match(chat, /inferFlameExpressionFromText\\(latestAssistantMessage\.content/);
+    assert.match(chat, /latestAssistantMessage\?\.status === 'complete'/);
+    assert.match(chat, /inferFlameExpressionFromText\(latestAssistantMessage\.content/);
     assert.match(chat, /latestAssistantMessage\?\.flameExpression \?\?/);
 });
