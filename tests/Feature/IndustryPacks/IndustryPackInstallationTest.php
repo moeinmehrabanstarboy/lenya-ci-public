@@ -128,6 +128,49 @@ final class IndustryPackInstallationTest extends TestCase
         }
     }
 
+
+    public function test_installation_audit_events_are_immutable(): void
+    {
+        [$owner] = $this->createOwnerTenant();
+
+        $workspace = app(CreateBusinessWorkspace::class)->execute(
+            $owner,
+            [
+                'name' => 'فضای رویدادهای غیرقابل‌تغییر',
+                'workspace_profile' => 'commercial.retail',
+            ],
+            [
+                'name' => 'فروشگاه آزمایش',
+                'business_type' => 'retail',
+            ],
+        );
+
+        $event = $workspace->industryPackInstallations()
+            ->firstOrFail()
+            ->events()
+            ->firstOrFail();
+
+        try {
+            $event->forceFill(['event_type' => 'tampered'])->save();
+            $this->fail('Industry pack audit events must reject updates.');
+        } catch (LogicException) {
+            $this->assertDatabaseHas('industry_pack_installation_events', [
+                'id' => $event->getKey(),
+                'event_type' => 'installed',
+            ]);
+        }
+
+        try {
+            $event->delete();
+            $this->fail('Industry pack audit events must reject deletion.');
+        } catch (LogicException) {
+            $this->assertDatabaseHas('industry_pack_installation_events', [
+                'id' => $event->getKey(),
+                'event_type' => 'installed',
+            ]);
+        }
+    }
+
     /**
      * @return array{0: User, 1: Tenant}
      */
