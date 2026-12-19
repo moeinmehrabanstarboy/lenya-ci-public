@@ -785,3 +785,11 @@ The read-only tool `integrations.sms.delivery.summary.read` calls `SmsService::a
 - The AI DTO returns at most 100 of the service's bounded 250-row sample: employee code/name, branch label, entry type/date, minutes, leave classification/pay status, entry status, source and review timestamp. The sample count and a conservative truncation flag are explicit.
 - Entry IDs, employee/period/branch IDs, private entry notes, reviewer notes, contact data and compensation amounts are excluded. This reader is read-only; the existing `payroll.time_entry.create` remains a separate preview/approval/idempotency/audit action, while approval/rejection and payroll calculation/posting/disbursement remain human/reviewer-controlled.
 - Feature regression coverage verifies that a branch-scoped reader cannot see another branch's entries and that private notes and internal identifiers are absent. Exact-head CI remains required before acceptance.
+
+
+## Personal finance account balance read — 2026-12-19
+
+- The existing `personal.finance.accounts.read` tool now includes each authenticated owner’s posted ledger balance and a `has_transactions` indicator, in addition to account name/type/currency/active state.
+- Balance calculation uses the same immutable ledger-line debit-positive/credit-negative convention as the personal account page, with explicit personal Tenant/Workspace filters. Balances remain attached to their own account currency and are never combined.
+- The tool remains available only in the authenticated owner’s private conversation. Institution names, bank reference hints, credentials and payment details remain excluded. No new tool key or write capability is added.
+- Regression coverage creates USD/EUR accounts with independent posted income/expense entries and an untouched account, verifies the exact balances and zero/no-transaction distinction, and checks that bank/reference fields do not leak.
