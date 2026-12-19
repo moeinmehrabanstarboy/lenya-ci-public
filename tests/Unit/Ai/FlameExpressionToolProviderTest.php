@@ -25,6 +25,13 @@ class FlameExpressionToolProviderTest extends TestCase
             $definitions[0]['parameters']['required'],
         );
         $this->assertFalse($definitions[0]['parameters']['additionalProperties']);
+
+        $properties = $definitions[0]['parameters']['properties'];
+        foreach (['pleasure', 'arousal', 'dominance'] as $axis) {
+            $this->assertSame(-1, $properties[$axis]['minimum']);
+            $this->assertSame(1, $properties[$axis]['maximum']);
+        }
+
         $this->assertSame([], $provider->definitions([]));
     }
 
