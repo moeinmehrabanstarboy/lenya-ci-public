@@ -6159,3 +6159,15 @@ All validation below ran against feature HEAD `41df52134434a293a272a589d7be479c1
 - `development` HEAD remains `5025b7206f11cd52b054680de421aea2e1bd0200`; `main` HEAD remains `0339f608ea3055254128e7008210a1311838a14d`. Neither branch was changed.
 - PR #166 remains OPEN / Draft / unmerged. Branch comparison remains highly divergent from development (ahead 1,375 / behind 1,043); do not merge or rebase without explicit owner authorization.
 - Next: continue closing low-risk gaps in the route/page capability inventory and expand dedicated regression coverage. Full CRUD parity across all 131 inventoried pages is not claimed.
+
+## Flame branch checkpoint — 2026-12-19
+
+- Work is continuing only on `feature/flame-full-application-intelligence` in `moeinmehrabanstarboy/lenya-ci-public`.
+- Latest code/test commit recorded: `40588085512d8e52d676aea2115c07e97bb269b6`; following commits update Flame docs/checkpoint only.
+- New shared-memory search tool: `workspace.memory.search`, active business Workspace + `workspace.view`, normal notes for members and confidential notes only for managers, five-result / 800-character bounds, untrusted-data marker, read-only execution.
+- Current Flame provider inventory: **231 keys / 37 providers** (95 read-only, 134 approval-gated writes, one form-draft, one navigation helper). Not full CRUD parity across every page.
+- Other current Flame work includes manager-only shared-memory lifecycle actions and manager-only knowledge-source list/delete/reprocess/title-update operations with preview, approval and revision/lock protections.
+- CI for code/test commit `40588085512d8e52d676aea2115c07e97bb269b6`: security audit `50530906268` succeeded; MySQL 8.4 `50530906250` in progress; tests `50530906253` pending; browser/API validation `50530843202` succeeded on the provider/registration revision `2504a94013f06ed4a250e24ab467f1bbde1ed85c`. No overall green claim until exact-head tests and MySQL finish.
+- PR #166 remains OPEN / Draft / unmerged. Do not merge or rebase.
+- Preserve `development` and `main`; no direct changes to either. Latest protected refs must be refreshed before a handoff/integration decision.
+- For local acceptance, leave the existing Windows/WAMP checkout `C:\\wamp64\\www\\lenya` on `development` untouched. When green, prepare a separate checkout at `C:\\wamp64\\www\\lenya-flame-full-application-intelligence`. Windows/WAMP, live model and voice acceptance remain unverified.
