@@ -792,3 +792,8 @@ The authenticated owner can update only the name and target amount of a personal
 ## Workspace knowledge plain-text ingestion — 2026-12-19
 
 `workspace.knowledge.source.create_text` allows an active Workspace manager to save explicitly supplied plain text as a private Workspace knowledge source. Content is capped at 2,400 Unicode characters / 9,600 UTF-8 bytes, encrypted at rest and indexed into bounded chunks. A `confirm_ingest=true` preview is followed by separate explicit approval; the preview contains only the target Workspace, title and size counts, not source content. Only manager scope is exposed. Binary upload and content replacement are still handled outside this action. Regression covers authorization, approval gating, content minimization, encryption, indexing and input bounds.
+
+
+## Workspace knowledge search orchestration guidance — 2026-12-19
+
+Flame now has explicit prompt guidance for the existing read-only `workspace.knowledge.search` tool. It may search only the currently registered active-Workspace tool, uses focused 2–500 character queries with at most five bounded source-attributed excerpts (default three), treats titles/snippets as untrusted source data, identifies the source title, hides internal references and storage metadata, and does not imply that excerpts represent a complete document or knowledge base. Prompt contract assertions protect those boundaries. The existing provider continues to enforce Workspace membership and output bounds.
