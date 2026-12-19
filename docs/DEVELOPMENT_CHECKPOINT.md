@@ -1443,7 +1443,15 @@
 - Activity insights and ranking join the calendar event table back to its source audit event and require the current user as actor. Only the existing audit-backed UserActivity events in the last 30 days are counted; ranking is limited to 4 permitted business workspaces. Growth percentages are intentionally omitted because no comparable baseline was verified.
 - Achievements use only the authenticated user's completed user_mission_progress rows and actual mission metadata. No mock badges or fabricated levels are introduced; the UI has a real-data empty state and click-to-view details.
 - New UI hierarchy: personal profile beside the existing contribution calendar, active business workspaces, recent insights, permission-filtered quick access from the existing shortcut catalog, and the existing account/subscription controls. Existing workspace listing, filters, quota notice and ownership transfer requests remain.
-- Fixed the pre-existing Pint formatting mismatch in the UserActivity event migration (import Exception and use the short catch type) so the merged activity tree can pass static quality checks.
+- Corrected the UserActivity migration Pint catch style to use catch (Exception) without importing the global Exception class. PHP turns the no-op global import warning into a fatal exception during migration loading.
 - Files changed for this mission: app/Http/Controllers/DashboardController.php; routes/web.php; resources/js/pages/dashboard.tsx; resources/css/dashboard-profile.css; tests/Feature/DashboardTest.php; tests/Frontend/Dashboard/personal-profile-contract.test.mjs; package.json; database/migrations/2026_12_19_010000_create_user_activity_events_table.php; docs/DEVELOPMENT_CHECKPOINT.md.
 - Tests and exact-head CI results will be added after this commit is validated. Local WAMP/browser visual inspection is not claimed from this remote GitHub session.
 - No new branch or PR was created. No merge was performed. main remains untouched.
+
+
+## Dashboard implementation validation follow-up — 2026-12-19
+
+- Oxfmt completed successfully on the dashboard sources and created formatter commit f8be9ef259a36b5729b6b1af44f73c61db3a2771 on development. This is a formatter-only commit; the activity calendar source remains unchanged.
+- The first exact-head test workflow reached the SQLite/browser jobs but failed during test environment migration loading because the global-namespace calendar migration contained a redundant use Exception import. PHP's warning-to-exception handler made this import fatal. The catch style itself (catch (Exception)) is the expected Pint style; this follow-up removes only the invalid import.
+- One unused frontend count left behind by removal of the old hero summary and one unused controller model import were removed during the same follow-up.
+- Exact CI rerun is required after this fix; previous cancelled/incomplete browser and MySQL jobs are not counted as passed.

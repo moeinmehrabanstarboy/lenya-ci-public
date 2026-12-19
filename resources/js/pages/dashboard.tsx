@@ -801,10 +801,6 @@ export default function Dashboard() {
         }),
         [filteredBusiness],
     );
-    const totalBranches = business.reduce(
-        (total, workspace) => total + workspace.branches_count,
-        0,
-    );
     const totalWorkspaceCount = personal.length + business.length;
     const hasActiveWorkspaceFilters =
         workspaceFilter !== 'all' || normalizedWorkspaceSearch.length > 0;
