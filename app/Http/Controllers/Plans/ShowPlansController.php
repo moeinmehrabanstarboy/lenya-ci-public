@@ -290,7 +290,9 @@ class ShowPlansController extends Controller
                     'yearlyPurchasable' => $vandarYearlyPurchasable,
                     'directDebitPurchasable' => $directDebitPurchasable,
                     'stripeMonthlyPurchasable' => $plan->is_published && config('services.stripe.checkout_enabled') === true
-                        && filled(config('services.stripe.secret')) && filled($plan->stripe_price_id),
+                        && filled(config('services.stripe.secret'))
+                        && filled($plan->stripe_price_id)
+                        && (int) $plan->price_amount > 0,
                     'stripeYearlyPurchasable' => $plan->is_published && config('services.stripe.checkout_enabled') === true
                         && filled(config('services.stripe.secret'))
                         && filled($plan->stripe_yearly_price_id)
