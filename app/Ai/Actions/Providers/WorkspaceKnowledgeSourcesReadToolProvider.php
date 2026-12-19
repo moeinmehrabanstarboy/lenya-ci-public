@@ -3,6 +3,7 @@
 namespace App\Ai\Actions\Providers;
 
 use App\Ai\Actions\Contracts\ExecutableAiToolProvider;
+use App\Ai\Knowledge\AiWorkspaceAccess;
 use App\Ai\Knowledge\KnowledgeSourceManager;
 use App\Models\Tenant;
 use App\Models\User;
@@ -17,6 +18,7 @@ final class WorkspaceKnowledgeSourcesReadToolProvider implements ExecutableAiToo
 
     public function __construct(
         private readonly KnowledgeSourceManager $sources,
+        private readonly AiWorkspaceAccess $access,
         private readonly CurrentTenant $currentTenant,
         private readonly CurrentWorkspace $currentWorkspace,
     ) {}
@@ -173,7 +175,8 @@ final class WorkspaceKnowledgeSourcesReadToolProvider implements ExecutableAiToo
             ->whereKey($workspace->getKey())
             ->first();
 
-        if (! $activeWorkspace || ! $activeWorkspace->isBusiness() || $activeWorkspace->isArchived()) {
+        if (! $activeWorkspace || ! $activeWorkspace->isBusiness() || $activeWorkspace->isArchived()
+            || ! $this->access->canView($actor)) {
             return null;
         }
 
