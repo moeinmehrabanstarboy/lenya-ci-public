@@ -21,7 +21,7 @@ The repository tree contains **132 TSX/JSX files** under the pages directory. On
 | Personal finance | Private personal-finance summary; owner-scoped reads for Accounts (including per-account posted balance), Transactions, Budgets, Goals, Recurring and current-month Calendar | Personal writes and further detailed page reads need a dedicated personal-scope lifecycle; workspace-only permission checks must not be weakened. |
 | Store / shared operations | Inventory, product catalogue, bounded variant/reference-data reads, privacy-safe sales/purchase order status summaries and finance-authorized cash-shift status/timing reads; approved shared setup, inventory adjustment/transfer/stocktake, inventory-only purchase return and Store variant create/update/status actions | Sales, purchases, POS, cash shifts, payment and returns that touch finance require distinct high-risk policy and approval semantics. |
 | Manufacturing | Aggregate schedule/work-center capacity dashboard summary through `manufacturing.dashboard.summary.read`; production-order list and bounded detail with model-only material/operation selectors; when separately authorized, order details also include employee names/time logs (`payroll.view`) and direct-cost, conversion-cost and WIP breakdowns (`finance.view`); setup and draft creation; capacity-aware scheduling, raw-material reservation, start/pause/resume, material issue, output receipt, operation transitions and finance-gated completion through approval-gated tools. | Cancellation, WIP reversal, direct-cost posting, employee time-log entry, BOM approval and costing/ledger changes remain human-controlled; no claim that every Manufacturing page is complete. |
-| Authentication, profile and security | Navigation/user-facing flows only | Never let AI impersonate the user or perform password, passkey, session, credential or account-security operations. |
+| Authentication, profile and security | Private owner-only `personal.profile.summary.read` returns the display name and email-verification boolean; personal navigation remains available | Email addresses, profile writes, password, passkey, 2FA, session, credential and account-deletion operations remain user-authenticated and unavailable to AI. |
 
 ## Page inventory
 
@@ -550,7 +550,7 @@ The Gaming reports page now has a dedicated bounded aggregate read for completed
 
 ## Tool catalog count reconciliation — 2026-12-19
 
-The current source inventory contains **202 unique keys across 26 tagged providers**: **89 read-only tools, 111 approval-gated business-write definitions, 1 temporary form-draft tool and 1 authorized navigation tool**. Counts were regenerated from the registered provider definitions and cross-checked against `ActionsServiceProvider`. They are static source-level counts, not a claim that every key is visible in one conversation. `AiExtensionRegistry::toolDefinitions` filters each provider using trusted context and applies the configured 192-definition / 192,000-byte bounds; it records omitted-definition telemetry when a conversation exceeds either bound. The 131-page inventory remains a route/controller/operation-family map and does not imply full CRUD coverage or service-level verification for every page.
+The current source inventory contains **203 unique keys across 27 tagged providers**: **90 read-only tools, 111 approval-gated business-write definitions, 1 temporary form-draft tool and 1 authorized navigation tool**. Counts were regenerated from the registered provider definitions and cross-checked against `ActionsServiceProvider`. They are static source-level counts, not a claim that every key is visible in one conversation. `AiExtensionRegistry::toolDefinitions` filters each provider using trusted context and applies the configured 192-definition / 192,000-byte bounds; it records omitted-definition telemetry when a conversation exceeds either bound. The 131-page inventory remains a route/controller/operation-family map and does not imply full CRUD coverage or service-level verification for every page.
 
 
 ## Hospitality read-to-action selectors — 2026-12-18
@@ -826,3 +826,8 @@ The Workspace settings page now has one narrowly scoped read capability. It mirr
 ## Restaurant inventory setting — 2026-12-19
 
 The Restaurant menu page exposes `restaurant.inventory.settings.read` for the exact active branch's default raw-material warehouse, setting revision and a bounded active warehouse selector list. `restaurant.inventory.warehouse.set` updates only the default warehouse assignment through `RestaurantService::setInventoryWarehouse`, with explicit preview/approval, stale revision rejection, exact branch warehouse validation, idempotency event and audit. No stock quantity, balance, transfer, receipt or valuation is changed.
+
+
+## Private profile settings read — 2026-12-19
+
+The profile page has a narrow owner-only read capability, `personal.profile.summary.read`, available only in a private conversation with no active Tenant or Workspace context. It returns the authenticated user’s display name and an email-verification boolean; it never returns the email address, password, security settings, sessions, deletion eligibility or internal identifiers. Profile edits, verification-email resends and all security/account lifecycle operations remain user-operated.
