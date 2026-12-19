@@ -35,7 +35,7 @@ final class RecordPlatformIntelligenceEvent
         string $source = 'server',
         ?string $sessionFingerprint = null,
         ?string $eventUuid = null,
-    ): void {
+    ): bool {
         if (! in_array($eventName, self::EVENT_NAMES, true)) {
             throw new InvalidArgumentException('Unsupported platform intelligence event.');
         }
@@ -86,25 +86,54 @@ final class RecordPlatformIntelligenceEvent
             throw new InvalidArgumentException('Event UUID is invalid.');
         }
 
-        $occurredAt = now();
+        if ($userId === null) {
+            return false;
+        }
 
-        DB::table('platform_intelligence_events')->insertOrIgnore([
-            'event_uuid' => strtolower($eventUuid ?? (string) Str::uuid()),
-            'event_name' => $eventName,
-            'user_id' => $userId,
-            'tenant_id' => $tenantId,
-            'workspace_id' => $workspaceId,
-            'module' => $module,
-            'feature_key' => $featureKey,
-            'source' => $source,
-            'session_fingerprint' => $sessionFingerprint,
-            'properties' => $safeProperties === []
-                ? null
-                : json_encode($safeProperties, JSON_THROW_ON_ERROR | JSON_UNESCAPED_UNICODE),
-            'schema_version' => 1,
-            'occurred_at' => $occurredAt,
-            'created_at' => $occurredAt,
-            'updated_at' => $occurredAt,
-        ]);
+        return DB::transaction(function () use (
+            $eventName,
+            $userId,
+            $tenantId,
+            $workspaceId,
+            $module,
+            $safeProperties,
+            $featureKey,
+            $source,
+            $sessionFingerprint,
+            $eventUuid,
+        ): bool {
+            // Lock in the same order used by consent withdrawal: user first, then events.
+            $consent = DB::table('users')
+                ->where('id', $userId)
+                ->lockForUpdate()
+                ->first(['intelligence_analytics_consent_at']);
+
+            if ($consent === null || $consent->intelligence_analytics_consent_at === null) {
+                return false;
+            }
+
+            $occurredAt = now();
+
+            DB::table('platform_intelligence_events')->insertOrIgnore([
+                'event_uuid' => strtolower($eventUuid ?? (string) Str::uuid()),
+                'event_name' => $eventName,
+                'user_id' => $userId,
+                'tenant_id' => $tenantId,
+                'workspace_id' => $workspaceId,
+                'module' => $module,
+                'feature_key' => $featureKey,
+                'source' => $source,
+                'session_fingerprint' => $sessionFingerprint,
+                'properties' => $safeProperties === []
+                    ? null
+                    : json_encode($safeProperties, JSON_THROW_ON_ERROR | JSON_UNESCAPED_UNICODE),
+                'schema_version' => 1,
+                'occurred_at' => $occurredAt,
+                'created_at' => $occurredAt,
+                'updated_at' => $occurredAt,
+            ]);
+
+            return true;
+        });
     }
 }

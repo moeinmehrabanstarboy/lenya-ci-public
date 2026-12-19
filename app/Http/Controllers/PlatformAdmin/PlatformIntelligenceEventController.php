@@ -68,7 +68,7 @@ final class PlatformIntelligenceEventController extends Controller
             ? ['feature_key' => $validated['feature']]
             : null;
 
-        $recorder->record(
+        $accepted = $recorder->record(
             eventName: $validated['event_name'],
             userId: (int) $request->user()->getAuthIdentifier(),
             tenantId: $tenant === null ? null : (int) $tenant->getKey(),
@@ -84,6 +84,6 @@ final class PlatformIntelligenceEventController extends Controller
             eventUuid: strtolower($validated['event_uuid']),
         );
 
-        return response()->json(['accepted' => true], 202);
+        return response()->json(['accepted' => $accepted], 202);
     }
 }

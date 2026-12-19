@@ -591,6 +591,8 @@ class HandleInertiaRequests extends Middleware
             ...parent::share($request),
             'name' => config('app.name'),
             'auth' => ['user' => $user],
+            'intelligenceAnalyticsEnabled' => $user !== null
+                && $user->intelligence_analytics_consent_at !== null,
             'growth' => [
                 'isPlatformAdmin' => $isGrowthPlatformAdmin,
             ],

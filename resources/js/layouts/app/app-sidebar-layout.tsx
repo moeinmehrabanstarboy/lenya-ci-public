@@ -35,12 +35,13 @@ const MODULE_BY_PATH: Record<string, string> = {
 };
 
 function PlatformEventTracker() {
-    const { url } = usePage();
+    const { url, props } = usePage();
     const lastPath = useRef<string | null>(null);
 
     useEffect(() => {
         const path = url.split(/[?#]/, 1)[0] || '/';
         if (path === '/' || path === '/admin' || path.startsWith('/admin/')) return;
+        if (!props.intelligenceAnalyticsEnabled) return;
 
         const firstSegment = path.split('/').filter(Boolean)[0];
         const module = firstSegment ? MODULE_BY_PATH[firstSegment] : undefined;
@@ -65,7 +66,7 @@ function PlatformEventTracker() {
                 module,
             }),
         }).catch(() => undefined);
-    }, [url]);
+    }, [url, props.intelligenceAnalyticsEnabled]);
 
     return null;
 }
