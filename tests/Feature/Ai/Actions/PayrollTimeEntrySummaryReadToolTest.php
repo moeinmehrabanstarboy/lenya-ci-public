@@ -111,6 +111,16 @@ final class PayrollTimeEntrySummaryReadToolTest extends TestCase
             'approved_at' => now(),
         ]);
 
+        $periodResult = app(ToolRegistry::class)->preview(
+            'workspace.payroll.periods.read',
+            [],
+            $ownerContext,
+        );
+        $this->assertSame(1, $periodResult['total']);
+        $this->assertSame('RUN-READ-2026-01', $periodResult['periods'][0]['period_code']);
+        $this->assertSame(1, $periodResult['periods'][0]['runs_count']);
+        $this->assertSame('approved', $periodResult['periods'][0]['status']);
+
         $ownerResult = app(ToolRegistry::class)->preview(
             'workspace.payroll.runs.read',
             [],
@@ -153,6 +163,14 @@ final class PayrollTimeEntrySummaryReadToolTest extends TestCase
         $readerKeys = array_column(app(ToolRegistry::class)->availableTo($readerContext), 'key');
         $this->assertContains('workspace.payroll.runs.read', $readerKeys);
 
+        $readerPeriods = app(ToolRegistry::class)->preview(
+            'workspace.payroll.periods.read',
+            [],
+            $readerContext,
+        );
+        $this->assertSame(1, $readerPeriods['total']);
+        $this->assertSame(1, $readerPeriods['periods'][0]['runs_count']);
+
         $readerResult = app(ToolRegistry::class)->preview(
             'workspace.payroll.runs.read',
             [],
@@ -180,10 +198,12 @@ final class PayrollTimeEntrySummaryReadToolTest extends TestCase
         ]);
 
         $context['user'] = $member;
+        $keys = array_column(app(ToolRegistry::class)->availableTo($context), 'key');
+        $this->assertNotContains('workspace.payroll.periods.read', $keys);
 
         $this->expectException(AuthorizationException::class);
         app(ToolRegistry::class)->preview(
-            'workspace.payroll.time.entries.summary.read',
+            'workspace.payroll.periods.read',
             [],
             $context,
         );
