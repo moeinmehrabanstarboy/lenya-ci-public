@@ -1356,39 +1356,40 @@
 - Personal-plan wording now consistently exposes the approved initial 30 Flame requests.
 - These edits have not yet been revalidated by CI. Next: verify this commit's frontend tests/build, fix any remaining exact-HEAD failures, then implement the still-missing per-Tenant plan storage allowance (distinct from the existing 200 MiB server-wide quota). Do not report the project version ready until CI and the WAMP smoke test are complete.
 
+## Tenant storage quota CI correction — 2026-12-19
+
+- Storage implementation commit: `aa320ac2b5c27304ea7278b659a6174cdc9f37fd`; frontend formatter commit: `17f06535fc6fccfdd8ff2f32800c45ac4be81fc1`.
+- First CI run on the storage implementation found a migration bootstrap error: a redundant global `use Throwable;` import was treated as an error by Laravel's migration bootstrap. Removed the import; unqualified `Throwable` remains valid in the global migration namespace.
+- Fix commit: `0cc58414ba8c3426098eabaf1e6549e03027ec4b` (current code HEAD before this checkpoint commit).
+- Failed run references from `aa320ac2`: AI browser validation `50437226056`, AI document intelligence `50437226117`, and Workspace dashboard/pricing browser QA `50437226123` all stopped during migration bootstrap for the same import error. Security audit `50437226083` and MySQL operations `50437226060` were cancelled after upstream validation failed. Frontend formatting succeeded (`50437226105`). These are not feature-test assertion failures; the migration never completed.
+- New exact-fix SHA workflows: security audit `50437503687` (queued), tests `50437503636` (pending), operations-mysql `50437503698` (queued). Await exact results before stating test status.
+- Current implementation includes Tenant-level pooled limits, per-Tenant Enterprise overrides, Knowledge/Data Import/Project/Mission evidence storage accounting, legacy backfill, reservation integrity, and downgrade retention. The global ServerUploadQuota remains separate.
+- Current limitation: no local WAMP/browser smoke test has run. After exact CI is green, sync this branch on the user's WAMP checkout, run migrations, build frontend, and verify /pricing, /plans, project document uploads, AI Knowledge, Data Import, mission evidence, and Enterprise admin allocation.
+- `development` only. `main` remains `0339f608ea3055254128e7008210a1311838a14d`; no merge or PR was performed.
+
+## Subscription plan storage quota regression follow-up — 2026-12-19
+
+- Resumed from the pricing/plan implementation and the tenant-storage quota CI checkpoint. The current public pricing catalog already contains the five requested tiers, monthly/yearly billing amounts, and annual savings presentation; no pricing amounts were changed in this follow-up.
+- Exact pre-fix CI on `0cc58414ba8c3426098eabaf1e6549e03027ec4b` exposed four MySQL test errors: missing plan quota rows for Plans created after the quota migration, a Growth test reading a tenant-scoped Subscription after switching the active tenant, two mission-evidence submissions blocked by the same missing Personal quota, and a project-upload fixture whose fake declared size did not match its physical bytes.
+- Corrected canonical plan storage defaults in `Plan::created` (insert-once, only when the quota table exists), and added a safe canonical-tier fallback in `TenantStorageQuotaService` when an older/custom seeder omitted the row. Explicitly configured quota rows, including a null Enterprise plan-wide quota, remain authoritative; per-Tenant Enterprise overrides are unchanged.
+- Corrected the Growth regression test to query the Subscription by explicit tenant ID without tenant global scopes, and changed the project PDF fixture to contain real PDF bytes so the persisted-size integrity check remains enabled and meaningful.
+- Changed files: `app/Models/Plan.php`, `app/Services/Storage/TenantStorageQuotaService.php`, `tests/Feature/Growth/GrowthPlanCatalogAdminTest.php`, `tests/Feature/Subscriptions/TenantStorageQuotaTest.php`.
+- Commits on `development`: `458d2ff0a8f79b8ee3663330783586310508b23e`, `d7d59753e2f7d852bf8929beb8c71432bf08a855`, `02ab4921788867293d09e27bc5c24daf210cee19`, `81e855bda7b2e4beb91b9bb3cd46ebb967ebc43b`. Earlier intermediate workflows were cancelled as newer commits superseded them.
+- Exact-head security audit, SQLite tests and MySQL operations workflows for `81e855bda7b2e4beb91b9bb3cd46ebb967ebc43b` were pending/queued at checkpoint time (run IDs `50439719255`, `50439719251`, `50439719268`). No local WAMP/PHPUnit/browser test has been run from this remote session.
+- Next: wait for the exact-head CI results; inspect and fix any remaining concrete failures, rerun exact-head validation, then update this checkpoint. After CI is green, sync `development` to the user's WAMP checkout, run migrations/build, and smoke-test pricing, plan checkout, storage limits and Enterprise allocation. Keep `main` untouched; no merge or PR was performed.
+
+### Follow-up after full SQLite suite — 2026-12-19
+
+- Growth backend validation on `3789d89d478b7ccd1b223e8866402395b0e39e0a`: feature tests passed; the first Pint run exposed one remaining fully-qualified service reference in the test file. Both references are now imported/shortened; Growth backend validation subsequently passed on this code line.
+- Full SQLite suite on `3789d89d478b7ccd1b223e8866402395b0e39e0a`: 1,380 tests, 12,143 assertions, 2 errors. Both errors were mission-evidence video uploads using virtual-size fake files, so the submission was rejected before progress creation. Updated the two accepted-video fixtures to write actual 100 KiB content and explicitly retain the `video/mp4` test MIME. The quota-full rejection fixture remains intentionally oversized/virtual because it must be rejected before file persistence.
+- Latest code commit on `development`: `b6d8a2d3f9467d6914b1b2f982af63c8eeffe0e3`. Files changed across this follow-up: `app/Models/Plan.php`, `app/Services/Storage/TenantStorageQuotaService.php`, `tests/Feature/Growth/GrowthPlanCatalogAdminTest.php`, `tests/Feature/Subscriptions/TenantStorageQuotaTest.php`, `tests/Feature/PlatformMissions/MissionEvidenceStorageTest.php`.
+- On the latest code head, Growth backend tests passed on the immediately preceding code commit, and the security audit / frontend build / MySQL 8.4 / full SQLite workflows were still running or queued at checkpoint time. Latest workflow IDs: `50440116485` (security), `50440116331` (MySQL operations), `50440116451` (full tests). The full-suite rerun on `b6d8a2d3f9467d6914b1b2f982af63c8eeffe0e3` is required to confirm the two video fixture corrections.
+- No local WAMP run or browser smoke test has been performed. Next: finish exact-head CI; fix any remaining concrete failure; then update this checkpoint and prepare the `development` branch for local WAMP sync. `main` remains `0339f608ea3055254128e7008210a1311838a14d` and untouched; no merge/PR.
 
 
-## Lenya Intelligence Platform — feature branch handoff (2026-12-19)
+## Lenya Intelligence Platform feature branch handoff — 2026-12-19
 
-- Mission work is isolated on feature/lenya-intelligence-platform, created from development HEAD a14407a2d27e10a62b0741a39b0893875205ca70.
-- main was observed at 0339f608ea3055254128e7008210a1311838a14d; development was observed at a14407a2d27e10a62b0741a39b0893875205ca70. Neither branch was changed by this mission.
-- Dedicated continuation notes: docs/LENYA_INTELLIGENCE_CHECKPOINT.md; architecture: docs/LENYA_INTELLIGENCE_ARCHITECTURE.md.
-- First implementation milestone adds a separate product-telemetry event table and authenticated, allowlisted module-view ingestion. It derives actor/Tenant/Workspace/session data server-side, keeps only an HMAC session fingerprint and does not accept free-form user content.
-- A protected Intelligence Center UI and data-backed initial overview, customer/membership, behavior, module-usage, subscription-status and privacy views are being added on the feature branch.
-- Full feature scope is not complete. Needs, Flame analytics, customer-health scoring, growth opportunity scoring, personalization, feedback taxonomy and full subscription funnel still require real structured sources.
-- No tests or CI are claimed as passing until the exact feature-head workflow is reviewed. Continue only on the feature branch and do not merge.
-
-
-## Lenya Intelligence Platform follow-up — 2026-12-19
-
-- Mission branch: \`feature/lenya-intelligence-platform\`; base remains \`development\` at \`a14407a2d27e10a62b0741a39b0893875205ca70\`.
-- Current mission implementation includes a separate authenticated product telemetry stream, the restricted Intelligence Center, trusted registration/Workspace lifecycle signals, aggregate Flame analytics and subscription/payment source summaries.
-- The mission checkpoint at \`docs/LENYA_INTELLIGENCE_CHECKPOINT.md\` tracks current files, data gaps and validation evidence.
-- The latest validation follow-up fixed the Intelligence Persian date control, the Dashboard forced-visible reveal state, and several strict frontend contract mismatches without disabling tests.
-- Continue only on the feature branch. Leave \`development\` and \`main\` unchanged; no merge.
-
-
-## Customer 360 detail view — feature branch update
-
-- The Intelligence Center now includes a platform-admin-only per-customer profile route and page on feature/lenya-intelligence-platform.
-- Data is sourced from active Tenant/Workspace membership joins, existing Tenant subscriptions and plans, Workspace profiles, active branch counts, plan module entitlements and structured product telemetry.
-- The profile audit action reuses the platform Growth audit log and records only actor/subject IDs, a screen key and aggregate scope counts.
-- See docs/LENYA_INTELLIGENCE_CHECKPOINT.md for current validation status and remaining data-source gaps. Do not merge this branch.
-
-
-## Intelligence analytics consent
-
-- Added explicit opt-in/out through Settings → Privacy & Data on \`feature/lenya-intelligence-platform\`.
-- Default is off. Browser and server independently enforce consent; withdrawal deletes only that account's product telemetry. Account deletion cascades telemetry.
-- The retention purge is scheduled daily at 03:20 and uses the configured retention window.
-- See \`docs/LENYA_INTELLIGENCE_CHECKPOINT.md\` for current CI and remaining-feature status. No merge.
+- Dedicated mission remains on \`feature/lenya-intelligence-platform\`; current feature code includes consent-aware analytics, Customer 360, structured feedback, needs, health, opportunities, personalization, Growth funnel, A/B experiments, and Flame aggregates.
+- Mission details, changed-file inventory, current exact-head CI results, remaining test tasks and merge-readiness blockers are maintained in \`docs/LENYA_INTELLIGENCE_CHECKPOINT.md\` and \`docs/LENYA_INTELLIGENCE_ARCHITECTURE.md\`.
+- Feature work was based on \`a14407a2d27e10a62b0741a39b0893875205ca70\`; the latest known \`development\` head is \`01e9e6c3c090559078574ef179ae4d97ea23cae8\`. The two branches have diverged and must be reconciled before merge; shared files have been updated on the feature branch to include current Development changes where applicable.
+- No changes were made to \`development\` or \`main\`; no PR or merge was performed. Do not merge without explicit user permission.
