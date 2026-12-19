@@ -6,17 +6,22 @@ use App\Ai\Actions\Contracts\ExecutableAiToolProvider;
 use App\Models\Tenant;
 use App\Models\User;
 use App\Models\Workspace;
+use App\Services\Workspaces\UpdateBusinessWorkspace;
 use App\Support\Tenancy\CurrentTenant;
 use App\Support\Workspaces\CurrentWorkspace;
 use App\Support\Workspaces\WorkspaceAuthorization;
 use Illuminate\Auth\Access\AuthorizationException;
+use Illuminate\Validation\ValidationException;
 
 final class WorkspaceSettingsReadToolProvider implements ExecutableAiToolProvider
 {
-    private const KEY = 'workspace.settings.summary.read';
+    private const READ_KEY = 'workspace.settings.summary.read';
+
+    private const UPDATE_KEY = 'workspace.settings.name.update';
 
     public function __construct(
         private readonly WorkspaceAuthorization $authorization,
+        private readonly UpdateBusinessWorkspace $updateWorkspace,
         private readonly CurrentTenant $currentTenant,
         private readonly CurrentWorkspace $currentWorkspace,
     ) {}
@@ -30,38 +35,84 @@ final class WorkspaceSettingsReadToolProvider implements ExecutableAiToolProvide
             return [];
         }
 
-        return [[
-            'key' => self::KEY,
-            'version' => '1.0.0',
-            'title' => 'خلاصه تنظیمات فضای کاری',
-            'description' => 'Read the active business Workspace identity settings for a user who has workspace.manage. Returns only the Workspace display name, slug, type and whether the current user is the owner who can archive it. It does not return organization legal/tax identifiers, contact details, addresses, billing data or internal IDs, and it cannot update, archive or restore a Workspace.',
-            'operation' => 'read',
-            'permissions' => ['workspace.manage'],
-            'scope' => 'workspace',
-            'sensitivity' => 'business_operational',
-            'risk' => 'low',
-            'requires_approval' => false,
-            'timeout_ms' => 10_000,
-            'rate_limit_per_minute' => 6,
-            'idempotency' => 'not_required',
-            'input_schema' => [
-                'type' => 'object',
-                'additionalProperties' => false,
-                'required' => [],
-                'properties' => [],
-            ],
-            'output_schema' => [
-                'type' => 'object',
-                'additionalProperties' => false,
-                'required' => ['workspace_name', 'workspace_slug', 'workspace_type', 'can_archive'],
-                'properties' => [
-                    'workspace_name' => ['type' => 'string', 'maxLength' => 180],
-                    'workspace_slug' => ['type' => 'string', 'maxLength' => 180],
-                    'workspace_type' => ['type' => 'string', 'maxLength' => 40],
-                    'can_archive' => ['type' => 'boolean'],
+        return [
+            [
+                'key' => self::READ_KEY,
+                'version' => '1.0.0',
+                'title' => 'خلاصه تنظیمات فضای کاری',
+                'description' => 'Read the active business Workspace identity settings for a user who has workspace.manage. Returns only the Workspace display name, slug, type and whether the current user is the owner who can archive it. It does not return organization legal/tax identifiers, contact details, addresses, billing data or internal IDs, and it cannot update, archive or restore a Workspace.',
+                'operation' => 'read',
+                'permissions' => ['workspace.manage'],
+                'scope' => 'workspace',
+                'sensitivity' => 'business_operational',
+                'risk' => 'low',
+                'requires_approval' => false,
+                'timeout_ms' => 10_000,
+                'rate_limit_per_minute' => 6,
+                'idempotency' => 'not_required',
+                'input_schema' => [
+                    'type' => 'object',
+                    'additionalProperties' => false,
+                    'required' => [],
+                    'properties' => [],
+                ],
+                'output_schema' => [
+                    'type' => 'object',
+                    'additionalProperties' => false,
+                    'required' => ['workspace_name', 'workspace_slug', 'workspace_type', 'can_archive'],
+                    'properties' => [
+                        'workspace_name' => ['type' => 'string', 'maxLength' => 180],
+                        'workspace_slug' => ['type' => 'string', 'maxLength' => 180],
+                        'workspace_type' => ['type' => 'string', 'maxLength' => 40],
+                        'can_archive' => ['type' => 'boolean'],
+                    ],
                 ],
             ],
-        ]];
+            [
+                'key' => self::UPDATE_KEY,
+                'version' => '1.0.0',
+                'title' => 'تغییر نام فضای کاری',
+                'description' => 'Propose a Workspace name change for a user with workspace.manage. The existing UpdateBusinessWorkspace domain service locks the Workspace, rechecks authorization and entitlement, regenerates the slug, rejects duplicate names and records an audit event. Every change requires explicit approval and is re-previewed before execution; this does not rename the organization or modify legal/tax details.',
+                'operation' => 'write',
+                'permissions' => ['workspace.manage'],
+                'scope' => 'workspace',
+                'sensitivity' => 'business_operational',
+                'risk' => 'medium',
+                'requires_approval' => true,
+                'timeout_ms' => 15_000,
+                'rate_limit_per_minute' => 3,
+                'idempotency' => 'required',
+                'input_schema' => [
+                    'type' => 'object',
+                    'additionalProperties' => false,
+                    'required' => ['new_name'],
+                    'properties' => [
+                        'new_name' => ['type' => 'string', 'minLength' => 1, 'maxLength' => 150],
+                    ],
+                ],
+                'preview_schema' => [
+                    'type' => 'object',
+                    'additionalProperties' => false,
+                    'required' => ['operation', 'workspace_name', 'current_slug', 'proposed_name', 'summary'],
+                    'properties' => [
+                        'operation' => ['type' => 'string', 'enum' => ['workspace_name_update']],
+                        'workspace_name' => ['type' => 'string', 'maxLength' => 180],
+                        'current_slug' => ['type' => 'string', 'maxLength' => 180],
+                        'proposed_name' => ['type' => 'string', 'maxLength' => 150],
+                        'summary' => ['type' => 'string', 'maxLength' => 400],
+                    ],
+                ],
+                'output_schema' => [
+                    'type' => 'object',
+                    'additionalProperties' => false,
+                    'required' => ['workspace_name', 'workspace_slug'],
+                    'properties' => [
+                        'workspace_name' => ['type' => 'string', 'maxLength' => 180],
+                        'workspace_slug' => ['type' => 'string', 'maxLength' => 180],
+                    ],
+                ],
+            ],
+        ];
     }
 
     /** @param array<string, mixed> $arguments
@@ -70,25 +121,42 @@ final class WorkspaceSettingsReadToolProvider implements ExecutableAiToolProvide
      */
     public function preview(string $toolKey, array $arguments, array $trustedContext): array
     {
-        if ($toolKey !== self::KEY) {
-            throw new AuthorizationException('The requested Workspace settings reader is unavailable.');
+        if (! in_array($toolKey, [self::READ_KEY, self::UPDATE_KEY], true)) {
+            throw new AuthorizationException('The requested Workspace settings tool is unavailable.');
         }
 
         [$actor, $tenant, $workspace] = $this->workspaceScopeOrFail($trustedContext);
-
         $this->authorization->assertCanManage($workspace, $tenant, $actor);
 
-        $membership = $workspace->users()
-            ->whereKey($actor->getKey())
-            ->wherePivot('tenant_id', $tenant->getKey())
-            ->wherePivot('status', 'active')
-            ->firstOrFail();
+        if ($toolKey === self::READ_KEY) {
+            $membership = $workspace->users()
+                ->whereKey($actor->getKey())
+                ->wherePivot('tenant_id', $tenant->getKey())
+                ->wherePivot('status', 'active')
+                ->firstOrFail();
+
+            return [
+                'workspace_name' => (string) $workspace->name,
+                'workspace_slug' => (string) $workspace->slug,
+                'workspace_type' => (string) $workspace->type,
+                'can_archive' => $membership->pivot->role === 'owner',
+            ];
+        }
+
+        $newName = trim((string) ($arguments['new_name'] ?? ''));
+
+        if ($newName === '') {
+            throw ValidationException::withMessages([
+                'new_name' => 'نام جدید فضای کاری را وارد کنید.',
+            ]);
+        }
 
         return [
+            'operation' => 'workspace_name_update',
             'workspace_name' => (string) $workspace->name,
-            'workspace_slug' => (string) $workspace->slug,
-            'workspace_type' => (string) $workspace->type,
-            'can_archive' => $membership->pivot->role === 'owner',
+            'current_slug' => (string) $workspace->slug,
+            'proposed_name' => $newName,
+            'summary' => 'نام و شناسه نشانی فضای کاری از «'.(string) $workspace->name.'» به «'.$newName.'» تغییر می‌کند.',
         ];
     }
 
@@ -98,7 +166,21 @@ final class WorkspaceSettingsReadToolProvider implements ExecutableAiToolProvide
      */
     public function execute(string $toolKey, array $arguments, array $trustedContext): array
     {
-        throw new AuthorizationException('Workspace settings readers cannot execute write operations.');
+        if ($toolKey !== self::UPDATE_KEY) {
+            throw new AuthorizationException('Workspace settings read tools cannot execute write operations.');
+        }
+
+        [$actor, , $workspace] = $this->workspaceScopeOrFail($trustedContext);
+        $updated = $this->updateWorkspace->execute(
+            $workspace,
+            $actor,
+            ['name' => trim((string) ($arguments['new_name'] ?? ''))],
+        );
+
+        return [
+            'workspace_name' => (string) $updated->name,
+            'workspace_slug' => (string) $updated->slug,
+        ];
     }
 
     /** @param array<string, mixed> $trustedContext
