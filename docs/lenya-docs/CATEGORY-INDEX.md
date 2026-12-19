@@ -13,7 +13,7 @@
 | حقوق و دستمزد | payroll-and-workforce |
 | تولید و مدیریت پروژه | manufacturing-and-production, project-accounting |
 | مالی پیشرفته و مالیات | tax-invoices-and-cheques |
-| رشد و ارتباط با مشتری | loyalty-and-growth, announcements, missions-and-rewards |
+| رشد و ارتباط با مشتری | loyalty-and-growth, announcements, missions-and-rewards, platform-growth-management |
 | API و یکپارچه‌سازی | api-and-data-exchange, data-import-export |
 | رفع مشکل | troubleshooting |
 

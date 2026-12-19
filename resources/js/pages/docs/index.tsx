@@ -57,7 +57,7 @@ export default function DocsIndex({ categories, articles, query = '' }: { catego
     );
 
     const featured = articles.filter((article) => article.featured);
-    const popular = articles.filter((article) => article.popular).slice(0, 6);
+    const selectedGuides = articles.filter((article) => article.popular).slice(0, 6);
     const submitSearch = (event: FormEvent<HTMLFormElement>) => {
         event.preventDefault();
         router.get('/docs', search.trim() ? { q: search.trim() } : {}, { preserveState: true, preserveScroll: true, replace: true });
@@ -113,8 +113,8 @@ export default function DocsIndex({ categories, articles, query = '' }: { catego
                                     ))}</div>
                                 </section>
                                 <section className="lenya-docs-section">
-                                    <div className="lenya-docs-section-heading"><div><span className="lenya-docs-section-kicker">راهنماهای پرکاربرد</span><h2>بیشتر خوانده‌شده‌ها</h2></div></div>
-                                    <div className="lenya-docs-popular-list">{popular.map((article, index) => (
+                                    <div className="lenya-docs-section-heading"><div><span className="lenya-docs-section-kicker">برای مرور سریع</span><h2>راهنماهای منتخب</h2></div></div>
+                                    <div className="lenya-docs-popular-list">{selectedGuides.map((article, index) => (
                                         <Link href={'/docs/' + article.slug} key={article.slug} className="lenya-docs-popular-item"><span>{String(index + 1).padStart(2, '0')}</span><strong>{article.title}</strong><small>{article.category} · {article.readingMinutes} دقیقه</small><ArrowLeft className="size-4" /></Link>
                                     ))}</div>
                                 </section>

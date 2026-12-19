@@ -22,7 +22,8 @@ This inventory is based on route, controller, model and frontend-page inspection
 | Project accounting | routes/projects.php, project dashboard and contract/valuation UI | project-accounting | Project role, approvals and financial permissions apply |
 | Tax invoices and cheques | routes/advanced-finance.php, tax-invoice and cheque pages | tax-invoices-and-cheques | Taxpayer registration, fiscal credentials and provider setup are not automatically enabled |
 | Reports and data exports | finance, operations, vertical and export routes/controllers | financial-reports-and-data | A report exists only where a module exposes it |
-| Loyalty and growth | loyalty routes/controller and growth admin controllers/pages | loyalty-and-growth | Loyalty is workspace-scoped; growth management is role-protected |
+| Workspace loyalty | routes/loyalty.php and LoyaltyController | loyalty-and-growth | Workspace membership, role and program settings apply |
+| Platform growth administration | routes/growth.php, GrowthCampaignController, GrowthLeadController, A/B experiment, demo and marketing-agent pages | platform-growth-management | Platform-admin-only; campaign spend and conversions have financial audit controls; demo data is synthetic; marketing agent is read-only and aggregate-only |
 | User missions and rewards | /missions, mission submission and reward redemption routes, missions page | missions-and-rewards | Requires an authenticated account; some missions require evidence and explicit consent; platform mission authoring remains admin-only |
 | Announcements | announcement inbox and platform-admin publisher routes/controllers | announcements | User inbox is authenticated; publishing is admin-only |
 | API, tokens and webhooks | API, token, webhook and SMS route families; OpenAPI file | api-and-data-exchange | External providers and credentials must be configured separately |
@@ -40,3 +41,6 @@ This inventory is based on route, controller, model and frontend-page inspection
 ## Planned or not asserted
 
 No feature is described as released solely because it appears in a roadmap, prompt, branch name or internal design document. Planned/unpublished capabilities must be tracked separately and omitted from public instructions until confirmed in the shipped application.
+
+- A dedicated product-facing Lenya Intelligence interface and its customer-behavior intelligence workflows were not identified in this route/controller/page scan. The existing Growth Marketing Agent is an admin-only, aggregate-data, read-only drafting tool and is not evidence of a separate Lenya Intelligence platform.
+- The verified customer-party directory is not a full business CRM. The platform Growth leads pipeline is a separate admin-only marketing workflow.

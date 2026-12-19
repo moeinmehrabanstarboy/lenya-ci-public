@@ -4,7 +4,7 @@ Lenya Docs is the public, unauthenticated product-help center served at /docs.
 
 The implementation uses Laravel routes and an Inertia React presentation. Article content is stored as Markdown under resources/docs/articles; article metadata and category ordering live in config/docs.php. DocsCatalog is the content-loading, publication-filtering and safe-rendering boundary.
 
-The catalogue currently contains 28 public articles across 14 categories. It covers the areas backed by route/controller/page evidence, without treating every route in the source tree as a user-facing, universally available feature. Access can depend on workspace membership, role, entitlement, configuration or provider setup.
+The catalogue currently contains 29 public articles across 14 categories. It covers the areas backed by route/controller/page evidence, without treating every route in the source tree as a user-facing, universally available feature. Access can depend on workspace membership, role, entitlement, configuration or provider setup.
 
 The public catalogue explicitly filters out drafts and non-public content. Raw HTML is stripped from Markdown and unsafe links are rejected. A directory for customers and business parties is documented separately from a full CRM lifecycle; unverified capabilities are not presented as released.
 

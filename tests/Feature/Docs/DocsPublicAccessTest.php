@@ -50,7 +50,7 @@ class DocsPublicAccessTest extends TestCase
         $articles = app(DocsCatalog::class)->articles();
         $slugs = array_column($articles, 'slug');
 
-        $this->assertCount(28, $articles);
+        $this->assertCount(29, $articles);
 
         foreach ($articles as $article) {
             $this->assertSame('published', $article['status']);
