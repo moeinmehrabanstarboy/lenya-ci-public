@@ -1747,3 +1747,17 @@
 - No application code changed in this audit commit. Tests have not been run for this documentation-only change; exact-head CI remains pending verification. No local WAMP test claimed.
 - Next: exhaust catalogue pagination, product levels and Spad manuals; complete route/role/ledger gap mapping; implement the versioned data-only pack engine and Workspace branding with compatibility, tenant isolation and acceptance tests.
 - All work remains on the mission branch. No merge or PR was created. `development` and `main` were not updated by this mission.
+
+
+## Lenya Industry Pack Platform — implementation continuation — 2026-12-19
+
+- Dedicated mission branch: `feature/lenya-industry-pack-platform`; base/fork point `5025b7206f11cd52b054680de421aea2e1bd0200`.
+- Last implementation HEAD before this checkpoint commit: `f68773caa6448dc7181c23eccbaa745003a6f217`; compare was 25 ahead / 0 behind `development`.
+- `development` remains `5025b7206f11cd52b054680de421aea2e1bd0200`; no changes were written to it. `main` remains `0339f608ea3055254128e7008210a1311838a14d`; no changes were written to it. No merge or PR merge occurred.
+- Added the versioned data-only Industry Pack manifest/registry, Workspace installation/event lifecycle, legacy adoption migration, server-side manifest/tenant/entitlement authorization, pack manager screen, disable/reactivation and onboarding manifest preview.
+- Added Workspace-scoped brand records/assets, secure private logo upload/streaming, audit/quota integration, brand settings UI and theme-aware branding in the Workspace shell.
+- Disabled pack state now blocks backend family/module access and removes module entry points from the Workspace navigation while preserving the pack recovery/settings path.
+- Tests added for registry validation, pack lifecycle, disabled-pack navigation/access, Workspace branding/media isolation and theme variants, and onboarding manifest preview.
+- The manifest registry currently maps the existing 14 profiles; optional modules, route/navigation/report/settings contribution registries, compatible version ranges and the new occupational domain workflows remain incomplete.
+- CI on the exact source candidate was not green-confirmed at checkpoint time: security audit and database/test workflows were pending/in progress. Do not claim test success until the latest exact HEAD is green. No local WAMP/browser verification is claimed.
+- Continue from `docs/industry-platform/DEVELOPMENT_CHECKPOINT.md`; recheck live branch refs and exact-head CI first. Do not merge. Keep `development` and `main` unchanged pending explicit authorization.

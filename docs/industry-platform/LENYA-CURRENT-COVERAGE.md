@@ -73,3 +73,40 @@ The recursive source-tree review did not identify a dedicated domain implementat
 - Profile-family and module authorization are enforced in backend middleware, not only in UI navigation.
 - Entitlement enforcement is layered with profile module allow-lists.
 - These checks must remain authoritative after the pack-engine refactor.
+
+
+## Implementation update — Industry Pack engine and Workspace branding
+
+**Implementation branch:** `feature/lenya-industry-pack-platform`  
+**Latest implementation baseline at this checkpoint:** `f68773caa6448dc7181c23eccbaa745003a6f217` (before the documentation checkpoint commit).
+
+### Industry Pack baseline now present
+
+- `app/Support/IndustryPacks/IndustryPackManifest.php` validates data-only manifests, profile identity, module allow-lists, semantic versions, minimum platform version, unique dependencies and supported status.
+- `app/Support/IndustryPacks/IndustryPackRegistry.php` maps the existing Workspace profile catalogue to trusted manifests and validates dependency graph existence, exact versions and cycles.
+- `app/Models/IndustryPackInstallation.php` and `IndustryPackInstallationEvent.php` persist Workspace-scoped version/state and append-only event history.
+- `app/Services/IndustryPacks/InstallWorkspaceIndustryPack.php` provides transactional/idempotent install, upgrade, disable and reactivation.
+- `database/migrations/2026_12_19_030000_create_industry_pack_installations.php` and `031000_adopt_existing_workspaces_into_industry_packs.php` provide schema and non-destructive legacy adoption.
+- `WorkspaceProfileAccess` resolves family and module authorization from trusted manifests, while preserving the existing profile adapter, active tenant, permission and plan-entitlement checks.
+- The workspace shell hides module entry points when the pack is not active. The pack manager/settings links remain available so an owner can reactivate or inspect the installation.
+- The create-Workspace wizard shows the selected pack's version, required modules, declared capabilities and platform minimum before submission. This is a preview only; reviewed optional-module selection is still pending.
+
+### Workspace branding baseline now present
+
+- `WorkspaceBrand` and immutable, versioned `WorkspaceBrandAsset` records are scoped to one tenant and Workspace.
+- Authorized metadata update, secure raster upload, private logo streaming, audit events and shared upload quota accounting are implemented.
+- The UI supports primary/light/dark/symbol assets and Workspace-level display name/slogan/description; legal/contact details continue to come from Organization.
+- Inertia shares the active Workspace brand; shell rendering switches between dark/light variants and a symbol for the collapsed rail. The Lenya product identity remains visible.
+
+### Current implementation limitations
+
+- The manifest registry is server-owned and generated from the 14 current profiles. It is not yet a third-party plugin marketplace or arbitrary executable plug-in runtime.
+- All existing profile modules are currently declared required; optional-module selection and compatible version ranges are not implemented.
+- Route/navigation/report/role/settings-schema contribution registries need implementation and mapping to real existing application routes and services.
+- The domain gap table remains a research/implementation backlog. None of the new occupational domains listed there is marked complete solely because the pack manager exists.
+
+### Test and delivery status
+
+- Automated tests were added for manifest validation, install/event lifecycle, tenant isolation, reactivation, disabled access, brand update/upload/asset isolation, themed logo props, pack management and onboarding manifest preview.
+- Exact-head CI at the last recorded source inspection: security audit and MySQL/SQLite workflows were in progress or pending; no full-suite pass is claimed.
+- The exact latest branch HEAD and workflow outcomes must be rechecked before delivery. No local WAMP/browser smoke test is claimed.
