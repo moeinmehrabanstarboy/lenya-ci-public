@@ -145,12 +145,22 @@ export default function GrowthMedia({ assets, storageQuota }: Props) {
                             <div
                                 className="h-full rounded-full bg-primary transition-[width]"
                                 style={{
-                                    width: String(Math.min(100, Math.max(0, storageQuota.used_percent))) + '%',
+                                    width:
+                                        String(
+                                            Math.min(
+                                                100,
+                                                Math.max(
+                                                    0,
+                                                    storageQuota.used_percent,
+                                                ),
+                                            ),
+                                        ) + '%',
                                 }}
                             />
                         </div>
                         <p className="text-xs text-muted-foreground">
-                            این سهمیه بین اسناد پروژه‌ها و رسانه‌های Growth مشترک است.
+                            این سهمیه بین اسناد پروژه‌ها و رسانه‌های Growth مشترک
+                            است.
                         </p>
                     </div>
                     <div className="self-center text-sm text-muted-foreground sm:text-left">
