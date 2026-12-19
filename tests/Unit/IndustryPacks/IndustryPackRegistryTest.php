@@ -34,6 +34,38 @@ final class IndustryPackRegistryTest extends TestCase
         );
     }
 
+
+    #[Test]
+    public function manifest_rejects_a_pack_that_requires_a_newer_platform_version(): void
+    {
+        config(['industry-packs.platform_version' => '1.0.0']);
+
+        $manifest = app(IndustryPackRegistry::class)
+            ->forProfile('commercial.retail')
+            ->toArray();
+        $manifest['min_platform_version'] = '2.0.0';
+
+        $this->expectException(InvalidArgumentException::class);
+
+        IndustryPackManifest::fromArray($manifest);
+    }
+
+    #[Test]
+    public function manifest_rejects_duplicate_dependencies(): void
+    {
+        $manifest = app(IndustryPackRegistry::class)
+            ->forProfile('commercial.retail')
+            ->toArray();
+        $manifest['dependencies'] = [
+            ['id' => 'commercial.retail', 'version' => '1.0.0'],
+            ['id' => 'commercial.retail', 'version' => '1.0.0'],
+        ];
+
+        $this->expectException(InvalidArgumentException::class);
+
+        IndustryPackManifest::fromArray($manifest);
+    }
+
     #[Test]
     public function manifest_rejects_unknown_executable_or_unregistered_fields(): void
     {

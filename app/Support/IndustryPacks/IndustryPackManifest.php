@@ -120,6 +120,18 @@ final readonly class IndustryPackManifest implements JsonSerializable
             }
         }
 
+        $platformVersion = (string) config('industry-packs.platform_version', '1.0.0');
+
+        if (version_compare($data['min_platform_version'], $platformVersion, '>')) {
+            throw new InvalidArgumentException('Industry pack requires a newer platform version.');
+        }
+
+        $dependencyIds = array_column($data['dependencies'], 'id');
+
+        if (count($dependencyIds) !== count(array_unique($dependencyIds))) {
+            throw new InvalidArgumentException('Industry pack dependencies contain duplicates.');
+        }
+
         if (! in_array($data['status'], ['active', 'compatibility'], true)) {
             throw new InvalidArgumentException('Industry pack status is invalid.');
         }

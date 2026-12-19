@@ -10,6 +10,7 @@ return [
     | can never register code, routes, migrations or manifest definitions.
     |
     */
+    'platform_version' => '1.0.0',
     'pack_version' => '1.0.0',
     'minimum_platform_version' => '1.0.0',
 ];
