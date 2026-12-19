@@ -55,6 +55,7 @@ await test('activity details do not expose audit subject IDs, metadata or money 
 
     assert.match(controller, /where\('user_id', \$user->getKey\(\)\)/);
     assert.match(controller, /currentTenant->id\(\)/);
+    assert.match(controller, /showDay\(Request \$request, CurrentTenant \$currentTenant\)/);
     assert.match(controller, /where\('tenant_id', \$tenantId\)/);
     assert.match(calendarService, /where\('tenant_id', \$tenantId\)/);
     assert.match(activityRecorder, /'tenant_id' => \$tenantId/);

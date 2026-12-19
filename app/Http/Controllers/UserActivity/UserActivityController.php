@@ -70,7 +70,7 @@ final class UserActivityController extends Controller
         ])->header('Cache-Control', 'private, no-store');
     }
 
-    public function showDay(Request $request): JsonResponse
+    public function showDay(Request $request, CurrentTenant $currentTenant): JsonResponse
     {
         $user = $request->user();
         abort_unless($user instanceof User, 403);
