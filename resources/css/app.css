@@ -2,6 +2,7 @@
 
 @import 'tw-animate-css';
 @import './app-ui-system.css';
+@import './lenya-docs.css';
 @import './lenya-design-system.css';
 @import './operations-workspace.css';
 @import './workspace-command-page.css';

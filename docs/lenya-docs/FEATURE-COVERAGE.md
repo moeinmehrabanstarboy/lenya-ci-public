@@ -1,0 +1,36 @@
+# Feature coverage inventory
+
+This inventory is based on route, controller, model and frontend-page inspection on the mission's development base. A matching route/page is evidence of code presence, not proof that the capability is enabled for every account or deployed environment.
+
+## Verified implementation areas
+
+| Area | Evidence inspected | Public guide | Availability note |
+|---|---|---|---|
+| Account profile and security | routes/settings.php, profile/security controllers and settings pages | account-profile | Authenticated account; security operations are account-scoped |
+| Dashboard and activity | routes/web.php, dashboard and user-activity controllers/pages | dashboard-and-workspaces, notifications-and-activity | Authenticated account; activity data depends on recorded events |
+| Workspaces and branches | workspace controllers, routes/web.php, branch pages | workspaces-and-branches | Membership, role and ownership restrictions apply |
+| Members, invitations and roles | workspace member and invitation controllers/routes | members-and-access | Administrative capabilities depend on workspace role |
+| AI conversations | routes/ai/core.php, AI conversation/message/request controllers | flame-assistant | Runtime/provider availability and permissions apply |
+| AI knowledge and memory | routes/ai/knowledge.php, Knowledge and Memory controllers | ai-knowledge-and-actions | Source type and processing are configuration-dependent |
+| AI tools and action lifecycle | routes/ai/actions.php, action/form/tool controllers | ai-knowledge-and-actions | Preview, approval and execution checks remain authoritative |
+| Plans and subscriptions | public plans, plans and subscription routes/controllers | plans-and-subscriptions | Commercial rules and provider setup govern actual changes |
+| Personal finance | personal-finance routes/controllers and frontend pages | personal-finance | Entitlement-protected area |
+| Business operations | operations, store, restaurant, hospitality, gaming, manufacturing and project route families | business-operations | Vertical pages and permissions vary by workspace type |
+| Reports and data exports | finance, operations, vertical and export routes/controllers | financial-reports-and-data | A report exists only where a module exposes it |
+| Loyalty and growth | loyalty routes/controller and growth admin controllers/pages | loyalty-and-growth | Loyalty is workspace-scoped; growth management is role-protected |
+| Announcements | announcement inbox and platform-admin publisher routes/controllers | announcements | User inbox is authenticated; publishing is admin-only |
+| API, tokens and data exchange | API, token, webhook, SMS and data-exchange route families; OpenAPI file | api-and-data-exchange | External providers and credentials must be configured separately |
+
+## Partially documented or requiring additional verification
+
+- Exact permission matrices for every route, resource and operation.
+- Per-plan limits, storage quotas, provider-specific billing behavior and downgrade consequences.
+- Complete customer lifecycle and CRM coverage across business verticals.
+- Every import/export file format, schema validation rule and maximum file size.
+- Exact provider support and runtime availability for AI, SMS, payments and webhooks.
+- All manufacturing and project-accounting workflows.
+- Browser screenshots and user-tested procedures for each role and vertical.
+
+## Planned or not asserted
+
+No feature is described as released solely because it appears in a roadmap, prompt, branch name or internal design document. Planned/unpublished capabilities must be tracked separately and omitted from public instructions until confirmed in the shipped application.

@@ -1,0 +1,34 @@
+<?php
+
+return [
+    'categories' => [
+        ['slug' => 'getting-started', 'title' => 'شروع کار', 'description' => 'از ساخت حساب تا شناخت مسیرهای اصلی لنیا.', 'icon' => 'compass'],
+        ['slug' => 'account', 'title' => 'حساب و فعالیت', 'description' => 'پروفایل، امنیت، اعلان‌ها و سابقه فعالیت.', 'icon' => 'user-round'],
+        ['slug' => 'workspace', 'title' => 'فضای کاری و تیم', 'description' => 'فضاها، شعب، اعضا، نقش‌ها و دسترسی‌ها.', 'icon' => 'layers'],
+        ['slug' => 'ai', 'title' => 'هوش مصنوعی و Flame', 'description' => 'گفتگوها، دانش، ابزارها و چرخه تأیید اقدامات.', 'icon' => 'sparkles'],
+        ['slug' => 'plans', 'title' => 'پلن‌ها و اشتراک', 'description' => 'مشاهده پلن‌ها و مدیریت اشتراک فعال.', 'icon' => 'credit-card'],
+        ['slug' => 'finance', 'title' => 'مالی و گزارش‌ها', 'description' => 'مالی شخصی، دفتر مالی کسب‌وکار و گزارش‌ها.', 'icon' => 'wallet'],
+        ['slug' => 'operations', 'title' => 'عملیات کسب‌وکار', 'description' => 'ابزارهای فروشگاهی و عمودی‌های تخصصی.', 'icon' => 'store'],
+        ['slug' => 'growth', 'title' => 'رشد و ارتباط با مشتری', 'description' => 'وفاداری، کمپین‌ها، اعلان‌ها و ابزارهای رشد.', 'icon' => 'trending-up'],
+        ['slug' => 'integrations', 'title' => 'API و یکپارچه‌سازی', 'description' => 'توکن‌ها، وب‌هوک‌ها و تبادل داده.', 'icon' => 'plug'],
+        ['slug' => 'troubleshooting', 'title' => 'رفع مشکل', 'description' => 'پاسخ به خطاهای رایج و مسیرهای بررسی.', 'icon' => 'life-buoy'],
+    ],
+    'articles' => [
+        ['slug' => 'start-with-lenya', 'title' => 'شروع کار با لنیا', 'excerpt' => 'آشنایی با ساختار لنیا، ورود، انتخاب فضای کاری و اولین گام‌های استفاده.', 'category' => 'getting-started', 'file' => 'start-with-lenya.md', 'tags' => ['شروع سریع', 'حساب کاربری', 'داشبورد'], 'popular' => true, 'featured' => true, 'related' => ['account-profile', 'workspaces-and-branches']],
+        ['slug' => 'account-profile', 'title' => 'مدیریت پروفایل و امنیت حساب', 'excerpt' => 'ویرایش مشخصات کاربری، تغییر گذرواژه و بررسی نشست‌های فعال.', 'category' => 'account', 'file' => 'account-profile.md', 'tags' => ['پروفایل', 'امنیت', 'نشست'], 'popular' => true, 'related' => ['notifications-and-activity', 'members-and-access']],
+        ['slug' => 'notifications-and-activity', 'title' => 'اعلان‌ها و تقویم فعالیت', 'excerpt' => 'خواندن اعلان‌ها و شناخت سابقه فعالیت و منطقه زمانی آن.', 'category' => 'account', 'file' => 'notifications-and-activity.md', 'tags' => ['اعلان', 'فعالیت', 'تقویم'], 'popular' => true, 'related' => ['account-profile', 'dashboard-and-workspaces']],
+        ['slug' => 'dashboard-and-workspaces', 'title' => 'داشبورد و انتخاب فضای کاری', 'excerpt' => 'شناخت داشبورد شخصی و جابه‌جایی میان فضاهای در دسترس.', 'category' => 'workspace', 'file' => 'dashboard-and-workspaces.md', 'tags' => ['داشبورد', 'فضای کاری'], 'popular' => true, 'related' => ['workspaces-and-branches', 'notifications-and-activity']],
+        ['slug' => 'workspaces-and-branches', 'title' => 'ساخت و مدیریت فضاها و شعب', 'excerpt' => 'ساخت فضای کسب‌وکار، مدیریت شعب و تنظیمات هر فضا.', 'category' => 'workspace', 'file' => 'workspaces-and-branches.md', 'tags' => ['کسب‌وکار', 'شعبه', 'فضای کاری'], 'popular' => true, 'related' => ['members-and-access', 'business-operations']],
+        ['slug' => 'members-and-access', 'title' => 'اعضا، دعوت‌ها و دسترسی‌ها', 'excerpt' => 'دعوت هم‌تیمی‌ها، مدیریت عضویت و کنترل دسترسی‌های فضای کاری.', 'category' => 'workspace', 'file' => 'members-and-access.md', 'tags' => ['اعضا', 'نقش', 'دعوت'], 'related' => ['workspaces-and-branches', 'account-profile']],
+        ['slug' => 'flame-assistant', 'title' => 'آشنایی با دستیار Flame', 'excerpt' => 'شروع گفتگو، بررسی وضعیت دستیار و استفاده مسئولانه از پاسخ‌های هوشمند.', 'category' => 'ai', 'file' => 'flame-assistant.md', 'tags' => ['Flame', 'هوش مصنوعی', 'گفتگو'], 'popular' => true, 'featured' => true, 'related' => ['ai-knowledge-and-actions', 'workspaces-and-branches']],
+        ['slug' => 'ai-knowledge-and-actions', 'title' => 'دانش، حافظه و اقدامات هوشمند', 'excerpt' => 'مدیریت منابع دانش و فهم چرخه پیش‌نمایش، تأیید و اجرای عملیات.', 'category' => 'ai', 'file' => 'ai-knowledge-and-actions.md', 'tags' => ['دانش', 'حافظه', 'ابزار', 'تأیید'], 'related' => ['flame-assistant', 'members-and-access']],
+        ['slug' => 'plans-and-subscriptions', 'title' => 'پلن‌ها و مدیریت اشتراک', 'excerpt' => 'مقایسه پلن‌های منتشرشده و مشاهده وضعیت اشتراک فعلی.', 'category' => 'plans', 'file' => 'plans-and-subscriptions.md', 'tags' => ['پلن', 'اشتراک', 'ارتقا'], 'popular' => true, 'related' => ['workspaces-and-branches', 'personal-finance']],
+        ['slug' => 'personal-finance', 'title' => 'مدیریت امور مالی شخصی', 'excerpt' => 'حساب‌ها، تراکنش‌ها، بودجه‌ها، هدف‌های پس‌انداز و گزارش‌ها.', 'category' => 'finance', 'file' => 'personal-finance.md', 'tags' => ['حساب', 'تراکنش', 'بودجه'], 'related' => ['financial-reports-and-data', 'plans-and-subscriptions']],
+        ['slug' => 'business-operations', 'title' => 'آشنایی با عملیات کسب‌وکار', 'excerpt' => 'مرور ماژول‌های عملیاتی و انتخاب ابزار متناسب با نوع فعالیت.', 'category' => 'operations', 'file' => 'business-operations.md', 'tags' => ['فروشگاه', 'رستوران', 'اقامتگاه', 'مجموعه بازی'], 'popular' => true, 'featured' => true, 'related' => ['financial-reports-and-data', 'workspaces-and-branches']],
+        ['slug' => 'financial-reports-and-data', 'title' => 'گزارش‌ها و خروجی اطلاعات', 'excerpt' => 'شناخت گزارش‌های مالی و عملیاتی و روش دریافت خروجی‌های موجود.', 'category' => 'finance', 'file' => 'financial-reports-and-data.md', 'tags' => ['گزارش', 'خروجی', 'دفتر مالی'], 'related' => ['personal-finance', 'business-operations']],
+        ['slug' => 'loyalty-and-growth', 'title' => 'وفاداری و ابزارهای رشد', 'excerpt' => 'برنامه وفاداری، سطح‌بندی اعضا، پاداش‌ها و ابزارهای کمپین.', 'category' => 'growth', 'file' => 'loyalty-and-growth.md', 'tags' => ['وفاداری', 'پاداش', 'کمپین'], 'related' => ['announcements', 'business-operations']],
+        ['slug' => 'announcements', 'title' => 'اعلان‌های سامانه', 'excerpt' => 'خواندن اعلان‌های دریافتی و شناخت امکانات انتشار مخصوص مدیران.', 'category' => 'growth', 'file' => 'announcements.md', 'tags' => ['اعلان', 'مدیر سامانه'], 'related' => ['notifications-and-activity', 'account-profile']],
+        ['slug' => 'api-and-data-exchange', 'title' => 'API، وب‌هوک و تبادل داده', 'excerpt' => 'شناخت مسیرهای فنی موجود برای اتصال و جابه‌جایی کنترل‌شده داده.', 'category' => 'integrations', 'file' => 'api-and-data-exchange.md', 'tags' => ['API', 'وب‌هوک', 'توکن', 'ورود و خروج داده'], 'related' => ['members-and-access', 'troubleshooting']],
+        ['slug' => 'troubleshooting', 'title' => 'رفع مشکلات رایج', 'excerpt' => 'مراحل اولیه بررسی خطاهای ورود، دسترسی، داده و نمایش صفحه.', 'category' => 'troubleshooting', 'file' => 'troubleshooting.md', 'tags' => ['خطا', 'پشتیبانی', 'بررسی'], 'related' => ['account-profile', 'workspaces-and-branches']],
+    ],
+];

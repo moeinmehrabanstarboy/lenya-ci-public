@@ -1,0 +1,16 @@
+# Category index
+
+| Category | Article slugs |
+|---|---|
+| شروع کار | start-with-lenya |
+| حساب و فعالیت | account-profile, notifications-and-activity |
+| فضای کاری و تیم | dashboard-and-workspaces, workspaces-and-branches, members-and-access |
+| هوش مصنوعی و Flame | flame-assistant, ai-knowledge-and-actions |
+| پلن‌ها و اشتراک | plans-and-subscriptions |
+| مالی و گزارش‌ها | personal-finance, financial-reports-and-data |
+| عملیات کسب‌وکار | business-operations |
+| رشد و ارتباط با مشتری | loyalty-and-growth, announcements |
+| API و یکپارچه‌سازی | api-and-data-exchange |
+| رفع مشکل | troubleshooting |
+
+The category list is implemented in config/docs.php. Keep this reference synchronized with the catalogue.

@@ -1477,3 +1477,26 @@
 - Exact GitHub profile HTML could not be retrieved by the web viewer. The design uses the recognizable profile identity + contribution-calendar arrangement, and does not import profile README, repositories or GitHub project activity.
 - Not yet verified: completion of exact-head SQLite/frontend contracts/production build; full MySQL Laravel suite and rollback/reapply; browser/mobile visual QA. The local WAMP browser smoke test also remains unperformed from this remote session.
 - No branches or PRs were created. No merge or force push was performed. main remains untouched.
+
+
+## Lenya Docs platform — initial implementation — 2026-12-19
+
+- Mission branch: feature/lenya-docs-platform.
+- Branch created directly from development HEAD 44e43624dd034ae3d1b177ea879fe334cc0083cb; initial tree 3822b827e2a2b23df0240cc8586bff80f5999ad1.
+- Main observed before work: 0339f608ea3055254128e7008210a1311838a14d; no main changes made.
+- Initial repository review: Laravel + Inertia React + TypeScript + Tailwind; public landing page is Blade. Existing route/controller/page families include profile/security, activity, workspaces/branches/members, AI conversations/knowledge/actions, plans/subscriptions, personal finance, business verticals, growth/loyalty, announcements and data-exchange/integration endpoints.
+- Added public /docs and /docs/{slug} routes outside the authenticated application group, with a read-only request throttle.
+- Added file-backed Markdown catalogue with explicit category/article metadata; rendered with Laravel CommonMark HTML stripping and unsafe-link rejection. Search fields are built from the same source content.
+- Added standalone responsive Docs shell, category navigation, article layout, generated table of contents, code-copy controls, Persian/Arabic character normalization, English search, query URL support and Ctrl/Command+K plus / shortcuts.
+- Added landing page navigation links for desktop and mobile.
+- Initial guide coverage includes onboarding, account/security, activity, workspaces, member access, Flame, AI knowledge/actions, plans/subscriptions, personal finance, business operations, reports/data, loyalty/growth, announcements, API/data exchange and troubleshooting.
+- Technical documentation created under docs/lenya-docs/. Route/page presence is distinguished from universal availability; role, entitlement, provider and browser verification remain explicit follow-up work.
+- Feature tests added for guest access, article rendering, unknown slugs and query validation. PHP/Node tests, TypeScript, formatter, production build and visual browser review have not been executed in this GitHub-only environment. CI must be checked after push; no unrun test is reported as passing.
+- All work remains isolated to this feature branch. No merge, rebase, cherry-pick or update to development or main.
+
+### Next steps
+1. Inspect CI on the feature commit and address evidence-backed failures.
+2. Expand the feature inventory against every route/controller/page and validate role/entitlement access.
+3. Add detailed guides for remaining specialist modules and screenshots after real UI verification.
+4. Run PHP tests, frontend contracts, TypeScript, formatting, production build and browser checks for desktop/mobile, RTL, themes, keyboard and accessibility.
+5. Keep all follow-up commits on feature/lenya-docs-platform; do not merge without explicit owner approval.

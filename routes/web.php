@@ -4,6 +4,7 @@ use App\Http\Controllers\Announcements\AnnouncementInboxController;
 use App\Http\Controllers\Invitations\WorkspaceInvitationController;
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\LandingController;
+use App\Http\Controllers\DocsController;
 use App\Http\Controllers\PersonalFinance\PersonalFinanceAccountController;
 use App\Http\Controllers\PersonalFinance\PersonalFinanceBudgetController;
 use App\Http\Controllers\PersonalFinance\PersonalFinanceCalendarController;
@@ -42,6 +43,14 @@ use App\Http\Controllers\Workspaces\WorkspaceSettingsController;
 use Illuminate\Support\Facades\Route;
 
 Route::get('/', LandingController::class)->name('home');
+
+// Public product documentation; intentionally outside authenticated route groups.
+Route::middleware('throttle:120,1')->group(function () {
+    Route::get('/docs', [DocsController::class, 'index'])->name('docs.index');
+    Route::get('/docs/{slug}', [DocsController::class, 'show'])
+        ->where('slug', '[a-z0-9]+(?:-[a-z0-9]+)*')
+        ->name('docs.show');
+});
 Route::get('/pricing', ShowPublicPlansController::class)->name('pricing.index');
 
 $dashboardMiddleware = ['auth'];
