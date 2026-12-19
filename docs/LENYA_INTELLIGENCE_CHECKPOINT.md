@@ -264,3 +264,40 @@
   - two redundant union constituents because \`'personal' | 'business' | string\` collapses to \`string\`.
 - Removed the unused import and tightened the Workspace type to the actual two supported domain values. No runtime behavior changed.
 - On the same prior head, SQLite PHPUnit, receipt integrity, workflow regression and migration rollback/reapply passed; dependency audit passed. MySQL 8.4 had migrations complete and the full suite in progress. Frontend OpenAPI, contract and production build had not run because static quality stopped the chain.
+
+
+## Current handoff — 2026-12-18 (authoritative)
+
+- Branch: \`feature/lenya-intelligence-platform\`
+- Code HEAD: \`a3df502b661b01eafd2be7a2f395a80e5273291e\`
+- Parent development snapshot: \`01e9e6c3c090559078574ef179ae4d97ea23cae8\`
+- Main snapshot (unchanged): \`0339f608ea3055254128e7008210a1311838a14d\`
+- Compare to current development: 36 commits ahead / 14 behind; merge base \`a14407a2d27e10a62b0741a39b0893875205ca70\`.
+- Only three paths changed on both sides since the merge base: \`routes/growth.php\`, \`resources/js/pages/plans/index.tsx\`, and \`docs/DEVELOPMENT_CHECKPOINT.md\`. These were reviewed individually. The feature branch keeps the Intelligence routes; Development's new storage-quota rollout remains complete and self-contained on Development rather than copying its route declarations without the matching controller/migrations. The feature checkpoint incorporates the latest Development checkpoint content plus this mission's handoff.
+- No merge, rebase or PR merge has been performed. Neither \`development\` nor \`main\` was changed.
+
+### Latest formatter correction
+
+- The pinned project formatter \`vp fmt\` was executed successfully on \`resources/js/pages/admin/intelligence/customer.tsx\` through a one-time branch-scoped GitHub Actions workflow.
+- That temporary workflow removed itself in the same formatter commit; \`.github/workflows/_format-intelligence-once.yml\` is absent from the current tree.
+- The resulting formatted page removes the unused icon import and retains the strict \`personal | business\` Workspace type.
+
+### Previous completed CI evidence (before the formatter-only final commit)
+
+- SQLite: 1,388 PHPUnit tests passed, 12,376 assertions, 13 skipped.
+- SQLite purchase-receipt integrity: 4 passed.
+- SQLite workflow regressions: 10 passed.
+- SQLite migration rollback/reapply: passed.
+- MySQL 8.4: 1,387 tests passed, 11,794 assertions, 1 skipped.
+- MySQL 8.4 migration rollback/reapply: passed.
+- Dependency audit: passed.
+- Runtime Route Inventory: 635 registered routes, 0 unresolved controller/method targets.
+- Static Quality on the immediately preceding code revision exposed only the Customer 360 file-format warning; this was corrected by the pinned formatter. OpenAPI lint, frontend contract tests and the production build must still be confirmed on the current exact code head.
+
+### Exact-head validation to finish
+
+- Trigger and complete the full SQLite and MySQL 8.4 suites on the post-formatter feature head.
+- Confirm Pint, ESLint/TypeScript, OpenAPI validation, frontend contract tests and Vite production build all complete successfully.
+- Re-run route inventory and dependency audit on the same resulting head.
+- If any check fails, fix the source, update this checkpoint, and rerun against the new exact head.
+- Do not merge or rebase. Final readiness means all exact-head checks pass and the three shared paths remain conflict-reviewed; branch integration still requires the user's explicit decision.

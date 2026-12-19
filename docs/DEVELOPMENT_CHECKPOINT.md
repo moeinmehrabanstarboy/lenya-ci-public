@@ -1414,3 +1414,13 @@
 
 - Removed an unused icon import and a redundant string union in the Customer 360 page after the exact-head CI reported three static TypeScript warnings (0 errors).
 - This is a type/import-only correction; new exact-head CI will validate OpenAPI, frontend contracts and production build.
+
+
+## Lenya Intelligence merge-candidate checkpoint — 2026-12-18
+
+- Mission branch: \`feature/lenya-intelligence-platform\`; current code head \`a3df502b661b01eafd2be7a2f395a80e5273291e\`.
+- Latest known Development head \`01e9e6c3c090559078574ef179ae4d97ea23cae8\`; Main \`0339f608ea3055254128e7008210a1311838a14d\`. Neither branch was changed.
+- The feature branch is 36 ahead / 14 behind Development at the current comparison; merge base \`a14407a2d27e10a62b0741a39b0893875205ca70\`. Three shared paths have been manually reviewed: Growth routes, public plans page, and this checkpoint. The Development-only storage quota controller/service/migrations were not partially copied onto the feature.
+- The Customer 360 page has been formatted with the project's pinned Vite Plus formatter; the one-time formatting workflow removed itself. Exact-head tests and static/frontend builds must be re-run after the formatter commit.
+- Previous validated baseline: SQLite 1,388 passed / 13 skipped; MySQL 8.4 1,387 passed / 1 skipped; purchase receipt checks, workflow regressions, migrations rollback/reapply, dependency audit and 635-route inventory passed. Exact-head OpenAPI, frontend contracts and production build remain to be confirmed.
+- No merge, rebase or PR merge. Do not integrate without explicit user permission.
