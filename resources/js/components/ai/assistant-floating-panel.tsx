@@ -175,7 +175,9 @@ export default function AssistantFloatingPanel({
                         experienceMode={experienceMode}
                         onAssistantStatusChange={onStatusChange}
                         onAudioLevel={onAudioLevel}
-                        onAssistantExpressionChange={onAssistantExpressionChange}
+                        onAssistantExpressionChange={
+                            onAssistantExpressionChange
+                        }
                     />
                 </div>
             </section>

@@ -117,6 +117,8 @@ void test('model expressions use a bounded server read-only tool and only affect
 });
 
 void test('the bootstrap contract advertises the transient Flame expression stream event', () => {
-    const bootstrap = read('app/Http/Controllers/Ai/Core/AiBootstrapController.php');
+    const bootstrap = read(
+        'app/Http/Controllers/Ai/Core/AiBootstrapController.php',
+    );
     assert.match(bootstrap, /'flame\.expression'/);
 });

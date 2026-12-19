@@ -72,7 +72,9 @@ export default function AssistantChat({
     onAudioLevel?: (level: number) => void;
     onAssistantTextChange?: (text: string) => void;
     onAssistantStatusChange?: (status: FlameAssistantStatus) => void;
-    onAssistantExpressionChange?: (expression: AiFlameExpression | null) => void;
+    onAssistantExpressionChange?: (
+        expression: AiFlameExpression | null,
+    ) => void;
 }) {
     const chat = useAiChat();
     const { tenancy } = usePage<SharedProps>().props;
