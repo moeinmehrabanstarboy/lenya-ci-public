@@ -403,7 +403,8 @@ final class PlatformArticleAdminController extends Controller
                 return $slug;
             }
 
-            $slug = $base.'-'.++$suffix;
+            $suffix++;
+            $slug = $base.'-'.$suffix;
         }
     }
 

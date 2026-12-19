@@ -362,7 +362,6 @@ final class PlatformArticlesTest extends TestCase
         $this->assertNull($article->published_at);
     }
 
-
     public function test_retention_pruning_preserves_images_referenced_by_unpublished_articles(): void
     {
         Storage::fake('local');
