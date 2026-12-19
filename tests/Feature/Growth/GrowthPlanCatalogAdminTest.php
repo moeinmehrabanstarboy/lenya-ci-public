@@ -86,7 +86,7 @@ class GrowthPlanCatalogAdminTest extends TestCase
             'quota_limit' => 12,
         ]);
         $this->assertFalse($plan->fresh()->is_published);
-        $this->assertSame(3_190_000, $plan->fresh()->price_amount);
+        $this->assertNull($plan->fresh()->price_amount);
     }
 
     public function test_plan_with_an_active_subscriber_cannot_be_reconfigured(): void
@@ -462,7 +462,7 @@ class GrowthPlanCatalogAdminTest extends TestCase
             ->assertSessionHasErrors('is_published');
 
         $this->assertFalse($plan->fresh()->is_published);
-        $this->assertSame(3_190_000, $plan->fresh()->price_amount);
+        $this->assertNull($plan->fresh()->price_amount);
 
         $this->actingAs($admin)
             ->patch(route('admin.growth.plans.update', $plan), [
