@@ -354,3 +354,10 @@
 - The only failing step was Laravel Pint changed-file formatting, reporting extra blank lines in `PlatformIntelligenceController.php` and `PlatformIntelligenceAccessTest.php`. No PHP tests failed.
 - Removed only the extra blank lines; application behavior and assertions remain unchanged.
 - Commit `056b34fc3f2b9fa6e694d6beea037fcf69c025bb` has a fresh CI run `50449758239` pending/in progress at checkpoint time; results are not inferred.
+
+
+## Lifecycle telemetry import correction — 2026-12-19
+
+- CI run `50449758239` reached the full SQLite PHPUnit suite and failed at 4% because `ProvisionPersonalTenant.php` contained a duplicate import of the existing `RecordPlatformIntelligenceEvent` service. This was the direct fatal error; it was not a test assertion or infrastructure failure.
+- Removed the duplicate import only. The previous run `50449210324` had already shown full SQLite tests, receipt integrity, workflow regression and migration cycle passing before its separate Pint spacing failure.
+- The next exact-head run must verify the combined lifecycle changes, formatting, frontend suite/build, OpenAPI, loyalty and MySQL. No success is presumed before those steps complete.
