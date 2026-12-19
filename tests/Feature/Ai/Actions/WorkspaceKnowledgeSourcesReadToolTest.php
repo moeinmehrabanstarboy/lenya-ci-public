@@ -78,6 +78,26 @@ final class WorkspaceKnowledgeSourcesReadToolTest extends TestCase
         $this->assertSame('ready', $source->fresh()->status);
     }
 
+    public function test_knowledge_catalog_is_prioritized_with_a_small_model_tool_budget(): void
+    {
+        [$owner, $tenant, $workspace] = $this->createWorkspace();
+        $context = $this->trustedContext($owner, $tenant, $workspace);
+        $this->actingAs($owner);
+
+        config([
+            'ai.max_tool_definitions' => 2,
+            'ai.max_tool_definitions_bytes' => 20_000,
+        ]);
+
+        $keys = array_column(
+            app(AiExtensionRegistry::class)->toolDefinitions($context),
+            'key',
+        );
+
+        $this->assertLessThanOrEqual(2, count($keys));
+        $this->assertContains('workspace.knowledge.sources.read', $keys);
+    }
+
     public function test_catalog_rejects_non_workspace_or_mismatched_active_context(): void
     {
         [$owner, $tenant, $workspace] = $this->createWorkspace();
@@ -158,6 +178,7 @@ final class WorkspaceKnowledgeSourcesReadToolTest extends TestCase
             'conversation_workspace_id' => (int) $workspace->getKey(),
             'conversation_id' => (int) $conversation->getKey(),
             'conversation_scope' => 'workspace',
+            'user_message' => 'List the current Workspace knowledge sources.',
             'user' => $user,
             'tenant' => $tenant,
             'workspace' => $workspace,
