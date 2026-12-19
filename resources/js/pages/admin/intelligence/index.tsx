@@ -19,6 +19,7 @@ import {
     Layers3,
 } from 'lucide-react';
 import type { ReactNode } from 'react';
+import { Input } from '@/components/ui/input';
 
 import '../../../../css/lenya-intelligence.css';
 
@@ -311,8 +312,8 @@ export default function LenyaIntelligenceCenter({
                                 </label>
                             ) : (
                                 <div className="intelligence-date-filters">
-                                    <label><span>از تاریخ</span><input name="from" type="date" defaultValue={filters.from} /></label>
-                                    <label><span>تا تاریخ</span><input name="to" type="date" defaultValue={filters.to} /></label>
+                                    <label><span>از تاریخ</span><Input name="from" type="date" defaultValue={filters.from} /></label>
+                                    <label><span>تا تاریخ</span><Input name="to" type="date" defaultValue={filters.to} /></label>
                                 </div>
                             )}
                             <button type="submit">اعمال فیلتر</button>

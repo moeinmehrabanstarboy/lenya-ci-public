@@ -95,3 +95,10 @@
 - Connected Growth reporting to existing public pricing-page tracking, payment status counts and immutable subscription-event counts. A true attributed funnel conversion rate is not reported until source identities can be reconciled safely.
 - Added a feature test for aggregated Flame request metrics with a private AI conversation present; the response contract exposes aggregate status only.
 - Validation is pending for the exact updated commit. No full-suite or frontend pass is claimed until CI completes.
+
+
+## Shared Persian date input alignment — 2026-12-19
+
+- The previous exact-head frontend contract run found that the Intelligence date filters used native HTML date inputs. Replaced them with the shared Lenya \`Input\` control, which routes date values through the Persian calendar component.
+- Corrected PHP import ordering in the lifecycle recorder integration before the next static-quality pass.
+- The previous frontend contract run reported eight failures: one was the new Intelligence date field; the other seven were existing contract mismatches in announcements, plan/subscription copy, mission retention and SPA loading/navigation. They remain open until validated and corrected; no test was disabled or weakened.
