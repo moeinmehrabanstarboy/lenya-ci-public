@@ -277,7 +277,10 @@ void test('workspace navigation is a contextual, keyboard-accessible information
 
 void test('workspace shortcut catalog includes branch-scoped pages only for the active authorized branch', () => {
     assert.match(appTopNavigation, /defaultBranchId/);
-    assert.match(appTopNavigation, /workspace\.canReadGaming && businessType === 'gaming_center'/);
+    assert.match(
+        appTopNavigation,
+        /workspace\.canReadGaming && businessType === 'gaming_center'/,
+    );
     assert.match(appTopNavigation, /workspace\.canReadHospitality/);
     for (const path of [
         '/restaurant/menu',
@@ -307,7 +310,10 @@ void test('workspace shortcut catalog includes branch-scoped pages only for the 
         '/store/purchase-payments',
         '/store/reports',
     ]) {
-        assert.ok(appTopNavigation.includes(path), `Missing shortcut path: ${path}`);
+        assert.ok(
+            appTopNavigation.includes(path),
+            `Missing shortcut path: ${path}`,
+        );
     }
     assert.ok(appTopNavigation.includes("'/announcements'"));
     assert.ok(appTopNavigation.includes("'/missions'"));
