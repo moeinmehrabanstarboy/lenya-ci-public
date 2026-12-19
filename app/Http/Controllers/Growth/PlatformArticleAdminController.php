@@ -48,7 +48,7 @@ final class PlatformArticleAdminController extends Controller
         $search = mb_substr(trim((string) $request->query('search', '')), 0, 120);
         $status = (string) $request->query('status', 'all');
 
-        if (! in_array($status, ['all', 'draft', 'published', 'scheduled'], true)) {
+        if (in_array($status, ['all', 'draft', 'published', 'scheduled'], true) === false) {
             $status = 'all';
         }
 

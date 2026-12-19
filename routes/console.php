@@ -35,10 +35,10 @@ Artisan::command('tax-invoices:recover-dispatch-leases', function (): void {
                         ->lockForUpdate()
                         ->first();
 
-                    if (! $submission || $submission->dispatch_lease_token === null
+                    if ($submission === null || $submission->dispatch_lease_token === null
                         || $submission->dispatch_locked_until === null
                         || now()->lt($submission->dispatch_locked_until)
-                        || ! in_array((string) $submission->status, ['awaiting_provider', 'retry_scheduled'], true)) {
+                        || in_array((string) $submission->status, ['awaiting_provider', 'retry_scheduled'], true) === false) {
                         return;
                     }
 
@@ -50,12 +50,12 @@ Artisan::command('tax-invoices:recover-dispatch-leases', function (): void {
                         ->lockForUpdate()
                         ->first();
 
-                    if (! $attempt || ! in_array((string) $attempt->status, ['claimed', 'dispatching'], true)) {
+                    if ($attempt === null || in_array((string) $attempt->status, ['claimed', 'dispatching'], true) === false) {
                         return;
                     }
 
                     $uncertain = $attempt->status === 'dispatching';
-                    $dead = ! $uncertain && (int) $attempt->attempt_number >= (int) $submission->max_attempts;
+                    $dead = $uncertain === false && (int) $attempt->attempt_number >= (int) $submission->max_attempts;
                     $target = $uncertain
                         ? 'reconciliation_required'
                         : ($dead ? 'dead_letter' : 'retry_scheduled');
@@ -113,7 +113,7 @@ Artisan::command('tax-invoices:recover-dispatch-leases', function (): void {
                         'updated_at' => now(),
                     ]);
 
-                    ++$recovered;
+                    $recovered++;
                 }, 3);
             }
         });
@@ -122,9 +122,9 @@ Artisan::command('tax-invoices:recover-dispatch-leases', function (): void {
 })->purpose('Recover expired tax invoice dispatch leases without sending invoices');
 
 Artisan::command('tax-invoices:dispatch-ready {--limit=50}', function (): void {
-    if (! (bool) config('tax.self_tsp.enabled', false)
-        || ! (bool) config('tax.self_tsp.protocol_approved', false)
-        || ! filled(config('tax.self_tsp.username'))) {
+    if ((bool) config('tax.self_tsp.enabled', false) === false
+        || (bool) config('tax.self_tsp.protocol_approved', false) === false
+        || filled(config('tax.self_tsp.username')) === false) {
         $this->comment('Self-TSP dispatch is disabled or not fully configured; no jobs were queued.');
 
         return;
@@ -190,9 +190,9 @@ Schedule::command('tax-invoices:dispatch-ready --limit=50')
     ->withoutOverlapping(2);
 
 Artisan::command('tax-invoices:inquire-pending {--limit=50}', function (): void {
-    if (! (bool) config('tax.self_tsp.enabled', false)
-        || ! (bool) config('tax.self_tsp.protocol_approved', false)
-        || ! filled(config('tax.self_tsp.username'))) {
+    if ((bool) config('tax.self_tsp.enabled', false) === false
+        || (bool) config('tax.self_tsp.protocol_approved', false) === false
+        || filled(config('tax.self_tsp.username')) === false) {
         $this->comment('Self-TSP inquiry is disabled or not fully configured; no jobs were queued.');
 
         return;
@@ -308,7 +308,7 @@ Artisan::command('hospitality:advance-stay-statuses {--limit=250}', function ():
                 ->lockForUpdate()
                 ->first();
 
-            if (! $reservation || $reservation->status !== 'confirmed') {
+            if ($reservation === null || $reservation->status !== 'confirmed') {
                 return false;
             }
 
@@ -387,7 +387,7 @@ Artisan::command('hospitality:advance-stay-statuses {--limit=250}', function ():
         }, 3);
 
         if ($expired) {
-            ++$expiredReservations;
+            $expiredReservations++;
         }
     }
 
@@ -435,7 +435,7 @@ Artisan::command('hospitality:advance-stay-statuses {--limit=250}', function ():
                 ->lockForUpdate()
                 ->first();
 
-            if (! $reservation || $reservation->status !== 'checked_in') {
+            if ($reservation === null || $reservation->status !== 'checked_in') {
                 return false;
             }
 
@@ -447,7 +447,7 @@ Artisan::command('hospitality:advance-stay-statuses {--limit=250}', function ():
                 ->lockForUpdate()
                 ->first();
 
-            if (! $stay || ! in_array($stay->status, ['active', 'checkout_due', 'awaiting_settlement'], true)) {
+            if ($stay === null || in_array($stay->status, ['active', 'checkout_due', 'awaiting_settlement'], true) === false) {
                 return false;
             }
 
@@ -460,7 +460,7 @@ Artisan::command('hospitality:advance-stay-statuses {--limit=250}', function ():
                 ->lockForUpdate()
                 ->first();
 
-            if (! $room) {
+            if ($room === null) {
                 return false;
             }
 
@@ -472,7 +472,7 @@ Artisan::command('hospitality:advance-stay-statuses {--limit=250}', function ():
                 ->lockForUpdate()
                 ->first();
 
-            if (! $folio) {
+            if ($folio === null) {
                 return false;
             }
 
@@ -594,7 +594,7 @@ Artisan::command('hospitality:advance-stay-statuses {--limit=250}', function ():
         }, 3);
 
         if ($changed) {
-            ++$updated;
+            $updated++;
         }
     }
 
