@@ -6,6 +6,7 @@ use App\Ai\Actions\Contracts\ExecutableAiToolProvider;
 use App\Models\Tenant;
 use App\Models\User;
 use App\Models\Workspace;
+use App\Services\Workspaces\ReadWorkspaceOrganizationSummary;
 use App\Services\Workspaces\UpdateBusinessWorkspace;
 use App\Support\Tenancy\CurrentTenant;
 use App\Support\Workspaces\CurrentWorkspace;
@@ -19,9 +20,12 @@ final class WorkspaceSettingsReadToolProvider implements ExecutableAiToolProvide
 
     private const UPDATE_KEY = 'workspace.settings.name.update';
 
+    private const ORGANIZATION_KEY = 'workspace.organization.summary.read';
+
     public function __construct(
         private readonly WorkspaceAuthorization $authorization,
         private readonly UpdateBusinessWorkspace $updateWorkspace,
+        private readonly ReadWorkspaceOrganizationSummary $organizationSummary,
         private readonly CurrentTenant $currentTenant,
         private readonly CurrentWorkspace $currentWorkspace,
     ) {}
@@ -65,6 +69,40 @@ final class WorkspaceSettingsReadToolProvider implements ExecutableAiToolProvide
                         'workspace_slug' => ['type' => 'string', 'maxLength' => 180],
                         'workspace_type' => ['type' => 'string', 'maxLength' => 40],
                         'can_archive' => ['type' => 'boolean'],
+                    ],
+                ],
+            ],
+            [
+                'key' => self::ORGANIZATION_KEY,
+                'version' => '1.0.0',
+                'title' => 'خلاصه اطلاعات سازمان',
+                'description' => 'Read the active Workspace organization summary for a user with workspace.manage. Returns only organization display name, business type, country code, timezone, base currency and status. Legal name, registration/tax identifiers, email, phone, website, exact address, postal code and internal IDs are never returned. This read tool cannot change organization settings.',
+                'operation' => 'read',
+                'permissions' => ['workspace.manage'],
+                'scope' => 'workspace',
+                'sensitivity' => 'business_operational',
+                'risk' => 'low',
+                'requires_approval' => false,
+                'timeout_ms' => 10_000,
+                'rate_limit_per_minute' => 6,
+                'idempotency' => 'not_required',
+                'input_schema' => [
+                    'type' => 'object',
+                    'additionalProperties' => false,
+                    'required' => [],
+                    'properties' => [],
+                ],
+                'output_schema' => [
+                    'type' => 'object',
+                    'additionalProperties' => false,
+                    'required' => ['organization_name', 'business_type', 'country_code', 'timezone', 'currency', 'status'],
+                    'properties' => [
+                        'organization_name' => ['type' => 'string', 'maxLength' => 180],
+                        'business_type' => ['type' => 'string', 'maxLength' => 50],
+                        'country_code' => ['type' => 'string', 'maxLength' => 2],
+                        'timezone' => ['type' => 'string', 'maxLength' => 64],
+                        'currency' => ['type' => 'string', 'maxLength' => 3],
+                        'status' => ['type' => 'string', 'maxLength' => 20],
                     ],
                 ],
             ],
@@ -121,12 +159,25 @@ final class WorkspaceSettingsReadToolProvider implements ExecutableAiToolProvide
      */
     public function preview(string $toolKey, array $arguments, array $trustedContext): array
     {
-        if (! in_array($toolKey, [self::READ_KEY, self::UPDATE_KEY], true)) {
+        if (! in_array($toolKey, [self::READ_KEY, self::UPDATE_KEY, self::ORGANIZATION_KEY], true)) {
             throw new AuthorizationException('The requested Workspace settings tool is unavailable.');
         }
 
         [$actor, $tenant, $workspace] = $this->workspaceScopeOrFail($trustedContext);
         $this->authorization->assertCanManage($workspace, $tenant, $actor);
+
+        if ($toolKey === self::ORGANIZATION_KEY) {
+            $summary = $this->organizationSummary->execute($workspace, $actor);
+
+            return [
+                'organization_name' => $summary['name'],
+                'business_type' => $summary['business_type'],
+                'country_code' => $summary['country_code'],
+                'timezone' => $summary['timezone'],
+                'currency' => $summary['currency'],
+                'status' => $summary['status'],
+            ];
+        }
 
         if ($toolKey === self::READ_KEY) {
             $membership = $workspace->users()
