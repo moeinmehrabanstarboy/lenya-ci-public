@@ -504,7 +504,7 @@ export default function LenyaIntelligenceCenter({
                                     <Metric title="بازدید صفحه قیمت" value={data.summary?.pricing_views} note={formatNumber(data.summary?.pricing_visitors) + " بازدیدکننده مستعار"} icon={<Activity />} tone="mint" />
                                     <Metric title="پرداخت‌ها" value={data.summary?.payments} note="رکوردهای ایجادشده در بازه" icon={<Layers3 />} tone="violet" />
                                     <Metric title="سرنخ‌ها" value={data.summary?.leads} note="رکوردهای ایجادشده در بازه" icon={<Users />} tone="amber" />
-                                    <Metric title="تبدیل‌ها" value={data.summary?.conversions} note="تبدیل‌های ثبت‌شده در دفتر Growth" icon={<CheckCircle2 />} tone="slate" />
+                                    <Metric title="تبدیل‌ها" value={data.summary?.conversions} note="تبدیل‌های ثبت‌شده در دفتر Growth" icon={<CircleCheck />} tone="slate" />
                                 </div>
                                 <div className="intelligence-panel-grid">
                                     <article className="intelligence-panel">

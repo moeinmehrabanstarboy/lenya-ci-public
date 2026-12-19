@@ -190,6 +190,7 @@ final class PlatformIntelligenceMetrics
             ->selectRaw('COUNT(DISTINCT visitor_key) as unique_visitors')
             ->groupBy('event_name')
             ->orderByDesc('event_count')
+            ->orderBy('event_name')
             ->get()
             ->map(fn (object $row): array => [
                 'event_name' => (string) $row->event_name,

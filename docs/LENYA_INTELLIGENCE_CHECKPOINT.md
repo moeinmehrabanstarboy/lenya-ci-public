@@ -152,3 +152,10 @@
 - No lead names, emails, phone numbers, company fields, lead notes, payment amounts, raw visitor keys or attribution payloads are exposed.
 - Funnel steps are explicitly presented as independent counts. No end-to-end conversion percentage is claimed without a verified cross-stage attribution key.
 - Added a feature test using a pseudonymous visitor and private lead record to verify aggregate outputs and absence of lead content in the response. Exact-head tests are pending.
+
+
+## Growth funnel ordering/type hardening
+
+- Added a deterministic event-name tie-breaker after event-count ordering in the public funnel aggregate.
+- Corrected the Growth UI conversion icon to use the already imported Lucide icon, avoiding a frontend unresolved symbol.
+- Aligned the funnel test with deterministic ordering for equal event counts.
