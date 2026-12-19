@@ -54,7 +54,7 @@ final class PersonalFinancePageReadToolProvider implements AiToolProvider
             ['personal.finance.transactions.read', 'Read a bounded list of the authenticated owner’s posted personal ledger transactions. Return amount, currency, type, date, description and the display name of the linked personal account. Never expose account IDs, bank details or reference hints, and never edit or reverse a ledger entry through this read tool.'],
             ['personal.finance.budgets.read', 'Read the authenticated owner’s personal budgets and actuals, keeping currencies separate. Also returns active expense-category selectors and available currencies for a separately previewed budget creation; category selectors are model-only.'],
             ['personal.finance.goals.read', 'Read the authenticated owner’s personal savings goals and progress. Also returns eligible unused personal-account selectors for a separately previewed savings-goal creation; account selectors are model-only.'],
-            ['personal.finance.recurring.read', 'Read the authenticated owner’s personal recurring reminders. These are reminder-only and do not trigger automatic payments or ledger postings.'],
+            ['personal.finance.recurring.read', 'Read the authenticated owner’s personal recurring reminders, due dates and reminder states. Also returns model-only selectors for active personal accounts, matching categories, recurring rules and revision numbers; never show selector IDs. These tools support only income/expense reminders, manual pause/resume and explicit review/skip. No automatic payment or ledger posting is available.'],
             ['personal.finance.calendar.read', 'Read a bounded month of the authenticated owner’s personal-finance calendar events, including posted transactions, savings-goal target dates and budget boundaries.'],
         ] as [$key, $description]) {
             $definitions[] = [
@@ -261,13 +261,51 @@ final class PersonalFinancePageReadToolProvider implements AiToolProvider
             'module' => 'personal_finance',
             'resource' => 'recurring_reminders',
             'automatic_posting_enabled' => false,
-            'rules' => array_map(static fn (array $rule): array => array_intersect_key($rule, array_flip([
-                'title', 'type', 'amount', 'currency', 'cadence', 'startDate',
-                'nextDueDate', 'endDate', 'status', 'revision',
-            ])), $rules),
-            'occurrences' => array_map(static fn (array $item): array => array_intersect_key($item, array_flip([
-                'title', 'type', 'amount', 'currency', 'dueDate', 'status',
-            ])), $occurrences),
+            'default_timezone' => (string) ($data['timezoneDefault'] ?? config('app.timezone', 'UTC')),
+            'cadences' => array_values(array_intersect(
+                ['weekly', 'biweekly', 'monthly', 'yearly'],
+                $data['cadences'] ?? [],
+            )),
+            'available_accounts' => collect($data['financialAccounts'] ?? [])->take(100)->map(
+                static fn ($account): array => [
+                    'selector_id' => (int) $account->id,
+                    'name' => mb_substr((string) $account->name, 0, 120, 'UTF-8'),
+                    'currency' => (string) $account->currency,
+                    'type' => (string) $account->type,
+                ],
+            )->values()->all(),
+            'available_categories' => collect($data['categories'] ?? [])
+                ->filter(static fn ($category): bool => in_array((string) $category->type, ['income', 'expense'], true))
+                ->take(100)
+                ->map(static fn ($category): array => [
+                    'selector_id' => (int) $category->id,
+                    'name' => mb_substr((string) $category->name, 0, 120, 'UTF-8'),
+                    'type' => (string) $category->type,
+                ])
+                ->values()
+                ->all(),
+            'rules' => array_map(static fn (array $rule): array => [
+                'selector_id' => (int) ($rule['id'] ?? 0),
+                'title' => (string) ($rule['title'] ?? ''),
+                'type' => (string) ($rule['type'] ?? ''),
+                'amount' => (string) ($rule['amount'] ?? ''),
+                'currency' => (string) ($rule['currency'] ?? ''),
+                'cadence' => (string) ($rule['cadence'] ?? ''),
+                'startDate' => $rule['startDate'] ?? null,
+                'nextDueDate' => $rule['nextDueDate'] ?? null,
+                'endDate' => $rule['endDate'] ?? null,
+                'status' => (string) ($rule['status'] ?? ''),
+                'revision' => (int) ($rule['revision'] ?? 0),
+            ], $rules),
+            'occurrences' => array_map(static fn (array $item): array => [
+                'rule_selector_id' => (int) ($item['ruleId'] ?? 0),
+                'title' => (string) ($item['title'] ?? ''),
+                'type' => (string) ($item['type'] ?? ''),
+                'amount' => (string) ($item['amount'] ?? ''),
+                'currency' => (string) ($item['currency'] ?? ''),
+                'dueDate' => $item['dueDate'] ?? null,
+                'status' => (string) ($item['status'] ?? ''),
+            ], $occurrences),
         ];
     }
 
