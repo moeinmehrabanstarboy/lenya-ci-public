@@ -35,7 +35,10 @@ class CreateBusinessWorkspaceController extends Controller
             'workspaceFamilies' => WorkspaceProfileCatalog::families(),
             'businessTypeOptions' => OrganizationBusinessType::options(),
             'industryPacks' => array_values(array_map(
-                static fn ($manifest): array => $manifest->toArray(),
+                static fn ($manifest): array => [
+                    ...$manifest->toArray(),
+                    'platform_compatible' => $manifest->isPlatformCompatible(),
+                ],
                 $industryPacks->all(),
             )),
             'moduleOptions' => WorkspaceProfileCatalog::moduleOptions(),

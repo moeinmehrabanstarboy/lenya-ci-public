@@ -54,6 +54,7 @@ type IndustryPackOption = {
     capabilities: string[];
     dashboard: string | null;
     min_platform_version: string;
+    platform_compatible: boolean;
     status: 'active' | 'compatibility';
 };
 
@@ -252,7 +253,7 @@ export default function CreateBusinessWorkspace() {
 
     function submit(event: FormEvent<HTMLFormElement>) {
         event.preventDefault();
-        if (!processing && canCreate) {
+        if (!processing && canCreate && selectedPack?.platform_compatible) {
             post('/workspaces/business', {
                 preserveScroll: true,
                 onError: (serverErrors) => {
@@ -533,6 +534,11 @@ export default function CreateBusinessWorkspace() {
                                                 </span>
                                             )}
                                         </footer>
+                                        {!selectedPack.platform_compatible && (
+                                            <p role="alert" className="mt-3 rounded-lg border border-destructive/40 bg-destructive/5 px-3 py-2 text-sm text-destructive">
+                                                این بسته به نسخه جدیدتری از Lenya نیاز دارد؛ تا ارتقای پلتفرم امکان ساخت این فضای کاری وجود ندارد.
+                                            </p>
+                                        )}
                                     </section>
                                 )}
                             </OrganizationSection>
