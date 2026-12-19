@@ -2431,3 +2431,12 @@ Each action uses strict input schemas, requires expected revision and reason, pr
 - **Exact latest-head CI:** run `50524267398` tests is pending; run `50524267335` security audit passed; run `50524267351` MySQL 8.4 is in progress. Browser validation run `50524180022` is in progress on implementation commit `1392f0e22a008dac92a3f5b2df71d94aae9990b6`. No overall green status is claimed yet.
 - **Protected branches / integration:** `development` is `5025b7206f11cd52b054680de421aea2e1bd0200`; `main` is `0339f608ea3055254128e7008210a1311838a14d`. Feature compare to development: diverged, 1,415 ahead / 1,043 behind, merge base `0339f608ea3055254128e7008210a1311838a14d`. PR #166 remains OPEN / Draft / unmerged. Do not merge or rebase.
 - **Next:** inspect exact-head CI and repair confirmed failures. Then assess private memory note creation as a distinct approval-backed workflow; keep the existing private-memory read-only tool separate. Complete live local-model/voice and local Windows/WAMP user acceptance before declaring the branch ready.
+
+
+## Latest CI observation — 2026-12-19
+
+- At this update, the feature branch tip was `d121a9e48afbb8d31f0570c55f69215e2040bc81`; source code remained at `1392f0e22a008dac92a3f5b2df71d94aae9990b6`, with import-order-only test corrections at `81814c6a465f29e71d3c4c60ef6c204cb575001b`.
+- **Passed:** security audit `50524267335` on `81814c6a465f29e71d3c4c60ef6c204cb575001b`; AI browser/API approval lifecycle `50524180022` on source revision `1392f0e22a008dac92a3f5b2df71d94aae9990b6`.
+- **Still running:** quality/full tests `50524267398`; MySQL 8.4 `50524267351`. The quality job had reached the main `quality` step and was not yet complete when checked.
+- The previous exact-head quality failure on `0272ac10d912d1b29815019551dd81ba6ebbc131` was an import-order style failure only; service-provider imports were sorted in `e3380fc4d733ed1c6a6b783b25871aab9d9c2949`, and the affected knowledge-source test imports were sorted in `81814c6a465f29e71d3c4c60ef6c204cb575001b`. The new exact-head quality workflow is the authoritative confirmation.
+- Do not mark the overall task complete until the full tests and MySQL run complete successfully, live model/voice acceptance is verified, and local Windows/WAMP user acceptance is done.
