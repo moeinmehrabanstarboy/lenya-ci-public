@@ -358,12 +358,14 @@ class LocalBusinessCohortCommandTest extends TestCase
 
         $this->assertNotNull($allowlistLine);
         $allowlistValue = substr($allowlistLine, strlen('GROWTH_PLATFORM_ADMIN_IDS='));
-        $allowlistIds = array_values(array_filter(
-            explode(',', trim($allowlistValue, " \\t\\n\\r\\0\\x0B\\\"'")),
-            static fn (string $id): bool => $id !== '',
-        ));
-        $this->assertContains((string) $newAdminId, $allowlistIds);
-        $this->assertNotContains((string) $oldAdminId, $allowlistIds);
+        preg_match_all('/\\d+/', $allowlistValue, $allowlistMatches);
+        $allowlistIds = array_map('intval', $allowlistMatches[0]);
+        $this->assertContains(
+            $newAdminId,
+            $allowlistIds,
+            sprintf('New admin ID was not present in the emitted allowlist. Line: %s; parsed IDs: %s', $allowlistLine, json_encode($allowlistIds)),
+        );
+        $this->assertNotContains($oldAdminId, $allowlistIds);
         $this->assertSame(0, User::query()->where('email', 'like', 'review.member.%@lenya.test')->count());
         $this->assertTrue(Hash::check($nextPassword, User::query()
             ->where('email', 'review.business.01@lenya.test')
