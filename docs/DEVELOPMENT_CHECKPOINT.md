@@ -1462,3 +1462,18 @@
 - Follow-up review found that an unset user activity timezone could yield null as the first DateTimeZone candidate. The dashboard resolver now skips null/blank candidates and falls back through the app timezone to UTC.
 - The active-branch module access guard now explicitly rejects a null primary module before calling WorkspaceProfileAccess, keeping both runtime and static-analysis contracts clear.
 - No changes were made to UserActivityCalendar or its API.
+
+
+## Personal dashboard redesign — exact validation checkpoint — 2026-12-19
+
+- Implemented code candidate: 8c0b982a2d3e7f80706a70d47ba61d344783d48b on development. Checkpoint-only follow-up will not change application sources. main is still 0339f608ea3055254128e7008210a1311838a14d.
+- Dashboard feature changes are in commits f1ccb04b4dc500690619afd9e30146eeacfa15e4 (implementation), f8be9ef259a36b5729b6b1af44f73c61db3a2771 (Oxfmt), 449f9116d813b34712690f3b4680c9d8e33b89ca (migration warning correction and cleanup), and 8c0b982a2d3e7f80706a70d47ba61d344783d48b (nullable timezone and module guard).
+- Exact-head security audit run 50480202652: completed successfully.
+- Frontend formatter run 50480077370: completed successfully on the latest frontend source change (commit 449f9116d813b34712690f3b4680c9d8e33b89ca). The 8c0b982 commit changes only the backend controller and checkpoint.
+- Operations MySQL run 50480202645 on 8c0b982: MySQL 8.4 migrations passed; the complete Laravel suite was still in progress at checkpoint time; migration rollback/reapply had not run yet. Do not mark the workflow passed until the run concludes.
+- Main tests run 50480202649 on 8c0b982: queued/pending with no job assigned at checkpoint time. No pass result is claimed.
+- The previous browser run on 449f911 was affected by the temporary redundant global Exception import in the UserActivity migration. The import was removed in 8c0b982 while retaining the Pint-compatible catch (Exception) syntax. No browser validation is claimed for 8c0b982.
+- The UserActivityCalendar component and its CSS/API were not modified. Component blob remains acd9000992402a576d1840d8db1cd9ea5f6b49a5.
+- Exact GitHub profile HTML could not be retrieved by the web viewer. The design uses the recognizable profile identity + contribution-calendar arrangement, and does not import profile README, repositories or GitHub project activity.
+- Not yet verified: completion of exact-head SQLite/frontend contracts/production build; full MySQL Laravel suite and rollback/reapply; browser/mobile visual QA. The local WAMP browser smoke test also remains unperformed from this remote session.
+- No branches or PRs were created. No merge or force push was performed. main remains untouched.
