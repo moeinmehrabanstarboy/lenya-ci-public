@@ -12,12 +12,14 @@ import {
     ClipboardList,
     Command,
     CreditCard,
+    Database,
     Factory,
     FileText,
     FolderKanban,
     Gamepad2,
     GitBranch,
     LayoutDashboard,
+    MessageSquare,
     Package,
     PieChart,
     Plus,
@@ -276,6 +278,30 @@ export function buildShortcutGroups(
                         'شیفت‌های صندوق و ثبت دریافت یا پرداخت',
                         workspaceBase + '/operations/cash-register',
                         Wallet,
+                    ),
+                ],
+            });
+        }
+
+        if (workspace.canUseWorkspaceWideOperations) {
+            groups.push({
+                id: 'integrations',
+                title: 'یکپارچه‌سازی‌ها',
+                description: 'تبادل امن داده و ارتباط با مخاطبان',
+                items: [
+                    shortcut(
+                        'تبادل داده‌ها',
+                        'ورود و خروج کنترل‌شده اطلاعات فضای کاری',
+                        workspaceBase + '/data-exchange',
+                        Database,
+                        'درون‌ریزی برون‌ریزی فایل اکسل CSV',
+                    ),
+                    shortcut(
+                        'سامانه پیامک',
+                        'مدیریت پیامک‌ها، قالب‌ها و رضایت مخاطبان',
+                        workspaceBase + '/sms',
+                        MessageSquare,
+                        'پیامک ارسال پیام رسانی',
                     ),
                 ],
             });

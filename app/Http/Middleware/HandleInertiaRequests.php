@@ -136,6 +136,7 @@ class HandleInertiaRequests extends Middleware
                     'canInviteMembers' => false,
                     'canManageFinancialAccounts' => true,
                     'canReadOperations' => false,
+                    'canUseWorkspaceWideOperations' => false,
                     'canWriteOperations' => false,
                     'canReadManufacturing' => false,
                     'canWriteManufacturing' => false,
@@ -427,6 +428,13 @@ class HandleInertiaRequests extends Middleware
                 $workspace['canReadOperations'] = $isBusiness
                     && ! $isArchived
                     && $canReadBusinessOperations;
+                $workspace['canUseWorkspaceWideOperations'] = $isBusiness
+                    && ! $isArchived
+                    && $canReadBusinessOperations
+                    && (
+                        in_array($workspace['role'], ['owner', 'admin', 'manager'], true)
+                        || ! $hasAnyBranchMembership
+                    );
                 $workspace['canWriteOperations'] = $isBusiness
                     && ! $isArchived
                     && $canWriteBusinessOperations

@@ -248,6 +248,62 @@ class WorkspacePermissionEnforcementTest extends TestCase
         $this->assertDatabaseCount('gaming_sessions', 0);
     }
 
+    public function test_workspace_wide_integration_navigation_is_hidden_from_branch_assigned_members(): void
+    {
+        [$owner, $tenant, $workspace] = $this->createBusinessWorkspace('retail');
+        $branch = app(CreateBranch::class)->execute(
+            $workspace,
+            $owner,
+            [
+                'name' => 'شعبه اعضای محدود',
+                'code' => 'BRANCH-01',
+                'status' => 'active',
+            ],
+        );
+
+        $member = User::factory()->create();
+        app(ProvisionPersonalTenant::class)->execute($member);
+        $tenant->users()->attach($member->getKey(), ['role' => 'member']);
+        $workspace->users()->attach($member->getKey(), [
+            'tenant_id' => $tenant->getKey(),
+            'role' => 'member',
+            'status' => 'active',
+        ]);
+        DB::table('branch_memberships')->insert([
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $workspace->getKey(),
+            'branch_id' => $branch->getKey(),
+            'user_id' => $member->getKey(),
+            'role' => 'employee',
+            'status' => 'active',
+            'is_default' => true,
+            'created_at' => now(),
+            'updated_at' => now(),
+        ]);
+
+        app(CurrentTenant::class)->set($tenant);
+
+        $ownerRequest = Request::create('/dashboard');
+        $ownerRequest->setUserResolver(fn () => $owner);
+        $ownerRequest->setLaravelSession(app('session')->driver());
+        $ownerShared = app(HandleInertiaRequests::class)->share($ownerRequest);
+        $ownerWorkspace = collect($ownerShared['tenancy']['workspaces'])
+            ->firstWhere('id', $workspace->getKey());
+
+        $memberRequest = Request::create('/dashboard');
+        $memberRequest->setUserResolver(fn () => $member);
+        $memberRequest->setLaravelSession(app('session')->driver());
+        $memberShared = app(HandleInertiaRequests::class)->share($memberRequest);
+        $memberWorkspace = collect($memberShared['tenancy']['workspaces'])
+            ->firstWhere('id', $workspace->getKey());
+
+        $this->assertIsArray($ownerWorkspace);
+        $this->assertIsArray($memberWorkspace);
+        $this->assertTrue($ownerWorkspace['canUseWorkspaceWideOperations']);
+        $this->assertTrue($memberWorkspace['canReadOperations']);
+        $this->assertFalse($memberWorkspace['canUseWorkspaceWideOperations']);
+    }
+
     public function test_unknown_active_workspace_role_is_not_shared_as_a_module_read_capability(): void
     {
         [$owner, $tenant, $workspace] = $this->createBusinessWorkspace('retail');
@@ -265,6 +321,7 @@ class WorkspacePermissionEnforcementTest extends TestCase
 
         $this->assertIsArray($workspaceData);
         $this->assertFalse($workspaceData['canReadOperations']);
+        $this->assertFalse($workspaceData['canUseWorkspaceWideOperations']);
         $this->assertFalse($workspaceData['canReadStore']);
         $this->assertFalse($workspaceData['canViewFinancialAccounts']);
     }

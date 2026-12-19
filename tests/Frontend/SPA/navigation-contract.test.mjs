@@ -334,6 +334,14 @@ void test('workspace shortcut catalog includes branch-scoped pages only for the 
     }
 });
 
+void test('workspace-wide integration pages are permission-filtered into their own sidebar group', () => {
+    assert.match(appTopNavigation, /if \(workspace\.canUseWorkspaceWideOperations\)/);
+    assert.ok(appTopNavigation.includes("workspaceBase + '/data-exchange'"));
+    assert.ok(appTopNavigation.includes("workspaceBase + '/sms'"));
+    assert.ok(appTopNavigation.includes("id: 'integrations'"));
+    assert.match(appTopNavigation, /title: 'یکپارچه‌سازی‌ها'/);
+});
+
 void test('workspace sidebar lists only membership-approved workspaces and switches them through the guarded route', () => {
     assert.match(workspaceNavigation, /availableWorkspaces/);
     assert.match(workspaceNavigation, /lenya-workspace-access-section/);

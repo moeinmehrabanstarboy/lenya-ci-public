@@ -53,6 +53,7 @@ export type WorkspaceSummary = {
     canViewMembers: boolean;
     canViewFinancialAccounts: boolean;
     canReadOperations: boolean;
+    canUseWorkspaceWideOperations?: boolean;
     canWriteOperations: boolean;
     canReadManufacturing: boolean;
     canWriteManufacturing: boolean;
