@@ -6,6 +6,13 @@ on:
       - feature/github-style-user-activity
     paths:
       - tests/Frontend/UserActivity/activity-calendar-contract.test.mjs
+      - resources/js/pages/dashboard.tsx
+      - resources/js/components/UserActivityCalendar.tsx
+      - resources/css/user-activity-calendar.css
+      - app/Http/Controllers/UserActivity/**
+      - app/Services/UserActivity/**
+      - database/migrations/2026_12_19_010000_create_user_activity_events_table.php
+      - routes/web.php
       - .github/workflows/user-activity-frontend-format.yml
 
 permissions:
@@ -20,7 +27,7 @@ jobs:
   format-and-validate:
     if: ${{ github.actor != 'github-actions[bot]' }}
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 30
 
     steps:
       - name: Checkout feature branch
@@ -38,6 +45,23 @@ jobs:
           remote_head="$(git ls-remote origin "refs/heads/$EXPECTED_BRANCH" | cut -f1)"
           test "$remote_head" = "$GITHUB_SHA"
 
+      - name: Setup PHP
+        uses: shivammathur/setup-php@eb7c497e18156a6bbabfef1d3a82760b9eda3962
+        with:
+          php-version: '8.4'
+          extensions: intl
+          tools: composer:v2
+          coverage: none
+
+      - name: Install PHP application
+        run: |
+          composer install --no-interaction --prefer-dist
+          cp .env.example .env
+          php artisan key:generate
+
+      - name: Generate Wayfinder TypeScript definitions
+        run: php artisan wayfinder:generate
+
       - name: Setup Node
         uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1
         with:
@@ -54,6 +78,12 @@ jobs:
           target="tests/Frontend/UserActivity/activity-calendar-contract.test.mjs"
           ./node_modules/.bin/vp fmt "$target"
           ./node_modules/.bin/vp fmt --check "$target"
+
+      - name: Run user activity frontend contract tests
+        run: node --test tests/Frontend/UserActivity/activity-calendar-contract.test.mjs
+
+      - name: Build frontend with Vite
+        run: ./node_modules/.bin/vp build
 
       - name: Commit only the formatter output on the assigned branch
         id: format
