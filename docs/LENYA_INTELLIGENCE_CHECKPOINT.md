@@ -361,3 +361,14 @@
 - CI run `50449758239` reached the full SQLite PHPUnit suite and failed at 4% because `ProvisionPersonalTenant.php` contained a duplicate import of the existing `RecordPlatformIntelligenceEvent` service. This was the direct fatal error; it was not a test assertion or infrastructure failure.
 - Removed the duplicate import only. The previous run `50449210324` had already shown full SQLite tests, receipt integrity, workflow regression and migration cycle passing before its separate Pint spacing failure.
 - The next exact-head run must verify the combined lifecycle changes, formatting, frontend suite/build, OpenAPI, loyalty and MySQL. No success is presumed before those steps complete.
+
+
+## Consent-aware browser event collection — 2026-12-19
+
+- Connected the authenticated Inertia application shell to the existing `/intelligence/events` endpoint through a dedicated client module. It observes coarse module navigation and explicitly annotated feature interactions only; there is no generic DOM text or URL collection.
+- The client checks the already-shared `intelligenceAnalyticsEnabled` flag and authenticated user before posting. The server independently re-checks stored consent, derives user / tenant / workspace identity, and HMACs the session identifier; browser input cannot assign IDs or timestamps.
+- Payloads contain only a random event UUID, event name, coarse module key and optional allowlisted feature key. No page path, query string, referrer, free-form text, raw session ID, device fingerprint or customer payload is sent.
+- Added `flame` to the browser module allowlist; admin Intelligence Center components are excluded from customer navigation telemetry.
+- Customer 360’s expected tracked-event total now includes the consented personal-subscription activation event.
+- Provider-confirmed activation/upgrade callbacks now skip malformed or missing plan codes rather than throwing from an after-commit telemetry callback.
+- Browser event contract tests and exact-head CI are pending.

@@ -290,7 +290,7 @@ final class PlatformIntelligenceAccessTest extends TestCase
                 ->where('data.summary.tenants', 1)
                 ->where('data.summary.workspaces', 2)
                 ->where('data.summary.active_branches', 1)
-                ->where('data.summary.tracked_events', 5)
+                ->where('data.summary.tracked_events', 6)
                 ->has('data.subscriptions', 1)
                 ->where('data.subscriptions.0.plan_code', 'growth_3')
                 ->has('data.workspaces', 2)

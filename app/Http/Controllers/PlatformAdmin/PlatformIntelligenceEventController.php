@@ -30,6 +30,7 @@ final class PlatformIntelligenceEventController extends Controller
         'settings',
         'members',
         'integrations',
+        'flame',
     ];
 
     public function __invoke(Request $request, RecordPlatformIntelligenceEvent $recorder): JsonResponse

@@ -199,6 +199,13 @@ final class ApplySubscriptionProviderTransition
             $planCode = $after['plan_id'] === null
                 ? null
                 : Plan::query()->whereKey((int) $after['plan_id'])->value('code');
+
+            if (in_array($eventName, ['subscription.activated', 'subscription.upgraded'], true)
+                && (! is_string($planCode)
+                    || preg_match('/^[a-z][a-z0-9._-]{0,99}$/', $planCode) !== 1)) {
+                return;
+            }
+
             $properties = is_string($planCode) && $planCode !== ''
                 ? ['plan_code' => $planCode]
                 : [];
