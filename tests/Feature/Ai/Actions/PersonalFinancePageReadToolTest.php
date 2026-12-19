@@ -154,6 +154,18 @@ final class PersonalFinancePageReadToolTest extends TestCase
                 json_encode($result, JSON_THROW_ON_ERROR | JSON_UNESCAPED_UNICODE),
             );
         }
+        $transactions = $provider->preview('personal.finance.transactions.read', [], $context);
+        $this->assertCount(3, $transactions['items']);
+        $this->assertSame('حساب یورویی شخصی', $transactions['items'][0]['account_name']);
+        $this->assertSame('EUR', $transactions['items'][0]['currency']);
+        $this->assertStringNotContainsString(
+            'financial_account_id',
+            json_encode($transactions, JSON_THROW_ON_ERROR | JSON_UNESCAPED_UNICODE),
+        );
+        $this->assertStringNotContainsString(
+            'PRIVATE-REFERENCE-USD',
+            json_encode($transactions, JSON_THROW_ON_ERROR | JSON_UNESCAPED_UNICODE),
+        );
         $this->assertNull(app(CurrentTenant::class)->id());
     }
 

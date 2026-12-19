@@ -49,7 +49,7 @@ final class PersonalFinancePageReadToolProvider implements AiToolProvider
         $definitions = [];
         foreach ([
             ['personal.finance.accounts.read', 'Read the authenticated owner’s personal financial account directory. Return names, types, currencies, active state and posted ledger balance per account; keep every balance associated with its currency and never combine currencies. Do not expose institution names or reference hints.'],
-            ['personal.finance.transactions.read', 'Read a bounded list of the authenticated owner’s posted personal ledger transactions. Return amount, currency, type, date and description only. Never edit or reverse a ledger entry through this read tool.'],
+            ['personal.finance.transactions.read', 'Read a bounded list of the authenticated owner’s posted personal ledger transactions. Return amount, currency, type, date, description and the display name of the linked personal account. Never expose account IDs, bank details or reference hints, and never edit or reverse a ledger entry through this read tool.'],
             ['personal.finance.budgets.read', 'Read the authenticated owner’s personal budgets and actuals, keeping currencies separate.'],
             ['personal.finance.goals.read', 'Read the authenticated owner’s personal savings goals and progress.'],
             ['personal.finance.recurring.read', 'Read the authenticated owner’s personal recurring reminders. These are reminder-only and do not trigger automatic payments or ledger postings.'],
@@ -97,6 +97,10 @@ final class PersonalFinancePageReadToolProvider implements AiToolProvider
                         'module' => 'personal_finance',
                         'resource' => 'transactions',
                         'items' => LedgerEntry::query()
+                            ->with([
+                                'lines:id,tenant_id,workspace_id,ledger_entry_id,financial_account_id',
+                                'lines.financialAccount:id,name',
+                            ])
                             ->where('tenant_id', $tenant->getKey())
                             ->where('workspace_id', $workspace->getKey())
                             ->orderByDesc('occurred_at')
@@ -108,6 +112,7 @@ final class PersonalFinancePageReadToolProvider implements AiToolProvider
                                 'amount' => (string) $entry->amount,
                                 'currency' => (string) $entry->currency,
                                 'description' => mb_substr((string) ($entry->description ?? ''), 0, 180, 'UTF-8'),
+                                'account_name' => mb_substr((string) ($entry->lines->firstWhere('financial_account_id', '!=', null)?->financialAccount?->name ?? ''), 0, 120, 'UTF-8'),
                                 'occurred_at' => $entry->occurred_at?->toIso8601String(),
                             ])->all(),
                         'limit' => 30,
