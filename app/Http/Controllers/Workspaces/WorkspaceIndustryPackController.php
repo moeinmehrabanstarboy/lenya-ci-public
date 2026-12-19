@@ -91,6 +91,7 @@ final class WorkspaceIndustryPackController extends Controller
                 'capabilities' => $manifest->toArray()['capabilities'],
                 'minPlatformVersion' => $manifest->toArray()['min_platform_version'],
                 'compatibility' => $manifest->toArray()['status'] === 'compatibility',
+                'platformCompatible' => $manifest->isPlatformCompatible(),
             ],
             'installation' => $installation ? [
                 'id' => $installation->getKey(),

@@ -167,6 +167,14 @@ final class WorkspaceProfileAccess
      */
     private function assertIndustryPackIsActive(Workspace $workspace, array $profile): void
     {
+        $manifest = $this->industryPacks->forProfile((string) $profile['id']);
+
+        if (! $manifest->isPlatformCompatible()) {
+            throw new AuthorizationException(
+                'The installed industry pack requires a newer platform version.'
+            );
+        }
+
         if ($this->currentTenant->id() !== (int) $workspace->tenant_id) {
             throw new AuthorizationException(
                 'The active Tenant does not match the industry pack Workspace.'

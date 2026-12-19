@@ -52,6 +52,15 @@ final class InstallWorkspaceIndustryPack
             $profile = $this->profileAccess->profile($lockedWorkspace);
             $manifest = $this->registry->forProfile((string) $profile['id']);
 
+            if (! $manifest->isPlatformCompatible()) {
+                throw ValidationException::withMessages([
+                    'pack' => sprintf(
+                        'این بسته به نسخه %s یا بالاتر از پلتفرم نیاز دارد.',
+                        $manifest->toArray()['min_platform_version'],
+                    ),
+                ]);
+            }
+
             foreach ($manifest->requiredModules() as $module) {
                 $this->profileAccess->assertSupportsModuleForInstallation($lockedWorkspace, $module);
             }

@@ -120,12 +120,6 @@ final readonly class IndustryPackManifest implements JsonSerializable
             }
         }
 
-        $platformVersion = (string) config('industry-packs.platform_version', '1.0.0');
-
-        if (version_compare($data['min_platform_version'], $platformVersion, '>')) {
-            throw new InvalidArgumentException('Industry pack requires a newer platform version.');
-        }
-
         $dependencyIds = array_column($data['dependencies'], 'id');
 
         if (count($dependencyIds) !== count(array_unique($dependencyIds))) {
@@ -191,6 +185,18 @@ final readonly class IndustryPackManifest implements JsonSerializable
     public function family(): string
     {
         return $this->data['family'];
+    }
+
+    /**
+     * Report compatibility without preventing the registry from loading
+     * unrelated packs. Incompatible packs remain visible for safe diagnosis
+     * and deactivation, but cannot be installed or used.
+     */
+    public function isPlatformCompatible(?string $platformVersion = null): bool
+    {
+        $platformVersion ??= (string) config('industry-packs.platform_version', '1.0.0');
+
+        return version_compare($platformVersion, $this->data['min_platform_version'], '>=');
     }
 
     /** @return list<string> */
