@@ -20,6 +20,7 @@ use App\Ai\Actions\Providers\WorkspaceDataExchangeStatusReadToolProvider;
 use App\Ai\Actions\Providers\WorkspaceWebhookStatusReadToolProvider;
 use App\Ai\Actions\Providers\WorkspaceSmsStatusReadToolProvider;
 use App\Ai\Actions\Providers\WorkspaceApiTokenStatusReadToolProvider;
+use App\Ai\Actions\Providers\WorkspaceSettingsReadToolProvider;
 use App\Services\Financial\FinancialDocumentService;
 use App\Ai\Actions\Providers\WorkflowSequenceToolProvider;
 use App\Ai\Contracts\AiActionLifecycleProvider;
@@ -63,6 +64,7 @@ final class ActionsServiceProvider extends ServiceProvider
         $this->app->singleton(WorkspaceWebhookStatusReadToolProvider::class);
         $this->app->singleton(WorkspaceSmsStatusReadToolProvider::class);
         $this->app->singleton(WorkspaceApiTokenStatusReadToolProvider::class);
+        $this->app->singleton(WorkspaceSettingsReadToolProvider::class);
         $this->app->singleton(FinancialDocumentService::class);
         $this->app->singleton(PayrollActionToolProvider::class);
         $this->app->singleton(FormsToolProvider::class);
@@ -91,6 +93,7 @@ final class ActionsServiceProvider extends ServiceProvider
                 WorkspaceWebhookStatusReadToolProvider::class,
                 WorkspaceSmsStatusReadToolProvider::class,
                 WorkspaceApiTokenStatusReadToolProvider::class,
+                WorkspaceSettingsReadToolProvider::class,
                 PayrollActionToolProvider::class,
                 WorkflowSequenceToolProvider::class,
             ],
