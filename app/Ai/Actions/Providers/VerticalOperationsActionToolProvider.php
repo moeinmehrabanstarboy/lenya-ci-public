@@ -37,6 +37,9 @@ final class VerticalOperationsActionToolProvider implements ExecutableAiToolProv
         'restaurant.menu_category.create' => ['module' => 'restaurant', 'permission' => 'restaurant.manage', 'service' => 'restaurant', 'title' => 'ایجاد دسته‌بندی منو'],
         'restaurant.menu_item.create' => ['module' => 'restaurant', 'permission' => 'restaurant.manage', 'service' => 'restaurant', 'title' => 'ایجاد آیتم منو'],
         'restaurant.menu_item.update' => ['module' => 'restaurant', 'permission' => 'restaurant.manage', 'service' => 'restaurant', 'title' => 'ویرایش آیتم منو'],
+        'restaurant.menu_category.update' => ['module' => 'restaurant', 'permission' => 'restaurant.manage', 'service' => 'restaurant', 'title' => 'ویرایش دسته‌بندی منو'],
+        'restaurant.modifier_group.update' => ['module' => 'restaurant', 'permission' => 'restaurant.manage', 'service' => 'restaurant', 'title' => 'ویرایش گروه افزودنی منو'],
+        'restaurant.modifier.update' => ['module' => 'restaurant', 'permission' => 'restaurant.manage', 'service' => 'restaurant', 'title' => 'ویرایش افزودنی منو'],
         'restaurant.modifier_group.create' => ['module' => 'restaurant', 'permission' => 'restaurant.manage', 'service' => 'restaurant', 'title' => 'ایجاد گروه افزودنی منو'],
         'restaurant.modifier.create' => ['module' => 'restaurant', 'permission' => 'restaurant.manage', 'service' => 'restaurant', 'title' => 'ایجاد افزودنی منو'],
         'restaurant.menu_state.transition' => ['module' => 'restaurant', 'permission' => 'restaurant.manage', 'service' => 'restaurant', 'title' => 'تغییر وضعیت پیکربندی منو'],
@@ -158,6 +161,8 @@ final class VerticalOperationsActionToolProvider implements ExecutableAiToolProv
             'restaurant.menu_category.create' => (string) $arguments['name'],
             'restaurant.menu_item.create' => (string) $arguments['name'],
             'restaurant.menu_item.update' => (string) $arguments['name'],
+            'restaurant.menu_category.update', 'restaurant.modifier_group.update', 'restaurant.modifier.update' => (string) $arguments['name'],
+            'restaurant.menu_category.update', 'restaurant.modifier_group.update', 'restaurant.modifier.update' => $this->menuEntityUpdatePreviewDetails($tenant, $workspace, $toolKey, $arguments)['subject_name'],
             'restaurant.modifier_group.create', 'restaurant.modifier.create' => (string) $arguments['name'],
             'restaurant.menu_state.transition' => $this->menuConfigurationPreviewSubject($tenant, $workspace, $arguments),
             'restaurant.menu_item.modifier_group.attach' => $this->menuItemModifierAttachmentPreviewSubject($tenant, $workspace, $arguments),
@@ -187,11 +192,24 @@ final class VerticalOperationsActionToolProvider implements ExecutableAiToolProv
             throw ValidationException::withMessages(['name' => 'عنوان رکورد الزامی است.']);
         }
 
+        $updateDetails = in_array($toolKey, [
+            'restaurant.menu_category.update',
+            'restaurant.modifier_group.update',
+            'restaurant.modifier.update',
+        ], true)
+            ? $this->menuEntityUpdatePreviewDetails($tenant, $workspace, $toolKey, $arguments)
+            : null;
+
         return [
             'operation' => $toolKey,
             'workspace_name' => mb_substr((string) $workspace->name, 0, 180, 'UTF-8'),
             'subject_name' => mb_substr($subject, 0, 180, 'UTF-8'),
-            'summary' => mb_substr($tool['title'].' «'.$subject.'» در شعبه شماره '.$branchId, 0, 400, 'UTF-8'),
+            'summary' => mb_substr(
+                $updateDetails['summary'] ?? ($tool['title'].' «'.$subject.'» در شعبه شماره '.$branchId),
+                0,
+                400,
+                'UTF-8',
+            ),
         ];
     }
 
@@ -322,6 +340,59 @@ final class VerticalOperationsActionToolProvider implements ExecutableAiToolProv
                 );
 
                 return (int) $arguments['item_id'];
+            })(),
+            'restaurant.menu_category.update' => (function () use ($workspaceId, $branchId, $actor, $arguments, $key): int {
+                $this->restaurant->updateMenuEntity(
+                    $workspaceId,
+                    $branchId,
+                    $actor,
+                    'menu_category',
+                    (int) $arguments['category_id'],
+                    (int) $arguments['expected_revision'],
+                    [
+                        'name' => (string) $arguments['name'],
+                        'sort_order' => (int) $arguments['sort_order'],
+                        'idempotency_key' => $key,
+                    ],
+                );
+
+                return (int) $arguments['category_id'];
+            })(),
+            'restaurant.modifier_group.update' => (function () use ($workspaceId, $branchId, $actor, $arguments, $key): int {
+                $this->restaurant->updateMenuEntity(
+                    $workspaceId,
+                    $branchId,
+                    $actor,
+                    'modifier_group',
+                    (int) $arguments['group_id'],
+                    (int) $arguments['expected_revision'],
+                    [
+                        'name' => (string) $arguments['name'],
+                        'min_selections' => (int) $arguments['min_selections'],
+                        'max_selections' => (int) $arguments['max_selections'],
+                        'idempotency_key' => $key,
+                    ],
+                );
+
+                return (int) $arguments['group_id'];
+            })(),
+            'restaurant.modifier.update' => (function () use ($workspaceId, $branchId, $actor, $arguments, $key): int {
+                $this->restaurant->updateMenuEntity(
+                    $workspaceId,
+                    $branchId,
+                    $actor,
+                    'modifier',
+                    (int) $arguments['modifier_id'],
+                    (int) $arguments['expected_revision'],
+                    [
+                        'group_id' => (int) $arguments['group_id'],
+                        'name' => (string) $arguments['name'],
+                        'price_delta' => (string) $arguments['price_delta'],
+                        'idempotency_key' => $key,
+                    ],
+                );
+
+                return (int) $arguments['modifier_id'];
             })(),
             'gaming.tariff.create' => $this->gaming->createTariff($workspaceId, $branchId, $actor, [...$arguments, 'idempotency_key' => $key]),
             'gaming.tariff.update' => (function () use ($workspaceId, $branchId, $actor, $arguments, $key): int {
@@ -672,6 +743,107 @@ final class VerticalOperationsActionToolProvider implements ExecutableAiToolProv
         }
 
         return 'سفارش آشپزخانه';
+    }
+
+    /**
+     * @return array{subject_name: string, summary: string}
+     */
+    private function menuEntityUpdatePreviewDetails(
+        Tenant $tenant,
+        Workspace $workspace,
+        string $toolKey,
+        array $arguments,
+    ): array {
+        $definition = match ($toolKey) {
+            'restaurant.menu_category.update' => [
+                'table' => 'restaurant_menu_categories',
+                'id_key' => 'category_id',
+                'label' => 'دسته منو',
+            ],
+            'restaurant.modifier_group.update' => [
+                'table' => 'restaurant_modifier_groups',
+                'id_key' => 'group_id',
+                'label' => 'گروه افزودنی',
+            ],
+            'restaurant.modifier.update' => [
+                'table' => 'restaurant_modifiers',
+                'id_key' => 'modifier_id',
+                'label' => 'افزودنی منو',
+            ],
+            default => throw new AuthorizationException('The requested menu update is unavailable.'),
+        };
+
+        $record = DB::table($definition['table'])
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('id', (int) ($arguments[$definition['id_key']] ?? 0))
+            ->first();
+
+        if (! $record) {
+            throw ValidationException::withMessages([
+                $definition['id_key'] => 'رکورد انتخاب‌شده در این فضای کاری وجود ندارد.',
+            ]);
+        }
+
+        if ((int) $record->revision !== (int) ($arguments['expected_revision'] ?? 0)) {
+            throw ValidationException::withMessages([
+                'expected_revision' => 'نسخه رکورد تغییر کرده است؛ فهرست را تازه‌سازی کنید.',
+            ]);
+        }
+
+        $name = trim((string) ($arguments['name'] ?? ''));
+        if ($name === '') {
+            throw ValidationException::withMessages(['name' => 'نام رکورد الزامی است.']);
+        }
+
+        $details = match ($toolKey) {
+            'restaurant.menu_category.update' => (function () use ($arguments, $definition, $name, $record): array {
+                $sortOrder = (int) ($arguments['sort_order'] ?? -1);
+                if ($sortOrder < 0 || $sortOrder > 65535) {
+                    throw ValidationException::withMessages(['sort_order' => 'ترتیب دسته‌بندی معتبر نیست.']);
+                }
+
+                return [
+                    'subject_name' => $name,
+                    'summary' => 'دسته منو «'.(string) $record->name.'» به «'.$name.'» تغییر می‌کند و ترتیب نمایش آن '.$sortOrder.' خواهد شد.',
+                ];
+            })(),
+            'restaurant.modifier_group.update' => (function () use ($arguments, $name, $record): array {
+                $minimum = (int) ($arguments['min_selections'] ?? -1);
+                $maximum = (int) ($arguments['max_selections'] ?? 0);
+                if ($minimum < 0 || $maximum < 1 || $minimum > $maximum || $maximum > 20) {
+                    throw ValidationException::withMessages(['max_selections' => 'محدوده انتخاب گروه افزودنی معتبر نیست.']);
+                }
+
+                return [
+                    'subject_name' => $name,
+                    'summary' => 'گروه افزودنی «'.(string) $record->name.'» به «'.$name.'» تغییر می‌کند؛ حداقل '.$minimum.' و حداکثر '.$maximum.' انتخاب.',
+                ];
+            })(),
+            'restaurant.modifier.update' => (function () use ($tenant, $workspace, $arguments, $name, $record): array {
+                $group = DB::table('restaurant_modifier_groups')
+                    ->where('tenant_id', $tenant->getKey())
+                    ->where('workspace_id', $workspace->getKey())
+                    ->where('id', (int) ($arguments['group_id'] ?? 0))
+                    ->where('status', 'active')
+                    ->first();
+                if (! $group) {
+                    throw ValidationException::withMessages(['group_id' => 'گروه افزودنی فعال و معتبر انتخاب کنید.']);
+                }
+
+                $priceDelta = trim((string) ($arguments['price_delta'] ?? ''));
+                if (! preg_match('/^(?:0|[1-9][0-9]{0,15})(?:\.[0-9]{1,4})?$/', $priceDelta)) {
+                    throw ValidationException::withMessages(['price_delta' => 'مبلغ افزودنی معتبر نیست.']);
+                }
+
+                return [
+                    'subject_name' => $name,
+                    'summary' => 'افزودنی «'.(string) $record->name.'» به «'.$name.'» در گروه «'.(string) $group->name.'» منتقل می‌شود؛ تغییر قیمت '.$priceDelta.'.',
+                ];
+            })(),
+        };
+
+        return $details;
     }
 
     private function menuItemModifierAttachmentPreviewSubject(Tenant $tenant, Workspace $workspace, array $arguments): string
@@ -1118,7 +1290,218 @@ final class VerticalOperationsActionToolProvider implements ExecutableAiToolProv
             ],
             'restaurant.menu_category.create' => ['required' => ['name'], 'properties' => ['name' => ['type' => 'string', 'minLength' => 1, 'maxLength' => 120], 'sort_order' => ['type' => 'integer', 'minimum' => 0, 'maximum' => 10000]]],
             'restaurant.menu_item.create' => ['required' => ['category_id', 'name', 'price'], 'properties' => ['category_id' => ['type' => 'integer', 'minimum' => 1], 'name' => ['type' => 'string', 'minLength' => 1, 'maxLength' => 180], 'price' => ['type' => 'string', 'pattern' => '^[0-9]{1,16}(?:\\.[0-9]{1,4})?$'], 'description' => ['type' => 'string', 'maxLength' => 1000]]],
-            'restaurant.menu_item.update' => ['required' => ['item_id', 'expected_revision', 'category_id', 'name', 'price'], 'properties' => ['item_id' => ['type' => 'integer', 'minimum' => 1], 'expected_revision' => ['type' => 'integer', 'minimum' => 1], 'category_id' => ['type' => 'integer', 'minimum' => 1], 'name' => ['type' => 'string', 'minLength' => 1, 'maxLength' => 180], 'price' => ['type' => 'string', 'pattern' => '^[0-9]{1,16}(?:\\.[0-9]{1,4})?$'], 'description' => ['type' => 'string', 'maxLength' => 1000]]],
+            'restaurant.menu_item.update' => ['required' => ['item_id', 'expected_revision', 'category_id', 'name', 'price'], 'properties' => ['item_id' => ['type' => 'integer', 'minimum' => 1], 'expected_revision' => ['type' => 'integer', 'minimum' => 1], 'category_id' => ['type' => 'integer', 'minimum' => 1], 'name' => ['type' => 'string', 'minLength' => 1, 'maxLength' => 180], 'price' => ['type' => 'string', 'pattern' => '^[0-9]{1,16}(?:\\.[0-9]{1,4})?            'restaurant.modifier_group.create' => ['required' => ['name', 'max_selections'], 'properties' => ['name' => ['type' => 'string', 'minLength' => 1, 'maxLength' => 120], 'min_selections' => ['type' => 'integer', 'minimum' => 0, 'maximum' => 20], 'max_selections' => ['type' => 'integer', 'minimum' => 1, 'maximum' => 20]]],
+            'restaurant.modifier.create' => ['required' => ['group_id', 'name', 'price_delta'], 'properties' => ['group_id' => ['type' => 'integer', 'minimum' => 1], 'name' => ['type' => 'string', 'minLength' => 1, 'maxLength' => 120], 'price_delta' => ['type' => 'string', 'pattern' => '^(?:0|[1-9][0-9]{0,15})(?:\\.[0-9]{1,4})?$']]],
+            'restaurant.menu_state.transition' => ['required' => ['subject_type', 'subject_id', 'expected_revision', 'next_status'], 'properties' => ['subject_type' => ['type' => 'string', 'enum' => ['menu_category', 'menu_item', 'modifier_group', 'modifier']], 'subject_id' => ['type' => 'integer', 'minimum' => 1], 'expected_revision' => ['type' => 'integer', 'minimum' => 1], 'next_status' => ['type' => 'string', 'enum' => ['active', 'inactive', 'available', 'unavailable']]]],
+            'restaurant.menu_item.modifier_group.attach' => ['required' => ['item_id', 'group_id'], 'properties' => ['item_id' => ['type' => 'integer', 'minimum' => 1], 'group_id' => ['type' => 'integer', 'minimum' => 1]]],
+            'restaurant.order.kitchen.transition' => ['required' => ['order_id', 'expected_revision', 'expected_status', 'next_status'], 'properties' => ['order_id' => ['type' => 'integer', 'minimum' => 1], 'expected_revision' => ['type' => 'integer', 'minimum' => 1], 'expected_status' => ['type' => 'string', 'enum' => ['submitted', 'confirmed', 'preparing']], 'next_status' => ['type' => 'string', 'enum' => ['confirmed', 'preparing', 'ready']], 'reason' => ['type' => 'string', 'maxLength' => 500]]],
+        ];
+
+        $schema = $schemas[$key] ?? throw new AuthorizationException('The requested vertical action is unavailable.');
+
+        return [
+            'type' => 'object',
+            'additionalProperties' => false,
+            'required' => $schema['required'],
+            'properties' => $schema['properties'],
+        ];
+    }
+
+    private function workspaceScope(array $trustedContext): ?array
+    {
+        $actor = $trustedContext['user'] ?? null;
+        $tenant = $trustedContext['tenant'] ?? null;
+        $workspace = $trustedContext['workspace'] ?? null;
+
+        if (
+            ($trustedContext['conversation_scope'] ?? null) !== 'workspace'
+            || ! $actor instanceof User
+            || ! $tenant instanceof Tenant
+            || ! $workspace instanceof Workspace
+            || (int) $workspace->tenant_id !== (int) $tenant->getKey()
+            || $this->tenantContext->id() !== (int) $tenant->getKey()
+            || $this->workspaceContext->id() !== (int) $workspace->getKey()
+            || ! $workspace->isBusiness()
+            || $workspace->isArchived()
+        ) {
+            return null;
+        }
+
+        return [$actor, $tenant, $workspace];
+    }
+
+    /** @param array<string, mixed> $trustedContext
+     * @return array{0: User, 1: Tenant, 2: Workspace}
+     */
+    private function workspaceScopeOrFail(array $trustedContext): array
+    {
+        return $this->workspaceScope($trustedContext)
+            ?? throw new AuthorizationException('A trusted active business workspace is required.');
+    }
+
+    private function branchId(string $service, int $workspaceId, User $actor): ?int
+    {
+        $id = match ($service) {
+            'hospitality' => $this->hospitality->workspaceEntryBranchId($workspaceId, $actor),
+            'restaurant' => $this->restaurant->workspaceEntryBranchId($workspaceId, $actor),
+            'gaming' => $this->gaming->workspaceEntryBranchId($workspaceId, $actor),
+            default => null,
+        };
+
+        return $id === null ? null : (int) $id;
+    }
+
+    /** @param array<string, mixed> $trustedContext */
+    private function actionIdempotencyKey(array $trustedContext): string
+    {
+        $publicId = $trustedContext['action_public_id'] ?? null;
+        if (! is_string($publicId) || preg_match('/^[0-9a-f-]{36}$/i', $publicId) !== 1) {
+            throw new AuthorizationException('A trusted action identity is required for write execution.');
+        }
+
+        return 'ai-action:'.$publicId;
+    }
+
+    /** @return array<string, mixed> */
+    private function previewSchema(): array
+    {
+        return [
+            'type' => 'object',
+            'additionalProperties' => false,
+            'required' => ['operation', 'workspace_name', 'subject_name', 'summary'],
+            'properties' => [
+                'operation' => ['type' => 'string', 'maxLength' => 100],
+                'workspace_name' => ['type' => 'string', 'maxLength' => 180],
+                'subject_name' => ['type' => 'string', 'maxLength' => 180],
+                'summary' => ['type' => 'string', 'maxLength' => 400],
+            ],
+        ];
+    }
+
+    /** @return array<string, mixed> */
+    private function outputSchema(): array
+    {
+        return [
+            'type' => 'object',
+            'additionalProperties' => false,
+            'required' => ['record_id', 'name', 'kind', 'status'],
+            'properties' => [
+                'record_id' => ['type' => 'integer', 'minimum' => 1],
+                'name' => ['type' => 'string', 'maxLength' => 180],
+                'kind' => ['type' => 'string', 'enum' => ['hospitality', 'restaurant', 'gaming', 'reservation']],
+                'status' => ['type' => 'string', 'enum' => ['created', 'pending', 'waiting', 'updated']],
+            ],
+        ];
+    }
+}
+], 'description' => ['type' => 'string', 'maxLength' => 1000]]],
+            'restaurant.menu_category.update' => ['required' => ['category_id', 'expected_revision', 'name', 'sort_order'], 'properties' => ['category_id' => ['type' => 'integer', 'minimum' => 1], 'expected_revision' => ['type' => 'integer', 'minimum' => 1], 'name' => ['type' => 'string', 'minLength' => 1, 'maxLength' => 120], 'sort_order' => ['type' => 'integer', 'minimum' => 0, 'maximum' => 65535]]],
+            'restaurant.modifier_group.update' => ['required' => ['group_id', 'expected_revision', 'name', 'min_selections', 'max_selections'], 'properties' => ['group_id' => ['type' => 'integer', 'minimum' => 1], 'expected_revision' => ['type' => 'integer', 'minimum' => 1], 'name' => ['type' => 'string', 'minLength' => 1, 'maxLength' => 120], 'min_selections' => ['type' => 'integer', 'minimum' => 0, 'maximum' => 20], 'max_selections' => ['type' => 'integer', 'minimum' => 1, 'maximum' => 20]]],
+            'restaurant.modifier.update' => ['required' => ['modifier_id', 'expected_revision', 'group_id', 'name', 'price_delta'], 'properties' => ['modifier_id' => ['type' => 'integer', 'minimum' => 1], 'expected_revision' => ['type' => 'integer', 'minimum' => 1], 'group_id' => ['type' => 'integer', 'minimum' => 1], 'name' => ['type' => 'string', 'minLength' => 1, 'maxLength' => 120], 'price_delta' => ['type' => 'string', 'pattern' => '^(?:0|[1-9][0-9]{0,15})(?:\\.[0-9]{1,4})?            'restaurant.modifier_group.create' => ['required' => ['name', 'max_selections'], 'properties' => ['name' => ['type' => 'string', 'minLength' => 1, 'maxLength' => 120], 'min_selections' => ['type' => 'integer', 'minimum' => 0, 'maximum' => 20], 'max_selections' => ['type' => 'integer', 'minimum' => 1, 'maximum' => 20]]],
+            'restaurant.modifier.create' => ['required' => ['group_id', 'name', 'price_delta'], 'properties' => ['group_id' => ['type' => 'integer', 'minimum' => 1], 'name' => ['type' => 'string', 'minLength' => 1, 'maxLength' => 120], 'price_delta' => ['type' => 'string', 'pattern' => '^(?:0|[1-9][0-9]{0,15})(?:\\.[0-9]{1,4})?$']]],
+            'restaurant.menu_state.transition' => ['required' => ['subject_type', 'subject_id', 'expected_revision', 'next_status'], 'properties' => ['subject_type' => ['type' => 'string', 'enum' => ['menu_category', 'menu_item', 'modifier_group', 'modifier']], 'subject_id' => ['type' => 'integer', 'minimum' => 1], 'expected_revision' => ['type' => 'integer', 'minimum' => 1], 'next_status' => ['type' => 'string', 'enum' => ['active', 'inactive', 'available', 'unavailable']]]],
+            'restaurant.menu_item.modifier_group.attach' => ['required' => ['item_id', 'group_id'], 'properties' => ['item_id' => ['type' => 'integer', 'minimum' => 1], 'group_id' => ['type' => 'integer', 'minimum' => 1]]],
+            'restaurant.order.kitchen.transition' => ['required' => ['order_id', 'expected_revision', 'expected_status', 'next_status'], 'properties' => ['order_id' => ['type' => 'integer', 'minimum' => 1], 'expected_revision' => ['type' => 'integer', 'minimum' => 1], 'expected_status' => ['type' => 'string', 'enum' => ['submitted', 'confirmed', 'preparing']], 'next_status' => ['type' => 'string', 'enum' => ['confirmed', 'preparing', 'ready']], 'reason' => ['type' => 'string', 'maxLength' => 500]]],
+        ];
+
+        $schema = $schemas[$key] ?? throw new AuthorizationException('The requested vertical action is unavailable.');
+
+        return [
+            'type' => 'object',
+            'additionalProperties' => false,
+            'required' => $schema['required'],
+            'properties' => $schema['properties'],
+        ];
+    }
+
+    private function workspaceScope(array $trustedContext): ?array
+    {
+        $actor = $trustedContext['user'] ?? null;
+        $tenant = $trustedContext['tenant'] ?? null;
+        $workspace = $trustedContext['workspace'] ?? null;
+
+        if (
+            ($trustedContext['conversation_scope'] ?? null) !== 'workspace'
+            || ! $actor instanceof User
+            || ! $tenant instanceof Tenant
+            || ! $workspace instanceof Workspace
+            || (int) $workspace->tenant_id !== (int) $tenant->getKey()
+            || $this->tenantContext->id() !== (int) $tenant->getKey()
+            || $this->workspaceContext->id() !== (int) $workspace->getKey()
+            || ! $workspace->isBusiness()
+            || $workspace->isArchived()
+        ) {
+            return null;
+        }
+
+        return [$actor, $tenant, $workspace];
+    }
+
+    /** @param array<string, mixed> $trustedContext
+     * @return array{0: User, 1: Tenant, 2: Workspace}
+     */
+    private function workspaceScopeOrFail(array $trustedContext): array
+    {
+        return $this->workspaceScope($trustedContext)
+            ?? throw new AuthorizationException('A trusted active business workspace is required.');
+    }
+
+    private function branchId(string $service, int $workspaceId, User $actor): ?int
+    {
+        $id = match ($service) {
+            'hospitality' => $this->hospitality->workspaceEntryBranchId($workspaceId, $actor),
+            'restaurant' => $this->restaurant->workspaceEntryBranchId($workspaceId, $actor),
+            'gaming' => $this->gaming->workspaceEntryBranchId($workspaceId, $actor),
+            default => null,
+        };
+
+        return $id === null ? null : (int) $id;
+    }
+
+    /** @param array<string, mixed> $trustedContext */
+    private function actionIdempotencyKey(array $trustedContext): string
+    {
+        $publicId = $trustedContext['action_public_id'] ?? null;
+        if (! is_string($publicId) || preg_match('/^[0-9a-f-]{36}$/i', $publicId) !== 1) {
+            throw new AuthorizationException('A trusted action identity is required for write execution.');
+        }
+
+        return 'ai-action:'.$publicId;
+    }
+
+    /** @return array<string, mixed> */
+    private function previewSchema(): array
+    {
+        return [
+            'type' => 'object',
+            'additionalProperties' => false,
+            'required' => ['operation', 'workspace_name', 'subject_name', 'summary'],
+            'properties' => [
+                'operation' => ['type' => 'string', 'maxLength' => 100],
+                'workspace_name' => ['type' => 'string', 'maxLength' => 180],
+                'subject_name' => ['type' => 'string', 'maxLength' => 180],
+                'summary' => ['type' => 'string', 'maxLength' => 400],
+            ],
+        ];
+    }
+
+    /** @return array<string, mixed> */
+    private function outputSchema(): array
+    {
+        return [
+            'type' => 'object',
+            'additionalProperties' => false,
+            'required' => ['record_id', 'name', 'kind', 'status'],
+            'properties' => [
+                'record_id' => ['type' => 'integer', 'minimum' => 1],
+                'name' => ['type' => 'string', 'maxLength' => 180],
+                'kind' => ['type' => 'string', 'enum' => ['hospitality', 'restaurant', 'gaming', 'reservation']],
+                'status' => ['type' => 'string', 'enum' => ['created', 'pending', 'waiting', 'updated']],
+            ],
+        ];
+    }
+}
+]]],
             'restaurant.modifier_group.create' => ['required' => ['name', 'max_selections'], 'properties' => ['name' => ['type' => 'string', 'minLength' => 1, 'maxLength' => 120], 'min_selections' => ['type' => 'integer', 'minimum' => 0, 'maximum' => 20], 'max_selections' => ['type' => 'integer', 'minimum' => 1, 'maximum' => 20]]],
             'restaurant.modifier.create' => ['required' => ['group_id', 'name', 'price_delta'], 'properties' => ['group_id' => ['type' => 'integer', 'minimum' => 1], 'name' => ['type' => 'string', 'minLength' => 1, 'maxLength' => 120], 'price_delta' => ['type' => 'string', 'pattern' => '^(?:0|[1-9][0-9]{0,15})(?:\\.[0-9]{1,4})?$']]],
             'restaurant.menu_state.transition' => ['required' => ['subject_type', 'subject_id', 'expected_revision', 'next_status'], 'properties' => ['subject_type' => ['type' => 'string', 'enum' => ['menu_category', 'menu_item', 'modifier_group', 'modifier']], 'subject_id' => ['type' => 'integer', 'minimum' => 1], 'expected_revision' => ['type' => 'integer', 'minimum' => 1], 'next_status' => ['type' => 'string', 'enum' => ['active', 'inactive', 'available', 'unavailable']]]],
