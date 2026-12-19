@@ -50,7 +50,10 @@ class LocalBusinessCohortCommandTest extends TestCase
         $admin = User::query()->where('email', 'review.admin@lenya.test')->firstOrFail();
         $this->assertTrue(Hash::check($password, $admin->password));
         $this->assertNotNull($admin->email_verified_at);
-        $this->assertSame(0, $admin->tenants()->count());
+        $this->assertSame(1, $admin->tenants()->count());
+        $adminTenant = Tenant::query()->where('personal_owner_id', $admin->getKey())->firstOrFail();
+        $adminSubscription = Subscription::withoutGlobalScopes()->where('tenant_id', $adminTenant->getKey())->firstOrFail();
+        $this->assertSame('personal', Plan::query()->findOrFail($adminSubscription->plan_id)->code);
 
         $expectedEmails = ['review.admin@lenya.test'];
 

@@ -132,6 +132,15 @@ class CreateLocalBusinessCohort extends Command
                     'review.admin@lenya.test',
                     $password,
                 );
+                $adminTenant = $personalTenants->execute($admin);
+                $this->ensurePlan(
+                    $adminTenant,
+                    $admin,
+                    $plans['personal'],
+                    $subscriptionPlans,
+                    $currentTenant,
+                    $entitlements,
+                );
 
                 $rows = [];
 

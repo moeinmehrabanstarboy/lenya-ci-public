@@ -185,7 +185,7 @@ class WorkspaceSwitchTest extends TestCase
             ->post(route('workspace.switch'), [
                 'workspace_id' => $businessWorkspace->getKey(),
             ])
-            ->assertRedirect(route('dashboard', absolute: false))
+            ->assertRedirect(route('dashboard'))
             ->assertSessionHas('current_tenant_id', $businessTenant->getKey())
             ->assertSessionHas('current_workspace_id', $businessWorkspace->getKey());
 
