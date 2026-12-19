@@ -62,7 +62,7 @@ class DocsCatalog
         }
 
         $definition = collect(config('docs.articles', []))->firstWhere('slug', $slug);
-        if (!$definition || ($definition['status'] ?? 'draft') !== 'published' || ($definition['access'] ?? 'private') !== 'public') {
+        if (! $definition || ($definition['status'] ?? 'draft') !== 'published' || ($definition['access'] ?? 'private') !== 'public') {
             throw new NotFoundHttpException;
         }
 
