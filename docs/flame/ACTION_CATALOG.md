@@ -444,7 +444,7 @@ All three actions use non-mutating previews, explicit approval, server-derived a
 
 ## Personal-finance page read expansion — 2026-12-18
 
-The private-conversation provider now exposes five additional owner-only read tools: `personal.finance.accounts.read`, `personal.finance.transactions.read`, `personal.finance.budgets.read`, `personal.finance.goals.read`, and `personal.finance.recurring.read`. All require an authenticated private conversation, resolve the personal Tenant from the actor rather than model input, pin the personal Workspace ownership fields, temporarily set and restore the request Tenant context, and re-check personal-account authorization. Outputs are bounded. Transaction reads expose no account identifiers, counterparties, payment references or ledger links; recurring rules explicitly remain reminder-only. No personal-finance write capability is added by this tranche because the existing action lifecycle is Workspace-scoped and must not be bypassed.
+The private-conversation provider exposes owner-only reads for personal accounts, posted transactions, budgets, goals, recurring reminders and the current-month calendar. All require an authenticated private conversation, resolve the personal Tenant from the actor rather than model input, pin the personal Workspace ownership fields, temporarily set and restore the request Tenant context, and re-check personal-account authorization. Account reads include posted balance per account and `has_transactions`; transaction reads include the display account name but no account IDs, bank references or payment details. Recurring rules remain reminder-only. No personal-finance write capability is added because the existing action lifecycle is Workspace-scoped and must not be bypassed.
 
 
 ## Personal finance calendar read — 2026-12-18
@@ -793,3 +793,8 @@ The read-only tool `integrations.sms.delivery.summary.read` calls `SmsService::a
 - Balance calculation uses the same immutable ledger-line debit-positive/credit-negative convention as the personal account page, with explicit personal Tenant/Workspace filters. Balances remain attached to their own account currency and are never combined.
 - The tool remains available only in the authenticated owner’s private conversation. Institution names, bank reference hints, credentials and payment details remain excluded. No new tool key or write capability is added.
 - Regression coverage creates USD/EUR accounts with independent posted income/expense entries and an untouched account, verifies the exact balances and zero/no-transaction distinction, and checks that bank/reference fields do not leak.
+
+
+## Personal transaction account labels — 2026-12-19
+
+The owner-only `personal.finance.transactions.read` output now includes the display name of the linked personal account for each posted transaction. The provider eager-loads only the linked account's ID/name for internal association, then emits the name only; no account selector, bank institution, reference hint, payment detail or ledger link is returned. The tool remains private-conversation-only and read-only.

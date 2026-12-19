@@ -347,7 +347,7 @@ The model may update an existing Restaurant menu item through `restaurant.menu_i
 
 ## Personal finance page reads — 2026-12-18
 
-The personal-finance Accounts, Transactions, Budgets, Goals and Recurring pages now have bounded private-conversation read tools. Each resolves only the authenticated actor's personal Tenant and personal Workspace; no model-supplied tenant/workspace selector is accepted. Reads are not write access. Transactions remain immutable ledger records and are not editable/deletable; corrections use explicit reversal semantics. Personal finance writes are pending a dedicated owner-scoped lifecycle and are not routed through the Workspace-only action lifecycle.
+The personal-finance Accounts, Transactions, Budgets, Goals and Recurring pages have bounded private-conversation read tools. Account reads include posted per-account balance with explicit currency; transaction reads include linked account display name, amount, currency, type, date and description. Each read resolves only the authenticated actor's personal Tenant and Workspace; no model-supplied tenant/workspace selector is accepted. Reads are not write access. Transactions remain immutable ledger records and are not editable/deletable; corrections use explicit reversal semantics. Personal finance writes require a dedicated owner-scoped lifecycle and are not routed through the Workspace-only action lifecycle.
 
 
 ## Personal finance calendar page read — 2026-12-18
@@ -707,3 +707,8 @@ The existing private-only `personal.finance.accounts.read` capability includes p
 ## Workspace financial account balances — 2026-12-19
 
 The existing `finance.accounts.read` now returns posted balance and `has_transactions` per authorized visible account. The provider explicitly calls `FinancialAccountAuthorization::assertCanView` and resolves the assigned branch scope before both the directory and ledger-line queries. Only visible account IDs participate in aggregation; branch-only users cannot see workspace-wide or another branch’s account balances. Each value stays with its account currency, and the calculation follows the same debit-positive/credit-negative convention used by the account ledger UI. Bank institution, account number and reference hints remain excluded. No payment, transfer, account write or ledger mutation capability is added.
+
+
+## Personal transaction account labels — 2026-12-19
+
+The private `personal.finance.transactions.read` tool now includes the linked account's display name, resolved through the ledger-line relationship. The response remains a bounded, allowlisted read: no account identifiers, bank references, counterparties, payment metadata or ledger links are returned. The owner-only private-conversation guard and read-only boundary remain unchanged.
