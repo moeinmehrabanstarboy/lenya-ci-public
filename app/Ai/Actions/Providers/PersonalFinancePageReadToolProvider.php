@@ -182,7 +182,6 @@ final class PersonalFinancePageReadToolProvider implements AiToolProvider
         ];
     }
 
-
     /** @return array<string, mixed> */
     private function calendarRead(Tenant $tenant, Workspace $workspace): array
     {
@@ -265,6 +264,7 @@ final class PersonalFinancePageReadToolProvider implements AiToolProvider
                         'currency' => (string) $budget->currency,
                     ];
                 }
+
                 return $events;
             })->all();
 
