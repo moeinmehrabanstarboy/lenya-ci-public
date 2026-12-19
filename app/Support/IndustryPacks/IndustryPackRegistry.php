@@ -116,7 +116,10 @@ final class IndustryPackRegistry
                 $dependencyManifest = $manifests[$dependency['id']] ?? null;
 
                 if (! $dependencyManifest
-                    || $dependencyManifest->version() !== $dependency['version']) {
+                    || ! IndustryPackManifest::dependencyAllowsVersion(
+                        $dependency,
+                        $dependencyManifest->version(),
+                    )) {
                     throw new InvalidArgumentException('Industry pack dependency version is missing or incompatible.');
                 }
 

@@ -39,7 +39,12 @@ final class InstallWorkspaceIndustryPack
             throw new AuthorizationException('Workspace does not belong to the active tenant.');
         }
 
-        return DB::transaction(function () use ($workspace, $actor, $tenant): IndustryPackInstallation {
+        return DB::transaction(function () use (
+            $workspace,
+            $actor,
+            $tenant,
+            $selectedOptionalModules,
+        ): IndustryPackInstallation {
             $lockedWorkspace = Workspace::query()
                 ->where('tenant_id', $tenant->getKey())
                 ->whereKey($workspace->getKey())
@@ -277,9 +282,7 @@ final class InstallWorkspaceIndustryPack
         $optionalModules = $manifest->optionalModules();
         $selected ??= $optionalModules;
 
-        if (! array_is_list($selected)
-            || count($selected) !== count(array_unique($selected))
-            || array_diff($selected, $optionalModules) !== []) {
+        if (! array_is_list($selected)) {
             throw ValidationException::withMessages([
                 'optional_modules' => 'انتخاب ماژول‌های اختیاری معتبر نیست.',
             ]);
@@ -291,6 +294,13 @@ final class InstallWorkspaceIndustryPack
                     'optional_modules' => 'شناسه ماژول اختیاری معتبر نیست.',
                 ]);
             }
+        }
+
+        if (count($selected) !== count(array_unique($selected))
+            || array_diff($selected, $optionalModules) !== []) {
+            throw ValidationException::withMessages([
+                'optional_modules' => 'انتخاب ماژول‌های اختیاری معتبر نیست.',
+            ]);
         }
 
         return array_values(array_filter(
