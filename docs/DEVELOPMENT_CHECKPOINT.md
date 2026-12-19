@@ -1057,3 +1057,31 @@
   - No local WAMP browser session or PHP/Node toolchain was available to this assistant, so local migration, visual and production-build acceptance have not been performed.
 - Commercial decisions still required before live launch: approved monthly/yearly prices and currencies, member/branch quotas for new plans, tax policy and jurisdiction per provider, Stripe/Vandar merchant approval and credentials, Sandbox acceptance, trial/discount/refund policy, and explicit Production activation approval. No amount was invented and no live gateway or automatic charge flag was enabled.
 - Next: collect the exact-`1992b58...` test, Growth, MySQL, TypeScript/build and security results; repair any billing-specific regression and the remaining task-relevant style findings; verify the migration and plan/cancellation screens locally after the owner pulls development. Keep all work on `development`; do not merge without explicit permission.
+
+
+## Workspace access and local review cohort — 2026-12-19
+
+- Starting HEAD: `2ed4340cbed610c81788c8bed30ed0f4a1a4452a` on `development`. Protected `main` was verified at `0339f608ea3055254128e7008210a1311838a14d` and was not modified.
+- Implementation commits: `2dfe2a2fad093ad4d4e15a0a9e2cef085e718717` (membership-filtered workspace sidebar, cross-Tenant switching, review cohort reset/reseed) and `dabbde3120fef0a834c950836d9e87c4ac43001e` (admin personal workspace and regression refinements).
+- Sidebar now receives a minimal `tenancy.availableWorkspaces` projection across Tenants. A row is included only if the signed-in user has both an active `workspace_user` membership and a corresponding `tenant_user` membership for the same Tenant, and the Workspace is not archived. The projection exposes only IDs, Tenant/Workspace names, type and membership role.
+- The sidebar displays accessible workspaces in a compact, RTL/collapsed-aware switcher. Existing `buildShortcutGroups` remains the permission-aware source for routes inside the selected Workspace; the route list is still based on the active Workspace's serialized permissions.
+- `SwitchCurrentWorkspace` now validates both membership edges in one query and rejects missing, inactive, archived or foreign workspaces. On a permitted cross-Tenant switch it changes both session IDs and redirects to the dashboard so a URL from the prior Workspace is not reused. Existing TenantScope and WorkspaceAuthorization enforcement remains in place.
+- Added feature coverage for direct switching to a permitted cross-Tenant employee Workspace, absence of an unrelated user's Workspace from the available list, and rejection when the user has Tenant membership but no active Workspace membership.
+- The local-only review cohort command now supports `--reset`. It only targets the known `review.*` accounts (legacy single owner, previous numbered owners/members/employees, and the review admin). Before deleting, it verifies that the cohort users have no membership outside the cohort Tenants and that no non-cohort user belongs to those Tenants. Unexpected dependencies are left to FK protection; the encompassing transaction rolls back on a failure.
+- The new deterministic cohort contains 21 accounts: one platform-admin account, ten owners covering all ten configured business profiles, and ten separate branch employees. Each owner has one business Workspace and one main branch. Every employee has a separate personal account/tenant and active membership in only their assigned owner's business Tenant/Workspace/branch. The admin also receives a personal Workspace; platform-admin authorization still depends on the admin user ID being added to local `GROWTH_PLATFORM_ADMIN_IDS`.
+- After seeding, the Artisan command prints the admin ID and a complete `GROWTH_PLATFORM_ADMIN_IDS=...` value. Add that value to the local `.env` and run `php artisan optimize:clear` to activate admin routes. No platform-admin ID or shared password is hardcoded in source.
+- Changed files:
+  - `app/Http/Middleware/HandleInertiaRequests.php`
+  - `app/Services/Workspaces/SwitchCurrentWorkspace.php`
+  - `app/Http/Controllers/Workspaces/SwitchCurrentWorkspaceController.php`
+  - `resources/js/types/tenancy.ts`
+  - `resources/js/components/app-workspace-navigation.tsx`
+  - `resources/css/app-workspace-sidebar.css`
+  - `app/Console/Commands/CreateLocalBusinessCohort.php`
+  - `tests/Feature/Workspaces/WorkspaceSwitchTest.php`
+  - `tests/Feature/LocalBusinessCohortCommandTest.php`
+  - `tests/Frontend/SPA/navigation-contract.test.mjs`
+  - this checkpoint.
+- Validation at checkpoint time: GitHub Actions for `dabbde3120fef0a834c950836d9e87c4ac43001e` had just been queued (Operations MySQL pending; dependency vulnerability audit queued). No passing test/audit/build result is claimed yet. PHP/Pint, TypeScript, frontend tests/build, and browser behavior have not been run on the local WAMP machine from this environment.
+- The user's local database is not accessible here and has not been modified. The separate workbook attachment contains the expected local review sign-ins, not a live export from the WAMP database. Only run the reset/reseed command in a local/testing database. Preserve unrelated local changes such as the modified `package-lock.json`.
+- Next: collect exact-commit CI results, fix only evidence-backed regressions, then on the local WAMP copy pull `development`, run `php artisan migrate`, execute `php artisan lenya:seed-business-cohort --reset` and enter the requested review password through the hidden prompt. Add the printed platform-admin ID list to `.env`, run `php artisan optimize:clear`, then verify owner/employee/admin navigation and cross-account denial in the browser. Keep `main` unchanged and do not merge.
