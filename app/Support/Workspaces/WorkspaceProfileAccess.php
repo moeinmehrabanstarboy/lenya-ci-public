@@ -125,7 +125,7 @@ final class WorkspaceProfileAccess
         }
 
         if ($requireActiveInstallation) {
-            $this->assertIndustryPackIsActive($workspace, $profile);
+            $this->assertIndustryPackIsActive($workspace, $profile, $module);
         }
 
         if ($this->currentTenant->id() !== (int) $workspace->tenant_id) {
@@ -165,7 +165,11 @@ final class WorkspaceProfileAccess
      *
      * @param  array<string, mixed>  $profile
      */
-    private function assertIndustryPackIsActive(Workspace $workspace, array $profile): void
+    private function assertIndustryPackIsActive(
+        Workspace $workspace,
+        array $profile,
+        ?string $module = null,
+    ): void
     {
         $manifest = $this->industryPacks->forProfile((string) $profile['id']);
 
@@ -189,12 +193,30 @@ final class WorkspaceProfileAccess
             ->where('tenant_id', $workspace->tenant_id)
             ->where('workspace_id', $workspace->getKey())
             ->where('pack_id', $profile['id'])
-            ->first(['status']);
+            ->first(['status', 'enabled_modules']);
 
-        if ($installation !== null && $installation->status !== 'active') {
+        if ($installation === null) {
+            return;
+        }
+
+        if ($installation->status !== 'active') {
             throw new AuthorizationException(
                 'The industry pack installed for this Workspace is not active.'
             );
+        }
+
+        if ($module !== null && $installation->enabled_modules !== null) {
+            $enabledModules = is_string($installation->enabled_modules)
+                ? json_decode($installation->enabled_modules, true)
+                : $installation->enabled_modules;
+
+            if (! is_array($enabledModules)
+                || ! array_is_list($enabledModules)
+                || ! in_array($module, $enabledModules, true)) {
+                throw new AuthorizationException(
+                    'The selected optional module is not enabled for this Workspace.'
+                );
+            }
         }
     }
 }

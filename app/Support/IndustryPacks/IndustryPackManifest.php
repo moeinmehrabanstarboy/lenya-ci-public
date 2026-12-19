@@ -114,14 +114,33 @@ final readonly class IndustryPackManifest implements JsonSerializable
         }
 
         foreach ($data['dependencies'] as $dependency) {
-            if (! is_array($dependency)
-                || array_diff(['id', 'version'], array_keys($dependency)) !== []
-                || array_diff(array_keys($dependency), ['id', 'version']) !== []
-                || ! is_string($dependency['id'])
-                || ! self::isIdentifier($dependency['id'])
-                || ! is_string($dependency['version'])
-                || preg_match('/^\d+\.\d+\.\d+$/D', $dependency['version']) !== 1) {
+            if (! is_array($dependency) || ! is_string($dependency['id'] ?? null)
+                || ! self::isIdentifier($dependency['id'])) {
                 throw new InvalidArgumentException('Industry pack dependency definition is invalid.');
+            }
+
+            $isExact = array_diff(['id', 'version'], array_keys($dependency)) === []
+                && array_diff(array_keys($dependency), ['id', 'version']) === [];
+            $isRange = array_diff(['id', 'minimum_version', 'maximum_version'], array_keys($dependency)) === []
+                && array_diff(array_keys($dependency), ['id', 'minimum_version', 'maximum_version']) === [];
+
+            if (! $isExact && ! $isRange) {
+                throw new InvalidArgumentException('Industry pack dependency must use an exact version or a bounded version range.');
+            }
+
+            $versions = $isExact
+                ? [$dependency['version'] ?? null]
+                : [$dependency['minimum_version'] ?? null, $dependency['maximum_version'] ?? null];
+
+            foreach ($versions as $version) {
+                if (! is_string($version)
+                    || preg_match('/^\\d+\\.\\d+\\.\\d+$/D', $version) !== 1) {
+                    throw new InvalidArgumentException('Industry pack dependency versions must be semantic versions.');
+                }
+            }
+
+            if ($isRange && version_compare($dependency['minimum_version'], $dependency['maximum_version'], '>=')) {
+                throw new InvalidArgumentException('Industry pack dependency range must have a lower minimum than maximum.');
             }
         }
 
@@ -129,6 +148,11 @@ final readonly class IndustryPackManifest implements JsonSerializable
 
         if (count($dependencyIds) !== count(array_unique($dependencyIds))) {
             throw new InvalidArgumentException('Industry pack dependencies contain duplicates.');
+        }
+
+        if ($data['settings_schema'] !== null
+            && ! IndustryPackSettingsSchemaRegistry::has($data['settings_schema'])) {
+            throw new InvalidArgumentException('Industry pack references an unregistered settings schema.');
         }
 
         if (! in_array($data['status'], ['active', 'compatibility'], true)) {
@@ -210,10 +234,35 @@ final readonly class IndustryPackManifest implements JsonSerializable
         return $this->data['required_modules'];
     }
 
-    /** @return list<array{id: string, version: string}> */
+    /**
+     * @return list<array{id: string, version: string}|array{id: string, minimum_version: string, maximum_version: string}>
+     */
     public function dependencies(): array
     {
         return $this->data['dependencies'];
+    }
+
+    /**
+     * Compare a resolved dependency against its exact version or half-open
+     * semantic-version range [minimum, maximum).
+     *
+     * @param  array{id: string, version?: string, minimum_version?: string, maximum_version?: string}  $dependency
+     */
+    public static function dependencyAllowsVersion(array $dependency, string $resolvedVersion): bool
+    {
+        if (isset($dependency['version'])) {
+            return $resolvedVersion === $dependency['version'];
+        }
+
+        return isset($dependency['minimum_version'], $dependency['maximum_version'])
+            && version_compare($resolvedVersion, $dependency['minimum_version'], '>=')
+            && version_compare($resolvedVersion, $dependency['maximum_version'], '<');
+    }
+
+    /** @return list<string> */
+    public function optionalModules(): array
+    {
+        return $this->data['optional_modules'];
     }
 
     public function hash(): string

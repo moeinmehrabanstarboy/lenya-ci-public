@@ -27,7 +27,11 @@ final class InstallWorkspaceIndustryPack
     /**
      * Install or safely upgrade the manifest mapped to the Workspace's persisted profile.
      */
-    public function execute(Workspace $workspace, User $actor): IndustryPackInstallation
+    public function execute(
+        Workspace $workspace,
+        User $actor,
+        ?array $selectedOptionalModules = null,
+    ): IndustryPackInstallation
     {
         $tenant = $this->currentTenant->require();
 
@@ -61,10 +65,6 @@ final class InstallWorkspaceIndustryPack
                 ]);
             }
 
-            foreach ($manifest->requiredModules() as $module) {
-                $this->profileAccess->assertSupportsModuleForInstallation($lockedWorkspace, $module);
-            }
-
             $otherActivePack = IndustryPackInstallation::query()
                 ->where('workspace_id', $lockedWorkspace->getKey())
                 ->where('status', 'active')
@@ -84,6 +84,16 @@ final class InstallWorkspaceIndustryPack
                 ->lockForUpdate()
                 ->first();
 
+            $selectedOptionals = $this->resolveSelectedOptionalModules(
+                $manifest,
+                $selectedOptionalModules ?? $this->storedOptionalModules($installation, $manifest),
+            );
+            $enabledModules = [...$manifest->requiredModules(), ...$selectedOptionals];
+
+            foreach ($enabledModules as $module) {
+                $this->profileAccess->assertSupportsModuleForInstallation($lockedWorkspace, $module);
+            }
+
             if (! $installation) {
                 $installation = IndustryPackInstallation::query()->create([
                     'tenant_id' => $tenant->getKey(),
@@ -95,6 +105,7 @@ final class InstallWorkspaceIndustryPack
                     'manifest_hash' => $manifest->hash(),
                     'status' => 'active',
                     'revision' => 1,
+                    'enabled_modules' => $enabledModules,
                     'settings' => [],
                     'installed_at' => now(),
                     'installed_by' => $actor->getKey(),
@@ -137,6 +148,7 @@ final class InstallWorkspaceIndustryPack
                 'manifest_hash' => $manifest->hash(),
                 'status' => 'active',
                 'revision' => $nextRevision,
+                'enabled_modules' => $enabledModules,
                 'upgraded_at' => $sameVersion ? $installation->upgraded_at : now(),
                 'disabled_at' => null,
                 'last_changed_by' => $actor->getKey(),
@@ -152,6 +164,159 @@ final class InstallWorkspaceIndustryPack
 
             return $installation->refresh();
         });
+    }
+
+
+    /**
+     * Change only the selected optional modules. Required modules are always
+     * retained, and the change is recorded as an immutable lifecycle event.
+     *
+     * @param  list<string>  $selectedOptionalModules
+     */
+    public function configure(
+        Workspace $workspace,
+        User $actor,
+        array $selectedOptionalModules,
+    ): IndustryPackInstallation {
+        $tenant = $this->currentTenant->require();
+
+        if ((int) $workspace->tenant_id !== (int) $tenant->getKey()) {
+            throw new AuthorizationException('Workspace does not belong to the active tenant.');
+        }
+
+        return DB::transaction(function () use (
+            $workspace,
+            $actor,
+            $tenant,
+            $selectedOptionalModules,
+        ): IndustryPackInstallation {
+            $lockedWorkspace = Workspace::query()
+                ->where('tenant_id', $tenant->getKey())
+                ->whereKey($workspace->getKey())
+                ->lockForUpdate()
+                ->firstOrFail();
+
+            $this->authorization->assertCanManage(
+                $lockedWorkspace,
+                $tenant,
+                $actor,
+                true,
+            );
+
+            $profile = $this->profileAccess->profile($lockedWorkspace);
+            $manifest = $this->registry->forProfile((string) $profile['id']);
+
+            if (! $manifest->isPlatformCompatible()) {
+                throw ValidationException::withMessages([
+                    'pack' => 'این بسته با نسخه فعلی پلتفرم سازگار نیست.',
+                ]);
+            }
+
+            $installation = IndustryPackInstallation::query()
+                ->where('tenant_id', $tenant->getKey())
+                ->where('workspace_id', $lockedWorkspace->getKey())
+                ->where('pack_id', $manifest->id())
+                ->where('status', 'active')
+                ->lockForUpdate()
+                ->first();
+
+            if (! $installation) {
+                throw ValidationException::withMessages([
+                    'pack' => 'برای تغییر ماژول‌ها ابتدا بسته صنفی را فعال کنید.',
+                ]);
+            }
+
+            $selectedOptionals = $this->resolveSelectedOptionalModules(
+                $manifest,
+                $selectedOptionalModules,
+            );
+            $enabledModules = [...$manifest->requiredModules(), ...$selectedOptionals];
+
+            foreach ($enabledModules as $module) {
+                $this->profileAccess->assertSupportsModuleForInstallation($lockedWorkspace, $module);
+            }
+
+            $currentEnabled = $installation->enabled_modules === null
+                ? [...$manifest->requiredModules(), ...$manifest->optionalModules()]
+                : array_values(array_intersect(
+                    [...$manifest->requiredModules(), ...$manifest->optionalModules()],
+                    $installation->enabled_modules,
+                ));
+
+            if ($currentEnabled === $enabledModules) {
+                return $installation;
+            }
+
+            $fromVersion = $installation->pack_version;
+            $installation->forceFill([
+                'enabled_modules' => $enabledModules,
+                'revision' => (int) $installation->revision + 1,
+                'last_changed_by' => $actor->getKey(),
+            ])->save();
+
+            $this->recordEvent(
+                $installation,
+                $manifest,
+                'configured',
+                $fromVersion,
+                $actor,
+            );
+
+            return $installation->refresh();
+        });
+    }
+
+    /**
+     * @param  list<string>|null  $selected
+     * @return list<string>
+     */
+    private function resolveSelectedOptionalModules(
+        IndustryPackManifest $manifest,
+        ?array $selected,
+    ): array {
+        $optionalModules = $manifest->optionalModules();
+        $selected ??= $optionalModules;
+
+        if (! array_is_list($selected)
+            || count($selected) !== count(array_unique($selected))
+            || array_diff($selected, $optionalModules) !== []) {
+            throw ValidationException::withMessages([
+                'optional_modules' => 'انتخاب ماژول‌های اختیاری معتبر نیست.',
+            ]);
+        }
+
+        foreach ($selected as $module) {
+            if (! is_string($module)) {
+                throw ValidationException::withMessages([
+                    'optional_modules' => 'شناسه ماژول اختیاری معتبر نیست.',
+                ]);
+            }
+        }
+
+        return array_values(array_filter(
+            $optionalModules,
+            static fn (string $module): bool => in_array($module, $selected, true),
+        ));
+    }
+
+    /**
+     * A null selection belongs to pre-selection installations and means
+     * all currently registered optional modules remain enabled.
+     *
+     * @return list<string>
+     */
+    private function storedOptionalModules(
+        ?IndustryPackInstallation $installation,
+        IndustryPackManifest $manifest,
+    ): array {
+        if ($installation === null || ! is_array($installation->enabled_modules)) {
+            return $manifest->optionalModules();
+        }
+
+        return array_values(array_filter(
+            $manifest->optionalModules(),
+            static fn (string $module): bool => in_array($module, $installation->enabled_modules, true),
+        ));
     }
 
     /**
@@ -247,6 +412,8 @@ final class InstallWorkspaceIndustryPack
             'payload' => [
                 'profile_id' => $manifest->profileId(),
                 'required_modules' => $manifest->requiredModules(),
+                'enabled_modules' => $installation->enabled_modules
+                    ?? [...$manifest->requiredModules(), ...$manifest->optionalModules()],
                 'capabilities' => $manifest->toArray()['capabilities'],
                 'platform_version' => (string) config('industry-packs.platform_version', '1.0.0'),
                 'minimum_platform_version' => $manifest->toArray()['min_platform_version'],

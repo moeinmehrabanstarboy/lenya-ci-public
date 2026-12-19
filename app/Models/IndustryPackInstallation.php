@@ -21,6 +21,7 @@ class IndustryPackInstallation extends Model
         'manifest_hash',
         'status',
         'revision',
+        'enabled_modules',
         'settings',
         'installed_at',
         'upgraded_at',
@@ -33,6 +34,7 @@ class IndustryPackInstallation extends Model
     {
         return [
             'revision' => 'integer',
+            'enabled_modules' => 'array',
             'settings' => 'array',
             'installed_at' => 'immutable_datetime',
             'upgraded_at' => 'immutable_datetime',

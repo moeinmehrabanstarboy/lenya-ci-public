@@ -27,6 +27,10 @@ final class IndustryPackRegistry
 
         foreach (WorkspaceProfileCatalog::all() as $profileId => $profile) {
             $modules = array_values($profile['modules'] ?? []);
+            // Branch management is optional for single-location businesses;
+            // every other existing profile capability remains required.
+            $optionalModules = in_array('branches', $modules, true) ? ['branches'] : [];
+            $requiredModules = array_values(array_diff($modules, $optionalModules));
             $primaryModule = (string) ($profile['primary_module'] ?? '');
             $contributions = IndustryPackContributionCatalog::forModules($modules);
 
@@ -38,8 +42,8 @@ final class IndustryPackRegistry
                 'name_en' => (string) $profile['name_en'],
                 'family' => (string) $profile['family'],
                 'description' => (string) $profile['description'],
-                'required_modules' => $modules,
-                'optional_modules' => [],
+                'required_modules' => $requiredModules,
+                'optional_modules' => $optionalModules,
                 'dependencies' => [],
                 'capabilities' => array_map(
                     static fn (string $module): string => 'module.'.$module,
