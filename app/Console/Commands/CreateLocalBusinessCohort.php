@@ -321,53 +321,45 @@ class CreateLocalBusinessCohort extends Command
         if ($tenantIds !== []) {
             $conflicts = [];
 
-            $outsideTenantMemberships = DB::table('tenant_user as membership')
-                ->join('users as member', 'member.id', '=', 'membership.user_id')
-                ->whereIn('membership.user_id', $userIds)
-                ->whereNotIn('membership.tenant_id', $tenantIds)
-                ->limit(10)
-                ->get(['membership.tenant_id', 'member.email']);
-
-            foreach ($outsideTenantMemberships as $membership) {
-                $conflicts[] = "tenant_user tenant={$membership->tenant_id} member={$membership->email}";
-            }
-
             $externalTenantMembers = DB::table('tenant_user as membership')
                 ->join('users as member', 'member.id', '=', 'membership.user_id')
                 ->whereIn('membership.tenant_id', $tenantIds)
                 ->whereNotIn('membership.user_id', $userIds)
+                ->where('membership.status', 'active')
                 ->limit(10)
-                ->get(['membership.tenant_id', 'member.email']);
+                ->get(['membership.tenant_id', 'membership.status', 'member.email']);
 
             foreach ($externalTenantMembers as $membership) {
-                $conflicts[] = "tenant_user tenant={$membership->tenant_id} member={$membership->email}";
+                $conflicts[] = "tenant_user tenant={$membership->tenant_id} member={$membership->email} status={$membership->status}";
             }
 
             $externalWorkspaceMembers = DB::table('workspace_user as membership')
                 ->join('users as member', 'member.id', '=', 'membership.user_id')
                 ->whereIn('membership.tenant_id', $tenantIds)
                 ->whereNotIn('membership.user_id', $userIds)
+                ->where('membership.status', 'active')
                 ->limit(10)
-                ->get(['membership.tenant_id', 'membership.workspace_id', 'member.email']);
+                ->get(['membership.tenant_id', 'membership.workspace_id', 'membership.status', 'member.email']);
 
             foreach ($externalWorkspaceMembers as $membership) {
-                $conflicts[] = "workspace_user tenant={$membership->tenant_id} workspace={$membership->workspace_id} member={$membership->email}";
+                $conflicts[] = "workspace_user tenant={$membership->tenant_id} workspace={$membership->workspace_id} member={$membership->email} status={$membership->status}";
             }
 
             $externalBranchMembers = DB::table('branch_memberships as membership')
                 ->join('users as member', 'member.id', '=', 'membership.user_id')
                 ->whereIn('membership.tenant_id', $tenantIds)
                 ->whereNotIn('membership.user_id', $userIds)
+                ->where('membership.status', 'active')
                 ->limit(10)
-                ->get(['membership.tenant_id', 'membership.workspace_id', 'membership.branch_id', 'member.email']);
+                ->get(['membership.tenant_id', 'membership.workspace_id', 'membership.branch_id', 'membership.status', 'member.email']);
 
             foreach ($externalBranchMembers as $membership) {
-                $conflicts[] = "branch_memberships tenant={$membership->tenant_id} workspace={$membership->workspace_id} branch={$membership->branch_id} member={$membership->email}";
+                $conflicts[] = "branch_memberships tenant={$membership->tenant_id} workspace={$membership->workspace_id} branch={$membership->branch_id} member={$membership->email} status={$membership->status}";
             }
 
             if ($conflicts !== []) {
                 throw new RuntimeException(
-                    'A managed review account or workspace has a membership outside the review cohort. Conflicts: '
+                    'A managed review account or workspace has an active membership outside the review cohort. Conflicts: '
                     .implode('; ', array_slice($conflicts, 0, 20))
                     .'. No accounts or workspaces were modified.'
                 );
@@ -377,26 +369,25 @@ class CreateLocalBusinessCohort extends Command
                 ->whereIn('tenant_id', $tenantIds)
                 ->whereNull('archived_at')
                 ->update(['archived_at' => now()]);
-            // Revoke the retired identities' live authorization edges while
-            // retaining their historical membership rows for auditability.
-            DB::table('branch_memberships')
-                ->whereIn('tenant_id', $tenantIds)
-                ->whereIn('user_id', $userIds)
-                ->update([
-                    'status' => 'inactive',
-                    'is_default' => false,
-                ]);
-
-            DB::table('workspace_user')
-                ->whereIn('tenant_id', $tenantIds)
-                ->whereIn('user_id', $userIds)
-                ->update(['status' => 'inactive']);
-
-            DB::table('tenant_user')
-                ->whereIn('tenant_id', $tenantIds)
-                ->whereIn('user_id', $userIds)
-                ->update(['status' => 'inactive']);
         }
+
+        // Revoke authorization edges for only the deterministic review
+        // identities everywhere they appear. Other users' memberships and
+        // every unrelated Tenant/Workspace remain untouched.
+        DB::table('branch_memberships')
+            ->whereIn('user_id', $userIds)
+            ->update([
+                'status' => 'inactive',
+                'is_default' => false,
+            ]);
+
+        DB::table('workspace_user')
+            ->whereIn('user_id', $userIds)
+            ->update(['status' => 'inactive']);
+
+        DB::table('tenant_user')
+            ->whereIn('user_id', $userIds)
+            ->update(['status' => 'inactive']);
 
         foreach ($legacyUsers as $user) {
             $userId = (int) $user->getKey();

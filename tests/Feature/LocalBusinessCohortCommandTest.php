@@ -9,6 +9,7 @@ use App\Models\Tenant;
 use App\Models\User;
 use App\Models\Workspace;
 use App\Services\Workspaces\ManageBranchMembers;
+use App\Services\Tenancy\ProvisionPersonalTenant;
 use App\Support\Workspaces\WorkspaceProfileCatalog;
 use Inertia\Testing\AssertableInertia as Assert;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -366,6 +367,64 @@ class LocalBusinessCohortCommandTest extends TestCase
             ->whereNull('archived_at')
             ->where('slug', 'like', 'lenya-review-business-%')
             ->count());
+    }
+
+
+    public function test_reset_deactivates_known_review_identity_in_an_unrelated_tenant_without_archiving_that_tenant(): void
+    {
+        $password = bin2hex(random_bytes(24));
+        $seedOutput = new BufferedOutput;
+        $seedExitCode = Artisan::call('lenya:seed-business-cohort', [
+            '--password' => $password,
+        ], $seedOutput);
+        $this->assertSame(0, $seedExitCode, $seedOutput->fetch());
+
+        $legacyBranchUser = User::factory()->create([
+            'email' => 'review.branch@lenya.test',
+        ]);
+        $externalOwner = User::factory()->create();
+        $externalTenant = app(ProvisionPersonalTenant::class)->execute($externalOwner);
+        $externalWorkspace = $externalTenant->personalWorkspace()->firstOrFail();
+
+        $externalTenant->users()->attach($legacyBranchUser->getKey(), [
+            'role' => 'member',
+            'status' => 'active',
+        ]);
+
+        $this->assertDatabaseHas('tenant_user', [
+            'tenant_id' => $externalTenant->getKey(),
+            'user_id' => $legacyBranchUser->getKey(),
+            'status' => 'active',
+        ]);
+
+        $resetOutput = new BufferedOutput;
+        $exitCode = Artisan::call('lenya:seed-business-cohort', [
+            '--password' => bin2hex(random_bytes(24)),
+            '--reset' => true,
+        ], $resetOutput);
+        $output = $resetOutput->fetch();
+
+        $this->assertSame(0, $exitCode, $output);
+        $this->assertDatabaseHas('users', [
+            'id' => $legacyBranchUser->getKey(),
+            'email' => "retired-review-{$legacyBranchUser->getKey()}@lenya.invalid",
+        ]);
+        $this->assertDatabaseHas('tenant_user', [
+            'tenant_id' => $externalTenant->getKey(),
+            'user_id' => $legacyBranchUser->getKey(),
+            'status' => 'inactive',
+        ]);
+        $this->assertDatabaseHas('tenant_user', [
+            'tenant_id' => $externalTenant->getKey(),
+            'user_id' => $externalOwner->getKey(),
+            'status' => 'active',
+        ]);
+        $this->assertNull($externalWorkspace->fresh()->archived_at);
+        $this->assertDatabaseHas('workspaces', [
+            'id' => $externalWorkspace->getKey(),
+            'tenant_id' => $externalTenant->getKey(),
+            'archived_at' => null,
+        ]);
     }
 
     public function test_reset_refuses_to_archive_a_review_tenant_that_has_an_unmanaged_member(): void
