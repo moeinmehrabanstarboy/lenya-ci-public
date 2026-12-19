@@ -102,7 +102,9 @@ export function AppWorkspaceNavigation({
         growth: { isPlatformAdmin: boolean };
     }>().props;
     const [branchGuideOpen, setBranchGuideOpen] = useState(false);
-    const [switchingWorkspaceId, setSwitchingWorkspaceId] = useState<number | null>(null);
+    const [switchingWorkspaceId, setSwitchingWorkspaceId] = useState<
+        number | null
+    >(null);
     const [openGroupId, setOpenGroupId] = useState<string | null>('core');
 
     const currentWorkspaceId = tenancy?.currentWorkspaceId;
@@ -160,10 +162,13 @@ export function AppWorkspaceNavigation({
     }
 
     function switchWorkspace(workspaceId: number) {
-        const target = availableWorkspaces.find((workspace) => workspace.id === workspaceId);
+        const target = availableWorkspaces.find(
+            (workspace) => workspace.id === workspaceId,
+        );
         if (
             !target ||
-            (target.id === currentWorkspaceId && target.tenantId === currentTenantId) ||
+            (target.id === currentWorkspaceId &&
+                target.tenantId === currentTenantId) ||
             switchingWorkspaceId !== null
         ) {
             return;
@@ -313,7 +318,11 @@ export function AppWorkspaceNavigation({
                         {!collapsed && (
                             <div className="lenya-workspace-access-heading">
                                 <strong>فضاهای کاری من</strong>
-                                <span>{availableWorkspaces.length.toLocaleString('fa-IR')}</span>
+                                <span>
+                                    {availableWorkspaces.length.toLocaleString(
+                                        'fa-IR',
+                                    )}
+                                </span>
                             </div>
                         )}
                         <div className="lenya-workspace-access-items">
@@ -321,35 +330,60 @@ export function AppWorkspaceNavigation({
                                 const selected =
                                     workspace.id === currentWorkspaceId &&
                                     workspace.tenantId === currentTenantId;
-                                const switching = switchingWorkspaceId === workspace.id;
+                                const switching =
+                                    switchingWorkspaceId === workspace.id;
                                 const WorkspaceIcon =
-                                    workspace.type === 'business' ? Building2 : UserRound;
+                                    workspace.type === 'business'
+                                        ? Building2
+                                        : UserRound;
                                 const accessibleName =
-                                    workspace.name + ' · ' + workspace.tenantName;
+                                    workspace.name +
+                                    ' · ' +
+                                    workspace.tenantName;
 
                                 return (
                                     <button
-                                        key={workspace.tenantId + ':' + workspace.id}
+                                        key={
+                                            workspace.tenantId +
+                                            ':' +
+                                            workspace.id
+                                        }
                                         type="button"
                                         className="lenya-workspace-access-item"
                                         data-active={selected}
-                                        aria-current={selected ? 'page' : undefined}
+                                        aria-current={
+                                            selected ? 'page' : undefined
+                                        }
                                         aria-pressed={selected}
                                         aria-label={accessibleName}
-                                        title={collapsed ? accessibleName : undefined}
-                                        disabled={selected || switchingWorkspaceId !== null}
-                                        onClick={() => switchWorkspace(workspace.id)}
+                                        title={
+                                            collapsed
+                                                ? accessibleName
+                                                : undefined
+                                        }
+                                        disabled={
+                                            selected ||
+                                            switchingWorkspaceId !== null
+                                        }
+                                        onClick={() =>
+                                            switchWorkspace(workspace.id)
+                                        }
                                     >
                                         <span className="lenya-workspace-access-icon">
                                             <WorkspaceIcon aria-hidden="true" />
                                         </span>
                                         {!collapsed && (
                                             <span className="lenya-workspace-access-copy">
-                                                <strong>{workspace.name}</strong>
+                                                <strong>
+                                                    {workspace.name}
+                                                </strong>
                                                 <small>
                                                     {workspace.tenantName}
                                                     {' · '}
-                                                    {workspace.type === 'business' ? 'کسب‌وکار' : 'شخصی'}
+                                                    {workspace.type ===
+                                                    'business'
+                                                        ? 'کسب‌وکار'
+                                                        : 'شخصی'}
                                                 </small>
                                             </span>
                                         )}
@@ -360,7 +394,10 @@ export function AppWorkspaceNavigation({
                                             />
                                         )}
                                         {!collapsed && switching && (
-                                            <span className="lenya-workspace-access-spinner" aria-hidden="true" />
+                                            <span
+                                                className="lenya-workspace-access-spinner"
+                                                aria-hidden="true"
+                                            />
                                         )}
                                     </button>
                                 );

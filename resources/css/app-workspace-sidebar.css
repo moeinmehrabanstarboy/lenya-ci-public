@@ -952,7 +952,6 @@
     }
 }
 
-
 /* Membership-filtered Workspace switcher for accounts spanning multiple Tenants. */
 .lenya-workspace-access-section {
     display: grid;
@@ -1025,7 +1024,11 @@
 }
 
 .lenya-workspace-access-item[data-active='true'] {
-    border-color: color-mix(in srgb, var(--lenya-color-interactive) 24%, var(--lenya-color-border));
+    border-color: color-mix(
+        in srgb,
+        var(--lenya-color-interactive) 24%,
+        var(--lenya-color-border)
+    );
     background: var(--lenya-color-surface);
     color: var(--lenya-color-interactive);
 }
@@ -1104,7 +1107,9 @@
 }
 
 @keyframes lenya-workspace-switch-spin {
-    to { transform: rotate(360deg); }
+    to {
+        transform: rotate(360deg);
+    }
 }
 
 .lenya-workspace-shell.is-sidebar-collapsed .lenya-workspace-access-section {
