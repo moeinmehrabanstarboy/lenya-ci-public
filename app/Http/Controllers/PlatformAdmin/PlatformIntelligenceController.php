@@ -151,7 +151,6 @@ final class PlatformIntelligenceController extends Controller
                 'tenant_count' => $data['summary']['tenants'],
                 'workspace_count' => $data['summary']['workspaces'],
             ],
-            'request_id' => $request->headers->get('X-Request-ID'),
             'created_at' => now(),
         ]);
 

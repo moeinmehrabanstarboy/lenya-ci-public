@@ -1376,3 +1376,11 @@
 - The mission checkpoint at \`docs/LENYA_INTELLIGENCE_CHECKPOINT.md\` tracks current files, data gaps and validation evidence.
 - The latest validation follow-up fixed the Intelligence Persian date control, the Dashboard forced-visible reveal state, and several strict frontend contract mismatches without disabling tests.
 - Continue only on the feature branch. Leave \`development\` and \`main\` unchanged; no merge.
+
+
+## Customer 360 detail view — feature branch update
+
+- The Intelligence Center now includes a platform-admin-only per-customer profile route and page on feature/lenya-intelligence-platform.
+- Data is sourced from active Tenant/Workspace membership joins, existing Tenant subscriptions and plans, Workspace profiles, active branch counts, plan module entitlements and structured product telemetry.
+- The profile audit action reuses the platform Growth audit log and records only actor/subject IDs, a screen key and aggregate scope counts.
+- See docs/LENYA_INTELLIGENCE_CHECKPOINT.md for current validation status and remaining data-source gaps. Do not merge this branch.

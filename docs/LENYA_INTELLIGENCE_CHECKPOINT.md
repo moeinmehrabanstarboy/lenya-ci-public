@@ -112,3 +112,12 @@
 - Removed the forced-visible class from Dashboard Workspace groups so the existing IntersectionObserver controls when those groups enter view; previously the class bypassed the reveal state and contradicted the documented animation contract.
 - Named the current path/component values explicitly inside the route-start guard. Same-path and Flame exclusions are unchanged; this makes the navigation contract reflect the actual skip behavior.
 - These source and contract changes require a fresh exact-head frontend / PHP / MySQL CI run. No new pass is claimed yet.
+
+
+## Customer 360 profile — implementation milestone
+
+- Added an admin-only customer detail route under the same EnsureGrowthPlatformAdmin middleware and throttle as the rest of the Intelligence Center.
+- Detail aggregates are based on active Tenant and Workspace memberships tied to the same Tenant, with subscription/plan records, Workspace profile categories, active branch counts and plan module entitlements.
+- Product activity is limited to event names, modules and timestamps. The profile does not select full email addresses, payment records, staff records, messages, AI conversation content, action arguments/results or raw session identifiers.
+- Opening a customer profile writes a bounded intelligence.customer_profile.viewed entry to the existing platform Growth audit log: actor ID, subject user ID, screen key and aggregate Tenant/Workspace counts only. No raw IP or caller-supplied request ID is stored.
+- Next: verify detail route authorization, active membership joins, profile output, frontend type/build and audit event behavior in exact-head CI. Validate all sections and pagination boundaries with tests.

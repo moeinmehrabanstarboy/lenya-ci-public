@@ -390,7 +390,7 @@ export default function LenyaIntelligenceCenter({
                                                 <tbody>
                                                     {data.customers?.map((customer) => (
                                                         <tr key={customer.id}>
-                                                            <td><strong>{customer.name}</strong><span>{customer.email_hint ?? 'ایمیل ثبت نشده'}</span></td>
+                                                            <td><strong>{customer.name}</strong><span>{customer.email_hint ?? 'ایمیل ثبت نشده'}</span><Link className="intelligence-customer-link" href={'/admin/intelligence/customers/' + customer.id}>نمایه کامل مشتری</Link></td>
                                                             <td>{formatNumber(customer.workspace_count)}</td>
                                                             <td>{formatNumber(customer.tenant_count)}</td>
                                                             <td>{formatNumber(customer.event_count)}</td>
