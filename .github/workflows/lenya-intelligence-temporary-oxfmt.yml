@@ -1,0 +1,47 @@
+name: lenya-intelligence-temporary-oxfmt
+
+on:
+  push:
+    branches:
+      - feature/lenya-intelligence-platform
+    paths:
+      - '.github/workflows/lenya-intelligence-temporary-oxfmt.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  format-and-upload:
+    if: ${{ github.ref == 'refs/heads/feature/lenya-intelligence-platform' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Checkout exact feature commit
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          ref: feature/lenya-intelligence-platform
+
+      - name: Setup Node
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1
+        with:
+          node-version: '22'
+          cache: npm
+
+      - name: Install pinned dependencies
+        run: npm ci
+
+      - name: Format and verify Intelligence stylesheet
+        run: |
+          set -euo pipefail
+          ./node_modules/.bin/vp fmt resources/css/lenya-intelligence.css
+          ./node_modules/.bin/vp fmt --check resources/css/lenya-intelligence.css
+          mkdir -p formatted-output/resources/css
+          cp resources/css/lenya-intelligence.css formatted-output/resources/css/lenya-intelligence.css
+
+      - name: Upload formatted stylesheet
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: lenya-intelligence-oxfmt-${{ github.run_id }}
+          path: formatted-output/resources/css/lenya-intelligence.css
+          if-no-files-found: error
+          retention-days: 1
