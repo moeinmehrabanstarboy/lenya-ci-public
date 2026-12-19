@@ -26,6 +26,8 @@ final class WorkspaceSettingsReadToolProvider implements ExecutableAiToolProvide
 
     private const ORGANIZATION_UPDATE_KEY = 'workspace.organization.name.update';
 
+    private const AI_CONFIGURATION_KEY = 'workspace.ai.configuration.read';
+
     public function __construct(
         private readonly WorkspaceAuthorization $authorization,
         private readonly UpdateBusinessWorkspace $updateWorkspace,
@@ -198,6 +200,49 @@ final class WorkspaceSettingsReadToolProvider implements ExecutableAiToolProvide
                     ],
                 ],
             ],
+            [
+                'key' => self::AI_CONFIGURATION_KEY,
+                'version' => '1.0.0',
+                'title' => 'وضعیت پیکربندی امن دستیار هوشمند',
+                'description' => 'Read a sanitized summary of the local AI and voice configuration for the active business Workspace. Requires workspace.manage. Returns only the runtime driver, configured local model name or automatic-selection mode, safe token limits and boolean readiness flags for local ASR, TTS, live voice and document sandboxing. Never returns URLs, hostnames, file paths, API keys, stream secrets, credentials, raw headers or environment values. This tool is strictly read-only.',
+                'operation' => 'read',
+                'permissions' => ['workspace.manage'],
+                'scope' => 'workspace',
+                'sensitivity' => 'business_operational',
+                'risk' => 'low',
+                'requires_approval' => false,
+                'timeout_ms' => 5_000,
+                'rate_limit_per_minute' => 6,
+                'idempotency' => 'not_required',
+                'input_schema' => [
+                    'type' => 'object',
+                    'additionalProperties' => false,
+                    'required' => [],
+                    'properties' => [],
+                ],
+                'output_schema' => [
+                    'type' => 'object',
+                    'additionalProperties' => false,
+                    'required' => [
+                        'runtime_driver', 'model_selection', 'model_name',
+                        'model_discovery_enabled', 'max_output_tokens', 'context_tokens',
+                        'voice_asr_configured', 'voice_tts_configured',
+                        'live_voice_configured', 'document_sandbox_required',
+                    ],
+                    'properties' => [
+                        'runtime_driver' => ['type' => 'string', 'maxLength' => 40],
+                        'model_selection' => ['type' => 'string', 'enum' => ['configured', 'automatic', 'unconfigured']],
+                        'model_name' => ['type' => 'string', 'maxLength' => 120],
+                        'model_discovery_enabled' => ['type' => 'boolean'],
+                        'max_output_tokens' => ['type' => 'integer', 'minimum' => 1, 'maximum' => 32768],
+                        'context_tokens' => ['type' => 'integer', 'minimum' => 512, 'maximum' => 1048576],
+                        'voice_asr_configured' => ['type' => 'boolean'],
+                        'voice_tts_configured' => ['type' => 'boolean'],
+                        'live_voice_configured' => ['type' => 'boolean'],
+                        'document_sandbox_required' => ['type' => 'boolean'],
+                    ],
+                ],
+            ],
         ];
     }
 
@@ -207,12 +252,34 @@ final class WorkspaceSettingsReadToolProvider implements ExecutableAiToolProvide
      */
     public function preview(string $toolKey, array $arguments, array $trustedContext): array
     {
-        if (! in_array($toolKey, [self::READ_KEY, self::UPDATE_KEY, self::ORGANIZATION_KEY, self::ORGANIZATION_UPDATE_KEY], true)) {
+        if (! in_array($toolKey, [self::READ_KEY, self::UPDATE_KEY, self::ORGANIZATION_KEY, self::ORGANIZATION_UPDATE_KEY, self::AI_CONFIGURATION_KEY], true)) {
             throw new AuthorizationException('The requested Workspace settings tool is unavailable.');
         }
 
         [$actor, $tenant, $workspace] = $this->workspaceScopeOrFail($trustedContext);
         $this->authorization->assertCanManage($workspace, $tenant, $actor);
+
+        if ($toolKey === self::AI_CONFIGURATION_KEY) {
+            $configuredModel = trim((string) config('ai.runtime.model', ''));
+            $modelDiscoveryEnabled = (bool) config('ai.runtime.model_discovery', true);
+            $maxOutputTokens = max(1, min(32_768, (int) config('ai.runtime.max_tokens', 1024)));
+            $contextTokens = max(512, min(1_048_576, (int) config('ai.runtime.context_tokens', 8192)));
+
+            return [
+                'runtime_driver' => mb_substr((string) config('ai.runtime.driver', 'ollama'), 0, 40, 'UTF-8'),
+                'model_selection' => $configuredModel !== ''
+                    ? 'configured'
+                    : ($modelDiscoveryEnabled ? 'automatic' : 'unconfigured'),
+                'model_name' => $configuredModel !== '' ? mb_substr($configuredModel, 0, 120, 'UTF-8') : 'automatic',
+                'model_discovery_enabled' => $modelDiscoveryEnabled,
+                'max_output_tokens' => $maxOutputTokens,
+                'context_tokens' => $contextTokens,
+                'voice_asr_configured' => filled(config('ai_voice.asr_endpoint')),
+                'voice_tts_configured' => filled(config('ai_voice.tts_endpoint')),
+                'live_voice_configured' => strlen((string) config('ai_voice.stream_secret', '')) >= 32,
+                'document_sandbox_required' => (bool) config('ai.document.sandbox_required', true),
+            ];
+        }
 
         if ($toolKey === self::ORGANIZATION_UPDATE_KEY) {
             $organization = Organization::query()
