@@ -835,7 +835,7 @@ The profile page has a narrow owner-only read capability, `personal.profile.summ
 
 ## Private Personal Finance planning creation — 2026-12-19
 
-The personal finance pages now expose two narrowly scoped planning actions. A private authenticated owner can ask Flame to prepare a budget or savings-goal preview, inspect the target fields and explicitly approve the exact snapshot before execution. The lifecycle rechecks the owner, private conversation, personal Tenant/Workspace, permission and entitlement. Neither operation creates a ledger entry, moves funds, makes a payment or changes account balances. The broader account, transaction, recurring-rule and settlement mutation surfaces remain user-operated.
+The personal finance pages now expose thirteen narrowly scoped, owner-approved metadata/planning operations across account, budget, savings-goal and recurring-reminder records. Every write is a preview and requires approval of the exact snapshot; private conversation ownership, personal Tenant/Workspace membership, permissions, entitlement, revision and idempotency are rechecked. Budget/goal updates can change only name and target amount. None creates a ledger entry, moves funds, makes a payment or changes account balances. Transaction CRUD/posting/reversal, account deletion, recurring cancellation/transfers and settlement remain user-operated.
 
 
 ## Personal Finance recurring reminder operations — 2026-12-19

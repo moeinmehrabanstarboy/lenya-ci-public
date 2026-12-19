@@ -209,7 +209,9 @@ final class PersonalFinanceActionLifecycleTest extends TestCase
         $actions = app(ActionLifecycleService::class);
 
         // A concurrent edit invalidates the revision emitted by the previous read.
+        app(CurrentTenant::class)->set($tenant);
         $budget->forceFill(['name' => 'بودجه با تغییر همزمان'])->save();
+        app(CurrentTenant::class)->set(null);
         try {
             $actions->createForChat('personal.finance.budget.update', [
                 'budget_selector_id' => (int) $budgetItem['selector_id'],

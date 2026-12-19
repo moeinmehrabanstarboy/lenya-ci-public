@@ -6083,3 +6083,11 @@ All validation below ran against feature HEAD `41df52134434a293a272a589d7be479c1
 - No Windows/WAMP owner acceptance, live Qwen, or Persian Piper/Faster-Whisper checks are claimed.
 - Protected branches are untouched; PR #166 remains Draft/open/unmerged. Do not merge or rebase.
 - Next: inspect exact-head test/MySQL/browser results; fix only evidence-backed failures, then update this checkpoint with final outcomes.
+
+
+## Flame personal finance CI correction — 2026-12-19
+
+- Failing exact-head test: PersonalFinanceActionLifecycleTest::test_private_owner_can_update_budget_and_goal_metadata_only_after_approval_and_fresh_revision.
+- Cause: test's simulated concurrent update wrote a Tenant-scoped FinancialBudget while CurrentTenant was null. The model correctly denied the save.
+- Fix: set the test owner's Personal Finance Tenant only for the fixture write, then restore the empty request context before exercising ActionLifecycleService. No production authorization was relaxed.
+- Parent branch HEAD: ec49a19f0818e36b29470563453c03282ecb86d2. Exact corrected-head CI must rerun.

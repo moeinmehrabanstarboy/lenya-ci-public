@@ -2270,3 +2270,11 @@ Each action uses strict input schemas, requires expected revision and reason, pr
 - No local Windows/WAMP validation or owner-side microphone acceptance has been run. Live Qwen/Piper/Faster-Whisper workflows are secret-gated/skipped in the general CI and are not claimed as passed.
 - Current source inventory after the two new planning operations is 216 keys / 30 providers: 90 read-only, 124 approval-gated business writes, one form-draft and one navigation helper. Runtime definitions remain permission/context filtered and capped at 192 / 192,000 bytes.
 - Development and main remain untouched; PR #166 remains OPEN / Draft / unmerged.
+
+
+## Exact-head SQLite regression correction — 2026-12-19
+
+- Exact-head full SQLite suite for implementation/test commit f544ae08137240b0d60294bd7f3479a3c1c0dd66 completed 1,435 tests / 13,771 assertions / 13 skipped, with one error in the newly added PersonalFinanceActionLifecycleTest.
+- Root cause was test setup only: the concurrent-edit fixture saved a tenant-scoped FinancialBudget after intentionally clearing CurrentTenant, triggering the model's active-tenant guard before the action lifecycle ran. The fixture now temporarily sets the correct personal Tenant for that write and restores the context immediately afterward. Production authorization behavior was not weakened.
+- MySQL 8.4 exact-head run was still executing at the time of this correction; it may report the same fixture error. Re-run SQLite and MySQL on the corrected commit; do not claim a pass based on the earlier SHA.
+- Security audit on f544ae08137240b0d60294bd7f3479a3c1c0dd66 passed. Live inference/voice were skipped by secret-gated workflow conditions; WAMP acceptance remains owner-side.
