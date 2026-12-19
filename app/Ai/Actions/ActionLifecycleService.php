@@ -4,11 +4,11 @@ namespace App\Ai\Actions;
 
 use App\Ai\Actions\Models\AiActionEvent;
 use App\Ai\Actions\Models\AiActionRun;
-use App\Services\PlatformIntelligence\RecordPlatformIntelligenceEvent;
 use App\Ai\Contracts\AiActionLifecycleProvider;
 use App\Models\Tenant;
 use App\Models\User;
 use App\Models\Workspace;
+use App\Services\PlatformIntelligence\RecordPlatformIntelligenceEvent;
 use App\Support\Tenancy\CurrentTenant;
 use App\Support\Workspaces\CurrentWorkspace;
 use Illuminate\Auth\Access\AuthorizationException;
@@ -421,7 +421,6 @@ final class ActionLifecycleService implements AiActionLifecycleProvider
                 $this->recordEvent($action, $actor, 'execution.completed', [
                     'snapshot_hash' => $action->snapshot_hash,
                 ]);
-
 
                 return $action;
             }, 3);

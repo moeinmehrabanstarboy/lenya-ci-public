@@ -408,3 +408,10 @@
 - Workflow start/completion timestamps are captured outside the transaction closure. Product execution remains committed before analytics writes; the consent-aware recorder remains fail-closed and logs only event name / exception class.
 - Kept idempotency assertions for one workflow start, one success, and one Flame completion, and asserted analytics does not contain action arguments or result payloads.
 - Exact-head CI is pending; do not merge until SQLite, MySQL 8.4, static quality, frontend/build, OpenAPI, browser and security jobs pass on the reconciled branch.
+
+
+## Final Pint correction after workflow lifecycle isolation — 2026-12-19
+
+- Exact-head run `50478546184` completed 1,391 SQLite PHPUnit tests, receipt-integrity tests, workflow regression tests, and SQLite migration rollback/reapply successfully. Static quality stopped only on one Laravel Pint issue in `ActionLifecycleService.php`: alphabetical import order and one extra blank line. The issue did not indicate a PHP parse error or failed assertion.
+- Exact-head MySQL 8.4 workflow `50478546166` completed successfully, including migrations, the full Laravel suite and rollback/reapply. Exact-head security audit `50478546178` also succeeded.
+- Corrected only the import order and extra blank line. OpenAPI, frontend contracts, Vite build and browser QA were skipped because the static-quality gate stopped first; they remain pending on the next exact-head run.
