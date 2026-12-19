@@ -112,21 +112,25 @@ final class RecordPlatformIntelligenceEvent
                 && is_string($value)
                 && preg_match('/^[a-z][a-z0-9._-]{0,99}$/', $value) === 1) {
                 $safeProperties[$key] = $value;
+
                 continue;
             }
 
             if ($key === 'billing_interval' && in_array($value, ['month', 'year'], true)) {
                 $safeProperties[$key] = $value;
+
                 continue;
             }
 
             if ($key === 'outcome' && in_array($value, ['success', 'failed'], true)) {
                 $safeProperties[$key] = $value;
+
                 continue;
             }
 
             if ($key === 'support_category' && $value === 'support') {
                 $safeProperties[$key] = $value;
+
                 continue;
             }
 
