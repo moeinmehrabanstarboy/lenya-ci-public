@@ -194,50 +194,6 @@ final class ActionsToolProvider implements ExecutableAiToolProvider
                 ],
             ],
             [
-                'key' => 'workspace.invitations.summary.read',
-                'version' => '1.0.0',
-                'title' => 'خلاصه وضعیت دعوت‌های اعضا',
-                'description' => 'Read aggregate invitation status counts for the active Workspace only. Requires members.view. Return counts for pending, accepted, revoked, declined and expired invitations, plus pending invitations expiring within 24 hours. Never disclose invitee email addresses, names, roles, inviter identities, invitation IDs, token hashes, raw tokens, acceptance URLs or invitation contents. Read-only; cannot create, resend, revoke, accept or decline invitations.',
-                'operation' => 'read',
-                'permissions' => ['members.view'],
-                'scope' => 'workspace',
-                'sensitivity' => 'workspace_member_directory',
-                'requires_approval' => false,
-                'timeout_ms' => 10_000,
-                'rate_limit_per_minute' => 6,
-                'idempotency' => 'not_required',
-                'input_schema' => [
-                    'type' => 'object',
-                    'additionalProperties' => false,
-                    'required' => [],
-                    'properties' => [],
-                ],
-                'output_schema' => [
-                    'type' => 'object',
-                    'additionalProperties' => false,
-                    'required' => [
-                        'workspace_name',
-                        'total',
-                        'pending',
-                        'accepted',
-                        'revoked',
-                        'declined',
-                        'expired',
-                        'pending_expiring_24h',
-                    ],
-                    'properties' => [
-                        'workspace_name' => ['type' => 'string', 'maxLength' => 180],
-                        'total' => ['type' => 'integer', 'minimum' => 0],
-                        'pending' => ['type' => 'integer', 'minimum' => 0],
-                        'accepted' => ['type' => 'integer', 'minimum' => 0],
-                        'revoked' => ['type' => 'integer', 'minimum' => 0],
-                        'declined' => ['type' => 'integer', 'minimum' => 0],
-                        'expired' => ['type' => 'integer', 'minimum' => 0],
-                        'pending_expiring_24h' => ['type' => 'integer', 'minimum' => 0],
-                    ],
-                ],
-            ],
-            [
                 'key' => 'finance.accounts.read',
                 'version' => '1.0.0',
                 'description' => 'Read a bounded directory of financial accounts in the active workspace and the posted ledger balance per visible account. Requires finance.view; branch members see only accounts assigned to their active branches. Keep each balance paired with its account currency and never combine currencies. Never expose bank institution names, account numbers or reference hints.',
@@ -3785,7 +3741,6 @@ final class ActionsToolProvider implements ExecutableAiToolProvider
             'finance.budget.create' => $this->previewFinancialBudgetCreation($arguments, $trustedContext),
             'finance.budget.status.set' => $this->previewFinancialBudgetStatus($arguments, $trustedContext),
             'workspace.members.directory.read' => $this->previewWorkspaceMemberDirectory($trustedContext),
-            'workspace.invitations.summary.read' => $this->previewWorkspaceInvitationSummary($trustedContext),
             'finance.analytics.read' => $this->previewFinancialAnalytics($arguments, $trustedContext),
             'finance.budgets.read' => $this->previewWorkspaceBudgets($trustedContext),
             'workspace.audit.read' => $this->previewWorkspaceAudit($trustedContext),
@@ -4229,55 +4184,6 @@ final class ActionsToolProvider implements ExecutableAiToolProvider
     /** @param array<string, mixed> $trustedContext
      * @return array<string, mixed>
      */
-
-    /**
-     * Return invitation lifecycle counts without exposing invitation records or recipients.
-     *
-     * @param array<string, mixed> $trustedContext
-     * @return array<string, int>
-     */
-    private function previewWorkspaceInvitationSummary(array $trustedContext): array
-    {
-        [, $tenant, $workspace] = $this->trustedModels($trustedContext);
-        $this->assertCurrentWorkspace($workspace);
-
-        $now = now();
-        $base = DB::table('workspace_invitations')
-            ->where('tenant_id', $tenant->getKey())
-            ->where('workspace_id', $workspace->getKey());
-
-        $pending = static fn ($query) => $query
-            ->whereNull('accepted_at')
-            ->whereNull('revoked_at')
-            ->whereNull('declined_at');
-
-        $pendingCount = $pending((clone $base))
-            ->where('expires_at', '>', $now)
-            ->count();
-
-        return [
-            'workspace_name' => mb_substr((string) $workspace->name, 0, 180, 'UTF-8'),
-            'total' => (int) (clone $base)->count(),
-            'pending' => (int) $pendingCount,
-            'accepted' => (int) (clone $base)->whereNotNull('accepted_at')->count(),
-            'revoked' => (int) (clone $base)
-                ->whereNull('accepted_at')
-                ->whereNotNull('revoked_at')
-                ->count(),
-            'declined' => (int) (clone $base)
-                ->whereNull('accepted_at')
-                ->whereNull('revoked_at')
-                ->whereNotNull('declined_at')
-                ->count(),
-            'expired' => (int) $pending((clone $base))
-                ->where('expires_at', '<=', $now)
-                ->count(),
-            'pending_expiring_24h' => (int) $pending((clone $base))
-                ->where('expires_at', '>', $now)
-                ->where('expires_at', '<=', $now->copy()->addHours(24))
-                ->count(),
-        ];
-    }
 
     /** @param array<string, mixed> $trustedContext
      * @return array<string, mixed>
