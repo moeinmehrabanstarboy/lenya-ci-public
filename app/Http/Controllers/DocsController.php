@@ -6,6 +6,7 @@ use App\Services\Docs\DocsCatalog;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\RateLimiter;
 use Inertia\Inertia;
 use Inertia\Response;
 
@@ -30,11 +31,17 @@ class DocsController extends Controller
 
         $this->catalog->find($slug);
 
+        $sessionFingerprint = $this->sessionFingerprint($request);
+        $rateLimitKey = 'lenya-docs-feedback:'.$sessionFingerprint;
+
+        abort_if(RateLimiter::tooManyAttempts($rateLimitKey, 10), 429);
+        RateLimiter::hit($rateLimitKey, 60);
+
         $now = now();
         DB::table('docs_article_feedback')->upsert(
             [[
                 'article_slug' => $slug,
-                'session_fingerprint' => $this->sessionFingerprint($request),
+                'session_fingerprint' => $sessionFingerprint,
                 'helpful' => (bool) $validated['helpful'],
                 'created_at' => $now,
                 'updated_at' => $now,

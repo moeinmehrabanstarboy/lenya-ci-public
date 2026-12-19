@@ -9,7 +9,7 @@
 - Search over public article metadata and body text, with multi-term AND matching, weighted result ordering and original-text highlight ranges.
 - Persian/Arabic normalization and English matching.
 - Keyboard search shortcuts, query URL, responsive category navigation and article TOC.
-- Previous/next links, related articles, code-copy controls and persisted helpful/not-helpful feedback. Feedback is rate-limited, session-scoped and stores no account or IP identifier.
+- Previous/next links, related articles, code-copy controls and persisted helpful/not-helpful feedback. Feedback is limited to 10 votes per browser session per minute, is session-scoped and stores no account or IP identifier.
 - Landing-page links for desktop and mobile.
 
 ## Task-level operational guidance added

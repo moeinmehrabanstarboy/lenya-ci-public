@@ -52,7 +52,6 @@ Route::middleware('throttle:120,1')->group(function () {
         ->name('docs.show');
     Route::post('/docs/{slug}/feedback', [DocsController::class, 'feedback'])
         ->where('slug', '[a-z0-9]+(?:-[a-z0-9]+)*')
-        ->middleware('throttle:10,1')
         ->name('docs.feedback');
 });
 Route::get('/pricing', ShowPublicPlansController::class)->name('pricing.index');
