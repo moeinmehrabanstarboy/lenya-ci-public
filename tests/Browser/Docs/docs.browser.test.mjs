@@ -172,8 +172,10 @@ void describe('Lenya Docs public browser, responsive and accessibility QA', () =
         const hash = await firstLink.getAttribute('href');
         assert.ok(hash?.startsWith('#'));
         await firstLink.click();
-        await page.waitForURL(
-            new RegExp(hash.replace(/[.*+?^{}()|[\]\\]/g, '\\        await page.waitForURL(new RegExp(hash.replace(/[.*+?^{}()|[\]\\]/g, '\\$&') + '$'));') + '
+        await page.waitForFunction(
+            (expectedHash) => window.location.hash === expectedHash,
+            hash,
+        );
         await assertNoHorizontalOverflow();
     });
 
