@@ -1316,3 +1316,15 @@ The focused mission checkpoint is now maintained at \`docs/ai-execution/flame-as
 - Text ingest implementation stays manager-only, approval-gated, encrypted, preview-content-free, capped at 2,400 chars / 9,600 bytes. Inventory 233 keys /37 providers, not full CRUD parity.
 - development `da090896ae49c07d472dd3ad81214db5a6338152` and main `0339f608ea3055254128e7008210a1311838a14d` unchanged. PR #166 open/draft/unmerged. Divergence 1,510 ahead /1,060 behind. No merge/rebase.
 - WAMP and live voice/model acceptance pending. Next: verify exact-head CI then continue knowledge read guidance/page gaps.
+
+
+## Flame source-title and date-regression handoff — 2026-12-19
+
+- Latest code/test commit: `e5884b3485ed4315341d2e000b2e67006338ed73`.
+- Preview now uses `source_title` to avoid collision with the generic action title; the sanitized approval summary explicitly names the intended source but excludes its content. Regression verifies the title is visible and text is hidden in both pending response and stored preview.
+- Regression also verifies indexed knowledge chunk content is encrypted at rest (raw DB ciphertext differs from source text; decrypted model cast returns the original).
+- Prior exact-head commit `86159f8b...` ran 1,467 tests / 14,049 assertions: 5 failures / 13 skipped. One was the newly introduced title expectation and is fixed. Four were date-boundary failures in cheque-aging/reminder and hospitality/restaurant report tests due app-timezone test fixtures and organization-timezone calculations near midnight; only those test methods now freeze time at noon.
+- New exact-head CI queued at 23:01:38Z: tests `50551184948`, security `50551184969`, browser/API `50551184980`, MySQL `50551184935`. Await actual results.
+- The 2,400-character / 9,600-byte bound, manager-only Workspace scope, separate explicit approval, encrypted action/source/chunk content and content-free preview remain in place. Binary upload/content replacement still open.
+- Inventory 233 tools / 37 providers; not full CRUD parity. development `da090896ae49c07d472dd3ad81214db5a6338152` and main `0339f608ea3055254128e7008210a1311838a14d` unchanged. PR #166 open/draft/unmerged, no merge/rebase; divergence 1,510 ahead /1,060 behind.
+- WAMP/live model/voice acceptance pending. Next: verify exact-head workflows and continue remaining read-only knowledge-search/page gaps.
