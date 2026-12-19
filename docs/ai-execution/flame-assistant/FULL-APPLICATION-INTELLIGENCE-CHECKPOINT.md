@@ -2373,3 +2373,14 @@ Each action uses strict input schemas, requires expected revision and reason, pr
 - Provider inventory remains **218 / 31**: **91 read-only**, **125 approval-gated writes**, one form-draft and one navigation helper.
 - Current relationship to protected refs at the time of this update: `development` `5025b7206f11cd52b054680de421aea2e1bd0200`; `main` `0339f608ea3055254128e7008210a1311838a14d`. The branch is diverged (1,394 ahead / 1,043 behind; merge base `0339f608ea3055254128e7008210a1311838a14d`). No merge, rebase or protected-branch update was performed.
 - **Next:** wait for exact-head SQLite/MySQL/static/security workflows to finish, inspect failing job logs if any, correct only verified issues, then continue with explicit-consent memory/knowledge operations that retain owner, scope, revision, audit and deletion safeguards.
+
+
+## Flame knowledge catalog authorization hardening — 2026-12-19
+
+- **Latest implementation/test commit:** `649c4a4f7bb82d70ec378b9fa3a3e2ebf6c6ba69`.
+- Hardened provider discovery: `WorkspaceKnowledgeSourcesReadToolProvider::definitions()` now calls `AiWorkspaceAccess::canView()` against the authenticated user and current Tenant/Workspace. A non-member is not shown the tool at all, rather than relying only on a later preview denial. Preview still rechecks scope and delegates to `KnowledgeSourceManager::list()`, which independently authorizes access.
+- New regression coverage verifies the provider returns no definition to a non-member, while existing tests cover the registry denial, private conversation scope, mismatched active Workspace, metadata minimization and low-budget tool priority.
+- Exact-head CI for SHA `649c4a4f7bb82d70ec378b9fa3a3e2ebf6c6ba69`: tests `50523443914` pending; security audit `50523443907` queued; MySQL 8.4 `50523443916` queued. Earlier exact-head security run `50523277071` passed on the preceding code revision, but the latest access-hardening change is awaiting its own checks.
+- **Latest observed refs:** feature head `649c4a4f7bb82d70ec378b9fa3a3e2ebf6c6ba69`; `development` `5025b7206f11cd52b054680de421aea2e1bd0200`; `main` `0339f608ea3055254128e7008210a1311838a14d`. Compare to current development: diverged, 1,398 ahead / 1,043 behind, merge base `0339f608ea3055254128e7008210a1311838a14d`.
+- No development/main commits, branch retarget, rebase or merge were performed. PR #166 remains draft and unmerged.
+- **Next:** verify the exact-head CI results, then continue with the next low-risk capability gap. Keep private memory content and destructive knowledge lifecycle operations behind explicit user consent, narrow scope and audited approval.
