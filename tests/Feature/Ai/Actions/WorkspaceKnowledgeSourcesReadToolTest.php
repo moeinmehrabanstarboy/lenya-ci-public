@@ -56,6 +56,7 @@ final class WorkspaceKnowledgeSourcesReadToolTest extends TestCase
         $this->assertFalse($result['truncated']);
         $this->assertSame('Receiving procedure', $result['sources'][0]['title']);
         $this->assertSame('ready', $result['sources'][0]['status']);
+        $this->assertSame('untrusted_source_metadata', $result['trust_boundary']);
         $this->assertSame(1, $result['sources'][0]['chunk_count']);
 
         $encoded = json_encode($result, JSON_THROW_ON_ERROR);
