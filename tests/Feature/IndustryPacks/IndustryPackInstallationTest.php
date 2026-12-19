@@ -467,6 +467,70 @@ final class IndustryPackInstallationTest extends TestCase
         }
     }
 
+    public function test_legacy_adoption_migration_persists_platform_version_and_is_idempotent(): void
+    {
+        [$owner, $tenant] = $this->createOwnerTenant();
+
+        $workspace = app(CreateBusinessWorkspace::class)->execute(
+            $owner,
+            [
+                'name' => 'فضای کاری قدیمی برای مهاجرت',
+                'workspace_profile' => 'commercial.retail',
+            ],
+            [
+                'name' => 'سازمان قدیمی برای مهاجرت',
+                'business_type' => 'retail',
+            ],
+        );
+
+        $installation = $workspace->industryPackInstallations()->firstOrFail();
+
+        DB::table('industry_pack_installation_events')
+            ->where('installation_id', $installation->getKey())
+            ->delete();
+        DB::table('industry_pack_installations')
+            ->where('id', $installation->getKey())
+            ->delete();
+
+        $migration = require database_path(
+            'migrations/2026_12_19_031000_adopt_existing_workspaces_into_industry_packs.php',
+        );
+
+        $migration->up();
+
+        $adopted = DB::table('industry_pack_installations')
+            ->where('tenant_id', $tenant->getKey())
+            ->where('workspace_id', $workspace->getKey())
+            ->where('pack_id', 'commercial.retail')
+            ->first();
+
+        $this->assertNotNull($adopted);
+        $this->assertSame(config('industry-packs.platform_version'), $adopted->platform_version);
+        $this->assertSame('active', $adopted->status);
+        $this->assertDatabaseHas('industry_pack_installation_events', [
+            'installation_id' => $adopted->id,
+            'event_type' => 'adopted',
+            'to_version' => '1.0.0',
+        ]);
+
+        $migration->up();
+
+        $this->assertSame(
+            1,
+            DB::table('industry_pack_installations')
+                ->where('workspace_id', $workspace->getKey())
+                ->where('pack_id', 'commercial.retail')
+                ->count(),
+        );
+        $this->assertSame(
+            1,
+            DB::table('industry_pack_installation_events')
+                ->where('installation_id', $adopted->id)
+                ->where('event_type', 'adopted')
+                ->count(),
+        );
+    }
+
     /**
      * @return array{0: User, 1: Tenant}
      */
