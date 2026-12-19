@@ -2032,3 +2032,11 @@ Each action uses strict input schemas, requires expected revision and reason, pr
 - Tests: on implementation commit `175c513`, full SQLite PHPUnit executed 1,387 tests / 13,197 assertions / 13 skipped, with no PHPUnit errors or failures; the job then failed the changed-file style check for `PersonalFinancePageReadToolProvider.php`. That formatting issue was fixed in `5c9b69b`. Subsequent exact-head CI for the Workspace account balance and transaction-account-label commits is being rerun; latest outcomes must be polled before acceptance. No local WAMP/phpunit result is claimed.
 - Docs updated: Flame Action Catalog, Operation Coverage Matrix and Page Capability Inventory. This adds no tool key and no new write operation.
 - PR #166 remains OPEN / Draft / unmerged. `development` last verified at `a14407a2d27e10a62b0741a39b0893875205ca70`; `main` at `0339f608ea3055254128e7008210a1311838a14d`. Do not merge or rebase. Next: verify current-head SQLite/MySQL/browser/security and keep advancing the remaining domain/page gaps.
+
+
+## Flame CI correction — finance.accounts.read PromptComposer separator — 2026-12-19
+
+- Exact browser-to-Laravel failure observed on commit `0c255637ac6ba96308e1661dd24bf89f719b6aff`: `PromptComposer.php:26` ParseError, expected `]` after the Workspace financial account guidance line. The missing trailing array comma caused authenticated AI API responses to return 500; the Assistant 4 browser/accessibility subset itself passed.
+- Added the missing comma after the `finance.accounts.read` guidance string. No tool behavior or access policy changed in this correction.
+- Current branch head before correction: `b6d98506fe30539160b2a40c7a00250f6dca8cbb`; the correction commit follows below. Re-run full SQLite, browser/API/action lifecycle, MySQL 8.4 and security jobs on the corrected exact head. Do not treat older partial/superseded workflow results as final.
+- PR #166 remains OPEN / Draft / unmerged; `development` and `main` were not modified. No merge/rebase performed.
