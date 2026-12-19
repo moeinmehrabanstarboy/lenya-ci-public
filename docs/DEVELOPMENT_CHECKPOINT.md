@@ -1384,3 +1384,11 @@
 - Data is sourced from active Tenant/Workspace membership joins, existing Tenant subscriptions and plans, Workspace profiles, active branch counts, plan module entitlements and structured product telemetry.
 - The profile audit action reuses the platform Growth audit log and records only actor/subject IDs, a screen key and aggregate scope counts.
 - See docs/LENYA_INTELLIGENCE_CHECKPOINT.md for current validation status and remaining data-source gaps. Do not merge this branch.
+
+
+## Intelligence analytics consent
+
+- Added explicit opt-in/out through Settings → Privacy & Data on \`feature/lenya-intelligence-platform\`.
+- Default is off. Browser and server independently enforce consent; withdrawal deletes only that account's product telemetry. Account deletion cascades telemetry.
+- The retention purge is scheduled daily at 03:20 and uses the configured retention window.
+- See \`docs/LENYA_INTELLIGENCE_CHECKPOINT.md\` for current CI and remaining-feature status. No merge.

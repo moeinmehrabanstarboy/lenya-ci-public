@@ -12,7 +12,7 @@ return new class extends Migration
             $table->id();
             $table->uuid('event_uuid')->unique();
             $table->string('event_name', 64)->index();
-            $table->foreignId('user_id')->nullable()->constrained('users')->nullOnDelete();
+            $table->foreignId('user_id')->nullable()->constrained('users')->cascadeOnDelete();
             $table->foreignId('tenant_id')->nullable()->constrained('tenants')->nullOnDelete();
             $table->unsignedBigInteger('workspace_id')->nullable();
             $table->string('module', 80)->nullable();

@@ -185,3 +185,14 @@
 - SQLite: 1,382 tests executed, 1 failure, 13 skipped. MySQL 8.4: migrations and rollback/reapply passed; 1,380 tests passed, 1 failed, 1 skipped.
 - Both suites failed at the same Customer 360 assertion because the test selected the historical \`growth\` plan. The current workspace catalog defines module entitlements for \`growth_3\`; the legacy plan correctly has no module entitlement. The test now provisions against \`growth_3\` and asserts that exact catalog code.
 - This is a test-fixture correction; the production entitlement query is unchanged. Fresh exact-HEAD CI is required before marking either suite green.
+
+
+## Explicit analytics consent and withdrawal — 2026-12-19
+
+- Added \`users.intelligence_analytics_consent_at\` as a nullable timestamp; existing and new users default to no product-analytics consent.
+- Added a user-facing Privacy & Data page and a Settings navigation entry. Opt-in is explicit; app-shell tracking does not run by default.
+- Server ingestion independently checks consent while holding the user row lock. Consent withdrawal takes the same lock, clears consent and deletes only that account's telemetry rows in one transaction.
+- Account deletion cascades to that user's telemetry rows. The scheduled 180-day retention purge was already present and remains responsible for expiry cleanup.
+- Added feature coverage for default-off collection, opt-in, withdrawal, per-account deletion and post-withdrawal rejection. Existing ingestion/Customer 360 fixtures explicitly opt in.
+- Migration: \`2026_12_19_000500_add_intelligence_analytics_consent_to_users_table.php\`.
+- Exact-head CI is pending; do not mark this change as validated until all SQLite/MySQL and frontend checks pass.

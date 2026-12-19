@@ -60,6 +60,7 @@ final class PlatformIntelligenceAccessTest extends TestCase
     public function test_authenticated_users_can_submit_minimal_module_view_events(): void
     {
         $user = User::factory()->create();
+        $user->forceFill(['intelligence_analytics_consent_at' => now()])->save();
 
         $this->actingAs($user)
             ->postJson('/intelligence/events', [
@@ -86,6 +87,7 @@ final class PlatformIntelligenceAccessTest extends TestCase
     public function test_feature_usage_events_store_allowlisted_keys_in_the_structured_column(): void
     {
         $user = User::factory()->create();
+        $user->forceFill(['intelligence_analytics_consent_at' => now()])->save();
 
         $this->actingAs($user)
             ->postJson('/intelligence/events', [
@@ -191,6 +193,7 @@ final class PlatformIntelligenceAccessTest extends TestCase
             'name' => 'Customer 360 business owner',
             'email' => 'customer-360-owner@lenya.test',
         ]);
+        $customer->forceFill(['intelligence_analytics_consent_at' => now()])->save();
 
         $tenant = app(ProvisionPersonalTenant::class)->execute($customer);
         $growthPlan = Plan::query()->where('code', 'growth_3')->firstOrFail();
