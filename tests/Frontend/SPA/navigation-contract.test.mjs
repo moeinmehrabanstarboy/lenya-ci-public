@@ -334,6 +334,18 @@ void test('workspace shortcut catalog includes branch-scoped pages only for the 
     }
 });
 
+void test('global account shortcuts remain available with or without an active workspace', () => {
+    for (const path of [
+        "'/settings/profile'",
+        "'/settings/security'",
+        "'/settings/appearance'",
+        "'/ai'",
+    ]) {
+        assert.ok(appTopNavigation.includes(path));
+    }
+    assert.ok(appTopNavigation.includes("id: 'account'"));
+});
+
 void test('global AI and workspace-wide integration pages are correctly grouped and permission-filtered', () => {
     assert.ok(appTopNavigation.includes("'/ai'"));
     assert.match(appTopNavigation, /دستیار هوشمند/);

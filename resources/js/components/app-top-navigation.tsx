@@ -22,17 +22,20 @@ import {
     KeyRound,
     LayoutDashboard,
     MessageSquare,
+    Monitor,
     Package,
     PieChart,
     Plus,
     Repeat,
     Search,
     Settings,
+    ShieldCheck,
     ShoppingBag,
     ShoppingCart,
     Store,
     Target,
     Utensils,
+    UserRound,
     Users,
     Wallet,
     Zap,
@@ -162,6 +165,32 @@ export function buildShortcutGroups(
             ],
         },
     ];
+
+    groups.push({
+        id: 'account',
+        title: 'حساب کاربری',
+        description: 'مدیریت پروفایل، امنیت و ظاهر برنامه',
+        items: [
+            shortcut(
+                'پروفایل من',
+                'ویرایش مشخصات و اطلاعات حساب',
+                '/settings/profile',
+                UserRound,
+            ),
+            shortcut(
+                'امنیت حساب',
+                'رمز عبور، نشست‌ها و روش‌های ورود',
+                '/settings/security',
+                ShieldCheck,
+            ),
+            shortcut(
+                'ظاهر برنامه',
+                'تنظیمات نمایش و پوسته لنیا',
+                '/settings/appearance',
+                Monitor,
+            ),
+        ],
+    });
 
     if (!workspace || workspace.isArchived) {
         return groups;
