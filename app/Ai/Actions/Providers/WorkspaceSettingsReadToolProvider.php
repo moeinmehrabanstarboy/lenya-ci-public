@@ -196,15 +196,24 @@ final class WorkspaceSettingsReadToolProvider implements ExecutableAiToolProvide
             || ! $actor instanceof User
             || ! $tenant instanceof Tenant
             || ! $workspace instanceof Workspace
-            || ! $workspace->isBusiness()
-            || $workspace->isArchived()
             || (int) $workspace->tenant_id !== (int) $tenant->getKey()
             || $this->currentTenant->id() !== (int) $tenant->getKey()
             || $this->currentWorkspace->id() !== (int) $workspace->getKey()) {
             return null;
         }
 
-        return [$actor, $tenant, $workspace];
+        // Resolve the Workspace again instead of trusting a potentially stale
+        // Eloquent instance retained by the conversation context.
+        $activeWorkspace = Workspace::query()
+            ->where('tenant_id', $tenant->getKey())
+            ->whereKey($workspace->getKey())
+            ->first();
+
+        if (! $activeWorkspace || ! $activeWorkspace->isBusiness() || $activeWorkspace->isArchived()) {
+            return null;
+        }
+
+        return [$actor, $tenant, $activeWorkspace];
     }
 
     /** @param array<string, mixed> $trustedContext
