@@ -1315,6 +1315,54 @@ final class VerticalOperationsActionToolProviderTest extends TestCase
         );
     }
 
+    public function test_restaurant_inventory_warehouse_setting_rejects_warehouse_from_another_branch(): void
+    {
+        [$owner, $tenant, $workspace, $branch, $context] = $this->createBusinessContext('restaurant');
+        $workspaceId = (int) $workspace->getKey();
+        $branchId = (int) $branch->getKey();
+
+        $otherBranch = app(CreateBranch::class)->execute($workspace, $owner, [
+            'name' => 'شعبه انبار جداگانه',
+            'city' => 'تهران',
+        ]);
+        $foreignWarehouseId = app(SharedOperationsService::class)->storeWarehouse(
+            $workspaceId,
+            $owner,
+            [
+                'branch_id' => (int) $otherBranch->getKey(),
+                'name' => 'انبار شعبه دیگر',
+            ],
+        );
+
+        $reader = app(VerticalOperationsReadToolProvider::class);
+        $settings = $reader->preview('restaurant.inventory.settings.read', [], $context);
+        $visibleWarehouseIds = array_column($settings['warehouses'], 'selector_id');
+
+        $this->assertNotContains($foreignWarehouseId, $visibleWarehouseIds);
+        $this->assertSame($branch->name, $settings['branch_name']);
+
+        try {
+            app(ActionLifecycleService::class)->createPreview(
+                'restaurant.inventory.warehouse.set',
+                [
+                    'warehouse_id' => $foreignWarehouseId,
+                    'expected_revision' => $settings['setting_revision'],
+                ],
+                'restaurant-inventory-foreign-branch-0001',
+                $context,
+            );
+            $this->fail('A warehouse belonging to another branch must not be selectable.');
+        } catch (ValidationException $exception) {
+            $this->assertArrayHasKey('warehouse_id', $exception->errors());
+        }
+
+        $this->assertDatabaseMissing('restaurant_inventory_settings', [
+            'tenant_id' => $tenant->getKey(),
+            'workspace_id' => $workspace->getKey(),
+            'branch_id' => $branchId,
+        ]);
+    }
+
     public function test_restaurant_reservation_confirmation_and_arrival_require_approval_and_preserve_guest_privacy(): void
     {
         [$owner, $tenant, $workspace, $branch, $context] = $this->createBusinessContext('restaurant');
