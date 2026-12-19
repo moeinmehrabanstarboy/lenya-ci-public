@@ -6,7 +6,7 @@
 
 This document describes the existing subscription foundation and the shared entitlement contract. Tenant is the subscription owner. Workspace and module access must be resolved from the active server-side Tenant context; a client-supplied tenant/workspace ID is never authorization.
 
-The repository now includes Vandar and Stripe checkout/provider adapters, payment lifecycle handling and an allowlisted platform-admin plan catalogue editor. These code paths are not equivalent to Production activation: new commercial prices still require owner approval, and live payment remains gated by provider/merchant settings, jurisdiction and tax policy. The current public catalogue is `start`, `growth_3` and `professional`, alongside the permanent personal workspace; `enterprise` remains a draft until its price, finite workspace capacity and modules are configured.
+The repository now includes Vandar and Stripe checkout/provider adapters, payment lifecycle handling and an allowlisted platform-admin plan catalogue editor. These code paths are not equivalent to Production activation: new commercial prices still require owner approval, and live payment remains gated by provider/merchant settings, jurisdiction and tax policy. The current public catalogue is `start`, `growth_3` and `professional`, alongside the permanent personal workspace. `enterprise` is shown as a contact-led custom offer while remaining unpublished for self-service checkout.
 
 ## Existing foundation retained
 
