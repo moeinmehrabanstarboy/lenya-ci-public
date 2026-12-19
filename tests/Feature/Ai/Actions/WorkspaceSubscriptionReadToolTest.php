@@ -40,7 +40,7 @@ final class WorkspaceSubscriptionReadToolTest extends TestCase
         $this->assertTrue($result['has_subscription']);
         $this->assertTrue($result['is_effective']);
         $this->assertSame('growth', $result['plan_code']);
-        $this->assertSame((string) Plan::query()->where('code', 'growth')->value('status'), (string) ($result['status'] ?? 'active'));
+        $this->assertSame('active', $result['status']);
 
         $encoded = json_encode($result, JSON_THROW_ON_ERROR | JSON_UNESCAPED_UNICODE);
         foreach ([
