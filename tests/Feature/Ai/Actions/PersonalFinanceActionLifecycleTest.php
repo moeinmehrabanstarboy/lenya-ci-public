@@ -341,6 +341,21 @@ final class PersonalFinanceActionLifecycleTest extends TestCase
         $this->assertArrayNotHasKey('institution_name', $accountItem);
         $this->assertArrayNotHasKey('reference_hint', $accountItem);
 
+        // A stale model-held revision must never be allowed to rename the account.
+        try {
+            $actions->createForChat('personal.finance.account.update', [
+                'account_selector_id' => (int) $account->getKey(),
+                'expected_revision' => str_repeat('0', 64),
+                'name' => 'نام قدیمی نباید اعمال شود',
+            ], [...$context, 'request_id' => (string) Str::uuid()]);
+
+            $this->fail('A stale personal account revision must be rejected.');
+        } catch (ValidationException $exception) {
+            $this->assertArrayHasKey('expected_revision', $exception->errors());
+        }
+
+        $this->assertSame('حساب نقدی شخصی', $account->fresh()->name);
+
         $update = $actions->createForChat('personal.finance.account.update', [
             'account_selector_id' => (int) $account->getKey(),
             'expected_revision' => $accountItem['expected_revision'],
