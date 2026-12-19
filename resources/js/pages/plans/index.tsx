@@ -1038,7 +1038,7 @@ export default function PlansIndex({
                                                 {isPersonal ? (
                                                     <div className="space-y-2 rounded-lg border border-emerald-500/20 p-3 text-sm">
                                                         <p className="font-semibold">امکانات فضای شخصی</p>
-                                                        <p>۳۰ درخواست Flame برای شروع</p>
+                                                        <p>۳۰ درخواست اولیه Flame برای حساب، بدون بازنشانی دوره‌ای</p>
                                                         <p>ثبت تراکنش و گردش مالی شخصی بدون سقف اشتراکی</p>
                                                         <p>پشتیبانی برخط برای همه کاربران لنیا</p>
                                                         <p>فعال‌سازی خودکار پس از ثبت‌نام؛ بدون نیاز به خرید</p>
