@@ -234,3 +234,15 @@ Commit the prepared changes only to feature/flame-living-avatar-visi. Then fetch
 - Changed/added implementation includes the user model, settings controller/routes/navigation, Visi adapter/controller/component, avatar catalog, avatar settings page/CSS, chat panel CSS, migration and tests. The feature branch has not been merged or synchronized.
 - Pending exact-head CI and owner-side Windows/WAMP/WebGL visual review. No local browser test is claimed from this session.
 - Next: inspect the new feature HEAD, poll exact-head tests/security/MySQL, fix any actual failures on this feature branch, and update this checkpoint with results. Keep development and main untouched; do not merge or create a PR without explicit permission.
+
+
+## Avatar selection formatter cleanup and validation handoff — 2026-12-19
+
+- Latest application implementation parent: `a4120f848f3f0e836fdf3160efd05da4db4e1037`; it fixes the Pint import ordering reported by the immediately previous CI run. The two avatar contract files were formatted by the repository-pinned Oxfmt using a one-use feature-only workflow.
+- Formatter workflow run `50555992813` completed SUCCESS. It installed the locked dependencies, ran `vp fmt` and `vp fmt --check` on exactly `tests/Frontend/AI/avatar-selection-contract.test.mjs` and `tests/Frontend/AI/flame-living-avatar-contract.test.mjs`, then committed only their formatted output as `e2c18e4d7de4bc85a5f93b2978aa3d039edc3c42`.
+- The temporary workflow was removed from this feature branch in cleanup commit `1bba63861a496cf9abe7918ae4f22b18fa76082a`. No formatter workflow is intended to remain in the final branch. This did not alter application code.
+- On exact app SHA `a4120f848f3f0e836fdf3160efd05da4db4e1037`, security audit `50555729291` reported SUCCESS. At checkpoint update, tests run `50555729273` and MySQL run `50555729202` were still active; do not report them as passed. The previous `cdee51a` tests run showed SQLite PHPUnit, receipt integrity, workflow regression and migration rollback/reapply all succeeded, and then stopped only at Oxfmt before frontend contracts/TypeScript/build. That SHA predates the formatter output and is not final validation.
+- Added another frontend contract assertion for the account navigation entry, fillable persistence attribute and GET/PATCH routes; the normal tests workflow is triggered by this source-test commit and must be checked at its exact HEAD.
+- Branch refs before this checkpoint follow-up: feature `1bba63861a496cf9abe7918ae4f22b18fa76082a`; development last observed `da090896ae49c07d472dd3ad81214db5a6338152`; main last observed `0339f608ea3055254128e7008210a1311838a14d`. Neither development nor main has been modified. No rebase, synchronization, PR or merge was performed.
+- Owner-side Windows/WAMP/WebGL browser review remains outstanding. The assistant has not tested the user's local environment.
+- Next: poll the new exact-head tests/security/MySQL results, fix only evidence-backed failures on this feature branch, then record final CI outcomes here and in `docs/DEVELOPMENT_CHECKPOINT.md`. Keep main and development untouched; no merge without explicit owner approval.

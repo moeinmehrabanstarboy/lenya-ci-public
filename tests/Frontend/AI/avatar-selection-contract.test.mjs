@@ -60,3 +60,18 @@ void test('opening the chat adds a stronger tinted glass backdrop matched to the
     assert.match(chatCss, /radial-gradient\(ellipse at 88% 76%/);
     assert.match(chatCss, /width: min\(100%, 760px\)/);
 });
+
+
+void test('avatar settings is reachable from account navigation and protected profile routes', () => {
+    const userModel = read('app/Models/User.php');
+    const settingsLayout = read('resources/js/layouts/settings/layout.tsx');
+    const routes = read('routes/settings.php');
+
+    assert.match(
+        userModel,
+        /Fillable\(\['name', 'email', 'password', 'flame_avatar_figure'\]\)/,
+    );
+    assert.match(settingsLayout, /title: 'انتخاب آواتار'/);
+    assert.match(routes, /Route::get\('settings\/avatar'/);
+    assert.match(routes, /Route::patch\('settings\/avatar'/);
+});
